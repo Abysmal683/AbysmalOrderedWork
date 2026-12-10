@@ -61,6 +61,7 @@ Last reviewed: **2026-11-27**.
 | [Equipment feature](features/equipment/README.md) | Equipment subsystem |
 | [Work Control feature](features/work-control/README.md) | Work Control subsystem |
 | [Security](security/auth.md) | Auth, data classification, threat model |
+| [ADR 0001](adr/0001-dressing-anchors-map-scoped.md) | Dressing anchors |
 | [Operations](operations/local-setup.md) | Local setup, deploy, config, errors |
 
 ## Explanation
