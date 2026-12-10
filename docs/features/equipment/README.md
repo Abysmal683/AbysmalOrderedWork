@@ -24,6 +24,15 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 - **Anchors** (`DressingAnchorService`) — map-scoped storage reference for search.
 - **Cleanup** (`InventoryCleanupService`, `JobDriver_CleanInventory`) — releases non-required inventory on Equip Now/autonomous.
 
+## Detailed reference (migrated pointers)
+
+- Assignments: `docs/reference/equipment-assignments.md`
+- Execution: `docs/reference/equipment-execution.md`
+- Settings: `docs/reference/equipment-settings.md`
+- Metadata panel: `docs/reference/equipment-metadata-panel.md`
+- Vanilla API boundaries: `docs/reference/equipment-vanilla-api.md`
+- Technical debt: `docs/explanation/equipment-technical-debt.md`
+
 ## External dependencies
 
 - RimWorld/Verse (jobs, apparel, storage).
