@@ -92,6 +92,7 @@
   <OrderedWork.Common.Active>Activo</OrderedWork.Common.Active>
   <OrderedWork.Common.Any>Cualquiera</OrderedWork.Common.Any>
   <OrderedWork.Common.Clear>Limpiar</OrderedWork.Common.Clear>
+  <OrderedWork.Common.NoMatches>Sin coincidencias</OrderedWork.Common.NoMatches>
   <OrderedWork.Common.Incapable>Incapaz</OrderedWork.Common.Incapable>
   <OrderedWork.Common.LegacySnapshot>copia heredada</OrderedWork.Common.LegacySnapshot>
   <OrderedWork.Common.NotConfigured>sin configurar</OrderedWork.Common.NotConfigured>
@@ -162,6 +163,7 @@
   <OrderedWork.WorkControl.FilterScopeTip>Dónde se aplica el filtro de trabajo: filas de peones, paleta o ambos</OrderedWork.WorkControl.FilterScopeTip>
   <OrderedWork.WorkControl.FilterWork>Filtrar trabajo</OrderedWork.WorkControl.FilterWork>
   <OrderedWork.WorkControl.FilterWorkTypes>Filtrar tipos de trabajo</OrderedWork.WorkControl.FilterWorkTypes>
+  <OrderedWork.WorkControl.FilterSearchTip>Buscar por nombre o asignador</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Salud: </OrderedWork.WorkControl.Health>
   <OrderedWork.WorkControl.Hint>Trabajo (izquierda = mayor prioridad). Arrastra para reordenar, × para quitar, + para añadir.</OrderedWork.WorkControl.Hint>
   <OrderedWork.WorkControl.InvertTip>Invertir el filtro de trabajo donde se aplique</OrderedWork.WorkControl.InvertTip>

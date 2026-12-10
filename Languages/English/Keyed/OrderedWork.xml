@@ -92,6 +92,7 @@
   <OrderedWork.Common.Active>Active</OrderedWork.Common.Active>
   <OrderedWork.Common.Any>Any</OrderedWork.Common.Any>
   <OrderedWork.Common.Clear>Clear</OrderedWork.Common.Clear>
+  <OrderedWork.Common.NoMatches>No matches</OrderedWork.Common.NoMatches>
   <OrderedWork.Common.Incapable>Incapable</OrderedWork.Common.Incapable>
   <OrderedWork.Common.LegacySnapshot>legacy snapshot</OrderedWork.Common.LegacySnapshot>
   <OrderedWork.Common.NotConfigured>not configured</OrderedWork.Common.NotConfigured>
@@ -162,6 +163,7 @@
   <OrderedWork.WorkControl.FilterScopeTip>Where the Work filter applies: pawn rows, palette, or both</OrderedWork.WorkControl.FilterScopeTip>
   <OrderedWork.WorkControl.FilterWork>Filter Work</OrderedWork.WorkControl.FilterWork>
   <OrderedWork.WorkControl.FilterWorkTypes>Filter WorkTypes</OrderedWork.WorkControl.FilterWorkTypes>
+  <OrderedWork.WorkControl.FilterSearchTip>Search by name or giver</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Health: </OrderedWork.WorkControl.Health>
   <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, × remove, + add.</OrderedWork.WorkControl.Hint>
   <OrderedWork.WorkControl.InvertTip>Invert the Work filter where it applies</OrderedWork.WorkControl.InvertTip>

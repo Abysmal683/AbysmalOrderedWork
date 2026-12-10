@@ -153,6 +153,7 @@ namespace OrderedWork.UI
 
             private readonly MainTabWindow_WorkControl owner;
             private Vector2 scroll;
+            private string searchText = "";
             private bool draggingBar;
             private float barDragStartMouse;
             private float barDragStartScroll;
@@ -168,20 +169,30 @@ namespace OrderedWork.UI
 
             public override Vector2 InitialSize
             {
-                get { return new Vector2(260f, (MaxVisibleRows + 1) * RowHeight + 36f); }
+                get { return new Vector2(260f, (MaxVisibleRows + 2) * RowHeight + 40f); }
             }
 
             public override void DoWindowContents(Rect inRect)
             {
                 Widgets.Label(new Rect(0f, 0f, inRect.width, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
 
+                // Search box (name or giver), language-aware placeholder via localization.
+                Rect searchRect = new Rect(0f, 24f, inRect.width, RowHeight);
+                searchText = UiSearchField.Draw(searchRect, searchText,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterSearchTip", "Search by name or giver"));
+
+                string term = (searchText ?? "").Trim();
+
                 // Any only appears while a Work filter is active; the selected WorkType is excluded.
                 List<WorkTypeDef> matches = WorkOrderService.GetAvailableWorkTypes()
                     .Where(w => w != null && !owner.IsCurrentWorkFilter(w))
+                    .Where(w => string.IsNullOrEmpty(term)
+                        || WorkTypePaletteView.DisplayName(w).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                        || (w.workGiversByPriority != null && w.workGiversByPriority.Any(g => g != null && (g.defName ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)))
                     .ToList();
                 bool showAny = owner.WorkFilterActive;
 
-                Rect listOuter = new Rect(0f, 24f, inRect.width, inRect.height - 24f);
+                Rect listOuter = new Rect(0f, 24f + RowHeight + 4f, inRect.width, inRect.height - (24f + RowHeight + 4f));
                 Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
                 int rows = matches.Count + (showAny ? 1 : 0);
                 Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * RowHeight));
@@ -193,12 +204,14 @@ namespace OrderedWork.UI
                     if (showAny)
                     {
                         Rect anyRect = new Rect(0f, 0f, viewport.width, RowHeight - 2f);
-                        if (Widgets.ButtonText(anyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any")))
+                        DrawZebraRow(anyRect, 0, Mouse.IsOver(anyRect));
+                        if (Widgets.ButtonInvisible(anyRect))
                         {
                             owner.workFilterText = "";
                             owner.workFilter = null;
                             Close(true);
                         }
+                        Widgets.Label(anyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
                         rowIndex = 1;
                     }
 
@@ -206,14 +219,21 @@ namespace OrderedWork.UI
                     {
                         WorkTypeDef workType = matches[i];
                         Rect row = new Rect(0f, (i + rowIndex) * RowHeight, viewport.width, RowHeight - 2f);
-                        if (Widgets.ButtonText(row, WorkTypePaletteView.DisplayName(workType)))
+                        DrawZebraRow(row, i + rowIndex, Mouse.IsOver(row));
+                        if (Widgets.ButtonInvisible(row))
                         {
                             owner.workFilterText = workType.defName;
                             owner.workFilter = workType;
                             Close(true);
                         }
+                        Widgets.Label(row, WorkTypePaletteView.DisplayName(workType));
                     }
 
+                    if (rows == 0)
+                    {
+                        Rect emptyRect = new Rect(0f, 0f, viewport.width, RowHeight);
+                        Widgets.Label(emptyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
+                    }
                 }
                 finally
                 {
@@ -224,6 +244,20 @@ namespace OrderedWork.UI
                     new Rect(listOuter.xMax - BarWidth, listOuter.y, BarWidth, listOuter.height),
                     viewport,
                     content);
+            }
+
+            private static void DrawZebraRow(Rect rect, int index, bool hovered)
+            {
+                Color bg = (index % 2 == 0)
+                    ? new Color(0.18f, 0.18f, 0.20f, 0.6f)
+                    : new Color(0.22f, 0.22f, 0.24f, 0.6f);
+                if (hovered)
+                {
+                    bg = new Color(0.30f, 0.34f, 0.40f, 0.8f);
+                }
+                Widgets.DrawBoxSolid(rect, bg);
+                // border
+                Widgets.DrawBox(rect, 1);
             }
 
             private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
