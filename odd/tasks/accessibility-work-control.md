@@ -23,3 +23,10 @@ T3. Verify localization parity (ES/ES-LatAm) and run verify.ps1 — S5. Route: i
 ## Log
 
 L1. User reported: filter dropdown not scalable with many WorkTypes; suggested zebra rows + bordered + search by name/giver, language-dynamic.
+
+## Visual polish (post-test feedback)
+
+T4. Add internal padding to filter rows so text is not flush with border.
+T5. Soften row border; use Ui zebra intercalation; make hover highlight identify selected row (instead of border on every row). Reference: anchor gizmo styling.
+T6. Increase row height slightly for readability.
+T7. Verify in-game; run verify.ps1 + sync DLL.

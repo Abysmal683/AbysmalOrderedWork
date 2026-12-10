@@ -147,7 +147,7 @@ namespace OrderedWork.UI
         /// </summary>
         private sealed class WorkTypeComboWindow : Window
         {
-            private const float RowHeight = 24f;
+            private const float RowHeight = 28f;
             private const int MaxVisibleRows = 10;
             private const float BarWidth = WorkGridScrollView.Thickness;
 
@@ -211,7 +211,7 @@ namespace OrderedWork.UI
                             owner.workFilter = null;
                             Close(true);
                         }
-                        Widgets.Label(anyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
+                        Widgets.Label(new Rect(anyRect.x + 6f, anyRect.y, anyRect.width - 12f, anyRect.height), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
                         rowIndex = 1;
                     }
 
@@ -226,7 +226,30 @@ namespace OrderedWork.UI
                             owner.workFilter = workType;
                             Close(true);
                         }
-                        Widgets.Label(row, WorkTypePaletteView.DisplayName(workType));
+                        Widgets.Label(new Rect(row.x + 6f, row.y, row.width - 12f, row.height), WorkTypePaletteView.DisplayName(workType));
+                        StringBuilder tipBuilder = new StringBuilder();
+                        tipBuilder.Append(WorkTypePaletteView.DisplayName(workType));
+                        if (!string.IsNullOrEmpty(workType.description))
+                        {
+                            tipBuilder.AppendLine().AppendLine(workType.description);
+                        }
+                        List<WorkGiverDef> givers = DefDatabase<WorkGiverDef>.AllDefsListForReading
+                            .Where(g => g != null && g.workType == workType)
+                            .OrderByDescending(g => g.priorityInType)
+                            .ToList();
+                        tipBuilder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+                        if (givers.Count == 0)
+                        {
+                            tipBuilder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
+                        }
+                        else
+                        {
+                            foreach (WorkGiverDef giver in givers)
+                            {
+                                tipBuilder.AppendLine("- " + giver.defName);
+                            }
+                        }
+                        TooltipHandler.TipRegion(row, tipBuilder.ToString());
                     }
 
                     if (rows == 0)
@@ -249,15 +272,17 @@ namespace OrderedWork.UI
             private static void DrawZebraRow(Rect rect, int index, bool hovered)
             {
                 Color bg = (index % 2 == 0)
-                    ? new Color(0.18f, 0.18f, 0.20f, 0.6f)
-                    : new Color(0.22f, 0.22f, 0.24f, 0.6f);
+                    ? new Color(0.12f, 0.13f, 0.16f, 0.9f)
+                    : UiColors.RowZebra;
                 if (hovered)
                 {
-                    bg = new Color(0.30f, 0.34f, 0.40f, 0.8f);
+                    bg = UiColors.CellHover;
                 }
                 Widgets.DrawBoxSolid(rect, bg);
-                // border
-                Widgets.DrawBox(rect, 1);
+                if (hovered)
+                {
+                    Widgets.DrawBox(rect, 1);
+                }
             }
 
             private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
