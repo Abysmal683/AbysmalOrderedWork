@@ -45,7 +45,7 @@ namespace OrderedWork.UI
             {
                 Widgets.DrawBoxSolid(notRect, UiColors.CardSelected);
             }
-            if (Widgets.ButtonText(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert")))
+            if (Widgets.ButtonText(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), true, WorkFilterActive))
             {
                 invertWorkFilter = !invertWorkFilter;
             }
