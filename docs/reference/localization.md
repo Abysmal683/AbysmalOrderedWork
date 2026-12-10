@@ -66,3 +66,5 @@ Keys are semantic identifiers, not display strings. Never use the English senten
 - possible hardcoded UI strings as warnings.
 
 Run it directly or as part of `scripts/verify.ps1`.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

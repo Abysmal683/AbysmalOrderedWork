@@ -41,3 +41,5 @@ Mounted in the neutral equipment editor. The pawn Equipment tab uses the Cells +
 - Hover preview on cells is a tinted fill, not an outline.
 - No static game-object caches.
 - Draw failures are bounded by `Log.ErrorOnce`.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

@@ -105,3 +105,5 @@ EquipmentSet
 - Pawn policy is in the colony save.
 - Pending profile promotion and application follow the startup pipeline.
 - Restart remains the safe boundary for generated WorkType definitions and DefDatabase changes.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

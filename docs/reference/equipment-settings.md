@@ -178,3 +178,5 @@ Diagnostics:
 - every candidate logs work-type match, reachability, route distance, score and acceptance;
 - every selected set logs the final anchor list, so a full-candidate count mismatching the debug rings is obvious;
 - work tools log relevant stats, current tool, actual carried inventory, inventory scores and keep/equip decisions; inventory planning logs target/current/remaining and candidate counts; autonomy logs why it skipped an active or queued work job.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

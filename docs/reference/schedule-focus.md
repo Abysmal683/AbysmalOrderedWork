@@ -95,3 +95,5 @@ valid focus entries in focus order
 - `docs/explanation/schedule-focus.md` — rationale and boundaries.
 - `docs/how-to/schedule-focus.md` — user workflow.
 - `docs/reference/ui-layout-rules.md` — layout constraints.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

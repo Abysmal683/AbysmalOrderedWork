@@ -245,3 +245,4 @@ They are read live by the recommendation service, so changing pins or passion we
 - Names containing `Major`, `Minor`, `None`, `Disabled` or `Disinterested` receive the matching vanilla defaults.
 - Entries for disabled mods are retained, not deleted, so re-enabling the mod preserves the player's weights.
 - No third-party code or assets are copied.
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

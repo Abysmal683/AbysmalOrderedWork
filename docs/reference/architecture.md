@@ -82,3 +82,5 @@ For a future medicine mod, do not share all of `OrderedWork.Core`.
 5. Add interfaces only at the shared boundary if a second consumer exists.
 
 Avoid a single `Abyss.Core` that contains equipment, medicine, work and UI. That recreates the god module problem.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

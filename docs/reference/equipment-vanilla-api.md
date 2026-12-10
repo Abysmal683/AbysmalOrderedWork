@@ -143,3 +143,5 @@ item is a `P` ghost in Cells and must not be summarized as worn.
 - `EquipmentCatalogBuilder` includes worn/forced defs in its cache key.
 - The remaining simplification target is documented in
   `docs/explanation/equipment-technical-debt.md`.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

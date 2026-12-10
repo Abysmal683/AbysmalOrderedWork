@@ -89,3 +89,5 @@ Safety rules:
 - no static `Thing` caches;
 - no per-frame disk reads;
 - no per-frame debug logging.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

@@ -57,3 +57,5 @@ Last reviewed: **2026-11-24**.
 - **Compact Work Tab** (`Mlie.CompactWorkTab`) patches the work-priority column (`DoCell`/`DoHeader`/`GetMinHeaderHeight`/`RemainingSpace`), not the Work window. It therefore uses the same `MainTabWindow_Work`, and the return button appears there from the same patch; no separate window patch is needed.
 - If the expected `WidgetsWork` API or patch path is unavailable, the prefix logs once and returns to vanilla drawing.
 - **Known limitation:** other mods that also prefix `WidgetsWork.DrawWorkBoxFor` may win the Harmony order; in that case the numeric cell may stay vanilla. The rest of the mod keeps working.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

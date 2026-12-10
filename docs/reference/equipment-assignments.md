@@ -247,3 +247,5 @@ The editor has one large primary-equipment card below the cell grid.
 - The local weapon list is the shared `Added → Local` list, using one name row per alternative.
 - The card tooltip shows range, damage, penetration, burst, warmup, cooldown, accuracy, and melee tool values.
 - Two-column dual-wield rendering is a future adapter; the model stores one ordered primary slot list.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

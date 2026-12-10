@@ -66,3 +66,5 @@ It does not delete WorkTypes or WorkGivers.
 - No zone creation; only existing allowed areas.
 - No parallel schedule/apparel/area systems.
 - No full compatibility while replacing the vanilla Work tab.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

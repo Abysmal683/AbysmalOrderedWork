@@ -376,3 +376,5 @@ The first dress job starts through the normal queue path. The original work is n
 - A message appears when an assigned pawn queues zero jobs: already equipped, no plan, unreachable stock or no available items. Success with queued jobs is silent.
 - Assign/Unassign in the WorkType palette confirms the result with a message.
 - The palette suppresses active tooltips on right-click and uses a slightly longer tooltip delay.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

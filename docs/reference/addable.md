@@ -33,3 +33,4 @@ Last reviewed: **2026-11-27**.
 - The scan is incremental: 96 Things per UI batch.
 - Results are cached for 30 ticks and invalidated by mode, cell, plan, catalog or click.
 - The UI shows `Scanning x/y` while a batch scan is in progress.
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

@@ -86,3 +86,5 @@ Scribe keys and localization keys
 5. Apply one coherent rename group.
 6. Run `pwsh scripts/verify.ps1`.
 7. Update this file and the file ownership notes.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

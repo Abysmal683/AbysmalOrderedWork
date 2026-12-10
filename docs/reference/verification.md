@@ -52,3 +52,4 @@ The main project is nullable-enabled and warning-free. Keep new equipment/UI cod
 ## CI
 
 No host workflow is configured yet. The local verification command is the current gate; a CI job should call the same script once a host is chosen.
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.
