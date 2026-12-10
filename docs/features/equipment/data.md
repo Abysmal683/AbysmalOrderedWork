@@ -17,6 +17,22 @@ status: draft
 - **DressingAnchor** — map-scoped storage reference for search (DressingAnchorService).
 - **CleanupDestination** — where released inventory goes (stockpile zones, mannequins, bookcases).
 
+## EquipmentSet fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| `Id` | string | GUID identity |
+| `Name` | string | set name |
+| `ModifiedUtc` | string | last modified |
+| `SchemaVersion` | int | current 2 |
+| `Role` | EquipmentSetRole | Mandatory/Emergency/Principal/WorkType |
+| `Order` | int | ordering |
+| `WorkTypeDefName` | string? | WorkType key for WorkType sets |
+| `PrimaryEquipmentAlternatives` | List<string> | weapon alternatives |
+| `Cells` | List<CellRule> | apparel cell rules |
+| `Inventory` | List<InventoryTarget> | inventory targets |
+| `ExecutionOrder` | List<EquipmentEntry> | execution order |
+
 ## Data dictionary (key types)
 
 | Type | Meaning |
