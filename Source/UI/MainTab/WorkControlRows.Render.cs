@@ -31,8 +31,11 @@ namespace OrderedWork.UI
                     Rect rowRect = new Rect(0f, y, leftWidth, WorkControlMetrics.RowHeight);
 
                     Color rowColor = (i % 2 == 0)
-                        ? new Color(0.14f, 0.15f, 0.17f, 0.55f)
-                        : new Color(0.16f, 0.17f, 0.19f, 0.55f);
+                        ? UiColors.PanelBody
+                        : new Color(UiColors.PanelBody.r + UiColors.RowZebra.r,
+                                    UiColors.PanelBody.g + UiColors.RowZebra.g,
+                                    UiColors.PanelBody.b + UiColors.RowZebra.b,
+                                    UiColors.PanelBody.a);
                     Widgets.DrawBoxSolid(rowRect, rowColor);
                     DrawRowState(rowRect, pawn);
 

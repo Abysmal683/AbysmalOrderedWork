@@ -125,6 +125,73 @@ namespace OrderedWork.UI
             return result;
         }
 
+        private List<Pawn> ApplySort(List<Pawn> source)
+        {
+            if (source == null || source.Count == 0)
+            {
+                return source ?? new List<Pawn>();
+            }
+
+            if (workFilter != null && workFilter.relevantSkills != null && workFilter.relevantSkills.Count > 0)
+            {
+                Func<Pawn, int> skillKey = p =>
+                {
+                    int best = 0;
+                    foreach (SkillDef skill in workFilter.relevantSkills)
+                    {
+                        if (skill == null || p.skills == null)
+                        {
+                            continue;
+                        }
+                        SkillRecord record = p.skills.GetSkill(skill);
+                        if (record != null && record.Level > best)
+                        {
+                            best = record.Level;
+                        }
+                    }
+                    return best;
+                };
+                Func<Pawn, Passion> passionKey = p =>
+                {
+                    Passion best = Passion.None;
+                    foreach (SkillDef skill in workFilter.relevantSkills)
+                    {
+                        if (skill == null || p.skills == null)
+                        {
+                            continue;
+                        }
+                        SkillRecord record = p.skills.GetSkill(skill);
+                        if (record != null && record.Level == skillKey(p) && record.passion > best)
+                        {
+                            best = record.passion;
+                        }
+                    }
+                    return best;
+                };
+
+                if (sortDescending)
+                {
+                    return source.OrderByDescending(p => skillKey(p))
+                        .ThenByDescending(p => passionKey(p))
+                        .ThenBy(p => p.LabelShort, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                }
+                return source.OrderBy(p => skillKey(p))
+                    .ThenBy(p => passionKey(p))
+                    .ThenBy(p => p.LabelShort, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+
+            // No filter: invert when toggled off.
+            if (!sortDescending)
+            {
+                List<Pawn> reversed = new List<Pawn>(source);
+                reversed.Reverse();
+                return reversed;
+            }
+            return new List<Pawn>(source);
+        }
+
         private List<Pawn> GetFilteredColonists(List<Pawn> allColonists, bool filtering)
         {
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;

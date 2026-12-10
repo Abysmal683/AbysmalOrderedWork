@@ -163,6 +163,8 @@
   <OrderedWork.WorkControl.FilterScopeTip>Where the Work filter applies: pawn rows, palette, or both</OrderedWork.WorkControl.FilterScopeTip>
   <OrderedWork.WorkControl.FilterWork>Filter Work</OrderedWork.WorkControl.FilterWork>
   <OrderedWork.WorkControl.FilterWorkTypes>Filter WorkTypes</OrderedWork.WorkControl.FilterWorkTypes>
+  <OrderedWork.WorkControl.Invert>Invert</OrderedWork.WorkControl.Invert>
+  <OrderedWork.WorkControl.SortTip>Sort by skill (toggle direction)</OrderedWork.WorkControl.SortTip>
   <OrderedWork.WorkControl.FilterSearchTip>Search by name or giver</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Health: </OrderedWork.WorkControl.Health>
   <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, × remove, + add.</OrderedWork.WorkControl.Hint>

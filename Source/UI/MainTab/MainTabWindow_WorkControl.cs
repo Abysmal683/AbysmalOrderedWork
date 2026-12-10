@@ -35,6 +35,7 @@ namespace OrderedWork.UI
         private string workFilterText = "";
         private WorkTypeDef? workFilter;
         private bool invertWorkFilter;
+        private bool sortDescending = true;
         private WorkFilterScope workFilterScope = WorkFilterScope.Line;
 
         /// <summary>Where the active Work filter applies: pawn rows, palette chips, or both.</summary>
@@ -80,7 +81,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            List<Pawn> allColonists = GetColonistsInDisplayOrder();
+            List<Pawn> allColonists = ApplySort(GetColonistsInDisplayOrder());
             if (allColonists.Count == 0)
             {
                 DrawCentered(inRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists"));

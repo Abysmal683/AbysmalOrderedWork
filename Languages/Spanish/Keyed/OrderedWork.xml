@@ -163,6 +163,8 @@
   <OrderedWork.WorkControl.FilterScopeTip>Dónde se aplica el filtro de trabajo: filas de peones, paleta o ambos</OrderedWork.WorkControl.FilterScopeTip>
   <OrderedWork.WorkControl.FilterWork>Filtrar trabajo</OrderedWork.WorkControl.FilterWork>
   <OrderedWork.WorkControl.FilterWorkTypes>Filtrar tipos de trabajo</OrderedWork.WorkControl.FilterWorkTypes>
+  <OrderedWork.WorkControl.Invert>Invertir</OrderedWork.WorkControl.Invert>
+  <OrderedWork.WorkControl.SortTip>Ordenar por habilidad (cambiar direccion)</OrderedWork.WorkControl.SortTip>
   <OrderedWork.WorkControl.FilterSearchTip>Buscar por nombre o asignador</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Salud: </OrderedWork.WorkControl.Health>
   <OrderedWork.WorkControl.Hint>Trabajo (izquierda = mayor prioridad). Arrastra para reordenar, × para quitar, + para añadir.</OrderedWork.WorkControl.Hint>
