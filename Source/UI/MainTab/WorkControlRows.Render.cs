@@ -30,13 +30,11 @@ namespace OrderedWork.UI
                     Pawn pawn = colonists[i];
                     Rect rowRect = new Rect(0f, y, leftWidth, WorkControlMetrics.RowHeight);
 
-                    Color rowColor = (i % 2 == 0)
-                        ? UiColors.PanelBody
-                        : new Color(UiColors.PanelBody.r + UiColors.RowZebra.r,
-                                    UiColors.PanelBody.g + UiColors.RowZebra.g,
-                                    UiColors.PanelBody.b + UiColors.RowZebra.b,
-                                    UiColors.PanelBody.a);
-                    Widgets.DrawBoxSolid(rowRect, rowColor);
+                    Widgets.DrawBoxSolid(rowRect, UiColors.PanelBody);
+                    if (i % 2 == 1)
+                    {
+                        Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
+                    }
                     DrawRowState(rowRect, pawn);
 
                     float portraitSize = Mathf.Min(32f, WorkControlMetrics.RowHeight - 6f);
