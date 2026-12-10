@@ -192,7 +192,8 @@ namespace OrderedWork.UI
                     .ToList();
                 bool showAny = owner.WorkFilterActive;
 
-                Rect listOuter = new Rect(0f, 24f + RowHeight + 4f, inRect.width, inRect.height - (24f + RowHeight + 4f));
+                Rect listOuter = new Rect(0f, 24f + RowHeight + UiSpacing.Gap, inRect.width, inRect.height - (24f + RowHeight + UiSpacing.Gap));
+                Widgets.DrawBoxSolid(listOuter, UiColors.PanelBody);
                 Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
                 int rows = matches.Count + (showAny ? 1 : 0);
                 Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * RowHeight));
@@ -203,7 +204,7 @@ namespace OrderedWork.UI
                     int rowIndex = 0;
                     if (showAny)
                     {
-                        Rect anyRect = new Rect(0f, 0f, viewport.width, RowHeight - 4f);
+                        Rect anyRect = new Rect(0f, 0f, viewport.width, UiSpacing.RowHeight - UiSpacing.RowGap);
                         DrawZebraRow(anyRect, 0, Mouse.IsOver(anyRect));
                         if (Widgets.ButtonInvisible(anyRect))
                         {
@@ -211,14 +212,14 @@ namespace OrderedWork.UI
                             owner.workFilter = null;
                             Close(true);
                         }
-                        Widgets.Label(new Rect(anyRect.x + 6f, anyRect.y, anyRect.width - 12f, anyRect.height), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
+                        Widgets.Label(new Rect(anyRect.x + UiSpacing.RowPadding, anyRect.y, anyRect.width - UiSpacing.RowPadding * 2, anyRect.height), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
                         rowIndex = 1;
                     }
 
                     for (int i = 0; i < matches.Count; i++)
                     {
                         WorkTypeDef workType = matches[i];
-                        Rect row = new Rect(0f, (i + rowIndex) * RowHeight, viewport.width, RowHeight - 4f);
+                        Rect row = new Rect(0f, (i + rowIndex) * UiSpacing.RowHeight, viewport.width, UiSpacing.RowHeight - UiSpacing.RowGap);
                         DrawZebraRow(row, i + rowIndex, Mouse.IsOver(row));
                         if (Widgets.ButtonInvisible(row))
                         {
@@ -226,7 +227,7 @@ namespace OrderedWork.UI
                             owner.workFilter = workType;
                             Close(true);
                         }
-                        Widgets.Label(new Rect(row.x + 6f, row.y, row.width - 12f, row.height), WorkTypePaletteView.DisplayName(workType));
+                        Widgets.Label(new Rect(row.x + UiSpacing.RowPadding, row.y, row.width - UiSpacing.RowPadding * 2, row.height), WorkTypePaletteView.DisplayName(workType));
                         StringBuilder tipBuilder = new StringBuilder();
                         tipBuilder.Append(WorkTypePaletteView.DisplayName(workType));
                         if (!string.IsNullOrEmpty(workType.description))
@@ -278,8 +279,8 @@ namespace OrderedWork.UI
                 if (hovered)
                 {
                     Widgets.DrawHighlight(rect);
+                    Widgets.DrawBox(rect, 1);
                 }
-                Widgets.DrawBox(rect, 1);
             }
 
             private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
