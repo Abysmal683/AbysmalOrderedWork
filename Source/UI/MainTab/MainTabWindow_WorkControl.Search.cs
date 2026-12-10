@@ -203,7 +203,7 @@ namespace OrderedWork.UI
                     int rowIndex = 0;
                     if (showAny)
                     {
-                        Rect anyRect = new Rect(0f, 0f, viewport.width, RowHeight - 2f);
+                        Rect anyRect = new Rect(0f, 0f, viewport.width, RowHeight - 4f);
                         DrawZebraRow(anyRect, 0, Mouse.IsOver(anyRect));
                         if (Widgets.ButtonInvisible(anyRect))
                         {
@@ -218,7 +218,7 @@ namespace OrderedWork.UI
                     for (int i = 0; i < matches.Count; i++)
                     {
                         WorkTypeDef workType = matches[i];
-                        Rect row = new Rect(0f, (i + rowIndex) * RowHeight, viewport.width, RowHeight - 2f);
+                        Rect row = new Rect(0f, (i + rowIndex) * RowHeight, viewport.width, RowHeight - 4f);
                         DrawZebraRow(row, i + rowIndex, Mouse.IsOver(row));
                         if (Widgets.ButtonInvisible(row))
                         {
@@ -271,18 +271,15 @@ namespace OrderedWork.UI
 
             private static void DrawZebraRow(Rect rect, int index, bool hovered)
             {
-                Color bg = (index % 2 == 0)
-                    ? new Color(0.12f, 0.13f, 0.16f, 0.9f)
-                    : UiColors.RowZebra;
+                if (index % 2 == 1)
+                {
+                    Widgets.DrawBoxSolid(rect, UiColors.RowZebra);
+                }
                 if (hovered)
                 {
-                    bg = UiColors.CellHover;
+                    Widgets.DrawHighlight(rect);
                 }
-                Widgets.DrawBoxSolid(rect, bg);
-                if (hovered)
-                {
-                    Widgets.DrawBox(rect, 1);
-                }
+                Widgets.DrawBox(rect, 1);
             }
 
             private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
