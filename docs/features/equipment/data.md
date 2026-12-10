@@ -1,10 +1,9 @@
 ---
 title: Equipment — data
-owner: TBD
+owner: nightmare123487
 sources:
-  - Source/OrderedWork.Core/EquipmentModels.cs
-  - Source/OrderedWork.Core/EquipmentExecutionModels.cs
-  - Source/Game/PolicyModels.cs
+  - Source/Services/Equipment*.cs
+  - Source/OrderedWork.Core/Equipment*.cs
 verified: db7006b
 status: draft
 ---
@@ -13,29 +12,24 @@ status: draft
 
 ## Entities
 
-```mermaid
-erDiagram
-  EquipmentSet ||--o{ CellRule : has
-  EquipmentSet ||--o{ InventoryTarget : has
-  EquipmentSet ||--o{ EquipmentEntry : executionOrder
-  PawnWorkOrder ||--o{ PawnEquipmentOverride : has
-```
+- **EquipmentSet** — named selection of apparel + primary weapon + inventory items; stored per pawn/WorkType.
+- **EquipmentSetStore** — persistence of sets to profile JSON.
+- **DressingAnchor** — map-scoped storage reference for search (DressingAnchorService).
+- **CleanupDestination** — where released inventory goes (stockpile zones, mannequins, bookcases).
 
-## Data dictionary
+## Data dictionary (key types)
 
-| Entity | Field | Type | Meaning |
-|---|---|---|---|
-| EquipmentSet | Id | string (GUID) | Unique set id |
-| EquipmentSet | Name | string | Display name |
-| EquipmentSet | Role | EquipmentSetRole | Mandatory/Emergency/Principal/Work/Default |
-| EquipmentSet | WorkTypeDefName | string? | WorkType key (null for pawn sets) |
-| EquipmentSet | PrimaryEquipmentAlternatives | List<string> | Def names for primary weapon |
-| EquipmentSet | Cells | List<CellRule> | Apparel cell rules |
-| EquipmentSet | Inventory | List<InventoryTarget> | Inventory targets |
-| EquipmentSet | ExecutionOrder | List<EquipmentEntry> | Ordered execution plan |
-| PawnEquipmentOverride | (see PolicyModels) | — | Per-pawn overrides |
+| Type | Meaning |
+|---|---|
+| `EquipmentSet` | A named equipment configuration. |
+| `EquipmentExecutionService` | Orchestrates vanilla Wear/Equip jobs. |
+| `EquipmentPreWorkService` | Dresses pawn before work; skips emergency givers. |
+| `InventoryCleanupService` | Releases non-required inventory on Equip Now / autonomous. |
+
+## Storage
+
+Profile JSON under `WorkConfigPaths`. See `docs/reference/save-and-config.md` and `docs/reference/equipment-settings.md`.
 
 ## Open questions
 
-- TBD (owner: maintainer): full field list for CellRule, InventoryTarget, EquipmentEntry.
-- TBD (owner: maintainer): PawnEquipmentOverride fields.
+- TBD: exact fields of `EquipmentSet` (inspect `Source/OrderedWork.Core`).
