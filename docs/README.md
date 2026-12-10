@@ -62,6 +62,8 @@ Last reviewed: **2026-11-27**.
 | [Work Control feature](features/work-control/README.md) | Work Control subsystem |
 | [Security](security/auth.md) | Auth, data classification, threat model |
 | [ADR 0001](adr/0001-dressing-anchors-map-scoped.md) | Dressing anchors |
+| [ADR 0002](adr/0002-dense-rank-per-pawn-orders.md) | Dense rank per-pawn orders |
+| [ADR 0003](adr/0003-hourly-focus-overlay.md) | Hourly focus overlay |
 | [Operations](operations/local-setup.md) | Local setup, deploy, config, errors |
 
 ## Explanation
