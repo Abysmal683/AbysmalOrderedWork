@@ -3,7 +3,7 @@ title: pawn-equipment-tab
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/pawn-equipment-tab.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

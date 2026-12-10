@@ -3,7 +3,7 @@ title: README
 owner: TBD
 sources:
   - docs/README.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 
@@ -60,6 +60,8 @@ Last reviewed: **2026-11-27**.
 | [Glossary](glossary.md) | Domain terms |
 | [Equipment feature](features/equipment/README.md) | Equipment subsystem |
 | [Work Control feature](features/work-control/README.md) | Work Control subsystem |
+| [Security](security/auth.md) | Auth, data classification, threat model |
+| [Operations](operations/local-setup.md) | Local setup, deploy, config, errors |
 
 ## Explanation
 
@@ -95,5 +97,5 @@ Working files, not Diátaxis docs:
 - [CHANGELOG.md](../CHANGELOG.md)
 - [Equipment next batches](../odd/tasks/equipment-next-batches.md) — current functions/tags, B2 integration order, E/C, reserves and roadmap.
 - [Archived equipment batches](../odd/tasks/archive/README.md) — historical B0/B1 plan and the superseded UiDragSession drag design.
-- [Equipment drag model](../explanation/equipment-drag-model.md) — truth vs visual projections, ownership, API and debugging law.
-- [Equipment naming](../reference/equipment-naming.md) — canonical domain/surface/view vocabulary and rename workflow.
+- [Equipment drag model](./explanation/equipment-drag-model.md) — truth vs visual projections, ownership, API and debugging law.
+- [Equipment naming](./reference/equipment-naming.md) — canonical domain/surface/view vocabulary and rename workflow.

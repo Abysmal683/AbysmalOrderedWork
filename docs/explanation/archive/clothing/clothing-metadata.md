@@ -3,7 +3,7 @@ title: clothing-metadata
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/clothing-metadata.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

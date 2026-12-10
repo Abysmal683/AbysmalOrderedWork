@@ -3,7 +3,7 @@ title: Equipment execution — reference
 owner: TBD
 sources:
   - Source/Services/EquipmentExecutionService*.cs
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

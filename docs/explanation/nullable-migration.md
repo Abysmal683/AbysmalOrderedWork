@@ -3,7 +3,7 @@ title: nullable-migration
 owner: TBD
 sources:
   - docs/explanation/nullable-migration.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

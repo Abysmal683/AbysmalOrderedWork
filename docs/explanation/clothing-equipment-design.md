@@ -3,7 +3,7 @@ title: clothing-equipment-design
 owner: TBD
 sources:
   - docs/explanation/clothing-equipment-design.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

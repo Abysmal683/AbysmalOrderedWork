@@ -1,0 +1,12 @@
+---
+title: Error catalog
+owner: nightmare123487
+sources:
+  - Source/Config/OrderedWorkLogCategory.cs
+verified: db7006b
+status: current
+---
+
+# Error catalog
+
+Errors are logged under the `OrderedWork` log category (`OrderedWorkLogCategory`). See `docs/reference/verification.md` for build/test failures. Runtime error codes: TBD.

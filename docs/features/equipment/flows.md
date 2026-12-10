@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - Source/Services/EquipmentExecutionService*.cs
   - Source/Services/EquipmentPreWorkService.cs
-verified: 7d9fad6
+verified: db7006b
 status: draft
 ---
 

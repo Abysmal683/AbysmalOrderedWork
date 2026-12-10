@@ -5,7 +5,7 @@ sources:
   - Source/OrderedWork.Core/EquipmentModels.cs
   - Source/OrderedWork.Core/EquipmentExecutionModels.cs
   - Source/Game/PolicyModels.cs
-verified: 7d9fad6
+verified: db7006b
 status: draft
 ---
 

@@ -3,7 +3,7 @@ title: change-safety
 owner: TBD
 sources:
   - docs/how-to/change-safety.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: equipment-metadata-panel
 owner: TBD
 sources:
   - docs/reference/equipment-metadata-panel.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 

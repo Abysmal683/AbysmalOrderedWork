@@ -3,7 +3,7 @@ title: design-notebook
 owner: TBD
 sources:
   - docs/explanation/design-notebook.md
-verified: 7d9fad6
+verified: db7006b
 status: stale
 ---
 
