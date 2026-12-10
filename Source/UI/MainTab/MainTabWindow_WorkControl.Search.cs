@@ -148,7 +148,7 @@ namespace OrderedWork.UI
         private sealed class WorkTypeComboWindow : Window
         {
             private const float RowHeight = 28f;
-            private const int MaxVisibleRows = 10;
+            private const int MaxVisibleRows = 8;
             private const float BarWidth = WorkGridScrollView.Thickness;
 
             private readonly MainTabWindow_WorkControl owner;
@@ -174,10 +174,13 @@ namespace OrderedWork.UI
 
             public override void DoWindowContents(Rect inRect)
             {
-                // Module panel background with padding (consistent with WorkPanel/ScheduleEditorView).
-                Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
+                // Title stays in the window; background panel starts below it.
+                Widgets.Label(new Rect(UiSpacing.Pad, 0f, inRect.width - UiSpacing.Pad * 2f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
+
                 float pad = UiSpacing.Pad;
-                Rect contentRect = new Rect(pad, pad, inRect.width - pad * 2f, inRect.height - pad * 2f);
+                Rect panelRect = new Rect(pad, 24f, inRect.width - pad * 2f, inRect.height - 24f - pad);
+                Widgets.DrawBoxSolid(panelRect, UiColors.PanelBody);
+                Rect contentRect = new Rect(panelRect.x + pad, panelRect.y + pad, panelRect.width - pad * 2f, panelRect.height - pad * 2f);
 
                 // Search box (name or giver), language-aware placeholder via localization.
                 Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, RowHeight);
