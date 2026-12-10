@@ -9,6 +9,8 @@ status: stale
 
 # Ordered Work documentation map
 
+> Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (nightmare123487).
+
 Start with the need, not the file list.
 Last reviewed: **2026-11-27**.
 
