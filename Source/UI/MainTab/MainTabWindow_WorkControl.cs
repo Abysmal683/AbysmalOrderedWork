@@ -5,6 +5,7 @@ using System.Text;
 using OrderedWork.Config;
 using OrderedWork.Services;
 using RimWorld;
+using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 
@@ -70,7 +71,7 @@ namespace OrderedWork.UI
             // MainTabWindow normally updates its own bottom-anchored rectangle each frame.
             // Our override must do it too, otherwise the resize grip changes only the setting.
             SetInitialSizeAndPosition();
-            Widgets.DrawBoxSolid(inRect, new Color(0.11f, 0.12f, 0.13f, 1f));
+            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
             DrawPanelResizeHandle(inRect);
 
             if (Find.CurrentMap == null)
