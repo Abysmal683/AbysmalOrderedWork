@@ -5,7 +5,7 @@ sources:
   - scripts/verify.ps1
   - Source/OrderedWork.csproj
   - Source/OrderedWork.Core/OrderedWork.Core.csproj
-verified: db7006b
+verified: 5019f43
 status: current
 ---
 

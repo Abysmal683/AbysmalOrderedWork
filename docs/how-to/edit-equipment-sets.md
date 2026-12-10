@@ -3,7 +3,7 @@ title: edit-equipment-sets
 owner: TBD
 sources:
   - docs/how-to/edit-equipment-sets.md
-verified: db7006b
+verified: 5019f43
 status: stale
 ---
 

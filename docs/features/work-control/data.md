@@ -6,7 +6,7 @@ sources:
   - Source/Services/WorkGiverOrderService.cs
   - Source/Services/HiddenWorkTypeService.cs
   - Source/Config/WorkConfigModels.cs
-verified: db7006b
+verified: 5019f43
 status: current
 ---
 

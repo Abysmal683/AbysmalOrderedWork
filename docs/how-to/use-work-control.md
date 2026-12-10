@@ -3,7 +3,7 @@ title: use-work-control
 owner: TBD
 sources:
   - docs/how-to/use-work-control.md
-verified: db7006b
+verified: 5019f43
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: policy-data-legacy
 owner: TBD
 sources:
   - docs/explanation/archive/policy-data-legacy.md
-verified: db7006b
+verified: 5019f43
 status: stale
 ---
 

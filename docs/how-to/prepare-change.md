@@ -3,7 +3,7 @@ title: prepare-change
 owner: TBD
 sources:
   - docs/how-to/prepare-change.md
-verified: db7006b
+verified: 5019f43
 status: stale
 ---
 

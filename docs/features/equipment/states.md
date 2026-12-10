@@ -5,7 +5,7 @@ sources:
   - Source/Services/EquipmentExecutionService.cs
   - Source/Services/EquipmentPreWorkService.cs
   - Source/Services/InventoryCleanupService.cs
-verified: db7006b
+verified: 5019f43
 status: draft
 ---
 

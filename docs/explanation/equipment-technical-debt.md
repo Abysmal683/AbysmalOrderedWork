@@ -3,7 +3,7 @@ title: equipment-technical-debt
 owner: TBD
 sources:
   - docs/explanation/equipment-technical-debt.md
-verified: db7006b
+verified: 5019f43
 status: stale
 ---
 

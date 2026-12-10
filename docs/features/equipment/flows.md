@@ -6,7 +6,7 @@ sources:
   - Source/Services/EquipmentPreWorkService.cs
   - Source/Services/InventoryCleanupService.cs
   - Source/Services/EquipmentJobScheduler.cs
-verified: db7006b
+verified: 5019f43
 status: draft
 ---
 

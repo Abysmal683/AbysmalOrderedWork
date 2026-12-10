@@ -3,7 +3,7 @@ title: Threat model
 owner: nightmare123487
 sources:
   - docs/security/data-classification.md
-verified: db7006b
+verified: 5019f43
 status: current
 ---
 
