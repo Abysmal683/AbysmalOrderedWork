@@ -1,8 +1,17 @@
+---
+title: design-notebook
+owner: TBD
+sources:
+  - docs/explanation/design-notebook.md
+verified: 5019f43
+status: stale
+---
+
 # Ordered Work — Design Notebook
 
-> Historical design notebook. Current contracts live in `docs/reference/`; use this file for rationale and rejected paths.
-
-Historical design notebook. Current contracts are in `docs/reference/`. The implementation snapshot is `0.3.0-alpha.328`; Zones and Schedule have implemented slices, while clothing application and assigned-workbench priority remain pending.
+> Historical design notebook. It records superseded ideas, including the removed Overview tab and clothing layer. Current contracts are in `docs/reference/`.
+>
+> Last reviewed: **2026-11-24** at implementation `0.3.0-alpha.338`.
 
 ## Goal
 

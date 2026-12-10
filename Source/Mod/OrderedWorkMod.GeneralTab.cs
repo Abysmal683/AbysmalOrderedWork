@@ -55,6 +55,101 @@ namespace OrderedWork
             }
             list.Gap(12f);
 
+            if (DrawCollapsibleSection(list, "general-equipment",
+                ConfigText("OrderedWork.Config.General.EquipmentSection", "Equipment system")))
+            {
+                list.CheckboxLabeled(
+                    ConfigText("OrderedWork.Config.General.EquipmentEnabled", "Enable equipment system"),
+                    ref Settings.equipmentEnabled,
+                    ConfigText("OrderedWork.Config.General.EquipmentEnabledTip", "Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods."));
+                if (Settings.equipmentEnabled)
+                {
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMap",
+                            "Search whole map outside work"),
+                        ref Settings.equipmentIdleWholeMap,
+                        ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMapTip",
+                            "On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas."));
+                    Rect radiusRect = list.GetRect(24f);
+                    Settings.equipmentSearchRadius = Mathf.RoundToInt(Widgets.HorizontalSlider(
+                        radiusRect,
+                        Settings.equipmentSearchRadius,
+                        5f,
+                        80f,
+                        true,
+                        string.Format(ConfigText("OrderedWork.Config.General.EquipmentRadius", "Search radius: {0}"), Settings.equipmentSearchRadius)));
+                    Rect anchorMarginRect = list.GetRect(24f);
+                    Settings.equipmentAnchorSearchMarginPercent =
+                        Mathf.RoundToInt(Widgets.HorizontalSlider(
+                            anchorMarginRect,
+                            Settings.equipmentAnchorSearchMarginPercent,
+                            0f,
+                            100f,
+                            true,
+                            string.Format(ConfigText(
+                                "OrderedWork.Config.General.EquipmentAnchorSearchMargin",
+                                "Anchor search margin: +{0}% (range {1})"),
+                                Settings.equipmentAnchorSearchMarginPercent,
+                                Mathf.RoundToInt(
+                                    Settings.equipmentSearchRadius
+                                    * (100 + Settings.equipmentAnchorSearchMarginPercent)
+                                    / 100f))));
+                    Rect anchorCountRect = list.GetRect(24f);
+                    Settings.equipmentAnchorSearchCount = Mathf.RoundToInt(
+                        Widgets.HorizontalSlider(
+                            anchorCountRect,
+                            Settings.equipmentAnchorSearchCount,
+                            1f,
+                            10f,
+                            true,
+                            string.Format(ConfigText(
+                                "OrderedWork.Config.General.EquipmentAnchorSearchCount",
+                                "Anchors explored: {0}"),
+                                Settings.equipmentAnchorSearchCount)));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHunting",
+                            "Allow melee/unarmed hunting"),
+                        ref Settings.allowMeleeUnarmedHunting,
+                        ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip",
+                            "Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists."));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms",
+                            "Let Simple Sidearms choose primary weapon/tool"),
+                        ref Settings.equipmentDeferWeaponsToSidearms,
+                        ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip",
+                            "When Simple Sidearms is loaded, Ordered Work keeps the requirement and lets Simple Sidearms choose the weapon or tool in hand. Without Simple Sidearms, the normal Ordered Work primary rules apply."));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarning",
+                            "Warn about overlapping dressing anchors"),
+                        ref Settings.equipmentAnchorOverlapWarning,
+                        ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip",
+                            "Shows a persistent alert when two anchors share a WorkType and are close enough to compete. Turn off to hide the alert."));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreas",
+                            "Show dressing search areas"),
+                        ref Settings.equipmentDebugSearchAreas,
+                        ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreasTip",
+                            "Draw the work and dressing search radii for debugging."));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentDragGap",
+                            "Show apparel drag gap"),
+                        ref Settings.equipmentApparelDragGap,
+                        ConfigText("OrderedWork.Config.General.EquipmentDragGapTip",
+                            "On: reserve an empty slot while dragging. Off: show an insertion line only."));
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.LockManualPrimary",
+                            "Lock manually equipped primary"),
+                        ref Settings.lockManualPrimary,
+                        ConfigText("OrderedWork.Config.General.LockManualPrimaryTip",
+                            "On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged."));
+                }
+                else
+                {
+                    list.Label(ConfigText("OrderedWork.Config.General.EquipmentSearchDisabled",
+                        "Search area is inactive while the equipment system is disabled."));
+                }
+            }
+
             if (DrawCollapsibleSection(list, "general-profiles",
                 ConfigText("OrderedWork.Config.General.ProfilesSection", "Profiles")))
             {
@@ -69,15 +164,12 @@ namespace OrderedWork
             if (DrawCollapsibleSection(list, "general-diagnostics",
                 ConfigText("OrderedWork.Config.General.DiagnosticsSection", "Diagnostics")))
             {
-                list.CheckboxLabeled(
-                    ConfigText("OrderedWork.Config.General.PaletteStress", "Palette stress test (debug)"),
-                    ref Settings.paletteStressTest,
-                    ConfigText("OrderedWork.Config.General.PaletteStressTip", "Adds 60 visual-only WorkTypes to test the palette focus."));
                 list.Label(ConfigText("OrderedWork.Config.General.LogCategories", "Log categories (Player.log):"));
                 DrawLogCategory(list, "OrderedWork.Config.General.LogWorkControl", "Work Control", OrderedWorkLogCategory.WorkControl);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogSchedule", "Schedule / focus", OrderedWorkLogCategory.Schedule);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogStores", "Stores", OrderedWorkLogCategory.Stores);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogPassion", "Passion / VSE", OrderedWorkLogCategory.Passion);
+                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipment", "Equipment / anchors", OrderedWorkLogCategory.Equipment);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogConfig", "Config mod", OrderedWorkLogCategory.Config);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogHarmony", "Harmony", OrderedWorkLogCategory.Harmony);
                 list.Gap(4f);

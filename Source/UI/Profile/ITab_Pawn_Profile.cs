@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -16,7 +12,7 @@ namespace OrderedWork.UI
     {
         public ITab_Pawn_Profile()
         {
-            labelKey = "Profile";
+            labelKey = "OrderedWork.Tab.Profile";
             size = new Vector2(400f, 340f);
             tutorTag = "OrderedWorkProfile";
         }

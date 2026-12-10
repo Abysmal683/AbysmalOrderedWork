@@ -12,10 +12,22 @@ namespace OrderedWork.UI
 {
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
-        private void DrawTopControls(Rect recommendRect, Rect detailsRect, Rect viewRect)
+        private void DrawTopControls(Rect clothesRect, Rect recommendRect, Rect detailsRect, Rect viewRect)
         {
             List<Pawn> selected = WorkControlInteraction.GetSelectedColonists();
             bool hasSelection = selected.Count > 0;
+
+            if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
+            {
+                if (UiButtonBar.Button(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.Open", "Equipment")))
+                {
+                    Find.WindowStack.Add(new Dialog_EquipmentEditor(LoadedModManager.GetMod<OrderedWorkMod>()));
+                }
+                if (Mouse.IsOver(clothesRect))
+                {
+                    TooltipHandler.TipRegion(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
+                }
+            }
 
             if (UiButtonBar.Button(recommendRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Recommend", "Recommend"), hasSelection))
             {

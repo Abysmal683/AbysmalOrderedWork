@@ -1,4 +1,15 @@
+---
+title: performance
+owner: TBD
+sources:
+  - docs/explanation/performance.md
+verified: 5019f43
+status: stale
+---
+
 # Frame-time and update strategy
+
+Last reviewed: **2026-11-24**.
 
 The mod must not tie gameplay rules to frame rate. UI draw runs every frame; work rules run on ticks or explicit events.
 
@@ -6,26 +17,60 @@ The mod must not tie gameplay rules to frame rate. UI draw runs every frame; wor
 
 ### Cached active profile
 
-`WorkGiverOrderService` no longer reloads profiles from disk for every tooltip and row. `WorkConfigStore.LoadCachedActive` caches the active profile and selected profile name; saves, pending writes and profile selection invalidate it.
+`WorkConfigStore.LoadCachedActive` caches the active profile and selected profile name. Saves, pending writes and profile selection invalidate it.
 
-Why: profile JSON reads were happening inside `DoWindowContents` through `GetGlobalOrder`.
+### Work Control lane cache
 
-### Lane cache
+`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. The cache also refreshes at most every 60 ticks.
 
-`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. `SetOrder` increments that runtime-only revision. The cache also refreshes at most every 60 ticks so injury, gene or capacity changes are picked up without rebuilding every frame.
+### Work Control filter snapshot
 
-Why: Work Control and tooltips rebuild lanes per row per frame. The cache is bypassed when no stored entry exists, so recommendation-only pawns are not held stale.
+`GetFilteredColonists` caches the filtered pawn list by search text, Work filter, invert flag, scope and colonist count. It refreshes at most every 60 ticks; filter changes invalidate it through the signature.
 
-### Work Control filter snapshot\n\n`GetFilteredColonists` caches the filtered pawn list by search text, Work filter, invert flag, scope and colonist count. It refreshes at most every 60 ticks; filter changes invalidate it immediately through the signature.\n\n### Details Overview snapshot\n\n`DrawOverview` caches top skills and work order by pawn and `orderVersion`, with the same 60-tick ceiling for skill changes.\n\n### Existing tick budgets
+### Equipment catalog
 
-`HourFocusService` runs once per 2500 ticks. VSE discovery retries every 300 ticks. Stat/skill tooltips already cache for 60 ticks.
+`EquipmentCatalogBuilder` caches catalog snapshots by body, apparel policy ID and a hash of allowed def names. Entries are cleared on game load/start and capped at 32 with FIFO eviction.
 
-## Not applied yet
+### Equipment sets
 
-- Work Control filter snapshot.
-- Details Overview snapshot.
-- Configurable UI refresh interval.
-- Frame-budget instrumentation.
+`EquipmentSetStore.LoadCached` uses a 250-tick TTL. Saves and deletes invalidate it. The gizmo uses the cached list.
+
+### Equipment badges
+
+The current-gear badge map is cached by pawn, `orderVersion` and 60 ticks. Equipment assignment/override changes invalidate it.
+
+### Equipment runtime
+
+Execution uses `ListerThings.ThingsOfDef`, vanilla reservations, one bounded resolver pass and no per-tick re-equip loop. Pre-work only runs from `StartJob`; cancellation only from `EndCurrentJob`.
+
+### Equipment stock search order
+
+`ListerThings.ThingsOfDef(def)` is the cheapest entry point: it is a def-indexed
+lookup, not a map scan. The recommended filter order is:
+
+```text
+def index
+→ Spawned / Wearer / forbidden
+→ search area distance
+→ apparel policy Allows
+→ CanReserve
+→ quality/durability/protection ranking
+→ CanReach only for the first ranked usable candidate
+```
+
+`CanReach` is pathfinding and must stay last; `GetStatValue` for protection is a
+computed stat and should run after cheap filters, ideally cached by
+def+stuff+quality within one search. Inventory and worn lists are small
+in-memory sources and should be read before the ground search.
+
+`FindAvailableApparel` and `FindAvailableEquipment` now run the area/policy/
+reserve filters before sorting and call `CanReach` only while walking the
+ranked candidates. The remaining inventory-haul helper still filters the full
+list before sorting; keep it separate from candidate selection.
+
+### Existing tick budgets
+
+`HourFocusService` runs once per 2500 ticks. VSE discovery retries every 300 ticks. Stat/skill tooltips cache for 60 ticks.
 
 ## Rules
 

@@ -85,20 +85,6 @@ namespace OrderedWork.Data
         }
     }
 
-    public class PawnScheduleWorkOverride : IExposable
-    {
-        public int hour;
-        public string workTypeDefName = "";
-        public PolicySource source = PolicySource.Manual;
-
-        public void ExposeData()
-        {
-            Scribe_Values.Look(ref hour, "hour", 0);
-            Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
-            Scribe_Values.Look(ref source, "source", PolicySource.Manual);
-        }
-    }
-
     public class PawnHourFocusOverride : IExposable
     {
         public int hour;
@@ -117,20 +103,27 @@ namespace OrderedWork.Data
         }
     }
 
-    public class PawnClothingOverride : IExposable
+    public class PawnEquipmentOverride : IExposable
     {
-        public string workTypeDefName = "";
-        public string apparelPolicyId = "";
-        public PolicySource source = PolicySource.Manual;
+        public string kind = "";
+        public string bodyDefName = "";
+        public string bodyPartGroupDefName = "";
+        public string apparelLayerDefName = "";
+        public string defName = "";
+        public int count;
+        public bool forbidden;
 
         public void ExposeData()
         {
-            Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
-            Scribe_Values.Look(ref apparelPolicyId, "apparelPolicyId", "");
-            Scribe_Values.Look(ref source, "source", PolicySource.Manual);
+            Scribe_Values.Look(ref kind, "kind", "");
+            Scribe_Values.Look(ref bodyDefName, "bodyDefName", "");
+            Scribe_Values.Look(ref bodyPartGroupDefName, "bodyPartGroupDefName", "");
+            Scribe_Values.Look(ref apparelLayerDefName, "apparelLayerDefName", "");
+            Scribe_Values.Look(ref defName, "defName", "");
+            Scribe_Values.Look(ref count, "count", 0);
+            Scribe_Values.Look(ref forbidden, "forbidden", false);
         }
     }
-
     internal static class PolicyValidation
     {
         public static void Normalize(List<PawnWorkOverride> values)
@@ -219,26 +212,6 @@ namespace OrderedWork.Data
             values.AddRange(unique.Values);
         }
 
-        public static void NormalizeScheduleWork(List<PawnScheduleWorkOverride> values)
-        {
-            if (values == null)
-            {
-                return;
-            }
-            Dictionary<string, PawnScheduleWorkOverride> unique = new Dictionary<string, PawnScheduleWorkOverride>();
-            foreach (PawnScheduleWorkOverride value in values)
-            {
-                if (value == null || value.hour < 0 || value.hour > 23
-                    || string.IsNullOrEmpty(value.workTypeDefName))
-                {
-                    continue;
-                }
-                unique[value.hour + "|" + value.workTypeDefName] = value;
-            }
-            values.Clear();
-            values.AddRange(unique.Values);
-        }
-
         public static void NormalizeHourFocus(List<PawnHourFocusOverride> values)
         {
             if (values == null)
@@ -262,20 +235,52 @@ namespace OrderedWork.Data
             values.Clear();
             values.AddRange(unique.Values);
         }
-        public static void Normalize(List<PawnClothingOverride> values)
+        public static void NormalizeEquipmentSetIds(List<string> values)
         {
             if (values == null)
             {
                 return;
             }
-            Dictionary<string, PawnClothingOverride> unique = new Dictionary<string, PawnClothingOverride>();
-            foreach (PawnClothingOverride value in values)
+            List<string> normalized = EquipmentAssignmentRules.NormalizeSetIds(values);
+            values.Clear();
+            values.AddRange(normalized);
+        }
+
+        public static void NormalizeEquipmentOverrides(List<PawnEquipmentOverride> values)
+        {
+            if (values == null)
             {
-                if (value == null || string.IsNullOrEmpty(value.workTypeDefName))
+                return;
+            }
+            Dictionary<string, PawnEquipmentOverride> unique =
+                new Dictionary<string, PawnEquipmentOverride>(StringComparer.Ordinal);
+            foreach (PawnEquipmentOverride value in values)
+            {
+                if (value == null)
                 {
                     continue;
                 }
-                unique[value.workTypeDefName] = value;
+                value.kind = (value.kind ?? "").Trim();
+                value.bodyDefName = (value.bodyDefName ?? "").Trim();
+                value.bodyPartGroupDefName = (value.bodyPartGroupDefName ?? "").Trim();
+                value.apparelLayerDefName = (value.apparelLayerDefName ?? "").Trim();
+                value.defName = (value.defName ?? "").Trim();
+                if (!EquipmentAssignmentRules.IsValidOverride(
+                    value.kind,
+                    value.bodyDefName,
+                    value.bodyPartGroupDefName,
+                    value.apparelLayerDefName,
+                    value.defName))
+                {
+                    continue;
+                }
+                string key = EquipmentAssignmentRules.OverrideKey(
+                    value.kind,
+                    value.bodyDefName,
+                    value.bodyPartGroupDefName,
+                    value.apparelLayerDefName,
+                    value.defName);
+                unique[key] = value;
             }
             values.Clear();
             values.AddRange(unique.Values);

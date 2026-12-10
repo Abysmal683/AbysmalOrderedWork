@@ -1,4 +1,16 @@
+---
+title: develop
+owner: TBD
+sources:
+  - docs/how-to/develop.md
+verified: 5019f43
+status: stale
+---
+
 # How to build and test
+
+Last reviewed: **2026-11-24**.
+
 
 ## Build and test
 ```

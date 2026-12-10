@@ -12,6 +12,7 @@ namespace OrderedWork.Data
     public class OrderedWorkGameComponent : GameComponent
     {
         public List<PawnWorkOrder> entries = new List<PawnWorkOrder>();
+        public List<DressingAnchorSettings> dressingAnchors = new List<DressingAnchorSettings>();
         public bool initialized;
 
         // RimWorld instantiates GameComponents with Activator.CreateInstance(type, game),
@@ -21,17 +22,21 @@ namespace OrderedWork.Data
         {
             HourFocusService.Reset();
             ActiveWorkService.Reset();
+            EquipmentCatalogBuilder.Invalidate();
         }
 
         public override void LoadedGame()
         {
             base.LoadedGame();
+            EquipmentCatalogBuilder.Invalidate();
+            DressingAnchorService.Reconcile(this);
             RevalidateHiddenLayer();
         }
 
         public override void StartedNewGame()
         {
             base.StartedNewGame();
+            EquipmentCatalogBuilder.Invalidate();
             RevalidateHiddenLayer();
         }
 
@@ -59,11 +64,16 @@ namespace OrderedWork.Data
         public override void ExposeData()
         {
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
+            Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
             {
                 entries = new List<PawnWorkOrder>();
+            }
+            if (Scribe.mode == LoadSaveMode.LoadingVars && dressingAnchors == null)
+            {
+                dressingAnchors = new List<DressingAnchorSettings>();
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -84,40 +94,35 @@ namespace OrderedWork.Data
             if (Find.TickManager != null && Find.TickManager.TicksGame % 2500 == 0)
             {
                 HourFocusService.OnHourBoundary();
+                DressingAnchorService.PruneMissingMaps();
             }
+            EquipmentTransferTracker.Tick();
         }
 
-        public PawnWorkOrder GetEntry(Pawn pawn)
+        public PawnWorkOrder? GetEntry(Pawn? pawn)
         {
             if (pawn == null || entries == null)
             {
-                return null!;
+                return null;
             }
             for (int i = 0; i < entries.Count; i++)
             {
                 PawnWorkOrder entry = entries[i];
                 if (entry != null && entry.pawn == pawn)
                 {
-                    entry.NormalizePolicy();
                     return entry;
                 }
             }
-            return null!;
+            return null;
         }
 
-        public List<string> GetOrder(Pawn pawn)
-        {
-            PawnWorkOrder entry = GetEntry(pawn);
-            return entry != null ? entry.order : null!;
-        }
-
-        public PawnWorkOrder GetOrCreateEntry(Pawn pawn)
+        public PawnWorkOrder? GetOrCreateEntry(Pawn? pawn)
         {
             if (pawn == null)
             {
-                return null!;
+                return null;
             }
-            PawnWorkOrder entry = GetEntry(pawn);
+            PawnWorkOrder? entry = GetEntry(pawn);
             if (entry == null)
             {
                 entry = new PawnWorkOrder { pawn = pawn, pawnId = pawn.GetUniqueLoadID() };
@@ -142,13 +147,13 @@ namespace OrderedWork.Data
                 entries = new List<PawnWorkOrder>();
             }
 
-            PawnWorkOrder entry = GetEntry(pawn);
+            PawnWorkOrder? entry = GetEntry(pawn);
             if (entry == null)
             {
                 entry = new PawnWorkOrder { pawn = pawn };
                 entries.Add(entry);
             }
-            entry.order = order != null ? new List<string>(order) : new List<string>();
+            entry.workTypeOrder = order != null ? new List<string>(order) : new List<string>();
             entry.orderVersion++;
         }
 
@@ -160,6 +165,8 @@ namespace OrderedWork.Data
         {
             HourFocusService.Reset();
             ActiveWorkService.Reset();
+            EquipmentCatalogBuilder.Invalidate();
+            DressingAnchorService.Reconcile(this);
             if (entries == null)
             {
                 return;

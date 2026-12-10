@@ -94,13 +94,6 @@ namespace OrderedWork.Services
             return result;
         }
 
-        public static bool HasAnyOverride(Pawn pawn)
-        {
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
-            PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
-            return entry != null && entry.workGiverOrders != null && entry.workGiverOrders.Count > 0;
-        }
-
         public static bool HasOverride(Pawn pawn, WorkTypeDef workType)
         {
             return GetStoredOrder(pawn, workType) != null;
@@ -166,7 +159,8 @@ namespace OrderedWork.Services
         public static bool TryReorder(Pawn pawn, List<WorkGiver> source, out List<WorkGiver> result)
         {
             result = source;
-            if (pawn == null || source == null || source.Count < 2)
+            if (!WorkOrderService.IsManagedFreeColonist(pawn)
+                || source == null || source.Count < 2)
             {
                 return false;
             }

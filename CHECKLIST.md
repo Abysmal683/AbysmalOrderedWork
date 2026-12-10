@@ -1,472 +1,146 @@
-# Ordered Work — Current Checklist (0.3.0-alpha.328)
-
-Status: build 0/0; tests pass. Runtime checks remain for schedule focus and detail input.
-
-## Architecture
-
-- [x] Global JSON profiles with `active`, `pending` and `reference`.
-- [x] Atomic profile writes and timestamped backups.
-- [x] Canonical `WorkTypes` map keyed by `defName`; one owner per giver.
-- [x] `WorkTypeConfig.Order` is the only WorkType order source.
-- [x] `reference.json` is the reset baseline; `WorkConfigDiff` drives modified-state detection.
-- [x] Legacy merge model removed (`MergeEntry`, `GiverOrigin`, `merges`).
-- [x] Legacy giver-order model removed (`GiverOrderEntry`, `giverOrder`, `originalGiverOrder`).
-- [x] Legacy split persistence removed (`Settings.splits`, persisted `SplitEntry`).
-- [x] Legacy `workTypeOrder` removed.
-- [x] Legacy Draw/Manual/Both `WorkViewMode` removed.
-- [x] Startup promotes pending and applies the JSON profile.
-- [x] Split creation is profile-backed; `EnsureSplitWorkTypes` creates defs from `WorkTypeConfig`.
-- [x] Merge is profile-backed; giver movement is final state, not history.
-- [x] `MainTabWindow_WorkControl` split into partial files: core, search, rows, interaction.
-- [x] Mod Settings split into partial files: core, settings, order, split/merge, helpers.
-- [x] `docs/reference/credits.md` documents provenance and licensing posture.
-- [x] Project documentation follows the Diátaxis map in `docs/README.md`.
-
-## Confirmed in game
-
-- [x] Active profile persists across restart.
-- [x] Pending promotion and profile application.
-- [x] Version shown once in General.
-- [x] Order Apply/Cancel disabled until a draft change; reset works.
-- [x] Split create/restart/delete.
-- [x] Merge and restore.
-- [x] Delete split does not create ghost types.
-- [x] Reset changes unified in Order.
-- [x] `Allow empty origin` is a single Rules-wide checkbox.
-- [x] Work Control colonist-bar order, selection, cards, filters and scrollbars.
-- [x] Passion icons and labels with VSE/Alpha Skills.
-
-'## Automatic recommendation rules (alpha.81)
-
-- [x] Global checkbox `Prioritize low-level passion over work without skill`.
-- [x] Configurable recommendation pins with drag order and remove.
-- [x] Add-pin dropdown covers every visible WorkType; no per-worktype weight yet.
-- [x] Recommendation service reads the configured pins and policy.
-- [x] Verbose diagnostics setting; normal logs are silent.
-- [ ] Runtime recommendation test with different pawn skills/passions.
-- [x] Each registered passion exposes Level 0, per-level and minimum-level weights; negative weights supported.
-- [x] Default pins tooltip documents Patient/PatientBedRest/Firefighter.
-- [ ] Runtime test of modded passion weights (VSE/Alpha).
-- [ ] Decide whether each WorkType should also expose an individual weight or exclude toggle.
-
-## Pending deep test after alpha.80'
-
-- [ ] Create a split, restart, delete it, restart again.
-- [ ] Merge Patient→Firefighter, restore Firefighter first, then Patient.
-- [ ] Verify `test_1.json`, `test_1.pending.json` and `reference.json` stay aligned.
-- [ ] Reorder WorkTypes in Rules, restart, verify palette order.
-- [ ] Confirm no `Collection was modified` or profile fallback log.
-- [ ] Confirm no legacy lists are read after load.
-
-## Refactor checkpoint (alpha.96)
-
-- [x] `PassionSource` owns VSE/Alpha discovery and metadata.
-- [x] `PassionWeightPolicy` owns defaults, migration and reset.
-- [x] `PassionWeightsView` owns the weight table, sprites, tooltips, scrollbar and reset.
-- [x] `RecommendationScorer` owns skill selection and score composition.
-- [x] Pure `RecommendationScorePolicy` has automated tests.
-- [x] `SplitMerge` split into orchestration, columns, drag and persistence partials.
-- [x] `WorkOrderService` split into core, apply and lifecycle partials.
-- [x] `WorkTypePaletteView` split into core, tooltip and passion partials.
-- [ ] Runtime smoke test after the refactor: settings, pins, weights, split/merge, save/load.
-
-## Scroll unification (alpha.249)
-
-- [x] Shared `UiScrollPane` introduced.
-- [x] Local dialogs migrated.
-- [x] WorkPanel Skills, Stats and Unable lists migrated.
-- [x] Details Overview migrated.
-- [x] Schedule and Zone keep an external horizontal track when compressed.
-- [x] Native/custom exceptions documented.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime wheel/shift-wheel check.
-## Focus preset error toast (alpha.248)
-
-- [x] Invalid preset load uses a reject toast only.
-- [x] No duplicate "preset loaded" success message.
-- [x] Dialog closes without opening another panel.
-- [x] Build 0/0 and tests pass.
-- [ ] Confirm with BakTest runtime.
-## Split/Merge safety (alpha.256)
-
-- [x] Save Split/Merge actions are wrapped in a try/catch.
-- [x] Failure logs and shows a reject message.
-- [x] User is told to save and restart when apply fails.
-- [x] Build 0/0 and tests pass.
-- [x] SplitMergePanel component extraction completed.
-## SplitMergePanel state (alpha.257)
-
-- [x] Split/merge drafts, scrolls, drag state and metadata moved to `SplitMergePanel`.
-- [x] Old state fields removed from `OrderedWorkMod`.
-- [x] Split/Merge save actions guarded by `SafeSplitMergeAction`.
-- [x] Move SplitMerge top-level editor into the panel.\n- [x] Move Split/Merge editors and giver column into the panel.\n- [x] Move destination column and split/merge validation.\n- [x] Move persistence and metadata.\n- [x] Split tab lists existing splits with edit/delete/metadata/revert draft.
-- [ ] Runtime panel check.
-## Config panel components (alpha.255)
-
-- [x] `WorkOrderRulesPanel` owns its draft and baseline.
-- [x] `OrderEditorPanel` owns its giver-order draft.
-- [x] Existing drag helpers remain shared temporarily.
-- [x] Build 0/0 and tests pass.
-- [x] `SplitMergePanel` extraction.
-- [ ] Runtime panel checks.
-## Active work indicator (alpha.254)
-
-- [x] Current WorkType service with a 5-tick cache.
-- [x] Detail Work row highlight.
-- [x] WorkControl card highlight and tooltip.
-- [x] No global palette marker.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check for sleep/food/joy/null work givers.
-## Frame optimization (alpha.251)
-
-- [x] Active profile cached with explicit invalidation.
-- [x] WorkGiver order uses the cached profile.
-- [x] WorkControl lanes cached by order revision.
-- [x] Frame/tick boundaries documented.
-- [x] Filter and Overview snapshots.
-- [ ] Runtime large-colony check.
-## Dead code cleanup (alpha.246)
-
-- [x] Seven unused localisation keys removed.
-- [x] `Clothing.Worn` retained for the future clothing module.
-- [x] Unused `ScheduleApplyController.Save` removed.
-- [x] Legacy save fields retained pending the old-save migration test.
-- [x] Build 0/0 and tests pass.
-- [ ] Remove legacy fields after the old-save migration test.
-## Store fallback and migration tests (alpha.245)
-
-- [x] Atomic store recovers from a corrupt main file through `.bak` and repairs the main file.\n- [x] Save does not overwrite a valid backup with an invalid main file.
-- [x] Roundtrip, backup and schema tests pass.
-- [ ] Runtime profile pending/promotion check.
-- [ ] Runtime legacy focus migration check on an old save.
-## ProfilesPanel component (alpha.244)
-
-- [x] Profile list/save/pending UI moved into a component.
-- [x] Local name/initialization state owned by the panel.
-- [x] Old profile partial removed.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check of select/save/write-pending.
-## Log categories (alpha.243)
-
-- [x] Diagnostic categories added.
-- [x] Legacy verbose setting migrates to All.
-- [x] Diagnostics UI has one checkbox per category.
-- [x] Work Control, Schedule, Passion and Config calls tagged.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check with one category at a time.
-## Schedule editor split (alpha.242)
-
-- [x] State, brush, apply controller, view and visuals separated.
-- [x] Schedule tab reduced to wiring.
-- [x] Paint, erase, load, save and apply preserve their behavior.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check of paint, erase, load, save and apply.
-## Nullable Services completion (alpha.298)
-
-- [x] Migrated `SchedulePolicyResolver` and `HourFocusService`.
-- [x] All current Services files are nullable-enabled.
-- [x] Build warning-free; 107 legacy files remain opted out.
-- [ ] Migrate UI/Dialogs/WorkPanel in groups.
-- [ ] Remove remaining opt-outs and enable warnings as errors.
-## Nullable fifth batch (alpha.297)
-
-- [x] Migrated `PassionIconResolver`, `PassionSource`, `RecommendationScorer`.
-- [x] Build warning-free; 109 legacy files remain opted out.
-- [x] CodeGraph synchronized and status checked.
-- [ ] Migrate remaining Services (`SchedulePolicyResolver`, `HourFocusService`).
-- [ ] Migrate UI in small reviewable groups.
-## Nullable fourth batch (alpha.296)
-
-- [x] Migrated `WorkGiverOrderService`, `StatIndex`, `StatTooltipService`.
-- [x] Build warning-free; 112 legacy files remain opted out.
-- [ ] Migrate remaining Services (`PassionIconResolver`, `PassionSource`, `RecommendationScorer`, `SchedulePolicyResolver`, `HourFocusService`).
-- [ ] Migrate UI in small reviewable groups.
-## Nullable third batch (alpha.295)
-
-- [x] Migrated `PassionRegistry`, `VseExpertiseAdapter`, `WorkOrderService`.
-- [x] Build warning-free; 115 legacy files remain opted out.
-- [ ] Migrate remaining Services (`WorkGiverOrderService`, utilities, adapters).
-- [ ] Migrate UI in small reviewable groups.
-## Nullable second batch (alpha.294)
-
-- [x] Migrated `ActiveWorkService`, `PassionMetadata`, `ScheduleAdapter`.
-- [x] Build warning-free; 118 legacy files remain opted out.
-- [ ] Migrate the remaining Services batch.
-- [ ] Migrate UI in small reviewable groups.
-## Nullable first batch (alpha.293)
-
-- [x] Migrated five Config files off `#nullable disable`.
-- [x] Main project nullable enabled; remaining files staged.
-- [ ] Migrate the next service/UI batch.
-- [x] Removed all opt-outs and enabled nullable warnings as errors.
-## Nullable staged rollout (alpha.292)
-
-- [x] Main project `Nullable` enabled; legacy files opt out.
-- [x] Core remains nullable-enabled and warning-free.
-- [x] Added nullable migration guide.
-- [ ] Migrate the first UI/service file and remove its `#nullable disable`.
-- [ ] Remove the remaining opt-outs in batches.
-## Global reset semantics (alpha.291)
-
-- [x] Reset clears passion weights, filters, colors and drafts.
-- [x] Reset rebuilds only the active profile from `reference.json`.
-- [x] Other profile/pending/reference files remain untouched.
-- [x] Added profile clone test; 28 cases total.
-- [ ] Runtime check of reset with a custom active profile.
-## Documentation alignment (alpha.290)
-
-- [x] Added verification reference and linked it from the docs map.
-- [x] README/develop guide use `scripts/verify.ps1`.
-- [x] Corrected design-notebook and policy-data status text.
-- [ ] Review the longer design-notebook history before the clothing pass.
-## Reset and preset hardening (alpha.289)
-
-- [x] Reset config all is guarded and never deletes profile/pending/reference files.
-- [x] Preset deletions are guarded by `SafeUiAction`.
-- [x] Reset confirmation text matches actual behavior.
-- [ ] Runtime check of reset with a global profile selected.
-- [ ] Runtime check of preset deletion failure path.
-## UI hardening (alpha.288)
-
-- [x] Remove the static texture asset warning from WorkTypePaletteView.
-- [x] Add save/apply try/catch to CommitProfile with user-facing failure messages.
-- [x] Guard work-column order generation against exceptions.
-- [ ] Runtime confirmation that Player.log no longer reports the WorkTypePaletteView warning.
-## Debt cleanup (alpha.287)
-
-- [x] Removed WorkGiver order spike and its persisted field/UI.
-- [x] Added `scripts/verify.ps1` for build + tests + language parity.
-- [x] Updated policy, Work Control and feature docs.
-- [ ] Runtime regression pass after `.287`.
-- [ ] Add a real CI workflow when the repository host is available.
-## Restore confirmation and tint (alpha.286)
-
-- [x] Restore order requires two clicks and is disabled when already reference-aligned.
-- [x] Red confirmation tint on split delete, merge/order revert, restore, reset and preset deletes.
-- [ ] Runtime visual check of restore disabled/pending states.
-- [ ] Runtime visual check of all red confirmation buttons.
-## Project health P0 completion (alpha.285)
-
-- [x] Split creation test via `WorkConfigReconciler`.
-- [x] Full Split/Merge/Lists/Candidates/Columns/Persistence partial split.
-- [x] Nullable + analyzers enabled in Core.
-- [ ] Runtime regression pass after the refactor.
-## Project health P0 (alpha.284)
-
-- [x] Centralize `SaveProfile` + `SavePending` + `ApplyProfileNow` in `CommitProfile`.
-- [x] Remove dead profile methods from `OrderedWorkMod.Order.cs`.
-- [x] Split `SplitMergePanel` into partial files.
-- [x] Add `WorkConfigReconciler` tests for split creation, merge revert, order revert and profile normalization.
-- [x] Overridable `RimWorldDir`/`HarmonyDir`; analyzers enabled on Core.
-- [x] Enable nullable and analyzers in Core with a warning-free Core build.
-## Work tab performance cleanup (alpha.283)
-
-- [x] Remove per-frame `PawnTable.get_Columns`/`PawnTableOnGUI` reorder hooks.
-- [x] Apply load-time order once in `PawnColumnDefGenerator`.
-- [ ] Runtime FPS check while the Work tab is open.
-- [ ] Runtime check that column order still matches after profile changes and restart.
-## Harmony binding and hidden reload (alpha.282)
-
-- [x] Correct `GetPriority` patch binding to parameter `w`.
-- [x] Revalidate hidden values on `LoadedGame` and `StartedNewGame`.
-- [ ] Runtime check of manual priorities above 4 after restart.
-- [ ] Runtime check that an old save aligns hidden values on entry.
-## Work tab getter source (alpha.279)
-
-- [x] Reorder `PawnTableDefOf.Work.columns` in a `get_Columns` prefix.
-- [x] Keep postfix and `PawnTableOnGUI` fallbacks.
-- [x] Runtime check with the vanilla Work tab, WorkTab and Compact Work Tab.
-## Restore order and Work tab prefix (alpha.278)
-
-- [x] `Restore reference order` beside Apply/Cancel.
-- [x] Reapply profile order to `PawnTableDefOf.Work.columns` before the getter rebuild.
-- [x] Runtime check of restore and final Work tab order.
-## Work tab columns getter (alpha.277)
-
-- [x] Reorder `PawnTable.get_Columns` result, the list actually returned to the Work tab.
-- [x] Keep hidden WorkTypes in config order with `visible=false` and the priority overlay.
-- [ ] Runtime check with WorkTab/Compact Work Tab and Hospitality.
-- [ ] Runtime check for hidden toggle and incapable refresh.
-## Hidden WorkTypes (alpha.276)
-
-- [x] `Hidden` flag and right-click toggle with visible hint.
-- [x] Hidden entries remain in config order and Split/Merge/Order.
-- [x] Fixed priority overlay and hidden-first WorkGiver cache.
-- [x] Skip incapable pawns; refresh on `Notify_DisabledWorkTypesChanged`.
-- [ ] Runtime check with a hidden native WorkType.
-- [ ] Runtime check with a hidden mod WorkType and a pawn gaining/losing incapability.
-## Work tab private columns (alpha.275)
-
-- [x] Patch `PawnTable.RecacheColumns` to reorder the private `columns` copy.
-- [x] Document verified `SetPriority`/`GetPriority`, disabled-type and `workGiversDirty` behavior.
-- [ ] Runtime check with Work tab opened before profile apply.
-- [ ] Runtime check with Compact Work Tab enabled.
-## Work tab draw-time order (alpha.274)
-
-- [x] Reapply `PawnTableDefOf.Work.columns` order in the Work tab draw prefix.
-- [x] Preserve the WorkTab `allColumns` cache refresh.
-- [ ] Runtime check with the Work tab open before and after profile changes.
-## Work tab column reorder (alpha.273)
-
-- [x] Reorder `PawnTableDefOf.Work.columns` work-column slots from the active profile.
-- [x] Preserve non-work column positions.
-- [x] Refresh WorkTab `allColumns` cache when present.
-- [x] Reapply column order at Work tab draw time.
-- [ ] Runtime check that the vanilla Work tab follows the profile after restart.
-- [ ] Runtime check with WorkTab mod and without it.
-## Work tab order and passion layout (alpha.272)
-
-- [x] Work tab order first attempt (superseded by .273 column reorder).
-- [x] Passion weights render all rows without internal cap or scrollbar.
-- [x] Rules sections default collapsed and remember expanded state.
-- [x] Hidden/always-active WorkType design note saved.
-- [x] Runtime check of Work tab order after restart.
-- [ ] Runtime check of full passion table scrolling in the outer settings.
-## Profile reconciliation and mod WorkTypes (alpha.271)
-
-- [x] Missing visible live WorkTypes and Givers are appended to the profile on load.
-- [x] Hidden WorkTypes are not added; stale visible flags are cleared on reconciliation.
-- [x] Split delete and Merge revert restore origin visibility when Givers return.
-- [x] Passion tooltip handles local and screen mouse coordinates.
-- [x] Project health audit saved under `docs/explanation/project-health-audit.md`.
-- [ ] Runtime check with Hospitality enabled and Order selecting `Diplomat`.
-- [ ] Runtime check that a hidden mod WorkType stays hidden.
-- [ ] Runtime check of passion tooltips after profile reconciliation.
-## Passion tooltip coordinate fix (alpha.270)
-
-- [x] Hover test runs inside the clipped group.
-- [x] Tooltip rect is read from the pointer after `GUI.EndGroup`.
-- [x] Passion tooltip registration matches `TooltipHandler` coordinates.
-- [x] Runtime confirmation of passion tooltips.
-## Tooltip and button polish (alpha.269)
-
-- [x] Passion tooltip hit test uses the hovered row and pointer-sized tooltip rect.
-- [x] Split/Merge action buttons expose tooltips.
-- [x] Disabled action labels use native centered text.
-- [x] User documentation updated for the profile-backed editor, Action word, Revert and 10-row caps.
-- [x] Runtime check of passion and Split/Merge tooltips.
-## Controls polish (alpha.267)
-
-- [x] Merge/Order rows support Revert with confirmation.
-- [x] Merge Revert returns extra Givers to their reference owner.
-- [x] Order Revert restores the reference Giver sequence.
-- [x] Candidate lists and Order editor columns show 10 rows with scrollbar and Ctrl+wheel.
-- [x] Ctrl+wheel direction fixed; passion weights support it.
-- [x] Split Action word field added to create and metadata editors.
-- [x] Passion-weight tooltips no longer render below the table.
-- [x] Runtime check of Merge/Order Revert and split Action word.
-## UI consolidation (alpha.266)
-
-- [x] Block disabling `Allow empty origin` when any WorkType has no Givers.
-- [x] Merge excludes split WorkTypes from its candidate list.
-- [x] Split/Merge/Order results moved below warnings/actions.
-- [x] Removed Revert Split/Merge/Order buttons; Cancel remains.
-- [x] Removed Order's old reference-reset block.
-- [x] Added Order warning text.
-- [x] Fixed Spanish split delete fallback text.
-- [x] Runtime check of the three tabs.
-## Order candidates (alpha.265)
-
-- [x] Order tab lists WorkTypes whose Giver order differs from `reference.json`.
-- [x] Selecting a row loads the existing Order editor.
-- [x] Revert Order clears the Order selection/draft (superseded by alpha.267 candidate-row Revert).
-- [x] Build 0/0 and tests pass.
-- [x] Runtime check of order selection/revert.
-## Merge candidates (alpha.264)
-
-- [x] Merge tab lists WorkTypes with missing/extra Givers against `reference.json`.
-- [x] Selecting a row loads the existing Merge editor.
-- [x] Revert Merge clears the merge draft/selection (superseded by alpha.267 candidate-row Revert).
-- [x] Build 0/0 and tests pass.
-- [x] Runtime check of merge selection and revert.
-## WorkControl extraction (alpha.241)
-
-- [x] Metrics, row renderer, grid and interaction separated.
-- [x] Main tab reduced to orchestration and top controls.
-- [x] Old row/interaction partials removed.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check of selection, palette drag and card reorder.
-## PassionSource split (alpha.239)
-
-- [x] Registry, metadata and icon resolver separated.
-- [x] `PassionSource` retained as compatibility facade.
-- [x] Existing UI and policy callers unchanged.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check with and without VSE/Alpha Skills.
-## UiDragList external scroll (alpha.238)
-
-- [x] `UiDragList` uses the shared external track.
-- [x] Track is drawn outside the content viewport.
-- [x] Per-list owner prevents cross-list drag interference.
-- [x] Existing vertical callers pass an owner.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime check with two visible lists.
-## WorkConfigStore split (alpha.237)
-
-- [x] Paths, serializer, profile service and resolver isolated.
-- [x] `WorkConfigStore` reduced to compatibility facade.
-- [x] Profile schema, backups and active/pending fallback preserved.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime profile save/load and pending promotion check.
-## JSON store unification (alpha.236)
-
-- [x] Shared `AtomicJsonRecordStore<T>` in Core.
-- [x] Schedule, focus and Work presets use the shared atomic store.
-- [x] Per-store schema, normalization, id policy and sorting preserved.
-- [x] Roundtrip, backup and schema tests added.
-- [x] Build 0/0 and tests pass.
-- [ ] Runtime save/load check in game.
-## Config localization (alpha.235)
-
-- [x] Config mod strings moved to `OrderedWork.Config.xml`.
-- [x] English, Spanish and SpanishLatin each have 163 config keys.
-- [x] General, Rules, Profiles, Order, SplitMetadata and SplitMerge UI use keyed text.
-- [x] Build 0/0 and tests pass.
-- [ ] Verify the Config mod in game at both UI scales.
-## Schedule focus (alpha.224)
-
-- [x] `HourFocusStack` pure policy and tests.
-- [x] Sparse `hourFocusOverrides` with max three and legacy migration.
-- [x] Hour-boundary runtime overlay; no stop-job and no per-tick work.
-- [x] Inline focus editor: visible horizontal order, three assignable rows, metadata, right-click removal, copy/paste hour.
-- [x] Separate atomic `WorkFocusPresetStore` under `Config/OrderedWork/focus`.
-- [x] English, Spanish and SpanishLatin focus key files.
-- [ ] Runtime smoke test in RimWorld.
-## Future scope
-
-See `docs/reference/policy-data.md` for the relational policy model.
-
-- [ ] Define `PawnPolicy` and sparse override contract before policy UI.
-- [x] Zone policy: assign existing `Area_Allowed` per pawn and map; no zone creation.
-- [x] Zone section in pawn detail: map selector, colored area selector, vanilla area manager link.
-- [ ] Zone alert: semi-persistent alert when the assigned area is missing on the current map.
-- [ ] Zone bulk apply to selected pawns.
-- [ ] Zone UI: bulk/emergency assignment; no block-WorkType warning.
-- [x] Schedule presets: named 24-slot `TimeAssignmentDef` presets in `Config/OrderedWork/schedules/<id>.json` (one file per preset).
-- [x] Detail Horario section: Origen read-only, Modif editable, compact assignment brush, preset save/apply.
-- [ ] Priority-by-hour row editing (storage exists).
-- [ ] Apply-on-load policy.
-- [ ] Full scheduler polish and selected-pawn apply.
-- [x] Schedule apply to the current pawn from the detail section.
-- [ ] Clothing policy: clothing by WorkType; per-pawn clothing override in pawn detail.
-- [x] Pawn detail UI foundation: Overview, Horario, Zona, Overrides and Ropa.
-- [x] Pawn detail override status: work, schedule, hourly-work and clothing overrides are visible read-only.
-- [ ] Clothing assignment editing and automatic application from the detail panel.
-- [ ] Per-WorkType hour windows: optional later layer, not in first schedule implementation.
-- [ ] WorkGiverDef clones: rejected as a design path; do not add runtime Def clones.
-- [ ] Compact per-save pawn policy format and migration.
+# Ordered Work — Current Checklist
+
+Last updated: **2026-12-10**
+Version: `0.3.0-alpha.339`
+Automated state: build **0/0**, tests **92/92**, localization **0/0**.
+
+This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
+
+## Automated verification
+
+- [x] Core/profile build clean.
+- [x] 92 tests pass.
+- [x] EN/ES/ES-LatAm key parity.
+- [x] No live clothing code, fields or tests.
+- [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
+- [x] One planner: `EquipmentResolver` owns execution order, compatibility and per-cell states; the editor plan is an adapter.
+- [x] Catalog/set caches have documented invalidation.
+- [x] `GetEntry` contract is nullable; normalization moved to load/create boundaries.
+- [x] Work Control lane cache uses `ConditionalWeakTable`; `manualMaxCache` is documented as tick-scoped.
+- [x] Added Global/Local, search, cell jump and global execution-order drag.
+- [x] Unified EquipmentEntry/ExecutionOrder for cells, weapon and inventory.
+- [x] Restored the pawn Profile inspect tab as a direct launcher for the per-pawn details.
+- [x] Removed diagnostic resize/tab logs.
+
+## Completed cleanup
+
+- [x] Removed legacy clothing models, resolver, stores, fields, tests and keys.
+- [x] Renamed `ClothingIconResolver` to `ApparelIconResolver`.
+- [x] Removed the Details Overview tab and its localization.
+- [x] Unified equipment override mapping.
+- [x] Equipment badges use `EquipmentPlanBuilder`.
+- [x] Equipment overrides appear in Overrides and refresh on pawn switch.
+- [x] Removed the debug palette stress-test setting and synthetic WorkTypes.
+- [x] Inventory editor UI with add/remove, quantity controls and search.
+- [x] Expected weight summary with over-capacity warning; neutral editor uses a baseline colono reference.
+- [x] Metadata summary and detail separated into framed panels; expected-weight row is single-line.
+- [x] Detail sections per item type with quality/material preview selectors (StatRequest, no weapon Thing).
+- [x] Compare gated by pin, fixed blue previous-pin target, zebra detail/material rows, info card inherits preview quality/material.
+- [x] Removed the legacy `scheduleWorkOverrides` migration and model.
+- [x] Renamed `PawnWorkOrder.order` to `workTypeOrder` (policy schema 4).
+- [x] Shared candidate-card and local-row renderer.
+- [x] Detail shows equipped stat offsets; adding apparel without a cell selects the first footprint cell and its tab.
+- [x] Compare panes blue-left/green-right with value diff colors; hover preview border artifact fixed.
+- [x] Summary rebuilt around the effective plan with general benefits first and body-part groups with per-piece tooltips.
+- [x] Summary body cards icon + S/B/H + `+N`; compatibility via `ApparelUtility.CanWearTogether`; tab highlight moved to the tab top.
+- [x] Footprints use interfering body part groups; Features section surfaces charges/ammo from `SpecialDisplayStats`.
+- [x] Footprints separate direct placement from blocked cells; Features is compact per reloadable comp.
+- [x] Shared effective plan with persistent green/yellow/red cell colors and feature tooltips.
+- [x] Hover previews hide persistent colors; right-click a cell removes the piece from all its cells with confirmation.
+- [x] Compact grid; Features covers integrated verbs/tools and DLC charged packs.
+- [x] Effective plan falls back through alternatives; group move keeps a piece's cells together.
+- [x] Fixed summary crash on non-damaging verb projectiles; catalog body used; WorkType execution order preserved.
+- [x] Features is one compact card per item; blocked alternatives keep their red cells under the fallback.
+- [x] Cell alternatives count shows from 2 onward, bottom-left; execution order `#N` stays top-left.
+- [x] Removed stale clothing/Overview references from current guides.
+- [x] Archived historical clothing and policy design docs.
+
+## Runtime pending
+
+Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) for the full protocol.
+
+- [ ] In-game smoke test after the clothing/Overview cleanup.
+- [x] Old save anchor without `mapUniqueId` binds once on load; a destroyed/missing anchor is pruned.
+- [x] Anchors behave correctly across maps.
+- [x] Two incompatible anchors raise a persistent alert naming both; the General setting hides it.
+- [x] Anchor areas draw only while selected, bright green normally and orange for conflicting anchors, without debug.
+- [x] The anchor gizmo shows active/inactive state correctly.
+- [x] Default search radius is 16 and the area/beacon-style drawing is visible.
+- [ ] Wall-aware anchor/work search stops at walls and closed doors, but works outdoors and in open rooms.
+- [ ] Anchors in separate/enclosed rooms do not trigger the overlap alert.
+- [x] Activating an anchor opens the combined config; X/Esc restores prior values and cancels a just-activated anchor.
+- [x] The combined radius slider previews live; Accept saves, Default applies defaults, and WorkType drag-painting works with a rejection message for empty.
+- [x] `Search anchors...` shows icon, group, WorkTypes, tooltip and border; selecting a row jumps; coordinates are absent.
+- [x] `Next active anchor` cycles/wraps, and the debug rings show every top-N center.
+- [x] `Anchors explored` changes the top-N ranked anchor search without limiting how many anchors exist.
+- [x] Overlap warnings use the effective radii and still ignore separate rooms.
+- [x] With Simple Sidearms and the setting on, Ordered Work stops all primary hand jobs; Sidearms chooses weapon/tool; explicit Sidearms intent wins.
+- [x] With Simple Sidearms disabled, the base Ordered Work equipment behavior loads and runs.
+- [x] Without Sidearms, the work-tool pass wins before forced/mandatory/tag during work, keeps a qualifying tool, upgrades to a better relevant-stat tool, and uses the dynamic `StatIndex` stats; forced primary resumes after work.
+- [x] Normal cooking does not select a butcher cleaver for butchery-only stats; butcher jobs still do.
+- [ ] Autonomy does not replace a work tool while mining/crafting/building; work-tool and anchor diagnostics appear in `Equipment / anchors`.
+- [x] Anchor centers outside the pawn's search/vision radius are not selected unless whole-map is explicit.
+- [ ] Casual/other set dressing skips anchors and uses pawn-local vision or whole-map per the setting; WorkType dressing still uses anchors.
+- [x] The anchor search margin grows only the candidate range (16→32 at 100%), measured by actual path distance, without changing pawn or anchor areas.
+- [x] Pre-work runs for queued work jobs and inserts equipment before the work job, so the first work tick has the planned tool/weapon.
+- [x] Opt-in melee/unarmed hunting starts a designated hunt, promotes the WorkType Hunting primary, and falls back to an inventory ranged weapon.
+- [x] Tool-in-hand rendering: discarded as a visual limitation; equipment.Primary changes correctly but no clean render hook exists.
+- [x] Pre-work dressing before an allowlisted job.
+- [ ] Interrupt a dress job and confirm remaining dress jobs are removed.
+- [ ] Equip Now / autonomous Equip Now releases non-required inventory; required plan entries remain.
+- [ ] With PUAH installed, non-required items are marked and unloaded by PUAH without duplicate haul jobs.
+- [ ] Without PUAH, cleanup walks to a compatible anchor/storage cell and places the stack directly; no-storage falls back to ground.
+- [ ] Items are distributed across free accepted storage cells; anchor exhaustion falls back map-wide.
+- [ ] Pre-work cleanup runs without PUAH and leaves required items; PUAH pre-work remains a plain handoff.
+- [ ] Pre-work skips dressing when the work target is already reserved; cleanup walks into reserved stockpile zones, storage buildings, or compatible mannequin/bookcase containers and places directly, not at the pawn's feet.
+- [ ] Reservation release does not throw when a target/map is missing.
+- [ ] Replaced worn pieces are released after dressing; a stale PUAH type without the pawn comp falls back to the own cleanup path.
+- [ ] Cleanup is limited to one attempt per pawn per 2500 ticks and at most 16 items per pass; no cleanup loop or FPS collapse.
+- [ ] Copy/paste anchor page transfers radius, cleanup switch and WorkTypes; inactive anchors can be configured from right-click.
+- [ ] A cleanup-only basket and a pure WorkType anchor do not warn; two baskets or intersecting WorkTypes do.
+- [ ] Queued pre-work does not duplicate the work job or overflow the queue.
+- [ ] WorkType items are never thrown when no compatible anchor exists; busy/drafted/forced states skip.
+- [ ] `Allow cleanup drops at this anchor` persists and is used only for non-WorkType items.
+- [ ] Anchor Accept rejects an empty WorkType list when cleanup drops is off; Default saves all WorkTypes; X/Esc discards.
+- [ ] PUAH unload is queued after the dress jobs, not before.
+- [ ] Biocoded items do not satisfy Required/stock for another pawn; their owner appears in Actual/Primary/Required tooltips.
+- [ ] `TakeInventory` final-step behavior.
+- [ ] Equipment gizmo left-click equips now; right-click radius/whole-map and the pawn Equipment tab.
+- [ ] Pawn inspect-pane `Profile` tab is visible and opens the per-pawn details.
+- [ ] Mannequin toggle leaves Detail without a metadata error; the compact portrait header fits.
+- [ ] Pawn Equipment workspace: three columns (Cells/Weapons | Addable/Summary | Sets), framed sections, no overlap.
+- [ ] Cells shows worn/planned, layer combo matches editor groups, smaller cells, click/Shift-click selection.
+- [ ] Addable shows apparel and weapons with nothing selected; cell selection filters apparel; primary selection filters weapons; material picker lists all game materials.
+- [ ] Exact-copy click queues Wear or Equip and reports the job; the queued copy disappears from Addable while pending.
+- [ ] Summary shows armor/features/body groups and no weight row.
+- [ ] All WorkType-assigned sets are listed; the active WorkType row shows Active.
+- [ ] Set role lists show assigned sets only, zebra rows, read/handle tooltips, searchable `+` picker, drag reorder, right-click remove.
+- [ ] `Equip now` uses all assigned roles, does not cancel a working pawn, and leaves vanilla behavior when there is no plan.
+- [ ] Addable and Summary scrollbars drag independently; wheel works in both.\n- [ ] Addable hover outline works; queued copies disappear; grabbed/reserved copies vanish immediately.\n- [ ] Weapons has no material selector; primary right-click opens before card input.\n- [ ] Lock label names the equipment and cancels its tracked wear/equip job.\n- [ ] Compact header shows comfort range, active WorkType/set, worn/forced/plan counts; the weight bar is removed.\n- [ ] Weapons and Inventory share the row under Cells; inventory squares reflect real carried contents and drag order.\n- [ ] Forced state stays in sync with the policy menu.\n- [ ] Cell right-click always lists inventory/ground (disabled if no worn) and lock/unlock; forced items outside policy get a cell/L; removal queues vanilla jobs and inventory transfer completes after removal.\n- [ ] Primary right-click moves to inventory/drops; inventory right-click equips one weapon and includes carried items.\n- [ ] Summary is actual worn gear (no planned scarf lie) and shows source apparel icons.
+- [ ] Section backgrounds/scroll areas fit; no stray scrollbar with few rows.
+- [ ] Workspace strings are localized in EN/ES/ES-LatAm.
+- [ ] Short list/card rows with two lines remain readable (no clipped descenders).
+- [ ] WorkType palette Assign/Reassign/Unassign/Create/Open editor.
+- [ ] Equipment overrides: remove one, clear all, switch pawn.
+- [ ] Common Sense coexistence.
+- [ ] Load an old save and confirm removed clothing fields do not break loading.
+- [ ] Save/load with policy schema 4 (`workTypeOrder` rename).
+
+## Deferred features
+
+- [ ] Workstation/home anchor for remote work.
+- [ ] Non-urgent doctor allowlist.
+- [ ] Growing cooldown.
+- [ ] Bulk zone and multi-pawn editing.
+- [ ] Advanced equipment layout, custom reservations.
+- [ ] Assigned-workbench priority and `Sort by WorkType`.
+- [ ] Shared Core extraction for medicine.
+- [ ] Equipment mannequin preview: dressed pawn and hologram footprint overlay.
 
 ## Non-goals
 
-- [ ] No full compatibility while replacing the vanilla Work tab.
-- [ ] No runtime `WorkGiverDef` cloning.
-- [ ] No zone creation; only existing allowed areas.
-- [ ] No per-WorkType hour windows in the first schedule implementation.
-- [ ] No parallel schedule/apparel/area system.
-- [ ] No per-pawn per-giver numeric priorities in this milestone.
-- [ ] No global shared core with Medical Hub/Security Suite yet.
-
+- No runtime `WorkGiverDef` cloning.
+- No zone creation; only existing allowed areas.
+- No parallel schedule/apparel/area systems.
 - No full compatibility while replacing the vanilla Work tab.
-- No runtime `WorkGiverDef` cloning. Schedules, apparel and areas are planned policy tabs, not runtime Def clones.
-- No per-pawn per-giver numeric priorities in this milestone.
-- No global shared core with Medical Hub/Security Suite yet.
+- No global shared core with a future medicine mod until the current modules are separated.

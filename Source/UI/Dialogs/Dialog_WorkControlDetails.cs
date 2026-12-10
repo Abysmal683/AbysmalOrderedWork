@@ -12,26 +12,25 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Advanced per-pawn panel. Sections share the pawn header and expose schedule,
-    /// zone and (later) clothing/override editing without replacing vanilla tabs.
+    /// zone and equipment/override editing without replacing vanilla tabs.
     /// </summary>
     public partial class Dialog_WorkControlDetails : Window
     {
         private enum DetailTab
         {
             Work,
-            Overview,
             Schedule,
             Zone,
             Overrides,
-            Clothing
+            Equipment
         }
 
         private Pawn pawn;
         private List<Pawn> detailPawns = new List<Pawn>();
         private int detailPawnIndex;
         private DetailTab detailTab;
-        private Vector2 overviewScroll;
         private Vector2 detailTabScroll;
+        private bool windowDragBlocked;
         private WorkPanel? workPanel;
 
         public Dialog_WorkControlDetails(Pawn pawn)
@@ -46,6 +45,18 @@ namespace OrderedWork.UI
             absorbInputAroundWindow = false;
             closeOnClickedOutside = false;
             forcePause = false;
+        }
+
+        /// <summary>Opens this pawn's detail window directly on the Equipment tab.</summary>
+        public static void OpenEquipment(Pawn pawn)
+        {
+            if (pawn == null || pawn.Destroyed)
+            {
+                return;
+            }
+            Dialog_WorkControlDetails dialog = new Dialog_WorkControlDetails(pawn);
+            dialog.detailTab = DetailTab.Equipment;
+            Find.WindowStack.Add(dialog);
         }
 
 
@@ -95,9 +106,10 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             HandleTimeHotkeys();
-            HandleCameraHotkeys();
+            UiCameraControls.HandlePanZoom();
             EnforceMinimumWindowSize();
-            draggable = detailTab != DetailTab.Schedule && detailTab != DetailTab.Work;
+            windowDragBlocked = false;
+            draggable = false;
             if (workPanel == null && pawn != null)
             {
                 workPanel = new WorkPanel(pawn);
@@ -119,10 +131,34 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Small;
 
             Rect tabRow = new Rect(0f, 64f, inRect.width, 28f);
-            OrderedTabStrip.Draw(tabRow, new[] { OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Work", "Work"), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Overview", "Overview"), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Title", "Zone"), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Overrides", "Overrides"), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Clothing", "Clothing") }, (int)detailTab,
+            List<DetailTab> tabs = new List<DetailTab>
+            {
+                DetailTab.Work,
+                DetailTab.Schedule,
+                DetailTab.Zone,
+                DetailTab.Overrides
+            };
+            if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
+            {
+                tabs.Add(DetailTab.Equipment);
+            }
+            if (!tabs.Contains(detailTab))
+            {
+                detailTab = DetailTab.Work;
+            }
+            string[] tabLabels = tabs.Select(tab => tab switch
+            {
+                DetailTab.Work => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Work", "Work"),
+                DetailTab.Schedule => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"),
+                DetailTab.Zone => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Title", "Zone"),
+                DetailTab.Overrides => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Overrides", "Overrides"),
+                _ => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Equipment", "Equipment")
+            }).ToArray();
+            int selectedTabIndex = Mathf.Max(0, tabs.IndexOf(detailTab));
+            OrderedTabStrip.Draw(tabRow, tabLabels, selectedTabIndex,
                 delegate(int index)
                 {
-                    detailTab = (DetailTab)index;
+                    detailTab = tabs[index];
                     detailTabScroll = Vector2.zero;
                 });
 
@@ -142,13 +178,15 @@ namespace OrderedWork.UI
                 case DetailTab.Overrides:
                     DrawOverridesTab(content);
                     break;
-                case DetailTab.Clothing:
-                    DrawClothingTab(content);
+                case DetailTab.Equipment:
+                    DrawEquipmentTab(content);
                     break;
                 default:
-                    DrawOverview(content);
+                    workPanel?.Draw(content);
                     break;
             }
+            draggable = detailTab != DetailTab.Schedule && detailTab != DetailTab.Work
+                && !windowDragBlocked && !assignedSetDrag.IsAny;
         }
 
         private static List<Pawn> BuildDetailPawnList(Pawn? current)
@@ -242,40 +280,14 @@ namespace OrderedWork.UI
             workPanel = null;
             ResetScheduleEditor();
             ResetFocusEditor();
+            ResetEquipmentViewState();
             detailZoneMap = null;
             detailZoneArea = null;
             detailZoneInitialized = false;
             detailZoneMissing = false;
             detailTabScroll = Vector2.zero;
-            overviewScroll = Vector2.zero;
             Find.Selector.ClearSelection();
             Find.Selector.Select(pawn, true, false);
-        }
-        private static readonly FieldInfo? CameraRootPosField =
-            typeof(CameraDriver).GetField("rootPos", BindingFlags.Instance | BindingFlags.NonPublic);
-
-        private static void HandleCameraHotkeys()
-        {
-            if (Find.CameraDriver == null || !string.IsNullOrEmpty(GUI.GetNameOfFocusedControl())
-                || CameraRootPosField == null)
-            {
-                return;
-            }
-            object? cameraPosition = CameraRootPosField.GetValue(Find.CameraDriver);
-            if (cameraPosition is not Vector3 position)
-            {
-                return;
-            }
-            float speed = Find.CameraDriver.RootSize * 0.9f * Time.unscaledDeltaTime;
-            bool moved = false;
-            if (Input.GetKey(KeyCode.W)) { position += Vector3.forward * speed; moved = true; }
-            if (Input.GetKey(KeyCode.S)) { position += Vector3.back * speed; moved = true; }
-            if (Input.GetKey(KeyCode.A)) { position += Vector3.left * speed; moved = true; }
-            if (Input.GetKey(KeyCode.D)) { position += Vector3.right * speed; moved = true; }
-            if (moved)
-            {
-                Find.CameraDriver.SetRootPosAndSize(position, Find.CameraDriver.RootSize);
-            }
         }
         private static void HandleTimeHotkeys()
         {
@@ -287,40 +299,42 @@ namespace OrderedWork.UI
                 return;
             }
 
-            switch (current.keyCode)
+            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Normal))
             {
-                case KeyCode.Alpha1:
-                case KeyCode.Keypad1:
-                    Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
-                    PlayTimeSound(TimeSpeed.Normal);
-                    current.Use();
-                    break;
-                case KeyCode.Alpha2:
-                case KeyCode.Keypad2:
-                    Find.TickManager.CurTimeSpeed = TimeSpeed.Fast;
-                    PlayTimeSound(TimeSpeed.Fast);
-                    current.Use();
-                    break;
-                case KeyCode.Alpha3:
-                case KeyCode.Keypad3:
-                    Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
-                    PlayTimeSound(TimeSpeed.Superfast);
-                    current.Use();
-                    break;
-                case KeyCode.Alpha4:
-                case KeyCode.Keypad4:
-                    Find.TickManager.CurTimeSpeed = TimeSpeed.Ultrafast;
-                    PlayTimeSound(TimeSpeed.Ultrafast);
-                    current.Use();
-                    break;
-                case KeyCode.Space:
-                    Find.TickManager.TogglePaused();
-                    PlayTimeSound(Find.TickManager.Paused ? TimeSpeed.Paused : TimeSpeed.Normal);
-                    current.Use();
-                    break;
+                Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
+                PlayTimeSound(TimeSpeed.Normal);
+                current.Use();
+                return;
+            }
+            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Fast))
+            {
+                Find.TickManager.CurTimeSpeed = TimeSpeed.Fast;
+                PlayTimeSound(TimeSpeed.Fast);
+                current.Use();
+                return;
+            }
+            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Superfast))
+            {
+                Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
+                PlayTimeSound(TimeSpeed.Superfast);
+                current.Use();
+                return;
+            }
+            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Ultrafast))
+            {
+                Find.TickManager.CurTimeSpeed = TimeSpeed.Ultrafast;
+                PlayTimeSound(TimeSpeed.Ultrafast);
+                current.Use();
+                return;
+            }
+            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TogglePause))
+            {
+                Find.TickManager.TogglePaused();
+                PlayTimeSound(Find.TickManager.Paused
+                    ? TimeSpeed.Paused : TimeSpeed.Normal);
+                current.Use();
             }
         }
-
         private static void PlayTimeSound(TimeSpeed speed)
         {
             try

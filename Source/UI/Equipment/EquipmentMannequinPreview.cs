@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrderedWork.Core;
+using OrderedWork.Localization;
+using OrderedWork.Services;
+using OrderedWork.UI.Layout;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace OrderedWork.UI
+{
+    /// <summary>
+    /// Static mannequin preview for the Detail pane. Plan D uses the game's
+    /// ApparelGraphicRecordGetter with a static Apparel (no Pawn); Plan A falls
+    /// back to the worn texture via GraphicDatabase; the last fallback is the icon.
+    /// </summary>
+    [StaticConstructorOnStartup]
+    internal static class EquipmentMannequinPreview
+    {
+        private static Graphic? bodyGraphic;
+        private static Graphic? headGraphic;
+        private static Vector2 listScroll;
+        private static readonly object listScrollOwner = new object();
+
+        public static void Draw(Rect area, EquipmentEffectivePlan? plan)
+        {
+            Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.TitleHeight),
+                T("OrderedWork.Equipment.Metadata.MannequinPreview", "Preview · Human body · no stock"));
+            Rect content = new Rect(area.x, area.y + EquipmentMannequinMetrics.ContentTop, area.width,
+                Mathf.Max(0f, area.height - EquipmentMannequinMetrics.ContentTop));
+            Rect[] cols = UiFlex.Columns(content, EquipmentMannequinMetrics.SectionGap,
+                EquipmentMannequinMetrics.BodyColumnWeight, EquipmentMannequinMetrics.ListColumnWeight);
+            DrawBody(cols[0], plan);
+            DrawList(cols[1], plan);
+        }
+
+        private static void DrawBody(Rect area, EquipmentEffectivePlan? plan)
+        {
+            Graphic? body = BodyGraphic();
+            Vector2 bodyDraw = body?.drawSize ?? new Vector2(
+                EquipmentMannequinMetrics.BodyFallbackDrawSize,
+                EquipmentMannequinMetrics.BodyFallbackDrawSize);
+            float pixelsPerCell = Mathf.Min(
+                area.width / Mathf.Max(0.1f, bodyDraw.x),
+                area.height / Mathf.Max(0.1f, bodyDraw.y)) * EquipmentMannequinMetrics.BodyScale;
+            Vector2 center = new Vector2(area.center.x, area.y + area.height * 0.5f);
+            Vector3 bodyOffset = body?.DrawOffset(Rot4.South) ?? Vector3.zero;
+            Vector2 bodyCenter = new Vector2(
+                center.x + bodyOffset.x * pixelsPerCell,
+                center.y - bodyOffset.y * pixelsPerCell);
+            if (Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            IReadOnlyList<EquipmentEffectivePlan.MannequinLayer> layers =
+                plan?.GetMannequinLayers() ?? Array.Empty<EquipmentEffectivePlan.MannequinLayer>();
+            for (int i = 0; i < layers.Count; i++)
+            {
+                EquipmentEffectivePlan.MannequinLayer layer = layers[i];
+                if (layer.BodyVisible && layer.IsBack && layer.Graphic != null)
+                {
+                    DrawGraphic(RectForPack(layer.Graphic, layer.Item, bodyCenter, pixelsPerCell), layer.Graphic);
+                }
+            }
+
+            if (body != null)
+            {
+                DrawGraphic(RectForGraphic(body, bodyCenter, pixelsPerCell), body);
+            }
+            else
+            {
+                DrawFallbackBody(new Rect(
+                    bodyCenter.x - bodyDraw.x * pixelsPerCell * 0.5f,
+                    bodyCenter.y - bodyDraw.y * pixelsPerCell * 0.5f,
+                    bodyDraw.x * pixelsPerCell,
+                    bodyDraw.y * pixelsPerCell));
+            }
+
+            for (int i = 0; i < layers.Count; i++)
+            {
+                EquipmentEffectivePlan.MannequinLayer layer = layers[i];
+                if (layer.BodyVisible && !layer.IsBack && !layer.IsHead && layer.Graphic != null)
+                {
+                    DrawGraphic(RectForGraphic(layer.Graphic, bodyCenter, pixelsPerCell), layer.Graphic);
+                }
+            }
+
+            Graphic? head = HeadGraphic();
+            if (head == null)
+            {
+                return;
+            }
+
+            Vector2 headOffset = BodyTypeDefOf.Male.headOffset;
+            Vector2 headCenter = new Vector2(
+                bodyCenter.x,
+                bodyCenter.y - headOffset.y * pixelsPerCell
+                    + bodyDraw.y * pixelsPerCell * EquipmentMannequinMetrics.HeadDown);
+            DrawGraphic(RectForGraphic(head, headCenter, pixelsPerCell), head);
+
+            for (int i = 0; i < layers.Count; i++)
+            {
+                EquipmentEffectivePlan.MannequinLayer layer = layers[i];
+                if (layer.BodyVisible && layer.IsHead && layer.Graphic != null)
+                {
+                    DrawGraphic(RectForGraphic(layer.Graphic, headCenter, pixelsPerCell), layer.Graphic);
+                }
+            }
+        }
+
+        private static Rect RectForGraphic(Graphic graphic, Vector2 center, float pixelsPerCell)
+        {
+            Vector2 size = graphic.drawSize * pixelsPerCell;
+            Vector3 offset = graphic.DrawOffset(Rot4.South);
+            return new Rect(
+                center.x - size.x * 0.5f + offset.x * pixelsPerCell,
+                center.y - size.y * 0.5f - offset.y * pixelsPerCell,
+                size.x,
+                size.y);
+        }
+
+        private static Rect RectForPack(Graphic graphic, EquipmentEffectivePlan.Item item, Vector2 center,
+            float pixelsPerCell)
+        {
+            Vector2 offset = Vector2.zero;
+            Vector2 scale = Vector2.one;
+            WornGraphicData? data = item.Def.apparel?.wornGraphicData;
+            if (data != null)
+            {
+                WornGraphicDirectionData north = data.north;
+                offset += north.offset;
+                offset += north.male.offset;
+                scale = north.Scale * data.male.Scale;
+            }
+
+            Vector2 size = graphic.drawSize * pixelsPerCell * scale;
+            Vector3 drawOffset = graphic.DrawOffset(Rot4.South);
+            return new Rect(
+                center.x - size.x * 0.5f + (offset.x + drawOffset.x) * pixelsPerCell,
+                center.y - size.y * 0.5f - (offset.y + drawOffset.y) * pixelsPerCell,
+                size.x,
+                size.y);
+        }
+
+        private static Graphic? HeadGraphic()
+        {
+            if (headGraphic != null)
+            {
+                return headGraphic;
+            }
+
+            try
+            {
+                HeadTypeDef? head = DefDatabase<HeadTypeDef>.GetNamedSilentFail("Male_AverageNormal")
+                    ?? DefDatabase<HeadTypeDef>.AllDefsListForReading
+                        .Where(value => value != null &&
+                            !string.IsNullOrWhiteSpace(value.graphicPath) &&
+                            value.gender == Gender.Male)
+                        .OrderBy(value => value.defName, StringComparer.Ordinal)
+                        .FirstOrDefault();
+                if (head != null)
+                {
+                    BodyTypeDef body = BodyTypeDefOf.Male;
+                    headGraphic = GraphicDatabase.Get<Graphic_Multi>(head.graphicPath,
+                        ShaderDatabase.CutoutComplexUI, Vector2.one, EquipmentMannequinMetrics.HeadTint);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.WarningOnce("[Ordered Work] Mannequin head graphic failed: " + ex.Message, 77234);
+                headGraphic = null;
+            }
+            return headGraphic;
+        }
+
+        private static void DrawFallbackBody(Rect bodyRect)
+        {
+            Color previous = GUI.color;
+            GUI.color = EquipmentMannequinMetrics.BodyTint;
+            float width = bodyRect.width;
+            Widgets.DrawBoxSolid(new Rect(bodyRect.center.x - width * 0.28f,
+                bodyRect.y + bodyRect.height * 0.2f, width * 0.56f, bodyRect.height * 0.45f), GUI.color);
+            Widgets.DrawBoxSolid(new Rect(bodyRect.center.x - width * 0.36f,
+                bodyRect.y + bodyRect.height * 0.22f, width * 0.10f, bodyRect.height * 0.34f), GUI.color);
+            Widgets.DrawBoxSolid(new Rect(bodyRect.center.x + width * 0.26f,
+                bodyRect.y + bodyRect.height * 0.22f, width * 0.10f, bodyRect.height * 0.34f), GUI.color);
+            Widgets.DrawBoxSolid(new Rect(bodyRect.center.x - width * 0.24f,
+                bodyRect.y + bodyRect.height * 0.65f, width * 0.16f, bodyRect.height * 0.32f), GUI.color);
+            Widgets.DrawBoxSolid(new Rect(bodyRect.center.x + width * 0.08f,
+                bodyRect.y + bodyRect.height * 0.65f, width * 0.16f, bodyRect.height * 0.32f), GUI.color);
+            GUI.color = previous;
+        }
+
+        private static Graphic? BodyGraphic()
+        {
+            if (bodyGraphic != null)
+            {
+                return bodyGraphic;
+            }
+
+            try
+            {
+                BodyTypeDef body = BodyTypeDefOf.Male;
+                bodyGraphic = GraphicDatabase.Get<Graphic_Multi>(body.bodyNakedGraphicPath,
+                    ShaderDatabase.CutoutComplexUI, body.bodyGraphicScale, EquipmentMannequinMetrics.BodyTint);
+            }
+            catch (Exception ex)
+            {
+                Log.WarningOnce("[Ordered Work] Mannequin body graphic failed: " + ex.Message, 77233);
+                bodyGraphic = null;
+            }
+            return bodyGraphic;
+        }
+
+        private static void DrawGraphic(Rect rect, Graphic graphic)
+        {
+            Material? material = graphic.MatSouth ?? graphic.MatSingle;
+            if (material?.mainTexture == null)
+            {
+                return;
+            }
+
+            Rect source = new Rect(
+                material.mainTextureOffset.x,
+                material.mainTextureOffset.y,
+                material.mainTextureScale.x,
+                material.mainTextureScale.y);
+            Graphics.DrawTexture(rect, material.mainTexture, source, 0, 0, 0, 0, Color.white, material);
+        }
+
+        private static void DrawList(Rect area, EquipmentEffectivePlan? plan)
+        {
+            Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.ListHeaderHeight),
+                T("OrderedWork.Equipment.Metadata.MannequinItems", "Dressed as"));
+            if (plan == null || plan.Items.Count == 0)
+            {
+                Widgets.Label(new Rect(area.x, area.y + EquipmentMannequinMetrics.EmptyTop, area.width, EquipmentMannequinMetrics.ListHeaderHeight),
+                    T("OrderedWork.Equipment.Metadata.MannequinEmpty", "No selected apparel."));
+                return;
+            }
+
+            bool hasHoles = plan.Analysis.Holes.Count > 0;
+            float footer = hasHoles ? EquipmentMannequinMetrics.ListFooterHeight : 0f;
+            Rect listRect = new Rect(area.x, area.y + EquipmentMannequinMetrics.ListTop, area.width,
+                Mathf.Max(0f, area.height - EquipmentMannequinMetrics.ListTop - footer));
+            IReadOnlyList<EquipmentEffectivePlan.MannequinLayer> layers = plan.GetMannequinLayers();
+            float rowHeight = EquipmentMannequinMetrics.RowHeight;
+            float contentHeight = Mathf.Max(listRect.height, layers.Count * (rowHeight + EquipmentMannequinMetrics.RowGap) + EquipmentMannequinMetrics.RowGap);
+            UiScrollPane.Draw(listRect, ref listScroll, contentHeight, listScrollOwner, delegate(Rect view)
+            {
+                UiRows rows = new UiRows(view, rowHeight, EquipmentMannequinMetrics.RowGap);
+                for (int i = 0; i < layers.Count; i++)
+                {
+                    DrawListRow(rows.Next(), layers[i], plan);
+                }
+            }, true, Mathf.Max(listRect.width, EquipmentMannequinMetrics.ListMinWidth));
+
+            if (hasHoles)
+            {
+                Widgets.Label(new Rect(area.x, area.yMax - EquipmentMannequinMetrics.FooterLabelHeight, area.width, EquipmentMannequinMetrics.FooterLabelHeight),
+                    T("OrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + plan.Analysis.Holes.Count);
+            }
+        }
+
+        private static void DrawListRow(Rect row, EquipmentEffectivePlan.MannequinLayer layer,
+            EquipmentEffectivePlan plan)
+        {
+            EquipmentEffectivePlan.Item item = layer.Item;
+            EquipmentPieceColor color = EquipmentPieceColor.Gray;
+            if (plan.Analysis.PieceStates.TryGetValue(item.DefName, out EquipmentPieceState? state) && state != null)
+            {
+                color = state.Color;
+            }
+
+            Color fill = color == EquipmentPieceColor.Green
+                ? UiColors.PreviewFill
+                : color == EquipmentPieceColor.Blue
+                    ? UiColors.CompareBlueFill
+                    : UiColors.Card;
+            Widgets.DrawBoxSolid(row, fill);
+            if (item.Def.uiIcon != null)
+            {
+                GUI.DrawTexture(new Rect(row.x + EquipmentMannequinMetrics.RowIconX, row.y + EquipmentMannequinMetrics.RowIconY, EquipmentMannequinMetrics.RowIconSize, EquipmentMannequinMetrics.RowIconSize), item.Def.uiIcon,
+                    ScaleMode.ScaleToFit, true);
+            }
+
+            GameFont previousFont = Text.Font;
+            Text.Font = GameFont.Small;
+            Widgets.Label(new Rect(row.x + EquipmentMannequinMetrics.RowLabelX, row.y + 1f, Mathf.Max(0f, row.width - EquipmentMannequinMetrics.RowTextInset), EquipmentMannequinMetrics.RowLabelHeight),
+                item.Def.LabelCap.ToString());
+            if (item.Def.apparel?.layers != null)
+            {
+                Text.Font = GameFont.Tiny;
+                string layers = string.Join("/", item.Def.apparel.layers
+                    .Select(layer => layer.LabelCap.ToString()));
+                if (!layer.BodyVisible)
+                {
+                    layers += " · " + T("OrderedWork.Equipment.Metadata.MannequinIconOnly", "icon only");
+                }
+                Widgets.Label(new Rect(row.x + EquipmentMannequinMetrics.RowLabelX, row.y + EquipmentMannequinMetrics.RowLayerY, Mathf.Max(0f, row.width - EquipmentMannequinMetrics.RowTextInset), EquipmentMannequinMetrics.RowLayerHeight), layers);
+            }
+            Text.Font = previousFont;
+        }
+
+        private static string T(string key, string fallback)
+        {
+            return OrderedWorkText.T(key, fallback);
+        }
+    }
+}

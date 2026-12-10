@@ -22,6 +22,8 @@ namespace OrderedWork.Services
         private static readonly string[] DefaultRecommendationPins = { "Patient", "PatientBedRest", "Firefighter" };
 
         private static List<WorkTypeDef>? cachedAvailable;
+        // Tick-scoped cache: cleared on every tick change, so it never retains pawns
+        // between ticks. This is deliberately not a weak table.
         private static readonly Dictionary<Pawn, int> manualMaxCache = new Dictionary<Pawn, int>();
         private static int manualMaxCacheTick = int.MinValue;
         private static int manualMaxForAll = -1;
@@ -193,7 +195,7 @@ namespace OrderedWork.Services
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry != null)
             {
-                return Normalize(pawn, entry.order);
+                return Normalize(pawn, entry.workTypeOrder);
             }
 
             if (component != null && component.initialized)

@@ -1,10 +1,22 @@
+---
+title: schedule-focus
+owner: TBD
+sources:
+  - docs/reference/schedule-focus.md
+verified: 5019f43
+status: stale
+---
+
 # Schedule focus reference
+
+Last reviewed: **2026-11-24**.
+
 
 ## Runtime fields
 
 | Location | Field | Meaning |
 |---|---|---|
-| `PawnWorkOrder` | `order` | Stored base work order; never modified by focus |
+| `PawnWorkOrder` | `workTypeOrder` | Stored base work order; never modified by focus |
 | `PawnWorkOrder` | `hourFocusOverrides` | Sparse hour → ordered defNames; max 3 per hour |
 | `PawnHourFocusOverride` | `hour` | Local hour, 0–23 |
 | `PawnHourFocusOverride` | `workTypeDefNames` | Ordered focus entries |
@@ -83,3 +95,5 @@ valid focus entries in focus order
 - `docs/explanation/schedule-focus.md` — rationale and boundaries.
 - `docs/how-to/schedule-focus.md` — user workflow.
 - `docs/reference/ui-layout-rules.md` — layout constraints.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

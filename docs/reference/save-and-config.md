@@ -1,6 +1,17 @@
+---
+title: save-and-config
+owner: TBD
+sources:
+  - docs/reference/save-and-config.md
+verified: 5019f43
+status: stale
+---
+
 # Ordered Work — save/config design
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
+
+Last reviewed: **2026-11-24**.
 
 ## Preset JSON stores
 
@@ -103,6 +114,7 @@ Immutable-ish snapshot of the original vanilla/modded state used by reset and di
       "description": null,
       "visible": true,
       "hidden": false,
+      "equipmentSetId": "",
       "order": 1,
       "mod": "Ludeon.RimWorld",
       "givers": [
@@ -117,6 +129,7 @@ Immutable-ish snapshot of the original vanilla/modded state used by reset and di
       "description": "Prioriza emergencias",
       "visible": true,
       "hidden": false,
+      "equipmentSetId": "",
       "order": 24,
       "mod": "nightmare123487.OrderedWork",
       "givers": [
@@ -232,3 +245,4 @@ They are read live by the recommendation service, so changing pins or passion we
 - Names containing `Major`, `Minor`, `None`, `Disabled` or `Disinterested` receive the matching vanilla defaults.
 - Entries for disabled mods are retained, not deleted, so re-enabling the mod preserves the player's weights.
 - No third-party code or assets are copied.
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

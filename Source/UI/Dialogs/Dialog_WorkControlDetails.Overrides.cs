@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Data;
@@ -81,21 +82,26 @@ namespace OrderedWork.UI
                     }
                 }
 
-                DrawSectionTitle(rows, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Overrides.Clothing", "Clothing overrides"));
+                DrawSectionTitle(rows, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Overrides.Equipment", "Equipment overrides"));
                 rowIndex = 0;
-                if (entry.clothingOverrides.Count == 0)
+                if (entry.equipmentOverrides.Count == 0)
                 {
                     Widgets.Label(rows.Next(), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.None", "None."));
                 }
                 else
                 {
-                    foreach (PawnClothingOverride value in entry.clothingOverrides)
+                    foreach (PawnEquipmentOverride value in entry.equipmentOverrides)
                     {
-                        DrawRow(rows, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Overrides.WorkType", "WorkType ") + WorkTypeLabel(value.workTypeDefName)
-                            + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Overrides.ApparelPolicy", " | apparel policy ") + (string.IsNullOrEmpty(value.apparelPolicyId) ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.None", "none") : value.apparelPolicyId)
-                            + " | " + value.source, rowIndex++);
+                        string state = value.forbidden
+                            ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.Forbidden", "forbidden")
+                            : value.count.ToString();
+                        string cell = string.Equals(value.kind, "forced_apparel", StringComparison.Ordinal)
+                            ? " | " + value.bodyPartGroupDefName + " · " + value.apparelLayerDefName
+                            : "";
+                        DrawRow(rows, value.kind + " | " + value.defName + " | " + state + cell, rowIndex++);
                     }
                 }
+
             }
             finally
             {
@@ -113,7 +119,7 @@ namespace OrderedWork.UI
             return entry.workOverrides.Count
                 + entry.scheduleOverrides.Count
                 + entry.hourFocusOverrides.Count
-                + entry.clothingOverrides.Count;
+                + entry.equipmentOverrides.Count;
         }
 
         private static void DrawSectionTitle(UiRows rows, string title)

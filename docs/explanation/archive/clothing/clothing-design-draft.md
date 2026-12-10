@@ -1,8 +1,21 @@
-# Clothing policy — design draft
+---
+title: clothing-design-draft
+owner: TBD
+sources:
+  - docs/explanation/archive/clothing/clothing-design-draft.md
+verified: 5019f43
+status: stale
+---
 
-Status: draft; no implementation yet.
+> Historical document. It describes a superseded clothing design and is not current guidance. Current equipment documentation lives in `docs/reference/equipment-*.md` and `docs/explanation/clothing-equipment-design.md`.
 
-This file collects the current clothing data, implemented UI, prior design decisions, constraints, and open questions so the next pass starts from a single source.
+# Clothing policy — historical design log
+
+> Historical design log. Several sections predate the current implementation and are not the source of truth. Canonical v1: `../../clothing-equipment-design.md`. Detailed appendices: `clothing-editor-layout.md`, `clothing-reequip-priority.md`, `clothing-metadata.md`, `pawn-equipment-tab.md`.
+
+Status: historical notes plus current implementation history; editing/application/jobs still pending.
+
+This file collects prior clothing data, UI decisions, constraints, and open questions. See `clothing-editor-layout.md` for the dedicated editor layout spec, `clothing-reequip-priority.md` for re-equip order and priority resolution, `clothing-metadata.md` for the metadata/comparison panel, and `pawn-equipment-tab.md` for the pawn-facing Equipment tab.
 
 ## 1. Current implementation
 
@@ -25,11 +38,11 @@ source                 Preset | Manual | Schedule | Emergency | Legacy
 
 It is serialized in the save through `Scribe`, normalized, and included in policy validation.
 
-There is **no** `ClothingPreset` model, store, resolver, or application layer yet.
+At the time of this draft there was no `ClothingPreset` model, store, resolver, or application layer. The current code now has `ClothingPreset`, `ClothingRule`, `ClothingPresetStore`, `ClothingResolver`, and the clothing editor; see the current specs above.
 
-### Current UI
+### Current UI at that time
 
-`Dialog_WorkControlDetails.Clothing` is read-only. It shows:
+`Dialog_WorkControlDetails.Clothing` was read-only. It showed:
 
 - vanilla `Pawn.outfits.CurrentApparelPolicy`;
 - currently worn apparel;
@@ -832,3 +845,472 @@ Emergency never removes Locked, and never bypasses ApparelPolicy.
 - Emergency clothing/tool use: our provider.
 - Security/medical mods: domain adapters, not reimplemented.
 - If a security or medicine mod already owns a complete domain, expose a setting to delegate and disable our partial provider.
+## 27. Simplification review
+
+The proposed `ClothingStack -> ClothingTier -> ClothingRule` model can be flattened without losing behavior.
+
+### Keep
+
+- Multiple priority layers: represented by ordered rules.
+- Piece priority: rule order inside the preset.
+- Locked / Emergency / WorkType phases: represented by a phase/kind field.
+- Multiple outfit layers or reusable outfit blocks: represented by an optional visual group or `OutfitRef`.
+- Tools: same rule shape with a tool target.
+- Free: absence of a rule; no `FreeRule` object.
+- ApparelPolicy permissions: external filter, not a stack tier.
+- Preview/conflict reporting: derived from resolution.
+
+### Proposed flat model
+
+```text
+ClothingPreset
+  id
+  name
+  schemaVersion
+  rules: ordered ClothingRule[]
+
+ClothingRule
+  phase: Locked | Emergency | Work
+  priority: int
+  group: string?        // optional visual outfit block
+  target: Apparel | Tool
+  slot / body layer
+  candidates: ThingDef / filter refs
+  mandatory: bool
+```
+
+Resolution:
+
+```text
+1. Sort rules by phase, then priority.
+2. Evaluate Locked first, Emergency second, Work third.
+3. Fill available slots/layers.
+4. Leave unmatched slots as Free.
+5. Filter every candidate through ApparelPolicy.
+```
+
+### What is lost
+
+- No separate `ClothingStack` object.
+- No separate `ClothingTier` object.
+- No `Free` rule object.
+- No mandatory three-level hierarchy.
+
+### What is preserved
+
+- Multiple layers.
+- Piece priority.
+- Locked pre-emption.
+- Emergency override.
+- WorkType trigger.
+- Tools.
+- Free fallback.
+- UI grouping via `group`.
+- Future reusable outfit blocks via optional `OutfitRef`, added only when needed.
+
+### When to add the second level back
+
+Add an `OutfitDefinition` only if:
+
+- the UI needs reusable named outfit blocks shared across presets;
+- users need to reorder entire outfits as a unit;
+- import/export needs stable outfit references.
+
+Until then, one preset with ordered rules is sufficient and much simpler.
+## 28. Phase 1.5 status
+
+Implemented:
+
+- `ClothingPresetStore` JSON persistence.
+- `ClothingContextBuilder` read-only adapter:
+  - ApparelPolicy permits apparel.
+  - `ThingDef.HasComp(typeof(CompEquippable))` supplies tool candidates.
+  - Apparel body-part/layer catalog supplies known slots.
+  - Tool rule slots are added to the catalog.
+- Null-safe normalization for presets/rules/candidates.
+- 39 tests total.
+
+Not implemented:
+
+- UI;
+- job/equip/return;
+- provider execution;
+- emergency;
+- Simple Sidearms;
+- medicine/security;
+- retained inventory.
+## 29. UI plan
+
+### Principle
+
+Start with a **read-only preview** in Details. Do not start with the full editor.
+
+The resolver already exists; the first UI should expose its result and make conflicts visible. Editing comes after the preview is useful.
+
+### Screen 1 — Details -> Clothing preview
+
+Reuse `Dialog_WorkControlDetails.Clothing`; replace the current read-only text with:
+
+```text
+[Pawn] [WorkType: current]
+  ApparelPolicy: current policy / not configured
+  Preset: current / none
+  Refresh preview [button]
+
+  Body slot grid
+  Stack rules / selected pieces
+  Conflicts
+  Free slots
+```
+
+Components:
+
+- `ClothingPreviewPanel`
+- `ClothingSlotGrid`
+- `ClothingSelectedList`
+- `ClothingConflictList`
+- `ClothingSummary`
+
+States:
+
+- selected / locked / emergency / work / free;
+- policy denied;
+- slot occupied;
+- missing candidates;
+- no preset.
+
+No `Equip now`, no jobs, no pathfinding.
+
+### Screen 2 — Mod Settings -> Clothing editor
+
+Separate tab, not mixed into WorkType order:
+
+```text
+Left: WorkType list
+Center: body slot grid
+Right: selected rules / priority
+Bottom: candidate palette
+```
+
+Features:
+
+- select WorkType;
+- select/create preset;
+- add/remove rule;
+- choose phase (`Locked`, `Emergency`, `Work`);
+- choose slot/body layer;
+- add candidates;
+- reorder rules;
+- group labels;
+- preview conflicts;
+- duplicate/delete preset.
+
+Use the Nice Inventory Tab grid as interaction reference, not as copied code/assets.
+
+### Screen 3 — Per-pawn overrides
+
+In Details, after preview:
+
+- force / disable a rule;
+- prioritize a piece;
+- set emergency preset;
+- keep item (later inventory slice).
+
+### Visual language
+
+- Green: selected.
+- Blue: locked.
+- Amber: emergency.
+- Gray: free/unassigned.
+- Red: conflict/policy denied.
+- Dim: candidate unavailable.
+
+### Implementation order
+
+1. Read-only Details preview.
+2. Slot-grid component driven by `ClothingContextBuilder`.
+3. Stack/conflict lists.
+4. Global editor.
+5. Per-pawn overrides.
+
+No execution UI until the preview is validated.
+## 30. Read-only preview implemented
+
+- `ClothingPreviewPanel` in Details -> Clothing.
+- Shows active WorkType, ApparelPolicy, preset (assigned or preview fallback).
+- Uses cached context/resolution (60 ticks).
+- Draws slot grid, selections, conflicts and free-slot count.
+- No equip, jobs, pathfinding or state mutation.
+
+### Next UI
+
+1. Details preview polish:
+   - preset selector/refresh;
+   - slot tooltips and candidate details;
+   - conflict details;
+   - emergency preview state.
+2. Mod Settings -> Clothing editor:
+   - WorkType list;
+   - preset library;
+   - body grid;
+   - rule stack;
+   - candidate palette;
+   - phase/priority controls;
+   - validation and duplicate/delete.
+3. Per-pawn overrides:
+   - force/disable;
+   - priority;
+   - emergency assignment;
+   - keep items later.
+## 31. Functional UI pass
+
+Implemented:
+
+- `WorkTypeConfig.ClothingPresetId` stores the WorkType assignment.
+- `Dialog_ClothingOverview` lists every WorkType and assigned preset.
+- `Dialog_ClothingEditor` is the shared editor:
+  - WorkType selector;
+  - preset selector;
+  - create/delete preset;
+  - add/delete/reorder rules;
+  - phase, target, slot, body layer, priority, mandatory and comma-separated candidates;
+  - save preset;
+  - assign preset to WorkType.
+- Work Control has a `Clothes` button opening the overview.
+- Details preview resolves the WorkType assignment first.
+
+Still basic:
+
+- no body-grid rule composer in the editor;
+- no ThingDef picker yet;
+- no per-pawn overrides;
+- no equip/return jobs;
+- no emergency or external providers.
+## 32. Candidate picker
+
+- Added a searchable `Dialog_ThingDefPicker`.
+- Apparel target lists `ThingDef.IsApparel`.
+- Tool target lists non-apparel `CompEquippable` defs.
+- One candidate is appended per pick; comma-separated text remains editable.
+- No visual body grid or multi-select yet.
+## 33. Visual editor pass
+
+Implemented:
+
+- Editor slot grid built from live apparel body parts/layers.
+- Clicking a slot selects an existing matching rule or creates one.
+- Rule list and grid share the same selected rule.
+- `ClothingIconResolver` reads `ThingDef.uiIcon`.
+- `ClothingInfoService` exposes label, defName, body layers, body parts and description.
+- Picker and grid show icons plus essential tooltips.
+- No multi-select, drag-and-drop, layer painting or equip jobs yet.
+## 34. Multi-select candidate picker
+
+- `Dialog_ThingDefPicker` supports checkbox multi-select.
+- Initial candidates are preselected.
+- `Add selected` appends all selected defs to the rule.
+- Picker remains searchable and keeps icons/tooltips.
+- No drag/drop or layer painting yet.
+## 35. Touch cards and grid removal
+
+- Candidate rows are now information cards, not button rows.
+- Tapping a card adds it immediately; tapping multiple cards accumulates the set.
+- Cards show icon, label/defName, layers and body parts.
+- Right-clicking a grid cell removes the matching rule.
+- Drag/drop is intentionally not used.
+- Multi-select remains card-toggle based.
+## 36. Editor layout correction
+
+- Removed the fixed `y=340` rule editor position that overlapped a tall slot grid.
+- Grid, rule list and rule editor now stack from computed positions.
+- Editor window is taller and the rule editor height is fixed to the remaining flow.
+- This is a layout safety fix, not a UX redesign; the interaction model remains to be reviewed with the user.
+## 37. Neutral clothing preset editor — proposed layout
+
+The editor edits only a `ClothingPreset`. It does not assign it to a WorkType or pawn and does not know which panel opened it.
+
+### Toolbar
+
+```text
+[preset name] [dirty marker]
+[New] [Load] [Save] [Save as]
+```
+
+- `New`: create unsaved preset.
+- `Load`: standard load dialog.
+- `Save`: overwrite the named current preset; if unnamed, request a name.
+- `Save as`: name field plus existing-preset list; delete lives in this save flow.
+- Delete is not a separate top-level action.
+
+### Dirty state
+
+- Amber banner: `Unsaved changes — save before leaving.`
+- Closing, New, Load or replacing the preset with dirty state asks:
+  - Save
+  - Discard
+  - Cancel
+
+### Body
+
+```text
++--------------------------------------------------------------+
+| Title / preset name / dirty banner                            |
+| [New] [Load] [Save] [Save as]                                 |
++---------------------------+----------------------------------+
+| Slot grid                 | Rule list                        |
+|                           | [Add] [Up] [Down] [Delete]       |
++---------------------------+----------------------------------+
+| Selected rule card/editor                                     |
+| phase | target | slot | layer | priority | mandatory          |
++--------------------------------------------------------------+
+| Candidate cards / picker                                      |
++--------------------------------------------------------------+
+| Status line                                                   |
++--------------------------------------------------------------+
+```
+
+- The grid and rule list both use the shared scroll/row helpers.
+- Clicking a grid slot selects/creates the matching rule.
+- Right-clicking a grid slot removes the rule.
+- Candidate cards are touch cards; tapping adds; no drag/drop.
+- The layout is neutral: no WorkType selector, no pawn selector, no Assign button.
+
+### Ownership
+
+- `ClothingPresetStore` owns persistence.
+- `ClothingResolver` owns selection.
+- The editor owns the draft preset and dirty state.
+- WorkType/Pawn panels own assignment and overrides.
+- The editor may be opened from those panels, but saving does not assign.
+## 38. Save/Load contract verification
+
+### Current behavior
+
+`WorkPresetStore`:
+
+- File path is based on the sanitized preset **name**.
+- `Save` overwrites the same name path.
+- `Delete` deletes by name.
+- Two identical names cannot coexist in the normal path.
+- Sanitization can still collapse different display names into the same file path.
+
+`ClothingPresetStore`:
+
+- File path is based on the preset **Id**, not the name.
+- `Save` overwrites by Id.
+- Duplicate display names are currently possible because the name is not part of the key.
+- `Delete` is by Id.
+- There is no Save As, Load dialog, dirty guard or duplicate-name validation yet.
+
+`AtomicJsonRecordStore.Save`:
+
+- Copies a valid existing file to `.bak`.
+- Replaces the main file atomically.
+- Preserves the object identity fields, including Id and Name, unless the caller changes them.
+
+### Required contract
+
+- `ClothingPreset.Id` remains stable.
+- `ClothingPreset.Name` is the unique user-facing key.
+- Names are trimmed and compared case-insensitively.
+- No two presets may share a name.
+- `Save` with an existing name overwrites that preset and preserves its Id/name; content changes only.
+- `Save` with no name / first save opens the save dialog.
+- `Save As` opens the name dialog and must enforce uniqueness.
+- Delete lives inside the save dialog list.
+- No assign-to-WorkType action in this editor.
+- Dirty state is visible and blocks silent loss on New/Load/close.
+
+### Save semantics
+
+- `Save As` is always a **renamed copy**: new preset, new Id, copied rules, original untouched.
+- `Save`/override keeps the same Id and name; it only replaces content.
+- An override never changes the name.
+- The only way to change a preset name is `Save As`, which creates another preset.
+- Duplicate names are rejected case-insensitively.
+- Name editing happens only inside the Save/Save As dialog, never in the editor toolbar.
+## 39. Editor section — provisional center layout
+
+This is a provisional interpretation, not final UI.
+
+### Top: preset context
+
+The editor is neutral and preset-scoped. No WorkType or pawn assignment here.
+
+### Middle: Vision + Draw + Touch
+
+Vision, Draw and Touch are separate surfaces:
+
+```text
++------------------------------+--------+--------+
+| VISION                       | DRAW   | TOUCH  |
+| squares / composition         | 15-20% | 15-20% |
+| 60-70%                       |        |        |
++------------------------------+--------+--------+
+```
+
+Provisional proportions:
+
+- `70 / 15 / 15`
+- or `60 / 20 / 20`
+
+#### Vision
+
+- The square grid lives here.
+- It represents the visual composition.
+- Its exact interaction model is still undecided.
+- Two visual styles are being considered; do not implement either yet.
+
+#### Draw
+
+- Separate from Vision.
+- Represents what will be placed in the indicated block/order.
+- Follows a top-to-bottom composition.
+- It is not the square grid and not the touch palette.
+
+#### Touch
+
+- Add elements and inspect info.
+- Touch cards; tapping adds.
+- Right-click removal stays a grid/vision action.
+
+### Bottom: third row
+
+```text
++-----------------------------------+-----------------------------+
+| AGGREGATE STATS + DETAIL          | TOUCHED OBJECT OVERVIEW     |
+| summed stats and detailed info    | Work/WorkGiver-style detail |
++-----------------------------------+-----------------------------+
+```
+
+- **Left:** aggregate stats of the current composition plus detailed information.
+- **Right:** overview/detail of the touched object, following existing WorkType/WorkGiver detail mechanics.
+- Exact stat aggregation and object-detail API still need definition.
+
+No implementation yet.
+
+## 40. Save contract
+
+```text
+Save
+  -> existing named preset: override by Id
+  -> preserves Id and name
+  -> replaces content only
+  -> creates .bak
+
+Save As
+  -> renamed copy
+  -> new Id
+  -> copies rules
+  -> original remains untouched
+  -> the only operation that changes a name
+
+Delete
+  -> inside the save flow
+  -> never a standalone editor action
+```
+
+- Names are unique, case-insensitive.
+- Name editing happens only inside Save/Save As.
+- A copy is not auto-assigned to a WorkType.
+- The editor remains neutral and assignment-free.

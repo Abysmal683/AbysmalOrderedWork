@@ -1,4 +1,16 @@
+---
+title: credits
+owner: TBD
+sources:
+  - docs/reference/credits.md
+verified: 5019f43
+status: stale
+---
+
 # Credits and compatibility references
+
+Last reviewed: **2026-11-24**.
+
 
 Ordered Work source code is original code written for this project from the user's requirements and the public RimWorld modding API.
 
@@ -51,3 +63,5 @@ No external icon assets are currently bundled. If icons are added, only permissi
 | Font Awesome Free | CC BY 4.0 for icons; SIL OFL for fonts; MIT for code | Preserve the applicable notices |
 
 Do not use icons with unknown, personal-use-only, paid, or share-alike terms unless the project explicitly accepts those terms. Verify each source file, not only the project landing page. SVG sources need conversion to a Unity-loadable texture; preserve the license next to the converted asset.
+
+> Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

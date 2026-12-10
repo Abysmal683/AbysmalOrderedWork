@@ -101,7 +101,7 @@ namespace OrderedWork.Services
 
                 // Ignore the settling window right after spawn/resurrection, where the
                 // vanilla Work tab may still be partially initialized.
-                PawnWorkOrder entry = component.GetEntry(pawn!);
+                PawnWorkOrder? entry = component.GetEntry(pawn!);
                 if (entry != null && CurrentTick < entry.captureSuppressedUntilTick)
                 {
                     return;
@@ -135,22 +135,22 @@ namespace OrderedWork.Services
                     return;
                 }
 
-                PawnWorkOrder entry = component.GetEntry(pawn!);
+                PawnWorkOrder? entry = component.GetEntry(pawn!);
                 int suppressUntil = CurrentTick + PostSpawnCaptureSuppressionTicks;
                 if (entry != null)
                 {
                     // Reapply the stored order exactly once and suppress vanilla capture
                     // while the Work tab settles, so a partial state cannot overwrite it.
                     entry.captureSuppressedUntilTick = suppressUntil;
-                    Apply(pawn, Normalize(pawn, entry.order));
+                    Apply(pawn, Normalize(pawn, entry.workTypeOrder));
                     Log.Message("[Ordered Work] Reapplied stored order after spawn for " + pawn.LabelShort +
-                        " (" + (entry.order != null ? entry.order.Count : 0) + " types).");
+                        " (" + (entry.workTypeOrder != null ? entry.workTypeOrder.Count : 0) + " types).");
                 }
                 else if (!AutoRecommendNewColony)
                 {
                     // Auto recommend off: capture the vanilla order but do not write.
                     component.SetOrder(pawn!, Normalize(pawn, ReadVanillaOrder(pawn)));
-                    PawnWorkOrder created = component.GetEntry(pawn);
+                    PawnWorkOrder? created = component.GetEntry(pawn);
                     if (created != null)
                     {
                         created.captureSuppressedUntilTick = suppressUntil;
@@ -161,7 +161,7 @@ namespace OrderedWork.Services
                 {
                     List<string> recommendation = GetRecommendation(pawn);
                     component.SetOrder(pawn, recommendation);
-                    PawnWorkOrder created = component.GetEntry(pawn);
+                    PawnWorkOrder? created = component.GetEntry(pawn);
                     if (created != null)
                     {
                         created.captureSuppressedUntilTick = suppressUntil;
@@ -197,20 +197,20 @@ namespace OrderedWork.Services
                 }
 
                 int suppressUntil = CurrentTick + PostSpawnCaptureSuppressionTicks;
-                PawnWorkOrder entry = component.GetEntry(pawn!);
+                PawnWorkOrder? entry = component.GetEntry(pawn!);
                 if (entry != null)
                 {
                     entry.captureSuppressedUntilTick = suppressUntil;
-                    Apply(pawn, Normalize(pawn, entry.order));
+                    Apply(pawn, Normalize(pawn, entry.workTypeOrder));
                     Log.Message("[Ordered Work] Reapplied stored order after faction change for " + pawn.LabelShort +
-                        " (" + (entry.order != null ? entry.order.Count : 0) + " types).");
+                        " (" + (entry.workTypeOrder != null ? entry.workTypeOrder.Count : 0) + " types).");
                     return;
                 }
 
                 if (!AutoRecommendNewColony)
                 {
                     component.SetOrder(pawn!, Normalize(pawn, ReadVanillaOrder(pawn)));
-                    PawnWorkOrder copied = component.GetEntry(pawn);
+                    PawnWorkOrder? copied = component.GetEntry(pawn);
                     if (copied != null)
                     {
                         copied.captureSuppressedUntilTick = suppressUntil;
@@ -221,7 +221,7 @@ namespace OrderedWork.Services
 
                 List<string> recommendation = GetRecommendation(pawn);
                 component.SetOrder(pawn, recommendation);
-                PawnWorkOrder created = component.GetEntry(pawn);
+                PawnWorkOrder? created = component.GetEntry(pawn);
                 if (created != null)
                 {
                     created.captureSuppressedUntilTick = suppressUntil;
@@ -235,7 +235,7 @@ namespace OrderedWork.Services
             }
         }
 
-        private static bool IsManagedFreeColonist(Pawn? pawn)
+        internal static bool IsManagedFreeColonist(Pawn? pawn)
         {
             return pawn != null && !pawn.Dead && !pawn.Destroyed && pawn.IsFreeColonist;
         }

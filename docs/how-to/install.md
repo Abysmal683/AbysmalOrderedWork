@@ -1,4 +1,16 @@
+---
+title: install
+owner: TBD
+sources:
+  - docs/how-to/install.md
+verified: 5019f43
+status: stale
+---
+
 # How to install
+
+Last reviewed: **2026-11-24**.
+
 
 ## Install
 1. Copy this folder to `RimWorld/Mods/OrderedWork`.

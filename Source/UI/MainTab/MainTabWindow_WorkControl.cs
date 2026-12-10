@@ -25,7 +25,6 @@ namespace OrderedWork.UI
         private const float HeaderHeight = 18f;
         private const float LeftColumnMin = 160f;
         private const float LeftColumnMax = 260f;
-        private const int DebugPaletteTypeCount = 60;
         private const float MinPanelHeight = 360f; // top UI + 4 pawn rows
         private const float DefaultPanelHeightFactor = 0.5f;
 
@@ -111,16 +110,13 @@ namespace OrderedWork.UI
             Rect viewRect = new Rect(inRect.xMax - Pad - 120f, titleY + 2f, 120f, 24f);
             Rect detailsRect = new Rect(viewRect.x - 4f - 80f, titleY + 2f, 80f, 24f);
             Rect recommendRect = new Rect(detailsRect.x - 4f - 98f, titleY + 2f, 98f, 24f);
-            DrawTopControls(recommendRect, detailsRect, viewRect);
+            Rect clothesRect = new Rect(recommendRect.x - 4f - 80f, titleY + 2f, 80f, 24f);
+            DrawTopControls(clothesRect, recommendRect, detailsRect, viewRect);
 
             List<WorkTypeDef> available = WorkOrderService.GetAvailableWorkTypes();
             List<WorkTypeDef> paletteTypes = GetPaletteOrder(available)
                 .Where(MatchesPaletteFilter)
                 .ToList();
-            if (OrderedWorkMod.Settings != null && OrderedWorkMod.Settings.paletteStressTest)
-            {
-                paletteTypes.AddRange(WorkTypePaletteView.BuildDebugPaletteTypes(DebugPaletteTypeCount));
-            }
             bool autoHide = OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.autoHideScrollbars;
             bool showPaletteScrollbar = !autoHide
                 || Mouse.IsOver(paletteRect)
@@ -135,7 +131,8 @@ namespace OrderedWork.UI
                 interaction.PaletteWorkType,
                 showPaletteScrollbar,
                 interaction.IsAnyDragging,
-                interaction.BeginPaletteDrag);
+                interaction.BeginPaletteDrag,
+                WorkControlInteraction.GetSelectedColonists());
 
             // Search row below the palette, above the matrix.
             DrawSearchRow(searchY);
@@ -215,7 +212,6 @@ namespace OrderedWork.UI
                 resizingPanel = true;
                 resizeStartMouseY = Verse.UI.MousePositionOnUIInverted.y;
                 resizeStartHeight = windowRect.height;
-                OrderedWorkMod.DebugLog("[Resize] down mouse=" + current.mousePosition + " height=" + inRect.height, OrderedWorkLogCategory.WorkControl);
                 current.Use();
                 return;
             }

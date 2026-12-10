@@ -1,4 +1,5 @@
 using UnityEngine;
+using OrderedWork.UI.Layout;
 using Verse;
 
 namespace OrderedWork.UI
@@ -35,22 +36,26 @@ namespace OrderedWork.UI
             get { return Time.realtimeSinceStartup - lastScrollTime < 1.5f; }
         }
 
-        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll)
+        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll, bool ctrlOnly = false)
         {
             if (Event.current.type != EventType.ScrollWheel || !area.Contains(Event.current.mousePosition))
             {
                 return false;
             }
 
-            // Shift+wheel is the quick horizontal access; normal wheel remains vertical.
-            bool shift = Event.current.shift
-                || Input.GetKey(KeyCode.LeftShift)
-                || Input.GetKey(KeyCode.RightShift);
+            // The configured 10x modifier switches the wheel to horizontal.
+            bool increment100x = UiKeyBindings.Increment100x;
+            if (ctrlOnly && !increment100x)
+            {
+                return false;
+            }
+
+            bool increment10x = UiKeyBindings.Increment10x;
             float delta = Mathf.Abs(Event.current.delta.y) > 0.001f
                 ? Event.current.delta.y
                 : Event.current.delta.x;
 
-            if (shift)
+            if (increment10x)
             {
                 float maxX = Mathf.Max(0f, content.width - viewport.width);
                 if (maxX <= 0f || Mathf.Abs(delta) <= 0.001f)
@@ -59,11 +64,6 @@ namespace OrderedWork.UI
                 }
 
                 scroll.x = Mathf.Clamp(scroll.x + delta * 40f, 0f, maxX);
-                if (maxX - scroll.x < 64f)
-                {
-                    scroll.x = maxX;
-                }
-                OrderedWorkMod.DebugLog("[Scroll] shiftWheel scrollX=" + scroll.x + " maxX=" + maxX + " delta=" + delta, OrderedWorkLogCategory.WorkControl);
             }
             else
             {
@@ -97,11 +97,6 @@ namespace OrderedWork.UI
 
             Rect thumb = VerticalThumb(track, viewport, content, scroll);
             Event current = Event.current;
-
-            if (current.type == EventType.MouseDown && Mouse.IsOver(track))
-            {
-                LogScrollDown("V", current, track, thumb, scroll.y);
-            }
 
             if (current.type == EventType.MouseDown && current.button == 0 && Mouse.IsOver(thumb))
             {
@@ -166,11 +161,6 @@ namespace OrderedWork.UI
 
             Rect thumb = HorizontalThumb(track, viewport, content, scroll);
             Event current = Event.current;
-
-            if (current.type == EventType.MouseDown && Mouse.IsOver(track))
-            {
-                LogScrollDown("H", current, track, thumb, scroll.x);
-            }
 
             if (current.type == EventType.MouseDown && current.button == 0 && Mouse.IsOver(thumb))
             {
@@ -249,16 +239,5 @@ namespace OrderedWork.UI
                 : new Color(0.45f, 0.50f, 0.56f, 0.90f));
         }
 
-        // Temporary diagnostics: one line per bar MouseDown, never per frame.
-        private static void LogScrollDown(string axis, Event current, Rect track, Rect thumb, float scrollValue)
-        {
-            OrderedWorkMod.DebugLog("[Scroll] " + axis + " down mouse=(" +
-                current.mousePosition.x.ToString("F0") + "," + current.mousePosition.y.ToString("F0") + ") track=(" +
-                track.x.ToString("F0") + "," + track.y.ToString("F0") + "," +
-                track.width.ToString("F0") + "," + track.height.ToString("F0") + ") thumb=(" +
-                thumb.x.ToString("F0") + "," + thumb.y.ToString("F0") + "," +
-                thumb.width.ToString("F0") + "," + thumb.height.ToString("F0") + ") scroll" +
-                axis + "=" + scrollValue.ToString("F0"), OrderedWorkLogCategory.WorkControl);
-        }
     }
 }

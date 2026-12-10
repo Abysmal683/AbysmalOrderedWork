@@ -17,7 +17,11 @@ namespace OrderedWork.Patches
                 return;
             }
             Pawn? pawn = WorkOrderService.GetOwningPawn(__instance);
-            __result = pawn != null && WorkOrderService.IsIncapable(pawn, w) ? 0 : rank;
+            if (!WorkOrderService.IsManagedFreeColonist(pawn))
+            {
+                return;
+            }
+            __result = WorkOrderService.IsIncapable(pawn!, w) ? 0 : rank;
         }
     }
 
@@ -26,12 +30,12 @@ namespace OrderedWork.Patches
     {
         private static void Postfix(Pawn_WorkSettings __instance)
         {
-            if (!WorkOrderService.IsApplying)
+            if (!WorkOrderService.IsApplying && __instance.Initialized)
             {
                 Pawn? pawn = WorkOrderService.GetOwningPawn(__instance);
-                if (pawn != null)
+                if (WorkOrderService.IsManagedFreeColonist(pawn))
                 {
-                    HiddenWorkTypeService.RefreshPawn(pawn);
+                    HiddenWorkTypeService.RefreshPawn(pawn!);
                 }
             }
         }
@@ -42,11 +46,17 @@ namespace OrderedWork.Patches
     {
         private static void Postfix(Pawn_WorkSettings __instance)
         {
-            if (!WorkOrderService.IsApplying)
+            if (WorkOrderService.IsApplying)
             {
-                Reorder(__instance.WorkGiversInOrderNormal);
-                Reorder(__instance.WorkGiversInOrderEmergency);
+                return;
             }
+            Pawn? pawn = WorkOrderService.GetOwningPawn(__instance);
+            if (!WorkOrderService.IsManagedFreeColonist(pawn))
+            {
+                return;
+            }
+            Reorder(__instance.WorkGiversInOrderNormal);
+            Reorder(__instance.WorkGiversInOrderEmergency);
         }
 
         private static void Reorder(System.Collections.Generic.List<WorkGiver> givers)

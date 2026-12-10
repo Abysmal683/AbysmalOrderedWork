@@ -3,6 +3,275 @@
 All notable changes to Ordered Work are documented here.
 This format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - 2026-12-08
+
+### Added
+- B6.2.3 dressing anchors are map-scoped with legacy save migration and stale-map pruning. Anchor/work search now follows the orbital trade beacon wall model: passable regions are traversed from each center, door regions are skipped, and cells are capped by the configured radius, so walls block search while open rooms and outdoors still work.
+- Added a persistent overlap alert for dressing anchors that share a WorkType and the same passable region. Adjacent or enclosed rooms no longer produce a false overlap; the alert lists both anchors, supports culprit jumps, and can be disabled in General settings.
+- Dressing-anchor areas now draw only while the anchor is selected, using the same wall-aware cells: bright green normally and orange when it conflicts with another anchor. No debug setting is required. The anchor gizmo is a toggle that shows active state, search radius, WorkTypes, area model and overlap names.
+- Default equipment search radius is now 16 instead of 30. Right-click an active anchor gizmo to use the default or a per-anchor radius (8–40 cells); the choice is saved with the anchor.
+- Anchor radius is now adjusted with a 5–80 slider instead of fixed menu options. The anchor right-click menu also lists active anchors and offers `Next active anchor`, cycling back to the first.
+- Added an `Anchors explored` setting (default 3). Anchors are ranked by path cost, proximity to the current work target, and distinct stored apparel defs; the top N contribute their wall-aware areas to one search, with no hard anchor-count limit.
+- Anchor radius now uses a live slider, and overlap warnings respect the effective radii. Replaced the per-anchor `Go to` list with a searchable anchor panel using label, storage group, WorkTypes and position.
+- Added a searchable per-anchor WorkTypes checklist. Empty selection means all WorkTypes; configured lists drive search, overlap checks and the gizmo description. Debug search rings now show every top-N center.
+- Merged anchor radius and WorkTypes into one non-pausing configuration dialog opened on activation. It previews the radius live, supports drag-painted WorkTypes, `Accept`, `Default` and `Cancel`; closing without acceptance restores the previous configuration and cancels a just-activated anchor.
+- Improved anchor search rows with the live building icon, tooltip, border and group-based filtering; removed raw coordinates.
+- Added optional Simple Sidearms API compatibility: when enabled, Ordered Work keeps the primary requirement but leaves all hand weapon/tool choice to Simple Sidearms; without Sidearms the normal tag/tool rules apply. Explicit Sidearms intent wins.
+- Anchor ranking now uses the actual pawn path as a corridor toward each anchor, with reachability/pathfinding deciding doors and walls, falling back to a straight segment only when no path exists; far off-route anchors are not explored or drawn merely to fill the configured count.
+- Without Simple Sidearms, work primary now checks inventory tools before forced/mandatory/tag, keeps a qualifying tool in hand unless a better relevant-stat tool exists, and includes yield stats such as MiningYield and PlantHarvestYield. Forced primary resumes when work ends; the Sidearms guard patch also yields when Sidearms owns the hand.
+- Added `Equipment / anchors` diagnostics: anchor candidate route/match/reach/score/accepted lines, selected top-N, work-tool inventory scores and keep/equip decisions, autonomy skips, actual carried inventory, and per-entry inventory demand/candidate counts.
+- Work-tool stat selection now reuses `StatIndex` (the same dynamic skill-metadata index as Work Control) instead of the fixed WorkType switch.
+- Cooking now distinguishes `DoBillsCook` from `DoBillsButcher*`: butchery stats are removed for normal cooking, so a butcher cleaver is not selected only because Cooking and Butchering share a WorkType.
+- Anchor route corridor now uses exactly the anchor's effective radius instead of a hidden 12-cell minimum, making distance behavior predictable.
+- Added opt-in `Allow melee/unarmed hunting`: designated hunts can start without a ranged weapon so pre-work can equip the WorkType hunting weapon; vanilla behavior remains the default.
+- Pre-work now also runs for jobs coming from the pawn queue and inserts equipment jobs before the queued work job, so tools/weapons are equipped before the first work action instead of after starting.
+- Anchor candidate selection now filters anchor centers by the pawn's search/vision radius (unless whole-map is explicit), then ranks only those visible anchors; the anchor's own radius remains its search-area size.
+- Added an anchor search margin slider (0–100%): the candidate range can grow from 16 to 32 without changing the pawn area or any anchor's search radius; candidate distance is measured through the actual path.
+- Anchors now apply only to WorkType dressing/undressing. Casual and other set dressing skip anchors and use the pawn-local search radius, or the whole map when `Search whole map outside work` is enabled.
+- Hunting now prioritizes the WorkType set's primary ranged weapon and falls back to a ranged weapon already in inventory; the exact path is logged with `[HuntWeapon]`.
+- Autonomy now skips while a work job is active, preventing the idle/tag primary from replacing the work tool between individual mining, crafting or construction jobs.
+- Inventory cleanup now runs after Equip Now, autonomous Equip Now and (when PUAH is absent) pre-work dress jobs. PUAH is auto-detected and its unload request is queued after equipment jobs; without PUAH, one reserved cleanup job per accepted destination cell walks there and places the stack directly. WorkType items go to compatible anchor storage and are kept if no anchor exists; map-wide storage includes stockpile zones, storage buildings and compatible IHaulDestination containers such as mannequins/bookcases before ground. Worn pieces are included only when their removal job is queued, and stale PUAH types require the pawn's actual comp.
+- Biocoded items are no longer counted as available for another pawn's requirements or stock search. Inventory and weapon tooltips now show the biocoded owner, and the Required card reports biocoded copies that cannot be used.
+- Anchor configuration now validates on Accept: an empty WorkType list is allowed as a draft, but saving requires at least one WorkType or the cleanup-drop switch. Defaults save the standard all-WorkTypes anchor; X/Esc discards. Cleanup jobs now place items into accepted storage cells (inside anchor radius first, then map-wide) and distribute items across free cells instead of only dropping beside them.
+- Added anchor float-menu actions to copy and paste the full anchor page (radius, cleanup switch, WorkTypes); inactive anchors can be configured directly from the menu.
+- Anchor overlap now compares functions: two baskets conflict, WorkType intersections conflict, but a basket-only anchor does not conflict with a pure WorkType anchor.
+- Pre-work re-enqueues queued work safely without leaving duplicate job copies; cleanup distributes items across distinct accepted storage cells and falls back map-wide when the anchor radius has no room.
+- Cleanup is throttled to one attempt per pawn every 2500 ticks and capped at 16 items per pass. Worn pieces are only targeted when their removal job is already queued, preventing unreplaced clothing cleanup loops.
+- Pre-work now skips dressing when its work target is already reserved by another pawn; cleanup destination cells are reserved too. Fixed a null-reference in reservation release when a target/map was already unavailable.
+- B6.2.1 adds explicit dressing anchors on player storage buildings via a gizmo. Pre-work prefers the nearest compatible anchor; work-type filtering and post-work deposition are the next slice.
+- Equipment editor now shares the map camera pan/zoom controls used by Work Control, with base pan speed and a once-per-frame guard so open panels do not double the movement. Mouse-wheel zoom was removed. Weapon tooltips use the weapon accuracy stats for all four bands.
+- B6.1.1 automatic search is one local radius centered on the work target/building interaction cell (or the pawn for moving/no-target jobs); no storage/content selection and no second radius. Weapon tooltips now use real range, cooldown, warmup and damage-derived CaC penetration, with separate blindaje/CaC labels.
+- B6.1 automatic dressing anchors: pre-work derives the work target from the new job, picks the nearest player storage inside the work radius, then searches clothing around that storage within the second radius. Storage selection uses path cost; no storage falls back to the pawn/work target. A second configurable dressing radius was added.
+- Added an optional debug overlay in Mod Settings that draws green work-search and dressing-search radii only for selected pawns with a current automatic anchor.
+- The clothing module’s `+` set picker can now create a new set and assign it in one action. Default names use `pawn-role-number` and avoid overwriting existing sets.
+- Work Control pawn selection now uses the actual Shift modifier for multi-select (matching vanilla selection) and deselects on a second click without Shift. The WorkType palette shows the selected pawn's passion/level, current priority and capability only for a single selection; multi-selection stays neutral and drag behavior is unchanged. Chips are wider to fit the extra information.
+- Work Control pawn rows now support session-only Copy/Paste of WorkTypes, givers or both. Paste targets the clicked pawn, or the whole 2+ pawn selection when the clicked pawn is selected; messages name source and destination. WorkTypes filter incapable targets; givers apply only to compatible existing WorkTypes.
+- The pawn Work panel now has a two-level clipboard: copy/paste WorkTypes, giver order, or both independently. WorkType paste filters incapable types; giver paste applies only to compatible WorkTypes already present on the target, preserves mod/runtime givers from the target effective order, and never creates an override when the resulting order matches the global order.
+
+### Added
+- The primary module is labeled **Primary hand** / **Mano primaria**, and its search button is **Equip** / **Equipar**. It builds only primary jobs, respects the forced primary, and leaves apparel/inventory untouched. It builds only primary jobs, respects the forced primary, and leaves apparel/inventory untouched; queued intents keep the primary-only scope. The button shrinks with the panel instead of escaping left.
+
+### Changed
+- Pre-work no longer dresses a pawn starting an emergency job. The check reads vanilla's own `WorkGiverDef.emergency` — the "(E)" shown in the Work tab — instead of a hand-picked name list, so firefighting, urgent tending and emergency treatment start immediately and any mod marking a giver emergency is covered automatically. Combat is unaffected (no combat giver carries the flag), and `DoctorRescue` is not marked emergency in vanilla, so rescue still dresses first.
+- Pre-work and autonomous dressing now drop replaced apparel on the ground like vanilla instead of pushing it into storage. `Equip now`, the apparel-only equip and the inventory float menu keep their explicit store behavior; the float menu still offers both `Wear apparel` (store) and `Wear and drop replaced`.
+- Pre-work no longer runs inventory cleanup or PUAH marking. Dressing, primary and required inventory are prepared, then the work job starts; releasing non-required inventory happens on Equip Now, autonomous Equip Now and (pending) session end, matching the post-work contract.
+- B6.2.2 search scope: work/pre-work and anchors always use local pawn/target areas; the old global switch now controls only outside-work/idle search as `Search whole map outside work`. Work does not fall back to a map-wide scan when that option is disabled.
+- Equipment metadata uses a shared value column with extra spacing after labels, so values align and stay readable across sections.
+- Health cleanup: `Dialog_EquipmentEditor.Added` is split into core, global, local and drag partials; drag state remains in the core partial and call order is unchanged.
+- Health cleanup: `EquipmentExecutionService` is split into shared core, equip, inventory and wear partials without behavior changes.
+- Health cleanup: `EquipmentResolver` is split into core, set-resolution and override/inventory partials without behavior changes.
+- Health cleanup: `WorkControlRows` is split into core/lane, render and clipboard partials without behavior changes.
+- Health cleanup: quantity modifiers are named by their actual 10x/100x role, cell multi-select uses the real Shift modifier, and the giver Reset all check compares loaded drafts instead of recomputing global orders during draw.
+
+### Fixed
+- Mod Settings passion-weight fields no longer render blank. `PassionWeightEntry` now seeds its edit buffers from the persisted scores when it loads, when a default entry is built and after a migration copy. `Widgets.TextFieldNumeric` only auto-seeds a `null` buffer, so the previous `""` default showed empty boxes while `level0Score`, `perLevelBonus` and `minLevel` were still saved correctly (verified in `Mod_OrderedWork_OrderedWorkMod.xml`).
+- Reorder drag keeps one hit rect per draft entry even when the row is scrolled out of view or its Def no longer resolves. `HandleReorderDrag` reports indices into the rect list, so skipping entries shifted every index: the blue dragged row and the green drop target were drawn `N` rows above the real one, and dropping swapped a different pair. `OrderEditorPanel` and `WorkOrderRulesPanel` now reserve a non-hittable slot for each skipped entry.
+- Outfit-stand dress jobs store replaced apparel in the stand instead of dropping it on the ground: `StoresReplaced` now recognizes `OutfitStandStore` (regression from `a4f4ee8`).
+- Pre-work no longer rebuilds the same plan every tick when a dress job fails instantly: dress failures apply a 300-tick backoff, plan building is capped at 3 builds per 60 ticks, and `EndCurrentJob` releases the failed dress job's reservations. Stands reserved by another pawn are no longer re-chosen, so the reservation failure no longer occurs.
+- Pre-work now waits behind an already queued or running dress/cleanup job instead of letting work start undressed ("capture → dress → go"), and work-target reservations are taken after the stale queued copy is removed so they are not released by that removal.
+- `NoteDressFailed` no longer throws a NullReferenceException when the ending job has no def (logged from `EndCurrentJob` during `StartJob`).
+- Cleanup jobs revalidate their drop list from live inventory when they start, so items already removed are skipped and a plan that no longer needs anything ends cleanly.
+- The `store=True` apparel path logs when it still falls through to the ground (`inventory full / no room`), so a ground drop can be traced to its cause.
+- Anchor selection scores each anchor once per search instead of twice, and `PathCostCache` caches path cost/distance for repeated queries during one plan build.
+- Weapon AP in the Addable/editor preview now uses the actual projectile penetration, with a damage-based AP fallback and melee `-1` clamped to 0%, instead of showing 0/-100%.
+- Hidden WorkType cache refresh no longer runs while a freshly generated pawn's work settings are uninitialized, avoiding the “did not have work settings initialized” error during debug spawning.
+
+- Equipment probes and row-drag diagnostics now obey the existing log categories instead of writing unconditionally; temporary manual-primary/equip-start trace logs were removed.
+- Required inventory now adds the first primary of every active tag as a real target, including duplicate tags (they sum). A manual/forced primary outside every tag has no natural target and appears only as `G` until the player adds an override. The primary planner owns equipping; target 1 is not collected as a spare, while target 2+ asks for extra copies.
+- Inventory retention is now always `Fixed`. The `Dynamic` enum value, its serialized override field and its plan/UI dictionaries were removed; old save mode nodes are ignored.
+- Addable rows now mark items stored in a building with the building icon and a “Stored in” tooltip. The row float also offers “Search item”, which moves the camera to the storage/object and selects it without equipping or moving the pawn.
+- Normal inventory now exposes a `P` cell for the equipped primary and a `C` cell for carried items, with the primary cell routed to the existing primary menu. The carry float offers move-to-inventory, info and drop; moving then reuses the normal inventory actions so consumables keep their native behavior.
+- Direct player ground Equip jobs now store the previous primary in inventory and apply the manual lock from the equipped driver itself; autonomous equip jobs are marked so they never create a lock. Carried items keep the C cell and the carry float now offers move-to-inventory, info, Drop 1, Drop X and Drop all; Pawns and corpses are not moved into inventory. Building-held primaries now resolve their container correctly, so Addable can take and equip weapons from outfit stands/storage.
+- While a manual primary lock is active, Simple Sidearms' automatic Quick Switch giver is suppressed so it cannot replace and drop the locked weapon. Manual sidearm commands remain available; unlock the primary to restore automatic behavior.
+- Fixed the diagnostic Harmony patch parameter name so `PatchAll` no longer aborts: the equipment gizmo, the apparel optimizer guard and the rest of the Ordered Work patches now load together.
+- Fixed a reentrant `NullReferenceException` when the inventory equip job became unavailable during `Notify_Starting`: the driver no longer ends the job from inside `StartJob`; pre-toil reservations now validate availability first.
+- Fixed the same reentrant start-job exception in `JobDriver_WearFromInventory.Notify_Starting`: unavailable wear jobs now fail in pre-toil reservations instead of calling `EndJobWith` while `StartJob` is assembling the job.
+- `Equip now` and the equipment gizmo now capture the active WorkType before interrupting the current job, so the WorkType set is still applied instead of falling back to the Principal/tag set. Queued Equip intents keep the captured WorkType until execution.
+- Manual inventory equip, take and apparel actions no longer let the interrupted work job start its think-tree replacement between stopping the old job and starting the manual action. This fixes undrafted pawns appearing unable to equip an inventory weapon until drafted.
+- A manual primary lock now protects the equipped Def even when it is outside the active WorkType set; the planner no longer replaces it with the next tag primary. Inventory equip reasserts the lock after the weapon is actually equipped and does not fight an external sidearm swap while another primary is present.
+- Addable quantity selection now uses vanilla `Dialog_Slider` (the same polished Take/Drop X flow) and clamps to the selected card stack. Vanilla `JobGiver_OptimizeApparel` is guarded against non-apparel entries: the inventory prefix skips books/corpses, and a narrow `InvalidCastException` finalizer suppresses the cast spam when the offender comes from a haul source.
+- Equipment tag rows now compare actual worn apparel: Complete, Contributing, Pending and Inactive; Pending is blue when a planned matching piece is not yet worn. Assigned-set drag uses UiDragState with insertion line/floating set icon and hides tooltips while active.
+- Equipment metadata no longer throws `IndexOutOfRangeException` when leaving Mannequin mode: the header is relaid out before the Detail-only buttons are indexed.
+- Pawn header now shows the real comfortable range from `ComfyTemperatureMin` / `ComfyTemperatureMax`; `Insulation_Cold/Heat` are apparel stats and were not the pawn temperature. The weight bar was removed.
+- Summary resistance cards now show the strongest contributing piece per body group, prefer actual quality/material/durability for worn items, and keep a compact two-icon source strip with a non-overlapping `+N`.
+- Fixed required-inventory signed deltas: negative values now reduce the set target (`max(0, sets + delta)`) instead of collapsing every negative override to zero; set-driven zero targets remain visible, orphan zero/negative overrides are pruned, and positive custom targets remain. Legacy forbidden inventory is separated from the signed delta.\n- Inventory counters now share Shift x10, Ctrl x100 and Ctrl+Shift x1000. The set-editor counter uses the full top row, includes its quantity in the tooltip, and advertises the shortcuts; Required reductions keep a zero-target card visible. Header capacity now uses `MassUtility.Capacity`, so backpack/accessory capacity patches match the vanilla stats panel.\n- Inventory Required cards now show only the expected count (not `expected/actual`), with D/F top-left and `-`/`+` anchored to the bottom corners; large counts use a compact `9999+` cap. The weight header now explicitly sums equipment, apparel, inventory and carried mass and exposes the breakdown in its tooltip.\n- Inventory gained a **Required** view: active-set demand is summed, the pawn override is a signed delta, Dynamic only tops up, Fixed trims surplus while undrafted, `+`/`-` and per-entry Dynamic/Fixed controls are available, and the generic add picker searches one def at a time.
+- Restored the pawn inspect-pane `Profile` tab, which opens the per-pawn Ordered Work details. The Equipment gizmo left-click equips now; right-click keeps the radius/whole-map actions and opens the pawn Equipment tab.
+- Pawn Equipment tab workspace rework: removed the redundant worn-apparel list and the metadata detail panel. The tab now shows a compact pawn header, the layer/body **Cells** grid (actual worn icon + planned color/blocker) and an **Addable** module with map search, quality/stuff/durability and click-to-equip for the exact available copy. Set role lists show only assigned sets, with `+` to assign and drag/right-click to reorder/remove. Card text now sizes correctly: short rows collapse to one readable line instead of clipping a two-line label.
+- Pawn workspace refinement: the cell layer selector is a combo float grouped like the editor (`OnSkin`/`Middle`/`Shell`/`Belt`/`Overhead`/`EyeCover`/`Other`), cells are smaller, each section has its own framed background, and the set/cell/addable scroll areas have content-sized extents. Cells support click and Shift/Ctrl multi-select; Addable shows all available copies when no cell is selected and filters to any selected cell otherwise. The set `+` picker is now a searchable dialog (safe for many saved sets), and right-click/drag on assigned set rows works. `Equip now` builds the plan from every assigned role, not the selected set; the button tooltip says so.
+- Three-column pawn workspace: Cells over Weapons/Equipables, Addable over the stats Summary, and Sets full-height on the right. Addable shows both map apparel and map primary weapons by default; selecting a cell filters apparel, selecting the primary weapon filters weapons, and the material picker lists every material in the game. Direct clicks queue `Wear` or `Equip` for the exact copy. Sets use zebra rows and read/handle tooltips (role order, drag, right-click).
+- Workspace polish: Summary omits the weight row and uses localized section labels. Addable and Summary use distinct scroll owners, fixing the mouse-drag capture between sibling scroll panes. Queued exact copies disappear from Addable while pending and return after a bounded refresh; the candidate/plan caches refresh every 60 ticks. All WorkType-assigned sets are listed with an Active marker for the pawn's current WorkType. `Equip now` does not cancel a working pawn (it queues after the current job); no-plan keeps vanilla behavior and already-worn/primary/inventory items are skipped. Missing workspace translations were added.
+- Weapon material button removed. Primary/cell context menus moved before card input; labels now name the equipment (`Lock helmet`). Transfer tracker uses `TryAddOrTransfer` once to avoid spam. Lock cancels tracked wear/equip jobs for the same Thing. Catalog refresh is 60 ticks.\n- Inventory row restored under Cells (split with Weapons). Cell right-click always shows both removal choices; they are disabled when no worn item. Normalized vanilla forced apparel is included in the cached catalog/key so forced items outside the policy filter get cells. Removal now queues `RemoveApparel`/`DropEquipment` and a small tick tracker moves the item to inventory after the job, instead of dropping immediately or losing the inventory transfer.\n- Forced and removal correctness: the apparel catalog now includes worn and vanilla-forced apparel even when the current apparel policy would exclude them, so forced helmets/gear get a cell and `L` marker. Vanilla `OutfitForcedHandler` and Ordered Work overrides are read together; unlock clears both. Removing worn apparel and dropping a primary weapon now queue vanilla `RemoveApparel`/`DropEquipment` jobs instead of removing instantly. Current summary is built from actual worn apparel, not the plan.\n- Interactive polish: hover is centralized in `UiCard`; cell right-click supports lock/unlock and remove worn, with an `L` forced marker and a color legend. Primary weapon right-click moves it to inventory or drops it; inventory right-click equips exactly one inventory weapon and moves the previous primary to inventory. Inventory rows include carried items. Summary general-effect rows now show the apparel source icon. Workspace translations were extended.
+- Compact pawn header (88 px) with live weight bar, active WorkType/set, worn/forced counts and plan-piece count. Weapons and Inventory now share the row below Cells: Inventory uses the editor's square flow cards with drag ordering, real carried/inventory contents and right-click equip. Addable revalidates each candidate every frame (spawned, not forbidden, not worn/equipped, reservable, reachable) so grabbed/reserved copies disappear immediately; its cache refresh is 30 ticks. Forced-cell checks read the persisted `equipmentOverrides` directly and also mirror vanilla `OutfitForcedHandler` for worn apparel, so lock/unlock stays in sync with the policy menu; removing a worn item now offers inventory or ground. Summary now uses the actual worn apparel, not the planned set.
+- The pawn Equipment tab portrait is compact and sits beside the current-gear header, and the carried item moved into that header instead of the list.
+
+### Changed
+- Equipment panel labels now ellipsize instead of overlapping at narrow widths; action buttons keep full-text tooltips and show `...` when their label is compressed. The Cells header uses a 20/60/20 mode/layer/actions split with minimums, and Addable context turns yellow while cell filtering is active. Addable title/context, job strip and gear summary keep their controls inside the panel; the Cells/Worn toggle uses one adaptive button and the layer selector is 10% narrower.
+- Added the Cells/Worn toggle: the Worn view lists equipped apparel, row clicks select its cells, and Addable filters by those cells. Addable now scans player-owned buildings instead of every map thing; loose ground and storage contents remain available.
+- Added optional manual primary lock (off by default): manually equipping a primary from Addable, the inventory menu or a direct player Equip order marks that weapon as the pawn's primary and shows a confirmation message. Autonomous planning, Equip now and the gizmo respect an existing lock but never create one. The shared `PrimaryEquipmentPolicy` keeps the planner and weapon UI on the same rule.
+- Equipment B2 first slice: assignment roles now bind correctly (Mandatory/Emergency/Default), tag rows show Complete/Contributing/Inactive, ApparelPolicy filters stock including quality/hit points, protection stats rank before quality, durability-only replacement is suppressed, forced apparel cells are protected, and Equip now/gizmo interrupt current work.
+- Consolidated the equipment drag on UiDragState + UiDragResult/TryComplete, migrated every surface to stable keys, unified insertion visuals through UiDragAxis, and removed the dead UiDragSession/equipmentDrag path.
+- Added the unified `UiDragSession` scaffold; Added Global now uses it with an above/below insertion marker, stale-session cancellation, a target-key/index fallback on drop, and temporary diagnostic logs for D2 verification; distinct hover targets now activate the session and no-input cancellation was removed. Inventory cards and Inventory Local now use the same session; Inventory Local also has above/below insertion. All editor alternatives now use the same session; The apparel gap preference now applies to Added Global, Inventory Local and Added Local Weapon/Cell; grouped rows use the same gap/line preference. The slot uses a neutral gray fill with a light border; when the gap is active the insertion line and target-row highlight are suppressed.
+- Parent window dragging is suppressed temporarily while the pointer is over cards, cells or Added/Local rows, then restored on empty background. Added and Inventory drags keep their controls, and a drag ghost requires a real target.
+- Scroll panes now yield MouseDrag to an active editor/Required drag, so the panel cannot scroll while a module is being reordered.
+- Inventory card/local and Required drags require an 8 px movement threshold; Added rows keep their immediate reorder path. Ghosts require a target and stale state clears when the mouse button is not held.
+- Drag handling now has one owner per editor surface: Added global/local, Inventory card/local and Required no longer share or steal another panel's drag state. Scroll-view hit tests use `Mouse.IsOver`; drag state clears on tab/context change and on MouseUp.
+- Set-editor Inventory cards and `Added → Local` rows share `ExecutionOrder`; dragging either surface shows a ghost, commits the move on drop, and a click still opens Local.
+- Required inventory drag also uses a ghost/target preview and commits only on drop, avoiding reorder noise while the pointer moves.
+- Required inventory now has a persisted per-pawn order: saved positions are preserved, override-only Defs are appended before set Defs, duplicate Defs merge into one cell, and drag reordering determines execution/search priority. Set saves/deletes refresh the pawn plan immediately.
+- Structural cleanup: split the Actual inventory into data/action partials and the Required inventory mutations/pruning into their own partial; removed the dead session-only Actual drag fields. Behavior and UI are unchanged.
+- Pawn Equipment tab Detail now uses the real pawn plan by default: `Pawn plan | Set preview`, active-role union analysis, real stock/availability, Summary from the resolved plan, and the real pawn portrait. Added a Core union-analysis test; suite 76.
+- WorkType palette now shows a clothing icon on chips and the drag card when that WorkType has an assigned equipment set; the palette tooltip adds `Equipment: <set name>`.
+- Available preview now distinguishes blocked candidates: green primary, blue fallback/covered, yellow blocked by an occupied/reserved cell or an incompatible piece, gray no footprint. Yellow rows show the blocker icon; the tooltip names it.
+- Local multi-select: plain click selects one cell, Shift/Ctrl toggles cells, and clicking the only selected cell keeps it. Grouped Local now preserves the multi-selection when clicking a header or row (metadata only), supports per-cell alternative drag inside a block, and keeps per-cell header drag for the execution order.
+- Equipment mannequin preview in the Detail pane: `Detail | Mannequin` shows the selected set on a static Human body and stays visible when empty. Plan D uses `ApparelGraphicRecordGetter` with a static Apparel (no Pawn), Plan A falls back to `apparel.wornGraphicPath`, then the item icon. Non-pack body/head apparel uses only the graphic drawSize/DrawOffset; packs use north offsets and the top-level male scale. Layers are cached per plan, `EquipmentMannequinMetrics`/`EquipmentUiMetrics` hold tunables, and `EquipmentMetadataMode` keeps Detail/Mannequin/Compare exclusive.
+- New and Save As now pre-fill a unique set name (`New equipment 2`, `New equipment 3`... case-insensitive) via `EquipmentSetNaming.UniqueName`, so the default no longer fails with "name already exists". The name dialog is taller so the error row does not clip the buttons, and editing the name clears the error. Added a Core test; suite is 75.
+- Cell and Global removal now share `RemoveTargetAndSharedItems`: right-clicking a cell clears its full alternative list and removes those defs from other cells, so the cell right-click no longer removes only one object. The main cell/Global icon stays on the local first (primary); blue cells/rows show the substitute in the corner (14px) and yellow cells show the reserver, so dragging does not change the main sprite. Added `Substitute`/`ReservedBy` keys and removed the old clear-cell keys.
+- Equipment now has one planner: `EquipmentResolver` walks cells in `ExecutionOrder`, enforces `ApparelUtility.CanWearTogether`, tries each cell's alternatives in priority order and exposes per-cell `CellStates` (direct/alternative/interference/hole with blocker). The editor effective plan builds a Principal preview set and maps the resolver result, so summary, persistent colors and real equip share one source. Added two Core resolver tests; suite is 67.
+- Cell colors now tell the truth while selected: selection is an outline, never a fill override. Green is the primary piece, blue a valid alternative/fallback and yellow a reservation. There is no red. The alternatives count badge is blue. The main cell/Global icon stays on the local first (primary); blue cells show the substitute in the corner and yellow cells show the reserver.
+- Equipment has one order: `ExecutionOrder` is the only selection/dressing order and `#N` source, `EquipmentSet.Cells` is layout only and `CellAlternative.Priority` is the local priority. Grouped Local now uses the same numbering, is ordered by execution order and supports per-cell drag; the test-only `MoveCell` was removed and its test now covers the per-cell execution move.
+- Yellow is now a hard reservation. Selected pieces reserve their interfering cells; several reservations may share a cell, but another piece that tries to occupy one fails and the cell stays yellow. Forced overrides reserve too. Added two resolver tests; suite is 69.
+- Simplified the editor model around one question: can every requested cell be filled? A failed rule marks only its own cell as a neutral hole, never across the whole footprint or over green/blue/yellow. Piece states are derived (green primary, blue valid alternative, gray no footprint), blue fallbacks reserve their yellow internally without painting it, and the header reports `Set ready` or `Holes: N` with the blocker. The effective plan is cached and rebuilt only when the set changes. Added two tests; suite is 73.
+- Legacy cleanup: removed the test-only `ApparelSlotCatalog` and `MoveCell`, bumped `EquipmentSet.CurrentSchemaVersion` to 2 (schema 1 still loads and is saved as 2), and merged `EquipmentWeaponInfo` into `EquipmentItemDetails`. Removed one test; suite is 72.
+- Available pieces now show a left state strip before being added: green can be a primary, blue would be a fallback or is covered, gray has no footprint. The tooltip names the blocker, blue rows show its icon and the check uses the cached plan. Added a Core test; suite is 74.
+- Work palette right-click suppresses active tooltips; tooltip delay is slightly longer.
+- Equipment editor now has one exclusive selection context (cell, weapon or inventory); selecting a cell clears any stale weapon/inventory entry. Backed by a pure `EquipmentEditorContext` with four Core tests.
+- Equipment editor visual consistency: hover on the weapon card, cells and weapon-local rows; selected highlight in grouped and inventory-local lists; the inventory module deselects from any inventory card; weapon alternatives drag-reorder; Group disables when the set is already grouped.
+- Removed the debug palette stress-test setting and its 60 synthetic WorkTypes.
+- Removed the redundant `EquipmentSet.PrimaryEquipmentDefName`; the first `PrimaryEquipmentAlternatives` entry is the single source in the editor, resolver and plan builder. Set files that only stored the old scalar lose the primary and must re-add it.
+- Equipment metadata summary shows the approximate expected weight (first alternative per cell, first weapon, inventory counts); it turns yellow when it exceeds the pawn's carrying capacity and never blocks equipment. The neutral editor compares against a baseline colono capacity.
+- Metadata summary and detail now render as two separate framed panels (40/60) using the shared panel chrome; the expected-weight row is single-line.
+- Equipment detail now shows filtered stat sections per item type (weapon / melee / ranged, apparel, basics, drug / addiction) with no description, more spacing and horizontal scroll for long values.
+- Quality and material preview selectors (quality float menu, searchable material dialog) use `StatRequest` so weapons keep quality-aware stats without creating a Thing.
+- Compare is disabled without a pinned item, marks the previous pin as the fixed blue target, and returns the selection highlight to the current pin when turned off; detail and material rows use zebra striping.
+- The info card button is shorter, inherits the preview material (and quality for non-weapons).
+- Removed the legacy `scheduleWorkOverrides` migration and its policy model; `PawnWorkOrder.order` remains the persisted per-pawn WorkType order.
+- Renamed `PawnWorkOrder.order` to `workTypeOrder` (policy schema 4); old saves lose the per-pawn order, which is accepted.
+- Extracted the shared candidate-card and local-row renderer; local lists keep their names, order and drag handles.
+- Detail now includes the equipped stat offsets (modifiers applied while worn); adding apparel with no cell selected switches to the first footprint cell's tab and previews it.
+- Compare shows the fixed blue target on the left and the current green selection on the right; values are yellow when equal, green when different and red when only one side has them.
+- Fixed the green border artifact from hover previews (panel color reset, selected local rows use fill only, cell preview outline inset).
+- Equipment summary rebuilt around the effective plan: expected total weight and general stat offsets first, then body-part groups with the first piece's S/B/H and per-piece tooltips; no weapon/inventory rows.
+- The summary now uses the execution order, first alternative per cell and first-wins on footprint conflicts; it rebuilds without ThingMaker or stale cache, and the hover preview is a tinted fill.
+- Summary body cards show the first piece icon plus S/B/H and a `+N` overflow; the tooltip lists each piece's S/B/H (no temperature) and armor is percent-formatted.
+- Incompatibility uses `ApparelUtility.CanWearTogether`, covering full/upper helmets, teeth/mouth and similar moddable cases without hardcoding.
+- Moved the preview-tab highlight to the top edge of the tab, removing the floating green line in the body gap.
+- Footprints now use `GetInterferingBodyPartGroups` (the same rule as `ApparelUtility.CanWearTogether`), so a full helmet shows every blocked cell and preview tab.
+- The summary adds a Features section from `SpecialDisplayStats` (max charges, reload cost, destroy on empty), covering charged belts without hardcoding a comp.
+- Footprints now separate direct coverage from interfering blocked cells: placement and summary use direct cells, while the preview shows the blocked spaces; compatible scarf/cap no longer false-conflict.
+- Features is compact: one row per reloadable comp (max charges, ammo/refill, destroy on empty).
+- The editor now shows persistent coverage colors from the shared effective plan: green direct, blue alternative, yellow interference and neutral holes (tooltip names the blocker); hovering a candidate temporarily overrides.
+- Features rows use the comp's `SpecialDisplayStats` entries in a tooltip (charges, reload, range and other comp features).
+- Hovering Local, Global or Available hides the persistent cell colors and previews only the hovered piece; right-clicking a cell asks for confirmation before removing that piece from all its cells.
+- Reduced the equipment cell size and row gap for a more compact grid.
+- Features now shows integrated weapon/verb stats (range, warmup, damage) for items with verbs or tools (DLC packs, tool shields) and charges from `CompProperties_ApparelVerbOwnerCharged`.
+- The effective plan now falls back to the next alternative when one conflicts; a cell is red only when no alternative can be placed.
+- Dragging a piece in the execution order moves all its cells together; dragging a cell inside its own group reorders that cell only.
+- Fixed a metadata summary crash when a verb projectile spawns a thing instead of dealing damage (DLC turret/hunter packs); the effective plan now uses the catalog body and WorkType sets keep their execution order.
+- Features is one compact card per item with all its features in the tooltip; a blocked alternative's cells stay red while the fallback selects another piece.
+- Cell alternatives count now appears only from 2 onward and sits bottom-left; the execution-order `#N` stays top-left.
+- Removed the unused `workPresetId` placeholder.
+- Equipment editor adds/removes apparel across every footprint cell and allows adding without a selected cell; preview hover order fixed.
+- Right-click and double-click add/remove, left-click pins metadata, shift-click toggles cells, hover uses green/yellow outlines, cell first-item icons persist, and metadata can unpin.
+- Equipment editor header separates Load from New set; body uses 4:3:3 Cells/Added/Available modules with shared backgrounds and horizontal scroll; Ctrl+wheel scrolls the global body. Tab strips expose tooltips and a carousel above seven tabs.
+- Added scopes now support Global/Local, search, primary-cell rows, click-to-cell and global dressing-order drag.
+- Weapon/Tool module added below Cells with a large primary-equipment card; alternatives live in Added Local, and Available stays in weapon mode until deselected.
+- Equipment editor uses a screen-aware initial size and proportional sections; no hard-coded 1080×980 geometry.
+- Equip now and WorkType assign/unassign report basic results; the Equipment gizmo alerts only when there is no active plan.
+- Removed the legacy clothing layer: models, resolver, store, fields, tests and localization keys.
+- Renamed `ClothingIconResolver` to `ApparelIconResolver`; it now reads `ThingDef.uiIcon` directly.
+- Removed the Details Overview tab.
+- Unified equipment overrides through `EquipmentOverridesMapper`; Equipment badges and execution share `EquipmentPlanBuilder`.
+- Equipment overrides now appear in the Overrides tab and refresh on pawn switch.
+- Reworked the documentation map into current how-to, reference, explanation and archive sections.
+- Moved historical clothing and policy material under `docs/explanation/archive/`.
+
+### Verification
+- Build: 0 warnings / 0 errors.
+- Tests: 64/64.
+- Localization: 0 errors / 0 warnings.
+
+## [0.3.0-alpha.338] - 2026-11-19
+
+### Fixed — Clothing editor layout overlap
+- Replaced the fixed rule-editor Y position with a computed flow after the slot grid and rule list.
+- Increased the editor window height and reduced the editor pane height to avoid label overlap.
+- Build warning-free; 39 tests pass.
+
+## [0.3.0-alpha.337] - 2026-11-19
+
+### Changed — Touch cards add immediately
+- Card tap now appends the candidate immediately; no `Add selected` button.
+- Multiple taps accumulate candidates in the current rule.
+- Right-click on a grid cell still removes the matching rule.
+- Build warning-free; 39 tests pass.
+
+## [0.3.0-alpha.336] - 2026-11-19
+
+### Changed — Touch card clothing picker
+- Replaced candidate button rows with information cards (icon, name, layers, body parts).
+- Tapping cards toggles multi-selection; `Add selected` applies them.
+- Right-clicking a clothing grid cell removes the matching rule.
+- Removed drag/drop as the intended interaction.
+- Build warning-free; 39 tests pass.
+
+## [0.3.0-alpha.335] - 2026-11-19
+
+### Added — Multi-select clothing picker
+- `Dialog_ThingDefPicker` now supports checkbox multi-select.
+- Existing rule candidates open preselected.
+- `Add selected` appends all selected defs in one pass.
+- Build warning-free; 39 tests pass.
+
+## [0.3.0-alpha.334] - 2026-11-19
+
+### Added — Clothing editor grid and visual metadata
+- Added a slot grid to the clothing editor; clicking a slot selects or creates its rule.
+- Added `ClothingIconResolver` (`ThingDef.uiIcon`) and `ClothingInfoService` (label, layers, body parts, description).
+- Apparel/tool picker and grid now show icons and essential tooltips.
+- No multi-select, drag-and-drop, layer painting or equip jobs yet.
+
+## [0.3.0-alpha.333] - 2026-11-19
+
+### Added — Clothing candidate picker
+- Added a searchable `Dialog_ThingDefPicker`.
+- Apparel rules list apparel defs; tool rules list non-apparel equippable defs.
+- Picking appends a candidate to the current rule while keeping comma-separated text editable.
+- No body grid, multi-select or equip jobs yet.
+
+## [0.3.0-alpha.332] - 2026-11-19
+
+### Added — Clothing assignment and editor
+- Added `WorkTypeConfig.ClothingPresetId` and preserved it through profile clone/build.
+- Added the shared `Dialog_ClothingEditor`: preset creation, rule editing, save and WorkType assignment.
+- Added `Dialog_ClothingOverview` from a new Work Control `Clothes` button.
+- Details preview now prefers the active WorkType assignment.
+- No equip/return jobs or per-pawn overrides yet.
+
+## [0.3.0-alpha.331] - 2026-11-19
+
+### Added — Clothing preview UI
+- Replaced the read-only Clothing tab text with a resolver preview: slot grid, selected pieces, conflicts and free-slot count.
+- Cached the live context/resolution for 60 ticks to avoid scanning defs every frame.
+- Added `ClothingPresetStore` cache invalidation around save/delete.
+- No equip, jobs or state mutation yet.
+
+## [0.3.0-alpha.330] - 2026-11-19
+
+### Added — Clothing Phase 1.5
+- Added `ClothingPresetStore` JSON persistence under `Config/OrderedWork/ClothingPresets`.
+- Added the read-only `ClothingContextBuilder`: ApparelPolicy permits apparel, equippable defs supply tools, and body-part/layer defs supply known slots.
+- Added null-safe preset/rule/candidate normalization.
+- Added 2 normalize tests; suite is now 39 tests.
+- No UI, jobs or equipment application yet.
+
+## [0.3.0-alpha.329] - 2026-11-19
+
+### Added — Clothing stack Phase 1
+- Added the pure `ClothingPreset`, `ClothingRule`, `ClothingSelection` and conflict models to Core.
+- Added a null-safe resolver implementing `Locked > Emergency > Work`, policy denial, multi-layer slots, tool rules and free-slot reporting.
+- Added 9 resolver tests; suite is now 37 tests.
+- No UI, jobs, equipment application or save migration yet.
+
 ## [0.3.0-alpha.328] - 2026-11-19
 
 ### Changed — Nullable completion

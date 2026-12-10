@@ -1,4 +1,16 @@
+---
+title: schedule-focus
+owner: TBD
+sources:
+  - docs/explanation/schedule-focus.md
+verified: 5019f43
+status: stale
+---
+
 # Why hourly focus is an overlay
+
+Last reviewed: **2026-11-24**.
+
 
 The pawn's stored work order is the source of truth. Hourly focus exists to change priorities for a short window without editing that order. Schedule and focus are independent: either component can be used without the other.
 

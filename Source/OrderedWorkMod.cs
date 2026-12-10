@@ -173,7 +173,6 @@ namespace OrderedWork
             {
                 Settings.autoRecommendNewColony = true;
                 Settings.autoHideScrollbars = true;
-                Settings.paletteStressTest = false;
                 Settings.keepDestroyedPawnOrders = false;
                 Settings.allowEmptyOrigin = false;
                 Settings.workControlHeight = 0f;
@@ -184,6 +183,7 @@ namespace OrderedWork
                 Settings.skillFilterPassion = true;
                 Settings.skillFilterExpertise = false;
                 Settings.skillFilterMods = true;
+                Settings.lockManualPrimary = false;
                 Settings.recommendationPins.Clear();
                 Settings.recommendationPins.Add("Patient");
                 Settings.recommendationPins.Add("PatientBedRest");

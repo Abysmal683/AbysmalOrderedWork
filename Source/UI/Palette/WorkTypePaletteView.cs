@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using OrderedWork.Core;
 using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
@@ -19,13 +20,14 @@ namespace OrderedWork.UI
     [StaticConstructorOnStartup]
     internal static partial class WorkTypePaletteView
     {
-        internal const float ChipWidth = 110f;
+        internal const float ChipWidth = 170f;
         internal const float ChipHeight = 22f;
         internal const float ChipGap = 3f;
         internal const int Rows = 3;
 
         // Shared by lane cards, the drag card and Details; change once here.
         internal const float PassionIconSize = 14f;
+        private static int suppressTooltipUntilFrame = -1;
         private const float HeldCardWidth = 180f;
 
         // Shared by the vanilla fallback and the VSE/Alpha gray-icon fallback.
@@ -38,46 +40,6 @@ namespace OrderedWork.UI
         {
             public Texture2D Texture;
             public Color Tint;
-        }
-
-        /// <summary>
-        /// Visual-only palette entries for the debug scroll stress test. They are never
-        /// registered in DefDatabase and must not be draggable or assignable.
-        /// </summary>
-        internal static bool IsDebugPaletteType(WorkTypeDef type)
-        {
-            return type != null
-                && !string.IsNullOrEmpty(type.defName)
-                && type.defName.StartsWith("OWDebugPalette_", StringComparison.Ordinal);
-        }
-
-        private static List<WorkTypeDef> debugPaletteTypes = new List<WorkTypeDef>();
-        private static int debugPaletteTypeCount;
-
-        internal static List<WorkTypeDef> BuildDebugPaletteTypes(int count)
-        {
-            // Called every frame while the stress setting is on; build the visual-only
-            // defs once so the debug toggle cannot allocate 60 objects per repaint.
-            if (debugPaletteTypes != null && debugPaletteTypeCount == count)
-            {
-                return debugPaletteTypes;
-            }
-
-            debugPaletteTypes = new List<WorkTypeDef>();
-            debugPaletteTypeCount = count;
-            for (int i = 1; i <= count; i++)
-            {
-                debugPaletteTypes.Add(new WorkTypeDef
-                {
-                    defName = "OWDebugPalette_" + i,
-                    label = "Debug Work " + i,
-                    labelShort = "Debug " + i,
-                    description = "Visual-only palette stress entry; not assignable.",
-                    naturalPriority = 0,
-                    visible = true
-                });
-            }
-            return debugPaletteTypes;
         }
 
         internal static string DisplayName(WorkTypeDef type)
@@ -101,13 +63,19 @@ namespace OrderedWork.UI
             WorkTypeDef? draggingType,
             bool showScrollbar,
             bool suppressTooltips,
-            Action<WorkTypeDef> beginDrag)
+            Action<WorkTypeDef> beginDrag,
+            IReadOnlyList<Pawn>? selectedPawns)
         {
             if (types == null || types.Count == 0)
             {
                 return;
             }
 
+            Pawn? selectedPawn = selectedPawns != null && selectedPawns.Count == 1
+                ? selectedPawns[0] : null;
+            List<string> selectedOrder = selectedPawn != null
+                ? WorkOrderService.GetOrder(selectedPawn) ?? new List<string>()
+                : new List<string>();
             Rect viewport = new Rect(rect.x, rect.y, rect.width, rect.height - WorkGridScrollView.Thickness);
             int perColumn = Mathf.Max(1, Mathf.CeilToInt(types.Count / (float)Rows));
             float contentWidth = Mathf.Max(viewport.width, perColumn * (ChipWidth + ChipGap) + ChipGap);
@@ -156,18 +124,50 @@ namespace OrderedWork.UI
                         Widgets.DrawHighlight(chip);
                     }
 
+                    EquipmentSet? assignedSet = GetWorkTypeSet(type);
+                    Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
+                    bool hasPawnInfo = selectedPawn != null;
+                    float infoWidth = hasPawnInfo ? 76f : 0f;
+                    float textWidth = chip.width - 9f - infoWidth
+                        - (clothingIcon != null ? 20f : 0f);
                     bool previousWrap = Text.WordWrap;
                     Text.WordWrap = false;
-                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, chip.width - 9f, chip.height), DisplayName(type));
+                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, Mathf.Max(10f, textWidth),
+                        chip.height), DisplayName(type));
                     Text.WordWrap = previousWrap;
-
-                    if (!suppressTooltips && draggingType == null && Mouse.IsOver(chip))
+                    if (clothingIcon != null)
                     {
-                        TooltipHandler.TipRegion(chip, PaletteTooltip(type));
+                        GUI.DrawTexture(new Rect(chip.xMax - infoWidth - 18f, chip.y + 3f, 15f, 15f),
+                            clothingIcon, ScaleMode.ScaleToFit, true);
+                    }
+                    if (hasPawnInfo)
+                    {
+                        DrawSelectedPawnInfo(chip, selectedPawn!, type,
+                            selectedOrder.IndexOf(type.defName) + 1);
                     }
 
-                    if (!IsDebugPaletteType(type)
+                    bool rightClick = draggingType == null
                         && Event.current.type == EventType.MouseDown
+                        && Event.current.button == 1
+                        && chip.Contains(Event.current.mousePosition);
+                    bool floatMenuOpen = Find.WindowStack != null
+                        && Find.WindowStack.Windows.Any(window => window is FloatMenu);
+                    bool tooltipSuppressed = floatMenuOpen || Time.frameCount <= suppressTooltipUntilFrame;
+
+                    if (!suppressTooltips && !tooltipSuppressed && draggingType == null && Mouse.IsOver(chip) && !rightClick)
+                    {
+                        TooltipHandler.TipRegion(chip, new TipSignal(PaletteTooltip(type), type.shortHash) { delay = 0.65f });
+                    }
+
+                    if (rightClick)
+                    {
+                        suppressTooltipUntilFrame = Time.frameCount + 5;
+                        TooltipHandler.ClearTooltipsFrom(new Rect(0f, 0f, Screen.width, Screen.height));
+                        OpenWorkTypeEquipmentMenu(type);
+                        Event.current.Use();
+                    }
+
+                    if (Event.current.type == EventType.MouseDown
                         && Event.current.button == 0
                         && chip.Contains(Event.current.mousePosition))
                     {
@@ -185,6 +185,40 @@ namespace OrderedWork.UI
             {
                 WorkGridScrollView.DrawHorizontal(hTrack, viewport, content, ref scroll);
             }
+        }
+
+        private static void DrawSelectedPawnInfo(Rect chip, Pawn pawn, WorkTypeDef type,
+            int position)
+        {
+            if (pawn == null || type == null)
+            {
+                return;
+            }
+            float previousX = chip.xMax - 74f;
+            SkillRecord? skill = SafeBestSkill(pawn, type, out Passion passion);
+            int level = skill != null ? skill.Level : -1;
+            PassionVisual visual = ResolvePassionVisual(passion);
+            Text.Font = GameFont.Tiny;
+            bool previousWrap = Text.WordWrap;
+            Text.WordWrap = false;
+            Color previousColor = GUI.color;
+            if (visual.Texture != null)
+            {
+                DrawPassionIcon(new Rect(previousX, chip.y + 4f, 14f, 14f), visual);
+            }
+            GUI.color = level >= 0 ? Color.white : new Color(0.65f, 0.65f, 0.65f);
+            Widgets.Label(new Rect(previousX + 15f, chip.y, 17f, chip.height),
+                level >= 0 ? level.ToString() : "—");
+            GUI.color = position > 0 ? Color.white : new Color(0.65f, 0.65f, 0.65f);
+            Widgets.Label(new Rect(chip.xMax - 41f, chip.y, 18f, chip.height),
+                position > 0 ? "#" + position : "—");
+            bool incapable = WorkOrderService.IsIncapable(pawn, type);
+            GUI.color = incapable ? new Color(1f, 0.38f, 0.32f) : new Color(0.55f, 0.9f, 0.5f);
+            Widgets.Label(new Rect(chip.xMax - 20f, chip.y, 16f, chip.height),
+                incapable ? "×" : "✓");
+            GUI.color = previousColor;
+            Text.WordWrap = previousWrap;
+            Text.Font = GameFont.Small;
         }
 
         internal static void DrawDragCard(Vector2 mouse, WorkTypeDef type, Pawn? hoveredPawn, bool incapable)
@@ -226,10 +260,18 @@ namespace OrderedWork.UI
             }
 
             string label = incapable ? DisplayName(type) + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)") : DisplayName(type);
+            EquipmentSet? assignedSet = GetWorkTypeSet(type);
+            Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
+            float labelWidth = Mathf.Max(10f, rect.xMax - x - 4f - (clothingIcon != null ? 20f : 0f));
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
-            Widgets.LabelEllipses(new Rect(x, rect.y, Mathf.Max(10f, rect.xMax - x - 4f), rect.height), label);
+            Widgets.LabelEllipses(new Rect(x, rect.y, labelWidth, rect.height), label);
             Text.WordWrap = previousWrap;
+            if (clothingIcon != null)
+            {
+                GUI.DrawTexture(new Rect(rect.xMax - 18f, rect.y + 6f, 15f, 15f), clothingIcon,
+                    ScaleMode.ScaleToFit, true);
+            }
         }
 
         internal static void DrawGhostSlot(Rect rect)

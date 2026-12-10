@@ -1,6 +1,18 @@
+---
+title: worktype-visibility
+owner: TBD
+sources:
+  - docs/explanation/worktype-visibility.md
+verified: 5019f43
+status: stale
+---
+
 # Hidden and always-active WorkTypes
 
-Status: implemented in `0.3.0-alpha.278`; runtime verification pending.
+Last reviewed: **2026-11-24**.
+
+
+Status: implemented; last reviewed 2026-11-24. Runtime verification remains pending.
 
 ## Model
 

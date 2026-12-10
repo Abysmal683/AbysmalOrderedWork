@@ -1,4 +1,18 @@
+---
+title: nullable-migration
+owner: TBD
+sources:
+  - docs/explanation/nullable-migration.md
+verified: 5019f43
+status: stale
+---
+
 # Nullable migration
+
+Last reviewed: **2026-11-24**.
+
+
+Status: completed for Core and the main project; last reviewed 2026-11-24.
 
 ## What `Nullable` does
 
