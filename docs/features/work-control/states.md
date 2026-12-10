@@ -2,11 +2,13 @@
 title: Work Control — states
 owner: nightmare123487
 sources:
-  - Source/Services
+  - Source/Services/WorkOrderService.cs
 verified: db7006b
 status: current
 ---
 
 # Work Control — states
 
-Lifecycle states are documented in `docs/reference/work-control.md`. State diagram: TBD.
+Per-pawn work orders are applied transiently (`IsApplying` guards the vanilla hook). Spawn-time writes are suppressed for 120 ticks (`PostSpawnCaptureSuppressionTicks`). No persistent per-pawn state machine beyond the profile; pending work control changes apply on next tick.
+
+State diagram: TBD.

@@ -2,11 +2,15 @@
 title: Work Control — flows
 owner: nightmare123487
 sources:
-  - Source/Services
+  - Source/Services/WorkOrderService.cs
+  - Source/Services/WorkGiverOrderService.cs
 verified: db7006b
 status: current
 ---
 
 # Work Control — flows
 
-Critical flows are documented in `docs/reference/work-control.md`. Sequence diagrams: TBD.
+- **Apply work order**: user edits in editor → `WorkOrderService.Apply` writes dense ranks → `IsApplying` prevents re-entrancy.
+- **Load profile**: `WorkConfigStore.LoadCachedActive` → `WorkGiverOrderService.GetGlobalOrder` falls back to vanilla when profile has no entry.
+
+Sequence diagrams: TBD.

@@ -2,11 +2,31 @@
 title: Work Control — data
 owner: nightmare123487
 sources:
-  - Source/Services
+  - Source/Services/WorkOrderService.cs
+  - Source/Services/WorkGiverOrderService.cs
+  - Source/Services/HiddenWorkTypeService.cs
+  - Source/Config/WorkConfigModels.cs
 verified: db7006b
 status: current
 ---
 
 # Work Control — data
 
-Entities and storage are documented in `docs/reference/work-control.md`. ERD: TBD (inspect service models).
+## Entities
+
+- **WorkTypeDef / WorkGiverDef**: RimWorld definitions; Ordered Work reorders them, never deletes them.
+- **WorkConfigProfile**: active profile JSON holding WorkType order, WorkGiver order, split/merge rules, and per-pawn overrides (`WorkConfigModels`).
+- **Per-pawn work orders**: dense ranks written into `Pawn_WorkSettings.priorities` by `WorkOrderService` (ranks above 4 survive via private-field access; fallback to `SetPriority`).
+
+## Services
+
+| Service | Responsibility |
+|---|---|
+| `WorkOrderService` | Read/write per-pawn work orders; applies dense ranks; tick-scoped caches. |
+| `WorkGiverOrderService` | Per-pawn WorkGiver order overrides; global profile order with vanilla fallback. |
+| `HiddenWorkTypeService` | Hides WorkTypes by profile policy. |
+| `HourFocusService` | Hourly focus overlay (see `docs/explanation/schedule-focus.md`). |
+
+## Storage
+
+Profile JSON under paths resolved by `WorkConfigPaths` (`Source/Config/`). See `docs/reference/save-and-config.md`.
