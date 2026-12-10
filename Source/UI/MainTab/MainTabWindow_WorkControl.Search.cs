@@ -174,10 +174,15 @@ namespace OrderedWork.UI
 
             public override void DoWindowContents(Rect inRect)
             {
-                Widgets.Label(new Rect(0f, 0f, inRect.width, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
+                // Module panel background with padding (consistent with WorkPanel/ScheduleEditorView).
+                Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
+                float pad = UiSpacing.Pad;
+                Rect contentRect = new Rect(pad, pad, inRect.width - pad * 2f, inRect.height - pad * 2f);
+
+                Widgets.Label(new Rect(contentRect.x, contentRect.y, contentRect.width, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
 
                 // Search box (name or giver), language-aware placeholder via localization.
-                Rect searchRect = new Rect(0f, 24f, inRect.width, RowHeight);
+                Rect searchRect = new Rect(contentRect.x, contentRect.y + 24f, contentRect.width, RowHeight);
                 searchText = UiSearchField.Draw(searchRect, searchText,
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterSearchTip", "Search by name or giver"));
 
@@ -192,8 +197,7 @@ namespace OrderedWork.UI
                     .ToList();
                 bool showAny = owner.WorkFilterActive;
 
-                Rect listOuter = new Rect(0f, 24f + RowHeight + UiSpacing.Gap, inRect.width, inRect.height - (24f + RowHeight + UiSpacing.Gap));
-                Widgets.DrawBoxSolid(listOuter, UiColors.PanelBody);
+                Rect listOuter = new Rect(contentRect.x, contentRect.y + 24f + RowHeight + UiSpacing.Gap, contentRect.width, contentRect.height - (24f + RowHeight + UiSpacing.Gap));
                 Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
                 int rows = matches.Count + (showAny ? 1 : 0);
                 Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * RowHeight));
