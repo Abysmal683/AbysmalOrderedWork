@@ -27,3 +27,16 @@ status: draft
 ## Open questions
 
 - TBD: full state diagram with transitions and triggers.
+
+## State diagram
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> PreWorkDress: work giver starts
+  PreWorkDress --> EquipNow: dress needed
+  PreWorkDress --> Done: no dress needed
+  EquipNow --> Cleanup: equip complete
+  Cleanup --> Done: cleanup complete
+  Done --> Idle
+```
