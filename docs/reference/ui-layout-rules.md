@@ -165,3 +165,6 @@ That is enough to reconstruct the layout without pixel coordinates.
 Reusable card, grid and search gadgets live in `ui-gadgets.md`. Add new repeated visual behavior there before copying it into another screen.
 
 > Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.
+## UiSpacing standard
+
+All UI spacing and sizing should use `OrderedWork.UI.Layout.UiSpacing` instead of hardcoded literals. Constants: Pad (4), PanelPadding (6), RowPadding (6), RowHeight (28), RowGap (4), Gap (4), Micro (2), Large (16), LeftColumnRatio (0.22), LeftColumnMin/Max (120/260), MinBodyHeight (40), Min/MaxPanelWidth (400/900), ResizeGripWidth/Height (160/12), CloseButtonSize (18), IconSmall/Medium/Large (16/20/24), DropdownMin/MaxWidth (200/260), MaxVisibleRows (10).
