@@ -76,9 +76,10 @@ namespace OrderedWork.UI
                     windowDragBlocked = true;
                 }
 
-                bool next = values[i];
-                Widgets.CheckboxLabeled(row, labels[i], ref next, disabled[i]);
-                values[i] = next;
+                // Draw checkbox with a throwaway value so the checkbox's own
+                // click does not double-toggle; the drag handler owns the state.
+                bool displayed = values[i];
+                Widgets.CheckboxLabeled(row, labels[i], ref displayed, disabled[i]);
 
                 if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(row) && !disabled[i])
                 {

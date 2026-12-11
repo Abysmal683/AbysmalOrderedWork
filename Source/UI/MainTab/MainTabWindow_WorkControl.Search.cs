@@ -192,9 +192,7 @@ namespace OrderedWork.UI
                 Widgets.Label(new Rect(UiSpacing.Pad, 0f, inRect.width - UiSpacing.Pad * 2f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
 
                 float pad = UiSpacing.Pad;
-                Rect panelRect = new Rect(pad, 24f, inRect.width - pad * 2f, inRect.height - 24f - pad);
-                Widgets.DrawBoxSolid(panelRect, UiColors.PanelBody);
-                Rect contentRect = new Rect(panelRect.x + pad, panelRect.y + pad, panelRect.width - pad * 2f, panelRect.height - pad * 2f);
+                Rect contentRect = new Rect(pad, 24f, inRect.width - pad * 2f, inRect.height - 24f);
 
                 // Search box (name or giver), language-aware placeholder via localization.
                 Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, RowHeight);
