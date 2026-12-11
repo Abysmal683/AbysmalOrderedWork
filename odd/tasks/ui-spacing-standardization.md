@@ -24,3 +24,27 @@ T6. Verify parity + commit each batch; update docs.
 ## Log
 
 L1. User requested standardization of padding/margin to remove hardcoded values, starting with the constants file.
+
+## Panel sizes (dynamic and fixed)
+
+### Dynamic (percentage-based, clamped)
+- Left column (Work Control): `Mathf.Clamp(width * 0.22f, LeftColumnMin, LeftColumnMax)` → ~22%, min 120, max 260.
+- Body height: `Mathf.Max(40f, inRect.yMax - Pad - bodyTop)`.
+- Panel width: `Mathf.Clamp(width * 0.8f, 400f, 900f)` (suggested for modals).
+
+### Fixed (absolute)
+- Resize grip: 160×12, centered top.
+- Close button: 18×18, top-right.
+- Row height: 28px, gap 4px.
+- Icon small/medium/large: 16/20/24.
+- Dropdown width: 200-260px.
+- Max visible rows without scroll: 8-10.
+
+### Constants to add to UiSpacing
+- `LeftColumnRatio = 0.22f`, `LeftColumnMin = 120f`, `LeftColumnMax = 260f`.
+- `MinPanelWidth = 400f`, `MaxPanelWidth = 900f`, `MinBodyHeight = 40f`.
+- `ResizeGripWidth = 160f`, `ResizeGripHeight = 12f`.
+- `CloseButtonSize = 18f`.
+- `IconSmall = 16f`, `IconMedium = 20f`, `IconLarge = 24f`.
+- `DropdownMinWidth = 200f`, `DropdownMaxWidth = 260f`.
+- `MaxVisibleRows = 10`.
