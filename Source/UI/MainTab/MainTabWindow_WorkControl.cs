@@ -89,7 +89,7 @@ namespace OrderedWork.UI
 
             float leftWidth = Mathf.Clamp(inRect.width * UiSpacing.LeftColumnRatio, UiSpacing.LeftColumnMin, UiSpacing.LeftColumnMax);
             float titleY = UiSpacing.Pad;
-            float paletteY = titleY + TitleHeight;
+            float paletteY = titleY + TitleHeight + UiSpacing.Gap;
             float searchY = paletteY + PaletteHeight  + UiSpacing.Gap;
             float hScrollY = searchY + SearchHeight  + UiSpacing.Gap;
             float headerY = hScrollY + HScrollHeight  + UiSpacing.Gap;
@@ -103,7 +103,7 @@ namespace OrderedWork.UI
 
             // Title + top controls.
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 330f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
+            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 400f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
             Text.Font = GameFont.Small;
 
             Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - 120f, titleY  + UiSpacing.Gap, 120f, 24f);
