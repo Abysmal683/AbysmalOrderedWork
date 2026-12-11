@@ -169,7 +169,7 @@ namespace OrderedWork.UI
                     return best;
                 };
 
-                if (!sortDescending)
+                if (sortDescending)
                 {
                     return source.OrderByDescending(p => skillKey(p))
                         .ThenByDescending(p => passionKey(p))
@@ -183,7 +183,7 @@ namespace OrderedWork.UI
             }
 
             // No filter: invert when toggled off.
-            if (sortDescending)
+            if (!sortDescending)
             {
                 List<Pawn> reversed = new List<Pawn>(source);
                 reversed.Reverse();

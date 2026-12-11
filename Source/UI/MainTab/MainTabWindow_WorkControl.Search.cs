@@ -76,9 +76,9 @@ namespace OrderedWork.UI
 
             x += 60f;
             Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
-            string sortLabel = sortDescending ? "↑" : "↓";
-            if (UiButtonBar.Button(sortRect, sortLabel, true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", "Sort by skill (toggle direction)"),
-                sortDescending ? UiColors.CardSelected : (Color?)null))
+            string sortLabel = sortDescending ? "↓" : "↑";
+            if (UiButtonBar.Button(sortRect, sortLabel, true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", sortDescending ? "Sort descending (click for ascending)" : "Sort ascending (click for descending)"),
+                sortDescending ? UiColors.AvailableHighlight : (Color?)null))
             {
                 sortDescending = !sortDescending;
             }
