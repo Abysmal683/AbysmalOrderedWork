@@ -32,7 +32,7 @@ namespace OrderedWork
             Rect actionsRect = list.GetRect(30f);
             float buttonWidth = Mathf.Min(150f, (actionsRect.width - 12f) / 3f);
             Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
-            Rect cancelRect = new Rect(actionRect.xMax + 6f, actionsRect.y, buttonWidth, 28f);
+            Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
 
             if (UiButtonBar.Button(actionRect, actionLabel, string.IsNullOrEmpty(warning), actionTooltip))
             {

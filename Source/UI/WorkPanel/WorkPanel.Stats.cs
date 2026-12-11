@@ -18,12 +18,12 @@ namespace OrderedWork.UI
             WorkTypeDef? selected = SelectedWorkType();
             List<StatDef> selectedStats = selected != null ? StatIndex.GetFor(selected) : new List<StatDef>();
             int contentRows = selectedStats.Count + (selected != null && BestSkillDef(selected) != null ? 1 : 0);
-            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + 4f), this, delegate(Rect view)
+            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + UiSpacing.Pad), this, delegate(Rect view)
             {
                 float y = 0f;
                 if (selected == null)
                 {
-                    Widgets.Label(new Rect(0f, y + 6f, view.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
+                    Widgets.Label(new Rect(0f, y + UiSpacing.RowPadding, view.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
                 }
                 else
                 {

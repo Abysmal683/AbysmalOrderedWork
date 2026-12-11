@@ -174,7 +174,7 @@ namespace OrderedWork
             }
 
             string text = string.IsNullOrEmpty(draftMarker) ? giverName : giverName + "  " + draftMarker;
-            Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 26f, row.height), text);
+            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 26f, row.height), text);
             GUI.color = previous;
             if (showHandle)
             {

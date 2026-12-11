@@ -55,7 +55,7 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.Rules.SplitNotice",
                     "Split copies work tags, skills, life stages and mech availability."));
             }
-            list.Gap(6f);
+            list.Gap(UiSpacing.RowPadding);
 
             if (DrawCollapsibleSection(list, "work-order",
                 ConfigText("OrderedWork.Config.Rules.WorkOrderSection", "Work types and order")))

@@ -67,7 +67,7 @@ namespace OrderedWork
             {
                 KeyValuePair<string, WorkTypeConfig> pair = splits[index];
                 UiZebra.Draw(row, index);
-                Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 184f, 22f),
+                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f),
                     (pair.Value.Label ?? pair.Key) + " · " + pair.Value.Base + " · " + (pair.Value.Givers != null ? pair.Value.Givers.Count : 0));
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Edit", "Edit")))

@@ -98,7 +98,7 @@ namespace OrderedWork
                 Rect row = new Rect(0f, y, left.width, 22f);
                 UiZebra.Draw(row, i);
                 Widgets.DrawBoxSolid(row, new Color(0.20f, 0.25f, 0.30f, 0.45f));
-                Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 8f, row.height), (i + 1) + ". " + referenceGivers[i]);
+                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 8f, row.height), (i + 1) + ". " + referenceGivers[i]);
             }
             GUI.EndGroup();
 

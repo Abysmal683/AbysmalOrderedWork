@@ -63,7 +63,7 @@ namespace OrderedWork
                 UiZebra.Draw(row, i);
                 string label = (current.Label ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key)?.labelShort ?? pair.Key)
                     + " · " + currentOrder.Count + " " + OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.GiversSuffix", "Givers");
-                Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 184f, 22f), label);
+                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Select", "Select")))
                 {
@@ -147,7 +147,7 @@ namespace OrderedWork
                 string label = (current.Label ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key)?.labelShort ?? pair.Key)
                     + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeMissing", "missing: {0}"), missing)
                     + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeExtra", "extra: {0}"), extra);
-                Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 184f, 22f), label);
+                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Select", "Select")))
                 {

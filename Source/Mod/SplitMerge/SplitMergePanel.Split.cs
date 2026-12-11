@@ -43,7 +43,7 @@ namespace OrderedWork
 
         private void DrawSplitMetadataEditor(Listing_Standard list)
         {
-            list.Gap(6f);
+            list.Gap(UiSpacing.RowPadding);
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Metadata", "Split metadata") + ": " + MetaDefName);
             MetaLabel = UiFieldRow.Text(list.GetRect(26f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMeta.Label", "Label"), MetaLabel, 86f,
@@ -55,7 +55,7 @@ namespace OrderedWork
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMeta.Description", "Description"), MetaDescription, 86f,
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
             Rect buttons = list.GetRect(26f);
-            Rect[] cells = UiFlex.Columns(buttons, 6f, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);
             if (UiButtonBar.Button(cells[0], OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SaveMetadata", "Save metadata"), true))
             {
                 host.SafeSplitMergeAction(delegate { SaveSplitMetadata(); });
@@ -169,7 +169,7 @@ namespace OrderedWork
                 list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DefName", "defName: {0}"), host.BuildSplitDefName(SplitName)));
             }
 
-            list.Gap(4f);
+            list.Gap(UiSpacing.Pad);
             List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(SplitOrigin);
             List<string> originNames = originGivers.Select(g => g.defName).ToList();
             HashSet<string> draftSet = new HashSet<string>(SplitDraft);

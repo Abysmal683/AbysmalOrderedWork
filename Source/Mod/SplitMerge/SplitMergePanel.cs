@@ -21,7 +21,7 @@ namespace OrderedWork
         internal const int EditorOrder = 2;
         private const float SplitMergeRowHeight = 24f;
         private const float SplitMergeColumnHeight = 240f;
-        private const float SplitMergeScrollbarWidth = 6f;
+        private const float SplitMergeScrollbarWidth = UiSpacing.RowPadding;
         private const int MaxVisibleListRows = 10;
         private OrderedWorkMod host = null!;
 
@@ -83,7 +83,7 @@ namespace OrderedWork
                 host.ResetGiverOrderDraft();
             });
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Tip", "Tip: Ctrl+wheel or drag a column scrollbar to scroll that column; a plain wheel scrolls the settings."));
-            list.Gap(4f);
+            list.Gap(UiSpacing.Pad);
 
             switch (EditorMode)
             {

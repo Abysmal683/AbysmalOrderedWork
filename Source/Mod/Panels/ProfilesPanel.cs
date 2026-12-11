@@ -74,11 +74,11 @@ namespace OrderedWork
                 }
             }
 
-            list.Gap(6f);
+            list.Gap(UiSpacing.RowPadding);
             newProfileName = UiFieldRow.Text(list.GetRect(26f),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.Profiles.SaveAs", "Save as"),
                 newProfileName, 84f);
-            list.Gap(6f);
+            list.Gap(UiSpacing.RowPadding);
 
             if (UiButtonBar.Button(list.GetRect(28f),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.Profiles.SaveCurrent", "Save current as profile"),
@@ -106,7 +106,7 @@ namespace OrderedWork
                         OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.Profiles.FailedSave", "Failed to save {0}.json"),
                         profile));
                 }
-                list.Gap(4f);
+                list.Gap(UiSpacing.Pad);
             }
             if (UiButtonBar.Button(list.GetRect(28f),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.Profiles.WritePending", "Write pending for active profile"),

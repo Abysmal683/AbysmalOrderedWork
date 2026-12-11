@@ -51,7 +51,7 @@ namespace OrderedWork.UI
                 }
 
                 Widgets.DrawBoxSolid(new Rect(rect.x + tabWidth * index + 3f, rect.y + 1f,
-                    Mathf.Max(1f, tabWidth - 6f), 3f), UiColors.AvailableHighlight);
+                    Mathf.Max(1f, tabWidth - UiSpacing.RowPadding), 3f), UiColors.AvailableHighlight);
             }
         }
 
@@ -112,8 +112,8 @@ namespace OrderedWork.UI
             const float arrowWidth = 24f;
             Rect previous = new Rect(rect.x, rect.y, arrowWidth, rect.height);
             Rect next = new Rect(rect.xMax - arrowWidth, rect.y, arrowWidth, rect.height);
-            Rect tabsRect = new Rect(rect.x + arrowWidth + 4f, rect.y,
-                Mathf.Max(1f, rect.width - (arrowWidth + 4f) * 2f), rect.height);
+            Rect tabsRect = new Rect(rect.x + arrowWidth + UiSpacing.Pad, rect.y,
+                Mathf.Max(1f, rect.width - (arrowWidth + UiSpacing.Pad) * 2f), rect.height);
 
             if (Widgets.ButtonText(previous, "◀"))
             {

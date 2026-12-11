@@ -39,7 +39,7 @@ namespace OrderedWork
                     ? Content.ModMetaData.ModVersion
                     : ConfigText("OrderedWork.Config.General.Unknown", "unknown");
                 list.Label(string.Format(ConfigText("OrderedWork.Config.General.Version", "Mod version: {0}"), version));
-                list.Gap(6f);
+                list.Gap(UiSpacing.RowPadding);
                 list.CheckboxLabeled(
                     ConfigText("OrderedWork.Config.General.AutoRecommend", "Auto recommend new colony"),
                     ref Settings.autoRecommendNewColony,
@@ -172,7 +172,7 @@ namespace OrderedWork
                 DrawLogCategory(list, "OrderedWork.Config.General.LogEquipment", "Equipment / anchors", OrderedWorkLogCategory.Equipment);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogConfig", "Config mod", OrderedWorkLogCategory.Config);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogHarmony", "Harmony", OrderedWorkLogCategory.Harmony);
-                list.Gap(4f);
+                list.Gap(UiSpacing.Pad);
                 list.Label(ConfigText("OrderedWork.Config.General.DenseInfo", "Technical spike: writes dense rank 1..N to free colonists and logs the result."));
                 if (Find.CurrentMap == null)
                 {

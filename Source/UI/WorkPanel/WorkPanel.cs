@@ -112,8 +112,8 @@ namespace OrderedWork.UI
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             float skillsHeight = Mathf.Clamp(rect.height * 0.58f, 150f, 420f);
-            Rect skills = new Rect(rect.x + 6f, rect.y + 6f, rect.width - 12f, skillsHeight);
-            Rect stats = new Rect(rect.x + 6f, skills.yMax + 6f, rect.width - 12f,
+            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - 12f, skillsHeight);
+            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, rect.width - 12f,
                 Mathf.Max(0f, rect.height - skillsHeight - 18f));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
@@ -136,7 +136,7 @@ namespace OrderedWork.UI
             }
             TooltipHandler.TipRegion(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters."));
             DrawTopSkills(skills);
-            Widgets.DrawBoxSolid(new Rect(rect.x + 6f, skills.yMax + 2f, rect.width - 12f, 2f),
+            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + 2f, rect.width - 12f, 2f),
                 UiColors.SectionSeparator);
             DrawGenericStats(stats);
         }
@@ -165,7 +165,7 @@ namespace OrderedWork.UI
             Rect viewport = layout.Body;
             float trackWidth = WorkGridScrollView.Thickness;
             Rect contentViewport = new Rect(viewport.x, viewport.y,
-                Mathf.Max(0f, viewport.width - trackWidth - 4f), viewport.height);
+                Mathf.Max(0f, viewport.width - trackWidth - UiSpacing.Pad), viewport.height);
             Rect track = new Rect(viewport.xMax - trackWidth, viewport.y, trackWidth, viewport.height);
             Rect view = new Rect(0f, 0f, contentViewport.width,
                 workHeight + gap + giversHeight + gap + metadataHeight);

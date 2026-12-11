@@ -89,9 +89,9 @@ namespace OrderedWork
             }
             host.HandleReorderDrag(1, rows, Move);
 
-            list.Gap(4f);
+            list.Gap(UiSpacing.Pad);
             Rect buttons = list.GetRect(28f);
-            Rect[] cells = UiFlex.Columns(buttons, 6f, 1f, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f, 1f);
             bool changedOrder = !draft.SequenceEqual(baseline);
             if (UiButtonBar.Button(cells[0],
                 OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order"), changedOrder,
@@ -135,7 +135,7 @@ namespace OrderedWork
                 }
             }
 
-            list.Gap(4f);
+            list.Gap(UiSpacing.Pad);
             string hiddenHint = OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenHint",
                 "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
             list.Label(hiddenHint);

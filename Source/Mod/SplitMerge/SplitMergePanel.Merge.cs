@@ -122,7 +122,7 @@ namespace OrderedWork
                 },
                 MergeOrigin);
 
-            list.Gap(4f);
+            list.Gap(UiSpacing.Pad);
             List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(MergeOrigin);
             List<string> originNames = originGivers.Select(g => g.defName).ToList();
             HashSet<string> draftSet = new HashSet<string>(MergeDraft);
@@ -155,8 +155,8 @@ namespace OrderedWork
             Rect actionsRect = list.GetRect(30f);
             float buttonWidth = Mathf.Min(150f, (actionsRect.width - 12f) / 3f);
             Rect selectedRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
-            Rect allRect = new Rect(selectedRect.xMax + 6f, actionsRect.y, buttonWidth, 28f);
-            Rect cancelRect = new Rect(allRect.xMax + 6f, actionsRect.y, buttonWidth, 28f);
+            Rect allRect = new Rect(selectedRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
+            Rect cancelRect = new Rect(allRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
 
             string? selectedWarning = MergeValidationWarning(false);
             string? allWarning = MergeValidationWarning(true);

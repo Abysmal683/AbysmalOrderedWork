@@ -16,7 +16,7 @@ namespace OrderedWork.UI
     {        private void DrawWorkTypesColumn(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            Rect header = new Rect(rect.x + 6f, rect.y + 4f, rect.width - 12f, 24f);
+            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad, rect.width - 12f, 24f);
             Widgets.Label(new Rect(header.x, header.y, header.width - 212f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Types", "Work types"));
             if (UiButtonBar.Button(new Rect(header.xMax - 204f, header.y, 66f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Recommend", "Recom."), true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.RecommendTip", "Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.")))
@@ -42,7 +42,7 @@ namespace OrderedWork.UI
                 ShowAddWorkTypeMenu();
             }
 
-            Rect body = new Rect(rect.x + 6f, header.yMax + 4f, rect.width - 12f, Mathf.Max(0f, rect.height - header.height - 12f));
+            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, rect.width - 12f, Mathf.Max(0f, rect.height - header.height - 12f));
             List<WorkTypeDef> unable = UnableWorkTypes();
             float unableHeight = unable.Count > 0 ? body.height * 0.30f : 0f;
             Rect active = new Rect(body.x, body.y, body.width, body.height - unableHeight - (unableHeight > 0f ? Gap : 0f));
@@ -96,7 +96,7 @@ namespace OrderedWork.UI
                         Widgets.DrawBox(new Rect(row.x, row.y, row.width, row.height), 1);
                     }
 
-                    Widgets.Label(new Rect(row.x + 4f, row.y + 3f, 22f, 18f), (index + 1).ToString());
+                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + 3f, 22f, 18f), (index + 1).ToString());
                     Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + 3f, Mathf.Max(50f, row.width - 216f), 18f), workType.labelShort);
                     SkillDef? bestSkill = BestSkillDef(workType);
                     SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
@@ -156,8 +156,8 @@ namespace OrderedWork.UI
         private void DrawUnableWorkTypes(Rect rect, List<WorkTypeDef> unable)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            Widgets.Label(new Rect(rect.x + 6f, rect.y + 3f, rect.width - 12f, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"));
-            Rect list = new Rect(rect.x + 6f, rect.y + 24f, rect.width - 12f, Mathf.Max(0f, rect.height - 26f));
+            Widgets.Label(new Rect(rect.x + UiSpacing.RowPadding, rect.y + 3f, rect.width - 12f, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"));
+            Rect list = new Rect(rect.x + UiSpacing.RowPadding, rect.y + 24f, rect.width - 12f, Mathf.Max(0f, rect.height - 26f));
             if (unable.Count == 0)
             {
                 Widgets.Label(list, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.NoLimitations", "No limitations"));
@@ -169,7 +169,7 @@ namespace OrderedWork.UI
                 {
                     Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight - 2f);
                     UiZebra.Draw(row, i);
-                    Widgets.LabelEllipses(new Rect(row.x + 4f, row.y + 3f, row.width - 8f, 18f), unable[i].labelShort);
+                    Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y + 3f, row.width - 8f, 18f), unable[i].labelShort);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, WorkTypeTooltip(unable[i], -1));
                 }
             });
