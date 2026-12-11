@@ -30,7 +30,7 @@ namespace OrderedWork
         internal void DrawSplitMergeActions(Listing_Standard list, string actionLabel, string? warning, Action onSave, Action onCancel, bool canCancel, string? actionTooltip = null)
         {
             Rect actionsRect = list.GetRect(30f);
-            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / 3f);
+            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / UiSpacing.Pad);
             Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
             Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
 
@@ -66,7 +66,7 @@ namespace OrderedWork
             Event current = Event.current;
             if (current.type == EventType.MouseDrag)
             {
-                if (!splitMerge.DragMoved && Mathf.Abs(current.mousePosition.y - splitMerge.DragStartY) > 3f)
+                if (!splitMerge.DragMoved && Mathf.Abs(current.mousePosition.y - splitMerge.DragStartY) > UiSpacing.Pad)
                 {
                     splitMerge.DragMoved = true;
                 }

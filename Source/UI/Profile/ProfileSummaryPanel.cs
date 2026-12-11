@@ -41,7 +41,7 @@ namespace OrderedWork.UI
                             (i + 1) + ". " + (workType != null ? workType.labelShort : order[i]));
                         SkillDef? skill = BestSkill(pawn, workType);
                         SkillRecord? record = skill != null && pawn.skills != null ? pawn.skills.GetSkill(skill) : null;
-                        WorkTypePaletteView.DrawPassionIcon(new Rect(row.xMax - 66f, row.y + 2f, UiSpacing.LargeGap, UiSpacing.LargeGap),
+                        WorkTypePaletteView.DrawPassionIcon(new Rect(row.xMax - 66f, row.y + UiSpacing.Micro, UiSpacing.LargeGap, UiSpacing.LargeGap),
                             record != null ? record.passion : Passion.None);
                         Widgets.Label(new Rect(row.xMax - 46f, row.y + 1f, 26f, UiSpacing.XLarge),
                             record != null ? record.Level.ToString() : "—");
@@ -63,7 +63,7 @@ namespace OrderedWork.UI
                         {
                             int hour = row * 6 + column;
                             TimeAssignmentDef assignment = pawn.timetable.GetAssignment(hour);
-                            Rect cell = new Rect(body.x + column * (cellWidth + 2f), y, cellWidth, 17f);
+                            Rect cell = new Rect(body.x + column * (cellWidth + UiSpacing.Micro), y, cellWidth, 17f);
                             Widgets.DrawBoxSolid(cell, AssignmentColor(assignment));
                             Widgets.Label(cell, hour.ToString("00"));
                             TooltipHandler.TipRegion(cell,
@@ -83,7 +83,7 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.UpperLeft;
             }
 
-            if (UiButtonBar.Button(new Rect(content.xMax - 150f, content.y + 2f, 132f, 24f),
+            if (UiButtonBar.Button(new Rect(content.xMax - 150f, content.y + UiSpacing.Micro, 132f, 24f),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Open", "Open details"), true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.OpenTip",
                     "Open the full Ordered Work editor.")))

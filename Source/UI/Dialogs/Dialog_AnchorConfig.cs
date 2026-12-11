@@ -74,11 +74,11 @@ namespace OrderedWork.UI
             int defaultRadius = OrderedWorkMod.Settings?.equipmentSearchRadius
                 ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
             int shownRadius = draftRadius > 0 ? draftRadius : defaultRadius;
-            Rect sliderRect = new Rect(inRect.x, inRect.y + 2f, inRect.width, 24f);
+            Rect sliderRect = new Rect(inRect.x, inRect.y + UiSpacing.Micro, inRect.width, 24f);
             int nextRadius = Mathf.RoundToInt(Widgets.HorizontalSlider(
                 sliderRect,
                 shownRadius,
-                5f,
+                UiSpacing.Pad,
                 80f,
                 true,
                 string.Format(
@@ -94,7 +94,7 @@ namespace OrderedWork.UI
 
             bool allowCleanupDrop = settings.allowCleanupDrop;
             Widgets.CheckboxLabeled(
-                new Rect(inRect.x, sliderRect.yMax + 2f, inRect.width, 24f),
+                new Rect(inRect.x, sliderRect.yMax + UiSpacing.Micro, inRect.width, 24f),
                 T("OrderedWork.Equipment.DressingAnchorCleanupDrop",
                     "Allow cleanup drops at this anchor"),
                 ref allowCleanupDrop);
@@ -135,7 +135,7 @@ namespace OrderedWork.UI
 
             Rect buttons = new Rect(inRect.x, inRect.yMax - 40f,
                 inRect.width, 30f);
-            float buttonWidth = (buttons.width - UiSpacing.RowPadding) / 2f;
+            float buttonWidth = (buttons.width - UiSpacing.RowPadding) / UiSpacing.Micro;
             if (Widgets.ButtonText(
                 new Rect(buttons.x, buttons.y, buttonWidth, 30f),
                 T("OrderedWork.Equipment.DressingAnchorAccept", "Accept")))
@@ -247,7 +247,7 @@ namespace OrderedWork.UI
 
                         Widgets.Checkbox(new Vector2(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad),
                             ref next, UiSpacing.XLarge);
-                        Widgets.Label(new Rect(row.x + 28f, row.y + 3f,
+                        Widgets.Label(new Rect(row.x + 28f, row.y + UiSpacing.Pad,
                             Mathf.Max(0f, row.width - 32f), 22f),
                             def.labelShort);
                     }

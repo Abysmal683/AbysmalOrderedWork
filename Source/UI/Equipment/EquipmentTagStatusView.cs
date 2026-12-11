@@ -70,8 +70,8 @@ namespace OrderedWork.UI
             EquipmentTagStatus inventory = LampStatus(state.InventoryCoverage, state.FunctionActive);
             EquipmentTagStatus supplies = Combine(primary, inventory);
             float size = UiSpacing.MediumLarge;
-            float gap = 3f;
-            float x = row.xMax - (size * 2f + gap + 4f);
+            float gap = UiSpacing.Pad;
+            float x = row.xMax - (size * UiSpacing.Micro + gap + 4f);
             float y = row.y + (row.height - size) * 0.5f;
             DrawLamp(new Rect(x, y, size, size), apparel,
                 T("OrderedWork.Equipment.Lamp.ApparelShort", "A"));

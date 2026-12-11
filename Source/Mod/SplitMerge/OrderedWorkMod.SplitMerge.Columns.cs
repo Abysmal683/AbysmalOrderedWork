@@ -138,7 +138,7 @@ namespace OrderedWork
             float thumbHeight = Mathf.Clamp(track.height * (visibleHeight / contentHeight), 20f, track.height);
             float travel = track.height - thumbHeight;
             float t = Mathf.Clamp01(scroll / maxScroll);
-            Rect thumb = new Rect(track.x + 1f, track.y + travel * t, track.width - 2f, thumbHeight);
+            Rect thumb = new Rect(track.x + 1f, track.y + travel * t, track.width - UiSpacing.Micro, thumbHeight);
             bool active = splitMerge.ScrollDragColumn == columnId;
             Color color = active || Mouse.IsOver(thumb)
                 ? new Color(0.72f, 0.80f, 0.92f, 1f)

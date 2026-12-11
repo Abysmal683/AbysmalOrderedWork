@@ -18,7 +18,7 @@ namespace OrderedWork.UI
             float x = UiSpacing.Pad;
             Widgets.Label(new Rect(x, searchY, 40f, SearchHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
             x += 42f;
-            Rect searchField = new Rect(x, searchY, 168f, SearchHeight - 2f);
+            Rect searchField = new Rect(x, searchY, 168f, SearchHeight - UiSpacing.Micro);
             if (Event.current.type == EventType.MouseDown && !searchField.Contains(Event.current.mousePosition))
             {
                 GUI.FocusControl(null);
@@ -26,7 +26,7 @@ namespace OrderedWork.UI
             searchText = Widgets.TextField(searchField, searchText ?? "");
             x += 174f;
 
-            Rect workButton = new Rect(x, searchY, 190f, SearchHeight - 2f);
+            Rect workButton = new Rect(x, searchY, 190f, SearchHeight - UiSpacing.Micro);
             x += 194f;
             string workLabel = !WorkFilterActive
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Any", "Any")
@@ -40,7 +40,7 @@ namespace OrderedWork.UI
                 TooltipHandler.TipRegion(workButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWorkTypes", "Filter WorkTypes"));
             }
 
-            Rect notRect = new Rect(x, searchY, 64f, SearchHeight - 2f);
+            Rect notRect = new Rect(x, searchY, 64f, SearchHeight - UiSpacing.Micro);
             if (UiButtonBar.Button(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), WorkFilterActive, null,
                 invertWorkFilter ? UiColors.ConfirmDanger : (Color?)null))
             {
@@ -52,7 +52,7 @@ namespace OrderedWork.UI
             }
             x += 68f;
 
-            Rect scopeRect = new Rect(x, searchY, 118f, SearchHeight - 2f);
+            Rect scopeRect = new Rect(x, searchY, 118f, SearchHeight - UiSpacing.Micro);
             if (UiButtonBar.Button(scopeRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterPrefix", "Filter: ") + WorkFilterScopeLabel, WorkFilterActive,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterScopeTip", "Where the Work filter applies: pawn rows, palette, or both")))
             {
@@ -60,7 +60,7 @@ namespace OrderedWork.UI
             }
             x += 122f;
 
-            Rect clearRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
+            Rect clearRect = new Rect(x, searchY, 56f, SearchHeight - UiSpacing.Micro);
             bool canClear = !string.IsNullOrWhiteSpace(searchText)
                 || WorkFilterActive
                 || invertWorkFilter
@@ -75,7 +75,7 @@ namespace OrderedWork.UI
             }
 
             x += 60f;
-            Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
+            Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - UiSpacing.Micro);
             string sortLabel = sortDescending ? "↑" : "↓";
             if (UiButtonBar.Button(sortRect, sortLabel, true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", sortDescending ? "Sort descending (click for ascending)" : "Sort ascending (click for descending)"),
                 sortDescending ? UiColors.AvailableHighlight : (Color?)null))
@@ -189,10 +189,10 @@ namespace OrderedWork.UI
             public override void DoWindowContents(Rect inRect)
             {
                 // Title stays in the window; background panel starts below it.
-                Widgets.Label(new Rect(UiSpacing.Pad, 0f, inRect.width - UiSpacing.Pad * 2f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
+                Widgets.Label(new Rect(UiSpacing.Pad, 0f, inRect.width - UiSpacing.Pad * UiSpacing.Micro, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
 
                 float pad = UiSpacing.Pad;
-                Rect contentRect = new Rect(pad, 24f, inRect.width - pad * 2f, inRect.height - 24f);
+                Rect contentRect = new Rect(pad, 24f, inRect.width - pad * UiSpacing.Micro, inRect.height - 24f);
 
                 // Search box (name or giver), language-aware placeholder via localization.
                 Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, RowHeight);

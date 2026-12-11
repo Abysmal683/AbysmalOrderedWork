@@ -34,7 +34,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, 100f, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"));
             Text.Font = GameFont.Small;
-            Rect infoRect = new Rect(104f, 2f, UiSpacing.XLarge, 20f);
+            Rect infoRect = new Rect(104f, UiSpacing.Micro, UiSpacing.XLarge, 20f);
             Widgets.Label(infoRect, "?");
             TooltipHandler.TipRegion(infoRect,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Origin: current vanilla timetable, read-only. Edit: editable preset; the brush paints hours. Priority: reserved for WorkType overrides."));
@@ -110,13 +110,13 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.UpperLeft;
             }
             y += 20f;
-            Widgets.DrawBoxSolid(new Rect(0f, y - 2f, content.width, 2f), UiColors.SectionSeparator);
+            Widgets.DrawBoxSolid(new Rect(0f, y - UiSpacing.Micro, content.width, UiSpacing.Micro), UiColors.SectionSeparator);
             DrawScheduleRow(content, y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Origin", "Origin"), pawn, false, true);
             y += 42f;
             DrawScheduleRow(content, y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit"), pawn, true, false);
             y += 42f;
             float focusTop = y;
-            Widgets.DrawBoxSolid(new Rect(0f, y - 5f, content.width, 2f), UiColors.SectionSeparator);
+            Widgets.DrawBoxSolid(new Rect(0f, y - UiSpacing.Pad, content.width, UiSpacing.Micro), UiColors.SectionSeparator);
             drawFocus?.Invoke(content, y, hourWidth);
             if (pawn != null && pawn.Map != null)
             {

@@ -56,7 +56,7 @@ namespace OrderedWork.UI
                 for (int i = 0; i < types.Count; i++)
                 {
                     WorkTypeDef type = types[i];
-                    Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight - 2f);
+                    Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight - UiSpacing.Micro);
                     UiZebra.Draw(row, i);
                     if (Mouse.IsOver(row))
                     {

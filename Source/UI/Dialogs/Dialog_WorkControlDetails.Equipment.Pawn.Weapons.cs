@@ -70,7 +70,7 @@ namespace OrderedWork.UI
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.AvailableHighlight;
-                Widgets.DrawBox(UiInset.All(card, 3f), 1);
+                Widgets.DrawBox(UiInset.All(card, UiSpacing.Pad), 1);
                 GUI.color = previousHover;
             }
             if (primarySelected)
@@ -84,18 +84,18 @@ namespace OrderedWork.UI
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.Forced;
-                Widgets.DrawBox(card.ExpandedBy(2f), 2);
+                Widgets.DrawBox(card.ExpandedBy(UiSpacing.Micro), 2);
                 GUI.color = previousHover;
             }
             else if (primaryMismatch)
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.WarningText;
-                Widgets.DrawBox(card.ExpandedBy(2f), 2);
+                Widgets.DrawBox(card.ExpandedBy(UiSpacing.Micro), 2);
                 GUI.color = previousHover;
             }
 
-            Rect iconRect = new Rect(card.x + 6f, card.y + 5f, 38f,
+            Rect iconRect = new Rect(card.x + 6f, card.y + UiSpacing.Pad, 38f,
                 Mathf.Max(34f, card.height - UiSpacing.Medium));
             if (primary != null)
             {

@@ -256,7 +256,7 @@ namespace OrderedWork.UI
 
             Rect badge = new Rect(
                 row.xMax - rightPadding - EquipmentUiMetrics.CornerBadgeSize,
-                row.y + (row.height - EquipmentUiMetrics.CornerBadgeSize) / 2f,
+                row.y + (row.height - EquipmentUiMetrics.CornerBadgeSize) / UiSpacing.Micro,
                 EquipmentUiMetrics.CornerBadgeSize,
                 EquipmentUiMetrics.CornerBadgeSize);
             Widgets.DrawBoxSolid(badge, background);
@@ -280,7 +280,7 @@ namespace OrderedWork.UI
                     row.x + EquipmentUiMetrics.StateStripInset,
                     row.y + EquipmentUiMetrics.StateStripVertical,
                     EquipmentUiMetrics.StateStripWidth,
-                    Mathf.Max(0f, row.height - EquipmentUiMetrics.StateStripVertical * 2f)),
+                    Mathf.Max(0f, row.height - EquipmentUiMetrics.StateStripVertical * UiSpacing.Micro)),
                 color.Value);
         }
 

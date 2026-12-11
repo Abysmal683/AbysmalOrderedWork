@@ -57,7 +57,7 @@ namespace OrderedWork.UI
             {
                 Color old = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(new Rect(area.x - 2f, area.y - 2f, area.width + UiSpacing.Pad, area.height + UiSpacing.Pad), 2);
+                Widgets.DrawBox(new Rect(area.x - UiSpacing.Micro, area.y - UiSpacing.Micro, area.width + UiSpacing.Pad, area.height + UiSpacing.Pad), 2);
                 GUI.color = old;
             }
             Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));
@@ -206,13 +206,13 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperRight;
             Color oldColor = GUI.color;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.x + 2f, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
+            Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
                 target.Expected.ToString());
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
 
-            Rect minus = new Rect(card.x + 3f, card.yMax - 20f, 20f, 17f);
+            Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 20f, 20f, 17f);
             Rect plus = new Rect(card.xMax - 23f, card.yMax - 20f, 20f, 17f);
             bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
@@ -433,7 +433,7 @@ namespace OrderedWork.UI
                         else if (inventoryLocalDrag.IsAny && Mouse.IsOver(row))
                         {
                             inventoryLocalDrag.Hover(new UiDragTarget(i, entry.Key,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / 2f))),
+                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
                                 Event.current.mousePosition);
                         }
 
@@ -454,8 +454,8 @@ namespace OrderedWork.UI
                         GUI.color = old;
                         Text.Anchor = TextAnchor.UpperLeft;
                         Text.Font = GameFont.Small;
-                        Rect minus = new Rect(row.xMax - 42f, row.y + 5f, UiSpacing.XLarge, UiSpacing.XLarge);
-                        Rect plus = new Rect(row.xMax - 21f, row.y + 5f, UiSpacing.XLarge, UiSpacing.XLarge);
+                        Rect minus = new Rect(row.xMax - 42f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge);
+                        Rect plus = new Rect(row.xMax - 21f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge);
                         int step = UiQuantityStep.Current();
                         TooltipHandler.TipRegion(minus, T("OrderedWork.Equipment.QuantityStepTip",
                             "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));

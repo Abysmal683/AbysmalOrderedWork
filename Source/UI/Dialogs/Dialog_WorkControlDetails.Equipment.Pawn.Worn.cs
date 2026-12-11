@@ -52,12 +52,12 @@ namespace OrderedWork.UI
                             GUI.color = previous;
                         }
 
-                        Rect icon = new Rect(row.x + 5f, row.y + 5f, 40f,
+                        Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f,
                             row.height - UiSpacing.Medium);
                         Widgets.ThingIcon(icon, apparel, 1f, null, false, 1f, false);
                         float textX = icon.xMax + 7f;
                         float textWidth = Mathf.Max(0f, row.xMax - textX - 7f);
-                        Widgets.LabelEllipses(new Rect(textX, row.y + 3f, textWidth, 20f),
+                        Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
                             apparel.LabelCap.ToString());
                         string details = QualityLabel(apparel);
                         Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),

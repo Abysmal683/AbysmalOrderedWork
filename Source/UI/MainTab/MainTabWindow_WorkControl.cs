@@ -95,11 +95,11 @@ namespace OrderedWork.UI
             float headerY = hScrollY + HScrollHeight  + UiSpacing.Gap;
             float bodyTop = headerY + HeaderHeight  + UiSpacing.Gap;
             float bodyHeight = Mathf.Max(UiSpacing.MinBodyHeight, inRect.yMax - UiSpacing.Pad - bodyTop);
-            Rect bodyRect = new Rect(UiSpacing.Pad, bodyTop, inRect.width - UiSpacing.Pad * 2f, bodyHeight);
+            Rect bodyRect = new Rect(UiSpacing.Pad, bodyTop, inRect.width - UiSpacing.Pad * UiSpacing.Micro, bodyHeight);
             Widgets.DrawBoxSolid(
-                new Rect(bodyRect.x + leftWidth - 1f, headerY, 2f, bodyRect.yMax - headerY),
+                new Rect(bodyRect.x + leftWidth - 1f, headerY, UiSpacing.Micro, bodyRect.yMax - headerY),
                 new Color(0.32f, 0.36f, 0.40f, 1f));
-            Rect paletteRect = new Rect(UiSpacing.Pad, paletteY, inRect.width - UiSpacing.Pad * 2f, PaletteHeight);
+            Rect paletteRect = new Rect(UiSpacing.Pad, paletteY, inRect.width - UiSpacing.Pad * UiSpacing.Micro, PaletteHeight);
 
             // Title + top controls.
             Text.Font = GameFont.Medium;
@@ -202,7 +202,7 @@ namespace OrderedWork.UI
         {
             Rect handle = new Rect(inRect.center.x - 80f, 0f, 160f, UiSpacing.MediumLarge);
             Widgets.DrawBoxSolid(handle, new Color(0.32f, 0.36f, 0.40f, 1f));
-            Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + 4f, 120f, 2f), new Color(0.62f, 0.68f, 0.72f, 1f));
+            Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + 4f, 120f, UiSpacing.Micro), new Color(0.62f, 0.68f, 0.72f, 1f));
             TooltipHandler.TipRegion(handle, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));
 
             Event current = Event.current;

@@ -193,7 +193,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = outline.Value;
-                Widgets.DrawBox(UiInset.All(rect, 2f), 2);
+                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
                 GUI.color = previous;
             }
             if (!string.IsNullOrEmpty(tooltip))
@@ -215,8 +215,8 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Color old = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Rect partRect = new Rect(rect.x + 2f, rect.y + 3f, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
-                Rect layerRect = new Rect(rect.x + 2f, rect.y + 17f, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
+                Rect partRect = new Rect(rect.x + UiSpacing.Micro, rect.y + UiSpacing.Pad, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
+                Rect layerRect = new Rect(rect.x + UiSpacing.Micro, rect.y + 17f, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
                 Widgets.LabelEllipses(partRect, RowLabel(cell.BodyPartGroupDefName));
                 Widgets.LabelEllipses(layerRect, LayerLabel(cell.ApparelLayerDefName));
                 GUI.color = old;
@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 Text.Font = GameFont.Tiny;
                 Color old = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Widgets.Label(new Rect(rect.x + 3f, rect.y + 1f, 32f, UiSpacing.LargeGap), "#" + ruleOrder);
+                Widgets.Label(new Rect(rect.x + UiSpacing.Pad, rect.y + 1f, 32f, UiSpacing.LargeGap), "#" + ruleOrder);
                 GUI.color = old;
                 Text.Font = GameFont.Small;
             }
@@ -238,7 +238,7 @@ namespace OrderedWork.UI
                 Text.Font = GameFont.Tiny;
                 Color old = GUI.color;
                 GUI.color = UiColors.CompareBlue;
-                Widgets.Label(new Rect(rect.x + 3f, rect.yMax - 16f, 23f, UiSpacing.LargeGap), count.ToString());
+                Widgets.Label(new Rect(rect.x + UiSpacing.Pad, rect.yMax - 16f, 23f, UiSpacing.LargeGap), count.ToString());
                 GUI.color = old;
                 Text.Font = GameFont.Small;
             }

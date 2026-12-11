@@ -25,7 +25,7 @@ namespace OrderedWork.UI
             string modeTip = (showWornView ? wornTip : cellsTip)
                 + "\n" + SelectedCellsLabel();
             const float gap = 4f;
-            float usable = Mathf.Max(0f, area.width - gap * 2f);
+            float usable = Mathf.Max(0f, area.width - gap * UiSpacing.Micro);
             float modeWidth = Mathf.Min(area.width,
                 Mathf.Max(56f, usable * 0.2f));
             float moreWidth = usable >= 56f + 24f + 44f
@@ -377,7 +377,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.AvailableHighlight;
-                Widgets.DrawBox(UiInset.All(rect, 2f), 2);
+                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
                 GUI.color = previous;
             }
 
@@ -393,8 +393,8 @@ namespace OrderedWork.UI
                 float ghostSize = covered
                     ? UiSpacing.LargeGap
                     : Mathf.Max(UiSpacing.MediumLarge, Mathf.Min(rect.width, rect.height) - UiSpacing.LargeGap);
-                float ghostX = covered ? rect.xMax - ghostSize - 2f : rect.x + (rect.width - ghostSize) * 0.5f;
-                float ghostY = covered ? rect.yMax - ghostSize - 2f : rect.y + (rect.height - ghostSize) * 0.5f;
+                float ghostX = covered ? rect.xMax - ghostSize - UiSpacing.Micro : rect.x + (rect.width - ghostSize) * 0.5f;
+                float ghostY = covered ? rect.yMax - ghostSize - UiSpacing.Micro : rect.y + (rect.height - ghostSize) * 0.5f;
                 Widgets.ThingIcon(new Rect(ghostX, ghostY, ghostSize, ghostSize),
                     pendingPiece, covered ? 0.55f : 0.35f, null, false, 1f, false);
             }
@@ -412,7 +412,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(UiInset.All(rect, 2f), 2);
+                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
                 GUI.color = previous;
             }
 

@@ -66,7 +66,7 @@ namespace OrderedWork.UI
                 else
                 {
                     resetAllArmed = true;
-                    resetAllArmedUntil = Time.realtimeSinceStartup + 5f;
+                    resetAllArmedUntil = Time.realtimeSinceStartup + UiSpacing.Pad;
                 }
             }
 
@@ -80,7 +80,7 @@ namespace OrderedWork.UI
             float statsHeight = Mathf.Clamp(body.height * 0.30f, 96f, 180f);
             Rect listRect = new Rect(body.x, body.y, body.width, Mathf.Max(0f, body.height - statsHeight - Gap));
             Rect statsRect = new Rect(body.x, listRect.yMax + Gap, body.width, statsHeight);
-            Widgets.DrawBoxSolid(new Rect(body.x, listRect.yMax + 3f, body.width, 2f), UiColors.SectionSeparator);
+            Widgets.DrawBoxSolid(new Rect(body.x, listRect.yMax + UiSpacing.Pad, body.width, UiSpacing.Micro), UiColors.SectionSeparator);
             giverList.Draw(
                 listRect,
                 draft.Count,
@@ -103,13 +103,13 @@ namespace OrderedWork.UI
                     {
                         UiZebra.Draw(row, index);
                     }
-                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + 3f, 22f, UiSpacing.XLarge), (index + 1).ToString());
-                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + 3f, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
+                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
+                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
                     if (GiverChanged(giverName, index))
                     {
-                        Widgets.Label(new Rect(row.xMax - 82f, row.y + 3f, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                        Widgets.Label(new Rect(row.xMax - 82f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
                     }
-                    Widgets.Label(new Rect(row.xMax - 20f, row.y + 3f, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
+                    Widgets.Label(new Rect(row.xMax - 20f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
                 },
                 null,

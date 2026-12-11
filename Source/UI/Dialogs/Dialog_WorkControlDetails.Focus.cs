@@ -68,8 +68,8 @@ namespace OrderedWork.UI
                 Widgets.DrawBoxSolid(cell, color);
                 if (hour == detailFocusHour)
                 {
-                    Widgets.DrawBoxSolid(new Rect(cell.x, cell.y, cell.width, 2f), new Color(1f, 0.85f, 0.35f, 1f));
-                    Widgets.DrawBoxSolid(new Rect(cell.x, cell.yMax - 2f, cell.width, 2f), new Color(1f, 0.85f, 0.35f, 1f));
+                    Widgets.DrawBoxSolid(new Rect(cell.x, cell.y, cell.width, UiSpacing.Micro), new Color(1f, 0.85f, 0.35f, 1f));
+                    Widgets.DrawBoxSolid(new Rect(cell.x, cell.yMax - UiSpacing.Micro, cell.width, UiSpacing.Micro), new Color(1f, 0.85f, 0.35f, 1f));
                 }
 
                 if (focus.Count > 0)
@@ -137,7 +137,7 @@ namespace OrderedWork.UI
             }
             else
             {
-                Rect rowsRect = new Rect(0f, y, width, Mathf.Min(5f, focus.Count) * UiDragList.RowHeight);
+                Rect rowsRect = new Rect(0f, y, width, Mathf.Min(UiSpacing.Pad, focus.Count) * UiDragList.RowHeight);
                 detailFocusRows.Draw(
                     rowsRect,
                     focus.Count,
@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 + ": " + WorkTypePaletteView.PassionText(passion) + "\n"
                 + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Level", "Level")
                 + ": " + (skill != null ? skill.Level.ToString() : "—"));
-            if (Widgets.ButtonText(new Rect(row.xMax - 66f, row.y + 2f, 64f, row.height - UiSpacing.Pad),
+            if (Widgets.ButtonText(new Rect(row.xMax - 66f, row.y + UiSpacing.Micro, 64f, row.height - UiSpacing.Pad),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Change", "Change")))
             {
                 detailFocusSelected = index;
@@ -263,7 +263,7 @@ namespace OrderedWork.UI
             }
 
             const float gap = UiSpacing.Pad;
-            float chipWidth = Mathf.Max(80f, (content.width - gap * UiSpacing.Pad) / 5f);
+            float chipWidth = Mathf.Max(80f, (content.width - gap * UiSpacing.Pad) / UiSpacing.Pad);
             float total = effective.Count * (chipWidth + gap);
             Rect viewport = new Rect(0f, y, content.width, 42f);
             Rect view = new Rect(0f, 0f, total, 26f);
@@ -278,7 +278,7 @@ namespace OrderedWork.UI
                     Color color = type != null ? WorkTypeColorRegistry.GetColor(type) : UiColors.EmptyColumn;
                     Widgets.DrawBoxSolid(chip, new Color(color.r, color.g, color.b, 0.80f));
                     string name = type != null ? WorkTypePaletteView.DisplayName(type) : id;
-                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, chip.width - UiSpacing.Medium, chip.height), (i + 1) + " " + name);
+                    Widgets.LabelEllipses(new Rect(chip.x + UiSpacing.Pad, chip.y, chip.width - UiSpacing.Medium, chip.height), (i + 1) + " " + name);
                     TooltipHandler.TipRegion(chip, (i + 1) + ". " + name);
                 }
             }

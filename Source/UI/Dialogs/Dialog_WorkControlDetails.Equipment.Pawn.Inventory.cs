@@ -150,7 +150,7 @@ namespace OrderedWork.UI
                             GUI.color = entry.Kind == InventoryCellKind.Primary
                                 ? UiColors.Forced
                                 : UiColors.WarningText;
-                            Widgets.Label(new Rect(card.x + 3f, card.y + 2f, UiSpacing.LargeGap, UiSpacing.LargeGap),
+                            Widgets.Label(new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Micro, UiSpacing.LargeGap, UiSpacing.LargeGap),
                                 entry.Kind == InventoryCellKind.Primary ? "P" : "C");
                             GUI.color = badgeColor;
                             Text.Anchor = TextAnchor.UpperLeft;
@@ -158,7 +158,7 @@ namespace OrderedWork.UI
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(card.x + 2f, card.yMax - UiSpacing.LargeGap, 30f, UiSpacing.MediumLarge),
+                        Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.yMax - UiSpacing.LargeGap, 30f, UiSpacing.MediumLarge),
                             "x" + entry.Count);
                         GUI.color = previous;
                         Text.Font = GameFont.Small;
@@ -194,7 +194,7 @@ namespace OrderedWork.UI
         {
             Widgets.DrawBoxSolid(card, UiColors.Card);
             Widgets.DrawBox(card, 1);
-            Widgets.ThingIcon(card.ContractedBy(5f), pending.Thing, 0.35f, null, false, 1f, false);
+            Widgets.ThingIcon(card.ContractedBy(UiSpacing.Pad), pending.Thing, 0.35f, null, false, 1f, false);
             Text.Font = GameFont.Tiny;
             Color textColor = GUI.color;
             GUI.color = UiColors.WarningText;

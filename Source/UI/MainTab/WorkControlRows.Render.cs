@@ -38,7 +38,7 @@ namespace OrderedWork.UI
                     DrawRowState(rowRect, pawn);
 
                     float portraitSize = Mathf.Min(32f, WorkControlMetrics.RowHeight - 6f);
-                    Rect portraitRect = new Rect(3f, y + (WorkControlMetrics.RowHeight - portraitSize) / 2f, portraitSize, portraitSize);
+                    Rect portraitRect = new Rect(UiSpacing.Pad, y + (WorkControlMetrics.RowHeight - portraitSize) / UiSpacing.Micro, portraitSize, portraitSize);
                     RenderTexture portrait = PortraitsCache.Get(pawn, new Vector2(portraitSize, portraitSize), Rot4.South);
                     if (portrait != null)
                     {
@@ -46,8 +46,8 @@ namespace OrderedWork.UI
                     }
 
                     float infoWidth = leftWidth >= 170f ? 46f : 0f;
-                    float textX = portraitRect.xMax + 3f;
-                    float textWidth = Mathf.Max(16f, leftWidth - textX - infoWidth - WorkControlMetrics.ColumnGutter - 2f);
+                    float textX = portraitRect.xMax + UiSpacing.Pad;
+                    float textWidth = Mathf.Max(16f, leftWidth - textX - infoWidth - WorkControlMetrics.ColumnGutter - UiSpacing.Micro);
                     string? title = pawn.story != null ? pawn.story.Title : null;
 
                     TextAnchor previous = Text.Anchor;
@@ -57,13 +57,13 @@ namespace OrderedWork.UI
 
                     if (!string.IsNullOrEmpty(title))
                     {
-                        Widgets.LabelEllipses(new Rect(textX, y, textWidth, WorkControlMetrics.RowHeight / 2f), PawnLabel(pawn));
+                        Widgets.LabelEllipses(new Rect(textX, y, textWidth, WorkControlMetrics.RowHeight / UiSpacing.Micro), PawnLabel(pawn));
 
                         GameFont previousFont = Text.Font;
                         Color previousColor = GUI.color;
                         Text.Font = GameFont.Tiny;
                         GUI.color = new Color(0.75f, 0.75f, 0.75f);
-                        Widgets.LabelEllipses(new Rect(textX, y + WorkControlMetrics.RowHeight / 2f, textWidth, WorkControlMetrics.RowHeight / 2f), title);
+                        Widgets.LabelEllipses(new Rect(textX, y + WorkControlMetrics.RowHeight / UiSpacing.Micro, textWidth, WorkControlMetrics.RowHeight / UiSpacing.Micro), title);
                         GUI.color = previousColor;
                         Text.Font = previousFont;
                     }
@@ -82,10 +82,10 @@ namespace OrderedWork.UI
                         Text.Font = GameFont.Tiny;
                         Text.Anchor = TextAnchor.MiddleRight;
                         GUI.color = new Color(0.72f, 0.72f, 0.72f);
-                        Rect infoRect = new Rect(leftWidth - infoWidth - WorkControlMetrics.ColumnGutter - 2f, y, infoWidth, WorkControlMetrics.RowHeight);
-                        Widgets.Label(new Rect(infoRect.x, y, infoRect.width, WorkControlMetrics.RowHeight / 2f),
+                        Rect infoRect = new Rect(leftWidth - infoWidth - WorkControlMetrics.ColumnGutter - UiSpacing.Micro, y, infoWidth, WorkControlMetrics.RowHeight);
+                        Widgets.Label(new Rect(infoRect.x, y, infoRect.width, WorkControlMetrics.RowHeight / UiSpacing.Micro),
                             pawn.ageTracker != null ? pawn.ageTracker.AgeBiologicalYears + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.YearsShort", "y") : "");
-                        Widgets.Label(new Rect(infoRect.x, y + WorkControlMetrics.RowHeight / 2f, infoRect.width, WorkControlMetrics.RowHeight / 2f), HealthShort(pawn));
+                        Widgets.Label(new Rect(infoRect.x, y + WorkControlMetrics.RowHeight / UiSpacing.Micro, infoRect.width, WorkControlMetrics.RowHeight / UiSpacing.Micro), HealthShort(pawn));
                         GUI.color = previousInfoColor;
                         Text.Anchor = previousInfoAnchor;
                         Text.Font = previousInfoFont;
@@ -152,7 +152,7 @@ namespace OrderedWork.UI
             WorkControlInteraction interaction)
         {
             LaneData lane = BuildLane(pawn);
-            float cardY = rowY + (WorkControlMetrics.RowHeight - WorkControlMetrics.CardHeight) / 2f;
+            float cardY = rowY + (WorkControlMetrics.RowHeight - WorkControlMetrics.CardHeight) / UiSpacing.Micro;
             int removeIndex = -1;
             int ghostIndex = -1;
             int draggedIndex = -1;
@@ -225,7 +225,7 @@ namespace OrderedWork.UI
             Color typeColor = WorkTypeColorRegistry.GetColor(workType);
             Widgets.DrawBoxSolid(cardRect, new Color(typeColor.r, typeColor.g, typeColor.b, 0.28f));
             Widgets.DrawBoxSolid(
-                new Rect(cardRect.x, cardRect.y, 2f, cardRect.height),
+                new Rect(cardRect.x, cardRect.y, UiSpacing.Micro, cardRect.height),
                 new Color(typeColor.r, typeColor.g, typeColor.b, 0.95f));
 
             if (!interaction.IsAnyDragging && Mouse.IsOver(cardRect))
@@ -239,7 +239,7 @@ namespace OrderedWork.UI
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }
 
-            Rect removeRect = new Rect(cardRect.xMax - 20f, cardRect.y + (cardRect.height - UiSpacing.XLarge) / 2f, UiSpacing.XLarge, UiSpacing.XLarge);
+            Rect removeRect = new Rect(cardRect.xMax - 20f, cardRect.y + (cardRect.height - UiSpacing.XLarge) / UiSpacing.Micro, UiSpacing.XLarge, UiSpacing.XLarge);
             Rect bodyRect = new Rect(cardRect.x, cardRect.y, cardRect.width - 20f, cardRect.height);
 
             Passion passion;
@@ -253,14 +253,14 @@ namespace OrderedWork.UI
                 if (visual.Texture != null)
                 {
                     WorkTypePaletteView.DrawPassionIcon(
-                        new Rect(x, cardRect.y + (cardRect.height - WorkTypePaletteView.PassionIconSize) / 2f, WorkTypePaletteView.PassionIconSize, WorkTypePaletteView.PassionIconSize),
+                        new Rect(x, cardRect.y + (cardRect.height - WorkTypePaletteView.PassionIconSize) / UiSpacing.Micro, WorkTypePaletteView.PassionIconSize, WorkTypePaletteView.PassionIconSize),
                         visual);
-                    x += WorkTypePaletteView.PassionIconSize + 2f;
+                    x += WorkTypePaletteView.PassionIconSize + UiSpacing.Micro;
                 }
 
                 GameFont previousFont = Text.Font;
                 Text.Font = GameFont.Tiny;
-                Widgets.Label(new Rect(x, cardRect.y + (cardRect.height - 16f) / 2f, 22f, 16f), level.ToString());
+                Widgets.Label(new Rect(x, cardRect.y + (cardRect.height - 16f) / UiSpacing.Micro, 22f, 16f), level.ToString());
                 Text.Font = previousFont;
                 x += 22f;
             }
@@ -268,7 +268,7 @@ namespace OrderedWork.UI
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(
-                new Rect(x, cardRect.y + (cardRect.height - 20f) / 2f, Mathf.Max(UiSpacing.Medium, removeRect.x - x - 4f), 20f),
+                new Rect(x, cardRect.y + (cardRect.height - 20f) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, removeRect.x - x - 4f), 20f),
                 WorkTypePaletteView.DisplayName(workType));
             Text.WordWrap = previousWrap;
 

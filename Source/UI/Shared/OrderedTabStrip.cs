@@ -50,8 +50,8 @@ namespace OrderedWork.UI
                     continue;
                 }
 
-                Widgets.DrawBoxSolid(new Rect(rect.x + tabWidth * index + 3f, rect.y + 1f,
-                    Mathf.Max(1f, tabWidth - UiSpacing.RowPadding), 3f), UiColors.AvailableHighlight);
+                Widgets.DrawBoxSolid(new Rect(rect.x + tabWidth * index + UiSpacing.Pad, rect.y + 1f,
+                    Mathf.Max(1f, tabWidth - UiSpacing.RowPadding), UiSpacing.Pad), UiColors.AvailableHighlight);
             }
         }
 
@@ -113,7 +113,7 @@ namespace OrderedWork.UI
             Rect previous = new Rect(rect.x, rect.y, arrowWidth, rect.height);
             Rect next = new Rect(rect.xMax - arrowWidth, rect.y, arrowWidth, rect.height);
             Rect tabsRect = new Rect(rect.x + arrowWidth + UiSpacing.Pad, rect.y,
-                Mathf.Max(1f, rect.width - (arrowWidth + UiSpacing.Pad) * 2f), rect.height);
+                Mathf.Max(1f, rect.width - (arrowWidth + UiSpacing.Pad) * UiSpacing.Micro), rect.height);
 
             if (Widgets.ButtonText(previous, "◀"))
             {

@@ -145,7 +145,7 @@ namespace OrderedWork.UI
             }
             TooltipHandler.TipRegion(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters."));
             DrawTopSkills(skills);
-            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + 2f, rect.width - UiSpacing.MediumLarge, 2f),
+            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.Micro, rect.width - UiSpacing.MediumLarge, UiSpacing.Micro),
                 UiColors.SectionSeparator);
             DrawGenericStats(stats);
         }
@@ -183,9 +183,9 @@ namespace OrderedWork.UI
             try
             {
                 DrawWorkTypesColumn(new Rect(0f, 0f, view.width, workHeight));
-                Widgets.DrawBoxSolid(new Rect(0f, workHeight + 3f, view.width, 2f), UiColors.SectionSeparator);
+                Widgets.DrawBoxSolid(new Rect(0f, workHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawGiversColumn(new Rect(0f, workHeight + gap, view.width, giversHeight));
-                Widgets.DrawBoxSolid(new Rect(0f, workHeight + gap + giversHeight + 3f, view.width, 2f), UiColors.SectionSeparator);
+                Widgets.DrawBoxSolid(new Rect(0f, workHeight + gap + giversHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawMetadataColumn(new Rect(0f, workHeight + gap + giversHeight + gap, view.width, metadataHeight));
             }
             finally

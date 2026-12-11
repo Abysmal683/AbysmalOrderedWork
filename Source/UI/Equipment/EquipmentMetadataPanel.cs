@@ -177,8 +177,8 @@ namespace OrderedWork.UI
             UiRows rows = new UiRows(area, 24f, 6f);
             Rect header = rows.Next(28f);
             Rect[] headerCols = state.Mannequin
-                ? UiFlex.Columns(header, 6f, 2f, 1.2f)
-                : UiFlex.Columns(header, 6f, 2f, 1.2f, 1f, 1f, 1f);
+                ? UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f)
+                : UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
             bool wasMannequin = state.Mannequin;
             Widgets.Label(headerCols[0], OrderedWorkText.T("OrderedWork.Equipment.Metadata.Detail", "Detail"));
             if (UiButtonBar.Button(headerCols[1],
@@ -197,7 +197,7 @@ namespace OrderedWork.UI
             {
                 // The header was laid out for the two-column Mannequin mode before the
                 // click; relayout before the Detail-only buttons below index it.
-                headerCols = UiFlex.Columns(header, 6f, 2f, 1.2f, 1f, 1f, 1f);
+                headerCols = UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
             }
 
             if (!state.Mannequin)
@@ -343,7 +343,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Small;
             UiRows rows = new UiRows(area, 24f, 6f);
             Rect header = rows.Next(28f);
-            Rect[] headerCols = UiFlex.Columns(header, 6f, 3f, 1f, 1f, 1f);
+            Rect[] headerCols = UiFlex.Columns(header, 6f, UiSpacing.Pad, 1f, 1f, 1f);
             Color previous = GUI.color;
             if (accent.HasValue)
             {
@@ -393,7 +393,7 @@ namespace OrderedWork.UI
                 pane.Preview, delegate(Rect view)
                 {
                     Text.Font = GameFont.Small;
-                    UiRows listRows = new UiRows(view, 22f, 2f);
+                    UiRows listRows = new UiRows(view, 22f, UiSpacing.Micro);
                     foreach (EquipmentItemDetails.Section section in sections)
                     {
                         Widgets.Label(listRows.Next(20f), section.Title);

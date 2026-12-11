@@ -22,7 +22,7 @@ namespace OrderedWork
             float maxScroll = total > 0
                 ? Mathf.Max(0f, total * SplitMergeRowHeight - area.height)
                 : 0f;
-            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + 2f : 0f);
+            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
             Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
 
             OrderedWorkMod.HandleColumnWheel(area, track, maxScroll, ref scroll);
@@ -49,7 +49,7 @@ namespace OrderedWork
 
                 bool isFixed = i < fixedCount;
                 string name = (isFixed ? existingNames![i] : incomingNames![i - fixedCount]) ?? "";
-                Rect row = new Rect(area.x + 3f, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - 2f);
+                Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
                 UiZebra.Draw(row, i);
                 bool dragged = !isFixed
                     && DragSide == 2
@@ -98,7 +98,7 @@ namespace OrderedWork
                 for (int j = 0; j < incomingCount; j++)
                 {
                     float y = area.y + (fixedCount + j) * SplitMergeRowHeight - scroll;
-                    Rect row = new Rect(area.x + 3f, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - 2f);
+                    Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
                     if (row.Contains(current.mousePosition))
                     {
                         hovered = j;
@@ -135,7 +135,7 @@ namespace OrderedWork
             float maxScroll = hasRows
                 ? Mathf.Max(0f, names!.Count * SplitMergeRowHeight - area.height)
                 : 0f;
-            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + 2f : 0f);
+            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
             Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
 
             OrderedWorkMod.HandleColumnWheel(area, track, maxScroll, ref scroll);
@@ -161,7 +161,7 @@ namespace OrderedWork
                 }
 
                 string name = names[i];
-                Rect row = new Rect(area.x + 3f, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - 2f);
+                Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
                 UiZebra.Draw(row, i);
                 bool inDraft = originSide && draftNames.Contains(name);
                 bool dragged = DragSide != 0

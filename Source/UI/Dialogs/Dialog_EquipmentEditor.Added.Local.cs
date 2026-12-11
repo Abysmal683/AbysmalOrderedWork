@@ -106,7 +106,7 @@ namespace OrderedWork.UI
                         else if (addedLocalWeaponDrag.IsAny && Mouse.IsOver(row))
                         {
                             addedLocalWeaponDrag.Hover(new UiDragTarget(i, defName,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / 2f))),
+                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
                                 Event.current.mousePosition);
                         }
                         bool target = addedLocalWeaponDrag.IsTarget(i);
@@ -238,7 +238,7 @@ namespace OrderedWork.UI
                     else if (addedLocalCellDrag.IsAny && Mouse.IsOver(row))
                     {
                         addedLocalCellDrag.Hover(new UiDragTarget(i, alternative.DefName,
-                                Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / 2f))),
+                                Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
                             Event.current.mousePosition);
                     }
 
@@ -464,7 +464,7 @@ namespace OrderedWork.UI
 
             UiScrollPane.Draw(list, ref addedScroll, contentHeight, addedScrollOwner, delegate(Rect view)
             {
-                float y = 2f;
+                float y = UiSpacing.Micro;
                 for (int r = 0; r < visible.Count; r++)
                 {
                     CellRule rule = visible[r];

@@ -39,7 +39,7 @@ namespace OrderedWork.UI
             }
 
             Rect areaRow = rows.Next(26f);
-            Rect swatch = new Rect(areaRow.x, areaRow.y + 5f, 16f, 16f);
+            Rect swatch = new Rect(areaRow.x, areaRow.y + UiSpacing.Pad, 16f, 16f);
             if (detailZoneArea == null)
             {
                 Widgets.DrawBoxSolid(swatch, new Color(0.65f, 0.65f, 0.65f, 0.18f));

@@ -71,7 +71,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawHighlight(row);
                     }
-                    Widgets.Label(new Rect(row.x + 4f, row.y + 2f, Mathf.Max(0f, row.width - UiSpacing.Small), row.height - 2f),
+                    Widgets.Label(new Rect(row.x + 4f, row.y + UiSpacing.Micro, Mathf.Max(0f, row.width - UiSpacing.Small), row.height - UiSpacing.Micro),
                         stuff.LabelCap.ToString());
                     TooltipHandler.TipRegion(row, string.IsNullOrWhiteSpace(stuff.description)
                         ? stuff.defName

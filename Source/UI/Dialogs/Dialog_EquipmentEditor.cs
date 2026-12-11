@@ -131,7 +131,7 @@ namespace OrderedWork.UI
             Action<Rect> drawBody = view =>
             {
                 Rect row = new Rect(view.x, view.y, view.width, rowHeight);
-                Rect[] columns = UiFlex.Columns(row, UiSpacing.Small, UiSpacing.Pad, 3f, 3f);
+                Rect[] columns = UiFlex.Columns(row, UiSpacing.Small, UiSpacing.Pad, UiSpacing.Pad, UiSpacing.Pad);
                 UiPanel.Draw(columns[1], UiColors.EmptyColumn, DrawAdded);
                 UiPanel.Draw(columns[2], UiColors.EmptyColumn, DrawAvailable);
                 Rect left = columns[0];
@@ -186,7 +186,7 @@ namespace OrderedWork.UI
             string text = ready
                 ? T("OrderedWork.Equipment.Editor.SetReady", "Set ready")
                 : T("OrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + effectivePlan.Analysis.Holes.Count;
-            Rect rect = new Rect(Mathf.Max(0f, inRect.width - 300f), 2f, 290f, 24f);
+            Rect rect = new Rect(Mathf.Max(0f, inRect.width - 300f), UiSpacing.Micro, 290f, 24f);
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
             Text.Anchor = TextAnchor.MiddleRight;

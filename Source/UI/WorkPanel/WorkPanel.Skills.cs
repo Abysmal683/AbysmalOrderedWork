@@ -33,8 +33,8 @@ namespace OrderedWork.UI
                     SkillRow entry = skills[i];
                     Rect row = new Rect(0f, i * 22f, view.width, 20f);
                     UiZebra.Draw(row, i);
-                    Widgets.LabelEllipses(new Rect(row.x + 2f, row.y + 2f, row.width - 132f, UiSpacing.XLarge), entry.Label);
-                    Rect icon = new Rect(row.xMax - 110f, row.y + 3f, 16f, 16f);
+                    Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Micro, row.y + UiSpacing.Micro, row.width - 132f, UiSpacing.XLarge), entry.Label);
+                    Rect icon = new Rect(row.xMax - 110f, row.y + UiSpacing.Pad, 16f, 16f);
                     if (entry.IsExpertise)
                     {
                         DrawExpertiseStar(icon);
@@ -43,7 +43,7 @@ namespace OrderedWork.UI
                     {
                         WorkTypePaletteView.DrawPassionIcon(icon, entry.Passion);
                     }
-                    Widgets.Label(new Rect(row.xMax - 90f, row.y + 2f, 24f, UiSpacing.XLarge), entry.Level.ToString());
+                    Widgets.Label(new Rect(row.xMax - 90f, row.y + UiSpacing.Micro, 24f, UiSpacing.XLarge), entry.Level.ToString());
                     DrawSkillBar(new Rect(row.xMax - 62f, row.y + 7f, 58f, UiSpacing.Small), entry);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, SkillTooltip(entry));
                 }

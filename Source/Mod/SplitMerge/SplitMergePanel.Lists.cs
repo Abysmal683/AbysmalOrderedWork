@@ -18,9 +18,9 @@ namespace OrderedWork
             int visible = Math.Min(count, MaxVisibleListRows);
             Rect outRect = list.GetRect(visible * SplitMergeRowHeight);
             float barWidth = WorkGridScrollView.Thickness;
-            Rect viewport = new Rect(outRect.x, outRect.y, outRect.width - barWidth - 2f, outRect.height);
+            Rect viewport = new Rect(outRect.x, outRect.y, outRect.width - barWidth - UiSpacing.Micro, outRect.height);
             Rect content = new Rect(0f, 0f, viewport.width, count * SplitMergeRowHeight);
-            Rect track = new Rect(viewport.xMax + 2f, outRect.y, barWidth, outRect.height);
+            Rect track = new Rect(viewport.xMax + UiSpacing.Micro, outRect.y, barWidth, outRect.height);
             float maxScroll = Mathf.Max(0f, content.height - viewport.height);
             scroll = Mathf.Clamp(scroll, 0f, maxScroll);
             OrderedWorkMod.HandleCtrlWheel(viewport, maxScroll, ref scroll, SplitMergeRowHeight);
@@ -35,7 +35,7 @@ namespace OrderedWork
                 {
                     continue;
                 }
-                drawRow(new Rect(0f, y, viewport.width, SplitMergeRowHeight - 2f), i);
+                drawRow(new Rect(0f, y, viewport.width, SplitMergeRowHeight - UiSpacing.Micro), i);
             }
             GUI.EndGroup();
 

@@ -153,7 +153,7 @@ namespace OrderedWork
             }
 
             Rect actionsRect = list.GetRect(30f);
-            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / 3f);
+            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / UiSpacing.Pad);
             Rect selectedRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
             Rect allRect = new Rect(selectedRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
             Rect cancelRect = new Rect(allRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);

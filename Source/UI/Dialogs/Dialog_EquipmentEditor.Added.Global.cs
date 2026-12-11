@@ -108,7 +108,7 @@ namespace OrderedWork.UI
                         else if (addedGlobalDrag.IsAny && Mouse.IsOver(row))
                         {
                             addedGlobalDrag.Hover(new UiDragTarget(i, entry.Key,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / 2f))),
+                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
                                 Event.current.mousePosition);
                         }
 

@@ -51,7 +51,7 @@ namespace OrderedWork.UI
             if (unableHeight > 0f)
             {
                 Rect unableRect = new Rect(body.x, active.yMax + Gap, body.width, unableHeight);
-                Widgets.DrawBoxSolid(new Rect(body.x, active.yMax + 3f, body.width, 2f), UiColors.SectionSeparator);
+                Widgets.DrawBoxSolid(new Rect(body.x, active.yMax + UiSpacing.Pad, body.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawUnableWorkTypes(unableRect, unable);
             }
         }
@@ -91,23 +91,23 @@ namespace OrderedWork.UI
                     }
                     if (ActiveWorkService.IsActive(pawn, workType))
                     {
-                        Widgets.DrawBoxSolid(new Rect(row.x, row.y, 3f, row.height),
+                        Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
                             new Color(0.55f, 0.88f, 0.42f, 0.95f));
                         Widgets.DrawBox(new Rect(row.x, row.y, row.width, row.height), 1);
                     }
 
-                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + 3f, 22f, UiSpacing.XLarge), (index + 1).ToString());
-                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + 3f, Mathf.Max(50f, row.width - 216f), UiSpacing.XLarge), workType.labelShort);
+                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
+                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 216f), UiSpacing.XLarge), workType.labelShort);
                     SkillDef? bestSkill = BestSkillDef(workType);
                     SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
                     WorkTypePaletteView.DrawPassionIcon(
-                        new Rect(row.xMax - 190f, row.y + 3f, 16f, 16f),
+                        new Rect(row.xMax - 190f, row.y + UiSpacing.Pad, 16f, 16f),
                         bestRecord != null ? bestRecord.passion : Passion.None);
-                    Widgets.Label(new Rect(row.xMax - 168f, row.y + 3f, 24f, UiSpacing.XLarge),
+                    Widgets.Label(new Rect(row.xMax - 168f, row.y + UiSpacing.Pad, 24f, UiSpacing.XLarge),
                         bestRecord != null ? bestRecord.Level.ToString() : "—");
                     if (WorkTypeGiversChanged(workType.defName))
                     {
-                        Widgets.Label(new Rect(row.xMax - 126f, row.y + 3f, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                        Widgets.Label(new Rect(row.xMax - 126f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
                     }
                     if (Event.current.type == EventType.MouseDown && Event.current.button == 1 && Mouse.IsOver(row))
                     {
@@ -156,7 +156,7 @@ namespace OrderedWork.UI
         private void DrawUnableWorkTypes(Rect rect, List<WorkTypeDef> unable)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            Widgets.Label(new Rect(rect.x + UiSpacing.RowPadding, rect.y + 3f, rect.width - UiSpacing.MediumLarge, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"));
+            Widgets.Label(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad, rect.width - UiSpacing.MediumLarge, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"));
             Rect list = new Rect(rect.x + UiSpacing.RowPadding, rect.y + 24f, rect.width - UiSpacing.MediumLarge, Mathf.Max(0f, rect.height - 26f));
             if (unable.Count == 0)
             {
@@ -167,9 +167,9 @@ namespace OrderedWork.UI
             {
                 for (int i = 0; i < unable.Count; i++)
                 {
-                    Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight - 2f);
+                    Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight - UiSpacing.Micro);
                     UiZebra.Draw(row, i);
-                    Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y + 3f, row.width - UiSpacing.Small, UiSpacing.XLarge), unable[i].labelShort);
+                    Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, row.width - UiSpacing.Small, UiSpacing.XLarge), unable[i].labelShort);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, WorkTypeTooltip(unable[i], -1));
                 }
             });

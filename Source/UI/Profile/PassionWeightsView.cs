@@ -59,7 +59,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = visual.Tint;
-                GUI.DrawTexture(new Rect(row.x, row.y + 5f, 16f, 16f), visual.Texture);
+                GUI.DrawTexture(new Rect(row.x, row.y + UiSpacing.Pad, 16f, 16f), visual.Texture);
                 GUI.color = previous;
             }
 
@@ -78,12 +78,12 @@ namespace OrderedWork.UI
                 TooltipHandler.TipRegion(row, description);
             }
 
-            float fieldWidth = Mathf.Max(54f, (row.width - 170f - 24f) / 3f);
+            float fieldWidth = Mathf.Max(54f, (row.width - 170f - 24f) / UiSpacing.Pad);
             Widgets.TextFieldNumeric(new Rect(row.x + 174f, row.y, fieldWidth, 24f),
                 ref entry.level0Score, ref entry.level0Buffer, -20, 20);
             Widgets.TextFieldNumeric(new Rect(row.x + 178f + fieldWidth, row.y, fieldWidth, 24f),
                 ref entry.perLevelBonus, ref entry.perLevelBuffer, -20, 20);
-            Widgets.TextFieldNumeric(new Rect(row.x + 182f + fieldWidth * 2f, row.y, fieldWidth, 24f),
+            Widgets.TextFieldNumeric(new Rect(row.x + 182f + fieldWidth * UiSpacing.Micro, row.y, fieldWidth, 24f),
                 ref entry.minLevel, ref entry.minLevelBuffer, 0, 20);
         }
     }

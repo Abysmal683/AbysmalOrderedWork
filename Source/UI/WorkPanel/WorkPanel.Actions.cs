@@ -18,9 +18,9 @@ namespace OrderedWork.UI
             Widgets.Label(new Rect(rect.x, rect.y, 150f, 26f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Title", "Work"));
             Text.Font = GameFont.Small;
 
-            Rect load = new Rect(rect.xMax - 136f, rect.y + 2f, 64f, 24f);
-            Rect save = new Rect(rect.xMax - 68f, rect.y + 2f, 64f, 24f);
-            Rect clipboard = new Rect(rect.xMax - 234f, rect.y + 2f, 92f, 24f);
+            Rect load = new Rect(rect.xMax - 136f, rect.y + UiSpacing.Micro, 64f, 24f);
+            Rect save = new Rect(rect.xMax - 68f, rect.y + UiSpacing.Micro, 64f, 24f);
+            Rect clipboard = new Rect(rect.xMax - 234f, rect.y + UiSpacing.Micro, 92f, 24f);
             if (UiButtonBar.ButtonEllipsis(clipboard,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
                 true,

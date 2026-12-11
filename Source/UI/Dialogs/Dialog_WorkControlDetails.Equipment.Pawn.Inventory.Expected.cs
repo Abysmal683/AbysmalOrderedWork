@@ -241,7 +241,7 @@ namespace OrderedWork.UI
                 + BiocodedForDef(item.Def));
             }
 
-            Rect modeRect = new Rect(card.x + 2f, card.y + 2f, UiSpacing.XLarge, UiSpacing.LargeGap);
+            Rect modeRect = new Rect(card.x + UiSpacing.Micro, card.y + UiSpacing.Micro, UiSpacing.XLarge, UiSpacing.LargeGap);
             Color previous = GUI.color;
             if (showGhost)
             {

@@ -70,11 +70,11 @@ namespace OrderedWork
             int visibleRows = Mathf.Min(rowCount, VisibleRows);
             Rect columns = list.GetRect(28f + visibleRows * 24f);
             float barWidth = WorkGridScrollView.Thickness;
-            Rect viewport = new Rect(columns.x, columns.y + 24f, columns.width - barWidth - 2f, visibleRows * 24f);
+            Rect viewport = new Rect(columns.x, columns.y + 24f, columns.width - barWidth - UiSpacing.Micro, visibleRows * 24f);
             float columnWidth = (viewport.width - UiSpacing.MediumLarge) * 0.5f;
             Rect left = new Rect(viewport.x, viewport.y, columnWidth, viewport.height);
             Rect right = new Rect(left.xMax + UiSpacing.MediumLarge, viewport.y, columnWidth, viewport.height);
-            Rect track = new Rect(viewport.xMax + 2f, viewport.y, barWidth, viewport.height);
+            Rect track = new Rect(viewport.xMax + UiSpacing.Micro, viewport.y, barWidth, viewport.height);
             Rect content = new Rect(0f, 0f, viewport.width, rowCount * 24f);
             float maxScroll = Mathf.Max(0f, content.height - viewport.height);
             scroll = Mathf.Clamp(scroll, 0f, maxScroll);

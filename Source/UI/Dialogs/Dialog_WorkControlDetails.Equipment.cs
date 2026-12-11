@@ -213,7 +213,7 @@ namespace OrderedWork.UI
             }
 
             float setRowHeight = UiCard.RowHeight(false);
-            float setListHeight = UiSpacing.Small + 3f * (22f + 4f)
+            float setListHeight = UiSpacing.Small + UiSpacing.Pad * (22f + 4f)
                 + (assignedRows + emptyRoleRows) * (setRowHeight + 4f)
                 + (workSets.Count > 0 ? 22f + 4f : 0f);
             UiScrollPane.Draw(list, ref equipmentRightScroll,
@@ -384,7 +384,7 @@ namespace OrderedWork.UI
                     && rowIndex != assignedSetDrag.SourceIndex)
                 {
                     assignedSetDrag.Hover(new UiDragTarget(rowIndex, item.Id,
-                        Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / 2f))),
+                        Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
                         Event.current.mousePosition);
                 }
             }

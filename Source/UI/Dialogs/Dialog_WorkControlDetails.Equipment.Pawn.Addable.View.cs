@@ -81,13 +81,13 @@ namespace OrderedWork.UI
                             Widgets.DrawBox(row, 2);
                             GUI.color = hoverColor;
                         }
-                        Rect icon = new Rect(row.x + 5f, row.y + 5f, 40f, row.height - UiSpacing.Medium);
+                        Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f, row.height - UiSpacing.Medium);
                         Widgets.ThingIcon(icon, copy, 1f, null, false, 1f, false);
                         float textX = icon.xMax + 7f;
                         bool stored = candidate.Container != null;
                         float textRight = row.xMax - (stored ? 54f : 34f);
                         string details = candidate.Details;
-                        Widgets.LabelEllipses(new Rect(textX, row.y + 3f,
+                        Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad,
                             Mathf.Max(0f, textRight - textX), 20f), candidate.Label);
                         Widgets.LabelEllipses(new Rect(textX, row.y + 22f,
                             Mathf.Max(0f, textRight - textX), 20f), details);
