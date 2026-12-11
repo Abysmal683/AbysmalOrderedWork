@@ -42,5 +42,33 @@ namespace OrderedWork.UI.Layout
         // Dropdowns
         public const float DropdownMinWidth = 200f;
         public const float DropdownMaxWidth = 260f;
+
+        // ---- Rect helpers (respect Pad/PanelPadding/RowHeight) ----
+
+        public static Rect FullWidthRow(Rect area, float height)
+        {
+            return new Rect(area.x, area.y, area.width, height);
+        }
+
+        public static Rect BodyBelowHeader(Rect area, float headerHeight, float gap = 0f)
+        {
+            return new Rect(area.x, area.y + headerHeight + gap, area.width,
+                Mathf.Max(0f, area.height - headerHeight - gap));
+        }
+
+        public static Rect RightAligned(Rect area, float width, float height, float margin = 0f)
+        {
+            return new Rect(area.xMax - width - margin, area.y + margin, width, height);
+        }
+
+        public static Rect Centered(Rect area, float width, float height)
+        {
+            return new Rect(area.x + (area.width - width) / 2f, area.y + (area.height - height) / 2f, width, height);
+        }
+
+        public static Rect Inset(Rect area, float padding)
+        {
+            return new Rect(area.x + padding, area.y + padding, Mathf.Max(0f, area.width - padding * 2f), Mathf.Max(0f, area.height - padding * 2f));
+        }
     }
 }
