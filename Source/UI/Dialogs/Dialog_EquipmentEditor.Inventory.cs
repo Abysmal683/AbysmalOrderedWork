@@ -57,7 +57,7 @@ namespace OrderedWork.UI
             {
                 Color old = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(new Rect(area.x - 2f, area.y - 2f, area.width + 4f, area.height + 4f), 2);
+                Widgets.DrawBox(new Rect(area.x - 2f, area.y - 2f, area.width + UiSpacing.Pad, area.height + UiSpacing.Pad), 2);
                 GUI.color = old;
             }
             Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));
@@ -206,7 +206,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperRight;
             Color oldColor = GUI.color;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.x + 2f, card.y + 1f, Mathf.Max(0f, card.width - 4f), 14f),
+            Widgets.Label(new Rect(card.x + 2f, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), 14f),
                 target.Expected.ToString());
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
@@ -402,11 +402,11 @@ namespace OrderedWork.UI
             {
                 ApplyInventoryLocalDrop(entries, localDrop);
             }
-            UiScrollPane.Draw(list, ref inventoryLocalScroll, Mathf.Max(list.height, entries.Count * 34f + 4f),
+            UiScrollPane.Draw(list, ref inventoryLocalScroll, Mathf.Max(list.height, entries.Count * 34f + UiSpacing.Pad),
                 inventoryLocalScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, 30f, 4f);
+                    UiRows rows = new UiRows(view, 30f, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
                         EquipmentEntry entry = entries[i];
@@ -449,7 +449,7 @@ namespace OrderedWork.UI
                         Text.Anchor = TextAnchor.UpperRight;
                         Color old = GUI.color;
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(row.xMax - 78f, row.y + 4f, 34f, 14f),
+                        Widgets.Label(new Rect(row.xMax - 78f, row.y + UiSpacing.Pad, 34f, 14f),
                             target.Expected.ToString());
                         GUI.color = old;
                         Text.Anchor = TextAnchor.UpperLeft;
@@ -506,10 +506,10 @@ namespace OrderedWork.UI
                 .Take(300)
                 .ToList();
 
-            UiScrollPane.Draw(list, ref availableScroll, Mathf.Max(list.height, candidates.Count * (UiCard.RowHeight(false) + 4f) + 4f), availableScrollOwner,
+            UiScrollPane.Draw(list, ref availableScroll, Mathf.Max(list.height, candidates.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad), availableScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), 4f);
+                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
                     foreach (ThingDef def in candidates)
                     {
                         Rect row = rows.Next();

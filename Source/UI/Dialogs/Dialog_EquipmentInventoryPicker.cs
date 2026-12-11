@@ -36,7 +36,7 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             Rect content = UiInset.All(inRect, 10f);
-            UiRows rows = new UiRows(content, 24f, 6f);
+            UiRows rows = new UiRows(content, 24f, UiSpacing.RowPadding);
             Text.Font = GameFont.Medium;
             Widgets.Label(rows.Next(28f),
                 OrderedWorkText.T("OrderedWork.Equipment.InventoryAddRequired",
@@ -68,10 +68,10 @@ namespace OrderedWork.UI
 
             float rowHeight = UiCard.RowHeight(false);
             UiScrollPane.Draw(list, ref scroll,
-                Mathf.Max(list.height, candidates.Count * (rowHeight + 4f) + 4f), this,
+                Mathf.Max(list.height, candidates.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), this,
                 delegate(Rect view)
                 {
-                    UiRows listRows = new UiRows(view, rowHeight, 4f);
+                    UiRows listRows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     foreach (ThingDef def in candidates)
                     {
                         Rect row = listRows.Next();

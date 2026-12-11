@@ -65,14 +65,14 @@ namespace OrderedWork.UI
 
             Rect listRect = rows.Remaining;
             List<EquipmentSet> currentSets = sets ?? new List<EquipmentSet>();
-            UiScrollPane.Draw(listRect, ref scroll, Mathf.Max(listRect.height, currentSets.Count * 38f + 4f), this, delegate(Rect view)
+            UiScrollPane.Draw(listRect, ref scroll, Mathf.Max(listRect.height, currentSets.Count * 38f + UiSpacing.Pad), this, delegate(Rect view)
             {
-                UiRows listRows = new UiRows(view, 34f, 4f);
+                UiRows listRows = new UiRows(view, 34f, UiSpacing.Pad);
                 for (int i = 0; i < currentSets.Count; i++)
                 {
                     EquipmentSet item = currentSets[i];
                     Rect row = listRows.Next();
-                    UiTable columns = new UiTable(row, 6f);
+                    UiTable columns = new UiTable(row, UiSpacing.RowPadding);
                     columns.Flex().Add(78f).Add(88f);
                     if (UiCard.Draw(columns.Column(0), item.Name, null, false, null,
                         OrderedWorkText.T("OrderedWork.Equipment.Editor.SelectSetHint", "Select this set.")))
@@ -123,7 +123,7 @@ namespace OrderedWork.UI
 
         private void DrawDeleteConfirmation(Rect area)
         {
-            UiRows rows = new UiRows(area, 24f, 6f);
+            UiRows rows = new UiRows(area, 24f, UiSpacing.RowPadding);
             Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm", "Delete this set?"));
             Rect buttons = rows.Next(28f);
             Rect[] cells = UiFlex.Columns(buttons, 8f, 1f, 1f);

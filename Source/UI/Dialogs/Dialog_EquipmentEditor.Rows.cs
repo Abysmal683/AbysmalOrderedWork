@@ -30,11 +30,11 @@ namespace OrderedWork.UI
             {
                 if (evaluation.Color == EquipmentCandidateColor.Blue)
                 {
-                    DrawPrimaryBadge(row, evaluation.Blocker, 4f);
+                    DrawPrimaryBadge(row, evaluation.Blocker, UiSpacing.Pad);
                 }
                 else if (evaluation.Color == EquipmentCandidateColor.Yellow)
                 {
-                    DrawBlockedBadge(row, evaluation.Blocker, 4f);
+                    DrawBlockedBadge(row, evaluation.Blocker, UiSpacing.Pad);
                 }
             }
             return clicked;
@@ -121,13 +121,13 @@ namespace OrderedWork.UI
             DrawStateStrip(row, stateColor ?? PieceStateColor(defName));
             if (stateColor.HasValue && !string.IsNullOrWhiteSpace(primaryDefName))
             {
-                DrawPrimaryBadge(row, primaryDefName, showDragHandle ? 36f : 4f);
+                DrawPrimaryBadge(row, primaryDefName, showDragHandle ? 36f : UiSpacing.Pad);
             }
             if (showDragHandle)
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Widgets.Label(new Rect(row.xMax - 18f, row.y + 4f, 14f, 20f), "≡");
+                Widgets.Label(new Rect(row.xMax - 18f, row.y + UiSpacing.Pad, 14f, 20f), "≡");
                 GUI.color = previous;
             }
             return clicked;

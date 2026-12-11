@@ -40,10 +40,10 @@ namespace OrderedWork.UI
             }
             float rowHeight = UiCard.RowHeight(true);
             UiScrollPane.Draw(list, ref addedScroll,
-                Mathf.Max(list.height, entries.Count * (rowHeight + 4f) + 4f), addedScrollOwner,
+                Mathf.Max(list.height, entries.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, rowHeight, 4f);
+                    UiRows rows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
                         EquipmentEntry entry = entries[i];
@@ -144,12 +144,12 @@ namespace OrderedWork.UI
                                     if (firstRow != null &&
                                         !string.Equals(chosen.DefName, firstRow.DefName, StringComparison.Ordinal))
                                     {
-                                        DrawSubstituteBadge(row, chosen.DefName, target ? 24f : 4f);
+                                        DrawSubstituteBadge(row, chosen.DefName, target ? 24f : UiSpacing.Pad);
                                     }
                                 }
                                 else if (cellState.Kind == EquipmentCellStateKind.Interference)
                                 {
-                                    DrawReservedBadge(row, cellState.DefName, target ? 24f : 4f);
+                                    DrawReservedBadge(row, cellState.DefName, target ? 24f : UiSpacing.Pad);
                                 }
                             }
                         }
@@ -158,7 +158,7 @@ namespace OrderedWork.UI
                         {
                             Color old = GUI.color;
                             GUI.color = UiColors.DisabledText;
-                            Widgets.Label(new Rect(row.xMax - 18f, row.y + 4f, 14f, 20f), "≡");
+                            Widgets.Label(new Rect(row.xMax - 18f, row.y + UiSpacing.Pad, 14f, 20f), "≡");
                             GUI.color = old;
                         }
                     }

@@ -70,11 +70,11 @@ namespace OrderedWork.UI
                 ApplyAddedLocalWeaponDrop(alternatives, weaponDrop);
             }
             UiScrollPane.Draw(list, ref addedScroll,
-                Mathf.Max(list.height, alternatives.Count * (UiCard.RowHeight(false) + 4f) + 4f),
+                Mathf.Max(list.height, alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
                 addedScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), 4f);
+                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
                     for (int i = 0; i < alternatives.Count; i++)
                     {
                         string defName = alternatives[i];
@@ -178,9 +178,9 @@ namespace OrderedWork.UI
             {
                 ApplyAddedLocalCellDrop(alternatives, cellDrop);
             }
-            UiScrollPane.Draw(list, ref addedScroll, Mathf.Max(list.height, alternatives.Count * (UiCard.RowHeight(false) + 4f) + 4f), addedScrollOwner, delegate(Rect view)
+            UiScrollPane.Draw(list, ref addedScroll, Mathf.Max(list.height, alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner, delegate(Rect view)
             {
-                UiRows rows = new UiRows(view, UiCard.RowHeight(false), 4f);
+                UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
                 for (int i = 0; i < alternatives.Count; i++)
                 {
                     CellAlternative alternative = alternatives[i];
@@ -419,7 +419,7 @@ namespace OrderedWork.UI
             string term = (addedSearch ?? "").Trim();
             List<CellRule> visible = new List<CellRule>();
             List<List<CellAlternative>> items = new List<List<CellAlternative>>();
-            float contentHeight = 4f;
+            float contentHeight = UiSpacing.Pad;
             List<CellRule> orderedRules = rules
                 .OrderBy(rule => ExecutionIndex(rule.Cell) < 0 ? int.MaxValue : ExecutionIndex(rule.Cell))
                 .ThenBy(rule => rule.Cell.BodyPartGroupDefName, StringComparer.Ordinal)
@@ -441,7 +441,7 @@ namespace OrderedWork.UI
                 }
                 visible.Add(rule);
                 items.Add(alternatives);
-                contentHeight += 22f + alternatives.Count * (UiCard.RowHeight(false) + 4f);
+                contentHeight += 22f + alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad);
             }
 
             if (visible.Count == 0)

@@ -40,7 +40,7 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             Rect content = UiInset.All(inRect, 10f);
-            UiRows rows = new UiRows(content, 24f, 6f);
+            UiRows rows = new UiRows(content, 24f, UiSpacing.RowPadding);
             Text.Font = GameFont.Medium;
             Widgets.Label(rows.Next(28f), title);
             Text.Font = GameFont.Small;
@@ -81,10 +81,10 @@ namespace OrderedWork.UI
 
             float rowHeight = UiCard.RowHeight(false);
             UiScrollPane.Draw(list, ref scroll,
-                Mathf.Max(list.height, filtered.Count * (rowHeight + 4f) + 4f), this,
+                Mathf.Max(list.height, filtered.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), this,
                 delegate(Rect view)
                 {
-                    UiRows listRows = new UiRows(view, rowHeight, 4f);
+                    UiRows listRows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     foreach (EquipmentSet set in filtered)
                     {
                         Rect row = listRows.Next();

@@ -60,12 +60,12 @@ namespace OrderedWork.UI
             }
             EquipmentViewTab tab = layout.Tabs[Mathf.Clamp(selectedTab, 0, layout.Tabs.Count - 1)];
             int maxCells = tab.Rows.Count == 0 ? 1 : tab.Rows.Max(row => row.Cells.Count);
-            float cellSize = Mathf.Clamp((area.width - 116f) / Mathf.Max(1, maxCells) - 6f, 28f, 48f);
-            float contentHeight = Mathf.Max(area.height, tab.Rows.Count * (cellSize + 10f) + 6f);
-            float contentWidth = 110f + maxCells * (cellSize + 6f);
+            float cellSize = Mathf.Clamp((area.width - 116f) / Mathf.Max(1, maxCells) - UiSpacing.RowPadding, 28f, 48f);
+            float contentHeight = Mathf.Max(area.height, tab.Rows.Count * (cellSize + 10f) + UiSpacing.RowPadding);
+            float contentWidth = 110f + maxCells * (cellSize + UiSpacing.RowPadding);
             UiScrollPane.Draw(area, ref gridScroll, contentHeight, gridScrollOwner, delegate(Rect view)
             {
-                UiRows rows = new UiRows(new Rect(0f, 4f, view.width, view.height - 4f), cellSize, 10f);
+                UiRows rows = new UiRows(new Rect(0f, UiSpacing.Pad, view.width, view.height - UiSpacing.Pad), cellSize, 10f);
                 int rowIndex = 0;
                 foreach (EquipmentViewRow row in tab.Rows)
                 {
@@ -74,13 +74,13 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
                     }
-                    Rect labelRect = new Rect(rowRect.x + 6f, rowRect.y + 14f, 96f, 24f);
+                    Rect labelRect = new Rect(rowRect.x + UiSpacing.RowPadding, rowRect.y + 14f, 96f, 24f);
                     Widgets.Label(labelRect, RowLabel(row.Id));
                     Rect cellsArea = new Rect(rowRect.x + 106f, rowRect.y, Mathf.Max(0f, rowRect.width - 110f), cellSize);
                     for (int i = 0; i < row.Cells.Count; i++)
                     {
                         ApparelSlotKey cell = row.Cells[i];
-                        Rect cellRect = UiGrid.Cell(cellsArea, i, cellSize, 6f);
+                        Rect cellRect = UiGrid.Cell(cellsArea, i, cellSize, UiSpacing.RowPadding);
                         DrawCell(cellRect, cell);
                     }
                 }
@@ -215,8 +215,8 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Color old = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Rect partRect = new Rect(rect.x + 2f, rect.y + 3f, Mathf.Max(0f, rect.width - 4f), 14f);
-                Rect layerRect = new Rect(rect.x + 2f, rect.y + 17f, Mathf.Max(0f, rect.width - 4f), 14f);
+                Rect partRect = new Rect(rect.x + 2f, rect.y + 3f, Mathf.Max(0f, rect.width - UiSpacing.Pad), 14f);
+                Rect layerRect = new Rect(rect.x + 2f, rect.y + 17f, Mathf.Max(0f, rect.width - UiSpacing.Pad), 14f);
                 Widgets.LabelEllipses(partRect, RowLabel(cell.BodyPartGroupDefName));
                 Widgets.LabelEllipses(layerRect, LayerLabel(cell.ApparelLayerDefName));
                 GUI.color = old;

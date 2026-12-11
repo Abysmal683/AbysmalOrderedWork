@@ -131,7 +131,7 @@ namespace OrderedWork.UI
             Action<Rect> drawBody = view =>
             {
                 Rect row = new Rect(view.x, view.y, view.width, rowHeight);
-                Rect[] columns = UiFlex.Columns(row, 8f, 4f, 3f, 3f);
+                Rect[] columns = UiFlex.Columns(row, 8f, UiSpacing.Pad, 3f, 3f);
                 UiPanel.Draw(columns[1], UiColors.EmptyColumn, DrawAdded);
                 UiPanel.Draw(columns[2], UiColors.EmptyColumn, DrawAvailable);
                 Rect left = columns[0];
@@ -237,7 +237,7 @@ namespace OrderedWork.UI
             }
 
             Rect row = new Rect(0f, 34f, inRect.width, 26f);
-            Rect[] cells = UiFlex.Columns(row, 6f, 2.4f, 1f, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(row, UiSpacing.RowPadding, 2.4f, 1f, 1f, 1f);
             if (UiButtonBar.Button(cells[0], set.Name ?? ""))
             {
                 OpenLoad();

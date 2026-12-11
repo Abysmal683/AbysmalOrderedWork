@@ -38,7 +38,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiPanel.Draw(UiInset.All(inRect, 6f), UiColors.EmptyColumn, delegate(Rect content)
+            UiPanel.Draw(UiInset.All(inRect, UiSpacing.RowPadding), UiColors.EmptyColumn, delegate(Rect content)
             {
                 UiRows rows = new UiRows(content, 28f, 8f);
                 Text.Font = GameFont.Medium;
