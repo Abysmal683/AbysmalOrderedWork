@@ -375,13 +375,13 @@ namespace OrderedWork.UI
             }
             if (forced)
             {
+                UiBorder.Draw(rect, false, true);
                 Color previous = GUI.color;
                 GUI.color = UiColors.Forced;
-                UiBorder.Draw(rect, true);
-                GUI.color = previous;
                 Text.Font = GameFont.Tiny;
                 Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, UiSpacing.MediumLarge, UiSpacing.MediumLarge), "L");
                 Text.Font = GameFont.Small;
+                GUI.color = previous;
             }
             if (Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition))
             {
