@@ -378,12 +378,13 @@ namespace OrderedWork.UI
                 UiBorder.Draw(rect, false, true);
                 Color previous = GUI.color;
                 GUI.color = UiColors.Forced;
-                float lx = rect.xMax - 13f;
-                float ly = rect.y + 1f;
-                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 4f, 8f, 5f), UiColors.Forced);
-                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 2f, 4f), UiColors.Forced);
-                Widgets.DrawBoxSolid(new Rect(lx + 7f, ly + 1f, 2f, 4f), UiColors.Forced);
-                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 8f, 2f), UiColors.Forced);
+                float lx = rect.xMax - 14f;
+                float ly = rect.y + 2f;
+                Color gold = new Color(0.82f, 0.64f, 0.24f);
+                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 4f, 8f, 5f), gold);
+                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 2f, 4f), gold);
+                Widgets.DrawBoxSolid(new Rect(lx + 7f, ly + 1f, 2f, 4f), gold);
+                Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 8f, 2f), gold);
                 GUI.color = previous;
             }
             if (Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition))
