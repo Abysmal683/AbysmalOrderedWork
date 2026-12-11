@@ -41,11 +41,8 @@ namespace OrderedWork.UI
             }
 
             Rect notRect = new Rect(x, searchY, 64f, SearchHeight - 2f);
-            if (invertWorkFilter)
-            {
-                Widgets.DrawBoxSolid(notRect, UiColors.ConfirmDanger);
-            }
-            if (Widgets.ButtonText(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), true, WorkFilterActive))
+            if (UiButtonBar.Button(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), WorkFilterActive, null,
+                invertWorkFilter ? UiColors.ConfirmDanger : (Color?)null))
             {
                 invertWorkFilter = !invertWorkFilter;
             }
@@ -80,13 +77,10 @@ namespace OrderedWork.UI
             x += 60f;
             Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
             string sortLabel = sortDescending ? "↑" : "↓";
-            if (Widgets.ButtonText(sortRect, sortLabel))
+            if (UiButtonBar.Button(sortRect, sortLabel, true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", "Sort by skill (toggle direction)"),
+                sortDescending ? UiColors.CardSelected : (Color?)null))
             {
                 sortDescending = !sortDescending;
-            }
-            if (Mouse.IsOver(sortRect))
-            {
-                TooltipHandler.TipRegion(sortRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", "Sort by skill (toggle direction)"));
             }
         }
 

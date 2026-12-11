@@ -35,7 +35,7 @@ namespace OrderedWork.UI
         private string workFilterText = "";
         private WorkTypeDef? workFilter;
         private bool invertWorkFilter;
-        private bool sortDescending = true;
+        private bool sortDescending = false;
         private WorkFilterScope workFilterScope = WorkFilterScope.Line;
 
         /// <summary>Where the active Work filter applies: pawn rows, palette chips, or both.</summary>
