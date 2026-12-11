@@ -22,7 +22,7 @@ namespace OrderedWork.UI
         private const float PaletteHeight = 84f;
         private const float SearchHeight = 24f;
         private const float HScrollHeight = WorkGridScrollView.Thickness;
-        private const float HeaderHeight = 18f;
+        private const float HeaderHeight = UiSpacing.XLarge;
         private const float MinPanelHeight = 360f; // top UI + 4 pawn rows
         private const float DefaultPanelHeightFactor = 0.5f;
 
@@ -200,7 +200,7 @@ namespace OrderedWork.UI
         /// <summary>Top grip: drag up to grow the panel, down to shrink it; 4 pawn rows minimum.</summary>
         private void DrawPanelResizeHandle(Rect inRect)
         {
-            Rect handle = new Rect(inRect.center.x - 80f, 0f, 160f, 12f);
+            Rect handle = new Rect(inRect.center.x - 80f, 0f, 160f, UiSpacing.MediumLarge);
             Widgets.DrawBoxSolid(handle, new Color(0.32f, 0.36f, 0.40f, 1f));
             Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + 4f, 120f, 2f), new Color(0.62f, 0.68f, 0.72f, 1f));
             TooltipHandler.TipRegion(handle, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));

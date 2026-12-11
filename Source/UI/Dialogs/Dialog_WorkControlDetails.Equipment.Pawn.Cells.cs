@@ -142,13 +142,13 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, area.height - 28f));
             float cellSize = Mathf.Clamp((body.width - 116f) / Mathf.Max(1, maxCells) - 6f, 24f, 34f);
             float contentHeight = Mathf.Max(body.height,
-                selectedTab.Rows.Count * (cellSize + 10f) + 6f);
+                selectedTab.Rows.Count * (cellSize + UiSpacing.Medium) + 6f);
             float contentWidth = 110f + maxCells * (cellSize + 6f);
             UiScrollPane.Draw(body, ref equipmentCellsScroll, contentHeight, cellsScrollOwner,
                 delegate(Rect view)
                 {
                     UiRows rows = new UiRows(new Rect(0f, 4f, view.width, view.height - 4f),
-                        cellSize, 10f);
+                        cellSize, UiSpacing.Medium);
                     int rowIndex = 0;
                     foreach (EquipmentViewRow row in selectedTab.Rows)
                     {
@@ -383,7 +383,7 @@ namespace OrderedWork.UI
 
             if (shown != null)
             {
-                float iconSize = Mathf.Max(12f, Mathf.Min(rect.width, rect.height) - 14f);
+                float iconSize = Mathf.Max(UiSpacing.MediumLarge, Mathf.Min(rect.width, rect.height) - UiSpacing.LargeGap);
                 Rect iconRect = new Rect(rect.x + (rect.width - iconSize) * 0.5f,
                     rect.y + (rect.height - iconSize) * 0.5f, iconSize, iconSize);
                 Widgets.ThingIcon(iconRect, shown, 1f, null, false, 1f, false);
@@ -391,8 +391,8 @@ namespace OrderedWork.UI
             if (pendingPiece != null)
             {
                 float ghostSize = covered
-                    ? 14f
-                    : Mathf.Max(12f, Mathf.Min(rect.width, rect.height) - 14f);
+                    ? UiSpacing.LargeGap
+                    : Mathf.Max(UiSpacing.MediumLarge, Mathf.Min(rect.width, rect.height) - UiSpacing.LargeGap);
                 float ghostX = covered ? rect.xMax - ghostSize - 2f : rect.x + (rect.width - ghostSize) * 0.5f;
                 float ghostY = covered ? rect.yMax - ghostSize - 2f : rect.y + (rect.height - ghostSize) * 0.5f;
                 Widgets.ThingIcon(new Rect(ghostX, ghostY, ghostSize, ghostSize),
@@ -404,7 +404,7 @@ namespace OrderedWork.UI
                 GUI.color = UiColors.Forced;
                 Widgets.DrawBox(rect, 2);
                 Text.Font = GameFont.Tiny;
-                Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, 12f, 12f), "L");
+                Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, UiSpacing.MediumLarge, UiSpacing.MediumLarge), "L");
                 Text.Font = GameFont.Small;
                 GUI.color = previous;
             }

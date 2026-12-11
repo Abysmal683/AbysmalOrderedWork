@@ -205,7 +205,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            float contentHeight = matches.Count * 26f + 8f;
+            float contentHeight = matches.Count * 26f + UiSpacing.Small;
             UiScrollPane.Draw(listRect, ref scroll, contentHeight, this,
                 delegate(Rect view)
                 {
@@ -246,7 +246,7 @@ namespace OrderedWork.UI
                         }
 
                         Widgets.Checkbox(new Vector2(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad),
-                            ref next, 18f);
+                            ref next, UiSpacing.XLarge);
                         Widgets.Label(new Rect(row.x + 28f, row.y + 3f,
                             Mathf.Max(0f, row.width - 32f), 22f),
                             def.labelShort);

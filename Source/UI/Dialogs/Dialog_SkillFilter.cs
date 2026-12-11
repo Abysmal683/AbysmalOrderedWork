@@ -69,10 +69,10 @@ namespace OrderedWork.UI
 
             float y = 38f;
             const float rowH = 24f;
-            Rect optionsRect = new Rect(8f, 38f, inRect.width - 16f, 4 * (rowH + 4f));
+            Rect optionsRect = new Rect(UiSpacing.Small, 38f, inRect.width - 16f, 4 * (rowH + 4f));
             for (int i = 0; i < 4; i++)
             {
-                Rect row = new Rect(8f, y, inRect.width - 16f, rowH);
+                Rect row = new Rect(UiSpacing.Small, y, inRect.width - 16f, rowH);
                 if ((i & 1) == 0)
                 {
                     Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.085f));

@@ -123,7 +123,7 @@ namespace OrderedWork.UI
             DrawTabs(inRect, previousPreview);
 
             const float bodyTop = 124f;
-            const float gap = 8f;
+            const float gap = UiSpacing.Small;
             float bodyHeight = Mathf.Max(0f, inRect.height - bodyTop);
             float rowHeight = Mathf.Clamp(bodyHeight * 0.54f, 240f, 420f);
             float metadataHeight = Mathf.Max(120f, bodyHeight - rowHeight - gap);
@@ -131,7 +131,7 @@ namespace OrderedWork.UI
             Action<Rect> drawBody = view =>
             {
                 Rect row = new Rect(view.x, view.y, view.width, rowHeight);
-                Rect[] columns = UiFlex.Columns(row, 8f, UiSpacing.Pad, 3f, 3f);
+                Rect[] columns = UiFlex.Columns(row, UiSpacing.Small, UiSpacing.Pad, 3f, 3f);
                 UiPanel.Draw(columns[1], UiColors.EmptyColumn, DrawAdded);
                 UiPanel.Draw(columns[2], UiColors.EmptyColumn, DrawAvailable);
                 Rect left = columns[0];

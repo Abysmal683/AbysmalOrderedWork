@@ -175,15 +175,15 @@ namespace OrderedWork
             HashSet<string> draftSet = new HashSet<string>(SplitDraft);
 
             Rect headerRect = list.GetRect(20f);
-            float columnWidth = (headerRect.width - 12f) * 0.5f;
+            float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
             Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, 20f),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
-            Widgets.Label(new Rect(headerRect.x + columnWidth + 12f, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, 20f),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitDest", "Split destination ({0})"), SplitDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);
             Rect left = new Rect(columnsRect.x, columnsRect.y, columnWidth, SplitMergeColumnHeight);
-            Rect right = new Rect(columnsRect.x + columnWidth + 12f, columnsRect.y, columnWidth, SplitMergeColumnHeight);
+            Rect right = new Rect(columnsRect.x + columnWidth + UiSpacing.MediumLarge, columnsRect.y, columnWidth, SplitMergeColumnHeight);
             Widgets.DrawBoxSolid(left, UiColors.ColumnBackground);
             Widgets.DrawBoxSolid(right, UiColors.ColumnBackground);
             OriginArea = left;
@@ -209,7 +209,7 @@ namespace OrderedWork
                 }, SplitDirty, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.AddTip", "Create a new WorkType from the selected origin Givers."));
 
             host.HandleSplitMergeDrag();
-            list.Gap(8f);
+            list.Gap(UiSpacing.Small);
             DrawExistingSplits(list);
         }
 

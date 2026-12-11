@@ -127,7 +127,7 @@ namespace OrderedWork.UI
                 Rect nameRect = new Rect(0f, inRect.yMax - 40f, inRect.width - 100f, 28f);
                 presetName = Widgets.TextField(nameRect, presetName ?? "");
                 bool canSave = !string.IsNullOrWhiteSpace(presetName);
-                if (Widgets.ButtonText(new Rect(nameRect.xMax + 8f, nameRect.y, 90f, 28f),
+                if (Widgets.ButtonText(new Rect(nameRect.xMax + UiSpacing.Small, nameRect.y, 90f, 28f),
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save"), true, true, canSave))
                 {
                     SaveAs(presetName);
@@ -164,7 +164,7 @@ namespace OrderedWork.UI
         {
             Rect footer = new Rect(0f, inRect.yMax - 60f, inRect.width, 60f);
             Widgets.DrawBoxSolid(footer, new Color(0.12f, 0.12f, 0.14f, 1f));
-            UiRows rows = new UiRows(UiInset.All(footer, UiSpacing.RowPadding), 18f, UiSpacing.Pad);
+            UiRows rows = new UiRows(UiInset.All(footer, UiSpacing.RowPadding), UiSpacing.XLarge, UiSpacing.Pad);
             Widgets.Label(rows.Next(), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.DeleteConfirm", "Delete '") + pendingDelete!.Name + "'?");
             Rect buttons = rows.Next(26f);
             Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);

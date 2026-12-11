@@ -96,7 +96,7 @@ namespace OrderedWork.UI
             }
 
             Rect iconRect = new Rect(card.x + 6f, card.y + 5f, 38f,
-                Mathf.Max(34f, card.height - 10f));
+                Mathf.Max(34f, card.height - UiSpacing.Medium));
             if (primary != null)
             {
                 Widgets.ThingIcon(iconRect, primary, 1f, null, false, 1f, false);
@@ -107,13 +107,13 @@ namespace OrderedWork.UI
             }
 
             Rect ghostRect = new Rect(card.xMax - 38f, card.y + 6f, 32f,
-                Mathf.Max(28f, card.height - 12f));
+                Mathf.Max(28f, card.height - UiSpacing.MediumLarge));
             if (primary != null && pending != null)
             {
                 Widgets.ThingIcon(ghostRect, pending, 0.35f, null, false, 1f, false);
             }
 
-            float textX = iconRect.xMax + 8f;
+            float textX = iconRect.xMax + UiSpacing.Small;
             float textRight = primary != null ? ghostRect.x : card.xMax - 6f;
             float textWidth = Mathf.Max(0f, textRight - textX - 4f);
             string quality = QualityLabel(display);
