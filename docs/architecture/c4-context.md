@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - README.md
   - Source/OrderedWork.csproj
-verified: 6e5e277
+verified: 77dce71
 status: draft
 ---
 

@@ -4,7 +4,7 @@ owner: nightmare123487
 sources:
   - Source/Services/Equipment*.cs
   - Source/OrderedWork.Core/Equipment*.cs
-verified: 6e5e277
+verified: 77dce71
 status: draft
 ---
 

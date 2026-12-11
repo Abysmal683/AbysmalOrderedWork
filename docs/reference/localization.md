@@ -3,7 +3,7 @@ title: localization
 owner: TBD
 sources:
   - docs/reference/localization.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

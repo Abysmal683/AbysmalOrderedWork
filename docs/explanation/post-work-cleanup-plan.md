@@ -3,7 +3,7 @@ title: post-work-cleanup-plan
 owner: TBD
 sources:
   - docs/explanation/post-work-cleanup-plan.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

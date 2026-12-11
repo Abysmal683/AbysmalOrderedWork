@@ -3,7 +3,7 @@ title: dense-rank-spike
 owner: TBD
 sources:
   - docs/explanation/archive/dense-rank-spike.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

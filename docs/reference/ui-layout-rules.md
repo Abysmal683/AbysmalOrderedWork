@@ -3,7 +3,7 @@ title: ui-layout-rules
 owner: TBD
 sources:
   - docs/reference/ui-layout-rules.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

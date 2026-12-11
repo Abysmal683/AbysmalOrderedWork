@@ -3,7 +3,7 @@ title: performance
 owner: TBD
 sources:
   - docs/explanation/performance.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

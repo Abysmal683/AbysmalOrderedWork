@@ -7,7 +7,7 @@ sources:
   - Source/Config/WorkConfigSerializer.cs
   - Source/Config/WorkConfigResolver.cs
   - Source/Config/WorkConfigProfileService.cs
-verified: 6e5e277
+verified: 77dce71
 status: current
 ---
 

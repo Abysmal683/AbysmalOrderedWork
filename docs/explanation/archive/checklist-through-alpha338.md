@@ -3,7 +3,7 @@ title: checklist-through-alpha338
 owner: TBD
 sources:
   - docs/explanation/archive/checklist-through-alpha338.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: Deploy and rollback
 owner: nightmare123487
 sources:
   - About/About.xml
-verified: 6e5e277
+verified: 77dce71
 status: current
 ---
 

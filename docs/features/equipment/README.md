@@ -6,7 +6,7 @@ sources:
   - Source/OrderedWork.Core/Equipment*.cs
   - Source/UI/Dialogs/Dialog_EquipmentEditor*.cs
   - Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment*.cs
-verified: 6e5e277
+verified: 77dce71
 status: draft
 ---
 

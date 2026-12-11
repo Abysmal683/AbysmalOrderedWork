@@ -4,7 +4,7 @@ owner: nightmare123487
 sources:
   - Source/Config/WorkConfigPaths.cs
   - Source/Config/WorkConfigStore.cs
-verified: 6e5e277
+verified: 77dce71
 status: current
 ---
 

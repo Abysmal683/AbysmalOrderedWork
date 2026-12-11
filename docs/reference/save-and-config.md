@@ -3,7 +3,7 @@ title: save-and-config
 owner: TBD
 sources:
   - docs/reference/save-and-config.md
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 

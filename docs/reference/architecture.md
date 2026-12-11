@@ -3,7 +3,7 @@ title: Architecture
 owner: TBD
 sources:
   - Source/**
-verified: 6e5e277
+verified: 77dce71
 status: stale
 ---
 
