@@ -60,7 +60,7 @@ namespace OrderedWork.UI
                     UiZebra.Draw(row, i);
                     if (Mouse.IsOver(row))
                     {
-                        Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.08f));
+                        Widgets.DrawBoxSolid(row, UiColors.RowZebra);
                     }
                     string text = label != null ? label(type) : WorkTypePaletteView.DisplayName(type);
                     Widgets.LabelEllipses(row, text);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RimWorld;
+using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 
@@ -65,10 +66,11 @@ namespace OrderedWork.UI
                     float rowY = i * WorkControlMetrics.RowHeight;
                     Rect rowRect = new Rect(0f, rowY, laneContentWidth, WorkControlMetrics.RowHeight);
 
-                    Color rowColor = (i % 2 == 0)
-                        ? new Color(0.14f, 0.15f, 0.17f, 0.55f)
-                        : new Color(0.16f, 0.17f, 0.19f, 0.55f);
-                    Widgets.DrawBoxSolid(rowRect, rowColor);
+                    Widgets.DrawBoxSolid(rowRect, UiColors.PanelBody);
+                    if (i % 2 == 1)
+                    {
+                        Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
+                    }
                     WorkControlRows.DrawRowState(rowRect, pawn);
                     if (interaction.DraggingPalette && interaction.PaletteHoverPawn == pawn)
                     {
