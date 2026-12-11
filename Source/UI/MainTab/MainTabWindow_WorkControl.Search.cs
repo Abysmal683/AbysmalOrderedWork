@@ -43,7 +43,7 @@ namespace OrderedWork.UI
             Rect notRect = new Rect(x, searchY, 64f, SearchHeight - 2f);
             if (invertWorkFilter)
             {
-                Widgets.DrawBoxSolid(notRect, UiColors.CardSelected);
+                Widgets.DrawBoxSolid(notRect, UiColors.ConfirmDanger);
             }
             if (Widgets.ButtonText(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), true, WorkFilterActive))
             {
@@ -63,18 +63,6 @@ namespace OrderedWork.UI
             }
             x += 122f;
 
-            Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
-            x += 60f;
-            string sortLabel = sortDescending ? "↓" : "↑";
-            if (Widgets.ButtonText(sortRect, sortLabel))
-            {
-                sortDescending = !sortDescending;
-            }
-            if (Mouse.IsOver(sortRect))
-            {
-                TooltipHandler.TipRegion(sortRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", "Sort by skill (toggle direction)"));
-            }
-
             Rect clearRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
             bool canClear = !string.IsNullOrWhiteSpace(searchText)
                 || WorkFilterActive
@@ -87,7 +75,18 @@ namespace OrderedWork.UI
                 workFilter = null;
                 invertWorkFilter = false;
                 workFilterScope = WorkFilterScope.Line;
-                sortDescending = true;
+            }
+
+            x += 60f;
+            Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - 2f);
+            string sortLabel = sortDescending ? "↑" : "↓";
+            if (Widgets.ButtonText(sortRect, sortLabel))
+            {
+                sortDescending = !sortDescending;
+            }
+            if (Mouse.IsOver(sortRect))
+            {
+                TooltipHandler.TipRegion(sortRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", "Sort by skill (toggle direction)"));
             }
         }
 
