@@ -246,7 +246,7 @@ namespace OrderedWork.UI
             SkillRecord? bestSkill = WorkTypePaletteView.SafeBestSkill(pawn, workType, out passion);
             int level = bestSkill != null ? bestSkill.Level : -1;
 
-            float x = cardRect.x + 4f;
+            float x = cardRect.x + UiSpacing.RowPadding;
             if (level >= 0)
             {
                 WorkTypePaletteView.PassionVisual visual = WorkTypePaletteView.ResolvePassionVisual(passion);
@@ -268,7 +268,7 @@ namespace OrderedWork.UI
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(
-                new Rect(x, cardRect.y + (cardRect.height - 20f) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, removeRect.x - x - 4f), 20f),
+                new Rect(x, cardRect.y + (cardRect.height - 20f) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, removeRect.x - x - UiSpacing.RowPadding), 20f),
                 WorkTypePaletteView.DisplayName(workType));
             Text.WordWrap = previousWrap;
 
