@@ -48,6 +48,7 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             windowDragBlocked = false;
+            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Title", "Skill filters"));
             Text.Font = GameFont.Small;
