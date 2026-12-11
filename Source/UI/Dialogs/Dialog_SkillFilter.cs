@@ -71,6 +71,10 @@ namespace OrderedWork.UI
             for (int i = 0; i < 4; i++)
             {
                 Rect row = new Rect(8f, y, inRect.width - 16f, rowH);
+                if (i % 2 == 1)
+                {
+                    Widgets.DrawBoxSolid(row, UiColors.RowZebra);
+                }
                 if (Mouse.IsOver(row))
                 {
                     windowDragBlocked = true;
