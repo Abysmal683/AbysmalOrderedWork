@@ -80,6 +80,10 @@ namespace OrderedWork.UI
                 // click does not double-toggle; the drag handler owns the state.
                 bool displayed = values[i];
                 Widgets.CheckboxLabeled(row, labels[i], ref displayed, disabled[i]);
+                if (Mouse.IsOver(row))
+                {
+                    Widgets.DrawHighlight(row);
+                }
 
                 if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(row) && !disabled[i])
                 {

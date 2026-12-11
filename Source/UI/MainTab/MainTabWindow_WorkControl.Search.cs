@@ -211,6 +211,7 @@ namespace OrderedWork.UI
                 bool showAny = owner.WorkFilterActive;
 
                 Rect listOuter = new Rect(contentRect.x, contentRect.y + RowHeight + UiSpacing.Gap, contentRect.width, contentRect.height - (RowHeight + UiSpacing.Gap));
+                Widgets.DrawBoxSolid(listOuter, UiColors.PanelBody);
                 Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
                 int rows = matches.Count + (showAny ? 1 : 0);
                 Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * RowHeight));
