@@ -33,7 +33,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            const float gap = 6f;
+            const float gap = UiSpacing.RowPadding;
             Rect searchRect = new Rect(inRect.x, inRect.y, inRect.width, 26f);
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.DressingAnchorSearch", "Search anchors."));
@@ -73,9 +73,9 @@ namespace OrderedWork.UI
                     }
 
                     string group = DressingAnchorService.AnchorGroupLabel(anchor);
-                    Widgets.ThingIcon(new Rect(row.x + 4f, row.y + 8f, 40f, 40f),
+                    Widgets.ThingIcon(new Rect(row.x + UiSpacing.Pad, row.y + 8f, 40f, 40f),
                         anchor);
-                    Widgets.Label(new Rect(row.x + 50f, row.y + 4f,
+                    Widgets.Label(new Rect(row.x + 50f, row.y + UiSpacing.Pad,
                         Mathf.Max(0f, row.width - 54f), 22f),
                         anchor.LabelCap + "  ·  " + group);
                     Widgets.Label(new Rect(row.x + 50f, row.y + 28f,

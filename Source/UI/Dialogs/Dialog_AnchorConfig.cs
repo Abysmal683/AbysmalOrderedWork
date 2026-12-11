@@ -103,14 +103,14 @@ namespace OrderedWork.UI
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.DressingAnchorWorkTypesSearch",
                     "Search WorkTypes."));
-            Rect listRect = new Rect(inRect.x, searchRect.yMax + 6f,
+            Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.RowPadding,
                 inRect.width,
                 Mathf.Max(0f, inRect.height - searchRect.yMax - 74f));
             DrawWorkTypes(listRect, settings);
 
             Rect buttons = new Rect(inRect.x, inRect.yMax - 40f,
                 inRect.width, 30f);
-            float buttonWidth = (buttons.width - 6f) / 2f;
+            float buttonWidth = (buttons.width - UiSpacing.RowPadding) / 2f;
             if (Widgets.ButtonText(
                 new Rect(buttons.x, buttons.y, buttonWidth, 30f),
                 T("OrderedWork.Equipment.DressingAnchorAccept", "Accept")))
@@ -130,7 +130,7 @@ namespace OrderedWork.UI
                 }
             }
             if (Widgets.ButtonText(
-                new Rect(buttons.x + buttonWidth + 6f, buttons.y,
+                new Rect(buttons.x + buttonWidth + UiSpacing.RowPadding, buttons.y,
                     buttonWidth, 30f),
                 T("OrderedWork.Equipment.DressingAnchorDefault", "Default")))
             {
@@ -220,7 +220,7 @@ namespace OrderedWork.UI
                             SetDraftSelected(all, def.defName, dragValue);
                         }
 
-                        Widgets.Checkbox(new Vector2(row.x + 4f, row.y + 4f),
+                        Widgets.Checkbox(new Vector2(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad),
                             ref next, 18f);
                         Widgets.Label(new Rect(row.x + 28f, row.y + 3f,
                             Mathf.Max(0f, row.width - 32f), 22f),

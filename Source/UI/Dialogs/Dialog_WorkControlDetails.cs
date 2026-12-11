@@ -353,7 +353,7 @@ namespace OrderedWork.UI
 
         private void DrawScrollableTab(Rect content, System.Action<Rect> draw, float minWidth, float minHeight)
         {
-            const float gap = 4f;
+            const float gap = UiSpacing.Pad;
             float trackWidth = WorkGridScrollView.Thickness;
             float trackHeight = WorkGridScrollView.Thickness;
             Rect viewport = new Rect(content.x, content.y,

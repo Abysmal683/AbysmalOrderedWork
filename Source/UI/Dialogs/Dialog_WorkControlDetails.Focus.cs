@@ -150,7 +150,7 @@ namespace OrderedWork.UI
                         Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.OrderChanged", "Focus order updated: ")
                             + detailFocusHour.ToString("00") + ":00", MessageTypeDefOf.TaskCompletion, false);
                     });
-                y += rowsRect.height + 4f;
+                y += rowsRect.height + UiSpacing.Pad;
             }
 
             if (focus.Count < HourFocusStack.MaxFocus)
@@ -214,13 +214,13 @@ namespace OrderedWork.UI
             Passion passion;
             SkillRecord? skill = WorkTypePaletteView.SafeBestSkill(pawn, type, out passion);
             Color color = WorkTypeColorRegistry.GetColor(type);
-            Widgets.DrawBoxSolid(new Rect(row.x, row.y, 4f, row.height), color);
+            Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height), color);
 
             Widgets.Label(new Rect(row.x + 8f, row.y, 18f, row.height), (index + 1).ToString());
             Widgets.LabelEllipses(new Rect(row.x + 26f, row.y, Mathf.Max(40f, row.width - 190f), row.height),
                 type != null ? WorkTypePaletteView.DisplayName(type) : defName);
             Rect metaRect = new Rect(row.x + row.width - 162f, row.y, 86f, row.height);
-            WorkTypePaletteView.DrawPassionIcon(new Rect(metaRect.x, row.y + 6f, 12f, 12f), passion);
+            WorkTypePaletteView.DrawPassionIcon(new Rect(metaRect.x, row.y + UiSpacing.RowPadding, 12f, 12f), passion);
             Widgets.Label(new Rect(metaRect.x + 15f, row.y, 44f, row.height),
                 string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.LevelShort", "N{0}"),
                     skill != null ? skill.Level.ToString() : "—"));
@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 + ": " + WorkTypePaletteView.PassionText(passion) + "\n"
                 + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Level", "Level")
                 + ": " + (skill != null ? skill.Level.ToString() : "—"));
-            if (Widgets.ButtonText(new Rect(row.xMax - 66f, row.y + 2f, 64f, row.height - 4f),
+            if (Widgets.ButtonText(new Rect(row.xMax - 66f, row.y + 2f, 64f, row.height - UiSpacing.Pad),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Change", "Change")))
             {
                 detailFocusSelected = index;
@@ -262,8 +262,8 @@ namespace OrderedWork.UI
                 return;
             }
 
-            const float gap = 4f;
-            float chipWidth = Mathf.Max(80f, (content.width - gap * 4f) / 5f);
+            const float gap = UiSpacing.Pad;
+            float chipWidth = Mathf.Max(80f, (content.width - gap * UiSpacing.Pad) / 5f);
             float total = effective.Count * (chipWidth + gap);
             Rect viewport = new Rect(0f, y, content.width, 42f);
             Rect view = new Rect(0f, 0f, total, 26f);

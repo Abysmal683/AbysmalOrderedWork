@@ -58,7 +58,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Small;
 
             float listHeight = Mathf.Min(inRect.height - (loadMode ? 90f : 150f),
-                Mathf.Max(70f, presets.Count * 38f + 6f));
+                Mathf.Max(70f, presets.Count * 38f + UiSpacing.RowPadding));
             Rect listRect = new Rect(0f, 36f, inRect.width, listHeight);
             UiScrollPane.Draw(listRect, ref scroll, Mathf.Max(listRect.height, presets.Count * 38f), this, delegate(Rect view)
             {
@@ -66,7 +66,7 @@ namespace OrderedWork.UI
             {
                 WorkPreset preset = presets[i];
                 Rect row = new Rect(0f, i * 38f, view.width, 35f);
-                UiTable columns = new UiTable(row, 6f);
+                UiTable columns = new UiTable(row, UiSpacing.RowPadding);
                 columns.Flex().Add(158f).Add(86f).Add(92f);
                 if (Widgets.ButtonText(columns.Column(0, 28f), preset.Name))
                 {
@@ -163,10 +163,10 @@ namespace OrderedWork.UI
         {
             Rect footer = new Rect(0f, inRect.yMax - 60f, inRect.width, 60f);
             Widgets.DrawBoxSolid(footer, new Color(0.12f, 0.12f, 0.14f, 1f));
-            UiRows rows = new UiRows(UiInset.All(footer, 6f), 18f, 4f);
+            UiRows rows = new UiRows(UiInset.All(footer, UiSpacing.RowPadding), 18f, UiSpacing.Pad);
             Widgets.Label(rows.Next(), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.DeleteConfirm", "Delete '") + pendingDelete!.Name + "'?");
             Rect buttons = rows.Next(26f);
-            Rect[] cells = UiFlex.Columns(buttons, 6f, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);
             if (UiButtonBar.Button(cells[0], OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"), true, null, UiColors.ConfirmDanger))
             {
                 if (OrderedWorkMod.SafeUiAction(delegate { WorkPresetStore.Delete(pendingDelete!.Name); }, "Delete work preset"))

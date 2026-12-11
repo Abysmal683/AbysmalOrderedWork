@@ -24,7 +24,7 @@ namespace OrderedWork.UI
             Widgets.BeginScrollView(content, ref detailTabScroll, view);
             try
             {
-                UiRows rows = new UiRows(view, 20f, 4f);
+                UiRows rows = new UiRows(view, 20f, UiSpacing.Pad);
                 if (entry == null)
                 {
                     Widgets.Label(rows.Next(24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Overrides.NoPolicy", "No Ordered Work policy saved for this pawn."));

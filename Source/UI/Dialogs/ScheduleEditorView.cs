@@ -44,7 +44,7 @@ namespace OrderedWork.UI
             try
             {
                 Widgets.DrawBoxSolid(new Rect(0f, 0f, panel.width, panel.height), UiColors.PanelBody);
-                Rect inner = UiInset.All(new Rect(0f, 0f, panel.width, panel.height), 6f);
+                Rect inner = UiInset.All(new Rect(0f, 0f, panel.width, panel.height), UiSpacing.RowPadding);
                 GUI.BeginGroup(inner);
                 try
                 {

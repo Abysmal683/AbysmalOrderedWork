@@ -22,7 +22,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, content.width, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Title", "Zone"));
             Text.Font = GameFont.Small;
-            UiRows rows = new UiRows(new Rect(0f, 30f, content.width, Mathf.Max(0f, content.height - 30f)), 26f, 6f);
+            UiRows rows = new UiRows(new Rect(0f, 30f, content.width, Mathf.Max(0f, content.height - 30f)), 26f, UiSpacing.RowPadding);
 
             Rect zoneInfo = rows.Next(20f);
             Widgets.Label(zoneInfo, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Info", "Assign an existing area. Use Manage zones to create or edit."));
@@ -30,7 +30,7 @@ namespace OrderedWork.UI
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.ManagerInfo", "Zones are not created here. The vanilla manager can create, delete, expand and reduce areas."));
 
             Rect mapRow = rows.Next(26f);
-            UiTable mapColumns = new UiTable(mapRow, 4f);
+            UiTable mapColumns = new UiTable(mapRow, UiSpacing.Pad);
             mapColumns.Add(48f).Add(230f).Flex();
             Widgets.Label(mapColumns.Column(0), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Map", "Map:"));
             if (Widgets.ButtonText(mapColumns.Column(1), MapLabel(detailZoneMap)))
