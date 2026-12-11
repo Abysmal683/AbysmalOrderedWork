@@ -38,7 +38,7 @@ namespace OrderedWork.UI
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.DressingAnchorSearch", "Search anchors."));
             Rect list = new Rect(inRect.x, searchRect.yMax + gap, inRect.width,
-                Mathf.Max(0f, inRect.height - searchRect.height - gap - UiSpacing.Medium));
+                Mathf.Max(0f, inRect.height - searchRect.height - gap - 10f));
             string term = (search ?? "").Trim();
             List<Thing> matches = anchors
                 .Where(anchor => Matches(anchor, term))
@@ -53,7 +53,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            float contentHeight = matches.Count * 56f + UiSpacing.Small;
+            float contentHeight = matches.Count * 56f + 8f;
             UiScrollPane.Draw(list, ref scroll, contentHeight, this, delegate(Rect view)
             {
                 UiRows rows = new UiRows(view, 56f, 0f);
@@ -73,7 +73,7 @@ namespace OrderedWork.UI
                     }
 
                     string group = DressingAnchorService.AnchorGroupLabel(anchor);
-                    Widgets.ThingIcon(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Small, 40f, 40f),
+                    Widgets.ThingIcon(new Rect(row.x + UiSpacing.Pad, row.y + 8f, 40f, 40f),
                         anchor);
                     Widgets.Label(new Rect(row.x + 50f, row.y + UiSpacing.Pad,
                         Mathf.Max(0f, row.width - 54f), 22f),

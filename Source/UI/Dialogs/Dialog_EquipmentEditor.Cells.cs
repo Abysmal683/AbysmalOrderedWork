@@ -61,11 +61,11 @@ namespace OrderedWork.UI
             EquipmentViewTab tab = layout.Tabs[Mathf.Clamp(selectedTab, 0, layout.Tabs.Count - 1)];
             int maxCells = tab.Rows.Count == 0 ? 1 : tab.Rows.Max(row => row.Cells.Count);
             float cellSize = Mathf.Clamp((area.width - 116f) / Mathf.Max(1, maxCells) - UiSpacing.RowPadding, 28f, 48f);
-            float contentHeight = Mathf.Max(area.height, tab.Rows.Count * (cellSize + UiSpacing.Medium) + UiSpacing.RowPadding);
+            float contentHeight = Mathf.Max(area.height, tab.Rows.Count * (cellSize + 10f) + UiSpacing.RowPadding);
             float contentWidth = 110f + maxCells * (cellSize + UiSpacing.RowPadding);
             UiScrollPane.Draw(area, ref gridScroll, contentHeight, gridScrollOwner, delegate(Rect view)
             {
-                UiRows rows = new UiRows(new Rect(0f, UiSpacing.Pad, view.width, view.height - UiSpacing.Pad), cellSize, UiSpacing.Medium);
+                UiRows rows = new UiRows(new Rect(0f, UiSpacing.Pad, view.width, view.height - UiSpacing.Pad), cellSize, 10f);
                 int rowIndex = 0;
                 foreach (EquipmentViewRow row in tab.Rows)
                 {
@@ -74,7 +74,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
                     }
-                    Rect labelRect = new Rect(rowRect.x + UiSpacing.RowPadding, rowRect.y + UiSpacing.LargeGap, 96f, 24f);
+                    Rect labelRect = new Rect(rowRect.x + UiSpacing.RowPadding, rowRect.y + 14f, 96f, 24f);
                     Widgets.Label(labelRect, RowLabel(row.Id));
                     Rect cellsArea = new Rect(rowRect.x + 106f, rowRect.y, Mathf.Max(0f, rowRect.width - 110f), cellSize);
                     for (int i = 0; i < row.Cells.Count; i++)
@@ -204,7 +204,7 @@ namespace OrderedWork.UI
             Texture2D? icon = shownDef == null ? null : ApparelIconResolver.IconOf(shownDef);
             if (icon != null)
             {
-                float iconSize = Mathf.Max(UiSpacing.MediumLarge, Mathf.Min(rect.width, rect.height) - UiSpacing.LargeGap);
+                float iconSize = Mathf.Max(12f, Mathf.Min(rect.width, rect.height) - 14f);
                 GUI.DrawTexture(new Rect(rect.x + (rect.width - iconSize) * 0.5f,
                     rect.y + (rect.height - iconSize) * 0.5f, iconSize, iconSize), icon,
                     ScaleMode.ScaleToFit, true);
@@ -215,8 +215,8 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Color old = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Rect partRect = new Rect(rect.x + 2f, rect.y + 3f, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
-                Rect layerRect = new Rect(rect.x + 2f, rect.y + 17f, Mathf.Max(0f, rect.width - UiSpacing.Pad), UiSpacing.LargeGap);
+                Rect partRect = new Rect(rect.x + 2f, rect.y + 3f, Mathf.Max(0f, rect.width - UiSpacing.Pad), 14f);
+                Rect layerRect = new Rect(rect.x + 2f, rect.y + 17f, Mathf.Max(0f, rect.width - UiSpacing.Pad), 14f);
                 Widgets.LabelEllipses(partRect, RowLabel(cell.BodyPartGroupDefName));
                 Widgets.LabelEllipses(layerRect, LayerLabel(cell.ApparelLayerDefName));
                 GUI.color = old;
@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 Text.Font = GameFont.Tiny;
                 Color old = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Widgets.Label(new Rect(rect.x + 3f, rect.y + 1f, 32f, UiSpacing.LargeGap), "#" + ruleOrder);
+                Widgets.Label(new Rect(rect.x + 3f, rect.y + 1f, 32f, 14f), "#" + ruleOrder);
                 GUI.color = old;
                 Text.Font = GameFont.Small;
             }
@@ -238,7 +238,7 @@ namespace OrderedWork.UI
                 Text.Font = GameFont.Tiny;
                 Color old = GUI.color;
                 GUI.color = UiColors.CompareBlue;
-                Widgets.Label(new Rect(rect.x + 3f, rect.yMax - 16f, 23f, UiSpacing.LargeGap), count.ToString());
+                Widgets.Label(new Rect(rect.x + 3f, rect.yMax - 16f, 23f, 14f), count.ToString());
                 GUI.color = old;
                 Text.Font = GameFont.Small;
             }
@@ -268,7 +268,7 @@ namespace OrderedWork.UI
                 {
                     Color old = GUI.color;
                     GUI.color = new Color(1f, 1f, 1f, 0.5f);
-                    GUI.DrawTexture(UiInset.All(rect, UiSpacing.LargeGap), ghost, ScaleMode.ScaleToFit);
+                    GUI.DrawTexture(UiInset.All(rect, 14f), ghost, ScaleMode.ScaleToFit);
                     GUI.color = old;
                 }
             }

@@ -206,7 +206,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperRight;
             Color oldColor = GUI.color;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.x + 2f, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
+            Widgets.Label(new Rect(card.x + 2f, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), 14f),
                 target.Expected.ToString());
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
@@ -449,13 +449,13 @@ namespace OrderedWork.UI
                         Text.Anchor = TextAnchor.UpperRight;
                         Color old = GUI.color;
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(row.xMax - 78f, row.y + UiSpacing.Pad, 34f, UiSpacing.LargeGap),
+                        Widgets.Label(new Rect(row.xMax - 78f, row.y + UiSpacing.Pad, 34f, 14f),
                             target.Expected.ToString());
                         GUI.color = old;
                         Text.Anchor = TextAnchor.UpperLeft;
                         Text.Font = GameFont.Small;
-                        Rect minus = new Rect(row.xMax - 42f, row.y + 5f, UiSpacing.XLarge, UiSpacing.XLarge);
-                        Rect plus = new Rect(row.xMax - 21f, row.y + 5f, UiSpacing.XLarge, UiSpacing.XLarge);
+                        Rect minus = new Rect(row.xMax - 42f, row.y + 5f, 18f, 18f);
+                        Rect plus = new Rect(row.xMax - 21f, row.y + 5f, 18f, 18f);
                         int step = UiQuantityStep.Current();
                         TooltipHandler.TipRegion(minus, T("OrderedWork.Equipment.QuantityStepTip",
                             "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));

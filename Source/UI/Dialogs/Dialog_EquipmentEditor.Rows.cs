@@ -127,7 +127,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.DisabledText;
-                Widgets.Label(new Rect(row.xMax - UiSpacing.XLarge, row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
+                Widgets.Label(new Rect(row.xMax - 18f, row.y + UiSpacing.Pad, 14f, 20f), "≡");
                 GUI.color = previous;
             }
             return clicked;

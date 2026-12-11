@@ -112,7 +112,7 @@ namespace OrderedWork.UI
         {
             try
             {
-                Rect[] cols = UiFlex.Columns(rect, UiSpacing.Small, 0.3f, 0.7f);
+                Rect[] cols = UiFlex.Columns(rect, 8f, 0.3f, 0.7f);
                 UiPanel.Draw(cols[0], UiColors.EmptyColumn, body => DrawSummary(body, set, catalog, pawn, plan));
                 UiPanel.Draw(cols[1], UiColors.EmptyColumn, body => DrawDetail(body, state, catalog, pawn, plan));
             }
@@ -253,7 +253,7 @@ namespace OrderedWork.UI
             }
             if (state.Compare)
             {
-                Rect[] panes = UiFlex.Columns(body, UiSpacing.Small, 1f, 1f);
+                Rect[] panes = UiFlex.Columns(body, 8f, 1f, 1f);
                 PaneData? left = BuildPane(state.CompareDefName, pawn, state.PreviewB);
                 PaneData? right = BuildPane(displayed, pawn, state.PreviewA);
                 Dictionary<string, string> leftValues = Flatten(left);
@@ -378,8 +378,8 @@ namespace OrderedWork.UI
             float valueColumn = 0f;
             foreach (EquipmentItemDetails.Section section in sections)
             {
-                contentHeight += 22f + section.Lines.Count * 24f + UiSpacing.Medium;
-                contentWidth = Mathf.Max(contentWidth, Text.CalcSize(section.Title).x + UiSpacing.MediumLarge);
+                contentHeight += 22f + section.Lines.Count * 24f + 10f;
+                contentWidth = Mathf.Max(contentWidth, Text.CalcSize(section.Title).x + 12f);
                 foreach (EquipmentItemDetails.Line line in section.Lines)
                 {
                     valueColumn = Mathf.Max(valueColumn,
@@ -412,7 +412,7 @@ namespace OrderedWork.UI
                                 TooltipHandler.TipRegion(row, line.Tooltip);
                             }
                         }
-                        listRows.Next(UiSpacing.Small);
+                        listRows.Next(8f);
                     }
                 }, true, contentWidth, false);
         }

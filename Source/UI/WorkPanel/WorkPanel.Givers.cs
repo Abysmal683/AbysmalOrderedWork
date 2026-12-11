@@ -18,12 +18,12 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             if (!giversExpanded)
             {
-                DrawStats(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge, rect.height - UiSpacing.MediumLarge),
+                DrawStats(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - 12f, rect.height - 12f),
                     ref specializedStatsScroll);
                 return;
             }
             WorkTypeDef? workType = SelectedWorkType();
-            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad, rect.width - UiSpacing.MediumLarge, 24f);
+            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad, rect.width - 12f, 24f);
             string title = workType != null
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
                 : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers");
@@ -70,7 +70,7 @@ namespace OrderedWork.UI
                 }
             }
 
-            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, rect.width - UiSpacing.MediumLarge, Mathf.Max(0f, rect.height - header.height - UiSpacing.MediumLarge));
+            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, rect.width - 12f, Mathf.Max(0f, rect.height - header.height - 12f));
             if (workType == null || draft == null)
             {
                 Widgets.Label(body, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
@@ -103,13 +103,13 @@ namespace OrderedWork.UI
                     {
                         UiZebra.Draw(row, index);
                     }
-                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + 3f, 22f, UiSpacing.XLarge), (index + 1).ToString());
-                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + 3f, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
+                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + 3f, 22f, 18f), (index + 1).ToString());
+                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + 3f, Mathf.Max(50f, row.width - 104f), 18f), giverName);
                     if (GiverChanged(giverName, index))
                     {
-                        Widgets.Label(new Rect(row.xMax - 82f, row.y + 3f, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                        Widgets.Label(new Rect(row.xMax - 82f, row.y + 3f, 58f, 18f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
                     }
-                    Widgets.Label(new Rect(row.xMax - 20f, row.y + 3f, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
+                    Widgets.Label(new Rect(row.xMax - 20f, row.y + 3f, 18f, 18f), "≡");
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
                 },
                 null,

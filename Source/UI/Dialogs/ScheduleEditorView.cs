@@ -34,7 +34,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, 100f, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"));
             Text.Font = GameFont.Small;
-            Rect infoRect = new Rect(104f, 2f, UiSpacing.XLarge, 20f);
+            Rect infoRect = new Rect(104f, 2f, 18f, 20f);
             Widgets.Label(infoRect, "?");
             TooltipHandler.TipRegion(infoRect,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Origin: current vanilla timetable, read-only. Edit: editable preset; the brush paints hours. Priority: reserved for WorkType overrides."));
@@ -92,21 +92,21 @@ namespace OrderedWork.UI
                 TooltipHandler.TipRegion(new Rect(300f, y, 116f, line),
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.ApplyTip", "Apply is enabled only when a non-empty hour differs from the current timetable."));
             }
-            y += line + UiSpacing.Small;
+            y += line + 8f;
 
             Rect brushRect = new Rect(0f, y, 210f, line);
             brush.Draw(brushRect);
-            Widgets.LabelEllipses(new Rect(brushRect.xMax + UiSpacing.Small, y, content.width - brushRect.width - UiSpacing.Small, line),
+            Widgets.LabelEllipses(new Rect(brushRect.xMax + 8f, y, content.width - brushRect.width - 8f, line),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.PaintHint", "Left click: paint · Right click: clear"));
-            y += line + UiSpacing.Small;
+            y += line + 8f;
 
             float hourWidth = Mathf.Max(22f, (content.width - 76f) / SchedulePreset.SlotCount);
             float hourHeaderTop = y;
-            Widgets.Label(new Rect(0f, y, 72f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour"));
+            Widgets.Label(new Rect(0f, y, 72f, 18f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour"));
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
                 Text.Anchor = TextAnchor.MiddleCenter;
-                Widgets.Label(new Rect(76f + hour * hourWidth, y, hourWidth, UiSpacing.XLarge), hour.ToString("00"));
+                Widgets.Label(new Rect(76f + hour * hourWidth, y, hourWidth, 18f), hour.ToString("00"));
                 Text.Anchor = TextAnchor.UpperLeft;
             }
             y += 20f;

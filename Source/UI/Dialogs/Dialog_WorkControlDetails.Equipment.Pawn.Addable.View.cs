@@ -81,7 +81,7 @@ namespace OrderedWork.UI
                             Widgets.DrawBox(row, 2);
                             GUI.color = hoverColor;
                         }
-                        Rect icon = new Rect(row.x + 5f, row.y + 5f, 40f, row.height - UiSpacing.Medium);
+                        Rect icon = new Rect(row.x + 5f, row.y + 5f, 40f, row.height - 10f);
                         Widgets.ThingIcon(icon, copy, 1f, null, false, 1f, false);
                         float textX = icon.xMax + 7f;
                         bool stored = candidate.Container != null;
@@ -99,12 +99,12 @@ namespace OrderedWork.UI
                                 candidate.Container!, 1f, null, false, 1f, false);
                         }
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(row.xMax - 30f, row.y + 4f, 26f, UiSpacing.MediumLarge),
+                        Widgets.Label(new Rect(row.xMax - 30f, row.y + 4f, 26f, 12f),
                             "x" + freeCount);
                         if (candidate.IsForbidden || copy.IsForbidden(pawn))
                         {
                             GUI.color = UiColors.WarningText;
-                            Widgets.Label(new Rect(row.xMax - 30f, row.yMax - 15f, 26f, UiSpacing.MediumLarge), "F");
+                            Widgets.Label(new Rect(row.xMax - 30f, row.yMax - 15f, 26f, 12f), "F");
                         }
                         GUI.color = previous;
                         Text.Font = GameFont.Small;

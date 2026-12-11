@@ -46,7 +46,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiRows rows = new UiRows(UiInset.All(inRect, UiSpacing.Medium), 28f, UiSpacing.Small);
+            UiRows rows = new UiRows(UiInset.All(inRect, 10f), 28f, 8f);
             Rect titleRect = rows.Next();
             Text.Font = GameFont.Medium;
             Widgets.Label(titleRect, OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle", "Equipment sets"));
@@ -126,7 +126,7 @@ namespace OrderedWork.UI
             UiRows rows = new UiRows(area, 24f, UiSpacing.RowPadding);
             Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm", "Delete this set?"));
             Rect buttons = rows.Next(28f);
-            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.Small, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(buttons, 8f, 1f, 1f);
             if (UiButtonBar.Button(cells[0], OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"), true, null, UiColors.ConfirmDanger))
             {
                 EquipmentSet? deleting = pendingDelete;

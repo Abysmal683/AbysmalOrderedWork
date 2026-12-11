@@ -213,7 +213,7 @@ namespace OrderedWork.UI
             }
 
             Rect icon = new Rect(card.x + 4f, card.y + 16f,
-                Mathf.Max(0f, card.width - UiSpacing.Small), Mathf.Max(0f, card.height - 34f));
+                Mathf.Max(0f, card.width - 8f), Mathf.Max(0f, card.height - 34f));
             if (item.Def.uiIcon != null)
             {
                 GUI.DrawTexture(icon, item.Def.uiIcon, ScaleMode.ScaleToFit, true);
@@ -241,7 +241,7 @@ namespace OrderedWork.UI
                 + BiocodedForDef(item.Def));
             }
 
-            Rect modeRect = new Rect(card.x + 2f, card.y + 2f, UiSpacing.XLarge, UiSpacing.LargeGap);
+            Rect modeRect = new Rect(card.x + 2f, card.y + 2f, 18f, 14f);
             Color previous = GUI.color;
             if (showGhost)
             {
@@ -264,7 +264,7 @@ namespace OrderedWork.UI
                 : UiColors.SelectionGreen;
             if (item.Target > 0)
             {
-                Widgets.Label(new Rect(card.xMax - 32f, card.y + 1f, 30f, UiSpacing.LargeGap),
+                Widgets.Label(new Rect(card.xMax - 32f, card.y + 1f, 30f, 14f),
                     CompactCount(item.Target));
             }
             GUI.color = countColor;

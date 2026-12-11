@@ -21,7 +21,7 @@ namespace OrderedWork.UI
     {
         private const float RowHeight = 24f;
         private const float HeaderHeight = 32f;
-        private const float Gap = UiSpacing.Small;
+        private const float Gap = 8f;
 
         private readonly Pawn pawn;
         private bool initialized;
@@ -121,9 +121,9 @@ namespace OrderedWork.UI
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             float skillsHeight = Mathf.Clamp(rect.height * 0.58f, 150f, 420f);
-            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge, skillsHeight);
-            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge,
-                Mathf.Max(0f, rect.height - skillsHeight - UiSpacing.XLarge));
+            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - 12f, skillsHeight);
+            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, rect.width - 12f,
+                Mathf.Max(0f, rect.height - skillsHeight - 18f));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
             Widgets.Label(new Rect(skills.x, skills.y, skills.width - (hasVse ? 156f : 82f), 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills"));
@@ -145,7 +145,7 @@ namespace OrderedWork.UI
             }
             TooltipHandler.TipRegion(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters."));
             DrawTopSkills(skills);
-            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + 2f, rect.width - UiSpacing.MediumLarge, 2f),
+            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + 2f, rect.width - 12f, 2f),
                 UiColors.SectionSeparator);
             DrawGenericStats(stats);
         }
@@ -170,7 +170,7 @@ namespace OrderedWork.UI
             const float workHeight = 330f;
             const float giversHeight = 260f;
             const float metadataHeight = 300f;
-            const float gap = UiSpacing.Small;
+            const float gap = 8f;
             Rect viewport = layout.Body;
             float trackWidth = WorkGridScrollView.Thickness;
             Rect contentViewport = new Rect(viewport.x, viewport.y,

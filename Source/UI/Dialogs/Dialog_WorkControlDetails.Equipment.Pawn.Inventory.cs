@@ -37,11 +37,11 @@ namespace OrderedWork.UI
                 equipmentInventoryExpectedScroll = Vector2.zero;
                 ClearExpectedDragState();
             }
-            bool showMore = area.width >= modeWidth + 56f + UiSpacing.Small;
+            bool showMore = area.width >= modeWidth + 56f + 8f;
             float moreWidth = showMore ? 56f : 0f;
             Rect more = new Rect(area.xMax - moreWidth, area.y, moreWidth, 20f);
             Rect inventoryHeader = new Rect(area.x + modeWidth + 4f, area.y,
-                Mathf.Max(0f, area.width - modeWidth - moreWidth - UiSpacing.Small), 22f);
+                Mathf.Max(0f, area.width - modeWidth - moreWidth - 8f), 22f);
             if (inventoryHeader.width > 0f)
             {
                 Widgets.LabelEllipses(inventoryHeader,
@@ -150,7 +150,7 @@ namespace OrderedWork.UI
                             GUI.color = entry.Kind == InventoryCellKind.Primary
                                 ? UiColors.Forced
                                 : UiColors.WarningText;
-                            Widgets.Label(new Rect(card.x + 3f, card.y + 2f, UiSpacing.LargeGap, UiSpacing.LargeGap),
+                            Widgets.Label(new Rect(card.x + 3f, card.y + 2f, 14f, 14f),
                                 entry.Kind == InventoryCellKind.Primary ? "P" : "C");
                             GUI.color = badgeColor;
                             Text.Anchor = TextAnchor.UpperLeft;
@@ -158,7 +158,7 @@ namespace OrderedWork.UI
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(card.x + 2f, card.yMax - UiSpacing.LargeGap, 30f, UiSpacing.MediumLarge),
+                        Widgets.Label(new Rect(card.x + 2f, card.yMax - 14f, 30f, 12f),
                             "x" + entry.Count);
                         GUI.color = previous;
                         Text.Font = GameFont.Small;
@@ -198,7 +198,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Tiny;
             Color textColor = GUI.color;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.xMax - 28f, card.yMax - UiSpacing.LargeGap, 26f, UiSpacing.MediumLarge),
+            Widgets.Label(new Rect(card.xMax - 28f, card.yMax - 14f, 26f, 12f),
                 "+" + pending.Count);
             GUI.color = textColor;
             Text.Font = GameFont.Small;

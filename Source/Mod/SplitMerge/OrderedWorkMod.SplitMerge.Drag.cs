@@ -30,7 +30,7 @@ namespace OrderedWork
         internal void DrawSplitMergeActions(Listing_Standard list, string actionLabel, string? warning, Action onSave, Action onCancel, bool canCancel, string? actionTooltip = null)
         {
             Rect actionsRect = list.GetRect(30f);
-            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / 3f);
+            float buttonWidth = Mathf.Min(150f, (actionsRect.width - 12f) / 3f);
             Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
             Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
 

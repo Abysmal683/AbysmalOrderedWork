@@ -39,7 +39,7 @@ namespace OrderedWork.UI
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.Metadata.MaterialSearch", "Search materials."));
             Rect list = new Rect(inRect.x, searchRect.yMax + gap, inRect.width,
-                Mathf.Max(0f, inRect.height - searchRect.height - gap - UiSpacing.Medium));
+                Mathf.Max(0f, inRect.height - searchRect.height - gap - 10f));
             string term = (search ?? "").Trim();
             List<ThingDef> matches = stuffs
                 .Where(stuff => string.IsNullOrEmpty(term)
@@ -54,7 +54,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            float contentHeight = matches.Count * 24f + UiSpacing.Small;
+            float contentHeight = matches.Count * 24f + 8f;
             UiScrollPane.Draw(list, ref scroll, contentHeight, this, delegate(Rect view)
             {
                 UiRows rows = new UiRows(view, 24f, 0f);
@@ -71,7 +71,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawHighlight(row);
                     }
-                    Widgets.Label(new Rect(row.x + 4f, row.y + 2f, Mathf.Max(0f, row.width - UiSpacing.Small), row.height - 2f),
+                    Widgets.Label(new Rect(row.x + 4f, row.y + 2f, Mathf.Max(0f, row.width - 8f), row.height - 2f),
                         stuff.LabelCap.ToString());
                     TooltipHandler.TipRegion(row, string.IsNullOrWhiteSpace(stuff.description)
                         ? stuff.defName

@@ -39,7 +39,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            Rect content = UiInset.All(inRect, UiSpacing.Medium);
+            Rect content = UiInset.All(inRect, 10f);
             UiRows rows = new UiRows(content, 24f, UiSpacing.RowPadding);
             Text.Font = GameFont.Medium;
             Widgets.Label(rows.Next(28f), title);

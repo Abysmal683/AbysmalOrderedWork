@@ -69,7 +69,7 @@ namespace OrderedWork.UI
             EquipmentTagStatus primary = LampStatus(state.PrimaryCoverage, state.FunctionActive);
             EquipmentTagStatus inventory = LampStatus(state.InventoryCoverage, state.FunctionActive);
             EquipmentTagStatus supplies = Combine(primary, inventory);
-            float size = UiSpacing.MediumLarge;
+            float size = 12f;
             float gap = 3f;
             float x = row.xMax - (size * 2f + gap + 4f);
             float y = row.y + (row.height - size) * 0.5f;

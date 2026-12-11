@@ -47,7 +47,7 @@ namespace OrderedWork.UI
                         if (row.Sources.Count > 0)
                         {
                             UiSourceIcons.Draw(new Rect(rowRect.xMax - 60f, rowRect.y,
-                                56f, rowRect.height), row.Sources, 2, UiSpacing.LargeGap);
+                                56f, rowRect.height), row.Sources, 2, 14f);
                         }
                     }
                 });

@@ -40,14 +40,14 @@ namespace OrderedWork.UI
         {
             UiPanel.Draw(UiInset.All(inRect, UiSpacing.RowPadding), UiColors.EmptyColumn, delegate(Rect content)
             {
-                UiRows rows = new UiRows(content, 28f, UiSpacing.Small);
+                UiRows rows = new UiRows(content, 28f, 8f);
                 Text.Font = GameFont.Medium;
                 Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedTitle", "Unsaved changes"));
                 Text.Font = GameFont.Small;
                 Widgets.Label(rows.Next(36f), OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedHint",
                     "Save this set, discard the changes, or cancel."));
                 Rect buttons = rows.Next(30f);
-                Rect[] cells = UiFlex.Columns(buttons, UiSpacing.Small, 1f, 1f, 1f);
+                Rect[] cells = UiFlex.Columns(buttons, 8f, 1f, 1f, 1f);
                 if (UiButtonBar.Button(cells[0], OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
                 {
                     if (save != null && save())

@@ -65,7 +65,7 @@ namespace OrderedWork.UI
                 List<EquipmentSet> sets = GetEquipmentSets();
                 EquipmentEffectivePlan? plan = GetPawnPlan(entry, catalog, sets);
 
-                const float gap = UiSpacing.Small;
+                const float gap = 8f;
                 const float headerHeight = 88f;
                 Rect headerPanel = new Rect(content.x, content.y, content.width, headerHeight);
                 UiPanel.Draw(headerPanel, UiColors.PanelBody, body => DrawPawnHeader(body, entry, plan, sets));
@@ -213,7 +213,7 @@ namespace OrderedWork.UI
             }
 
             float setRowHeight = UiCard.RowHeight(false);
-            float setListHeight = UiSpacing.Small + 3f * (22f + 4f)
+            float setListHeight = 8f + 3f * (22f + 4f)
                 + (assignedRows + emptyRoleRows) * (setRowHeight + 4f)
                 + (workSets.Count > 0 ? 22f + 4f : 0f);
             UiScrollPane.Draw(list, ref equipmentRightScroll,

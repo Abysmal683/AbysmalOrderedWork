@@ -53,7 +53,7 @@ namespace OrderedWork.UI
                         }
 
                         Rect icon = new Rect(row.x + 5f, row.y + 5f, 40f,
-                            row.height - UiSpacing.Medium);
+                            row.height - 10f);
                         Widgets.ThingIcon(icon, apparel, 1f, null, false, 1f, false);
                         float textX = icon.xMax + 7f;
                         float textWidth = Mathf.Max(0f, row.xMax - textX - 7f);
@@ -71,7 +71,7 @@ namespace OrderedWork.UI
                         {
                             GUI.color = UiColors.Forced;
                         }
-                        Widgets.Label(new Rect(textX, row.y + 37f, textWidth, UiSpacing.MediumLarge),
+                        Widgets.Label(new Rect(textX, row.y + 37f, textWidth, 12f),
                             cells + (forced ? "  ·  L" : ""));
                         GUI.color = oldColor;
                         Text.Font = GameFont.Small;

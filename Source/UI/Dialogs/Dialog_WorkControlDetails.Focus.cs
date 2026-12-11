@@ -216,11 +216,11 @@ namespace OrderedWork.UI
             Color color = WorkTypeColorRegistry.GetColor(type);
             Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height), color);
 
-            Widgets.Label(new Rect(row.x + UiSpacing.Small, row.y, UiSpacing.XLarge, row.height), (index + 1).ToString());
+            Widgets.Label(new Rect(row.x + 8f, row.y, 18f, row.height), (index + 1).ToString());
             Widgets.LabelEllipses(new Rect(row.x + 26f, row.y, Mathf.Max(40f, row.width - 190f), row.height),
                 type != null ? WorkTypePaletteView.DisplayName(type) : defName);
             Rect metaRect = new Rect(row.x + row.width - 162f, row.y, 86f, row.height);
-            WorkTypePaletteView.DrawPassionIcon(new Rect(metaRect.x, row.y + UiSpacing.RowPadding, UiSpacing.MediumLarge, UiSpacing.MediumLarge), passion);
+            WorkTypePaletteView.DrawPassionIcon(new Rect(metaRect.x, row.y + UiSpacing.RowPadding, 12f, 12f), passion);
             Widgets.Label(new Rect(metaRect.x + 15f, row.y, 44f, row.height),
                 string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.LevelShort", "N{0}"),
                     skill != null ? skill.Level.ToString() : "—"));
@@ -278,7 +278,7 @@ namespace OrderedWork.UI
                     Color color = type != null ? WorkTypeColorRegistry.GetColor(type) : UiColors.EmptyColumn;
                     Widgets.DrawBoxSolid(chip, new Color(color.r, color.g, color.b, 0.80f));
                     string name = type != null ? WorkTypePaletteView.DisplayName(type) : id;
-                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, chip.width - UiSpacing.Medium, chip.height), (i + 1) + " " + name);
+                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, chip.width - 10f, chip.height), (i + 1) + " " + name);
                     TooltipHandler.TipRegion(chip, (i + 1) + ". " + name);
                 }
             }
