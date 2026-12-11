@@ -377,7 +377,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.AvailableHighlight;
-                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
+                Widgets.DrawBox(rect, 2);
                 GUI.color = previous;
             }
 
@@ -412,7 +412,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
+                Widgets.DrawBox(rect, 2);
                 GUI.color = previous;
             }
 
