@@ -32,7 +32,7 @@ namespace OrderedWork
             if (total == 0)
             {
                 Widgets.Label(
-                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - 12f, area.height - 8f),
+                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
                 host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
                 return;
@@ -145,7 +145,7 @@ namespace OrderedWork
             if (!hasRows)
             {
                 Widgets.Label(
-                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - 12f, area.height - 8f),
+                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
                     originSide ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
                 host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
                 return;

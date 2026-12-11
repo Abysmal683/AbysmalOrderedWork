@@ -17,6 +17,11 @@ namespace OrderedWork.UI.Layout
         public const float RowPadding = 6f;   // matches UiPanel.Padding / UiCard inset
         public const float PanelPadding = 6f;  // standard module padding (UiPanel.Padding)
         public const float Large = 16f;
+        public const float Small = 8f;
+        public const float Medium = 10f;
+        public const float MediumLarge = 12f;
+        public const float LargeGap = 14f;
+        public const float XLarge = 18f;
 
         // Row metrics
         public const float RowHeight = 28f;

@@ -13,7 +13,7 @@ namespace OrderedWork.UI
     /// </summary>
     internal static class WorkGridScrollView
     {
-        internal const float Thickness = 12f;
+        internal const float Thickness = UiSpacing.MediumLarge;
         private const float MinThumb = 24f;
 
         private static bool draggingVertical;

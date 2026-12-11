@@ -162,7 +162,7 @@ namespace OrderedWork.UI
                     detailTabScroll = Vector2.zero;
                 });
 
-            Rect content = new Rect(12f, tabRow.y + 8f, inRect.width - 24f, inRect.height - tabRow.y - 48f);
+            Rect content = new Rect(UiSpacing.MediumLarge, tabRow.y + UiSpacing.Small, inRect.width - 24f, inRect.height - tabRow.y - 48f);
 
             switch (detailTab)
             {

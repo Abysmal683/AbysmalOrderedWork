@@ -101,7 +101,7 @@ namespace OrderedWork
             host.EnsureSplitMergeDefaults();
 
             Rect selectorRect = list.GetRect(28f);
-            float selectorHalf = (selectorRect.width - 8f) * 0.5f;
+            float selectorHalf = (selectorRect.width - UiSpacing.Small) * 0.5f;
             host.DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Origin", "Origin: "), MergeOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
                 {
@@ -114,7 +114,7 @@ namespace OrderedWork
                         MergeTarget = "";
                     }
                 });
-            host.DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + 8f, selectorRect.y, selectorHalf, 28f),
+            host.DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Target", "Target: "), MergeTarget, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectTarget", "Select merge target"), delegate(string defName)
                 {
                     MergeTarget = defName;
@@ -129,15 +129,15 @@ namespace OrderedWork
             List<string> existingTarget = OrderedWorkMod.GiversForWorkType(MergeTarget).Select(g => g.defName).ToList();
 
             Rect headerRect = list.GetRect(20f);
-            float columnWidth = (headerRect.width - 12f) * 0.5f;
+            float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
             Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, 20f),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
-            Widgets.Label(new Rect(headerRect.x + columnWidth + 12f, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, 20f),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeDest", "Destination ({0} fixed + {1} incoming)"), existingTarget.Count, MergeDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);
             Rect left = new Rect(columnsRect.x, columnsRect.y, columnWidth, SplitMergeColumnHeight);
-            Rect right = new Rect(columnsRect.x + columnWidth + 12f, columnsRect.y, columnWidth, SplitMergeColumnHeight);
+            Rect right = new Rect(columnsRect.x + columnWidth + UiSpacing.MediumLarge, columnsRect.y, columnWidth, SplitMergeColumnHeight);
             Widgets.DrawBoxSolid(left, UiColors.ColumnBackground);
             Widgets.DrawBoxSolid(right, UiColors.ColumnBackground);
             OriginArea = left;
@@ -153,7 +153,7 @@ namespace OrderedWork
             }
 
             Rect actionsRect = list.GetRect(30f);
-            float buttonWidth = Mathf.Min(150f, (actionsRect.width - 12f) / 3f);
+            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / 3f);
             Rect selectedRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
             Rect allRect = new Rect(selectedRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
             Rect cancelRect = new Rect(allRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
@@ -184,7 +184,7 @@ namespace OrderedWork
             }
 
             host.HandleSplitMergeDrag();
-            list.Gap(8f);
+            list.Gap(UiSpacing.Small);
             DrawMergeCandidates(list);
         }
 

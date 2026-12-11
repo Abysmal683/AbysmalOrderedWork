@@ -71,9 +71,9 @@ namespace OrderedWork
             Rect columns = list.GetRect(28f + visibleRows * 24f);
             float barWidth = WorkGridScrollView.Thickness;
             Rect viewport = new Rect(columns.x, columns.y + 24f, columns.width - barWidth - 2f, visibleRows * 24f);
-            float columnWidth = (viewport.width - 12f) * 0.5f;
+            float columnWidth = (viewport.width - UiSpacing.MediumLarge) * 0.5f;
             Rect left = new Rect(viewport.x, viewport.y, columnWidth, viewport.height);
-            Rect right = new Rect(left.xMax + 12f, viewport.y, columnWidth, viewport.height);
+            Rect right = new Rect(left.xMax + UiSpacing.MediumLarge, viewport.y, columnWidth, viewport.height);
             Rect track = new Rect(viewport.xMax + 2f, viewport.y, barWidth, viewport.height);
             Rect content = new Rect(0f, 0f, viewport.width, rowCount * 24f);
             float maxScroll = Mathf.Max(0f, content.height - viewport.height);
@@ -98,7 +98,7 @@ namespace OrderedWork
                 Rect row = new Rect(0f, y, left.width, 22f);
                 UiZebra.Draw(row, i);
                 Widgets.DrawBoxSolid(row, new Color(0.20f, 0.25f, 0.30f, 0.45f));
-                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 8f, row.height), (i + 1) + ". " + referenceGivers[i]);
+                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - UiSpacing.Small, row.height), (i + 1) + ". " + referenceGivers[i]);
             }
             GUI.EndGroup();
 
@@ -127,14 +127,14 @@ namespace OrderedWork
             WorkGridScrollView.DrawVertical(track, viewport, content, ref scrollVector);
 
             Rect buttons = list.GetRect(30f);
-            float half = (buttons.width - 8f) * 0.5f;
+            float half = (buttons.width - UiSpacing.Small) * 0.5f;
             bool changed = !draft.SequenceEqual(initial);
             if (UiButtonBar.Button(new Rect(buttons.x, buttons.y, half, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Apply", "Apply giver order"), changed))
             {
                 Apply(host, active.Profile, selected, setStatus);
             }
-            if (UiButtonBar.Button(new Rect(buttons.x + half + 8f, buttons.y, half, 28f),
+            if (UiButtonBar.Button(new Rect(buttons.x + half + UiSpacing.Small, buttons.y, half, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Cancel", "Cancel giver order"), changed))
             {
                 draft = new List<string>(initial);

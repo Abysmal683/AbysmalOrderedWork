@@ -22,7 +22,7 @@ namespace OrderedWork
         internal void Draw(Listing_Standard list, OrderedWorkSettings settings, string activeProfile,
             Action<string> setActiveProfile, string status, Action<string> setStatus, Action persistPending)
         {
-            list.Gap(8f);
+            list.Gap(UiSpacing.Small);
             list.Label(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.Profiles.Info", "Global JSON profiles (pending edits apply on restart):"));
             if (!initialized)
             {
@@ -128,7 +128,7 @@ namespace OrderedWork
             {
                 list.Label(status);
             }
-            list.Gap(8f);
+            list.Gap(UiSpacing.Small);
         }
     }
 }

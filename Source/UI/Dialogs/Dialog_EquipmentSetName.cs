@@ -35,7 +35,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiRows rows = new UiRows(UiInset.All(inRect, 10f), 28f, 8f);
+            UiRows rows = new UiRows(UiInset.All(inRect, UiSpacing.Medium), 28f, UiSpacing.Small);
             Rect titleRect = rows.Next();
             Text.Font = GameFont.Medium;
             Widgets.Label(titleRect, title);
@@ -53,7 +53,7 @@ namespace OrderedWork.UI
             }
 
             Rect buttons = rows.Next(28f);
-            Rect[] cells = UiFlex.Columns(buttons, 8f, 1f, 1f);
+            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.Small, 1f, 1f);
             if (UiButtonBar.Button(cells[0], OrderedWorkText.T("OrderedWork.Common.Save", "Save"), !string.IsNullOrWhiteSpace(name)))
             {
                 string trimmed = name.Trim();

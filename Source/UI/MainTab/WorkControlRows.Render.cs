@@ -239,7 +239,7 @@ namespace OrderedWork.UI
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }
 
-            Rect removeRect = new Rect(cardRect.xMax - 20f, cardRect.y + (cardRect.height - 18f) / 2f, 18f, 18f);
+            Rect removeRect = new Rect(cardRect.xMax - 20f, cardRect.y + (cardRect.height - UiSpacing.XLarge) / 2f, UiSpacing.XLarge, UiSpacing.XLarge);
             Rect bodyRect = new Rect(cardRect.x, cardRect.y, cardRect.width - 20f, cardRect.height);
 
             Passion passion;
@@ -268,7 +268,7 @@ namespace OrderedWork.UI
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(
-                new Rect(x, cardRect.y + (cardRect.height - 20f) / 2f, Mathf.Max(10f, removeRect.x - x - 4f), 20f),
+                new Rect(x, cardRect.y + (cardRect.height - 20f) / 2f, Mathf.Max(UiSpacing.Medium, removeRect.x - x - 4f), 20f),
                 WorkTypePaletteView.DisplayName(workType));
             Text.WordWrap = previousWrap;
 

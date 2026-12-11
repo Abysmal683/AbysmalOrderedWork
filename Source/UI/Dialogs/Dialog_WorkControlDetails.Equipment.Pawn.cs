@@ -189,7 +189,7 @@ namespace OrderedWork.UI
             float rightWidth = Mathf.Clamp(area.width * 0.30f, 250f, 310f);
             Rect left = new Rect(area.x, area.y, leftWidth, area.height);
             Rect right = new Rect(area.xMax - rightWidth, area.y, rightWidth, area.height);
-            Rect center = new Rect(left.xMax + 10f, area.y,
+            Rect center = new Rect(left.xMax + UiSpacing.Medium, area.y,
                 Mathf.Max(0f, right.x - left.xMax - 20f), area.height);
 
             DrawGearSection(left);
@@ -198,8 +198,8 @@ namespace OrderedWork.UI
 
             Color old = GUI.color;
             GUI.color = UiColors.SectionSeparator;
-            Widgets.DrawLineVertical(left.xMax + 4f, area.y + 4f, area.height - 8f);
-            Widgets.DrawLineVertical(right.x - 4f, area.y + 4f, area.height - 8f);
+            Widgets.DrawLineVertical(left.xMax + 4f, area.y + 4f, area.height - UiSpacing.Small);
+            Widgets.DrawLineVertical(right.x - 4f, area.y + 4f, area.height - UiSpacing.Small);
             GUI.color = old;
         }    }
 }
