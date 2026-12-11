@@ -167,6 +167,7 @@ namespace OrderedWork.UI
             private readonly MainTabWindow_WorkControl owner;
             private Vector2 scroll;
             private string searchText = "";
+            private static readonly Dictionary<WorkTypeDef, string> tooltipCache = new Dictionary<WorkTypeDef, string>();
             private bool draggingBar;
             private float barDragStartMouse;
             private float barDragStartScroll;
@@ -246,29 +247,7 @@ namespace OrderedWork.UI
                             Close(true);
                         }
                         Widgets.Label(new Rect(row.x + UiSpacing.RowPadding, row.y, row.width - UiSpacing.RowPadding * 2, row.height), WorkTypePaletteView.DisplayName(workType));
-                        StringBuilder tipBuilder = new StringBuilder();
-                        tipBuilder.Append(WorkTypePaletteView.DisplayName(workType));
-                        if (!string.IsNullOrEmpty(workType.description))
-                        {
-                            tipBuilder.AppendLine().AppendLine(workType.description);
-                        }
-                        List<WorkGiverDef> givers = DefDatabase<WorkGiverDef>.AllDefsListForReading
-                            .Where(g => g != null && g.workType == workType)
-                            .OrderByDescending(g => g.priorityInType)
-                            .ToList();
-                        tipBuilder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
-                        if (givers.Count == 0)
-                        {
-                            tipBuilder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
-                        }
-                        else
-                        {
-                            foreach (WorkGiverDef giver in givers)
-                            {
-                                tipBuilder.AppendLine("- " + giver.defName);
-                            }
-                        }
-                        TooltipHandler.TipRegion(row, tipBuilder.ToString());
+                        TooltipHandler.TipRegion(row, GetFilterTooltip(workType));
                     }
 
                     if (rows == 0)
@@ -299,6 +278,43 @@ namespace OrderedWork.UI
                     Widgets.DrawHighlight(rect);
                     Widgets.DrawBox(rect, 1);
                 }
+            }
+
+            private static string GetFilterTooltip(WorkTypeDef workType)
+            {
+                if (workType == null)
+                {
+                    return "";
+                }
+                if (tooltipCache.TryGetValue(workType, out string? cached))
+                {
+                    return cached ?? "";
+                }
+                StringBuilder builder = new StringBuilder();
+                builder.Append(WorkTypePaletteView.DisplayName(workType));
+                if (!string.IsNullOrEmpty(workType.description))
+                {
+                    builder.AppendLine().AppendLine(workType.description);
+                }
+                List<WorkGiverDef> givers = DefDatabase<WorkGiverDef>.AllDefsListForReading
+                    .Where(g => g != null && g.workType == workType)
+                    .OrderByDescending(g => g.priorityInType)
+                    .ToList();
+                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+                if (givers.Count == 0)
+                {
+                    builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
+                }
+                else
+                {
+                    foreach (WorkGiverDef giver in givers)
+                    {
+                        builder.AppendLine("- " + giver.defName);
+                    }
+                }
+                string result = builder.ToString();
+                tooltipCache[workType] = result;
+                return result;
             }
 
             private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
