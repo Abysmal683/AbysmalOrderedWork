@@ -23,6 +23,7 @@ namespace OrderedWork.UI
         private string search = "";
         private Vector2 scroll;
         private bool applied;
+        private bool windowDragBlocked;
         private bool dragging;
         private bool dragValue;
         private string? lastDragDef;
@@ -45,6 +46,7 @@ namespace OrderedWork.UI
                 : new List<string>(originalWorkTypes);
             doCloseX = true;
             absorbInputAroundWindow = true;
+            draggable = true;
             forcePause = false;
             closeOnAccept = true;
             closeOnCancel = true;
@@ -122,7 +124,13 @@ namespace OrderedWork.UI
             Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.RowPadding,
                 inRect.width,
                 Mathf.Max(0f, inRect.height - searchRect.yMax - 74f));
+            windowDragBlocked = false;
+            if (Mouse.IsOver(listRect))
+            {
+                windowDragBlocked = true;
+            }
             DrawWorkTypes(listRect, settings);
+            draggable = !windowDragBlocked;
 
             Rect buttons = new Rect(inRect.x, inRect.yMax - 40f,
                 inRect.width, 30f);

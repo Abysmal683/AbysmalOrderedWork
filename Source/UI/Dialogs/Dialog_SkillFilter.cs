@@ -9,6 +9,7 @@ namespace OrderedWork.UI
     public sealed class Dialog_SkillFilter : Window
     {
         private readonly Action<bool, bool, bool, bool> apply;
+        private bool windowDragBlocked;
         private readonly bool expertiseAvailable;
         private bool level;
         private bool passion;
@@ -27,7 +28,7 @@ namespace OrderedWork.UI
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
-            draggable = false;
+            draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = true;
             closeOnCancel = true;
@@ -40,6 +41,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
+            windowDragBlocked = false;
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Title", "Skill filters"));
             Text.Font = GameFont.Small;
@@ -64,7 +66,12 @@ namespace OrderedWork.UI
                 apply?.Invoke(level, passion, expertise, mods);
             }
 
-
+            Rect optionsRect = new Rect(8f, 38f, inRect.width - 16f, 112f);
+            if (Mouse.IsOver(optionsRect))
+            {
+                windowDragBlocked = true;
+            }
+            draggable = !windowDragBlocked;
         }
     }
 }
