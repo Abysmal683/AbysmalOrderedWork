@@ -123,7 +123,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width - 160f, 30f), PawnLabel(pawn));
             DrawPawnNavigation(inRect);
-            DrawPanelLock(inRect);
+            // Panel lock removed: drag is now suppressed only when the pointer is over a module.
             if (workPanel == null && pawn != null)
             {
                 workPanel = new WorkPanel(pawn);
@@ -168,8 +168,16 @@ namespace OrderedWork.UI
             {
                 case DetailTab.Work:
                     workPanel?.Draw(content);
+                    if (workPanel != null && workPanel.IsMouseOverModule)
+                    {
+                        windowDragBlocked = true;
+                    }
                     break;
                 case DetailTab.Schedule:
+                    if (Mouse.IsOver(content))
+                    {
+                        windowDragBlocked = true;
+                    }
                     DrawScrollableTab(content, DrawScheduleTab, 860f, 540f);
                     break;
                 case DetailTab.Zone:
@@ -185,8 +193,7 @@ namespace OrderedWork.UI
                     workPanel?.Draw(content);
                     break;
             }
-            draggable = detailTab != DetailTab.Schedule && detailTab != DetailTab.Work
-                && !windowDragBlocked && !assignedSetDrag.IsAny;
+            draggable = !windowDragBlocked && !assignedSetDrag.IsAny;
         }
 
         private static List<Pawn> BuildDetailPawnList(Pawn? current)

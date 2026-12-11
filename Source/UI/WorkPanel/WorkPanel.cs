@@ -49,6 +49,7 @@ namespace OrderedWork.UI
             new Dictionary<string, string>(StringComparer.Ordinal);
         private int skillTooltipCacheTick = -1;
         private readonly StatTooltipService statTooltips;
+        public bool IsMouseOverModule { get; private set; }
         private bool resetAllArmed;
         private float resetAllArmedUntil;
 
@@ -60,6 +61,7 @@ namespace OrderedWork.UI
 
         public void Draw(Rect area)
         {
+            IsMouseOverModule = false;
             if (pawn == null || pawn.Destroyed)
             {
                 Widgets.Label(area, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
@@ -68,12 +70,17 @@ namespace OrderedWork.UI
             EnsureInitialized();
 
             WorkPanelRects layout = WorkPanelLayout.Build(area, giversExpanded);
+            if (Mouse.IsOver(layout.Header)) IsMouseOverModule = true;
             DrawHeader(layout.Header);
             if (layout.Stacked)
             {
+                if (Mouse.IsOver(layout.WorkTypes)) IsMouseOverModule = true;
                 DrawStacked(layout);
                 return;
             }
+            if (Mouse.IsOver(layout.WorkTypes)) IsMouseOverModule = true;
+            if (Mouse.IsOver(layout.Givers)) IsMouseOverModule = true;
+            if (Mouse.IsOver(layout.Metadata)) IsMouseOverModule = true;
             DrawWorkTypesColumn(layout.WorkTypes);
             DrawGiversColumn(layout.Givers);
             DrawMetadataColumn(layout.Metadata);
