@@ -99,10 +99,26 @@ namespace OrderedWork.UI
             settings.allowCleanupDrop = allowCleanupDrop;
 
             Rect searchRect = new Rect(inRect.x, sliderRect.yMax + 30f,
-                inRect.width, 26f);
+                inRect.width - 90f, 26f);
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.DressingAnchorWorkTypesSearch",
                     "Search WorkTypes."));
+            List<string> allWorkTypeNames = AllWorkTypeNames();
+            bool allSelected = allWorkTypeNames.Count > 0 && allWorkTypeNames.All(n => draftWorkTypes.Contains(n));
+            Rect toggleAllRect = new Rect(searchRect.xMax + 4f, searchRect.y, 86f, 26f);
+            if (Widgets.ButtonText(toggleAllRect, allSelected
+                ? T("OrderedWork.Equipment.DressingAnchorToggleNone", "None")
+                : T("OrderedWork.Equipment.DressingAnchorToggleAll", "All")))
+            {
+                if (allSelected)
+                {
+                    draftWorkTypes.Clear();
+                }
+                else
+                {
+                    draftWorkTypes = new List<string>(allWorkTypeNames);
+                }
+            }
             Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.RowPadding,
                 inRect.width,
                 Mathf.Max(0f, inRect.height - searchRect.yMax - 74f));

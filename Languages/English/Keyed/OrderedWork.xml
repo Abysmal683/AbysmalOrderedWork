@@ -607,6 +607,8 @@
   <OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>Configure WorkTypes...</OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>
   <OrderedWork.Equipment.DressingAnchorWorkTypesTitle>Dressing anchor WorkTypes</OrderedWork.Equipment.DressingAnchorWorkTypesTitle>
   <OrderedWork.Equipment.DressingAnchorWorkTypesSearch>Search WorkTypes.</OrderedWork.Equipment.DressingAnchorWorkTypesSearch>
+  <OrderedWork.Equipment.DressingAnchorToggleAll>All</OrderedWork.Equipment.DressingAnchorToggleAll>
+  <OrderedWork.Equipment.DressingAnchorToggleNone>None</OrderedWork.Equipment.DressingAnchorToggleNone>
   <OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>No WorkTypes match.</OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>
   <OrderedWork.Equipment.DressingAnchorAtLeastOne>At least one WorkType must remain selected.</OrderedWork.Equipment.DressingAnchorAtLeastOne>
   <OrderedWork.Equipment.DressingAnchorRequireConfig>Select at least one WorkType or enable cleanup drops.</OrderedWork.Equipment.DressingAnchorRequireConfig>

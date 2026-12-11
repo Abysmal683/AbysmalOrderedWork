@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
-            draggable = true;
+            draggable = false;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = true;
             closeOnCancel = true;

@@ -607,6 +607,8 @@
   <OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>Configurar WorkTypes...</OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>
   <OrderedWork.Equipment.DressingAnchorWorkTypesTitle>WorkTypes del ancla de vestir</OrderedWork.Equipment.DressingAnchorWorkTypesTitle>
   <OrderedWork.Equipment.DressingAnchorWorkTypesSearch>Buscar WorkTypes.</OrderedWork.Equipment.DressingAnchorWorkTypesSearch>
+  <OrderedWork.Equipment.DressingAnchorToggleAll>Todo</OrderedWork.Equipment.DressingAnchorToggleAll>
+  <OrderedWork.Equipment.DressingAnchorToggleNone>Ninguno</OrderedWork.Equipment.DressingAnchorToggleNone>
   <OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>Ningún WorkType coincide.</OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>
   <OrderedWork.Equipment.DressingAnchorAtLeastOne>Debe quedar al menos un WorkType seleccionado.</OrderedWork.Equipment.DressingAnchorAtLeastOne>
   <OrderedWork.Equipment.DressingAnchorRequireConfig>Selecciona al menos un WorkType o activa la limpieza en esta ancla.</OrderedWork.Equipment.DressingAnchorRequireConfig>
