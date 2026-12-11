@@ -90,8 +90,7 @@ namespace OrderedWork.UI
             float leftWidth = Mathf.Clamp(inRect.width * UiSpacing.LeftColumnRatio, UiSpacing.LeftColumnMin, UiSpacing.LeftColumnMax);
             float titleY = UiSpacing.Pad;
             float paletteY = titleY + TitleHeight + UiSpacing.Gap;
-            float searchY = paletteY + PaletteHeight + UiSpacing.Micro;
-            Widgets.DrawBoxSolid(new Rect(UiSpacing.Pad, paletteY + PaletteHeight, inRect.width - UiSpacing.Pad * 2f, UiSpacing.Micro), UiColors.SectionSeparator);
+            float searchY = paletteY + PaletteHeight;
             float hScrollY = searchY + SearchHeight  + UiSpacing.Gap;
             float headerY = hScrollY + HScrollHeight  + UiSpacing.Gap;
             float bodyTop = headerY + HeaderHeight  + UiSpacing.Gap;
