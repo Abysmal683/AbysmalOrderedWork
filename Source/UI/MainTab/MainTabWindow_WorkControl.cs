@@ -153,7 +153,7 @@ namespace OrderedWork.UI
 
             // Column header.
             Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - 6f, HeaderHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
-            Widgets.Label(new Rect(bodyRect.x + leftWidth, headerY, bodyRect.width - leftWidth, HeaderHeight),
+            Widgets.Label(new Rect(bodyRect.x + leftWidth + UiSpacing.Pad, headerY, bodyRect.width - leftWidth - UiSpacing.Pad, HeaderHeight),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Hint", "Work (left = highest). Drag to reorder, × remove, + add."));
 
             if (colonists.Count == 0)
