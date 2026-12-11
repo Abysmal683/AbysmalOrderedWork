@@ -48,7 +48,6 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             windowDragBlocked = false;
-            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Title", "Skill filters"));
             Text.Font = GameFont.Small;
@@ -70,6 +69,8 @@ namespace OrderedWork.UI
 
             float y = 38f;
             const float rowH = 24f;
+            Rect optionsRect = new Rect(8f, 38f, inRect.width - 16f, 4 * (rowH + 4f));
+            Widgets.DrawBoxSolid(optionsRect, UiColors.PanelBody);
             for (int i = 0; i < 4; i++)
             {
                 Rect row = new Rect(8f, y, inRect.width - 16f, rowH);

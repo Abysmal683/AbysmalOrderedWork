@@ -48,3 +48,13 @@ L1. User requested standardization of padding/margin to remove hardcoded values,
 - `IconSmall = 16f`, `IconMedium = 20f`, `IconLarge = 24f`.
 - `DropdownMinWidth = 200f`, `DropdownMaxWidth = 260f`.
 - `MaxVisibleRows = 10`.
+
+## Repeated Rect patterns (candidates for Ui helpers)
+
+- `new Rect(area.x, area.y, area.width, 20f)` (×6) → `UiRects.FullWidthRow(area, 20f)` or `UiSpacing.LabelRowHeight`.
+- `new Rect(0f, 0f, inRect.width, 28f)` (×6) → `UiRects.HeaderRow(inRect)`.
+- `new Rect(0f, y, width, 20f)` (×3) → row helper.
+- `new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f))` (×3) → `UiRects.BodyBelowHeader(rect, 24f)`.
+- `new Rect(inRect.xMax - Pad - 120f, titleY + 2f, 120f, 24f)` etc. → button row helper.
+
+Proposed: create `UiRects` (or extend `UiSpacing`) with helper methods for these repeated patterns, then migrate views to use them (behavior-preserving).
