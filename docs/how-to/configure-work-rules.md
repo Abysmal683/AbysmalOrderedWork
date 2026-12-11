@@ -3,7 +3,7 @@ title: configure-work-rules
 owner: TBD
 sources:
   - docs/how-to/configure-work-rules.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

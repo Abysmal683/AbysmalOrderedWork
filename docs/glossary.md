@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - README.md
   - docs/reference/equipment-naming.md
-verified: 5019f43
+verified: 6e5e277
 status: draft
 ---
 

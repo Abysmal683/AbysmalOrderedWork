@@ -3,7 +3,7 @@ title: clothing-reequip-priority
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/clothing-reequip-priority.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: policy-data
 owner: TBD
 sources:
   - docs/reference/policy-data.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: develop
 owner: TBD
 sources:
   - docs/how-to/develop.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

@@ -3,7 +3,7 @@ title: clothing-editor-layout
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/clothing-editor-layout.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

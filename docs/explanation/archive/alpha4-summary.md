@@ -3,7 +3,7 @@ title: alpha4-summary
 owner: TBD
 sources:
   - docs/explanation/archive/alpha4-summary.md
-verified: 5019f43
+verified: 6e5e277
 status: stale
 ---
 

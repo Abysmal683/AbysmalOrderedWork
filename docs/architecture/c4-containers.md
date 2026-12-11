@@ -5,7 +5,7 @@ sources:
   - Source/OrderedWork.csproj
   - Source/OrderedWork.Core/OrderedWork.Core.csproj
   - Tests/OrderedWork.Tests/OrderedWork.Tests.csproj
-verified: 5019f43
+verified: 6e5e277
 status: draft
 ---
 
