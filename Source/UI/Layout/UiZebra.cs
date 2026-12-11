@@ -8,9 +8,9 @@ namespace OrderedWork.UI.Layout
     {
         public static void Draw(Rect row, int index)
         {
-            if ((index & 1) == 0)
+            if ((index & 1) == 1)
             {
-                Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.085f));
+                Widgets.DrawBoxSolid(row, UiColors.RowZebra);
             }
         }
     }

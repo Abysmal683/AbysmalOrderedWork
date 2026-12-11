@@ -227,22 +227,6 @@ namespace OrderedWork.UI
             return result;
         }
 
-        private void DrawPanelLock(Rect inRect)
-        {
-            if (detailTab != DetailTab.Work && detailTab != DetailTab.Schedule)
-            {
-                return;
-            }
-            Rect lockRect = new Rect(inRect.xMax - 22f, 2f, 18f, 18f);
-            Color gold = new Color(0.82f, 0.64f, 0.24f);
-            Widgets.DrawBoxSolid(new Rect(lockRect.x + 3f, lockRect.y + 8f, 12f, 8f), gold);
-            Widgets.DrawBoxSolid(new Rect(lockRect.x + 5f, lockRect.y + 3f, 2f, 7f), gold);
-            Widgets.DrawBoxSolid(new Rect(lockRect.x + 11f, lockRect.y + 3f, 2f, 7f), gold);
-            Widgets.DrawBoxSolid(new Rect(lockRect.x + 5f, lockRect.y + 3f, 8f, 2f), gold);
-            Widgets.DrawBoxSolid(new Rect(lockRect.x + 8f, lockRect.y + 11f, 2f, 3f), new Color(0.16f, 0.14f, 0.10f));
-            TooltipHandler.TipRegion(lockRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.PanelLocked", "Panel movement is locked in this tab."));
-        }
-
         private void DrawPawnNavigation(Rect inRect)
         {
             Rect search = new Rect(inRect.xMax - 152f, 0f, 68f, 24f);

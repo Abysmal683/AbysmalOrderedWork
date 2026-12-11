@@ -49,6 +49,8 @@ namespace OrderedWork.UI
             new Dictionary<string, string>(StringComparer.Ordinal);
         private int skillTooltipCacheTick = -1;
         private readonly StatTooltipService statTooltips;
+        private readonly object statsScrollOwner = new object();
+        private readonly object genericStatsScrollOwner = new object();
         public bool IsMouseOverModule { get; private set; }
         private bool resetAllArmed;
         private float resetAllArmedUntil;

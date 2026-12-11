@@ -18,7 +18,7 @@ namespace OrderedWork.UI
             WorkTypeDef? selected = SelectedWorkType();
             List<StatDef> selectedStats = selected != null ? StatIndex.GetFor(selected) : new List<StatDef>();
             int contentRows = selectedStats.Count + (selected != null && BestSkillDef(selected) != null ? 1 : 0);
-            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + UiSpacing.Pad), this, delegate(Rect view)
+            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + UiSpacing.Pad), statsScrollOwner, delegate(Rect view)
             {
                 float y = 0f;
                 if (selected == null)
@@ -61,7 +61,7 @@ namespace OrderedWork.UI
             statTooltips.Tick();
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats"));
             Rect body = new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f));
-            UiScrollPane.Draw(body, ref genericStatsScroll, Mathf.Max(body.height, 140f), this, delegate(Rect view)
+            UiScrollPane.Draw(body, ref genericStatsScroll, Mathf.Max(body.height, 140f), genericStatsScrollOwner, delegate(Rect view)
             {
                 float y = 0f;
                 DrawStatLine(view.width, ref y, StatDefOf.WorkSpeedGlobal, SafeStat(StatDefOf.WorkSpeedGlobal), false, 0);
