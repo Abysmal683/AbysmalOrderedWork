@@ -18,14 +18,11 @@ namespace OrderedWork.UI
     /// </summary>
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
-        private const float Pad = 4f;
-        private const float TitleHeight = 28f;
+        private const float TitleHeight = UiSpacing.RowHeight;
         private const float PaletteHeight = 84f;
         private const float SearchHeight = 24f;
         private const float HScrollHeight = WorkGridScrollView.Thickness;
         private const float HeaderHeight = 18f;
-        private const float LeftColumnMin = 160f;
-        private const float LeftColumnMax = 260f;
         private const float MinPanelHeight = 360f; // top UI + 4 pawn rows
         private const float DefaultPanelHeightFactor = 0.5f;
 
@@ -90,29 +87,29 @@ namespace OrderedWork.UI
 
             WorkOrderService.EnsureColonyInitialized();
 
-            float leftWidth = Mathf.Clamp(inRect.width * 0.22f, LeftColumnMin, LeftColumnMax);
-            float titleY = Pad;
+            float leftWidth = Mathf.Clamp(inRect.width * UiSpacing.LeftColumnRatio, UiSpacing.LeftColumnMin, UiSpacing.LeftColumnMax);
+            float titleY = UiSpacing.Pad;
             float paletteY = titleY + TitleHeight;
-            float searchY = paletteY + PaletteHeight + 2f;
-            float hScrollY = searchY + SearchHeight + 2f;
-            float headerY = hScrollY + HScrollHeight + 2f;
-            float bodyTop = headerY + HeaderHeight + 2f;
-            float bodyHeight = Mathf.Max(40f, inRect.yMax - Pad - bodyTop);
-            Rect bodyRect = new Rect(Pad, bodyTop, inRect.width - Pad * 2f, bodyHeight);
+            float searchY = paletteY + PaletteHeight  + UiSpacing.Gap;
+            float hScrollY = searchY + SearchHeight  + UiSpacing.Gap;
+            float headerY = hScrollY + HScrollHeight  + UiSpacing.Gap;
+            float bodyTop = headerY + HeaderHeight  + UiSpacing.Gap;
+            float bodyHeight = Mathf.Max(UiSpacing.MinBodyHeight, inRect.yMax - UiSpacing.Pad - bodyTop);
+            Rect bodyRect = new Rect(UiSpacing.Pad, bodyTop, inRect.width - UiSpacing.Pad * 2f, bodyHeight);
             Widgets.DrawBoxSolid(
                 new Rect(bodyRect.x + leftWidth - 1f, headerY, 2f, bodyRect.yMax - headerY),
                 new Color(0.32f, 0.36f, 0.40f, 1f));
-            Rect paletteRect = new Rect(Pad, paletteY, inRect.width - Pad * 2f, PaletteHeight);
+            Rect paletteRect = new Rect(UiSpacing.Pad, paletteY, inRect.width - UiSpacing.Pad * 2f, PaletteHeight);
 
             // Title + top controls.
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(Pad, titleY, Mathf.Max(100f, inRect.width - 330f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
+            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 330f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
             Text.Font = GameFont.Small;
 
-            Rect viewRect = new Rect(inRect.xMax - Pad - 120f, titleY + 2f, 120f, 24f);
-            Rect detailsRect = new Rect(viewRect.x - 4f - 80f, titleY + 2f, 80f, 24f);
-            Rect recommendRect = new Rect(detailsRect.x - 4f - 98f, titleY + 2f, 98f, 24f);
-            Rect clothesRect = new Rect(recommendRect.x - 4f - 80f, titleY + 2f, 80f, 24f);
+            Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - 120f, titleY  + UiSpacing.Gap, 120f, 24f);
+            Rect detailsRect = new Rect(viewRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, 24f);
+            Rect recommendRect = new Rect(detailsRect.x - UiSpacing.Gap - 98f, titleY  + UiSpacing.Gap, 98f, 24f);
+            Rect clothesRect = new Rect(recommendRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, 24f);
             DrawTopControls(clothesRect, recommendRect, detailsRect, viewRect);
 
             List<WorkTypeDef> available = WorkOrderService.GetAvailableWorkTypes();
@@ -147,7 +144,7 @@ namespace OrderedWork.UI
                 TextAnchor previousMatchAnchor = Text.Anchor;
                 Text.Anchor = TextAnchor.MiddleRight;
                 Widgets.Label(
-                    new Rect(inRect.xMax - Pad - 180f, searchY, 180f, SearchHeight),
+                    new Rect(inRect.xMax - UiSpacing.Pad - 180f, searchY, 180f, SearchHeight),
                     colonists.Count + (colonists.Count == 1 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Match", " match") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Matches", " matches")));
                 Text.Anchor = previousMatchAnchor;
             }

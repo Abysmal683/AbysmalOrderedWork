@@ -15,7 +15,7 @@ namespace OrderedWork.UI
     {
         private void DrawSearchRow(float searchY)
         {
-            float x = Pad;
+            float x = UiSpacing.Pad;
             Widgets.Label(new Rect(x, searchY, 40f, SearchHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
             x += 42f;
             Rect searchField = new Rect(x, searchY, 168f, SearchHeight - 2f);
