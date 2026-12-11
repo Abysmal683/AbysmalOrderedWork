@@ -129,6 +129,7 @@ namespace OrderedWork.UI
             {
                 windowDragBlocked = true;
             }
+            Widgets.DrawBoxSolid(listRect, UiColors.PanelBody);
             DrawWorkTypes(listRect, settings);
             draggable = !windowDragBlocked;
 
@@ -219,10 +220,10 @@ namespace OrderedWork.UI
                             Widgets.DrawBoxSolid(row, UiColors.RowZebra);
                         }
                         zebra = !zebra;
-                        Widgets.DrawBox(row, 1);
                         if (Mouse.IsOver(row))
                         {
                             Widgets.DrawHighlight(row);
+                            Widgets.DrawBox(row, 1);
                         }
 
                         bool next = selected;

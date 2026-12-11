@@ -9,12 +9,17 @@ namespace OrderedWork.UI
     public sealed class Dialog_SkillFilter : Window
     {
         private readonly Action<bool, bool, bool, bool> apply;
-        private bool windowDragBlocked;
         private readonly bool expertiseAvailable;
         private bool level;
         private bool passion;
         private bool expertise;
         private bool mods;
+
+        private bool dragging;
+        private bool dragValue;
+        private int lastDragIndex = -1;
+
+        private bool windowDragBlocked;
 
         public Dialog_SkillFilter(bool level, bool passion, bool expertise, bool mods,
             bool expertiseAvailable, Action<bool, bool, bool, bool> apply)
@@ -50,15 +55,63 @@ namespace OrderedWork.UI
             bool oldPassion = passion;
             bool oldMods = mods;
             bool oldExpertise = expertise;
-            Widgets.CheckboxLabeled(new Rect(8f, 38f, inRect.width - 16f, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Level", "Level"), ref level);
-            Widgets.CheckboxLabeled(new Rect(8f, 66f, inRect.width - 16f, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Passion", "Passion"), ref passion);
-            Widgets.CheckboxLabeled(new Rect(8f, 94f, inRect.width - 16f, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Mods", "Include mods"), ref mods);
-            Widgets.CheckboxLabeled(new Rect(8f, 122f, inRect.width - 16f, 24f),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Expertise", "Expertise (VSE)"), ref expertise, !expertiseAvailable);
-            if (!expertiseAvailable)
+
+            string[] labels = new[]
             {
-                TooltipHandler.TipRegion(new Rect(8f, 122f, inRect.width - 16f, 24f),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.SkillFilter.ExpertiseUnavailable", "Expertise will be enabled when the VSE adapter is active."));
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Level", "Level"),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Passion", "Passion"),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Mods", "Include mods"),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Expertise", "Expertise (VSE)")
+            };
+            bool[] values = new[] { level, passion, mods, expertise };
+            bool[] disabled = new[] { false, false, false, !expertiseAvailable };
+
+            float y = 38f;
+            const float rowH = 24f;
+            for (int i = 0; i < 4; i++)
+            {
+                Rect row = new Rect(8f, y, inRect.width - 16f, rowH);
+                if (Mouse.IsOver(row))
+                {
+                    windowDragBlocked = true;
+                }
+
+                bool next = values[i];
+                Widgets.CheckboxLabeled(row, labels[i], ref next, disabled[i]);
+                values[i] = next;
+
+                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(row) && !disabled[i])
+                {
+                    dragging = true;
+                    dragValue = !values[i];
+                    lastDragIndex = i;
+                    values[i] = dragValue;
+                    Event.current.Use();
+                }
+                else if (dragging && lastDragIndex != i && Mouse.IsOver(row) && !disabled[i])
+                {
+                    lastDragIndex = i;
+                    values[i] = dragValue;
+                }
+
+                if (!expertiseAvailable && i == 3)
+                {
+                    TooltipHandler.TipRegion(row,
+                        OrderedWork.Localization.OrderedWorkText.T("OrderedWork.SkillFilter.ExpertiseUnavailable", "Expertise will be enabled when the VSE adapter is active."));
+                }
+
+                y += rowH + 4f;
+            }
+
+            level = values[0];
+            passion = values[1];
+            mods = values[2];
+            expertise = values[3];
+
+            if (Event.current.type == EventType.MouseUp)
+            {
+                dragging = false;
+                lastDragIndex = -1;
             }
 
             if (level != oldLevel || passion != oldPassion || mods != oldMods || expertise != oldExpertise)
@@ -66,11 +119,6 @@ namespace OrderedWork.UI
                 apply?.Invoke(level, passion, expertise, mods);
             }
 
-            Rect optionsRect = new Rect(8f, 38f, inRect.width - 16f, 112f);
-            if (Mouse.IsOver(optionsRect))
-            {
-                windowDragBlocked = true;
-            }
             draggable = !windowDragBlocked;
         }
     }
