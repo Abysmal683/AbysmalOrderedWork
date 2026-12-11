@@ -5,14 +5,16 @@ namespace OrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared border/hover drawing for Ordered Work modules. Standardizes:
-    /// normal = 1px default border; selected = 2px; forced/lock = 2px red;
-    /// hover = 3px translucent highlight drawn on top (last).
-    /// Borders are always on the full rect (never inset/outset) to avoid
-    /// background-colored gaps and neighbor overlap. Draw order in callers:
-    /// fill -> UiBorder.Draw (border) -> UiBorder.DrawHover (hover on top).
+    /// normal = 1px default border; selected = 2px soft green; forced/lock = 2px red;
+    /// hover = 3px bright highlight drawn on top (last). Borders are always on the
+    /// full rect (never inset/outset) to avoid background-colored gaps and neighbor
+    /// overlap. Draw order in callers: fill -> UiBorder.Draw (border) -> UiBorder.DrawHover.
     /// </summary>
     public static class UiBorder
     {
+        public static readonly Color SelectedFill = new Color(0.30f, 0.60f, 0.35f, 0.95f);
+        public static readonly Color HoverFill = new Color(0.38f, 0.85f, 0.42f, 0.95f);
+
         public static void Draw(Rect rect, bool selected = false, bool forced = false)
         {
             if (forced)
@@ -26,7 +28,7 @@ namespace OrderedWork.UI.Layout
             if (selected)
             {
                 Color previous = GUI.color;
-                GUI.color = UiColors.AvailableHighlight;
+                GUI.color = SelectedFill;
                 Widgets.DrawBox(rect, 2);
                 GUI.color = previous;
                 return;
@@ -37,7 +39,7 @@ namespace OrderedWork.UI.Layout
         public static void DrawHover(Rect rect)
         {
             Color previous = GUI.color;
-            GUI.color = new Color(UiColors.CellHover.r, UiColors.CellHover.g, UiColors.CellHover.b, 0.6f);
+            GUI.color = HoverFill;
             Widgets.DrawBox(rect, 3);
             GUI.color = previous;
         }

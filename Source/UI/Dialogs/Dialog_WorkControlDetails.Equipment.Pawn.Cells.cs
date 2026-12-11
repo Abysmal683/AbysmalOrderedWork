@@ -373,12 +373,19 @@ namespace OrderedWork.UI
                 UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
-            if ((Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition)) && !selected)
+            if (forced)
             {
                 Color previous = GUI.color;
-                GUI.color = UiColors.AvailableHighlight;
+                GUI.color = UiColors.Forced;
                 UiBorder.Draw(rect, true);
                 GUI.color = previous;
+                Text.Font = GameFont.Tiny;
+                Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, UiSpacing.MediumLarge, UiSpacing.MediumLarge), "L");
+                Text.Font = GameFont.Small;
+            }
+            if (Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition))
+            {
+                UiBorder.DrawHover(rect);
             }
 
             if (shown != null)
@@ -398,24 +405,6 @@ namespace OrderedWork.UI
                 Widgets.ThingIcon(new Rect(ghostX, ghostY, ghostSize, ghostSize),
                     pendingPiece, covered ? 0.55f : 0.35f, null, false, 1f, false);
             }
-            if (forced)
-            {
-                Color previous = GUI.color;
-                GUI.color = UiColors.Forced;
-                UiBorder.Draw(rect, true);
-                Text.Font = GameFont.Tiny;
-                Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, UiSpacing.MediumLarge, UiSpacing.MediumLarge), "L");
-                Text.Font = GameFont.Small;
-                GUI.color = previous;
-            }
-            if (selected)
-            {
-                Color previous = GUI.color;
-                GUI.color = UiColors.SelectionGreen;
-                UiBorder.Draw(rect, true);
-                GUI.color = previous;
-            }
-
             string tooltip = CellName(cell);
             if (pieces != null && pieces.Count > 0)
             {
