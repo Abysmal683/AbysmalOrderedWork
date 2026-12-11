@@ -275,7 +275,7 @@ namespace OrderedWork.UI
                 if (hovered)
                 {
                     Widgets.DrawHighlight(rect);
-                    Widgets.DrawBox(rect, 1);
+                    UiBorder.Draw(rect);
                 }
             }
 

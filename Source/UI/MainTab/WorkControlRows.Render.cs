@@ -234,7 +234,7 @@ namespace OrderedWork.UI
             }
             if (ActiveWorkService.IsActive(pawn, workType))
             {
-                Widgets.DrawBox(cardRect, 1);
+                UiBorder.Draw(cardRect);
                 Widgets.DrawBoxSolid(new Rect(cardRect.x + 4f, cardRect.y + 4f, 4f, 4f),
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }

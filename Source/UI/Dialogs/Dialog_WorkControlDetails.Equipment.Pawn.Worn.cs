@@ -41,14 +41,14 @@ namespace OrderedWork.UI
                     {
                         Rect row = rows.Next();
                         Widgets.DrawBoxSolid(row, UiColors.Card);
-                        Widgets.DrawBox(row, 1);
+                        UiBorder.Draw(row);
                         bool hovered = Mouse.IsOver(row)
                             || row.Contains(Event.current.mousePosition);
                         if (hovered)
                         {
                             Color previous = GUI.color;
                             GUI.color = UiColors.AvailableHighlight;
-                            Widgets.DrawBox(row, 2);
+                            UiBorder.Draw(row, true);
                             GUI.color = previous;
                         }
 

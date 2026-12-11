@@ -63,35 +63,35 @@ namespace OrderedWork.UI
             }
             Rect card = rows.Next(Mathf.Min(UiCard.RowHeight(true), Mathf.Max(44f, rows.Remaining.height)));
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            Widgets.DrawBox(card, 1);
+            UiBorder.Draw(card);
             bool primarySelected = addableMode == AddableMode.Primary;
             bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
             if (hovered)
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.AvailableHighlight;
-                Widgets.DrawBox(card, 1);
+                UiBorder.Draw(card);
                 GUI.color = previousHover;
             }
             if (primarySelected)
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(card, 2);
+                UiBorder.Draw(card, true);
                 GUI.color = previousHover;
             }
             if (primaryForced)
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.Forced;
-                Widgets.DrawBox(card, 2);
+                UiBorder.Draw(card, true);
                 GUI.color = previousHover;
             }
             else if (primaryMismatch)
             {
                 Color previousHover = GUI.color;
                 GUI.color = UiColors.WarningText;
-                Widgets.DrawBox(card, 2);
+                UiBorder.Draw(card, true);
                 GUI.color = previousHover;
             }
 

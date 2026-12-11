@@ -66,7 +66,7 @@ namespace OrderedWork.UI
                         Widgets.DrawBoxSolid(row, UiColors.RowZebra);
                     }
                     zebra = !zebra;
-                    Widgets.DrawBox(row, 1);
+                    UiBorder.Draw(row);
                     if (Mouse.IsOver(row))
                     {
                         Widgets.DrawHighlight(row);

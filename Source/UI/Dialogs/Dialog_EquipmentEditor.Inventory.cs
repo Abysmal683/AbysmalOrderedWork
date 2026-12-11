@@ -57,7 +57,7 @@ namespace OrderedWork.UI
             {
                 Color old = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(new Rect(area.x - UiSpacing.Micro, area.y - UiSpacing.Micro, area.width + UiSpacing.Pad, area.height + UiSpacing.Pad), 2);
+                UiBorder.Draw(area, true);
                 GUI.color = old;
             }
             Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));

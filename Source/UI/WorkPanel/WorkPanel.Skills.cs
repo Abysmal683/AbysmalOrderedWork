@@ -154,7 +154,7 @@ namespace OrderedWork.UI
                 Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, rect.width * percent, rect.height),
                     new Color(0.42f, 0.68f, 0.34f, 0.9f));
             }
-            Widgets.DrawBox(rect, 1);
+            UiBorder.Draw(rect);
         }
 
         private static void DrawExpertiseStar(Rect rect)

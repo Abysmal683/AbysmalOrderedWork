@@ -188,12 +188,12 @@ namespace OrderedWork.UI
             }
 
             Widgets.DrawBoxSolid(rect, fill);
-            Widgets.DrawBox(rect, selected ? 2 : 1);
+            UiBorder.Draw(rect, selected);
             if (outline.HasValue)
             {
                 Color previous = GUI.color;
                 GUI.color = outline.Value;
-                Widgets.DrawBox(UiInset.All(rect, UiSpacing.Micro), 2);
+                UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
             if (!string.IsNullOrEmpty(tooltip))

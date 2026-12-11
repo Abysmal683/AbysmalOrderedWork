@@ -173,7 +173,7 @@ namespace OrderedWork.UI
             Color previous = GUI.color;
             bool hovered = Mouse.IsOver(card);
             GUI.color = hovered ? UiColors.AvailableHighlight : Color.white;
-            Widgets.DrawBox(card, hovered ? 2 : 1);
+            UiBorder.Draw(card, hovered);
             GUI.color = previous;
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleCenter;
@@ -201,14 +201,14 @@ namespace OrderedWork.UI
                 windowDragBlocked = true;
             }
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            Widgets.DrawBox(card, 1);
+            UiBorder.Draw(card);
             bool hovered = Mouse.IsOver(card);
             bool dragTarget = requiredCardDrag.IsTarget(index);
             if (hovered || dragTarget)
             {
                 Color hoverColor = GUI.color;
                 GUI.color = dragTarget ? UiColors.SelectionGreen : UiColors.AvailableHighlight;
-                Widgets.DrawBox(card, 2);
+                UiBorder.Draw(card, true);
                 GUI.color = hoverColor;
             }
 

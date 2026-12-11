@@ -6,6 +6,7 @@ using System.Text;
 using OrderedWork.Core;
 using OrderedWork.Services;
 using RimWorld;
+using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 
@@ -279,7 +280,7 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(rect, new Color(0.16f, 0.28f, 0.34f, 0.55f));
             Color previous = GUI.color;
             GUI.color = new Color(0.35f, 0.85f, 1f, 0.95f);
-            Widgets.DrawBox(rect, 1);
+            UiBorder.Draw(rect);
             GUI.color = previous;
         }
 

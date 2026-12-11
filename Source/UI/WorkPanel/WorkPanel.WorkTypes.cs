@@ -93,7 +93,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
                             new Color(0.55f, 0.88f, 0.42f, 0.95f));
-                        Widgets.DrawBox(new Rect(row.x, row.y, row.width, row.height), 1);
+                        UiBorder.Draw(row);
                     }
 
                     Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());

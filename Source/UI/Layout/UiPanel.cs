@@ -17,7 +17,7 @@ namespace OrderedWork.UI.Layout
             Color previous = GUI.color;
             GUI.color = Color.white;
             Widgets.DrawBoxSolid(outer, background);
-            Widgets.DrawBox(outer, 1);
+            UiBorder.Draw(outer);
             GUI.color = previous;
             Rect content = UiInset.All(outer, Padding);
             if (content.width > 0f && content.height > 0f)

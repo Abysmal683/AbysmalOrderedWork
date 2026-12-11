@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using OrderedWork.Services;
 using RimWorld;
+using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 
@@ -80,7 +81,7 @@ namespace OrderedWork.Patches
                 if (aboveVanilla)
                 {
                     GUI.color = new Color(0.45f, 0.9f, 1f);
-                    Widgets.DrawBox(rect, 1);
+                    UiBorder.Draw(rect);
                 }
 
                 if (priority > 0)

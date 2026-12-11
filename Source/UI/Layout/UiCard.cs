@@ -43,7 +43,7 @@ namespace OrderedWork.UI.Layout
             {
                 Color previous = GUI.color;
                 GUI.color = outline.Value;
-                Widgets.DrawBox(rect, 2);
+                UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
             if (!string.IsNullOrEmpty(tooltip))

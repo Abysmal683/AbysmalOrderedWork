@@ -75,7 +75,7 @@ namespace OrderedWork.UI
             if (Find.Selector != null && Find.Selector.IsSelected(pawn))
             {
                 Widgets.DrawHighlightSelected(rowRect);
-                Widgets.DrawBox(rowRect, 2);
+                UiBorder.Draw(rowRect, true);
             }
         }
     }

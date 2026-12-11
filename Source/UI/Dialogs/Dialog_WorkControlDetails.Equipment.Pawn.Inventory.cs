@@ -133,12 +133,12 @@ namespace OrderedWork.UI
                             TooltipHandler.TipRegion(card, tooltip);
                         }
                         Widgets.DrawBoxSolid(card, UiColors.Card);
-                        Widgets.DrawBox(card, 1);
+                        UiBorder.Draw(card);
                         if (hovered)
                         {
                             Color hoverColor = GUI.color;
                             GUI.color = UiColors.AvailableHighlight;
-                            Widgets.DrawBox(card, 2);
+                            UiBorder.Draw(card, true);
                             GUI.color = hoverColor;
                         }
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
@@ -174,7 +174,7 @@ namespace OrderedWork.UI
             GUI.color = addableMode == AddableMode.Inventory
                 ? UiColors.SelectionGreen
                 : hovered ? UiColors.AvailableHighlight : Color.white;
-            Widgets.DrawBox(card, addableMode == AddableMode.Inventory || hovered ? 2 : 1);
+            UiBorder.Draw(card, addableMode == AddableMode.Inventory || hovered);
             GUI.color = previous;
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleCenter;
@@ -193,7 +193,7 @@ namespace OrderedWork.UI
             EquipmentDressTracker.PendingInventoryJob pending)
         {
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            Widgets.DrawBox(card, 1);
+            UiBorder.Draw(card);
             Widgets.ThingIcon(card.ContractedBy(UiSpacing.Pad), pending.Thing, 0.35f, null, false, 1f, false);
             Text.Font = GameFont.Tiny;
             Color textColor = GUI.color;

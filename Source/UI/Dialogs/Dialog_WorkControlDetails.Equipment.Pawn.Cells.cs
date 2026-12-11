@@ -365,19 +365,19 @@ namespace OrderedWork.UI
                 ? UiColors.PreviewFill
                 : reserved ? UiColors.PreviewWarningFill : UiColors.Card;
             Widgets.DrawBoxSolid(rect, fill);
-            Widgets.DrawBox(rect, 1);
+            UiBorder.Draw(rect);
             if (selected)
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(rect, 2);
+                UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
             if ((Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition)) && !selected)
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.AvailableHighlight;
-                Widgets.DrawBox(rect, 2);
+                UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
 
@@ -402,7 +402,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.Forced;
-                Widgets.DrawBox(rect, 2);
+                UiBorder.Draw(rect, true);
                 Text.Font = GameFont.Tiny;
                 Widgets.Label(new Rect(rect.xMax - 13f, rect.y + 1f, UiSpacing.MediumLarge, UiSpacing.MediumLarge), "L");
                 Text.Font = GameFont.Small;
@@ -412,7 +412,7 @@ namespace OrderedWork.UI
             {
                 Color previous = GUI.color;
                 GUI.color = UiColors.SelectionGreen;
-                Widgets.DrawBox(rect, 2);
+                UiBorder.Draw(rect, true);
                 GUI.color = previous;
             }
 

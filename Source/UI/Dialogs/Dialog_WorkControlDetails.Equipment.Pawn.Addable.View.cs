@@ -72,13 +72,13 @@ namespace OrderedWork.UI
                         int freeCount = candidate.FreeCount;
                         Rect row = rows.Next();
                         Widgets.DrawBoxSolid(row, UiColors.Card);
-                        Widgets.DrawBox(row, 1);
+                        UiBorder.Draw(row);
                         bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
                         if (hovered)
                         {
                             Color hoverColor = GUI.color;
                             GUI.color = UiColors.AvailableHighlight;
-                            Widgets.DrawBox(row, 2);
+                            UiBorder.Draw(row, true);
                             GUI.color = hoverColor;
                         }
                         Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f, row.height - UiSpacing.Medium);

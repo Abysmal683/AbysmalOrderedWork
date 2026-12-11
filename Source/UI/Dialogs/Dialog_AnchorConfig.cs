@@ -223,7 +223,7 @@ namespace OrderedWork.UI
                         if (Mouse.IsOver(row))
                         {
                             Widgets.DrawHighlight(row);
-                            Widgets.DrawBox(row, 1);
+                            UiBorder.Draw(row);
                         }
 
                         bool next = selected;

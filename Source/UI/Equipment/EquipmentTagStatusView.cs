@@ -127,7 +127,7 @@ namespace OrderedWork.UI
             GUI.color = color;
             Widgets.DrawBoxSolid(rect, color);
             GUI.color = Color.white;
-            Widgets.DrawBox(rect, 1);
+            UiBorder.Draw(rect);
             TextAnchor oldAnchor = Text.Anchor;
             GameFont oldFont = Text.Font;
             Text.Anchor = TextAnchor.MiddleCenter;

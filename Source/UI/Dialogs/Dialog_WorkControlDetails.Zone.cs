@@ -43,7 +43,7 @@ namespace OrderedWork.UI
             if (detailZoneArea == null)
             {
                 Widgets.DrawBoxSolid(swatch, new Color(0.65f, 0.65f, 0.65f, 0.18f));
-                Widgets.DrawBox(swatch);
+                UiBorder.Draw(swatch);
             }
             else
             {

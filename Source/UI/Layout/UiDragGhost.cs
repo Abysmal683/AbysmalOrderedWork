@@ -18,7 +18,7 @@ namespace OrderedWork.UI.Layout
             Color previous = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 0.82f);
             Widgets.DrawBoxSolid(card, new Color(0.08f, 0.08f, 0.08f, 0.9f));
-            Widgets.DrawBox(card, 2);
+            UiBorder.Draw(card, true);
             if (icon != null)
             {
                 GUI.DrawTexture(card.ContractedBy(5f), icon, ScaleMode.ScaleToFit, true);
@@ -42,7 +42,7 @@ namespace OrderedWork.UI.Layout
             Color previous = GUI.color;
             GUI.color = new Color(0.35f, 0.85f, 0.45f, 0.95f);
             Widgets.DrawBoxSolid(slot, GUI.color);
-            Widgets.DrawBox(slot, 1);
+            UiBorder.Draw(slot);
             GUI.color = previous;
         }
 
