@@ -5,10 +5,11 @@ namespace OrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared border/hover drawing for Ordered Work modules. Standardizes:
-    /// normal = 1px default border; selected = 2px selected color;
-    /// forced = 2px red; hover = RimWorld highlight on the full rect.
-    /// Borders are always drawn on the full rect (never inset/outset) to avoid
-    /// background-colored gaps and neighbor overlap.
+    /// normal = 1px default border; selected = 2px; forced/lock = 2px red;
+    /// hover = 3px translucent highlight drawn on top (last).
+    /// Borders are always on the full rect (never inset/outset) to avoid
+    /// background-colored gaps and neighbor overlap. Draw order in callers:
+    /// fill -> UiBorder.Draw (border) -> UiBorder.DrawHover (hover on top).
     /// </summary>
     public static class UiBorder
     {
@@ -35,7 +36,10 @@ namespace OrderedWork.UI.Layout
 
         public static void DrawHover(Rect rect)
         {
-            Widgets.DrawHighlight(rect);
+            Color previous = GUI.color;
+            GUI.color = new Color(UiColors.CellHover.r, UiColors.CellHover.g, UiColors.CellHover.b, 0.6f);
+            Widgets.DrawBox(rect, 3);
+            GUI.color = previous;
         }
     }
 }
