@@ -87,7 +87,7 @@ namespace OrderedWork.UI
                 UiBorder.Draw(card, false, true);
                 GUI.color = previousHover;
                 Color gold = new Color(0.82f, 0.64f, 0.24f);
-                float lx = card.xMax - 14f;
+                float lx = card.xMax - 11f;
                 float ly = card.y + 2f;
                 GUI.color = gold;
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 4f, 8f, 5f), gold);

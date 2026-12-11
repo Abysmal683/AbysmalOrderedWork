@@ -378,7 +378,7 @@ namespace OrderedWork.UI
                 UiBorder.Draw(rect, false, true);
                 Color previous = GUI.color;
                 GUI.color = UiColors.Forced;
-                float lx = rect.xMax - 14f;
+                float lx = rect.xMax - 11f;
                 float ly = rect.y + 2f;
                 Color gold = new Color(0.82f, 0.64f, 0.24f);
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 4f, 8f, 5f), gold);
