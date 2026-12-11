@@ -70,13 +70,12 @@ namespace OrderedWork.UI
             float y = 38f;
             const float rowH = 24f;
             Rect optionsRect = new Rect(8f, 38f, inRect.width - 16f, 4 * (rowH + 4f));
-            Widgets.DrawBoxSolid(optionsRect, UiColors.PanelBody);
             for (int i = 0; i < 4; i++)
             {
                 Rect row = new Rect(8f, y, inRect.width - 16f, rowH);
-                if (i % 2 == 1)
+                if ((i & 1) == 0)
                 {
-                    Widgets.DrawBoxSolid(row, UiColors.RowZebra);
+                    Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.085f));
                 }
                 if (Mouse.IsOver(row))
                 {
