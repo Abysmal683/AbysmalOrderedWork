@@ -91,3 +91,10 @@ Safety rules:
 - no per-frame debug logging.
 
 > Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.
+
+## Drag helpers (standardized)
+
+- `UiDragToggle` (`Source/UI/Layout/UiDragToggle.cs`) — drag-to-toggle groups (checkboxes/rows): first affected row decides the target value, dragging applies it across rows, MouseUp resets. Used by SkillFilter and AnchorConfig.
+- `UiDragPriority` (`Source/UI/Layout/UiDragPriority.cs`) — suppresses parent window drag while the pointer is over a module (`Begin`/`BlockOver`/`Block`/`Reset`/`IsBlocked`).
+- `UiDragState` / `UiDragList` / `UiDragGhost` — row/flow drag state, scrollable list drag, floating card + insertion line.
+- `UiBorder` — full-rect borders: normal 1px, selected 2px, forced 2px red; hover 3px on top.
