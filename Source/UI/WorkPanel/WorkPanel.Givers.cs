@@ -91,18 +91,7 @@ namespace OrderedWork.UI
                         return;
                     }
                     string giverName = draft[index];
-                    if (giverList.DraggingIndex == index)
-                    {
-                        Widgets.DrawBoxSolid(row, new Color(0.22f, 0.42f, 0.62f, 0.65f));
-                    }
-                    else if (giverList.IsDragMoved && Mouse.IsOver(row))
-                    {
-                        Widgets.DrawBoxSolid(row, new Color(0.55f, 0.72f, 0.35f, 0.40f));
-                    }
-                    else
-                    {
-                        UiZebra.Draw(row, index);
-                    }
+                    DrawRowDragHighlight(row, giverList, index);
                     Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
                     Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
                     if (GiverChanged(giverName, index))

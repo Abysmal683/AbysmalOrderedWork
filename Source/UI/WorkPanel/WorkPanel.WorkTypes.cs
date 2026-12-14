@@ -73,18 +73,7 @@ namespace OrderedWork.UI
                     {
                         return;
                     }
-                    if (workList.DraggingIndex == index)
-                    {
-                        Widgets.DrawBoxSolid(row, new Color(0.22f, 0.42f, 0.62f, 0.65f));
-                    }
-                    else if (workList.IsDragMoved && Mouse.IsOver(row))
-                    {
-                        Widgets.DrawBoxSolid(row, new Color(0.55f, 0.72f, 0.35f, 0.40f));
-                    }
-                    else
-                    {
-                        UiZebra.Draw(row, index);
-                    }
+                    DrawRowDragHighlight(row, workList, index);
                     if (selectedWorkType == workType.defName && workList.DraggingIndex != index)
                     {
                         Widgets.DrawBoxSolid(row, new Color(0.30f, 0.52f, 0.28f, 0.48f));

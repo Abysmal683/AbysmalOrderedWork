@@ -109,6 +109,30 @@ namespace OrderedWork.UI
             EnsureInitialized();
         }
 
+        private static readonly Color DragSourceRowFill = new Color(0.22f, 0.42f, 0.62f, 0.65f);
+        private static readonly Color DragTargetRowFill = new Color(0.55f, 0.72f, 0.35f, 0.40f);
+
+        /// <summary>
+        /// Single drag-feedback fill for both row lists (WorkTypes and Givers): the
+        /// dragged row and the row under the pointer. UiDragList reorders live, so
+        /// the feedback is a row fill rather than an insertion line.
+        /// </summary>
+        private static void DrawRowDragHighlight(Rect row, UiDragList list, int index)
+        {
+            if (list.DraggingIndex == index)
+            {
+                Widgets.DrawBoxSolid(row, DragSourceRowFill);
+            }
+            else if (list.IsDragMoved && Mouse.IsOver(row))
+            {
+                Widgets.DrawBoxSolid(row, DragTargetRowFill);
+            }
+            else
+            {
+                UiZebra.Draw(row, index);
+            }
+        }
+
 
 
 
