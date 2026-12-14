@@ -23,10 +23,8 @@ namespace OrderedWork.UI
         private string search = "";
         private Vector2 scroll;
         private bool applied;
-        private bool windowDragBlocked;
-        private bool dragging;
-        private bool dragValue;
-        private string? lastDragDef;
+        private readonly UiDragPriority windowDragPriority = new UiDragPriority();
+        private readonly UiDragToggle dragToggle = new UiDragToggle();
 
         public Dialog_AnchorConfig(Thing anchor, bool wasActivated)
         {
@@ -65,11 +63,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            if (Event.current.type == EventType.MouseUp)
-            {
-                dragging = false;
-                lastDragDef = null;
-            }
+            dragToggle.HandleMouseUp();
 
             int defaultRadius = OrderedWorkMod.Settings?.equipmentSearchRadius
                 ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
@@ -124,14 +118,11 @@ namespace OrderedWork.UI
             Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.RowPadding,
                 inRect.width,
                 Mathf.Max(0f, inRect.height - searchRect.yMax - 74f));
-            windowDragBlocked = false;
-            if (Mouse.IsOver(listRect))
-            {
-                windowDragBlocked = true;
-            }
+            windowDragPriority.Begin();
+            windowDragPriority.BlockOver(listRect);
             Widgets.DrawBoxSolid(listRect, UiColors.PanelBody);
             DrawWorkTypes(listRect, settings);
-            draggable = !windowDragBlocked;
+            draggable = !windowDragPriority.IsBlocked;
 
             Rect buttons = new Rect(inRect.x, inRect.yMax - 40f,
                 inRect.width, 30f);
@@ -211,9 +202,11 @@ namespace OrderedWork.UI
                 {
                     UiRows rows = new UiRows(view, 26f, 0f);
                     bool zebra = false;
+                    int rowIndex = 0;
                     foreach (WorkTypeDef def in matches)
                     {
                         Rect row = rows.Next();
+                        int index = rowIndex++;
                         bool selected = draftWorkTypes.Contains(def.defName);
                         if (zebra)
                         {
@@ -227,22 +220,10 @@ namespace OrderedWork.UI
                         }
 
                         bool next = selected;
-                        if (Event.current.type == EventType.MouseDown
-                            && Event.current.button == 0
-                            && Mouse.IsOver(row))
+                        bool updated = dragToggle.ProcessRow(index, selected, false, row);
+                        if (updated != selected)
                         {
-                            dragging = true;
-                            dragValue = !selected;
-                            lastDragDef = def.defName;
-                            SetDraftSelected(all, def.defName, dragValue);
-                            Event.current.Use();
-                        }
-                        else if (dragging
-                            && lastDragDef != def.defName
-                            && Mouse.IsOver(row))
-                        {
-                            lastDragDef = def.defName;
-                            SetDraftSelected(all, def.defName, dragValue);
+                            SetDraftSelected(all, def.defName, updated);
                         }
 
                         Widgets.Checkbox(new Vector2(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad),

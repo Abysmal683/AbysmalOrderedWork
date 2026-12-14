@@ -103,7 +103,7 @@ namespace OrderedWork.UI
             // Parent dragging is enabled only when the pointer is over empty
             // background; module rectangles temporarily suppress it.
             draggable = false;
-            windowDragBlocked = false;
+            windowDragPriority.Begin();
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
             Text.Font = GameFont.Small;
@@ -156,7 +156,7 @@ namespace OrderedWork.UI
                 bodyScroll = Vector2.zero;
                 drawBody(new Rect(0f, bodyTop, inRect.width, bodyHeight));
             }
-            draggable = !windowDragBlocked && !inventoryLocalDrag.IsAny
+            draggable = !windowDragPriority.IsBlocked && !inventoryLocalDrag.IsAny
                 && !inventoryCardDrag.IsAny
                 && !addedGlobalDrag.IsAny
                 && !addedLocalCellDrag.IsAny

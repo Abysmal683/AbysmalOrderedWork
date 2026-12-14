@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Rect rect = new Rect(mouse.x + 12f, mouse.y + 10f, HeldCardWidth, 28f);
+            Rect rect = new Rect(mouse.x + UiSpacing.MediumLarge, mouse.y + UiSpacing.Medium, HeldCardWidth, 28f);
             Color typeColor = WorkTypeColorRegistry.GetColor(type);
             Widgets.DrawBoxSolid(
                 rect,
@@ -237,7 +237,7 @@ namespace OrderedWork.UI
                     ? new Color(0.36f, 0.12f, 0.12f, 0.95f)
                     : new Color(typeColor.r * 0.55f, typeColor.g * 0.55f, typeColor.b * 0.55f, 0.95f));
 
-            float x = rect.x + 4f;
+            float x = rect.x + UiSpacing.Pad;
             if (hoveredPawn != null && !incapable)
             {
                 Passion passion;
@@ -249,7 +249,7 @@ namespace OrderedWork.UI
                     if (visual.Texture != null)
                     {
                         DrawPassionIcon(new Rect(x, rect.y + 8f, PassionIconSize, PassionIconSize), visual);
-                        x += PassionIconSize + 2f;
+                        x += PassionIconSize + UiSpacing.Micro;
                     }
 
                     GameFont previousFont = Text.Font;
@@ -263,7 +263,7 @@ namespace OrderedWork.UI
             string label = incapable ? DisplayName(type) + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)") : DisplayName(type);
             EquipmentSet? assignedSet = GetWorkTypeSet(type);
             Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
-            float labelWidth = Mathf.Max(10f, rect.xMax - x - 4f - (clothingIcon != null ? 20f : 0f));
+            float labelWidth = Mathf.Max(10f, rect.xMax - x - UiSpacing.Pad - (clothingIcon != null ? 20f : 0f));
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(new Rect(x, rect.y, labelWidth, rect.height), label);

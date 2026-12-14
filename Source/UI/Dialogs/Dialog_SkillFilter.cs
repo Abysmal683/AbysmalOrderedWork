@@ -16,11 +16,8 @@ namespace OrderedWork.UI
         private bool expertise;
         private bool mods;
 
-        private bool dragging;
-        private bool dragValue;
-        private int lastDragIndex = -1;
-
-        private bool windowDragBlocked;
+        private readonly UiDragToggle dragToggle = new UiDragToggle();
+        private readonly UiDragPriority windowDragPriority = new UiDragPriority();
 
         public Dialog_SkillFilter(bool level, bool passion, bool expertise, bool mods,
             bool expertiseAvailable, Action<bool, bool, bool, bool> apply)
@@ -47,7 +44,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            windowDragBlocked = false;
+            windowDragPriority.Begin();
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Title", "Skill filters"));
             Text.Font = GameFont.Small;
@@ -77,10 +74,7 @@ namespace OrderedWork.UI
                 {
                     Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.085f));
                 }
-                if (Mouse.IsOver(row))
-                {
-                    windowDragBlocked = true;
-                }
+                windowDragPriority.BlockOver(row);
 
                 // Draw checkbox with a throwaway value so the checkbox's own
                 // click does not double-toggle; the drag handler owns the state.
@@ -91,19 +85,7 @@ namespace OrderedWork.UI
                     Widgets.DrawHighlight(row);
                 }
 
-                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && Mouse.IsOver(row) && !disabled[i])
-                {
-                    dragging = true;
-                    dragValue = !values[i];
-                    lastDragIndex = i;
-                    values[i] = dragValue;
-                    Event.current.Use();
-                }
-                else if (dragging && lastDragIndex != i && Mouse.IsOver(row) && !disabled[i])
-                {
-                    lastDragIndex = i;
-                    values[i] = dragValue;
-                }
+                values[i] = dragToggle.ProcessRow(i, values[i], disabled[i], row);
 
                 if (!expertiseAvailable && i == 3)
                 {
@@ -119,18 +101,14 @@ namespace OrderedWork.UI
             mods = values[2];
             expertise = values[3];
 
-            if (Event.current.type == EventType.MouseUp)
-            {
-                dragging = false;
-                lastDragIndex = -1;
-            }
+            dragToggle.HandleMouseUp();
 
             if (level != oldLevel || passion != oldPassion || mods != oldMods || expertise != oldExpertise)
             {
                 apply?.Invoke(level, passion, expertise, mods);
             }
 
-            draggable = !windowDragBlocked;
+            draggable = !windowDragPriority.IsBlocked;
         }
     }
 }

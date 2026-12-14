@@ -196,10 +196,7 @@ namespace OrderedWork.UI
         private void DrawExpectedInventoryCard(Rect card, int index,
             ExpectedInventoryEntry item, PawnWorkOrder? entry)
         {
-            if (Mouse.IsOver(card))
-            {
-                windowDragBlocked = true;
-            }
+            windowDragPriority.BlockOver(card);
             Widgets.DrawBoxSolid(card, UiColors.Card);
             UiBorder.Draw(card);
             bool hovered = Mouse.IsOver(card);

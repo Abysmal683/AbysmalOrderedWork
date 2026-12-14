@@ -18,7 +18,7 @@ namespace OrderedWork.UI
         private Vector2 inventoryLocalScroll;
         private readonly object inventoryScrollOwner = new object();
         private readonly object inventoryLocalScrollOwner = new object();
-        private bool windowDragBlocked;
+        private readonly UiDragPriority windowDragPriority = new UiDragPriority();
         private readonly UiDragState inventoryLocalDrag = new UiDragState("inventory-local");
         private readonly UiDragState inventoryCardDrag = new UiDragState("inventory-card");
         private bool inventoryCardDropHandled;
@@ -37,10 +37,7 @@ namespace OrderedWork.UI
 
         private void BlockWindowDragOver(Rect rect)
         {
-            if (Mouse.IsOver(rect))
-            {
-                windowDragBlocked = true;
-            }
+            windowDragPriority.BlockOver(rect);
         }
 
 

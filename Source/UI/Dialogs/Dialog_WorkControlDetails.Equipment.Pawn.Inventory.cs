@@ -78,10 +78,7 @@ namespace OrderedWork.UI
                     {
                         InventoryEntry entry = entries[i];
                         Rect card = UiFlowGrid.Cell(view, 1 + pending.Count + i, columns, size);
-                        if (Mouse.IsOver(card))
-                        {
-                            windowDragBlocked = true;
-                        }
+                        windowDragPriority.BlockOver(card);
                         string tooltip = (entry.Kind == InventoryCellKind.Primary
                                 ? T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon") + ": "
                                 : entry.Carried
