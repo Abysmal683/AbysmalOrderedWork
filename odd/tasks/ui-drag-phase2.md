@@ -1,0 +1,20 @@
+# UI drag standardization — phase 2
+
+## Order
+1. **Standardize where Ui drag is already used** (consistency, no new abstraction):
+   - WorkPanel: switch any residual highlight/drag styling to UiDragGhost/UiBorder; ensure drag uses UiDragState/UiDragList consistently.
+   - Equipment Editor + Pawn workspace: unify all drag visual feedback to UiDragGhost (DrawFloating / DrawInsertion) and UiBorder; remove any leftover inline highlight/drag rects.
+   - Verify no ad-hoc `DrawBox` borders on drag visuals.
+2. **Then apply to autonomous drag models**:
+   - Work Control (`WorkControlInteraction`, `WorkControlRows.Render`, `WorkTypePaletteView.DrawGhostSlot`): migrate to `UiDragState` + `UiDragGhost` (including a generalized phantom body/slot in UiDragGhost).
+   - Verify drag/drop behavior preserved.
+
+## Tasks
+T1. Audit existing Ui drag usages (WorkPanel, Equipment Editor, Pawn workspace) for inconsistencies; list fixes.
+T2. Apply consistency fixes (UiDragGhost/UiBorder) — behavior-preserving.
+T3. Generalize phantom body in UiDragGhost (horizontal card slot).
+T4. Migrate Work Control drag to UiDragState/UiDragGhost.
+T5. verify.ps1 + sync DLL.
+
+## Log
+L1. User: first standardize where Ui drag is already used, then apply to autonomous drag models.
