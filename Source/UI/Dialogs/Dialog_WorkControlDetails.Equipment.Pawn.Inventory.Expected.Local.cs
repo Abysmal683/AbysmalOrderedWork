@@ -1,0 +1,438 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrderedWork.Core;
+using OrderedWork.Data;
+using OrderedWork.Localization;
+using OrderedWork.Services;
+using OrderedWork.UI.Layout;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace OrderedWork.UI
+{
+    public partial class Dialog_WorkControlDetails
+    {
+        private void DrawRequiredLocalList(Rect area, List<ExpectedInventoryEntry> entries,
+            PawnWorkOrder? entry, EquipmentEffectivePlan? plan)
+        {
+            ExpectedInventoryEntry? selected = string.IsNullOrWhiteSpace(selectedRequiredGroupId)
+                ? null
+                : entries.FirstOrDefault(value => string.Equals(value.SelectionKey,
+                    selectedRequiredGroupId, StringComparison.Ordinal));
+            if (selected == null)
+            {
+                Widgets.LabelEllipses(new Rect(area.x + 2f, area.y + 2f,
+                    Mathf.Max(0f, area.width - 4f), 20f),
+                    T("OrderedWork.Equipment.RequiredPanel.NoGroupSelected",
+                        "Select a required group card."));
+                return;
+            }
+            if (Event.current.type == EventType.MouseUp && requiredLocalDrag.IsAny)
+            {
+                bool moved = requiredLocalDrag.TryComplete(out UiDragResult localDrop);
+                if (moved)
+                {
+                    ApplyRequiredLocalDrop(entry, selected, localDrop);
+                }
+            }
+
+            const float gap = 2f;
+            const float headerHeight = 20f;
+            const float subHeaderHeight = 16f;
+            const float rowHeight = 30f;
+            bool isDraft = selected.IsDraft;
+            bool isGhost = string.IsNullOrWhiteSpace(selected.GroupId) && !isDraft;
+            PawnInventoryGroup? customGroup = entry != null && !isDraft && !isGhost
+                ? FindPawnInventoryGroup(entry, selected.GroupId)
+                : null;
+            InventoryGroup? setGroup = !isDraft && !isGhost
+                ? FindSetInventoryGroup(selected.GroupId, out _)
+                : null;
+            // N23/N25: own groups and tag/set groups can be reordered by drag
+            // (tag order is persisted as a pawn override). A click never leaves
+            // a row selected.
+            bool canDrag = customGroup != null || setGroup != null;
+            if (!canDrag)
+            {
+                requiredLocalDrag.Cancel();
+            }
+            if (isDraft)
+            {
+                UiScrollPane.Draw(area, ref equipmentOverrideScroll,
+                    Mathf.Max(area.height, headerHeight + gap + 22f), overridesScrollOwner,
+                    delegate(Rect view)
+                    {
+                        float width = Mathf.Max(40f, view.width - 4f);
+                        UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
+                            20f, gap);
+                        Widgets.LabelEllipses(rows.Next(headerHeight),
+                            T("OrderedWork.Equipment.RequiredPanel.DraftGroup",
+                                "New group — pick items in Addable"));
+                        Text.Font = GameFont.Tiny;
+                        Widgets.LabelEllipses(rows.Next(22f),
+                            T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                                "New group open: pick its items in Addable."));
+                        Text.Font = GameFont.Small;
+                    }, true, 0f, false, false);
+                return;
+            }
+            HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
+            string term = (equipmentOverrideSearch ?? "").Trim();
+            List<ExpectedAlternativeState> alternatives = LocalAlternativesFor(
+                selected, entry, customGroup, setGroup);
+            if (term.Length > 0)
+            {
+                alternatives = alternatives
+                    .Where(alternative => alternative.DefName.IndexOf(term,
+                            StringComparison.OrdinalIgnoreCase) >= 0
+                        || alternative.Label.IndexOf(term,
+                            StringComparison.OrdinalIgnoreCase) >= 0
+                        || LocalAlternativeStateLabel(alternative, cleanRequired).IndexOf(term,
+                            StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ToList();
+            }
+            string origin = LocalGroupOrigin(selected, customGroup, setGroup);
+            float contentHeight = headerHeight + subHeaderHeight + gap * 2f
+                + alternatives.Count * (rowHeight + gap) + gap;
+            UiScrollPane.Draw(area, ref equipmentOverrideScroll,
+                Mathf.Max(area.height, contentHeight), overridesScrollOwner,
+                delegate(Rect view)
+                {
+                    float width = Mathf.Max(40f, view.width - 4f);
+                    float y = view.y;
+                    Rect header = new Rect(view.x, y, width, headerHeight);
+                    const float controlsWidth = 88f;
+                    Widgets.LabelEllipses(new Rect(header.x, header.y,
+                        Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight),
+                        selected.Label);
+                    int step = UiQuantityStep.Current();
+                    Rect minus = new Rect(header.xMax - controlsWidth, header.y, 20f, 18f);
+                    Rect value = new Rect(minus.xMax + 4f, header.y, 36f, 18f);
+                    Rect plus = new Rect(value.xMax + 4f, header.y, 20f, 18f);
+                    bool canChange = entry != null;
+                    bool canMinus = canChange && (!isGhost || selected.Target > 0);
+                    if (UiButtonBar.Button(minus, "−", canMinus,
+                        T("OrderedWork.Equipment.InventoryDecrease",
+                            "Decrease the pawn override. Shift x10, Ctrl x100, both x1000."))
+                        && canMinus)
+                    {
+                        AdjustRequiredEntry(entry!, selected, -step);
+                        return;
+                    }
+                    Text.Anchor = TextAnchor.MiddleCenter;
+                    Widgets.Label(value, CompactCount(selected.Target));
+                    Text.Anchor = TextAnchor.UpperLeft;
+                    if (UiButtonBar.Button(plus, "+", canChange,
+                        T("OrderedWork.Equipment.InventoryIncrease",
+                            "Increase the pawn override. Shift x10, Ctrl x100, both x1000."))
+                        && canChange)
+                    {
+                        AdjustRequiredEntry(entry!, selected, step);
+                        return;
+                    }
+                    y += headerHeight + gap;
+                    Rect subHeader = new Rect(view.x, y, width, subHeaderHeight);
+                    Text.Font = GameFont.Tiny;
+                    Widgets.LabelEllipses(subHeader, origin + " · "
+                        + T("OrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
+                        + selected.Target + " · "
+                        + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
+                        + selected.Actual
+                        + (selected.EquipInHand
+                            ? " · " + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
+                            : "")
+                        + (selected.Deactivated
+                            ? " · " + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
+                            : selected.Extra
+                                ? " · " + T("OrderedWork.Equipment.GroupState.Extra", "extra")
+                                : ""));
+                    Text.Font = GameFont.Small;
+                    y += subHeaderHeight + gap;
+                    if (alternatives.Count == 0)
+                    {
+                        Widgets.LabelEllipses(new Rect(view.x, y, width, 20f),
+                            term.Length > 0
+                                ? T("OrderedWork.Equipment.NoAddableDefs", "No items match.")
+                                : T("OrderedWork.Equipment.RequiredPanel.NoAlternatives",
+                                    "No alternatives yet."));
+                        return;
+                    }
+                    for (int i = 0; i < alternatives.Count; i++)
+                    {
+                        ExpectedAlternativeState alternative = alternatives[i];
+                        Rect row = new Rect(view.x, y, width, rowHeight);
+                        windowDragPriority.BlockOver(row);
+                        bool hovered = Mouse.IsOver(row)
+                            || row.Contains(Event.current.mousePosition);
+                        bool target = canDrag && requiredLocalDrag.IsTarget(i);
+                        if (Event.current.type == EventType.MouseDown
+                            && Event.current.button == 1 && hovered
+                            && !requiredLocalDrag.IsAny)
+                        {
+                            OpenRequiredLocalRowMenu(entry, selected, alternative,
+                                customGroup, setGroup);
+                            Event.current.Use();
+                            return;
+                        }
+                        if (hovered && Event.current.type == EventType.MouseDown
+                            && Event.current.button == 0 && Event.current.clickCount >= 2
+                            && !selected.IsDraft)
+                        {
+                            // N26: double-click performs the same deactivate/remove
+                            // action as the row's right-click menu.
+                            requiredLocalDrag.Cancel();
+                            ExecuteRequiredLocalRowPrimaryAction(entry, selected,
+                                alternative, customGroup, setGroup);
+                            Event.current.Use();
+                            return;
+                        }
+                        if (canDrag && Event.current.type == EventType.MouseDown
+                            && Event.current.button == 0 && hovered
+                            && !requiredLocalDrag.IsAny && !requiredLocalDrag.Active)
+                        {
+                            requiredLocalDrag.Begin(i, alternative.DefName,
+                                Event.current.mousePosition);
+                        }
+                        else if (canDrag && requiredLocalDrag.IsAny && hovered
+                            && i != requiredLocalDrag.SourceIndex)
+                        {
+                            requiredLocalDrag.Hover(new UiDragTarget(i,
+                                    alternative.DefName,
+                                    Event.current.mousePosition.y < row.center.y),
+                                Event.current.mousePosition);
+                            if (Event.current.type == EventType.MouseDrag)
+                            {
+                                Event.current.Use();
+                            }
+                        }
+                        if (target)
+                        {
+                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
+                                requiredLocalDrag.TargetBefore);
+                        }
+                        DrawRequiredLocalRow(row, alternative, cleanRequired, canDrag,
+                            hovered, target);
+                        y += rowHeight + gap;
+                    }
+                }, true, 0f, false, requiredLocalDrag.IsAny);
+            if (requiredLocalDrag.Active && requiredLocalDrag.SourceKey != null)
+            {
+                string sourceDef = requiredLocalDrag.SourceKey;
+                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
+                    DefLabel(sourceDef), Event.current.mousePosition);
+            }
+        }
+
+        /// <summary>
+        /// N25/N28: the Local list shows the effective alternative order of the
+        /// group. Removed tag defs disappear from this list (Addable shows them
+        /// red so they can be re-added); added extras are appended in override
+        /// order unless a reorder override places them elsewhere.
+        /// </summary>
+        private List<ExpectedAlternativeState> LocalAlternativesFor(
+            ExpectedInventoryEntry selected, PawnWorkOrder? entry,
+            PawnInventoryGroup? customGroup, InventoryGroup? setGroup)
+        {
+            Dictionary<string, ExpectedAlternativeState> planStates =
+                new Dictionary<string, ExpectedAlternativeState>(StringComparer.Ordinal);
+            foreach (ExpectedAlternativeState state in selected.Alternatives)
+            {
+                if (!string.IsNullOrWhiteSpace(state.DefName)
+                    && !planStates.ContainsKey(state.DefName))
+                {
+                    planStates[state.DefName] = state;
+                }
+            }
+            List<ExpectedAlternativeState> result = new List<ExpectedAlternativeState>();
+            if (setGroup != null)
+            {
+                List<string> addedDefs = GroupAddedDefs(entry, selected.GroupId);
+                HashSet<string> removedDefs = GroupRemovedDefs(entry, selected.GroupId);
+                List<string> orderDefs = GroupOrderDefs(entry, selected.GroupId);
+                HashSet<string> baseNames = new HashSet<string>(
+                    (setGroup.Alternatives ?? new List<InventoryAlternative>())
+                        .Where(value => value != null
+                            && !string.IsNullOrWhiteSpace(value.DefName))
+                        .Select(value => value.DefName),
+                    StringComparer.Ordinal);
+                List<InventoryAlternative> effective = InventoryGroupOverrideRules
+                    .EffectiveAlternatives(setGroup.Alternatives, addedDefs,
+                        removedDefs, orderDefs);
+                foreach (InventoryAlternative alternative in effective)
+                {
+                    bool added = addedDefs.Contains(alternative.DefName)
+                        && !baseNames.Contains(alternative.DefName);
+                    result.Add(BuildLocalAlternative(alternative.DefName, planStates,
+                        added, false));
+                }
+                return result;
+            }
+            List<string> baseDefs = new List<string>();
+            if (customGroup != null)
+            {
+                baseDefs = (customGroup.alternatives ?? new List<PawnInventoryAlternative>())
+                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.defName))
+                    .OrderBy(value => value.priority)
+                    .Select(value => value.defName)
+                    .ToList();
+            }
+            else if (selected.Def != null)
+            {
+                // Phantom/ghost primary: show its single def so it can be selected
+                // and adjusted; + / - create the real pawn-owned hand group.
+                baseDefs.Add(selected.Def.defName);
+            }
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string defName in baseDefs)
+            {
+                if (seen.Add(defName))
+                {
+                    result.Add(BuildLocalAlternative(defName, planStates, false, false));
+                }
+            }
+            foreach (ExpectedAlternativeState state in selected.Alternatives)
+            {
+                if (string.IsNullOrWhiteSpace(state.DefName) || !seen.Add(state.DefName))
+                {
+                    continue;
+                }
+                result.Add(BuildLocalAlternative(state.DefName, planStates, false, false));
+            }
+            return result;
+        }
+
+        private ExpectedAlternativeState BuildLocalAlternative(string defName,
+            Dictionary<string, ExpectedAlternativeState> planStates,
+            bool added, bool removed)
+        {
+            ExpectedAlternativeState result = new ExpectedAlternativeState
+            {
+                DefName = defName,
+                Label = DefLabelOf(defName),
+                Added = added,
+                Removed = removed
+            };
+            if (planStates.TryGetValue(defName, out ExpectedAlternativeState? state))
+            {
+                result.Disabled = state.Disabled;
+                result.Extra = state.Extra;
+                result.Available = state.Available;
+                result.Expected = state.Expected;
+                result.Priority = state.Priority;
+            }
+            else
+            {
+                // Removed defs are excluded from the plan, so their current count
+                // is read straight from the pawn's stock.
+                result.Available = CurrentDefCount(defName);
+            }
+            return result;
+        }
+
+        private int CurrentDefCount(string defName)
+        {
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            if (def == null || pawn == null)
+            {
+                return 0;
+            }
+            int carried = EquipmentStockService.CountUsableInventory(pawn, def);
+            int equipped = pawn.equipment?.Primary != null
+                && string.Equals(pawn.equipment.Primary.def.defName, defName,
+                    StringComparison.Ordinal)
+                && EquipmentStockService.CanUseByBiocode(pawn, pawn.equipment.Primary)
+                    ? 1 : 0;
+            return carried + equipped;
+        }
+
+        private string LocalAlternativeStateLabel(ExpectedAlternativeState alternative,
+            HashSet<string>? cleanRequired)
+        {
+            if (alternative.Removed)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateRemoved",
+                    "removed from list");
+            }
+            if (alternative.Disabled)
+            {
+                return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+            }
+            if (alternative.Expected > 0
+                || (alternative.Available > 0 && cleanRequired != null
+                    && cleanRequired.Contains(alternative.DefName)))
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateActive", "active");
+            }
+            if (alternative.Added)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateAdded", "added extra");
+            }
+            return "";
+        }
+
+        private string LocalGroupOrigin(ExpectedInventoryEntry selected,
+            PawnInventoryGroup? customGroup, InventoryGroup? setGroup)
+        {
+            if (customGroup != null)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.OriginPawn", "pawn group");
+            }
+            if (setGroup != null)
+            {
+                string names = SetNamesLabel(selected.SourceSetIds);
+                return string.Format(
+                    T("OrderedWork.Equipment.RequiredPanel.OriginSet", "set: {0}"),
+                    string.IsNullOrEmpty(names) ? "—" : names);
+            }
+            return T("OrderedWork.Equipment.RequiredPanel.OriginEquipped",
+                "equipped primary");
+        }
+
+        /// <summary>
+        /// N23: row content is icon, name and current count only; hover shows the
+        /// state and counts, right-click opens info/remove actions.
+        /// </summary>
+        private void DrawRequiredLocalRow(Rect row, ExpectedAlternativeState alternative,
+            HashSet<string>? cleanRequired, bool canDrag, bool hovered, bool target)
+        {
+            Widgets.DrawBoxSolid(row, UiColors.Card);
+            Color? state = RequiredLocalRowState(alternative, cleanRequired);
+            UiBorder.Draw(row, UiBorderStyle.Standard, target, hovered, state);
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(alternative.DefName);
+            Rect icon = new Rect(row.x + 4f, row.y + 3f, 24f, 24f);
+            if (def?.uiIcon != null)
+            {
+                GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
+            }
+            float nameX = icon.xMax + 6f;
+            const float countWidth = 34f;
+            Widgets.LabelEllipses(new Rect(nameX,
+                row.y + Mathf.Max(0f, (row.height - 20f) * 0.5f),
+                Mathf.Max(0f, row.xMax - nameX - countWidth - 4f), 20f), alternative.Label);
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleRight;
+            Widgets.LabelEllipses(new Rect(row.xMax - countWidth - 2f,
+                row.y + Mathf.Max(0f, (row.height - 16f) * 0.5f), countWidth, 16f),
+                "x" + alternative.Available);
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            string stateLabel = LocalAlternativeStateLabel(alternative, cleanRequired);
+            string tooltip = alternative.Label
+                + (stateLabel.Length > 0 ? "\n" + stateLabel : "")
+                + "\n" + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
+                + alternative.Available
+                + "\n" + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
+                + alternative.Expected
+                + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                    "Click to focus. Double-click or right-click to remove.");
+            if (canDrag)
+            {
+                tooltip += "\n" + T("OrderedWork.Equipment.RequiredPanel.DragPriorityTip",
+                    "Drag to reorder priority.");
+            }
+            TooltipHandler.TipRegion(row, tooltip);
+        }
+    }
+}
