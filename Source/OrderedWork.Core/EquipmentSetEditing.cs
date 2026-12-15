@@ -213,6 +213,29 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// Creates an empty inventory group ready for alternatives added from the
+        /// Addable list. The group keeps its execution entry until an alternative is added.
+        /// </summary>
+        public static InventoryGroup? AddEmptyInventoryGroup(EquipmentSet? set)
+        {
+            if (set == null)
+            {
+                return null;
+            }
+
+            InventoryGroup group = new InventoryGroup
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Count = 1,
+                EquipInHand = false,
+                Alternatives = new List<InventoryAlternative>()
+            };
+            set.Inventory.Add(group);
+            EnsureExecutionEntry(set, group.Id);
+            return group;
+        }
+
+        /// <summary>
         /// Creates a new inventory group with the def as its only alternative.
         /// Returns null when the def already belongs to another group in the set.
         /// </summary>
@@ -324,6 +347,56 @@ namespace OrderedWork.Core
                 && entry.Kind == EquipmentEntryKind.InventoryGroup
                 && string.Equals(entry.GroupId, groupId, StringComparison.Ordinal));
             return true;
+        }
+
+        /// <summary>
+        /// Sets whether the group is the hand/primary group. Making a group primary
+        /// first clears every other group's mark so the primary stays unique; the
+        /// group must be homogeneous and hand-equippable. Clearing is a plain toggle off.
+        /// </summary>
+        public static bool SetPrimary(EquipmentSet? set, InventoryGroup? group, bool value)
+        {
+            if (set == null || group == null)
+            {
+                return false;
+            }
+            if (!value)
+            {
+                if (!group.EquipInHand)
+                {
+                    return false;
+                }
+                group.EquipInHand = false;
+                return true;
+            }
+            if (!EquipmentInventoryRules.IsHandHomogeneous(group))
+            {
+                return false;
+            }
+
+            bool changed = !group.EquipInHand;
+            foreach (InventoryGroup other in (set.Inventory ?? new List<InventoryGroup>())
+                .Where(other => other != null))
+            {
+                if (ReferenceEquals(other, group)
+                    || string.Equals(other.Id, group.Id, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (other.EquipInHand)
+                {
+                    other.EquipInHand = false;
+                    changed = true;
+                }
+            }
+            group.EquipInHand = true;
+            if (group.Count <= 0)
+            {
+                group.Count = 1;
+                changed = true;
+            }
+            EnsureExecutionEntry(set, group.Id);
+            return changed;
         }
 
         /// <summary>

@@ -94,6 +94,7 @@ namespace OrderedWork.Tests
             Run("Inventory group upgrade replaces a worse carried alternative", TestInventoryGroupUpgrade);
             Run("Inventory group weight reports min max and average", TestInventoryGroupWeightRange);
             Run("Inventory group editing guards duplicates and hand mark", TestInventoryGroupEditing);
+            Run("Equipment set primary clears other hand groups", TestEquipmentSetPrimaryClearsOthers);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
             Run("Equipment resolver leaves untagged forced primary as ghost", TestEquipmentUntaggedForcedPrimary);
@@ -2763,6 +2764,41 @@ namespace OrderedWork.Tests
             Assert(Math.Abs(weights[0].Min - 1f) < 0.001f, "min is count x lightest alternative");
             Assert(Math.Abs(weights[0].Max - 3f) < 0.001f, "max is count x heaviest alternative");
             Assert(Math.Abs(weights[0].Average - 2f) < 0.001f, "average is count x mean alternative");
+        }
+
+        private static void TestEquipmentSetPrimaryClearsOthers()
+        {
+            EquipmentInventoryRules.IsHandEquippable = defName =>
+                defName == "Rifle" || defName == "Knife" || defName == "Bow";
+            try
+            {
+                EquipmentSet set = new EquipmentSet();
+                InventoryGroup? rifle = EquipmentSetEditing.AddInventoryGroup(set, "Rifle", 1, true);
+                InventoryGroup? bow = EquipmentSetEditing.AddInventoryGroup(set, "Bow", 1);
+                InventoryGroup? meds = EquipmentSetEditing.AddInventoryGroup(set, "Meds", 1);
+                Assert(rifle != null && bow != null && meds != null, "groups created");
+                Assert(!bow!.EquipInHand, "second group is not primary by default");
+
+                Assert(EquipmentSetEditing.SetPrimary(set, bow, true),
+                    "set primary changes the mark");
+                Assert(bow.EquipInHand, "target group becomes primary");
+                Assert(!rifle!.EquipInHand, "previous primary is cleared first");
+
+                Assert(!EquipmentSetEditing.SetPrimary(set, meds!, true),
+                    "non-hand-equippable group cannot be primary");
+                Assert(bow.EquipInHand && !meds!.EquipInHand,
+                    "rejected primary leaves the current primary untouched");
+
+                Assert(EquipmentSetEditing.SetPrimary(set, bow, false),
+                    "clearing the primary toggles it off");
+                Assert(!bow.EquipInHand, "primary cleared");
+                Assert(!EquipmentSetEditing.SetPrimary(set, bow, false),
+                    "clearing an unmarked group is a no-op");
+            }
+            finally
+            {
+                EquipmentInventoryRules.IsHandEquippable = _ => true;
+            }
         }
 
         private static void TestInventoryGroupEditing()

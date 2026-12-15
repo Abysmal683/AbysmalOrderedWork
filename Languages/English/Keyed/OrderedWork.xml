@@ -641,12 +641,14 @@
   <OrderedWork.Equipment.Editor.AlternativeBadge>A{0}</OrderedWork.Equipment.Editor.AlternativeBadge>
   <OrderedWork.Equipment.Editor.AlternativeBadgeTip>Alternatives in this group: {0}</OrderedWork.Equipment.Editor.AlternativeBadgeTip>
   <OrderedWork.Equipment.Editor.Alternatives>Alternatives</OrderedWork.Equipment.Editor.Alternatives>
-  <OrderedWork.Equipment.Editor.OpenGroupTip>Double-click to open the group and edit its alternatives.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.OpenGroupTip>Click to open the group and edit its alternatives.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.GroupCellActions>Double-click toggles primary; right-click opens actions.</OrderedWork.Equipment.Editor.GroupCellActions>
+  <OrderedWork.Equipment.Editor.MakePrimary>Make primary</OrderedWork.Equipment.Editor.MakePrimary>
+  <OrderedWork.Equipment.Editor.RemovePrimary>Remove primary</OrderedWork.Equipment.Editor.RemovePrimary>
+  <OrderedWork.Equipment.Editor.Delete>Delete</OrderedWork.Equipment.Editor.Delete>
+  <OrderedWork.Equipment.Editor.AddGroupTip>Create a new inventory group.</OrderedWork.Equipment.Editor.AddGroupTip>
   <OrderedWork.Equipment.Editor.GroupHandLabel>Hand group</OrderedWork.Equipment.Editor.GroupHandLabel>
-  <OrderedWork.Equipment.Editor.GroupHandOn>Hand group: one item is equipped in the hand. Click to clear the hand mark.</OrderedWork.Equipment.Editor.GroupHandOn>
-  <OrderedWork.Equipment.Editor.GroupHandOff>Click to equip one item of this group in the hand. At most one hand group; every alternative must be hand-equippable.</OrderedWork.Equipment.Editor.GroupHandOff>
   <OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>Cannot be the hand group: it contains a non-hand-equippable alternative.</OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>
-  <OrderedWork.Equipment.Editor.GroupHandBlockedExisting>Cannot be the hand group: another group already is the hand group.</OrderedWork.Equipment.Editor.GroupHandBlockedExisting>
   <OrderedWork.Equipment.GroupState.Default>default</OrderedWork.Equipment.GroupState.Default>
   <OrderedWork.Equipment.GroupState.Disabled>disabled</OrderedWork.Equipment.GroupState.Disabled>
   <OrderedWork.Equipment.GroupState.Extra>extra</OrderedWork.Equipment.GroupState.Extra>

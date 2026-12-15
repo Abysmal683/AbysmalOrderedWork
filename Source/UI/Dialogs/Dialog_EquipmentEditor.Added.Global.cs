@@ -15,9 +15,57 @@ namespace OrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
+        private string? pendingGroupClickKey;
+        private float pendingGroupClickAt;
+        private Vector2 pendingGroupClickMouse;
+        private bool addedGlobalDropHandled;
+
+        private void CancelPendingGroupClick()
+        {
+            pendingGroupClickKey = null;
+            pendingGroupClickAt = 0f;
+        }
+
+        private void SchedulePendingGroupClick(EquipmentEntry entry)
+        {
+            pendingGroupClickKey = entry.Key;
+            pendingGroupClickAt = Time.realtimeSinceStartup;
+            pendingGroupClickMouse = Event.current.mousePosition;
+        }
+
+        private void ProcessPendingGroupClick()
+        {
+            if (string.IsNullOrEmpty(pendingGroupClickKey))
+            {
+                return;
+            }
+            if (addedGlobalDrag.IsAny || Input.GetMouseButton(0))
+            {
+                return;
+            }
+            if (Time.realtimeSinceStartup - pendingGroupClickAt < 0.4f)
+            {
+                return;
+            }
+            EquipmentEntry? entry = set?.ExecutionOrder.FirstOrDefault(value =>
+                value != null && string.Equals(value.Key, pendingGroupClickKey, StringComparison.Ordinal));
+            string key = pendingGroupClickKey!;
+            Vector2 origin = pendingGroupClickMouse;
+            CancelPendingGroupClick();
+            if (entry == null || !addedGlobal)
+            {
+                return;
+            }
+            if (Vector2.Distance(Event.current.mousePosition, origin) > 8f)
+            {
+                return;
+            }
+            EnterGlobalEntryContext(entry);
+        }
+
         private void DrawAddedGlobal(Rect list)
         {
-            if (set == null || set.ExecutionOrder.Count == 0)
+            if (set == null)
             {
                 Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
                 return;
@@ -27,177 +75,255 @@ namespace OrderedWork.UI
             List<EquipmentEntry> entries = set.ExecutionOrder
                 .Where(entry => entry != null && IsVisibleGlobalEntry(entry, term))
                 .ToList();
-            if (entries.Count == 0)
+
+            addedGlobalDropHandled = false;
+            if (Event.current.type == EventType.MouseUp && addedGlobalDrag.IsAny)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
-                return;
+                bool moved = addedGlobalDrag.TryComplete(out UiDragResult globalDrop);
+                if (moved)
+                {
+                    ApplyAddedGlobalDrop(entries, globalDrop);
+                    addedGlobalDropHandled = true;
+                    CancelPendingGroupClick();
+                    lastGlobalClickKey = null;
+                    lastGlobalClickAt = 0f;
+                }
             }
 
-            if (Event.current.type == EventType.MouseUp
-                && addedGlobalDrag.TryComplete(out UiDragResult globalDrop))
-            {
-                ApplyAddedGlobalDrop(entries, globalDrop);
-            }
-            float rowHeight = UiCard.RowHeight(true);
-            UiScrollPane.Draw(list, ref addedScroll,
-                Mathf.Max(list.height, entries.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
+            float gridWidth = Mathf.Max(0f, list.width - 16f);
+            Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
+            int columns = UiFlowGrid.Columns(gridArea);
+            float size = UiFlowGrid.CellSize(gridArea, columns);
+            int count = entries.Count + 1;
+            float contentHeight = UiFlowGrid.ContentHeight(count, columns, size);
+            UiScrollPane.Draw(list, ref addedScroll, contentHeight, addedScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
-                        EquipmentEntry entry = entries[i];
-                        int order = set.ExecutionOrder.IndexOf(entry) + 1;
-                        bool selected = entry.Kind == EquipmentEntryKind.ApparelCell
-                            ? selectedCells.Contains(entry.Cell)
-                            : selectedGlobalRowKey == entry.Key;
-                        Rect row = rows.Next();
-                        BlockWindowDragOver(row);
-                        bool hovered = GroupContains(row);
-                        if (hovered)
+                        DrawGlobalCell(UiFlowGrid.Cell(view, i, columns, size), i, entries[i]);
+                        if (Event.current.type == EventType.Used)
                         {
-                            string? hoverDef = EntryPrimaryDef(entry);
-                            metadataState.HoverDefName = hoverDef;
-                            if (entry.Kind == EquipmentEntryKind.ApparelCell
-                                && !string.IsNullOrWhiteSpace(hoverDef)
-                                && catalog.Footprints.TryGetValue(hoverDef!, out ApparelFootprint? hoverFootprint))
-                            {
-                                previewDefName = hoverDef;
-                                previewCells = new HashSet<ApparelSlotKey>(hoverFootprint.AllCells);
-                            }
-                        }
-                        bool source = addedGlobalDrag.IsSource(i);
-                        bool target = addedGlobalDrag.IsTarget(i);
-                        Color? state = source || target ? UiColors.SelectionGreen : null;
-
-                        InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
-                            ? GroupOf(entry) : null;
-                        Rect counterMinus = default(Rect);
-                        Rect counterValue = default(Rect);
-                        Rect counterPlus = default(Rect);
-                        Rect badgeRect = default(Rect);
-                        bool overCounter = false;
-                        if (group != null)
-                        {
-                            float controlsX = row.xMax - 66f;
-                            counterMinus = new Rect(controlsX, row.yMax - 23f, 19f, 17f);
-                            counterValue = new Rect(controlsX + 21f, row.yMax - 23f, 20f, 17f);
-                            counterPlus = new Rect(controlsX + 43f, row.yMax - 23f, 19f, 17f);
-                            badgeRect = new Rect(controlsX - 46f, row.y + 4f, 44f, 16f);
-                            overCounter = Mouse.IsOver(counterMinus) || Mouse.IsOver(counterPlus);
-                        }
-
-                        if (Event.current.type == EventType.MouseDown && Event.current.button == 1
-                            && Mouse.IsOver(row))
-                        {
-                            if (entry.Kind == EquipmentEntryKind.ApparelCell)
-                            {
-                                CellRule? removeRule = set.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
-                                if (removeRule != null)
-                                {
-                                    ConfirmRemoveCell(removeRule);
-                                }
-                            }
-                            else
-                            {
-                                ConfirmRemoveInventory(entry.GroupId);
-                            }
-                            Event.current.Use();
-                            break;
-                        }
-
-                        if (Event.current.type == EventType.MouseDown && Event.current.button == 0
-                            && Mouse.IsOver(row) && !overCounter && !addedGlobalDrag.IsAny)
-                        {
-                            addedGlobalDrag.Begin(i, entry.Key, Event.current.mousePosition);
-                        }
-                        else if (addedGlobalDrag.IsAny && Mouse.IsOver(row))
-                        {
-                            addedGlobalDrag.Hover(new UiDragTarget(i, entry.Key,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
-                                Event.current.mousePosition);
-                        }
-
-                        string label = EntryLabel(entry);
-                        string sub = EntrySubLabel(entry, order);
-                        bool cardClicked;
-                        if (group == null)
-                        {
-                            cardClicked = UiCard.Draw(row, label, sub, selected,
-                                EntryIcon(entry),
-                                hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
-                                state);
-                        }
-                        else
-                        {
-                            // The group row owns child counter buttons, so the card
-                            // cannot consume the pointer (UiCard contract).
-                            UiCard.Draw(row, label, sub, selected,
-                                EntryIcon(entry),
-                                hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
-                                state, null, false);
-                            DrawGlobalAlternativeBadge(badgeRect, group);
-                            bool changed = DrawGlobalGroupCounter(counterMinus, counterValue,
-                                counterPlus, group);
-                            if (changed)
-                            {
-                                break;
-                            }
-                            cardClicked = !overCounter && !addedGlobalDrag.IsAny
-                                && Widgets.ButtonInvisible(row);
-                        }
-                        if (cardClicked && !addedGlobalDrag.Active)
-                        {
-                            HandleGlobalClick(entry);
-                        }
-                        if (target)
-                        {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                addedGlobalDrag.TargetBefore);
-                        }
-                        if (entry.Kind == EquipmentEntryKind.ApparelCell)
-                        {
-                            DrawCellStateStrip(row, entry.Cell);
-                            if (effectivePlan != null &&
-                                effectivePlan.Cells.TryGetValue(entry.Cell, out EquipmentCellState? cellState) &&
-                                cellState != null)
-                            {
-                                if (cellState.Kind == EquipmentCellStateKind.Alternative &&
-                                    effectivePlan.ByCell.TryGetValue(entry.Cell, out EquipmentSelection? chosen) &&
-                                    chosen != null)
-                                {
-                                    CellRule? ruleRow = set.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
-                                    CellAlternative? firstRow = ruleRow?.Alternatives
-                                        .OrderBy(value => value.Priority).FirstOrDefault();
-                                    if (firstRow != null &&
-                                        !string.Equals(chosen.DefName, firstRow.DefName, StringComparison.Ordinal))
-                                    {
-                                        DrawSubstituteBadge(row, chosen.DefName, target ? 24f : UiSpacing.Pad);
-                                    }
-                                }
-                                else if (cellState.Kind == EquipmentCellStateKind.Interference)
-                                {
-                                    DrawReservedBadge(row, cellState.DefName, target ? 24f : UiSpacing.Pad);
-                                }
-                            }
-                        }
-
-                        if (target)
-                        {
-                            Color old = GUI.color;
-                            GUI.color = UiColors.DisabledText;
-                            Widgets.Label(new Rect(group != null ? row.xMax - 92f : row.xMax - UiSpacing.XLarge,
-                                row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
-                            GUI.color = old;
+                            return;
                         }
                     }
-                }, true, Mathf.Max(list.width, 240f), false, addedGlobalDrag.IsAny);
+                    DrawAddInventoryGroupCell(UiFlowGrid.Cell(view, entries.Count, columns, size));
+                }, true, 0f, false, addedGlobalDrag.IsAny);
+
             if (addedGlobalDrag.Active && addedGlobalDrag.SourceIndex >= 0
                 && addedGlobalDrag.SourceIndex < entries.Count)
             {
                 EquipmentEntry sourceEntry = entries[addedGlobalDrag.SourceIndex];
                 UiDragGhost.DrawFloating(EntryIcon(sourceEntry), EntryLabel(sourceEntry),
                     Event.current.mousePosition);
+            }
+        }
+
+        private void DrawGlobalCell(Rect card, int index, EquipmentEntry entry)
+        {
+            BlockWindowDragOver(card);
+            InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
+                ? GroupOf(entry) : null;
+            bool selected = entry.Kind == EquipmentEntryKind.ApparelCell
+                ? selectedCells.Contains(entry.Cell)
+                : group != null && IsGroupSelected(group);
+            bool hovered = GroupContains(card);
+            bool source = addedGlobalDrag.IsSource(index);
+            bool target = addedGlobalDrag.IsTarget(index);
+            Color? state = source || target
+                ? UiColors.SelectionGreen
+                : (group?.EquipInHand == true ? (Color?)UiColors.PrimaryState : null);
+
+            if (hovered)
+            {
+                string? hoverDef = EntryPrimaryDef(entry);
+                metadataState.HoverDefName = hoverDef;
+                if (entry.Kind == EquipmentEntryKind.ApparelCell
+                    && !string.IsNullOrWhiteSpace(hoverDef)
+                    && catalog.Footprints.TryGetValue(hoverDef!, out ApparelFootprint? hoverFootprint))
+                {
+                    previewDefName = hoverDef;
+                    previewCells = new HashSet<ApparelSlotKey>(hoverFootprint.AllCells);
+                }
+            }
+
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 1
+                && hovered)
+            {
+                CancelPendingGroupClick();
+                if (group != null)
+                {
+                    OpenInventoryGroupMenu(group);
+                }
+                else
+                {
+                    CellRule? removeRule = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
+                    if (removeRule != null)
+                    {
+                        ConfirmRemoveCell(removeRule);
+                    }
+                }
+                Event.current.Use();
+                return;
+            }
+
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0
+                && hovered)
+            {
+                if (group != null)
+                {
+                    float now = Time.realtimeSinceStartup;
+                    bool doubleClick = string.Equals(lastGlobalClickKey, entry.Key,
+                            StringComparison.Ordinal)
+                        && now - lastGlobalClickAt <= 0.35f;
+                    if (doubleClick)
+                    {
+                        lastGlobalClickKey = null;
+                        lastGlobalClickAt = 0f;
+                        CancelPendingGroupClick();
+                        ToggleGroupPrimary(group);
+                        Event.current.Use();
+                        return;
+                    }
+                    lastGlobalClickKey = entry.Key;
+                    lastGlobalClickAt = now;
+                    SchedulePendingGroupClick(entry);
+                }
+                if (!addedGlobalDrag.IsAny)
+                {
+                    addedGlobalDrag.Begin(index, entry.Key, Event.current.mousePosition);
+                }
+            }
+            else if (addedGlobalDrag.IsAny && hovered)
+            {
+                addedGlobalDrag.Hover(new UiDragTarget(index, entry.Key,
+                        GridTargetBefore(card)),
+                    Event.current.mousePosition);
+            }
+
+            bool clicked = Event.current.type == EventType.MouseUp
+                && Event.current.button == 0 && hovered && !addedGlobalDropHandled;
+            if (clicked && group == null)
+            {
+                CancelPendingGroupClick();
+                EnterGlobalEntryContext(entry);
+                Event.current.Use();
+                return;
+            }
+
+            Widgets.DrawBoxSolid(card, UiColors.Card);
+            UiBorder.Draw(card, UiBorderStyle.Standard, selected, hovered, state);
+            int order = set?.ExecutionOrder.IndexOf(entry) + 1 ?? 0;
+            if (group != null)
+            {
+                DrawGlobalGroupCellContent(card, entry, group, order, hovered && !addedGlobalDrag.Active);
+            }
+            else
+            {
+                DrawGlobalApparelCellContent(card, entry, order);
+            }
+
+            if (hovered && !addedGlobalDrag.Active)
+            {
+                string? tooltip = EntryTooltip(entry);
+                if (!string.IsNullOrEmpty(tooltip))
+                {
+                    TooltipHandler.TipRegion(card, tooltip);
+                }
+            }
+            if (target)
+            {
+                UiDragGhost.DrawInsertion(card, UiDragAxis.Vertical,
+                    addedGlobalDrag.TargetBefore);
+            }
+        }
+
+        private void DrawGlobalApparelCellContent(Rect card, EquipmentEntry entry, int order)
+        {
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(EntryPrimaryDef(entry));
+            if (def?.uiIcon != null)
+            {
+                float iconSize = Mathf.Max(UiSpacing.MediumLarge,
+                    Mathf.Min(card.width, card.height) - UiSpacing.LargeGap);
+                GUI.DrawTexture(new Rect(card.x + (card.width - iconSize) * 0.5f,
+                    card.y + (card.height - iconSize) * 0.5f, iconSize, iconSize),
+                    def.uiIcon, ScaleMode.ScaleToFit, true);
+            }
+
+            if (order > 0)
+            {
+                Text.Font = GameFont.Tiny;
+                Color old = GUI.color;
+                GUI.color = UiColors.DisabledText;
+                Widgets.Label(new Rect(card.x + UiSpacing.Pad, card.y + 1f,
+                    32f, UiSpacing.LargeGap), "#" + order);
+                GUI.color = old;
+                Text.Font = GameFont.Small;
+            }
+            CellRule? rule = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
+            int alternativeCount = rule?.Alternatives.Count ?? 0;
+            if (alternativeCount > 1)
+            {
+                Text.Font = GameFont.Tiny;
+                Color old = GUI.color;
+                GUI.color = UiColors.CompareBlue;
+                Widgets.Label(new Rect(card.x + UiSpacing.Pad, card.yMax - 16f,
+                    23f, UiSpacing.LargeGap), alternativeCount.ToString());
+                GUI.color = old;
+                Text.Font = GameFont.Small;
+            }
+        }
+
+        private void DrawGlobalGroupCellContent(Rect card, EquipmentEntry entry,
+            InventoryGroup group, int order, bool showTooltip)
+        {
+            Texture2D? icon = ApparelIconResolver.IconOf(group.PrimaryDefName);
+            float iconSize = Mathf.Max(12f, Mathf.Min(card.width - 8f, card.height * 0.45f));
+            if (icon != null)
+            {
+                GUI.DrawTexture(new Rect(card.x + (card.width - iconSize) * 0.5f,
+                    card.y + 13f, iconSize, iconSize), icon, ScaleMode.ScaleToFit, true);
+            }
+
+            Text.Font = GameFont.Tiny;
+            Color old = GUI.color;
+            GUI.color = UiColors.DisabledText;
+            Rect badgeRect = new Rect(card.x + 2f, card.y + 1f, 26f, 12f);
+            Widgets.Label(badgeRect, AlternativeBadgeText(group));
+            GUI.color = UiColors.WarningText;
+            Text.Anchor = TextAnchor.UpperRight;
+            Widgets.Label(new Rect(card.x + 2f, card.y + 1f,
+                Mathf.Max(0f, card.width - UiSpacing.Pad), 12f), group.Count.ToString());
+            GUI.color = old;
+            Text.Anchor = TextAnchor.UpperLeft;
+
+            GUI.color = UiColors.DisabledText;
+            Text.Anchor = TextAnchor.LowerCenter;
+            Widgets.LabelEllipses(new Rect(card.x + 2f, card.yMax - 15f,
+                Mathf.Max(0f, card.width - UiSpacing.Pad), 14f), EntryLabel(entry));
+            GUI.color = old;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+        }
+
+        private void DrawAddInventoryGroupCell(Rect card)
+        {
+            BlockWindowDragOver(card);
+            bool hovered = GroupContains(card);
+            Widgets.DrawBoxSolid(card, UiColors.Card);
+            UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered);
+            Text.Font = GameFont.Medium;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(card, "+");
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            TooltipHandler.TipRegion(card,
+                T("OrderedWork.Equipment.Editor.AddGroupTip", "Create a new inventory group."));
+            if (Widgets.ButtonInvisible(card))
+            {
+                CancelPendingGroupClick();
+                CreateInventoryGroupAndOpen();
+                Event.current.Use();
             }
         }
 
@@ -273,35 +399,9 @@ namespace OrderedWork.UI
                 : DefLabel(defName);
         }
 
-        private string EntrySubLabel(EquipmentEntry entry, int order)
-        {
-            if (entry.Kind == EquipmentEntryKind.ApparelCell)
-            {
-                CellRule? rule = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
-                return "#" + order + " · " + (rule?.Alternatives.Count ?? 0) + " · "
-                    + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
-            }
-            InventoryGroup? group = GroupOf(entry);
-            return "#" + order + " · "
-                + T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
-        }
-
-        private void DrawGlobalAlternativeBadge(Rect rect, InventoryGroup group)
-        {
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.UpperRight;
-            Color previous = GUI.color;
-            GUI.color = UiColors.DisabledText;
-            Widgets.Label(rect, AlternativeBadgeText(group));
-            GUI.color = previous;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.Font = GameFont.Small;
-            TooltipHandler.TipRegion(rect, AlternativeBadgeTip(group));
-        }
-
         /// <summary>
-        /// R3: the group count lives in the global execution row. Returns true when
-        /// the count changed so the caller stops drawing the stale list.
+        /// Group quantity control shared by the inventory panel and the Local group view.
+        /// Returns true when the count changed so the caller stops drawing the stale list.
         /// </summary>
         private bool DrawGlobalGroupCounter(Rect minus, Rect value, Rect plus,
             InventoryGroup group)
@@ -379,29 +479,11 @@ namespace OrderedWork.UI
             }
             InventoryGroup? group = GroupOf(entry);
             string topDef = group?.PrimaryDefName ?? "";
-            return BuildInventoryTooltip(topDef, group);
-        }
-
-        private void HandleGlobalClick(EquipmentEntry entry)
-        {
-            float now = Time.realtimeSinceStartup;
-            bool doubleClick = string.Equals(lastGlobalClickKey, entry.Key,
-                    StringComparison.Ordinal)
-                && now - lastGlobalClickAt <= 0.35f;
-            lastGlobalClickKey = entry.Key;
-            lastGlobalClickAt = now;
-            selectedGlobalRowKey = entry.Key;
-            metadataState.SelectedDefName = EntryPrimaryDef(entry);
-            if (doubleClick)
-            {
-                SelectGlobalEntry(entry);
-            }
-        }
-
-        private void SelectGlobalEntry(EquipmentEntry entry)
-        {
-            selectedGlobalRowKey = null;
-            EnterGlobalEntryContext(entry);
+            string groupTooltip = BuildInventoryTooltip(topDef, group);
+            int order = set?.ExecutionOrder.IndexOf(entry) + 1 ?? 0;
+            return order > 0
+                ? groupTooltip + "\n" + T("OrderedWork.Equipment.Editor.CellOrder", "Order: ") + "#" + order
+                : groupTooltip;
         }
 
         private void ConfirmRemoveInventory(string groupId)

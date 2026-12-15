@@ -61,7 +61,6 @@ namespace OrderedWork.UI
         private readonly UiDragState addedLocalGroupDrag = new UiDragState("group");
         private readonly UiDragState addedLocalGroupHeaderDrag = new UiDragState("group-header");
         private ApparelSlotKey? addedLocalGroupCell;
-        private string? selectedGlobalRowKey;
         private float lastGlobalClickAt;
         private string? lastGlobalClickKey;
     }

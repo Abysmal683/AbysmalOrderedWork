@@ -104,6 +104,10 @@ namespace OrderedWork.UI
             // background; module rectangles temporarily suppress it.
             draggable = false;
             windowDragPriority.Begin();
+            if (Event.current.type == EventType.MouseDown)
+            {
+                CancelPendingGroupClick();
+            }
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
             Text.Font = GameFont.Small;
@@ -138,10 +142,8 @@ namespace OrderedWork.UI
                 float bottomHeight = Mathf.Clamp(left.height * 0.30f, 100f, 148f);
                 Rect cellsArea = new Rect(left.x, left.y, left.width, Mathf.Max(80f, left.height - bottomHeight - gap));
                 Rect bottom = new Rect(left.x, left.yMax - bottomHeight, left.width, bottomHeight);
-                Rect[] bottomCols = UiFlex.Columns(bottom, gap, 0.8f, 1.2f);
                 UiPanel.Draw(cellsArea, UiColors.EmptyColumn, DrawGrid);
-                UiPanel.Draw(bottomCols[0], UiColors.EmptyColumn, DrawWeapon);
-                UiPanel.Draw(bottomCols[1], UiColors.EmptyColumn, DrawInventory);
+                UiPanel.Draw(bottom, UiColors.EmptyColumn, DrawInventory);
                 Rect metadataArea = new Rect(view.x, row.yMax + gap, view.width, metadataHeight);
                 DrawMetadata(metadataArea);
             };
@@ -162,6 +164,7 @@ namespace OrderedWork.UI
                 && !addedLocalCellDrag.IsAny
                 && !addedLocalWeaponDrag.IsAny && !addedLocalGroupDrag.IsAny
                 && !addedLocalGroupHeaderDrag.IsAny;
+            ProcessPendingGroupClick();
         }
 
         private void BuildEffectivePlanIfNeeded()

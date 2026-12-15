@@ -15,7 +15,7 @@ status: draft
 |---|---|---|
 | OrderedWork.dll | C# (RimWorld mod) | Harmony patches, UI, jobs, services |
 | OrderedWork.Core.dll | C# (pure Core) | Models, resolver, editor context (testable without RimWorld) |
-| OrderedWork.Tests | C# test runner | Core/profile rules (102/102) |
+| OrderedWork.Tests | C# test runner | Core/profile rules (103/103) |
 
 ## Notes
 

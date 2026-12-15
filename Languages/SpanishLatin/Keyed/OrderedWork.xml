@@ -641,12 +641,14 @@
   <OrderedWork.Equipment.Editor.AlternativeBadge>A{0}</OrderedWork.Equipment.Editor.AlternativeBadge>
   <OrderedWork.Equipment.Editor.AlternativeBadgeTip>Alternativas en este grupo: {0}</OrderedWork.Equipment.Editor.AlternativeBadgeTip>
   <OrderedWork.Equipment.Editor.Alternatives>Alternativas</OrderedWork.Equipment.Editor.Alternatives>
-  <OrderedWork.Equipment.Editor.OpenGroupTip>Doble clic para abrir el grupo y editar sus alternativas.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.OpenGroupTip>Clic para abrir el grupo y editar sus alternativas.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.GroupCellActions>Doble clic alterna primaria; clic derecho abre acciones.</OrderedWork.Equipment.Editor.GroupCellActions>
+  <OrderedWork.Equipment.Editor.MakePrimary>Hacer primaria</OrderedWork.Equipment.Editor.MakePrimary>
+  <OrderedWork.Equipment.Editor.RemovePrimary>Quitar primaria</OrderedWork.Equipment.Editor.RemovePrimary>
+  <OrderedWork.Equipment.Editor.Delete>Eliminar</OrderedWork.Equipment.Editor.Delete>
+  <OrderedWork.Equipment.Editor.AddGroupTip>Crear un nuevo grupo de inventario.</OrderedWork.Equipment.Editor.AddGroupTip>
   <OrderedWork.Equipment.Editor.GroupHandLabel>Grupo de mano</OrderedWork.Equipment.Editor.GroupHandLabel>
-  <OrderedWork.Equipment.Editor.GroupHandOn>Grupo de mano: un item se equipa en la mano. Clic para quitar la marca de mano.</OrderedWork.Equipment.Editor.GroupHandOn>
-  <OrderedWork.Equipment.Editor.GroupHandOff>Clic para equipar un item de este grupo en la mano. Solo un grupo de mano; todas las alternativas deben poder equiparse en la mano.</OrderedWork.Equipment.Editor.GroupHandOff>
   <OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>No puede ser el grupo de mano: contiene una alternativa que no se equipa en la mano.</OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>
-  <OrderedWork.Equipment.Editor.GroupHandBlockedExisting>No puede ser el grupo de mano: otro grupo ya es el grupo de mano.</OrderedWork.Equipment.Editor.GroupHandBlockedExisting>
   <OrderedWork.Equipment.GroupState.Default>por defecto</OrderedWork.Equipment.GroupState.Default>
   <OrderedWork.Equipment.GroupState.Disabled>deshabilitado</OrderedWork.Equipment.GroupState.Disabled>
   <OrderedWork.Equipment.GroupState.Extra>extra</OrderedWork.Equipment.GroupState.Extra>

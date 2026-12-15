@@ -15,6 +15,7 @@ namespace OrderedWork.UI.Layout
         public static readonly Color DisabledButtonBackground = new Color(0.32f, 0.26f, 0.16f, 1f);
         public static readonly Color DisabledButtonBorder = new Color(0.45f, 0.40f, 0.28f, 1f);
         public static readonly Color WarningText = new Color(1f, 0.75f, 0.35f, 1f);
+        public static readonly Color PrimaryState = new Color(0.95f, 0.80f, 0.30f, 1f);
         public static readonly Color BorderDefault = new Color(0.42f, 0.44f, 0.48f, 1f);
         public static readonly Color AvailableHighlight = new Color(0.38f, 0.85f, 0.42f, 1f);
         public static readonly Color SelectionGreen = new Color(0.40f, 0.90f, 0.45f, 1f);

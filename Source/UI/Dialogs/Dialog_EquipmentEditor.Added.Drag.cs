@@ -47,5 +47,9 @@ namespace OrderedWork.UI
             return cell.BodyDefName + "|" + cell.BodyPartGroupDefName + "|"
                 + cell.ApparelLayerDefName + "::" + defName;
         }
+        private static bool GridTargetBefore(Rect rect)
+        {
+            return GroupMouseLocal().x < rect.center.x;
+        }
     }
 }
