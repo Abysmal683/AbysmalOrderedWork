@@ -113,3 +113,15 @@ N24. Addable dots always shown on every candidate: yellow = in its current/tag g
 V1. `HasInventoryGroupOverride` and `RemoveInventoryGroupOverride` ignore list-override kinds (inventoryGroupAdd/inventoryGroupRemove): Global Overrides omits tag groups with only a list override and shows them as "no override"/"from set"; card Delete is disabled and, with count+list overrides, Delete removes only the count. Fix: treat list override kinds as overrides for that group, list them in Global Overrides, allow card Delete, and Delete removes count + list overrides for the group.
 V2. Addable gray dot ("in another group with higher priority") currently gray also for lower-priority/inactive defs; gray only when the def is actually claimed/active in another higher-priority group.
 V3. Add durable Core-only regression tests in Tests/OrderedWork.Tests/Program.cs: removed-only-def deactivates group + frees later claim; added extra claimed elsewhere inactive; list override accessors tolerate null maps.
+
+## Round 7 (tag group reorder/remove/add overrides, Global redesign, dots/colors)
+
+N25. Tag groups are movable/reorderable by per-pawn override (order of alternatives). Removing a def from a tag group: the def disappears from the pawn's Local list and stays deactivated by the pawn (persisted override); Addable shows it red (re-addable). Adding a def to a tag group appends it at the end of the Local list; the group counts as overridden (red card). Prevent nonsensical cases (duplicate defs, removing the last def leaves the group deactivated/selectable, adding already-present def is no-op, non-hand def rejected in hand groups, reorder no-op with one row).
+N26. Double click on a Local list row also deactivates/removes (same as right-click action).
+N27. Addable dots must refresh after changes in the Editor and in overrides (invalidate scan/cache on override/set/plan change).
+N28. Red = deactivated naturally or forcibly. Color hierarchy: red > yellow > blue > gray. Addable dots: red = deactivated by something (removed from tag list by override or deactivated by another higher-priority group/copy), yellow = active in its current group, blue = added extra, gray = default/not in group. Local rows follow the same precedence (red deactivated, yellow active/protected, blue added extra, gray default).
+N29. Global overrides view redesign:
+ - Interactive list without selected state, hover only; icon, case label, action buttons only where meaningful, tooltip with case detail and consequences; two lines per row when content needs it; better padding.
+ - Locks section shows ONLY real user locks (user primary lock, user forced apparel); no tag-derived locks; nothing when none.
+ - Pawn overrides: count overrides show +/- buttons; no Delete button anywhere in the list (remove via double click or right-click float menu: Info card + Remove/Unlock). Single click focuses the case (apparel -> cell; require inventory -> open group; primary lock -> weapon/primary focus).
+ - "No override" section removed entirely: only real changes shown.
