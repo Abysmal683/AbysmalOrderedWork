@@ -92,7 +92,7 @@ EquipmentSet
   Role
   WorkTypeDefName
   Cells[]        CellRule -> CellAlternative[]
-  Inventory[]    InventoryTarget
+  InventoryGroups[]  InventoryGroup -> InventoryAlternative[]
 ```
 
 - One file per set under `Config/OrderedWork/EquipmentSets`.

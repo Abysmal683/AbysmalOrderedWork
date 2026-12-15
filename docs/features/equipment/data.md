@@ -24,13 +24,12 @@ status: draft
 | `Id` | string | GUID identity |
 | `Name` | string | set name |
 | `ModifiedUtc` | string | last modified |
-| `SchemaVersion` | int | current 2 |
+| `SchemaVersion` | int | current 3 |
 | `Role` | EquipmentSetRole | Mandatory/Emergency/Principal/WorkType |
 | `Order` | int | ordering |
 | `WorkTypeDefName` | string? | WorkType key for WorkType sets |
-| `PrimaryEquipmentAlternatives` | List<string> | weapon alternatives |
 | `Cells` | List<CellRule> | apparel cell rules |
-| `Inventory` | List<InventoryTarget> | inventory targets |
+| `InventoryGroups` | List<InventoryGroup> | inventory OR groups: Id, Count, EquipInHand, Alternatives (DefName, Priority); a hand group is a group with EquipInHand=true |
 | `ExecutionOrder` | List<EquipmentEntry> | execution order |
 
 ## Data dictionary (key types)
