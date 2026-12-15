@@ -6,7 +6,7 @@ sources:
   - Source/UI/MainTab/MainTabWindow_WorkControl*.cs
   - Source/Services/WorkOrderService*.cs
   - Source/Services/WorkGiverOrderService.cs
-verified: 77dce71
+verified: 4cfc2b8
 status: draft
 ---
 

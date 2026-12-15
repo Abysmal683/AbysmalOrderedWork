@@ -3,7 +3,7 @@ title: worktype-visibility
 owner: TBD
 sources:
   - docs/explanation/worktype-visibility.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

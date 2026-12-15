@@ -3,7 +3,7 @@ title: validate-equipment-runtime
 owner: TBD
 sources:
   - docs/how-to/validate-equipment-runtime.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

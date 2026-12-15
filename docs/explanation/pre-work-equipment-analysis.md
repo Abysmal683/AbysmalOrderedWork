@@ -3,7 +3,7 @@ title: pre-work-equipment-analysis
 owner: TBD
 sources:
   - docs/explanation/pre-work-equipment-analysis.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

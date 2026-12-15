@@ -3,7 +3,7 @@ title: split-merge
 owner: TBD
 sources:
   - docs/explanation/split-merge.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

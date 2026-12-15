@@ -3,7 +3,7 @@ title: Equipment assignments — reference
 owner: TBD
 sources:
   - Source/Services/Equipment*.cs
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

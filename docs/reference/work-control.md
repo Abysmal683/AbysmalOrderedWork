@@ -3,7 +3,7 @@ title: Work Control reference
 owner: TBD
 sources:
   - Source/UI/WorkPanel/**
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

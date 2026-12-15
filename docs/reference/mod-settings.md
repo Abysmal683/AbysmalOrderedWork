@@ -3,7 +3,7 @@ title: mod-settings
 owner: TBD
 sources:
   - docs/reference/mod-settings.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

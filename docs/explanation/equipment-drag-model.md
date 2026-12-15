@@ -3,7 +3,7 @@ title: equipment-drag-model
 owner: TBD
 sources:
   - docs/explanation/equipment-drag-model.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 

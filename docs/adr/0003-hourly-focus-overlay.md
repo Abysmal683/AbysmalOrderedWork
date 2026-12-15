@@ -4,7 +4,7 @@ owner: nightmare123487
 sources:
   - docs/explanation/schedule-focus.md
   - Source/Services/HourFocusService.cs
-verified: 77dce71
+verified: 4cfc2b8
 status: accepted
 ---
 

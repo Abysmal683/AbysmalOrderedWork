@@ -3,7 +3,7 @@ title: Authentication
 owner: nightmare123487
 sources:
   - Source/Mod/OrderedWorkMod.cs
-verified: 77dce71
+verified: 4cfc2b8
 status: current
 ---
 

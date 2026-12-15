@@ -3,7 +3,7 @@ title: equipment-naming
 owner: TBD
 sources:
   - docs/reference/equipment-naming.md
-verified: 77dce71
+verified: 4cfc2b8
 status: stale
 ---
 
