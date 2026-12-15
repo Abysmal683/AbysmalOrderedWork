@@ -97,3 +97,13 @@ already worn/equipped and does not cancel a pawn's current work.
 - Addable in Required toggles: click adds the def to the selected group, second click removes it.
 - Sets Overrides module: Local = drag list of the selected cell's alternatives (priority drag, one-click delete, icon/name/current/expected count, multiline source rows, +/-); Global auto-selected when nothing is selected in Required, defined rows with click-to-remove for forced locks/overrides.
 - Empty/disabled groups remain selectable.
+
+## Round 6 adjustments (local list, selection, tag override, Addable marks)
+
+- Required card click: left click selects the clicked card's own group (fixed: only the first card was selectable).
+- Tag/set groups are never edited from the pawn tab: adding/removing defs on a tag group is a per-pawn list override (persisted as pawn override records), honored by execution, Clean and dressing while the set contribution stays intact.
+- Local list (Sets -> Overrides -> Local): rows show icon, name, current count; small header with group name + origin, Expected/Actual and +/-; Edit group button removed; own groups drag to reorder (tag rows fixed order) with drag ghost; right-click = Info card + Deactivate (tag, red override, reversible) or Delete alternative (own group) / Delete tag extra.
+- Tag rows never disappear: red = removed from list, blue = added extra, near-black = deactivated by higher-priority group, yellow = active/fulfilling (excess lights only Clean-protected defs).
+- Hand tag groups (EquipInHand) restrict Personal Local to hand-equippable weapons.
+- Required red border also when a tag group list is not pure (extra/removed defs), in addition to count overrides.
+- Addable dots always shown: yellow in its group, blue added extra, red removed from tag list (re-addable), gray in another higher-priority group / elsewhere.
