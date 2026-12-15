@@ -710,4 +710,15 @@
   <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No set-only entries.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
   <OrderedWork.Equipment.RequiredPanel.OpenGroup>Open group</OrderedWork.Equipment.RequiredPanel.OpenGroup>
   <OrderedWork.Equipment.RequiredPanel.DragPriorityTip>Drag to reorder priority.</OrderedWork.Equipment.RequiredPanel.DragPriorityTip>
+  <OrderedWork.Equipment.RequiredPanel.OverrideReasons>Overrides: {0}</OrderedWork.Equipment.RequiredPanel.OverrideReasons>
+  <OrderedWork.Equipment.RequiredPanel.OverrideCount>count override</OrderedWork.Equipment.RequiredPanel.OverrideCount>
+  <OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>custom pawn group</OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>
+  <OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>set override</OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>
+  <OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>primary lock</OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>
+  <OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>forced apparel</OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>
+  <OrderedWork.Equipment.PersonalState.EquippedLocked>Equipped and locked</OrderedWork.Equipment.PersonalState.EquippedLocked>
+  <OrderedWork.Equipment.PersonalState.EquippedUnlocked>Equipped without lock</OrderedWork.Equipment.PersonalState.EquippedUnlocked>
+  <OrderedWork.Equipment.PersonalState.LockedNotEquipped>Locked but not equipped</OrderedWork.Equipment.PersonalState.LockedNotEquipped>
+  <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
+  <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
 </LanguageData>

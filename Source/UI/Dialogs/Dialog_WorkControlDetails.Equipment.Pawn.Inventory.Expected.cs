@@ -252,32 +252,42 @@ namespace OrderedWork.UI
                     Extra = item.Target > 0 && item.Carried + item.Equipped > item.Target
                 });
             }
-            string? primaryDef = plan.PrimaryEquipmentDefName
-                ?? pawn.equipment?.Primary?.def?.defName;
-            if (!string.IsNullOrWhiteSpace(primaryDef)
-                && !result.Any(value => string.Equals(value.Def?.defName, primaryDef,
+            // N17: keep the plan primary ghost (locked or set-resolved primary) and
+            // always add the primary actually equipped in hand, based on
+            // pawn.equipment.Primary instead of the plan, when it is missing from
+            // the entries. An equipped non-forced tool therefore shows as phantom.
+            AddPrimaryPhantom(result, plan.PrimaryEquipmentDefName);
+            AddPrimaryPhantom(result, pawn?.equipment?.Primary?.def?.defName);
+            return result;
+        }
+
+        private void AddPrimaryPhantom(List<ExpectedInventoryEntry> result, string? defName)
+        {
+            if (string.IsNullOrWhiteSpace(defName)
+                || result.Any(value => string.Equals(value.Def?.defName, defName,
                     StringComparison.Ordinal)))
             {
-                ThingDef? primaryThing = DefDatabase<ThingDef>.GetNamedSilentFail(primaryDef);
-                if (primaryThing != null)
-                {
-                    bool equipped = string.Equals(pawn.equipment?.Primary?.def?.defName,
-                        primaryDef, StringComparison.Ordinal);
-                    result.Add(new ExpectedInventoryEntry
-                    {
-                        Def = primaryThing,
-                        Label = primaryThing.LabelCap.ToString(),
-                        Sets = 0,
-                        Target = 0,
-                        Actual = equipped ? 1 : 0,
-                        Equipped = equipped ? 1 : 0,
-                        HasDemand = false,
-                        IsPrimary = true,
-                        EquipInHand = true
-                    });
-                }
+                return;
             }
-            return result;
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName!);
+            if (def == null)
+            {
+                return;
+            }
+            bool equipped = string.Equals(pawn?.equipment?.Primary?.def?.defName, defName,
+                StringComparison.Ordinal);
+            result.Add(new ExpectedInventoryEntry
+            {
+                Def = def,
+                Label = def.LabelCap.ToString(),
+                Sets = 0,
+                Target = 0,
+                Actual = equipped ? 1 : 0,
+                Equipped = equipped ? 1 : 0,
+                HasDemand = false,
+                IsPrimary = true,
+                EquipInHand = true
+            });
         }
 
         private List<ExpectedInventoryEntry> AppendRequiredDraft(
@@ -392,9 +402,13 @@ namespace OrderedWork.UI
             }
         }
 
-        /// <summary>N4 border code: yellow equipped, blue carried, red forced available, orange equipped mismatch.</summary>
+        /// <summary>
+        /// N16 border language (precedence high to low): deactivated = DisabledText;
+        /// yellow = only the primary actually equipped in hand right now;
+        /// red = any override of any kind below yellow; default gray = pure.
+        /// </summary>
         private Color? ExpectedCardBorderState(ExpectedInventoryEntry item,
-            PawnWorkOrder? entry)
+            List<string> overrideReasons)
         {
             if (item.IsDraft)
             {
@@ -404,48 +418,84 @@ namespace OrderedWork.UI
             {
                 return UiColors.DisabledText;
             }
-            string? forcedDef = PrimaryEquipmentPolicy.LockedDefName(entry);
-            string? primaryDef = pawn?.equipment?.Primary?.def?.defName;
-            bool equipped = item.EquipInHand || item.Equipped > 0;
-            bool isForced = forcedDef != null && item.Def != null
-                && string.Equals(item.Def.defName, forcedDef, StringComparison.Ordinal);
-            if (isForced
-                && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal)
-                && (item.Actual > 0 || PawnHoldsThingDef(forcedDef!)))
-            {
-                return UiColors.Forced;
-            }
-            if (equipped && forcedDef != null && !isForced)
-            {
-                return UiColors.WarningText;
-            }
-            if (equipped)
+            if (IsEquippedPrimary(item))
             {
                 return UiColors.PrimaryState;
             }
-            if (item.Actual > item.Equipped)
+            if (overrideReasons.Count > 0)
             {
-                return UiColors.CompareBlue;
+                return UiColors.Forced;
             }
             return null;
         }
 
-        private bool PawnHoldsThingDef(string defName)
+        /// <summary>
+        /// N16: true only when this card's def is the primary equipped in hand
+        /// right now (phantom or group entry), never from plan/hand-equippable flags.
+        /// </summary>
+        private bool IsEquippedPrimary(ExpectedInventoryEntry item)
         {
-            if (pawn?.inventory?.innerContainer != null)
+            string? equippedDef = pawn?.equipment?.Primary?.def?.defName;
+            return !string.IsNullOrWhiteSpace(equippedDef) && item.Def != null
+                && string.Equals(item.Def.defName, equippedDef, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// N16: every override that applies to a Required card. Drives the red
+        /// border and the tooltip line naming them.
+        /// </summary>
+        private List<string> RequiredOverrideReasons(ExpectedInventoryEntry item,
+            PawnWorkOrder? entry)
+        {
+            List<string> reasons = new List<string>();
+            if (item.IsDraft || item.Def == null)
             {
-                foreach (Thing thing in pawn.inventory.innerContainer)
+                return reasons;
+            }
+            string defName = item.Def.defName;
+            if (item.Override != 0)
+            {
+                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCount",
+                    "count override"));
+            }
+            if (!string.IsNullOrWhiteSpace(item.GroupId))
+            {
+                if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
                 {
-                    if (thing?.def != null
-                        && string.Equals(thing.def.defName, defName, StringComparison.Ordinal))
-                    {
-                        return true;
-                    }
+                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
+                        "custom pawn group"));
+                }
+                if (entry != null && HasInventoryGroupOverride(entry, item.GroupId))
+                {
+                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
+                        "set override"));
                 }
             }
-            Thing? carried = pawn?.carryTracker?.CarriedThing;
-            return carried?.def != null
-                && string.Equals(carried.def.defName, defName, StringComparison.Ordinal);
+            if (PrimaryEquipmentPolicy.IsLocked(entry, defName))
+            {
+                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock",
+                    "primary lock"));
+            }
+            if (IsForcedApparelDef(defName))
+            {
+                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel",
+                    "forced apparel"));
+            }
+            return reasons;
+        }
+
+        private bool IsForcedApparelDef(string defName)
+        {
+            foreach (Apparel apparel in pawn?.outfits?.forcedHandler?.ForcedApparel
+                ?? new List<Apparel>())
+            {
+                if (apparel?.def != null && string.Equals(apparel.def.defName, defName,
+                    StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void DrawExpectedInventoryCard(Rect card, int index,
@@ -459,7 +509,8 @@ namespace OrderedWork.UI
             bool selected = !string.IsNullOrWhiteSpace(selectionKey)
                 && string.Equals(selectedRequiredGroupId, selectionKey, StringComparison.Ordinal);
             string name = item.Label;
-            Color? cardState = ExpectedCardBorderState(item, entry);
+            List<string> overrideReasons = RequiredOverrideReasons(item, entry);
+            Color? cardState = ExpectedCardBorderState(item, overrideReasons);
             UiBorder.Draw(card, UiBorderStyle.Standard, selected || dragTarget, hovered,
                 cardState);
 
@@ -493,6 +544,11 @@ namespace OrderedWork.UI
                                 .Select(alternative => alternative.Label + AlternativeStateSuffix(alternative)))
                         : "";
                     TooltipHandler.TipRegion(card, name + alternativesLine
+                    + (overrideReasons.Count > 0
+                        ? "\n" + string.Format(T(
+                            "OrderedWork.Equipment.RequiredPanel.OverrideReasons",
+                            "Overrides: {0}"), string.Join(", ", overrideReasons))
+                        : "")
                     + (item.EquipInHand
                         ? "\n" + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
                         : "")

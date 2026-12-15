@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
 using OrderedWork.UI.Layout;
@@ -29,6 +30,7 @@ namespace OrderedWork.UI
                 EquipmentDressTracker.PendingInventory(pawn);
             string? forcedDef = PrimaryEquipmentPolicy.LockedDefName(order);
             string? primaryDef = pawn.equipment?.Primary?.def?.defName;
+            HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
             float modeWidth = Mathf.Min(56f, Mathf.Max(0f, area.width));
             Rect viewToggle = new Rect(area.x, area.y, modeWidth, 20f);
             if (UiButtonBar.ButtonEllipsis(viewToggle, T("OrderedWork.Equipment.InventoryView.Actual", "Actual"),
@@ -81,11 +83,14 @@ namespace OrderedWork.UI
                         InventoryEntry entry = entries[i];
                         Rect card = UiFlowGrid.Cell(view, 1 + pending.Count + i, columns, size);
                         windowDragPriority.BlockOver(card);
+                        Color? cardState = PersonalBorderState(entry, forcedDef, primaryDef,
+                            cleanRequired, out string? stateLine);
                         string tooltip = (entry.Kind == InventoryCellKind.Primary
                                 ? T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon") + ": "
                                 : entry.Carried
                                     ? T("OrderedWork.Equipment.Carried", "Carried") + ": "
                                     : "") + entry.Thing.LabelCap + " x" + entry.Count
+                            + (stateLine != null ? "\n" + stateLine : "")
                             + "\n" + T("OrderedWork.Equipment.Quality", "Quality") + ": "
                             + QualityLabel(entry.Thing)
                             + "\n" + T("OrderedWork.Equipment.Metadata.Material", "Material") + ": "
@@ -126,30 +131,6 @@ namespace OrderedWork.UI
                             TooltipHandler.TipRegion(card, tooltip);
                         }
                         Widgets.DrawBoxSolid(card, UiColors.Card);
-                        Color? cardState;
-                        if (entry.Kind == InventoryCellKind.Primary)
-                        {
-                            bool mismatch = forcedDef != null
-                                && !string.Equals(entry.Thing.def.defName, forcedDef,
-                                    StringComparison.Ordinal);
-                            cardState = mismatch ? UiColors.WarningText : UiColors.PrimaryState;
-                        }
-                        else if (!entry.Carried && forcedDef != null
-                            && string.Equals(entry.Thing.def.defName, forcedDef,
-                                StringComparison.Ordinal)
-                            && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal))
-                        {
-                            cardState = UiColors.Forced;
-                        }
-                        else if (entry.Carried)
-                        {
-                            // N6: blue only for the thing held in the carry tracker.
-                            cardState = UiColors.CompareBlue;
-                        }
-                        else
-                        {
-                            cardState = null;
-                        }
                         UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
                         Text.Font = GameFont.Tiny;
@@ -161,6 +142,78 @@ namespace OrderedWork.UI
                         Text.Font = GameFont.Small;
                     }
                 });
+        }
+
+        /// <summary>
+        /// N18 personal border language: yellow = equipped and it is the
+        /// forced/locked one; orange = equipped without lock or mismatch; red =
+        /// locked/forced, not equipped and available; blue = carried in hand;
+        /// near-black = extra (Clean would discard); default gray = inventory default.
+        /// Also returns the tooltip line that clarifies the color.
+        /// </summary>
+        private Color? PersonalBorderState(InventoryEntry entry, string? forcedDef,
+            string? primaryDef, HashSet<string>? cleanRequired, out string? stateLine)
+        {
+            stateLine = null;
+            if (entry.Kind == InventoryCellKind.Primary)
+            {
+                bool locked = forcedDef != null
+                    && string.Equals(entry.Thing.def.defName, forcedDef,
+                        StringComparison.Ordinal);
+                stateLine = locked
+                    ? T("OrderedWork.Equipment.PersonalState.EquippedLocked",
+                        "Equipped and locked")
+                    : T("OrderedWork.Equipment.PersonalState.EquippedUnlocked",
+                        "Equipped without lock");
+                return locked ? UiColors.PrimaryState : UiColors.WarningText;
+            }
+            if (!entry.Carried && forcedDef != null
+                && string.Equals(entry.Thing.def.defName, forcedDef,
+                    StringComparison.Ordinal)
+                && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal))
+            {
+                stateLine = T("OrderedWork.Equipment.PersonalState.LockedNotEquipped",
+                    "Locked but not equipped");
+                return UiColors.Forced;
+            }
+            if (entry.Carried)
+            {
+                // N6: blue only for the thing held in the carry tracker.
+                stateLine = T("OrderedWork.Equipment.PersonalState.Carried",
+                    "Carried in hand");
+                return UiColors.CompareBlue;
+            }
+            if (cleanRequired != null && !cleanRequired.Contains(entry.Thing.def.defName))
+            {
+                stateLine = T("OrderedWork.Equipment.PersonalState.Extra",
+                    "Extra (Clean would discard)");
+                return UiColors.ExtraDark;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// N18: defs Clean keeps, read from the single source of truth
+        /// <see cref="InventoryCleanupService.RequiredDefsFor"/> so the border
+        /// language cannot drift from what Clean discards. Null when there is no
+        /// resolved plan to compare against, or when Clean would discard nothing.
+        /// </summary>
+        private static HashSet<string>? CleanRequiredDefs(EquipmentEffectivePlan? plan)
+        {
+            EquipmentPlan? resolved = plan?.ResolvedPlan;
+            if (resolved == null)
+            {
+                return null;
+            }
+            // Same early exit as the cleanup service: with nothing required at all
+            // it never discards anything, so no item is painted as extra.
+            if (resolved.InventoryEntries.Count == 0
+                && string.IsNullOrWhiteSpace(resolved.PrimaryEquipmentDefName)
+                && resolved.Selections.Count == 0)
+            {
+                return null;
+            }
+            return InventoryCleanupService.RequiredDefsFor(resolved);
         }
 
         private void DrawInventoryAddTile(Rect card)

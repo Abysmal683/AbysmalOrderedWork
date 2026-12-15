@@ -710,4 +710,15 @@
   <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No hay entradas solo de set.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
   <OrderedWork.Equipment.RequiredPanel.OpenGroup>Abrir grupo</OrderedWork.Equipment.RequiredPanel.OpenGroup>
   <OrderedWork.Equipment.RequiredPanel.DragPriorityTip>Arrastra para reordenar la prioridad.</OrderedWork.Equipment.RequiredPanel.DragPriorityTip>
+  <OrderedWork.Equipment.RequiredPanel.OverrideReasons>Overrides: {0}</OrderedWork.Equipment.RequiredPanel.OverrideReasons>
+  <OrderedWork.Equipment.RequiredPanel.OverrideCount>override de cantidad</OrderedWork.Equipment.RequiredPanel.OverrideCount>
+  <OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>grupo propio del peón</OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>
+  <OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>override de set</OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>
+  <OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>bloqueo de primaria</OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>
+  <OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>ropa forzada</OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>
+  <OrderedWork.Equipment.PersonalState.EquippedLocked>Equipada y bloqueada</OrderedWork.Equipment.PersonalState.EquippedLocked>
+  <OrderedWork.Equipment.PersonalState.EquippedUnlocked>Equipada sin bloqueo</OrderedWork.Equipment.PersonalState.EquippedUnlocked>
+  <OrderedWork.Equipment.PersonalState.LockedNotEquipped>Bloqueada pero no equipada</OrderedWork.Equipment.PersonalState.LockedNotEquipped>
+  <OrderedWork.Equipment.PersonalState.Carried>Cargada en la mano</OrderedWork.Equipment.PersonalState.Carried>
+  <OrderedWork.Equipment.PersonalState.Extra>Extra (el job Clean la descartaría)</OrderedWork.Equipment.PersonalState.Extra>
 </LanguageData>

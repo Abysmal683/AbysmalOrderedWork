@@ -251,7 +251,10 @@ namespace OrderedWork.Services
                 + pawn.LabelShort + " items=" + targets.Count);
         }
 
-        private static HashSet<string> RequiredDefsFor(EquipmentPlan plan)
+        // Single source of truth for the defs Clean keeps: every active
+        // alternative of a required group plus selections and primary
+        // alternatives. Returns an empty set when there is nothing to keep.
+        internal static HashSet<string> RequiredDefsFor(EquipmentPlan? plan)
         {
             HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
             if (plan == null)
