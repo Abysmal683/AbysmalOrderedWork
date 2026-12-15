@@ -40,3 +40,7 @@ A2 (P4 name). "Edit group" acceptable; prefer a clearer name covering the tab's 
 A3 (P6 corrected). In Required, do NOT open a separate picker panel from "+": use the workspace Addable module adapted to list candidate defs like the editor's Available list. In Personal (Actual) inventory, "+" keeps showing the map-available options as today.
 A4 (P7). Repeated clicks on the "+" cell must not create more groups until the newly created group has at least one element.
 A5 (Personal view feedback). Personal (Actual) inventory: hover is useful; state is useful to identify primary and carried items; selected has no real use there except on the "+" cell (indicating a new item will be added).
+
+## Status
+
+Implemented (commit 80c322a): Required two-view panel (Group / Local | Overrides), single-click select/deselect, double-click removed, Edit group, "+" draft group + workspace Addable candidate defs, Personal read-only with hover/state, expressive category chips, 36 new keys EN/ES/ES-LatAm. Docs updated (use-pawn-equipment-tab.md, addable.md).

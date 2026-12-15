@@ -53,3 +53,7 @@ C6. Verify editor hover/selected coordinates: after the list restoration, confir
 R3-1. Global inventory row counter: the middle number must be centered in its own rect (not right-aligned next to the + button); spacing between −, value and + balanced. Visual cap: values above 99 show "99+" in the control; the tooltip shows the real count. The number grows from the center and the label keeps context.
 R3-2. Global inventory group rows must behave like the other rows: a plain click (press+release without drag) on the row body (not on the counter buttons) opens Local mode for that cell, same as apparel rows.
 R3-3. Mannequin preview: a full-body garment such as a burqa is drawn too high (as if anchored to the head). IsHeadApparel must treat only head-ONLY apparel as head layers (all bodyPartGroups are Head/FullHead/UpperHead); multi-area garments (head + torso/legs) are drawn at the body center like body apparel with their own graphic drawSize/drawOffset. Hats/head-only items must keep their current position.
+
+## Status
+
+Implemented: dynamic inventory cells in the Inventory module (commit e91a508), round 2 restore Added Global list + inventory filters + selectable mannequin list + hover/selected coordinates (bd319ff), round 3 centered capped counters + group row click + burqa head fix (b68f763), then burqa fix reverted and count moved to the row enumeration cap 999+ (2c48910).

@@ -111,3 +111,7 @@ Decision:
 - Safety rule: within apparel jobs, capacity-affecting apparel (defs whose `equippedStatOffsets` change `StatDefOf.CarryingCapacity`) is prioritized first, regardless of distance/order. This matches the natural expectation (backpack first) and avoids distance picking other pieces first.
 - Distance still only picks the physical item (nearest eligible) for the chosen alternative.
 - Weight stays informational; the game decides encumbrance at pickup. Optional projection: summary may compute capacity including planned apparel offsets (so a planned backpack counts).
+
+## Status
+
+Implemented: Core model + v3 destructive migration + services + UI + tests (ab6c515), UI polish (71cd07f), schema migration bump fix (15c9381), 103 tests. Pending: in-game validation, remaining workspace refinement (see pawns-inventory-interface.md).
