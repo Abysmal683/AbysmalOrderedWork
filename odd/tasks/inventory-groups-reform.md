@@ -98,3 +98,16 @@ R17 (global order meaning + weight resolution):
 - Global order = the existing execution/dress order (`EquipmentSet.ExecutionOrder`): apparel cells -> hand weapon -> inventory groups. It drives: dress/equip sequence, duplicate claim order (R5/R13), fill order when capacity is limited, and Required row order.
 - Required order decides what is included and the order demand is satisfied; within that, physical search is by path distance (nearest eligible item). Distance never overrides order.
 - Weight is informational only (min/max/avg per group) and never blocks. The game's carry capacity makes the final decision at pickup. Because apparel (e.g. a backpack that raises capacity) is equipped before inventory groups in the execution order, capacity is already raised when inventory is fetched; no special ordering logic is needed. A future capacity prediction, if added, must evaluate after apparel selection.
+
+## R18 (weight/capacity ordering — research + decision)
+
+Game evidence:
+- RimWorld `MassUtility`: capacity = pawn carrying capacity; mass = worn apparel mass + equipped weapon mass + inventory mass; over-encumbered when mass > capacity; pickup checks FreeSpace. RimWorld 1.6 bases `MassUtility.Capacity(pawn)` on the pawn `StatDefOf.CarryingCapacity` (base 75 x manipulation x body size; equipment/apparel `equippedStatOffsets` apply only while actually equipped/worn; traits/hediffs offsets too).
+- So worn apparel affects weight twice: adds its own mass to gear mass and can add capacity through `equippedStatOffsets` (e.g. a backpack) only while worn.
+- The mod's own code reads `MassUtility.Capacity(pawn)` (Pawn.cs snippet) and `StatDefOf.CarryingCapacity` in `EquipmentSummaryBuilder`.
+
+Decision:
+- Keep the established execution order (apparel cells -> hand weapon -> inventory groups); all apparel jobs run before inventory jobs, so capacity-increasing apparel is worn before inventory is fetched.
+- Safety rule: within apparel jobs, capacity-affecting apparel (defs whose `equippedStatOffsets` change `StatDefOf.CarryingCapacity`) is prioritized first, regardless of distance/order. This matches the natural expectation (backpack first) and avoids distance picking other pieces first.
+- Distance still only picks the physical item (nearest eligible) for the chosen alternative.
+- Weight stays informational; the game decides encumbrance at pickup. Optional projection: summary may compute capacity including planned apparel offsets (so a planned backpack counts).
