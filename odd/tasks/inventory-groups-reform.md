@@ -86,3 +86,15 @@ R14 (order):
 - Inclusion is decided by the established order (group order, then local alternative priority); searching/equipping on the map/inventory is by distance (path cost). Distance never overrides the established priority; it only picks where to fetch among eligible items of the chosen alternative.
 
 R15 (pawn overrides): target groups instead of defs. Override = delta on the group Count. Identification: `PawnEquipmentOverride` with kind `inventoryGroup` and `groupId` (GUID) + `count` delta; the existing `defName` field is not used for inventory group overrides. Unknown group ids are ignored/pruned.
+
+## Refinements round 3
+
+R16 (generic add / group access):
+- Pawn-owned groups (custom) are created by generic add with the defs inside.
+- Groups (own and set/tag groups) are opened/edited with double-click; tooltip explains how to access.
+- Def state is shown in the group list: disabled / extra / default (no label for default).
+
+R17 (global order meaning + weight resolution):
+- Global order = the existing execution/dress order (`EquipmentSet.ExecutionOrder`): apparel cells -> hand weapon -> inventory groups. It drives: dress/equip sequence, duplicate claim order (R5/R13), fill order when capacity is limited, and Required row order.
+- Required order decides what is included and the order demand is satisfied; within that, physical search is by path distance (nearest eligible item). Distance never overrides order.
+- Weight is informational only (min/max/avg per group) and never blocks. The game's carry capacity makes the final decision at pickup. Because apparel (e.g. a backpack that raises capacity) is equipped before inventory groups in the execution order, capacity is already raised when inventory is fetched; no special ordering logic is needed. A future capacity prediction, if added, must evaluate after apparel selection.
