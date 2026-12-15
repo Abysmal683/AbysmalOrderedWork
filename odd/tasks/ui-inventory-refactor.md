@@ -28,3 +28,7 @@ L3. T2 done: pure rules extracted to Source/OrderedWork.Core/EquipmentInventoryV
 ## T3 (R3) — dedupe Editor <-> pawn local/global list logic
 
 S4. Share the pure pieces of the local/global list between the Equipment Editor and the pawn tab without changing behavior in either: row state/labels and state->color mapping (editor currently bypasses Core row builders/state), reorder index math (editor EquipmentSetEditing.MoveAlternative vs pawn MoveRequiredAlternative manual mutation), count step/clamp (editor ChangeGroupCount vs pawn AdjustInventoryGroup). Editor keeps editing the set; the pawn keeps editing per-pawn overrides; only pure rules/helpers become shared, with Core tests.
+
+## Log (continued)
+
+L4. T3 (R3) done: shared pure helpers in EquipmentInventoryViewRules (BuildPlanStates, MoveTargetIndex, MoveItem, StepCount) + EquipmentListUi.LocalRowStateColor shared by editor and pawn; editor local rows built via Core; pawn uses shared reorder/count helpers; Core duplicate clamp in EquipmentSetEditing.ChangeGroupCount removed (130 tests). Independent verification of the R3 commit is pending.

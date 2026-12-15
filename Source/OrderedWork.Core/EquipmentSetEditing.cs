@@ -437,7 +437,7 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            int next = Math.Max(0, group.Count + delta);
+            int next = EquipmentInventoryViewRules.StepCount(group.Count, delta, 0);
             if (next == group.Count)
             {
                 return false;
