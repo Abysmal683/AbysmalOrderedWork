@@ -1,0 +1,32 @@
+# Equipment editor: inventory groups as dynamic cells (T5)
+
+## Specs
+
+S1. Remove the Primary/Weapon module from the editor; Inventory takes that space. The hand weapon is just a group marked EquipInHand inside inventory.
+
+S2. The Added Global view becomes the cell grid of the set:
+- Apparel cells exist always (like clothes cells).
+- Inventory group cells are dynamic: they exist only while a group exists.
+- A "+" cell adds a new inventory group (click on it creates a group and switches context).
+
+S3. Clicking a cell opens its Local view (alternatives of that cell/group), instead of a single Local view of the whole inventory. Local per cell.
+
+S4. Right-click on an inventory group cell opens a dynamic float menu: "Make primary" (only when the group can be a hand group: alternatives are hand-equippable) and "Delete". Right-click on apparel cells keeps current behaviour.
+
+S5. Primary/hand is shown with the state color (yellow) on the cell instead of an "H" symbol. The Addable list filters to primary/hand equipment when that cell is the hand group.
+
+S6. The global view = the set inventory cells (what the pawn will carry); Local = alternatives of the selected cell. Drag reorder of cells still drives the execution order.
+
+S7. No whole-module hover over inventory; each cell has its own hover/selected/state using the border-only visual language (yellow state for primary).
+
+## Tasks
+
+T1. Remove DrawWeapon panel; Inventory panel takes the bottom area.
+T2. Rework DrawAdded Global into the cell grid (apparel cells + dynamic inventory group cells + "+" cell) with per-cell hover/selected/state, drag reorder, right-click float menu (Make primary / Delete).
+T3. Local view per cell: group alternatives list with priority drag, count, add via Available; apparel cell local as before.
+T4. Primary via yellow state color; Addable filter to hand-equippable when hand group context.
+T5. Localization, tests, verify.ps1, sync DLL, docs.
+
+## Log
+
+L1. User: remove primary module (inventory takes the space); Added view shows per-cell content with dynamic cells (created on +, edited on click, right-click float menu Make primary/Delete); primary shown by yellow state color instead of H; local view per cell; global view becomes the inventory; saving bug: inventory groups were wiped on save.
