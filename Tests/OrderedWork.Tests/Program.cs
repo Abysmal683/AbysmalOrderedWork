@@ -145,6 +145,7 @@ namespace OrderedWork.Tests
             Run("Equipment inventory reorder applies a move", TestInventoryViewMoveItem);
             Run("Equipment inventory count step clamps at the minimum", TestInventoryViewStepCount);
             Run("Equipment inventory plan states allocate demand in order", TestInventoryViewPlanStates);
+            Run("Equipment inventory view rules R3 regression edge cases", TestInventoryViewR3Regressions);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4036,6 +4037,119 @@ namespace OrderedWork.Tests
             AssertSequence(new[] { "A", "B", "C", "D" }, ordered.Select(state => state.DefName));
             AssertEqual(2, ordered[0].Expected);
             Assert(ordered[2].Extra, "Allocation follows the alternative priority, not list order");
+        }
+
+        private static void TestInventoryViewR3Regressions()
+        {
+            AssertEqual(0, EquipmentInventoryViewRules.MoveTargetIndex(0, 0, true, 1));
+            AssertEqual(0, EquipmentInventoryViewRules.MoveTargetIndex(0, 0, false, 1));
+            AssertEqual(0, EquipmentInventoryViewRules.MoveTargetIndex(0, 0, true, 4));
+            AssertEqual(3, EquipmentInventoryViewRules.MoveTargetIndex(0, 3, false, 4));
+            AssertEqual(3, EquipmentInventoryViewRules.MoveTargetIndex(3, 3, true, 4));
+            AssertEqual(3, EquipmentInventoryViewRules.MoveTargetIndex(3, 3, false, 4));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(0, 0, true, -1));
+
+            List<string> empty = new List<string>();
+            Assert(!EquipmentInventoryViewRules.MoveItem(empty, 0, 0),
+                "Empty list is a no-op");
+            Assert(!EquipmentInventoryViewRules.MoveItem(empty, -1, 0),
+                "Empty list rejects a negative source");
+            AssertEqual(0, empty.Count);
+
+            List<string> items = new List<string> { "A", "B", "C" };
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 2, -5),
+                "Negative target clamps to the front and moves");
+            AssertSequence(new[] { "C", "A", "B" }, items);
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 0, 99),
+                "Target past the end clamps to the last index and moves");
+            AssertSequence(new[] { "A", "B", "C" }, items);
+            Assert(!EquipmentInventoryViewRules.MoveItem(items, 3, 0),
+                "Source past the end leaves the list unchanged");
+            AssertSequence(new[] { "A", "B", "C" }, items);
+
+            AssertEqual(0, EquipmentInventoryViewRules.BuildPlanStates(null).Count);
+            InventoryPlanEntry nullAlternatives = new InventoryPlanEntry { Target = 2 };
+            nullAlternatives.Alternatives = null;
+            AssertEqual(0, EquipmentInventoryViewRules.BuildPlanStates(nullAlternatives).Count);
+
+            InventoryPlanEntry negativeTarget = new InventoryPlanEntry { GroupId = "g", Target = -4 };
+            negativeTarget.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "A", Priority = 0, Active = true, Carried = 3
+            });
+            negativeTarget.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "B", Priority = 1, Active = true, Carried = 1
+            });
+            List<InventoryLocalPlanState> clamped = EquipmentInventoryViewRules.BuildPlanStates(negativeTarget);
+            AssertSequence(new[] { "A", "B" }, clamped.Select(state => state.DefName));
+            Assert(clamped.All(state => state.Expected == 0),
+                "Negative target consumes no demand");
+            Assert(clamped[0].Available == 3 && clamped[0].Extra
+                && clamped[1].Available == 1 && clamped[1].Extra,
+                "Negative target leaves every active availability as extra");
+
+            InventoryPlanEntry duplicateFirst = new InventoryPlanEntry { GroupId = "g", Target = 1 };
+            duplicateFirst.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Dup", Priority = 0, Active = true, Carried = 1
+            });
+            duplicateFirst.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Dup", Priority = 0, Active = true, Carried = 5
+            });
+            duplicateFirst.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Later", Priority = 2, Active = true, Carried = 4
+            });
+            List<InventoryLocalPlanState> duplicated =
+                EquipmentInventoryViewRules.BuildPlanStates(duplicateFirst);
+            AssertSequence(new[] { "Dup", "Dup", "Later" },
+                duplicated.Select(state => state.DefName));
+            Assert(duplicated[0].Expected == 1 && !duplicated[0].Extra,
+                "First equal-priority duplicate consumes the whole target");
+            Assert(duplicated[1].Expected == 0 && duplicated[1].Extra
+                && duplicated[1].Available == 5,
+                "Second equal-priority duplicate consumes nothing and stays extra");
+            Assert(duplicated[2].Expected == 0 && duplicated[2].Extra
+                && duplicated[2].Available == 4,
+                "Lower priority alternative consumes nothing after the target is filled");
+
+            List<InventoryLocalPlanState> ownedStates = new List<InventoryLocalPlanState>
+            {
+                new InventoryLocalPlanState
+                {
+                    DefName = "A", Available = 7, Expected = 3, Priority = 1
+                },
+                null,
+                new InventoryLocalPlanState { DefName = " ", Available = 9 },
+                new InventoryLocalPlanState
+                {
+                    DefName = "A", Available = 99, Expected = 98, Priority = 9
+                },
+                new InventoryLocalPlanState
+                {
+                    DefName = "C", Extra = true, Available = 4, Expected = 1, Priority = 2
+                },
+                new InventoryLocalPlanState { DefName = "C", Available = 50 }
+            };
+            Dictionary<string, int> ownedCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "B", 2 }
+            };
+            List<InventoryLocalRow> owned = EquipmentInventoryViewRules.BuildOwnedLocalRows(
+                new[] { "B", "", null, "A", "B", "  " }, ownedStates, ownedCounts);
+            AssertSequence(new[] { "B", "A", "C" }, owned.Select(row => row.DefName));
+            Assert(owned[0].Available == 2 && owned[0].Expected == 0 && !owned[0].Disabled,
+                "Base order keeps the first unique def and falls back to the current count");
+            Assert(owned[1].Available == 7 && owned[1].Expected == 3
+                && owned[1].Priority == 1 && !owned[1].Extra,
+                "Duplicate plan state keeps the first state for a base def");
+            Assert(owned[2].Extra && owned[2].Available == 4 && owned[2].Expected == 1
+                && owned[2].Priority == 2,
+                "Plan-only alternative appends once in plan order with its first state");
+            Assert(owned.All(row => !row.Added && !row.Removed),
+                "Owned rows are never marked added or removed");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

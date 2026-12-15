@@ -31,4 +31,4 @@ S4. Share the pure pieces of the local/global list between the Equipment Editor 
 
 ## Log (continued)
 
-L4. T3 (R3) done: shared pure helpers in EquipmentInventoryViewRules (BuildPlanStates, MoveTargetIndex, MoveItem, StepCount) + EquipmentListUi.LocalRowStateColor shared by editor and pawn; editor local rows built via Core; pawn uses shared reorder/count helpers; Core duplicate clamp in EquipmentSetEditing.ChangeGroupCount removed (130 tests). Independent verification of the R3 commit is pending.
+L4. T3 (R3) done: shared pure helpers in EquipmentInventoryViewRules (BuildPlanStates, MoveTargetIndex, MoveItem, StepCount) + EquipmentListUi.LocalRowStateColor shared by editor and pawn; editor local rows built via Core; pawn uses shared reorder/count helpers; Core duplicate clamp in EquipmentSetEditing.ChangeGroupCount removed (131 tests). Independent verification of the R3 commit is pending.
