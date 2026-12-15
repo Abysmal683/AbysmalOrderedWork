@@ -24,3 +24,7 @@ L1. "bien procede" — user approved starting R1 + R2 of the health-audit refact
 L2. T1 done: Expected split into 5 partials (Expected 226 / Cards 508 / Colors 175 / Local 438 / Global 527), body-line multiset identical; commit aa5a5a1; verify passed 119 tests.
 
 L3. T2 done: pure rules extracted to Source/OrderedWork.Core/EquipmentInventoryViewRules.cs (local row build + state precedence, override reason flags, Required/Personal border state) with 6 tests RED->GREEN; commit d2b30aa; independent verifier: met, no blockers (differential probe identical); enum contract test added; 126 tests.
+
+## T3 (R3) — dedupe Editor <-> pawn local/global list logic
+
+S4. Share the pure pieces of the local/global list between the Equipment Editor and the pawn tab without changing behavior in either: row state/labels and state->color mapping (editor currently bypasses Core row builders/state), reorder index math (editor EquipmentSetEditing.MoveAlternative vs pawn MoveRequiredAlternative manual mutation), count step/clamp (editor ChangeGroupCount vs pawn AdjustInventoryGroup). Editor keeps editing the set; the pawn keeps editing per-pawn overrides; only pure rules/helpers become shared, with Core tests.
