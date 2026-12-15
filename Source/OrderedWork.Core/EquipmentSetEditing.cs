@@ -310,6 +310,42 @@ namespace OrderedWork.Core
             return true;
         }
 
+        /// <summary>
+        /// N33: true when the group owns no usable alternative, which is the empty
+        /// draft state a freshly created group starts in.
+        /// </summary>
+        public static bool IsEmptyInventoryGroup(InventoryGroup? group)
+        {
+            return group != null && !(group.Alternatives ?? new List<InventoryAlternative>())
+                .Any(alternative => alternative != null
+                    && !string.IsNullOrWhiteSpace(alternative.DefName));
+        }
+
+        /// <summary>
+        /// N33: empty groups behave like the pawn Required draft, so they are only
+        /// kept while they are the open draft. Removes every empty group except
+        /// <paramref name="keepGroupId"/> and their execution entries; non-empty
+        /// groups are never touched.
+        /// </summary>
+        public static bool RemoveEmptyInventoryGroups(EquipmentSet? set, string? keepGroupId = null)
+        {
+            if (set?.Inventory == null)
+            {
+                return false;
+            }
+            List<string> empty = set.Inventory
+                .Where(group => IsEmptyInventoryGroup(group)
+                    && !string.Equals(group!.Id, keepGroupId, StringComparison.Ordinal))
+                .Select(group => group!.Id)
+                .ToList();
+            bool changed = false;
+            foreach (string groupId in empty)
+            {
+                changed |= RemoveInventoryGroup(set, groupId);
+            }
+            return changed;
+        }
+
         public static bool RemoveGroupAlternative(EquipmentSet? set, InventoryGroup? group,
             string? defName)
         {

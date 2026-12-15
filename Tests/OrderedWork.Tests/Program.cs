@@ -94,6 +94,8 @@ namespace OrderedWork.Tests
             Run("Inventory group upgrade replaces a worse carried alternative", TestInventoryGroupUpgrade);
             Run("Inventory group weight reports min max and average", TestInventoryGroupWeightRange);
             Run("Inventory group editing guards duplicates and hand mark", TestInventoryGroupEditing);
+            Run("Inventory empty group cleanup removes only deselected empty groups", TestInventoryEmptyGroupCleanup);
+            Run("Inventory empty group cleanup keeps filled groups and count 0 removal", TestInventoryEmptyGroupCleanupKeepsFilledGroups);
             Run("Inventory group list override rules build the effective alternative list", TestInventoryGroupListOverrideRules);
             Run("Inventory group list override rules tolerate null and blank input", TestInventoryGroupListOverrideRulesNull);
             Run("Equipment resolver applies added group alternatives as extras", TestEquipmentResolverInventoryListOverrideAdded);
@@ -3513,6 +3515,64 @@ namespace OrderedWork.Tests
             {
                 EquipmentInventoryRules.IsHandEquippable = _ => true;
             }
+        }
+
+        private static void TestInventoryEmptyGroupCleanup()
+        {
+            EquipmentSet set = new EquipmentSet();
+            InventoryGroup? draft = EquipmentSetEditing.AddEmptyInventoryGroup(set);
+            Assert(draft != null, "empty draft group created");
+            Assert(EquipmentSetEditing.IsEmptyInventoryGroup(draft),
+                "group without alternatives is empty");
+            Assert(!EquipmentSetEditing.IsEmptyInventoryGroup(null),
+                "null group is not reported as an empty group");
+            Assert(set.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.InventoryGroup
+                    && entry.GroupId == draft!.Id),
+                "empty draft keeps its execution entry");
+
+            Assert(!EquipmentSetEditing.RemoveEmptyInventoryGroups(set, draft!.Id),
+                "the selected empty draft survives the cleanup");
+            Assert(set.Inventory.Contains(draft), "kept draft stays in the set");
+
+            Assert(EquipmentSetEditing.RemoveEmptyInventoryGroups(set, null),
+                "deselected empty draft is removed");
+            Assert(!set.Inventory.Contains(draft), "empty group is deleted");
+            Assert(set.ExecutionOrder.All(entry => entry.GroupId != draft.Id),
+                "deleted empty group loses its execution entry");
+            Assert(!EquipmentSetEditing.RemoveEmptyInventoryGroups(set, null),
+                "cleanup is a no-op without empty groups");
+            Assert(!EquipmentSetEditing.RemoveEmptyInventoryGroups(null, null),
+                "null set is tolerated");
+        }
+
+        private static void TestInventoryEmptyGroupCleanupKeepsFilledGroups()
+        {
+            EquipmentSet set = new EquipmentSet();
+            InventoryGroup? food = EquipmentSetEditing.AddInventoryGroup(set, "Food", 2);
+            Assert(food != null, "filled group created");
+            Assert(!EquipmentSetEditing.IsEmptyInventoryGroup(food),
+                "group with alternatives is not empty");
+            Assert(!EquipmentSetEditing.RemoveEmptyInventoryGroups(set, null),
+                "non-empty group is never removed");
+            AssertEqual(1, set.Inventory.Count);
+            Assert(set.Inventory.Contains(food!), "filled group stays in the set");
+
+            InventoryGroup? draft = EquipmentSetEditing.AddEmptyInventoryGroup(set);
+            Assert(draft != null, "empty draft created");
+            Assert(EquipmentSetEditing.AddGroupAlternative(set, draft!, "Meds"),
+                "filling the draft adds its first alternative");
+            Assert(!EquipmentSetEditing.IsEmptyInventoryGroup(draft),
+                "filled draft is no longer empty");
+            Assert(!EquipmentSetEditing.RemoveEmptyInventoryGroups(set, null),
+                "filled draft is kept");
+            AssertEqual(2, set.Inventory.Count);
+
+            Assert(EquipmentSetEditing.ChangeGroupCount(set, food!, -2),
+                "stepping the count down to 0 is accepted");
+            Assert(!set.Inventory.Contains(food!),
+                "count 0 removes the group as before");
+            Assert(set.ExecutionOrder.All(entry => entry.GroupId != food!.Id),
+                "count 0 removal drops the execution entry");
         }
 
         private static void TestInventoryLocalRowsSetOverrides()

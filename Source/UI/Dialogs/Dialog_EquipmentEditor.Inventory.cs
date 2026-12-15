@@ -54,6 +54,7 @@ namespace OrderedWork.UI
             }
 
             Rect list = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, Mathf.Max(0f, area.height - UiSpacing.SectionBodyOffset));
+            RemoveDeselectedEmptyInventoryGroups();
             List<InventoryGroup> groups = InventoryGroupsInExecutionOrder();
             inventoryCardDropHandled = false;
             if (Event.current.type == EventType.MouseUp
@@ -101,6 +102,50 @@ namespace OrderedWork.UI
             }
             return set?.Inventory?.FirstOrDefault(group => group != null
                 && string.Equals(group.Id, groupId, StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// N33: inventory groups behave like the pawn Required draft. The group
+        /// created with "+" stays alive while it is the selected draft, but once
+        /// it is deselected or the user leaves it, the empty group is deleted so
+        /// empty groups never accumulate. Non-empty groups are never removed.
+        /// </summary>
+        private void RemoveDeselectedEmptyInventoryGroups()
+        {
+            if (set == null)
+            {
+                return;
+            }
+            InventoryGroup? selected = context.IsInventory
+                ? ResolveSelectedInventoryGroup()
+                : null;
+            if (context.IsInventory && selected == null
+                && !string.IsNullOrWhiteSpace(context.GlobalEntryKey)
+                && context.GlobalEntryKey!.StartsWith("group:", StringComparison.Ordinal))
+            {
+                // The selected group disappeared (count 0, save normalize): drop the
+                // stale selection instead of keeping a dead inventory context.
+                context.ClearSelection(true);
+            }
+            if (set.Inventory == null || set.Inventory.Count == 0)
+            {
+                return;
+            }
+            string? keepId = EquipmentSetEditing.IsEmptyInventoryGroup(selected)
+                ? selected!.Id
+                : null;
+            bool deselectedEmpty = set.Inventory.Any(group =>
+                EquipmentSetEditing.IsEmptyInventoryGroup(group)
+                && !string.Equals(group!.Id, keepId, StringComparison.Ordinal));
+            if (!deselectedEmpty || !EquipmentSetEditing.RemoveEmptyInventoryGroups(set, keepId))
+            {
+                return;
+            }
+            dirty = true;
+            if (inventoryCardDrag.IsAny && FindInventoryGroup(inventoryCardDrag.SourceKey) == null)
+            {
+                inventoryCardDrag.Cancel();
+            }
         }
 
         private void ApplyInventoryCardDrop(List<InventoryGroup> groups,
@@ -397,6 +442,21 @@ namespace OrderedWork.UI
             {
                 return null;
             }
+            // N33: like the pawn Required "+", clicking "+" again keeps the empty
+            // draft selected instead of accumulating empty groups.
+            InventoryGroup? selected = context.IsInventory
+                ? ResolveSelectedInventoryGroup()
+                : null;
+            if (EquipmentSetEditing.IsEmptyInventoryGroup(selected))
+            {
+                metadataState.SelectedDefName = null;
+                inventorySearch = "";
+                inventoryLocalScroll = Vector2.zero;
+                addedSearch = "";
+                EnterInventoryContext(
+                    EquipmentSetEditing.EnsureExecutionEntry(set, selected!.Id), null);
+                return selected;
+            }
             InventoryGroup? group = EquipmentSetEditing.AddEmptyInventoryGroup(set);
             if (group == null)
             {
@@ -444,10 +504,24 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (EquipmentSetEditing.ChangeGroupCount(set, group, next - group.Count))
+            if (!EquipmentSetEditing.ChangeGroupCount(set, group, next - group.Count))
             {
-                dirty = true;
+                return;
             }
+            dirty = true;
+            if (set.Inventory.Contains(group))
+            {
+                return;
+            }
+            // N33: emptying the count to 0 still removes the group as before; drop
+            // the selection so the editor does not point at the deleted group.
+            if (context.IsInventory
+                && string.Equals(context.GlobalEntryKey, "group:" + group.Id,
+                    StringComparison.Ordinal))
+            {
+                context.ClearSelection(true);
+            }
+            metadataState.SelectedDefName = null;
         }
 
         private void RemoveInventoryGroup(string groupId)
