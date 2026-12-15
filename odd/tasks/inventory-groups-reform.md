@@ -43,3 +43,17 @@ T5. Execution/tests; verify.ps1; sync DLL; update docs/localization.
 
 L1. User: weapons indicated from inventory with a bool/mini mark to equip in hand (unique, easy to move/remove); inventory has per-cell local list of X elements as OR; duplicate control strictly.
 L2. Decisions: Count = group total; hand list must be homogeneous (all alternatives hand-equippable), unique hand list, non-equippable clears mark; Addable filters Primary/Clothes-Equipment/Others; duplicates aggressive in editor (shared counter per list); local priority first-to-pick/first-to-drop plus upgrade when complete; inventory drag kept (global list order = fill order); migration aggressive (destroy old inventory); project not published.
+
+## Open decisions (need confirmation before T2)
+
+D1. Set schema v2->v3 migration drops old `Inventory` and `PrimaryEquipmentAlternatives` (no conversion). Confirm.
+D2. Hand group Count is fixed at 1 (one hand). Confirm.
+D3. Group display name: derived from its top-priority alternative (no separate name field) unless a name field is preferred.
+D4. ExecutionOrder (`EquipmentEntry`) becomes group-level for inventory/hand entries (one entry per group, best alternative chosen at execution) while apparel cells stay as-is. Confirm.
+D5. Pawn per-pawn inventory overrides target the group (groupId + delta) instead of a defName.
+D6. Pawn inventory order (`PawnWorkOrder.inventoryOrder`) becomes group ids; old def-name order is dropped on load (destructive).
+D7. Cross-set duplicate resolution when multiple sets are active: groups stay set-scoped; at resolution a def satisfies only one group (claimed by group order/priority); other groups use their next alternative. Confirm.
+D8. Upgrade-when-complete rule: execution may replace a carried worse alternative with a better available one (same group), keeping demand satisfied.
+D9. Addable category rules: Primary = weapon/primary-equippable defs; Clothes/Equipment = apparel; Others = everything else. Confirm the exact predicate.
+D10. Pawn workspace "Weapons"/primary module: keep as a view of the hand group or fold into Inventory. Confirm.
+D11. EquipmentWeightCalculator: use group Count x weight of the top-priority alternative.
