@@ -98,58 +98,44 @@ namespace OrderedWork.UI
             List<AddableCandidate> result = new List<AddableCandidate>();
             if (target.Length > 0)
             {
-                HashSet<string> existing = new HashSet<string>(StringComparer.Ordinal);
-                HashSet<string> grouped = new HashSet<string>(StringComparer.Ordinal);
-                PawnInventoryGroup? group = entry == null
+                PawnInventoryGroup? custom = entry == null
                     ? null : FindPawnInventoryGroup(entry, target);
-                foreach (PawnInventoryAlternative alternative in group?.alternatives
-                    ?? new List<PawnInventoryAlternative>())
+                InventoryGroup? setGroup = custom == null
+                    ? FindSetInventoryGroup(target, out _)
+                    : null;
+                // N22: a hand group only offers hand-equippable weapons.
+                bool equipInHand = custom != null
+                    ? custom.equipInHand : setGroup != null && setGroup.EquipInHand;
+                HashSet<string> baseDefs = new HashSet<string>(StringComparer.Ordinal);
+                if (custom != null)
                 {
-                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.defName))
+                    foreach (PawnInventoryAlternative alternative in custom.alternatives
+                        ?? new List<PawnInventoryAlternative>())
                     {
-                        existing.Add(alternative.defName);
-                    }
-                }
-                InventoryGroup? setGroup = FindSetInventoryGroup(target, out _);
-                foreach (InventoryAlternative alternative in setGroup?.Alternatives
-                    ?? new List<InventoryAlternative>())
-                {
-                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
-                    {
-                        existing.Add(alternative.DefName);
-                    }
-                }
-                grouped.UnionWith(existing);
-                if (entry?.inventoryGroups != null)
-                {
-                    foreach (PawnInventoryGroup custom in entry.inventoryGroups)
-                    {
-                        foreach (PawnInventoryAlternative alternative in custom?.alternatives
-                            ?? new List<PawnInventoryAlternative>())
+                        if (alternative != null
+                            && !string.IsNullOrWhiteSpace(alternative.defName))
                         {
-                            if (alternative != null
-                                && !string.IsNullOrWhiteSpace(alternative.defName))
-                            {
-                                grouped.Add(alternative.defName);
-                            }
+                            baseDefs.Add(alternative.defName);
                         }
                     }
                 }
-                if (plan?.InventoryEntries != null)
+                else if (setGroup?.Alternatives != null)
                 {
-                    foreach (InventoryPlanEntry planEntry in plan.InventoryEntries)
+                    foreach (InventoryAlternative alternative in setGroup.Alternatives)
                     {
-                        foreach (InventoryAlternativeState alternative in planEntry?.Alternatives
-                            ?? new List<InventoryAlternativeState>())
+                        if (alternative != null
+                            && !string.IsNullOrWhiteSpace(alternative.DefName))
                         {
-                            if (alternative != null
-                                && !string.IsNullOrWhiteSpace(alternative.DefName))
-                            {
-                                grouped.Add(alternative.DefName);
-                            }
+                            baseDefs.Add(alternative.DefName);
                         }
                     }
                 }
+                // N24: blue = added extra to the group; red = removed from the
+                // original tag list (re-addable); gray = another group has it.
+                HashSet<string> addedDefs = new HashSet<string>(
+                    GroupAddedDefs(entry, target), StringComparer.Ordinal);
+                HashSet<string> removedDefs = GroupRemovedDefs(entry, target);
+                HashSet<string> otherGroupDefs = OtherGroupDefs(entry, plan, target);
                 EquipmentAddableCategory allowed = AddableAllowedCategories();
                 foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
                 {
@@ -165,6 +151,27 @@ namespace OrderedWork.UI
                     {
                         continue;
                     }
+                    if (equipInHand && !EquipmentInventoryRules.IsHandEquippable(def.defName))
+                    {
+                        continue;
+                    }
+                    AddableGroupMark mark = AddableGroupMark.None;
+                    if (removedDefs.Contains(def.defName))
+                    {
+                        mark = AddableGroupMark.RemovedFromGroup;
+                    }
+                    else if (addedDefs.Contains(def.defName))
+                    {
+                        mark = AddableGroupMark.AddedExtra;
+                    }
+                    else if (baseDefs.Contains(def.defName))
+                    {
+                        mark = AddableGroupMark.InGroup;
+                    }
+                    else if (otherGroupDefs.Contains(def.defName))
+                    {
+                        mark = AddableGroupMark.OtherGroup;
+                    }
                     result.Add(new AddableCandidate
                     {
                         DefName = def.defName,
@@ -172,8 +179,7 @@ namespace OrderedWork.UI
                         Details = AddableCategoryLabel(category),
                         Tooltip = def.LabelCap.ToString() + "\n\n" + def.description,
                         Available = true,
-                        AlreadyInGroup = grouped.Contains(def.defName),
-                        AlreadyInTargetGroup = existing.Contains(def.defName),
+                        GroupMark = mark,
                         Color = plan?.EvaluateCandidate(def.defName).Color
                             ?? EquipmentCandidateColor.Gray
                     });
@@ -188,6 +194,58 @@ namespace OrderedWork.UI
             equipmentAddCachePlan = plan;
             equipmentAddCacheKey = cacheKey;
             equipmentAddCacheTick = tick;
+            return result;
+        }
+
+        /// <summary>
+        /// N24: defs held by any other group of this pawn's plan, used for the gray
+        /// "in another group with higher priority" dot.
+        /// </summary>
+        private HashSet<string> OtherGroupDefs(PawnWorkOrder? entry,
+            EquipmentEffectivePlan? plan, string targetGroupId)
+        {
+            HashSet<string> result = new HashSet<string>(StringComparer.Ordinal);
+            if (plan?.InventoryEntries != null)
+            {
+                foreach (InventoryPlanEntry planEntry in plan.InventoryEntries)
+                {
+                    if (planEntry == null
+                        || string.Equals(planEntry.GroupId, targetGroupId,
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    foreach (InventoryAlternativeState alternative in planEntry.Alternatives
+                        ?? new List<InventoryAlternativeState>())
+                    {
+                        if (alternative != null
+                            && !string.IsNullOrWhiteSpace(alternative.DefName))
+                        {
+                            result.Add(alternative.DefName);
+                        }
+                    }
+                }
+            }
+            if (entry?.inventoryGroups != null)
+            {
+                foreach (PawnInventoryGroup group in entry.inventoryGroups)
+                {
+                    if (group == null
+                        || string.Equals(group.id, targetGroupId, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    foreach (PawnInventoryAlternative alternative in group.alternatives
+                        ?? new List<PawnInventoryAlternative>())
+                    {
+                        if (alternative != null
+                            && !string.IsNullOrWhiteSpace(alternative.defName))
+                        {
+                            result.Add(alternative.defName);
+                        }
+                    }
+                }
+            }
             return result;
         }
 

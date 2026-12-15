@@ -71,6 +71,83 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>
+    /// Pure rules for per-pawn, per-group alternative list overrides. A tag/set
+    /// group keeps its own list as the baseline; removed defs are excluded from
+    /// resolution and added defs are appended after the original priority order.
+    /// </summary>
+    public static class InventoryGroupOverrideRules
+    {
+        public static List<InventoryAlternative> EffectiveAlternatives(
+            IEnumerable<InventoryAlternative>? alternatives,
+            IEnumerable<string>? added,
+            IEnumerable<string>? removed)
+        {
+            HashSet<string> removedSet = new HashSet<string>(
+                (removed ?? Enumerable.Empty<string>())
+                    .Where(value => !string.IsNullOrWhiteSpace(value))
+                    .Select(value => value.Trim()),
+                StringComparer.Ordinal);
+            List<InventoryAlternative> result = new List<InventoryAlternative>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            int priority = 0;
+            foreach (InventoryAlternative alternative in
+                (alternatives ?? Enumerable.Empty<InventoryAlternative>())
+                    .Where(value => value != null
+                        && !string.IsNullOrWhiteSpace(value.DefName))
+                    .OrderBy(value => value.Priority))
+            {
+                string defName = alternative.DefName.Trim();
+                if (removedSet.Contains(defName) || !seen.Add(defName))
+                {
+                    continue;
+                }
+                result.Add(new InventoryAlternative
+                {
+                    DefName = defName,
+                    Priority = priority++
+                });
+            }
+            foreach (string raw in added ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+                string defName = raw.Trim();
+                if (removedSet.Contains(defName) || !seen.Add(defName))
+                {
+                    continue;
+                }
+                result.Add(new InventoryAlternative
+                {
+                    DefName = defName,
+                    Priority = priority++
+                });
+            }
+            return result;
+        }
+
+        /// <summary>True when the effective def list differs from the baseline list.</summary>
+        public static bool ListDiffers(
+            IEnumerable<InventoryAlternative>? alternatives,
+            IEnumerable<string>? added,
+            IEnumerable<string>? removed)
+        {
+            HashSet<string> baseline = new HashSet<string>(
+                (alternatives ?? Enumerable.Empty<InventoryAlternative>())
+                    .Where(value => value != null
+                        && !string.IsNullOrWhiteSpace(value.DefName))
+                    .Select(value => value.DefName.Trim()),
+                StringComparer.Ordinal);
+            HashSet<string> effective = new HashSet<string>(
+                EffectiveAlternatives(alternatives, added, removed)
+                    .Select(value => value.DefName),
+                StringComparer.Ordinal);
+            return !baseline.SetEquals(effective);
+        }
+    }
+
     /// <summary>Pure rules for inventory groups shared by editor, planner and tests.</summary>
     public static class EquipmentInventoryRules
     {

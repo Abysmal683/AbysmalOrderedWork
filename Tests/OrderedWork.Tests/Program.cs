@@ -94,6 +94,12 @@ namespace OrderedWork.Tests
             Run("Inventory group upgrade replaces a worse carried alternative", TestInventoryGroupUpgrade);
             Run("Inventory group weight reports min max and average", TestInventoryGroupWeightRange);
             Run("Inventory group editing guards duplicates and hand mark", TestInventoryGroupEditing);
+            Run("Inventory group list override rules build the effective alternative list", TestInventoryGroupListOverrideRules);
+            Run("Inventory group list override rules tolerate null and blank input", TestInventoryGroupListOverrideRulesNull);
+            Run("Equipment resolver applies added group alternatives as extras", TestEquipmentResolverInventoryListOverrideAdded);
+            Run("Equipment resolver excludes removed group alternatives but keeps the set contribution", TestEquipmentResolverInventoryListOverrideRemoved);
+            Run("Equipment resolver list override keeps hand primary ownership", TestEquipmentResolverInventoryListOverrideHand);
+            Run("Equipment assignment rules validate group list override kinds", TestEquipmentAssignmentRulesGroupListKinds);
             Run("Equipment set primary clears other hand groups", TestEquipmentSetPrimaryClearsOthers);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
@@ -1350,6 +1356,176 @@ namespace OrderedWork.Tests
             plan = EquipmentResolver.Resolve(context);
             AssertEqual(3, plan.InventoryEntries[0].Target);
             AssertEqual(-2, plan.InventoryEntries[0].Delta);
+        }
+
+        private static void TestInventoryGroupListOverrideRules()
+        {
+            List<InventoryAlternative> effective = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[]
+                {
+                    new InventoryAlternative { DefName = "A", Priority = 0 },
+                    new InventoryAlternative { DefName = "B", Priority = 1 },
+                    new InventoryAlternative { DefName = "C", Priority = 2 }
+                },
+                new[] { "D", "C", "E" },
+                new[] { "A", "E" });
+
+            AssertEqual(3, effective.Count);
+            Assert(effective[0].DefName == "B", "removed A is excluded");
+            Assert(effective[1].DefName == "C", "base order is preserved");
+            Assert(effective[2].DefName == "D", "added extras are appended");
+            AssertEqual(0, effective[0].Priority);
+            AssertEqual(1, effective[1].Priority);
+            AssertEqual(2, effective[2].Priority);
+            Assert(!effective.Any(value => value.DefName == "E"),
+                "a def both added and removed stays removed");
+        }
+
+        private static void TestInventoryGroupListOverrideRulesNull()
+        {
+            AssertEqual(0, InventoryGroupOverrideRules.EffectiveAlternatives(null, null, null).Count);
+            AssertEqual(1, InventoryGroupOverrideRules.EffectiveAlternatives(null, new[] { "" , "  ", "X" }, null).Count);
+            List<InventoryAlternative> baseOnly = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[] { new InventoryAlternative { DefName = "A", Priority = 0 } },
+                null,
+                new[] { "" });
+            AssertEqual(1, baseOnly.Count);
+            Assert(baseOnly[0].DefName == "A", "blank removals are ignored");
+        }
+
+        private static void TestEquipmentResolverInventoryListOverrideAdded()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "principal",
+                Role = EquipmentSetRole.Principal,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("food", 2, false, "Food")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupAdded["food"] = new List<string> { "Meal" };
+            EquipmentResolutionContext context = Context(
+                new[] { set },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            AssertEqual(1, plan.InventoryEntries.Count);
+            InventoryPlanEntry entry = plan.InventoryEntries[0];
+            AssertEqual(2, entry.FromSets);
+            AssertEqual(0, entry.Delta);
+            AssertEqual(2, entry.Target);
+            AssertEqual(1, entry.SourceSetIds.Count);
+            Assert(entry.SourceSetIds[0] == "principal", "set contribution keeps its set id");
+            AssertEqual(2, entry.Alternatives.Count);
+            Assert(entry.OrderedAlternatives.First().DefName == "Food", "base alternative keeps priority 0");
+            Assert(entry.OrderedAlternatives.Last().DefName == "Meal", "added extra is appended");
+            Assert(entry.ActiveAlternatives.Any(value => value.DefName == "Meal"),
+                "added extra is active for resolution");
+            Assert(!entry.Deactivated, "group with an added extra stays active");
+        }
+
+        private static void TestEquipmentResolverInventoryListOverrideRemoved()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "principal",
+                Role = EquipmentSetRole.Principal,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("food", 2, false, "Food", "Meal")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupRemoved["food"] = new List<string> { "Food" };
+            EquipmentResolutionContext context = Context(
+                new[] { set },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            InventoryPlanEntry entry = plan.InventoryEntries[0];
+            AssertEqual(2, entry.FromSets);
+            AssertEqual(2, entry.Target);
+            Assert(entry.SourceSetIds.Count == 1 && entry.SourceSetIds[0] == "principal",
+                "removing a def keeps the set contribution");
+            AssertEqual(1, entry.Alternatives.Count);
+            Assert(entry.Alternatives[0].DefName == "Meal", "removed def is excluded from resolution");
+            Assert(entry.Alternatives[0].Active, "remaining alternative stays active");
+            Assert(!entry.Deactivated, "group with a remaining alternative stays active");
+
+            overrides.InventoryGroupRemoved["food"] = new List<string> { "Food", "Meal" };
+            context = Context(
+                new[] { set },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+            plan = EquipmentResolver.Resolve(context);
+            entry = plan.InventoryEntries.First(value => value.GroupId == "food");
+            AssertEqual(0, entry.Alternatives.Count);
+            AssertEqual(2, entry.FromSets);
+            AssertEqual(2, entry.Target);
+            Assert(entry.Deactivated, "a group with every def removed is deactivated");
+        }
+
+        private static void TestEquipmentResolverInventoryListOverrideHand()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "mandatory",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Pistol")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupRemoved["hand"] = new List<string> { "Rifle" };
+            overrides.InventoryGroupAdded["hand"] = new List<string> { "Club" };
+            EquipmentResolutionContext context = Context(
+                new[] { set },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            Assert(plan.PrimaryEquipmentDefName == "Pistol", "removed primary alternative is skipped");
+            Assert(plan.PrimaryEquipmentAlternatives.Contains("Pistol"), "remaining primary alternative stays");
+            Assert(plan.PrimaryEquipmentAlternatives.Contains("Club"), "added extra joins primary alternatives");
+            Assert(!plan.PrimaryEquipmentAlternatives.Contains("Rifle"), "removed def leaves primary alternatives");
+            Assert(plan.PrimaryOwnerSetId == "mandatory", "primary ownership keeps the source set");
+        }
+
+        private static void TestEquipmentAssignmentRulesGroupListKinds()
+        {
+            Assert(EquipmentAssignmentRules.IsValidOverride(
+                EquipmentAssignmentRules.InventoryGroupAddKind, "", "", "", "Meal", "food"),
+                "add kind needs group id and def");
+            Assert(!EquipmentAssignmentRules.IsValidOverride(
+                EquipmentAssignmentRules.InventoryGroupAddKind, "", "", "", "Meal", ""),
+                "add kind without a group id is invalid");
+            Assert(!EquipmentAssignmentRules.IsValidOverride(
+                EquipmentAssignmentRules.InventoryGroupRemoveKind, "", "", "", "", "food"),
+                "remove kind without a def is invalid");
+            Assert(EquipmentAssignmentRules.IsInventoryGroupListKind(EquipmentAssignmentRules.InventoryGroupAddKind),
+                "add kind is a list kind");
+            Assert(EquipmentAssignmentRules.IsInventoryGroupListKind(EquipmentAssignmentRules.InventoryGroupRemoveKind),
+                "remove kind is a list kind");
+            Assert(!EquipmentAssignmentRules.IsInventoryGroupListKind(EquipmentAssignmentRules.InventoryGroupKind),
+                "the count kind is not a list kind");
+            Assert(EquipmentAssignmentRules.GroupAlternativeKey("k", "g", "d")
+                == EquipmentAssignmentRules.GroupAlternativeKey(" k ", " g ", " d "),
+                "group alternative key trims its parts");
         }
 
         private static void TestEquipmentInventoryOrder()

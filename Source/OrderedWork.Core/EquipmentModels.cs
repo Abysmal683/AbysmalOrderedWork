@@ -335,10 +335,41 @@ namespace OrderedWork.Core
         // Group id -> count delta.
         public Dictionary<string, int> InventoryGroups { get; set; } =
             new Dictionary<string, int>(StringComparer.Ordinal);
+        // Group id -> defs added to that group's alternative list (pawn scope).
+        public Dictionary<string, List<string>> InventoryGroupAdded { get; set; } =
+            new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        // Group id -> defs removed from that group's alternative list (pawn scope).
+        public Dictionary<string, List<string>> InventoryGroupRemoved { get; set; } =
+            new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
         public bool IsEmpty =>
             ForcedApparel.Count == 0 &&
             string.IsNullOrWhiteSpace(PrimaryEquipmentDefName) &&
-            InventoryGroups.Count == 0;
+            InventoryGroups.Count == 0 &&
+            InventoryGroupAdded.Count == 0 &&
+            InventoryGroupRemoved.Count == 0;
+
+        public IReadOnlyList<string> AddedFor(string groupId)
+        {
+            return InventoryGroupAdded != null && !string.IsNullOrWhiteSpace(groupId)
+                && InventoryGroupAdded.TryGetValue(groupId, out List<string>? values)
+                && values != null
+                    ? values
+                    : Array.Empty<string>();
+        }
+
+        public IReadOnlyList<string> RemovedFor(string groupId)
+        {
+            return InventoryGroupRemoved != null && !string.IsNullOrWhiteSpace(groupId)
+                && InventoryGroupRemoved.TryGetValue(groupId, out List<string>? values)
+                && values != null
+                    ? values
+                    : Array.Empty<string>();
+        }
+
+        public bool HasGroupListOverride(string groupId)
+        {
+            return AddedFor(groupId).Count > 0 || RemovedFor(groupId).Count > 0;
+        }
     }
 }

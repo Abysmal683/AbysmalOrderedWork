@@ -251,44 +251,73 @@ namespace OrderedWork.UI
                 GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
             }
             float textX = icon.xMax + 7f;
-            float markWidth = candidate.AlreadyInGroup ? 16f : 0f;
+            const float markWidth = 16f;
             float textWidth = Mathf.Max(0f, row.xMax - textX - 6f - markWidth);
             Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
                 candidate.Label);
-            string details = candidate.Details;
-            if (candidate.AlreadyInGroup)
-            {
-                details += " · " + T("OrderedWork.Equipment.Addable.AlreadyInGroup",
-                    "already in a group");
-            }
             Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
-                details);
-            if (candidate.AlreadyInGroup)
-            {
-                Color previousMark = GUI.color;
-                GUI.color = candidate.AlreadyInTargetGroup
-                    ? UiColors.CompareBlue : UiColors.WarningText;
-                Text.Font = GameFont.Tiny;
-                Text.Anchor = TextAnchor.UpperRight;
-                Widgets.Label(new Rect(row.xMax - 16f, row.y + UiSpacing.Pad, 12f, 16f), "●");
-                Text.Anchor = TextAnchor.UpperLeft;
-                Text.Font = GameFont.Small;
-                GUI.color = previousMark;
-            }
+                candidate.Details);
+            // N24: every candidate shows a dot: yellow = in this group, blue = added
+            // extra, red = removed from the original tag list, gray = elsewhere.
+            Color previousMark = GUI.color;
+            GUI.color = AddableGroupMarkColor(candidate.GroupMark);
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.UpperRight;
+            Widgets.Label(new Rect(row.xMax - 16f, row.y + UiSpacing.Pad, 12f, 16f), "●");
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            GUI.color = previousMark;
+            string markLabel = AddableGroupMarkLabel(candidate.GroupMark);
             string tooltip = candidate.Tooltip
-                + (candidate.AlreadyInGroup
-                    ? "\n" + T("OrderedWork.Equipment.Addable.AlreadyInGroup",
-                        "already in a group")
-                    : "")
-                + "\n" + (candidate.AlreadyInTargetGroup
-                    ? T("OrderedWork.Equipment.Addable.RemoveFromGroupTip",
-                        "Click to remove this item from the group.")
-                    : T("OrderedWork.Equipment.Addable.AddToGroupTip",
-                        "Click to add this item to the group."));
+                + (markLabel.Length > 0 ? "\n" + markLabel : "")
+                + "\n" + (candidate.GroupMark == AddableGroupMark.RemovedFromGroup
+                    ? T("OrderedWork.Equipment.Addable.ReaddTip",
+                        "Click to re-add this item to the group.")
+                    : candidate.GroupMark == AddableGroupMark.InGroup
+                        || candidate.GroupMark == AddableGroupMark.AddedExtra
+                        ? T("OrderedWork.Equipment.Addable.RemoveFromGroupTip",
+                            "Click to remove this item from the group.")
+                        : T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                            "Click to add this item to the group."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {
                 ToggleRequiredGroupDef(candidate.DefName);
+            }
+        }
+
+        private static Color AddableGroupMarkColor(AddableGroupMark mark)
+        {
+            switch (mark)
+            {
+                case AddableGroupMark.InGroup:
+                    return UiColors.PrimaryState;
+                case AddableGroupMark.AddedExtra:
+                    return UiColors.CompareBlue;
+                case AddableGroupMark.RemovedFromGroup:
+                    return UiColors.Forced;
+                default:
+                    return UiColors.DisabledText;
+            }
+        }
+
+        private string AddableGroupMarkLabel(AddableGroupMark mark)
+        {
+            switch (mark)
+            {
+                case AddableGroupMark.InGroup:
+                    return T("OrderedWork.Equipment.Addable.DotInGroup", "In this group");
+                case AddableGroupMark.AddedExtra:
+                    return T("OrderedWork.Equipment.Addable.DotAddedExtra",
+                        "Added extra to this group");
+                case AddableGroupMark.RemovedFromGroup:
+                    return T("OrderedWork.Equipment.Addable.DotRemoved",
+                        "Removed from the original list (re-addable)");
+                case AddableGroupMark.OtherGroup:
+                    return T("OrderedWork.Equipment.Addable.DotOtherGroup",
+                        "In another group with higher priority");
+                default:
+                    return T("OrderedWork.Equipment.Addable.DotNone", "Not in a group");
             }
         }
 

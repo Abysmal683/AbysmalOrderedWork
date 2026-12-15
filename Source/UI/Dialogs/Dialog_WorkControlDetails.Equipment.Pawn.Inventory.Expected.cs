@@ -20,6 +20,8 @@ namespace OrderedWork.UI
             public string Label = "";
             public bool Disabled;
             public bool Extra;
+            public bool Removed;
+            public bool Added;
             public int Available;
             public int Expected;
             public int Priority;
@@ -42,6 +44,7 @@ namespace OrderedWork.UI
             public bool IsPrimary;
             public bool EquipInHand;
             public bool Deactivated;
+            public bool DeactivatedByOtherGroup;
             public bool Extra;
 
             public string SelectionKey => !string.IsNullOrWhiteSpace(GroupId)
@@ -82,7 +85,6 @@ namespace OrderedWork.UI
             public Apparel? Apparel;
             public bool Adjustable;
             public bool Unlockable;
-            public bool EditOnClick;
         }
 
         private bool equipmentInventoryExpectedView;
@@ -138,6 +140,12 @@ namespace OrderedWork.UI
             {
                 selectedRequiredGroupId = null;
             }
+            if (Event.current.type == EventType.MouseDown)
+            {
+                // N19: a new press starts a new gesture; a pending click from an
+                // ignored release never leaks into the next one.
+                requiredCardClickGroupId = null;
+            }
             if (Event.current.type == EventType.MouseUp && requiredCardDrag.IsAny)
             {
                 bool moved = requiredCardDrag.TryComplete(out UiDragResult requiredDrop);
@@ -189,6 +197,12 @@ namespace OrderedWork.UI
                             entries[i], entry);
                     }
                 }, true, 0f, false, requiredCardDrag.IsAny);
+            if (Event.current.type == EventType.MouseUp)
+            {
+                // N19: only the card owning the pending key consumes the release;
+                // anything left over is stale.
+                requiredCardClickGroupId = null;
+            }
 
             if (requiredCardDrag.Active && requiredCardDrag.SourceKey != null)
             {
@@ -217,17 +231,27 @@ namespace OrderedWork.UI
 
             foreach (InventoryPlanEntry item in plan.InventoryEntries)
             {
-                if (item == null || string.IsNullOrEmpty(item.DefName))
+                if (item == null)
                 {
                     continue;
                 }
-                ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(item.DefName);
+                ThingDef? def = string.IsNullOrEmpty(item.DefName)
+                    ? null
+                    : DefDatabase<ThingDef>.GetNamedSilentFail(item.DefName);
                 bool isPrimary = item.EquipInHand || item.Equipped > 0
-                    || string.Equals(plan.PrimaryEquipmentDefName, item.DefName,
-                        StringComparison.Ordinal);
+                    || (!string.IsNullOrEmpty(item.DefName)
+                        && string.Equals(plan.PrimaryEquipmentDefName, item.DefName,
+                            StringComparison.Ordinal));
+                List<ExpectedAlternativeState> alternatives = BuildAlternativeStates(item);
+                if (def == null && !string.IsNullOrWhiteSpace(item.GroupId))
+                {
+                    // N21: an emptied tag group keeps its card (icon/label from the
+                    // group's original list) so it never disappears from the view.
+                    def = GroupDisplayDef(item.GroupId, alternatives);
+                }
                 // N14: empty and deactivated groups stay visible and selectable so
                 // the player can always adjust them instead of losing access.
-                if (def == null)
+                if (def == null && !isPrimary)
                 {
                     continue;
                 }
@@ -235,8 +259,8 @@ namespace OrderedWork.UI
                 {
                     Def = def,
                     GroupId = item.GroupId,
-                    Label = def.LabelCap.ToString(),
-                    Alternatives = BuildAlternativeStates(item),
+                    Label = def != null ? def.LabelCap.ToString() : item.GroupId,
+                    Alternatives = alternatives,
                     SourceSetIds = item.SourceSetIds != null
                         ? new List<string>(item.SourceSetIds)
                         : new List<string>(),
@@ -249,6 +273,7 @@ namespace OrderedWork.UI
                     IsPrimary = isPrimary,
                     EquipInHand = item.EquipInHand,
                     Deactivated = item.Deactivated,
+                    DeactivatedByOtherGroup = item.Deactivated && alternatives.Count > 0,
                     Extra = item.Target > 0 && item.Carried + item.Equipped > item.Target
                 });
             }
@@ -319,6 +344,44 @@ namespace OrderedWork.UI
         {
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             return def == null ? defName : def.LabelCap.ToString();
+        }
+
+        /// <summary>
+        /// N21: representative def for a group card whose plan entry lost its
+        /// top alternative (for example every def was removed by a pawn override).
+        /// </summary>
+        private ThingDef? GroupDisplayDef(string groupId,
+            List<ExpectedAlternativeState> alternatives)
+        {
+            ExpectedAlternativeState? planned = alternatives
+                .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value.DefName));
+            if (planned != null)
+            {
+                ThingDef? fromPlan = DefDatabase<ThingDef>.GetNamedSilentFail(planned.DefName);
+                if (fromPlan != null)
+                {
+                    return fromPlan;
+                }
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnInventoryGroup? custom = entry == null
+                ? null : FindPawnInventoryGroup(entry, groupId);
+            string? defName = custom?.alternatives?
+                .Where(value => value != null && !string.IsNullOrWhiteSpace(value.defName))
+                .OrderBy(value => value.priority)
+                .Select(value => value.defName)
+                .FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                InventoryGroup? setGroup = FindSetInventoryGroup(groupId, out _);
+                defName = setGroup?.Alternatives?
+                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.DefName))
+                    .OrderBy(value => value.Priority)
+                    .Select(value => value.DefName)
+                    .FirstOrDefault();
+            }
+            return string.IsNullOrWhiteSpace(defName)
+                ? null : DefDatabase<ThingDef>.GetNamedSilentFail(defName);
         }
 
         /// <summary>
@@ -414,7 +477,7 @@ namespace OrderedWork.UI
             {
                 return null;
             }
-            if (item.Deactivated)
+            if (item.DeactivatedByOtherGroup)
             {
                 return UiColors.DisabledText;
             }
@@ -470,6 +533,13 @@ namespace OrderedWork.UI
                     reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
                         "set override"));
                 }
+                if (HasTagGroupListOverride(entry, item))
+                {
+                    // N20: a non-pure tag group (list differs from the tag/set list)
+                    // is an override too, not only count overrides.
+                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideList",
+                        "list override"));
+                }
             }
             if (PrimaryEquipmentPolicy.IsLocked(entry, defName))
             {
@@ -496,6 +566,40 @@ namespace OrderedWork.UI
                 }
             }
             return false;
+        }
+
+        /// <summary>
+        /// N20: a tag/set group is non-pure when its resolved alternative list
+        /// differs from the set's own list (count and list are both factors).
+        /// </summary>
+        private bool HasTagGroupListOverride(PawnWorkOrder? entry,
+            ExpectedInventoryEntry item)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.GroupId)
+                || item.SourceSetIds == null || item.SourceSetIds.Count == 0)
+            {
+                return false;
+            }
+            if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
+            {
+                return false;
+            }
+            InventoryGroup? setGroup = FindSetInventoryGroup(item.GroupId, out _);
+            if (setGroup == null)
+            {
+                return false;
+            }
+            HashSet<string> baseline = new HashSet<string>(
+                (setGroup.Alternatives ?? new List<InventoryAlternative>())
+                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.DefName))
+                    .Select(value => value.DefName),
+                StringComparer.Ordinal);
+            HashSet<string> effective = new HashSet<string>(
+                item.Alternatives
+                    .Where(value => !string.IsNullOrWhiteSpace(value.DefName))
+                    .Select(value => value.DefName),
+                StringComparer.Ordinal);
+            return !baseline.SetEquals(effective);
         }
 
         private void DrawExpectedInventoryCard(Rect card, int index,
@@ -579,12 +683,17 @@ namespace OrderedWork.UI
             }
 
             if (Event.current.type == EventType.MouseUp
-                && !string.IsNullOrWhiteSpace(requiredCardClickGroupId))
+                && !string.IsNullOrWhiteSpace(requiredCardClickGroupId)
+                && string.Equals(requiredCardClickGroupId, selectionKey,
+                    StringComparison.Ordinal))
             {
+                // N19: the card that owns the pending click key is the only one
+                // allowed to resolve the release; other cards must not clear it
+                // (that bug made only the first drawn card selectable).
                 string pending = requiredCardClickGroupId!;
-                bool onCard = string.Equals(pending, item.SelectionKey, StringComparison.Ordinal)
-                    && card.Contains(Event.current.mousePosition);
                 requiredCardClickGroupId = null;
+                bool onCard = !string.IsNullOrWhiteSpace(selectionKey)
+                    && card.Contains(Event.current.mousePosition);
                 if (onCard && entry != null)
                 {
                     if (item.IsDraft)
@@ -749,7 +858,7 @@ namespace OrderedWork.UI
             }
             if (inventoryOverrideListMode == InventoryOverrideListMode.Local)
             {
-                DrawRequiredLocalList(list, entries, entry);
+                DrawRequiredLocalList(list, entries, entry, plan);
             }
             else
             {
@@ -758,7 +867,7 @@ namespace OrderedWork.UI
         }
 
         private void DrawRequiredLocalList(Rect area, List<ExpectedInventoryEntry> entries,
-            PawnWorkOrder? entry)
+            PawnWorkOrder? entry, EquipmentEffectivePlan? plan)
         {
             ExpectedInventoryEntry? selected = string.IsNullOrWhiteSpace(selectedRequiredGroupId)
                 ? null
@@ -782,12 +891,48 @@ namespace OrderedWork.UI
             }
 
             const float gap = 2f;
-            const float headerHeight = 22f;
-            const float summaryHeight = 20f;
+            const float headerHeight = 20f;
+            const float subHeaderHeight = 16f;
+            const float rowHeight = 30f;
             bool isDraft = selected.IsDraft;
             bool isGhost = string.IsNullOrWhiteSpace(selected.GroupId) && !isDraft;
+            PawnInventoryGroup? customGroup = entry != null && !isDraft && !isGhost
+                ? FindPawnInventoryGroup(entry, selected.GroupId)
+                : null;
+            InventoryGroup? setGroup = !isDraft && !isGhost
+                ? FindSetInventoryGroup(selected.GroupId, out _)
+                : null;
+            // N23: only pawn-owned groups are reordered by drag; tag rows keep
+            // the set's fixed order. A click never leaves a row selected.
+            bool canDrag = customGroup != null;
+            if (!canDrag)
+            {
+                requiredLocalDrag.Cancel();
+            }
+            if (isDraft)
+            {
+                UiScrollPane.Draw(area, ref equipmentOverrideScroll,
+                    Mathf.Max(area.height, headerHeight + gap + 22f), overridesScrollOwner,
+                    delegate(Rect view)
+                    {
+                        float width = Mathf.Max(40f, view.width - 4f);
+                        UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
+                            20f, gap);
+                        Widgets.LabelEllipses(rows.Next(headerHeight),
+                            T("OrderedWork.Equipment.RequiredPanel.DraftGroup",
+                                "New group — pick items in Addable"));
+                        Text.Font = GameFont.Tiny;
+                        Widgets.LabelEllipses(rows.Next(22f),
+                            T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                                "New group open: pick its items in Addable."));
+                        Text.Font = GameFont.Small;
+                    }, true, 0f, false, false);
+                return;
+            }
+            HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
             string term = (equipmentOverrideSearch ?? "").Trim();
-            List<ExpectedAlternativeState> alternatives = LocalAlternativesFor(selected);
+            List<ExpectedAlternativeState> alternatives = LocalAlternativesFor(
+                selected, entry, customGroup, setGroup);
             if (term.Length > 0)
             {
                 alternatives = alternatives
@@ -795,99 +940,70 @@ namespace OrderedWork.UI
                             StringComparison.OrdinalIgnoreCase) >= 0
                         || alternative.Label.IndexOf(term,
                             StringComparison.OrdinalIgnoreCase) >= 0
-                        || AlternativeStateLabel(alternative).IndexOf(term,
+                        || LocalAlternativeStateLabel(alternative, cleanRequired).IndexOf(term,
                             StringComparison.OrdinalIgnoreCase) >= 0)
                     .ToList();
             }
-            bool canEdit = !isDraft && !isGhost && entry != null
-                && !string.IsNullOrWhiteSpace(selected.GroupId);
-            float headerBlock = isDraft
-                ? headerHeight + gap
-                : headerHeight + gap + summaryHeight + gap;
-            float measureWidth = Mathf.Max(60f, area.width - 20f);
-            float rowsHeight = 0f;
-            foreach (ExpectedAlternativeState alternative in alternatives)
-            {
-                rowsHeight += RequiredLocalRowHeight(selected, alternative,
-                    Mathf.Max(40f, measureWidth - 4f)) + gap;
-            }
-            if (alternatives.Count == 0)
-            {
-                rowsHeight = summaryHeight + gap;
-            }
-            float contentHeight = headerBlock + rowsHeight + gap;
+            string origin = LocalGroupOrigin(selected, customGroup, setGroup);
+            float contentHeight = headerHeight + subHeaderHeight + gap * 2f
+                + alternatives.Count * (rowHeight + gap) + gap;
             UiScrollPane.Draw(area, ref equipmentOverrideScroll,
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
                 delegate(Rect view)
                 {
                     float width = Mathf.Max(40f, view.width - 4f);
-                    UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
-                        summaryHeight, gap);
-                    Rect header = rows.Next(headerHeight);
-                    string title = isDraft
-                        ? T("OrderedWork.Equipment.RequiredPanel.DraftGroup",
-                            "New group — pick items in Addable")
-                        : selected.Label;
-                    float editWidth = canEdit
-                        ? Mathf.Min(68f, Mathf.Max(0f, header.width * 0.45f))
-                        : 0f;
+                    float y = view.y;
+                    Rect header = new Rect(view.x, y, width, headerHeight);
+                    const float controlsWidth = 88f;
                     Widgets.LabelEllipses(new Rect(header.x, header.y,
-                        Mathf.Max(0f, header.width - editWidth - 4f), 20f), title);
-                    if (editWidth > 0f && UiButtonBar.ButtonEllipsis(
-                        new Rect(header.xMax - editWidth, header.y, editWidth, 20f),
-                        T("OrderedWork.Equipment.RequiredPanel.EditGroup", "Edit group"), true,
-                        T("OrderedWork.Equipment.RequiredPanel.EditGroupTip",
-                            "Open this group: set groups open their set editor, pawn-owned groups edit their alternatives.")))
+                        Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight),
+                        selected.Label);
+                    int step = UiQuantityStep.Current();
+                    Rect minus = new Rect(header.xMax - controlsWidth, header.y, 20f, 18f);
+                    Rect value = new Rect(minus.xMax + 4f, header.y, 36f, 18f);
+                    Rect plus = new Rect(value.xMax + 4f, header.y, 20f, 18f);
+                    bool canChange = entry != null;
+                    bool canMinus = canChange && (!isGhost || selected.Target > 0);
+                    if (UiButtonBar.Button(minus, "−", canMinus,
+                        T("OrderedWork.Equipment.InventoryDecrease",
+                            "Decrease the pawn override. Shift x10, Ctrl x100, both x1000."))
+                        && canMinus)
                     {
-                        OpenGroupEditorFor(entry!, selected.GroupId);
-                    }
-                    if (!isDraft)
-                    {
-                        Rect summary = rows.Next(summaryHeight);
-                        float controlsWidth = 84f;
-                        float controlsX = summary.xMax - controlsWidth;
-                        string counts = T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
-                            + selected.Actual + " · "
-                            + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
-                            + selected.Target;
-                        Widgets.LabelEllipses(new Rect(summary.x, summary.y,
-                            Mathf.Max(0f, controlsX - summary.x - 4f), 20f), counts);
-                        int step = UiQuantityStep.Current();
-                        Rect minus = new Rect(controlsX, summary.y, 20f, 18f);
-                        Rect value = new Rect(minus.xMax + 4f, summary.y, 34f, 18f);
-                        Rect plus = new Rect(value.xMax + 4f, summary.y, 20f, 18f);
-                        bool canChange = entry != null && !isDraft;
-                        bool canMinus = canChange && (!isGhost || selected.Target > 0);
-                        if (UiButtonBar.Button(minus, "−", canMinus,
-                            T("OrderedWork.Equipment.InventoryDecrease",
-                                "Decrease the pawn override. Shift x10, Ctrl x100, both x1000."))
-                            && canMinus)
-                        {
-                            AdjustRequiredEntry(entry!, selected, -step);
-                            return;
-                        }
-                        Text.Anchor = TextAnchor.MiddleCenter;
-                        Widgets.Label(value, CompactCount(selected.Target));
-                        Text.Anchor = TextAnchor.UpperLeft;
-                        if (UiButtonBar.Button(plus, "+", canChange,
-                            T("OrderedWork.Equipment.InventoryIncrease",
-                                "Increase the pawn override. Shift x10, Ctrl x100, both x1000."))
-                            && canChange)
-                        {
-                            AdjustRequiredEntry(entry!, selected, step);
-                            return;
-                        }
-                    }
-                    if (isDraft)
-                    {
-                        Widgets.LabelEllipses(rows.Next(),
-                            T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
-                                "New group open: pick its items in Addable."));
+                        AdjustRequiredEntry(entry!, selected, -step);
                         return;
                     }
+                    Text.Anchor = TextAnchor.MiddleCenter;
+                    Widgets.Label(value, CompactCount(selected.Target));
+                    Text.Anchor = TextAnchor.UpperLeft;
+                    if (UiButtonBar.Button(plus, "+", canChange,
+                        T("OrderedWork.Equipment.InventoryIncrease",
+                            "Increase the pawn override. Shift x10, Ctrl x100, both x1000."))
+                        && canChange)
+                    {
+                        AdjustRequiredEntry(entry!, selected, step);
+                        return;
+                    }
+                    y += headerHeight + gap;
+                    Rect subHeader = new Rect(view.x, y, width, subHeaderHeight);
+                    Text.Font = GameFont.Tiny;
+                    Widgets.LabelEllipses(subHeader, origin + " · "
+                        + T("OrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
+                        + selected.Target + " · "
+                        + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
+                        + selected.Actual
+                        + (selected.EquipInHand
+                            ? " · " + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
+                            : "")
+                        + (selected.Deactivated
+                            ? " · " + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
+                            : selected.Extra
+                                ? " · " + T("OrderedWork.Equipment.GroupState.Extra", "extra")
+                                : ""));
+                    Text.Font = GameFont.Small;
+                    y += subHeaderHeight + gap;
                     if (alternatives.Count == 0)
                     {
-                        Widgets.LabelEllipses(rows.Next(),
+                        Widgets.LabelEllipses(new Rect(view.x, y, width, 20f),
                             term.Length > 0
                                 ? T("OrderedWork.Equipment.NoAddableDefs", "No items match.")
                                 : T("OrderedWork.Equipment.RequiredPanel.NoAlternatives",
@@ -897,23 +1013,28 @@ namespace OrderedWork.UI
                     for (int i = 0; i < alternatives.Count; i++)
                     {
                         ExpectedAlternativeState alternative = alternatives[i];
-                        float rowHeight = RequiredLocalRowHeight(selected, alternative, width);
-                        Rect row = rows.Next(rowHeight);
+                        Rect row = new Rect(view.x, y, width, rowHeight);
                         windowDragPriority.BlockOver(row);
                         bool hovered = Mouse.IsOver(row)
                             || row.Contains(Event.current.mousePosition);
-                        bool target = canEdit && requiredLocalDrag.IsTarget(i);
-                        Rect delete = new Rect(row.xMax - 22f, row.y + 3f, 18f, 18f);
-                        Rect handle = new Rect(delete.x - 15f, row.y + 2f, 14f, 18f);
-                        bool overDelete = canEdit && Mouse.IsOver(delete);
-                        if (canEdit && Event.current.type == EventType.MouseDown
-                            && Event.current.button == 0 && hovered && !overDelete
+                        bool target = canDrag && requiredLocalDrag.IsTarget(i);
+                        if (Event.current.type == EventType.MouseDown
+                            && Event.current.button == 1 && hovered
+                            && !requiredLocalDrag.IsAny)
+                        {
+                            OpenRequiredLocalRowMenu(entry, selected, alternative,
+                                customGroup, setGroup);
+                            Event.current.Use();
+                            return;
+                        }
+                        if (canDrag && Event.current.type == EventType.MouseDown
+                            && Event.current.button == 0 && hovered
                             && !requiredLocalDrag.IsAny && !requiredLocalDrag.Active)
                         {
                             requiredLocalDrag.Begin(i, alternative.DefName,
                                 Event.current.mousePosition);
                         }
-                        else if (canEdit && requiredLocalDrag.IsAny && hovered
+                        else if (canDrag && requiredLocalDrag.IsAny && hovered
                             && i != requiredLocalDrag.SourceIndex)
                         {
                             requiredLocalDrag.Hover(new UiDragTarget(i,
@@ -927,159 +1048,257 @@ namespace OrderedWork.UI
                         }
                         if (target)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Vertical,
+                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
                                 requiredLocalDrag.TargetBefore);
                         }
-                        if (DrawRequiredLocalAlternativeRow(row, i, alternative,
-                            selected, canEdit, hovered, target, delete, handle))
-                        {
-                            RemoveRequiredAlternative(entry, selected, alternative.DefName);
-                            Event.current.Use();
-                            return;
-                        }
+                        DrawRequiredLocalRow(row, alternative, cleanRequired, canDrag,
+                            hovered, target);
+                        y += rowHeight + gap;
                     }
                 }, true, 0f, false, requiredLocalDrag.IsAny);
             if (requiredLocalDrag.Active && requiredLocalDrag.SourceKey != null)
             {
-                ThingDef? dragDef = DefDatabase<ThingDef>.GetNamedSilentFail(
-                    requiredLocalDrag.SourceKey);
-                UiDragGhost.DrawFloating(dragDef?.uiIcon,
-                    dragDef?.LabelCap.ToString() ?? requiredLocalDrag.SourceKey,
-                    Event.current.mousePosition);
+                string sourceDef = requiredLocalDrag.SourceKey;
+                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
+                    DefLabel(sourceDef), Event.current.mousePosition);
             }
         }
 
-        private List<ExpectedAlternativeState> LocalAlternativesFor(ExpectedInventoryEntry selected)
+        /// <summary>
+        /// N21: a tag group's rows never disappear. The list shows the group's own
+        /// (tag/set or pawn-owned) alternative list in priority order plus the
+        /// pawn's added extras; removed tag defs stay visible and are marked red.
+        /// </summary>
+        private List<ExpectedAlternativeState> LocalAlternativesFor(
+            ExpectedInventoryEntry selected, PawnWorkOrder? entry,
+            PawnInventoryGroup? customGroup, InventoryGroup? setGroup)
         {
-            if (selected.Alternatives.Count > 0 || selected.Def == null)
+            Dictionary<string, ExpectedAlternativeState> planStates =
+                new Dictionary<string, ExpectedAlternativeState>(StringComparer.Ordinal);
+            foreach (ExpectedAlternativeState state in selected.Alternatives)
             {
-                return selected.Alternatives;
-            }
-            // Phantom/ghost primary: show its single def so it can be selected and
-            // adjusted; + / - create the real pawn-owned hand group naturally.
-            return new List<ExpectedAlternativeState>
-            {
-                new ExpectedAlternativeState
+                if (!string.IsNullOrWhiteSpace(state.DefName)
+                    && !planStates.ContainsKey(state.DefName))
                 {
-                    DefName = selected.Def.defName,
-                    Label = selected.Label,
-                    Available = selected.Actual,
-                    Expected = Math.Max(0, selected.Target),
-                    Priority = 0
+                    planStates[state.DefName] = state;
                 }
+            }
+            List<string> baseDefs = new List<string>();
+            if (customGroup != null)
+            {
+                baseDefs = (customGroup.alternatives ?? new List<PawnInventoryAlternative>())
+                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.defName))
+                    .OrderBy(value => value.priority)
+                    .Select(value => value.defName)
+                    .ToList();
+            }
+            else if (setGroup != null)
+            {
+                baseDefs = (setGroup.Alternatives ?? new List<InventoryAlternative>())
+                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.DefName))
+                    .OrderBy(value => value.Priority)
+                    .Select(value => value.DefName)
+                    .ToList();
+            }
+            else if (selected.Def != null)
+            {
+                // Phantom/ghost primary: show its single def so it can be selected
+                // and adjusted; + / - create the real pawn-owned hand group.
+                baseDefs.Add(selected.Def.defName);
+            }
+            HashSet<string> removedDefs = GroupRemovedDefs(entry, selected.GroupId);
+            List<string> addedDefs = GroupAddedDefs(entry, selected.GroupId);
+            List<ExpectedAlternativeState> result = new List<ExpectedAlternativeState>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string defName in baseDefs)
+            {
+                if (!seen.Add(defName))
+                {
+                    continue;
+                }
+                result.Add(BuildLocalAlternative(defName, planStates, false,
+                    removedDefs.Contains(defName)));
+            }
+            foreach (string defName in addedDefs)
+            {
+                if (!seen.Add(defName))
+                {
+                    continue;
+                }
+                result.Add(BuildLocalAlternative(defName, planStates, true, false));
+            }
+            foreach (ExpectedAlternativeState state in selected.Alternatives)
+            {
+                if (string.IsNullOrWhiteSpace(state.DefName) || !seen.Add(state.DefName))
+                {
+                    continue;
+                }
+                result.Add(BuildLocalAlternative(state.DefName, planStates, false, false));
+            }
+            return result;
+        }
+
+        private ExpectedAlternativeState BuildLocalAlternative(string defName,
+            Dictionary<string, ExpectedAlternativeState> planStates,
+            bool added, bool removed)
+        {
+            ExpectedAlternativeState result = new ExpectedAlternativeState
+            {
+                DefName = defName,
+                Label = DefLabelOf(defName),
+                Added = added,
+                Removed = removed
             };
+            if (planStates.TryGetValue(defName, out ExpectedAlternativeState? state))
+            {
+                result.Disabled = state.Disabled;
+                result.Extra = state.Extra;
+                result.Available = state.Available;
+                result.Expected = state.Expected;
+                result.Priority = state.Priority;
+            }
+            else
+            {
+                // Removed defs are excluded from the plan, so their current count
+                // is read straight from the pawn's stock.
+                result.Available = CurrentDefCount(defName);
+            }
+            return result;
         }
 
-        private float RequiredLocalRowHeight(ExpectedInventoryEntry selected,
-            ExpectedAlternativeState alternative, float width)
+        private int CurrentDefCount(string defName)
         {
-            string info = RequiredAlternativeSourceInfo(selected, alternative);
-            Text.Font = GameFont.Tiny;
-            float infoHeight = Text.CalcHeight(info, Mathf.Max(20f, width - 66f));
-            Text.Font = GameFont.Small;
-            return Mathf.Max(46f, 28f + infoHeight);
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            if (def == null || pawn == null)
+            {
+                return 0;
+            }
+            int carried = EquipmentStockService.CountUsableInventory(pawn, def);
+            int equipped = pawn.equipment?.Primary != null
+                && string.Equals(pawn.equipment.Primary.def.defName, defName,
+                    StringComparison.Ordinal)
+                && EquipmentStockService.CanUseByBiocode(pawn, pawn.equipment.Primary)
+                    ? 1 : 0;
+            return carried + equipped;
         }
 
-        private string RequiredAlternativeSourceInfo(ExpectedInventoryEntry selected,
-            ExpectedAlternativeState alternative)
+        /// <summary>
+        /// N21 row states: red = removed from the list; blue = added extra beyond
+        /// the original list; near-black = deactivated by another higher-priority
+        /// group; yellow = active/fulfilling (excess lights yellow only when Clean
+        /// protects the def).
+        /// </summary>
+        private static Color? RequiredLocalRowState(ExpectedAlternativeState alternative,
+            HashSet<string>? cleanRequired)
         {
-            string line1 = GroupSourceLine(selected)
-                + " · " + T("OrderedWork.Equipment.InventorySets", "Sets") + ": " + selected.Sets
-                + " · " + T("OrderedWork.Equipment.InventoryOverride", "Override") + ": "
-                + (selected.Override >= 0 ? "+" : "") + selected.Override;
-            string line2 = T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
-                + alternative.Available + " · "
-                + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
-                + alternative.Expected + " · " + AlternativeStateLabel(alternative)
-                + (selected.EquipInHand
-                    ? " · " + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
-                    : "")
-                + (selected.Deactivated
-                    ? " · " + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
-                    : selected.Extra
-                        ? " · " + T("OrderedWork.Equipment.GroupState.Extra", "extra")
-                        : "");
-            return line1 + "\n" + line2;
-        }
-
-        private bool DrawRequiredLocalAlternativeRow(Rect row, int index,
-            ExpectedAlternativeState alternative, ExpectedInventoryEntry selected,
-            bool canEdit, bool hovered, bool target, Rect delete, Rect handle)
-        {
-            Widgets.DrawBoxSolid(row, UiColors.Card);
-            Color? state = alternative.Disabled
-                ? UiColors.DisabledText
-                : (alternative.Extra ? UiColors.WarningText : (Color?)null);
-            UiBorder.Draw(row, UiBorderStyle.Standard, target, hovered, state);
-            Color previous = GUI.color;
+            if (alternative.Removed)
+            {
+                return UiColors.Forced;
+            }
+            if (alternative.Added)
+            {
+                return UiColors.CompareBlue;
+            }
             if (alternative.Disabled)
             {
-                GUI.color = UiColors.DisabledText;
+                return UiColors.ExtraDark;
             }
+            if (alternative.Expected > 0
+                || (alternative.Available > 0 && cleanRequired != null
+                    && cleanRequired.Contains(alternative.DefName)))
+            {
+                return UiColors.PrimaryState;
+            }
+            return null;
+        }
+
+        private string LocalAlternativeStateLabel(ExpectedAlternativeState alternative,
+            HashSet<string>? cleanRequired)
+        {
+            if (alternative.Removed)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateRemoved",
+                    "removed from list");
+            }
+            if (alternative.Added)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateAdded", "added extra");
+            }
+            if (alternative.Disabled)
+            {
+                return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+            }
+            if (alternative.Expected > 0
+                || (alternative.Available > 0 && cleanRequired != null
+                    && cleanRequired.Contains(alternative.DefName)))
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.StateActive", "active");
+            }
+            return "";
+        }
+
+        private string LocalGroupOrigin(ExpectedInventoryEntry selected,
+            PawnInventoryGroup? customGroup, InventoryGroup? setGroup)
+        {
+            if (customGroup != null)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.OriginPawn", "pawn group");
+            }
+            if (setGroup != null)
+            {
+                string names = SetNamesLabel(selected.SourceSetIds);
+                return string.Format(
+                    T("OrderedWork.Equipment.RequiredPanel.OriginSet", "set: {0}"),
+                    string.IsNullOrEmpty(names) ? "—" : names);
+            }
+            return T("OrderedWork.Equipment.RequiredPanel.OriginEquipped",
+                "equipped primary");
+        }
+
+        /// <summary>
+        /// N23: row content is icon, name and current count only; hover shows the
+        /// state and counts, right-click opens info/remove actions.
+        /// </summary>
+        private void DrawRequiredLocalRow(Rect row, ExpectedAlternativeState alternative,
+            HashSet<string>? cleanRequired, bool canDrag, bool hovered, bool target)
+        {
+            Widgets.DrawBoxSolid(row, UiColors.Card);
+            Color? state = RequiredLocalRowState(alternative, cleanRequired);
+            UiBorder.Draw(row, UiBorderStyle.Standard, target, hovered, state);
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(alternative.DefName);
-            Rect icon = new Rect(row.x + 4f, row.y + 4f, 26f, 26f);
+            Rect icon = new Rect(row.x + 4f, row.y + 3f, 24f, 24f);
             if (def?.uiIcon != null)
             {
                 GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
             }
-            float topRight = (canEdit ? delete.x : row.xMax) - 78f;
-            float nameWidth = Mathf.Max(0f, topRight - (icon.xMax + 4f));
-            Widgets.LabelEllipses(new Rect(icon.xMax + 4f, row.y + 2f, nameWidth, 20f),
-                "#" + (index + 1) + "  " + alternative.Label);
+            float nameX = icon.xMax + 6f;
+            const float countWidth = 34f;
+            Widgets.LabelEllipses(new Rect(nameX,
+                row.y + Mathf.Max(0f, (row.height - 20f) * 0.5f),
+                Mathf.Max(0f, row.xMax - nameX - countWidth - 4f), 20f), alternative.Label);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleRight;
-            GUI.color = alternative.Extra ? UiColors.WarningText : previous;
-            Widgets.LabelEllipses(new Rect(topRight, row.y + 4f, 32f, 16f),
+            Widgets.LabelEllipses(new Rect(row.xMax - countWidth - 2f,
+                row.y + Mathf.Max(0f, (row.height - 16f) * 0.5f), countWidth, 16f),
                 "x" + alternative.Available);
-            GUI.color = previous;
-            Widgets.LabelEllipses(new Rect(topRight + 34f, row.y + 4f, 32f, 16f),
-                "x" + alternative.Expected);
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
-            string info = RequiredAlternativeSourceInfo(selected, alternative);
-            GUI.color = alternative.Disabled ? UiColors.DisabledText : previous;
-            Text.Font = GameFont.Tiny;
-            Widgets.Label(new Rect(row.x + 34f, row.y + 24f,
-                Mathf.Max(20f, row.width - 64f), Mathf.Max(0f, row.height - 26f)), info);
-            Text.Font = GameFont.Small;
-            GUI.color = previous;
-            bool canDelete = canEdit && !string.IsNullOrEmpty(alternative.DefName);
-            if (canEdit)
+            string stateLabel = LocalAlternativeStateLabel(alternative, cleanRequired);
+            string tooltip = alternative.Label
+                + (stateLabel.Length > 0 ? "\n" + stateLabel : "")
+                + "\n" + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
+                + alternative.Available
+                + "\n" + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
+                + alternative.Expected
+                + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                    "Right-click for info and remove actions.");
+            if (canDrag)
             {
-                GUI.color = UiColors.DisabledText;
-                Text.Anchor = TextAnchor.MiddleCenter;
-                Widgets.Label(handle, "≡");
-                Text.Anchor = TextAnchor.UpperLeft;
-                GUI.color = previous;
-                TooltipHandler.TipRegion(handle,
-                    T("OrderedWork.Equipment.RequiredPanel.DragPriorityTip",
-                        "Drag to reorder priority."));
-                TooltipHandler.TipRegion(row, RequiredAlternativeTooltip(alternative, selected));
-                if (UiButtonBar.Button(delete, "×", canDelete,
-                    string.Format(T("OrderedWork.Equipment.InventoryRemoveAlternative",
-                        "Remove alternative: {0}"), alternative.Label)))
-                {
-                    return canDelete;
-                }
+                tooltip += "\n" + T("OrderedWork.Equipment.RequiredPanel.DragPriorityTip",
+                    "Drag to reorder priority.");
             }
-            else
-            {
-                TooltipHandler.TipRegion(row, RequiredAlternativeTooltip(alternative, selected));
-            }
-            return false;
+            TooltipHandler.TipRegion(row, tooltip);
         }
-
-        private string RequiredAlternativeTooltip(ExpectedAlternativeState alternative,
-            ExpectedInventoryEntry selected)
-        {
-            return alternative.Label + "\n"
-                + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
-                + alternative.Available + "\n"
-                + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
-                + alternative.Expected + "\n"
-                + RequiredAlternativeSourceInfo(selected, alternative);
-        }
-
         private void DrawRequiredOverridesList(Rect area, List<ExpectedInventoryEntry> entries,
             PawnWorkOrder? entry)
         {
@@ -1187,11 +1406,10 @@ namespace OrderedWork.UI
                         ? T("OrderedWork.Equipment.RequiredPanel.HandUnlockTip",
                             "Unlock this hand group.")
                         : T("OrderedWork.Equipment.RequiredPanel.HandEditTip",
-                            "Open the set editor to change this hand group."),
+                            "Set hand group. Edit its alternatives in the set editor."),
                     TextColor = UiColors.Forced,
                     GroupId = item.GroupId,
-                    Unlockable = custom,
-                    EditOnClick = !custom
+                    Unlockable = custom
                 });
             }
             if (rows.Count == 1)
@@ -1226,11 +1444,10 @@ namespace OrderedWork.UI
                                 "Custom group: {0}"), PawnGroupLabel(group)),
                         Value = "x" + group.count,
                         Tooltip = T("OrderedWork.Equipment.RequiredPanel.CustomGroupTip",
-                            "Pawn custom group. Adjust its count, click to edit its alternatives or right-click to remove it."),
+                            "Pawn custom group. Adjust its count or remove it with ×."),
                         GroupId = group.id,
                         Adjustable = true,
-                        Unlockable = true,
-                        EditOnClick = true
+                        Unlockable = true
                     });
                 }
             }
@@ -1257,11 +1474,10 @@ namespace OrderedWork.UI
                             planEntry != null ? planEntry.Label : value.groupId),
                         Value = (value.count > 0 ? "+" : "") + value.count,
                         Tooltip = T("OrderedWork.Equipment.RequiredPanel.GroupOverrideTip",
-                            "Adjust this group override, click to edit the group or right-click to remove the override."),
+                            "Adjust this group override or remove it with × or right-click."),
                         GroupId = value.groupId,
                         Adjustable = true,
-                        Unlockable = true,
-                        EditOnClick = true
+                        Unlockable = true
                     });
                 }
             }
@@ -1326,7 +1542,6 @@ namespace OrderedWork.UI
             PawnWorkOrder? entry)
         {
             bool hasGroup = entry != null && !string.IsNullOrWhiteSpace(data.GroupId);
-            bool editable = hasGroup && data.EditOnClick;
             bool adjustable = hasGroup && data.Adjustable;
             bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
             Widgets.DrawBoxSolid(row, UiColors.Card);
@@ -1391,12 +1606,7 @@ namespace OrderedWork.UI
             }
             Rect rowClick = new Rect(row.x, row.y,
                 Mathf.Max(0f, buttonsX - row.x - 2f), row.height);
-            if (editable && Widgets.ButtonInvisible(rowClick))
-            {
-                OpenGroupEditorFor(entry!, data.GroupId);
-                Event.current.Use();
-            }
-            else if (data.Unlockable && !editable && !adjustable
+            if (data.Unlockable && !adjustable
                 && Widgets.ButtonInvisible(rowClick))
             {
                 // N12: forced rows are removable with a plain click, not only the tiny ×.

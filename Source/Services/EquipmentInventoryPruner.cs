@@ -48,11 +48,18 @@ namespace OrderedWork.Services
                 && (string.IsNullOrWhiteSpace(value.groupId)
                     || !known.Contains(value.groupId.Trim())
                     || (value.count <= 0 && !setGroups.Contains(value.groupId.Trim()))));
-            if (removed > 0)
+            // N21/N23: per-def list overrides survive while their group exists.
+            int removedList = entry.equipmentOverrides.RemoveAll(value => value != null
+                && EquipmentAssignmentRules.IsInventoryGroupListKind(value.kind)
+                && (string.IsNullOrWhiteSpace(value.groupId)
+                    || !known.Contains(value.groupId.Trim())
+                    || string.IsNullOrWhiteSpace(value.defName)));
+            int total = removed + removedList;
+            if (total > 0)
             {
                 entry.orderVersion++;
             }
-            return removed > 0;
+            return total > 0;
         }
     }
 }

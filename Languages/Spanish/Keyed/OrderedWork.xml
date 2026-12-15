@@ -667,7 +667,6 @@
   <OrderedWork.Equipment.Metadata.GroupWeightTip>Peso aproximado de este grupo de inventario: cantidad por la alternativa más liviana, más pesada y promedio. Solo informativo; nunca bloquea el equipamiento.</OrderedWork.Equipment.Metadata.GroupWeightTip>
   <OrderedWork.Equipment.InventoryOpenGroupTip>Haz clic para seleccionar este grupo y ver sus alternativas en la lista de Overrides. Haz clic de nuevo en la tarjeta seleccionada para deseleccionar.</OrderedWork.Equipment.InventoryOpenGroupTip>
   <OrderedWork.Equipment.InventoryGroupNoEditor>Este grupo no pertenece a un set guardado ni a este pawn, así que no se puede abrir aquí.</OrderedWork.Equipment.InventoryGroupNoEditor>
-  <OrderedWork.Equipment.InventoryAddAlternative>Agregar alternativa...</OrderedWork.Equipment.InventoryAddAlternative>
   <OrderedWork.Equipment.InventoryRemoveAlternative>Eliminar alternativa: {0}</OrderedWork.Equipment.InventoryRemoveAlternative>
   <OrderedWork.Equipment.Addable.HandWeapons>Armas de mano</OrderedWork.Equipment.Addable.HandWeapons>
   <OrderedWork.Equipment.Addable.OtherItems>Otros objetos</OrderedWork.Equipment.Addable.OtherItems>
@@ -676,15 +675,18 @@
   <OrderedWork.Equipment.Addable.AddToGroupTip>Haz clic para añadir este objeto al grupo.</OrderedWork.Equipment.Addable.AddToGroupTip>
   <OrderedWork.Equipment.Addable.RemoveFromGroupTip>Haz clic para quitar este objeto del grupo.</OrderedWork.Equipment.Addable.RemoveFromGroupTip>
   <OrderedWork.Equipment.NoAddableDefs>Ningún objeto coincide.</OrderedWork.Equipment.NoAddableDefs>
-  <OrderedWork.Equipment.Addable.AlreadyInGroup>ya en un grupo</OrderedWork.Equipment.Addable.AlreadyInGroup>
+  <OrderedWork.Equipment.Addable.DotInGroup>En este grupo</OrderedWork.Equipment.Addable.DotInGroup>
+  <OrderedWork.Equipment.Addable.DotAddedExtra>Extra añadido a este grupo</OrderedWork.Equipment.Addable.DotAddedExtra>
+  <OrderedWork.Equipment.Addable.DotRemoved>Quitado de la lista original (re-añadible)</OrderedWork.Equipment.Addable.DotRemoved>
+  <OrderedWork.Equipment.Addable.DotOtherGroup>En otro grupo con mayor prioridad</OrderedWork.Equipment.Addable.DotOtherGroup>
+  <OrderedWork.Equipment.Addable.DotNone>No está en ningún grupo</OrderedWork.Equipment.Addable.DotNone>
+  <OrderedWork.Equipment.Addable.ReaddTip>Haz clic para volver a añadir este objeto al grupo.</OrderedWork.Equipment.Addable.ReaddTip>
   <OrderedWork.Equipment.RemoveDraftGroup>Quitar grupo nuevo</OrderedWork.Equipment.RemoveDraftGroup>
   <OrderedWork.Equipment.Overrides.Local>Local</OrderedWork.Equipment.Overrides.Local>
   <OrderedWork.Equipment.Overrides.Global>Global</OrderedWork.Equipment.Overrides.Global>
   <OrderedWork.Equipment.Overrides.SearchTip>Buscar overrides o alternativas.</OrderedWork.Equipment.Overrides.SearchTip>
   <OrderedWork.Equipment.Overrides.SwitchTip>Alterna entre la lista local del grupo requerido seleccionado y todos los overrides.</OrderedWork.Equipment.Overrides.SwitchTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupSelected>Selecciona una tarjeta de grupo requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupSelected>
-  <OrderedWork.Equipment.RequiredPanel.EditGroup>Editar grupo</OrderedWork.Equipment.RequiredPanel.EditGroup>
-  <OrderedWork.Equipment.RequiredPanel.EditGroupTip>Abre este grupo: los grupos de set abren su editor de set; los grupos propios del peón editan sus alternativas.</OrderedWork.Equipment.RequiredPanel.EditGroupTip>
   <OrderedWork.Equipment.RequiredPanel.DraftGroup>Grupo nuevo — elige objetos en Agregable</OrderedWork.Equipment.RequiredPanel.DraftGroup>
   <OrderedWork.Equipment.RequiredPanel.DraftOpenTip>Grupo nuevo abierto: elige sus objetos en Agregable.</OrderedWork.Equipment.RequiredPanel.DraftOpenTip>
   <OrderedWork.Equipment.RequiredPanel.NoAlternatives>Aún no hay alternativas.</OrderedWork.Equipment.RequiredPanel.NoAlternatives>
@@ -699,13 +701,14 @@
   <OrderedWork.Equipment.RequiredPanel.ForcedTip>Prenda bloqueada. Desbloquea para liberarla.</OrderedWork.Equipment.RequiredPanel.ForcedTip>
   <OrderedWork.Equipment.RequiredPanel.HandGroup>Grupo de mano: {0}</OrderedWork.Equipment.RequiredPanel.HandGroup>
   <OrderedWork.Equipment.RequiredPanel.HandUnlockTip>Desbloquea este grupo de mano.</OrderedWork.Equipment.RequiredPanel.HandUnlockTip>
-  <OrderedWork.Equipment.RequiredPanel.HandEditTip>Abre el editor del set para cambiar este grupo de mano.</OrderedWork.Equipment.RequiredPanel.HandEditTip>
+  <OrderedWork.Equipment.RequiredPanel.HandEditTip>Grupo de mano del set. Edita sus alternativas en el editor del set.</OrderedWork.Equipment.RequiredPanel.HandEditTip>
+  <OrderedWork.Equipment.RequiredPanel.HandGroupBlocked>Solo las armas que se pueden empuñar pueden ir en un grupo de mano.</OrderedWork.Equipment.RequiredPanel.HandGroupBlocked>
   <OrderedWork.Equipment.RequiredPanel.NoLocks>Sin bloqueos.</OrderedWork.Equipment.RequiredPanel.NoLocks>
   <OrderedWork.Equipment.RequiredPanel.NoOverrides>Sin overrides del peón.</OrderedWork.Equipment.RequiredPanel.NoOverrides>
   <OrderedWork.Equipment.RequiredPanel.CustomGroup>Grupo propio: {0}</OrderedWork.Equipment.RequiredPanel.CustomGroup>
-  <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Grupo propio del peón. Ajusta su cantidad, haz clic para editar sus alternativas o clic derecho para quitarlo.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
+  <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Grupo propio del peón. Ajusta su cantidad o quítalo con ×.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
   <OrderedWork.Equipment.RequiredPanel.GroupOverride>Override de grupo: {0}</OrderedWork.Equipment.RequiredPanel.GroupOverride>
-  <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Ajusta este override de grupo, haz clic para editar el grupo o clic derecho para quitar el override.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
+  <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Ajusta este override de grupo o quítalo con × o clic derecho.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Selecciona un grupo requerido o pulsa + en Requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>
   <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No hay entradas solo de set.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
   <OrderedWork.Equipment.RequiredPanel.OpenGroup>Abrir grupo</OrderedWork.Equipment.RequiredPanel.OpenGroup>
@@ -714,6 +717,18 @@
   <OrderedWork.Equipment.RequiredPanel.OverrideCount>override de cantidad</OrderedWork.Equipment.RequiredPanel.OverrideCount>
   <OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>grupo propio del peón</OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>
   <OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>override de set</OrderedWork.Equipment.RequiredPanel.OverrideSetGroup>
+  <OrderedWork.Equipment.RequiredPanel.OverrideList>override de lista</OrderedWork.Equipment.RequiredPanel.OverrideList>
+  <OrderedWork.Equipment.RequiredPanel.Expected>Esperado</OrderedWork.Equipment.RequiredPanel.Expected>
+  <OrderedWork.Equipment.RequiredPanel.OriginPawn>grupo propio</OrderedWork.Equipment.RequiredPanel.OriginPawn>
+  <OrderedWork.Equipment.RequiredPanel.OriginSet>set: {0}</OrderedWork.Equipment.RequiredPanel.OriginSet>
+  <OrderedWork.Equipment.RequiredPanel.OriginEquipped>primaria empuñada</OrderedWork.Equipment.RequiredPanel.OriginEquipped>
+  <OrderedWork.Equipment.RequiredPanel.StateRemoved>quitado de la lista</OrderedWork.Equipment.RequiredPanel.StateRemoved>
+  <OrderedWork.Equipment.RequiredPanel.StateAdded>extra añadido</OrderedWork.Equipment.RequiredPanel.StateAdded>
+  <OrderedWork.Equipment.RequiredPanel.StateActive>activo</OrderedWork.Equipment.RequiredPanel.StateActive>
+  <OrderedWork.Equipment.RequiredPanel.RowActions>Clic derecho para información y acciones de quitar.</OrderedWork.Equipment.RequiredPanel.RowActions>
+  <OrderedWork.Equipment.RequiredPanel.DeleteExtra>Eliminar extra: {0}</OrderedWork.Equipment.RequiredPanel.DeleteExtra>
+  <OrderedWork.Equipment.RequiredPanel.ReactivateDef>Reactivar: {0}</OrderedWork.Equipment.RequiredPanel.ReactivateDef>
+  <OrderedWork.Equipment.RequiredPanel.DeactivateDef>Desactivar / Quitar: {0}</OrderedWork.Equipment.RequiredPanel.DeactivateDef>
   <OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>bloqueo de primaria</OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>
   <OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>ropa forzada</OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>
   <OrderedWork.Equipment.PersonalState.EquippedLocked>Equipada y bloqueada</OrderedWork.Equipment.PersonalState.EquippedLocked>

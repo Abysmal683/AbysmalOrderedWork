@@ -18,6 +18,18 @@ namespace OrderedWork.UI
             RequiredGroup
         }
 
+        /// <summary>
+        /// N24: dot mark of a Required-group candidate relative to the target group.
+        /// </summary>
+        private enum AddableGroupMark
+        {
+            None = 0,
+            InGroup = 1,
+            AddedExtra = 2,
+            RemovedFromGroup = 3,
+            OtherGroup = 4
+        }
+
         private sealed class AddableCandidate
         {
             public string DefName = "";
@@ -30,8 +42,7 @@ namespace OrderedWork.UI
             public bool IsWeapon;
             public bool IsForbidden;
             public bool Available;
-            public bool AlreadyInGroup;
-            public bool AlreadyInTargetGroup;
+            public AddableGroupMark GroupMark;
             public Thing? AvailableCopy;
             public int FreeCount;
             public EquipmentCandidateColor Color;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OrderedWork.Core;
 using OrderedWork.Data;
 
@@ -10,7 +11,11 @@ namespace OrderedWork.Services
     /// </summary>
     internal static class EquipmentOverridesMapper
     {
-        internal const string InventoryGroupKind = "inventoryGroup";
+        internal const string InventoryGroupKind = EquipmentAssignmentRules.InventoryGroupKind;
+        internal const string InventoryGroupAddKind =
+            EquipmentAssignmentRules.InventoryGroupAddKind;
+        internal const string InventoryGroupRemoveKind =
+            EquipmentAssignmentRules.InventoryGroupRemoveKind;
 
         public static EquipmentOverrides Build(PawnWorkOrder? entry)
         {
@@ -58,10 +63,34 @@ namespace OrderedWork.Services
                     case InventoryGroupKind:
                         result.InventoryGroups[groupId] = value.count;
                         break;
+                    case InventoryGroupAddKind:
+                        AddGroupDef(result.InventoryGroupAdded, groupId, defName);
+                        break;
+                    case InventoryGroupRemoveKind:
+                        AddGroupDef(result.InventoryGroupRemoved, groupId, defName);
+                        break;
                 }
             }
 
             return result;
+        }
+
+        private static void AddGroupDef(Dictionary<string, List<string>> map,
+            string groupId, string defName)
+        {
+            if (string.IsNullOrWhiteSpace(groupId) || string.IsNullOrWhiteSpace(defName))
+            {
+                return;
+            }
+            if (!map.TryGetValue(groupId, out List<string>? values) || values == null)
+            {
+                values = new List<string>();
+                map[groupId] = values;
+            }
+            if (!values.Contains(defName))
+            {
+                values.Add(defName);
+            }
         }
     }
 }

@@ -10,6 +10,26 @@ namespace OrderedWork.Core
     /// </summary>
     public static class EquipmentAssignmentRules
     {
+        /// <summary>Pawn override kind: per-group count delta.</summary>
+        public const string InventoryGroupKind = "inventoryGroup";
+        /// <summary>Pawn override kind: def added to one group's alternative list.</summary>
+        public const string InventoryGroupAddKind = "inventoryGroupAdd";
+        /// <summary>Pawn override kind: def removed from one group's alternative list.</summary>
+        public const string InventoryGroupRemoveKind = "inventoryGroupRemove";
+
+        public static bool IsInventoryGroupListKind(string? kind)
+        {
+            string trimmed = (kind ?? "").Trim();
+            return string.Equals(trimmed, InventoryGroupAddKind, StringComparison.Ordinal)
+                || string.Equals(trimmed, InventoryGroupRemoveKind, StringComparison.Ordinal);
+        }
+
+        public static string GroupAlternativeKey(string kind, string groupId, string defName)
+        {
+            return (kind ?? "").Trim() + "|" + (groupId ?? "").Trim() + "|"
+                + (defName ?? "").Trim();
+        }
+
         public static List<string> NormalizeSetIds(IEnumerable<string>? values)
         {
             return (values ?? Enumerable.Empty<string>())
@@ -32,9 +52,14 @@ namespace OrderedWork.Core
                 return false;
             }
             string trimmedKind = kind.Trim();
-            if (string.Equals(trimmedKind, "inventoryGroup", StringComparison.Ordinal))
+            if (string.Equals(trimmedKind, InventoryGroupKind, StringComparison.Ordinal))
             {
                 return !string.IsNullOrWhiteSpace(groupId);
+            }
+            if (IsInventoryGroupListKind(trimmedKind))
+            {
+                return !string.IsNullOrWhiteSpace(groupId)
+                    && !string.IsNullOrWhiteSpace(defName);
             }
             if (string.IsNullOrWhiteSpace(defName))
             {

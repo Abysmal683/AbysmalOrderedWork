@@ -357,14 +357,26 @@ namespace OrderedWork.Data
                 {
                     continue;
                 }
-                string key = string.Equals(value.kind, "inventoryGroup", StringComparison.Ordinal)
-                    ? EquipmentAssignmentRules.OverrideKey(value.kind, "", "", "", value.groupId)
-                    : EquipmentAssignmentRules.OverrideKey(
+                string key;
+                if (string.Equals(value.kind, EquipmentAssignmentRules.InventoryGroupKind,
+                        StringComparison.Ordinal))
+                {
+                    key = EquipmentAssignmentRules.OverrideKey(value.kind, "", "", "", value.groupId);
+                }
+                else if (EquipmentAssignmentRules.IsInventoryGroupListKind(value.kind))
+                {
+                    key = EquipmentAssignmentRules.GroupAlternativeKey(
+                        value.kind, value.groupId, value.defName);
+                }
+                else
+                {
+                    key = EquipmentAssignmentRules.OverrideKey(
                         value.kind,
                         value.bodyDefName,
                         value.bodyPartGroupDefName,
                         value.apparelLayerDefName,
                         value.defName);
+                }
                 unique[key] = value;
             }
             values.Clear();

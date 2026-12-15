@@ -99,9 +99,14 @@ namespace OrderedWork.Core
                         : new List<string> { source.SetId }
                 };
                 entry.Target = Math.Max(0, entry.FromSets + entry.Delta);
-                foreach (InventoryAlternative alternative in group.Alternatives
-                    .Where(alternative => alternative != null)
-                    .OrderBy(alternative => alternative.Priority))
+                // N20/N21: per-pawn list overrides keep the set contribution intact
+                // while excluding removed defs from resolution and appending extras.
+                List<InventoryAlternative> effective = InventoryGroupOverrideRules
+                    .EffectiveAlternatives(
+                        group.Alternatives,
+                        context.Overrides.AddedFor(group.Id),
+                        context.Overrides.RemovedFor(group.Id));
+                foreach (InventoryAlternative alternative in effective)
                 {
                     entry.Alternatives.Add(new InventoryAlternativeState
                     {
