@@ -14,7 +14,8 @@ namespace OrderedWork.UI
             Wear,
             Primary,
             Inventory,
-            CellFilter
+            CellFilter,
+            RequiredGroup
         }
 
         private sealed class AddableCandidate
@@ -65,6 +66,10 @@ namespace OrderedWork.UI
             if (mode != AddableMode.CellFilter)
             {
                 selectedPawnCells.Clear();
+            }
+            if (mode != AddableMode.RequiredGroup)
+            {
+                requiredDraftGroupId = null;
             }
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;

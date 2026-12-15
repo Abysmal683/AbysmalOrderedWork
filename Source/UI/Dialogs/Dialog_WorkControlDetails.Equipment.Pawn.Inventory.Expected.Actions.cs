@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Data;
+using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -33,36 +34,144 @@ namespace OrderedWork.UI
                 && string.Equals(value.groupId, groupId, StringComparison.Ordinal));
         }
 
-        /// <summary>Generic add creates a pawn-owned group with the def inside.</summary>
-        private void AddPawnInventoryGroup(PawnWorkOrder entry, string defName)
+        /// <summary>
+        /// A4: repeated "+" clicks do not create more groups. The temporary group
+        /// lives only as a UI id until its first element is added, so empty draft
+        /// groups are never persisted or left behind.
+        /// </summary>
+        private void BeginRequiredDraftGroup(PawnWorkOrder? entry)
         {
-            if (entry == null || string.IsNullOrWhiteSpace(defName))
+            if (entry == null)
             {
                 return;
             }
-            PawnInventoryGroup? existing = entry.inventoryGroups?.FirstOrDefault(value =>
-                value != null && (value.alternatives ?? new System.Collections.Generic.List<PawnInventoryAlternative>())
-                    .Any(alternative => alternative != null
-                        && string.Equals(alternative.defName, defName, StringComparison.Ordinal)));
-            if (existing != null)
+            if (!string.IsNullOrWhiteSpace(requiredDraftGroupId))
             {
-                existing.count = Math.Max(1, existing.count + 1);
-                TouchEquipmentOverrides(entry);
+                SetAddableMode(AddableMode.RequiredGroup);
                 return;
             }
-            entry.inventoryGroups = entry.inventoryGroups
-                ?? new System.Collections.Generic.List<PawnInventoryGroup>();
-            entry.inventoryGroups.Add(new PawnInventoryGroup
+            requiredDraftGroupId = Guid.NewGuid().ToString("N");
+            selectedRequiredGroupId = null;
+            requiredPanelView = RequiredPanelView.Group;
+            SetAddableMode(AddableMode.RequiredGroup);
+        }
+
+        private void ClearRequiredDraft()
+        {
+            requiredDraftGroupId = null;
+        }
+
+        private void LeaveExpectedView()
+        {
+            equipmentInventoryExpectedView = false;
+            equipmentInventoryScroll = Vector2.zero;
+            ClearRequiredDraft();
+            if (addableMode == AddableMode.RequiredGroup)
             {
-                id = Guid.NewGuid().ToString("N"),
-                count = 1,
-                equipInHand = false,
-                alternatives = new System.Collections.Generic.List<PawnInventoryAlternative>
+                SetAddableMode(AddableMode.Wear);
+            }
+            ClearExpectedDragState();
+        }
+
+        private void ToggleRequiredGroupSelection(PawnWorkOrder? entry, string groupId)
+        {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                return;
+            }
+            if (string.Equals(selectedRequiredGroupId, groupId, StringComparison.Ordinal))
+            {
+                selectedRequiredGroupId = null;
+                if (addableMode == AddableMode.RequiredGroup)
                 {
-                    new PawnInventoryAlternative { defName = defName, priority = 0 }
+                    SetAddableMode(AddableMode.Wear);
                 }
-            });
-            TouchEquipmentOverrides(entry);
+                return;
+            }
+            ClearRequiredDraft();
+            selectedRequiredGroupId = groupId;
+            requiredPanelView = RequiredPanelView.Group;
+            bool custom = entry != null && FindPawnInventoryGroup(entry, groupId) != null;
+            if (custom)
+            {
+                SetAddableMode(AddableMode.RequiredGroup);
+                return;
+            }
+            if (addableMode == AddableMode.RequiredGroup)
+            {
+                SetAddableMode(AddableMode.Wear);
+            }
+            else
+            {
+                equipmentAddCandidates = null;
+                equipmentAddCacheTick = -1;
+            }
+        }
+
+        /// <summary>Group that receives the next def picked in the workspace Addable.</summary>
+        private string? RequiredAddableTargetGroupId(PawnWorkOrder? entry)
+        {
+            if (!string.IsNullOrWhiteSpace(requiredDraftGroupId))
+            {
+                return requiredDraftGroupId;
+            }
+            if (!string.IsNullOrWhiteSpace(selectedRequiredGroupId) && entry != null
+                && FindPawnInventoryGroup(entry, selectedRequiredGroupId!) != null)
+            {
+                return selectedRequiredGroupId;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// P6/A3: the Required "+" opens a temporary group and the workspace Addable
+        /// lists candidate defs; picking one fills the group and commits it.
+        /// </summary>
+        private void AddRequiredGroupDef(string defName)
+        {
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return;
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            if (entry == null)
+            {
+                return;
+            }
+            string? target = RequiredAddableTargetGroupId(entry);
+            if (string.IsNullOrWhiteSpace(target))
+            {
+                Messages.Message(T("OrderedWork.Equipment.RequiredPanel.NoGroupTarget",
+                    "Select a required group or press + in Required."),
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (FindPawnInventoryGroup(entry, target!) == null)
+            {
+                entry.inventoryGroups ??= new List<PawnInventoryGroup>();
+                entry.inventoryGroups.Add(new PawnInventoryGroup
+                {
+                    id = target!,
+                    count = 1,
+                    equipInHand = false,
+                    alternatives = new List<PawnInventoryAlternative>()
+                });
+            }
+            AddPawnInventoryAlternative(entry, target!, defName);
+            PawnInventoryGroup? committed = FindPawnInventoryGroup(entry, target!);
+            if (committed != null && committed.count < 1)
+            {
+                committed.count = 1;
+                TouchEquipmentOverrides(entry);
+            }
+            if (string.Equals(requiredDraftGroupId, target, StringComparison.Ordinal))
+            {
+                requiredDraftGroupId = null;
+                selectedRequiredGroupId = target;
+                requiredPanelView = RequiredPanelView.Group;
+            }
+            equipmentAddCandidates = null;
+            equipmentAddCacheTick = -1;
         }
 
         private void AdjustInventoryGroup(PawnWorkOrder entry, string groupId, int delta)
@@ -138,16 +247,16 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// R16: double-click opens a group. Set/tag groups open their set editor;
+        /// Opens the group editor (P4): set/tag groups open their set editor,
         /// pawn-owned groups open their alternative editor.
         /// </summary>
-        private void OpenExpectedGroupEditor(PawnWorkOrder entry, ExpectedInventoryEntry item)
+        private void OpenGroupEditorFor(PawnWorkOrder entry, string groupId)
         {
-            if (entry == null || item == null || string.IsNullOrWhiteSpace(item.GroupId))
+            if (entry == null || string.IsNullOrWhiteSpace(groupId))
             {
                 return;
             }
-            PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, item.GroupId);
+            PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
             if (custom != null)
             {
                 OpenPawnInventoryGroupMenu(entry, custom);
@@ -155,9 +264,10 @@ namespace OrderedWork.UI
             }
             EquipmentSet? set = GetEquipmentSets().FirstOrDefault(value => value != null
                 && (value.Inventory ?? new List<InventoryGroup>()).Any(group => group != null
-                    && string.Equals(group.Id, item.GroupId, StringComparison.Ordinal)));
+                    && string.Equals(group.Id, groupId, StringComparison.Ordinal)));
             if (set != null)
             {
+                selectedEquipmentSetId = set.Id;
                 Find.WindowStack.Add(new Dialog_EquipmentEditor(
                     LoadedModManager.GetMod<OrderedWorkMod>(), set.Id));
                 return;
@@ -165,6 +275,48 @@ namespace OrderedWork.UI
             Messages.Message(T("OrderedWork.Equipment.InventoryGroupNoEditor",
                 "This group is not part of a saved set or of this pawn, so it cannot be opened here."),
                 MessageTypeDefOf.RejectInput, false);
+        }
+
+        /// <summary>Quick unlock or removal of an Overrides-view row.</summary>
+        private void UnlockRequiredRow(PawnWorkOrder? entry, RequiredOverrideRow data)
+        {
+            if (data == null)
+            {
+                return;
+            }
+            switch (data.Kind)
+            {
+                case RequiredOverrideRowKind.PrimaryLock:
+                    if (entry != null)
+                    {
+                        PrimaryEquipmentPolicy.SetLocked(entry, null);
+                        InventoriesChanged();
+                    }
+                    break;
+                case RequiredOverrideRowKind.ForcedApparel:
+                    if (data.Apparel != null)
+                    {
+                        pawn.outfits?.forcedHandler?.SetForced(data.Apparel, false);
+                        InventoriesChanged();
+                    }
+                    break;
+                case RequiredOverrideRowKind.HandGroup:
+                    PawnInventoryGroup? group = entry == null
+                        ? null : FindPawnInventoryGroup(entry, data.GroupId);
+                    if (group != null)
+                    {
+                        group.equipInHand = false;
+                        TouchEquipmentOverrides(entry!);
+                    }
+                    break;
+                case RequiredOverrideRowKind.CustomGroup:
+                case RequiredOverrideRowKind.GroupOverride:
+                    if (entry != null)
+                    {
+                        RemoveInventoryGroupOverride(entry, data.GroupId);
+                    }
+                    break;
+            }
         }
 
         private void OpenPawnInventoryGroupMenu(PawnWorkOrder entry, PawnInventoryGroup group)

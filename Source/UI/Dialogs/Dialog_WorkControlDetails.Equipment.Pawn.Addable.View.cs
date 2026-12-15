@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Data;
 using OrderedWork.Localization;
 using OrderedWork.Services;
 using OrderedWork.UI.Layout;
@@ -38,8 +39,8 @@ namespace OrderedWork.UI
 
             Rect filterRect = new Rect(area.x, area.y + 52f, area.width,
                 EquipmentAddableFilterBar.Height);
-            EquipmentAddableCategory nextCategory = EquipmentAddableFilterBar.Draw(filterRect,
-                addableCategory, AddableAllowedCategories(), true);
+            EquipmentAddableCategory nextCategory = DrawAddableCategoryBar(filterRect,
+                addableCategory, AddableAllowedCategories());
             if (nextCategory != addableCategory)
             {
                 addableCategory = nextCategory;
@@ -54,10 +55,11 @@ namespace OrderedWork.UI
             if (!string.IsNullOrWhiteSpace(equipmentAddSearch))
             {
                 string search = equipmentAddSearch.Trim();
+                bool matchDetails = addableMode != AddableMode.RequiredGroup;
                 candidates = candidates
                     .Where(candidate => candidate.Label.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
                         || candidate.DefName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
-                        || candidate.Details.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
+                        || (matchDetails && candidate.Details.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0))
                     .ToList();
             }
             candidates = candidates
@@ -65,7 +67,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (candidates.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.NoAddable", "No available copies."));
+                Widgets.Label(list, AddableEmptyLabel());
                 return;
             }
 
@@ -77,6 +79,11 @@ namespace OrderedWork.UI
                     UiRows rows = new UiRows(view, rowHeight, 4f);
                     foreach (AddableCandidate candidate in candidates)
                     {
+                        if (addableMode == AddableMode.RequiredGroup)
+                        {
+                            DrawRequiredGroupCandidateRow(rows.Next(), candidate);
+                            continue;
+                        }
                         Thing? copy = candidate.AvailableCopy;
                         if (copy == null)
                         {
@@ -166,8 +173,107 @@ namespace OrderedWork.UI
             return text + "\n" + ThingDetails(thing);
         }
 
+        /// <summary>
+        /// P1: the workspace Addable chips use expressive, context-aware text
+        /// (Hand weapons / Apparel / Other items) instead of the editor's P/C/O.
+        /// </summary>
+        private string AddableCategoryLabel(EquipmentAddableCategory category)
+        {
+            switch (category)
+            {
+                case EquipmentAddableCategory.Primary:
+                    return T("OrderedWork.Equipment.Addable.HandWeapons", "Hand weapons");
+                case EquipmentAddableCategory.Apparel:
+                    return T("OrderedWork.Equipment.Apparel", "Apparel");
+                default:
+                    return T("OrderedWork.Equipment.Addable.OtherItems", "Other items");
+            }
+        }
+
+        private EquipmentAddableCategory DrawAddableCategoryBar(Rect rect,
+            EquipmentAddableCategory filter, EquipmentAddableCategory allowed)
+        {
+            EquipmentAddableCategory effective =
+                EquipmentAddableCategoryRules.Effective(filter, allowed);
+            EquipmentAddableCategory next = effective;
+            EquipmentAddableCategory[] categories =
+            {
+                EquipmentAddableCategory.Primary,
+                EquipmentAddableCategory.Apparel,
+                EquipmentAddableCategory.Other
+            };
+            float gap = UiSpacing.Micro;
+            float width = Mathf.Max(0f, (rect.width - gap * 2f) / 3f);
+            for (int index = 0; index < categories.Length; index++)
+            {
+                EquipmentAddableCategory category = categories[index];
+                Rect chip = new Rect(rect.x + index * (width + gap), rect.y, width, rect.height);
+                bool enabled = (allowed & category) != 0;
+                bool selected = (effective & category) != 0;
+                if (UiButtonBar.Button(chip, AddableCategoryLabel(category), enabled,
+                        EquipmentAddableCategoryRules.Tip(category),
+                        selected ? UiColors.CompareBlue : (Color?)null)
+                    && enabled)
+                {
+                    next = selected && effective == category ? allowed : category;
+                }
+            }
+            if (next == EquipmentAddableCategory.None)
+            {
+                next = allowed;
+            }
+            return next;
+        }
+
+        private string AddableEmptyLabel()
+        {
+            if (addableMode == AddableMode.RequiredGroup)
+            {
+                PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                return RequiredAddableTargetGroupId(entry) == null
+                    ? T("OrderedWork.Equipment.RequiredPanel.NoGroupTarget",
+                        "Select a required group or press + in Required.")
+                    : T("OrderedWork.Equipment.NoAddableDefs", "No items match.");
+            }
+            return T("OrderedWork.Equipment.NoAddable", "No available copies.");
+        }
+
+        private void DrawRequiredGroupCandidateRow(Rect row, AddableCandidate candidate)
+        {
+            Widgets.DrawBoxSolid(row, UiColors.Card);
+            bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered);
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(candidate.DefName);
+            Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f,
+                row.height - UiSpacing.Medium);
+            if (def?.uiIcon != null)
+            {
+                GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
+            }
+            float textX = icon.xMax + 7f;
+            float textWidth = Mathf.Max(0f, row.xMax - textX - 6f);
+            Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
+                candidate.Label);
+            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
+                candidate.Details);
+            string tooltip = candidate.Tooltip + "\n"
+                + T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                    "Click to add this item to the group.");
+            TooltipHandler.TipRegion(row, tooltip);
+            if (Widgets.ButtonInvisible(row))
+            {
+                AddRequiredGroupDef(candidate.DefName);
+            }
+        }
+
         private string AddableContextLabel()
         {
+            if (addableMode == AddableMode.RequiredGroup)
+            {
+                return string.IsNullOrWhiteSpace(requiredDraftGroupId)
+                    ? T("OrderedWork.Equipment.Addable.RequiredGroup", "Required group")
+                    : T("OrderedWork.Equipment.Addable.RequiredGroupDraft", "New group");
+            }
             if (addableMode == AddableMode.Primary)
             {
                 return T("OrderedWork.Equipment.Weapons", "Weapons");

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Core;
+using OrderedWork.Data;
 using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
@@ -50,6 +51,10 @@ namespace OrderedWork.UI
             EquipmentCatalogSnapshot catalog)
         {
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
+            if (addableMode == AddableMode.RequiredGroup)
+            {
+                return GetRequiredGroupCandidates(plan, tick);
+            }
             string cellKey = string.Join(",", selectedPawnCells
                 .OrderBy(cell => cell.BodyDefName, StringComparer.Ordinal)
                 .ThenBy(cell => cell.BodyPartGroupDefName, StringComparer.Ordinal)
@@ -71,6 +76,77 @@ namespace OrderedWork.UI
             }
             ProcessAddableScan();
             return equipmentAddCandidates ?? new List<AddableCandidate>();
+        }
+
+        /// <summary>
+        /// P6/A3: while a temporary or pawn-owned required group is open the
+        /// workspace Addable lists candidate defs (one row per ThingDef, like the
+        /// editor Available list), not map copies.
+        /// </summary>
+        private List<AddableCandidate> GetRequiredGroupCandidates(
+            EquipmentEffectivePlan? plan, int tick)
+        {
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            string target = RequiredAddableTargetGroupId(entry) ?? "";
+            string cacheKey = "requiredGroup|" + target + "|" + (int)EffectiveAddableCategory();
+            if (equipmentAddCandidates != null && equipmentAddCacheKey == cacheKey
+                && ReferenceEquals(equipmentAddCachePlan, plan)
+                && tick - equipmentAddCacheTick < 300)
+            {
+                return equipmentAddCandidates;
+            }
+            List<AddableCandidate> result = new List<AddableCandidate>();
+            if (target.Length > 0)
+            {
+                HashSet<string> existing = new HashSet<string>(StringComparer.Ordinal);
+                PawnInventoryGroup? group = entry == null
+                    ? null : FindPawnInventoryGroup(entry, target);
+                foreach (PawnInventoryAlternative alternative in group?.alternatives
+                    ?? new List<PawnInventoryAlternative>())
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.defName))
+                    {
+                        existing.Add(alternative.defName);
+                    }
+                }
+                EquipmentAddableCategory allowed = AddableAllowedCategories();
+                foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
+                {
+                    if (def == null || !def.EverHaulable || def.IsCorpse
+                        || existing.Contains(def.defName))
+                    {
+                        continue;
+                    }
+                    EquipmentAddableCategory category = EquipmentAddableCategoryRules.Of(def.defName);
+                    if (category == EquipmentAddableCategory.None
+                        || !EquipmentAddableCategoryRules.Allows(addableCategory, allowed,
+                            def.defName))
+                    {
+                        continue;
+                    }
+                    result.Add(new AddableCandidate
+                    {
+                        DefName = def.defName,
+                        Label = def.LabelCap.ToString(),
+                        Details = AddableCategoryLabel(category),
+                        Tooltip = def.LabelCap.ToString() + "\n\n" + def.description,
+                        Available = true,
+                        Color = plan?.EvaluateCandidate(def.defName).Color
+                            ?? EquipmentCandidateColor.Gray
+                    });
+                }
+                result = result
+                    .OrderBy(candidate => candidate.Label, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(candidate => candidate.DefName, StringComparer.Ordinal)
+                    .Take(300)
+                    .ToList();
+            }
+            equipmentAddCandidates = result;
+            equipmentAddCachePawn = pawn;
+            equipmentAddCachePlan = plan;
+            equipmentAddCacheKey = cacheKey;
+            equipmentAddCacheTick = tick;
+            return result;
         }
 
         private void StartAddableScan(EquipmentEffectivePlan? plan,

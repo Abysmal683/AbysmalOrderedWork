@@ -275,7 +275,7 @@
   <OrderedWork.Equipment.InventoryView.RequiredTip>Muestra lo que los sets y este peón exigen que retenga.</OrderedWork.Equipment.InventoryView.RequiredTip>
   <OrderedWork.Equipment.InventoryRequired>Inventario requerido</OrderedWork.Equipment.InventoryRequired>
   <OrderedWork.Equipment.InventoryRequiredTip>Los sets se suman primero. El override del peón ajusta ese total; Fijo retira el exceso solo fuera de combate.</OrderedWork.Equipment.InventoryRequiredTip>
-  <OrderedWork.Equipment.InventoryAddRequiredTip>Añade un objeto requerido. El peón buscará la mejor copia disponible.</OrderedWork.Equipment.InventoryAddRequiredTip>
+  <OrderedWork.Equipment.InventoryAddRequiredTip>Crea un grupo requerido nuevo y elige sus objetos en Agregable.</OrderedWork.Equipment.InventoryAddRequiredTip>
   <OrderedWork.Equipment.InventoryMode.Fixed>Fijo</OrderedWork.Equipment.InventoryMode.Fixed>
   <OrderedWork.Equipment.InventoryMode.FixedTip>Mantiene la cantidad exacta fuera de combate y retira el exceso.</OrderedWork.Equipment.InventoryMode.FixedTip>
   <OrderedWork.Equipment.InventorySets>Sets</OrderedWork.Equipment.InventorySets>
@@ -665,8 +665,44 @@
   <OrderedWork.Equipment.Addable.OtherTip>Todo lo demás: comida, medicina, drogas y materiales.</OrderedWork.Equipment.Addable.OtherTip>
   <OrderedWork.Equipment.Metadata.GroupWeightValue>{0}–{1} kg · prom {2} kg</OrderedWork.Equipment.Metadata.GroupWeightValue>
   <OrderedWork.Equipment.Metadata.GroupWeightTip>Peso aproximado de este grupo de inventario: cantidad por la alternativa más liviana, más pesada y promedio. Solo informativo; nunca bloquea el equipamiento.</OrderedWork.Equipment.Metadata.GroupWeightTip>
-  <OrderedWork.Equipment.InventoryOpenGroupTip>Doble clic para abrir este grupo: los grupos de set abren su editor de set; los grupos propios del pawn editan sus alternativas.</OrderedWork.Equipment.InventoryOpenGroupTip>
+  <OrderedWork.Equipment.InventoryOpenGroupTip>Haz clic para seleccionar este grupo y ver sus alternativas en el panel de abajo. Haz clic de nuevo en la tarjeta seleccionada para deseleccionar.</OrderedWork.Equipment.InventoryOpenGroupTip>
   <OrderedWork.Equipment.InventoryGroupNoEditor>Este grupo no pertenece a un set guardado ni a este pawn, así que no se puede abrir aquí.</OrderedWork.Equipment.InventoryGroupNoEditor>
   <OrderedWork.Equipment.InventoryAddAlternative>Agregar alternativa...</OrderedWork.Equipment.InventoryAddAlternative>
   <OrderedWork.Equipment.InventoryRemoveAlternative>Eliminar alternativa: {0}</OrderedWork.Equipment.InventoryRemoveAlternative>
+  <OrderedWork.Equipment.Addable.HandWeapons>Armas de mano</OrderedWork.Equipment.Addable.HandWeapons>
+  <OrderedWork.Equipment.Addable.OtherItems>Otros objetos</OrderedWork.Equipment.Addable.OtherItems>
+  <OrderedWork.Equipment.Addable.RequiredGroup>Grupo requerido</OrderedWork.Equipment.Addable.RequiredGroup>
+  <OrderedWork.Equipment.Addable.RequiredGroupDraft>Grupo nuevo</OrderedWork.Equipment.Addable.RequiredGroupDraft>
+  <OrderedWork.Equipment.Addable.AddToGroupTip>Haz clic para añadir este objeto al grupo.</OrderedWork.Equipment.Addable.AddToGroupTip>
+  <OrderedWork.Equipment.NoAddableDefs>Ningún objeto coincide.</OrderedWork.Equipment.NoAddableDefs>
+  <OrderedWork.Equipment.RequiredPanel.GroupView>Grupo / Local</OrderedWork.Equipment.RequiredPanel.GroupView>
+  <OrderedWork.Equipment.RequiredPanel.GroupViewTip>Alternativas, estados y recuentos del grupo requerido seleccionado.</OrderedWork.Equipment.RequiredPanel.GroupViewTip>
+  <OrderedWork.Equipment.RequiredPanel.OverridesView>Overrides</OrderedWork.Equipment.RequiredPanel.OverridesView>
+  <OrderedWork.Equipment.RequiredPanel.OverridesViewTip>Todos los bloqueos y overrides del peón, con desbloqueo y ajuste rápidos.</OrderedWork.Equipment.RequiredPanel.OverridesViewTip>
+  <OrderedWork.Equipment.RequiredPanel.NoGroupSelected>Selecciona una tarjeta de grupo requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupSelected>
+  <OrderedWork.Equipment.RequiredPanel.EditGroup>Editar grupo</OrderedWork.Equipment.RequiredPanel.EditGroup>
+  <OrderedWork.Equipment.RequiredPanel.EditGroupTip>Abre este grupo: los grupos de set abren su editor de set; los grupos propios del peón editan sus alternativas.</OrderedWork.Equipment.RequiredPanel.EditGroupTip>
+  <OrderedWork.Equipment.RequiredPanel.DraftGroup>Grupo nuevo — elige objetos en Agregable</OrderedWork.Equipment.RequiredPanel.DraftGroup>
+  <OrderedWork.Equipment.RequiredPanel.DraftOpenTip>Grupo nuevo abierto: elige sus objetos en Agregable.</OrderedWork.Equipment.RequiredPanel.DraftOpenTip>
+  <OrderedWork.Equipment.RequiredPanel.NoAlternatives>Aún no hay alternativas.</OrderedWork.Equipment.RequiredPanel.NoAlternatives>
+  <OrderedWork.Equipment.RequiredPanel.Locks>Bloqueos</OrderedWork.Equipment.RequiredPanel.Locks>
+  <OrderedWork.Equipment.RequiredPanel.Overrides>Overrides del peón</OrderedWork.Equipment.RequiredPanel.Overrides>
+  <OrderedWork.Equipment.RequiredPanel.Clean>Sin override</OrderedWork.Equipment.RequiredPanel.Clean>
+  <OrderedWork.Equipment.RequiredPanel.FromSet>del set: {0}</OrderedWork.Equipment.RequiredPanel.FromSet>
+  <OrderedWork.Equipment.RequiredPanel.NoOverride>sin override</OrderedWork.Equipment.RequiredPanel.NoOverride>
+  <OrderedWork.Equipment.RequiredPanel.UnlockTip>Libera este bloqueo o quita este override.</OrderedWork.Equipment.RequiredPanel.UnlockTip>
+  <OrderedWork.Equipment.RequiredPanel.PrimaryLock>Primaria: {0}</OrderedWork.Equipment.RequiredPanel.PrimaryLock>
+  <OrderedWork.Equipment.RequiredPanel.PrimaryLockTip>El arma primaria está bloqueada. Desbloquea para que el plan vuelva a elegir.</OrderedWork.Equipment.RequiredPanel.PrimaryLockTip>
+  <OrderedWork.Equipment.RequiredPanel.ForcedTip>Prenda bloqueada. Desbloquea para liberarla.</OrderedWork.Equipment.RequiredPanel.ForcedTip>
+  <OrderedWork.Equipment.RequiredPanel.HandGroup>Grupo de mano: {0}</OrderedWork.Equipment.RequiredPanel.HandGroup>
+  <OrderedWork.Equipment.RequiredPanel.HandUnlockTip>Desbloquea este grupo de mano.</OrderedWork.Equipment.RequiredPanel.HandUnlockTip>
+  <OrderedWork.Equipment.RequiredPanel.HandEditTip>Abre el editor del set para cambiar este grupo de mano.</OrderedWork.Equipment.RequiredPanel.HandEditTip>
+  <OrderedWork.Equipment.RequiredPanel.NoLocks>Sin bloqueos.</OrderedWork.Equipment.RequiredPanel.NoLocks>
+  <OrderedWork.Equipment.RequiredPanel.NoOverrides>Sin overrides del peón.</OrderedWork.Equipment.RequiredPanel.NoOverrides>
+  <OrderedWork.Equipment.RequiredPanel.CustomGroup>Grupo propio: {0}</OrderedWork.Equipment.RequiredPanel.CustomGroup>
+  <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Grupo propio del peón. Ajusta su cantidad, haz clic para editar sus alternativas o clic derecho para quitarlo.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
+  <OrderedWork.Equipment.RequiredPanel.GroupOverride>Override de grupo: {0}</OrderedWork.Equipment.RequiredPanel.GroupOverride>
+  <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Ajusta este override de grupo, haz clic para editar el grupo o clic derecho para quitar el override.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
+  <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Selecciona un grupo requerido o pulsa + en Requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>
+  <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No hay entradas solo de set.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
 </LanguageData>

@@ -116,21 +116,20 @@ namespace OrderedWork.UI
                             Event.current.Use();
                             return;
                         }
-                        if (Event.current.type == EventType.MouseDown && Event.current.button == 0
-                            && (Mouse.IsOver(card) || card.Contains(Event.current.mousePosition)))
-                        {
-                            ToggleAddableMode(entry.Kind == InventoryCellKind.Primary
-                                ? AddableMode.Primary
-                                : AddableMode.Inventory);
-                        }
-
+                        // P2/A5: Personal (Actual) is a read-only printout; cards carry
+                        // no selected state, only the "+" cell does.
                         bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
                         if (hovered)
                         {
                             TooltipHandler.TipRegion(card, tooltip);
                         }
                         Widgets.DrawBoxSolid(card, UiColors.Card);
-                        UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered);
+                        Color? cardState = entry.Kind == InventoryCellKind.Primary
+                            ? UiColors.PrimaryState
+                            : entry.Kind == InventoryCellKind.Carry
+                                ? UiColors.WarningText
+                                : (Color?)null;
+                        UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
                         if (entry.Kind != InventoryCellKind.Stock)
                         {
@@ -138,7 +137,7 @@ namespace OrderedWork.UI
                             Text.Anchor = TextAnchor.UpperLeft;
                             Color badgeColor = GUI.color;
                             GUI.color = entry.Kind == InventoryCellKind.Primary
-                                ? UiColors.Forced
+                                ? UiColors.PrimaryState
                                 : UiColors.WarningText;
                             Widgets.Label(new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Micro, UiSpacing.LargeGap, UiSpacing.LargeGap),
                                 entry.Kind == InventoryCellKind.Primary ? "P" : "C");
