@@ -125,3 +125,8 @@ N29. Global overrides view redesign:
  - Locks section shows ONLY real user locks (user primary lock, user forced apparel); no tag-derived locks; nothing when none.
  - Pawn overrides: count overrides show +/- buttons; no Delete button anywhere in the list (remove via double click or right-click float menu: Info card + Remove/Unlock). Single click focuses the case (apparel -> cell; require inventory -> open group; primary lock -> weapon/primary focus).
  - "No override" section removed entirely: only real changes shown.
+
+## Round 8 (labels readability + editor inventory cell padding)
+
+N30. Pawn local/Required group labels: long text must stay readable — line break per datum in the local group header (or tooltip for overflow); group card label should show the SET name when the group comes from a set, or a localized "Custom group" label for pawn-owned groups (instead of the first alternative's name); tooltip when the name is long.
+N31. Equipment Editor inventory cells: internal padding/margins so hover/selected border does not cover the left priority label ("A/N") nor the right Units counter; the "+" add cell is centered and larger for better aesthetics.
