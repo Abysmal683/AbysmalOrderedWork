@@ -87,3 +87,9 @@ N13. Right-click on Required cards: menu limited to Info card, Delete, Open grou
 N14. Empty/disabled groups must always be selectable to keep adjusting (not blocked).
 
 N15. Simplification review: if a simpler design can keep all functionality, prefer it; list what was simplified so regressions can be reviewed.
+
+## Round 5 corrections (batch 1: border colors + yellow/phantom)
+
+N16. Required border language (precedence high→low): deactivated = DisabledText; yellow (`PrimaryState`) = ONLY the primary actually equipped in hand right now (phantom = pawn.equipment.Primary, even when not in a set/tag group, regardless of plan.PrimaryEquipmentDefName); red (`Forced`) = ANY override of any kind (count override, custom pawn group, primary lock/forced, forced apparel/lock) below yellow, tooltip clarifies which override(s); default gray = pure. Hover/selected unchanged. Remove the rule that colors yellow every hand-equippable (`EquipInHand`/`IsPrimary`) entry.
+N17. Phantom entry: always add an entry for the actually equipped primary (pawn.equipment.Primary) when not already present, so an equipped non-forced tool shows as phantom to keep in inventory; base on pawn.equipment.Primary, not plan.PrimaryEquipmentDefName.
+N18. Personal border language: yellow (`PrimaryState`) = equipped with lock (is the forced/locked one); orange (`WarningText`) = equipped without lock / mismatch; red (`Forced`) = lock/forced not equipped and available; blue (`CompareBlue`) = carried in hand (carry tracker); dark/black = extra(s) Clean would remove (new near-black border color, user chose black/oscuro); default gray = inventory default. Tooltip clarifies.
