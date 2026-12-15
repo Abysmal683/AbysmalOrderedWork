@@ -164,17 +164,7 @@ namespace OrderedWork.UI
                 alternative.Removed, alternative.Disabled, alternative.Expected,
                 alternative.Available, alternative.Added,
                 cleanRequired != null && cleanRequired.Contains(alternative.DefName));
-            switch (state)
-            {
-                case InventoryLocalRowState.Deactivated:
-                    return UiColors.Forced;
-                case InventoryLocalRowState.Active:
-                    return UiColors.PrimaryState;
-                case InventoryLocalRowState.AddedExtra:
-                    return UiColors.CompareBlue;
-                default:
-                    return null;
-            }
+            return EquipmentListUi.LocalRowStateColor(state);
         }
     }
 }

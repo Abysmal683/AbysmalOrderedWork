@@ -177,6 +177,100 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// N25/N28: pure per-def plan states for the local row builders. Ordered
+        /// alternatives consume the group target in priority order; deactivated
+        /// alternatives keep their availability but consume no demand. Identical
+        /// input shapes for the editor preview plan and the pawn plan.
+        /// </summary>
+        public static List<InventoryLocalPlanState> BuildPlanStates(
+            InventoryPlanEntry? entry)
+        {
+            List<InventoryLocalPlanState> result = new List<InventoryLocalPlanState>();
+            if (entry == null)
+            {
+                return result;
+            }
+            int remaining = Math.Max(0, entry.Target);
+            foreach (InventoryAlternativeState alternative in entry.OrderedAlternatives)
+            {
+                if (alternative == null)
+                {
+                    continue;
+                }
+                InventoryLocalPlanState state = new InventoryLocalPlanState
+                {
+                    DefName = alternative.DefName,
+                    Disabled = !alternative.Active,
+                    Available = alternative.Available,
+                    Priority = alternative.Priority
+                };
+                if (alternative.Active)
+                {
+                    int available = alternative.Available;
+                    int used = Math.Min(remaining, available);
+                    state.Expected = used;
+                    state.Extra = available > used;
+                    remaining -= used;
+                }
+                result.Add(state);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Shared drag-drop reorder math: the clamped destination index for a
+        /// source dragged before or after a target inside a list of count items.
+        /// Returns -1 when the inputs cannot describe a move.
+        /// </summary>
+        public static int MoveTargetIndex(int sourceIndex, int targetIndex,
+            bool before, int count)
+        {
+            if (count <= 0 || sourceIndex < 0 || sourceIndex >= count
+                || targetIndex < 0 || targetIndex >= count)
+            {
+                return -1;
+            }
+            int index = targetIndex + (before ? 0 : 1);
+            if (sourceIndex < index)
+            {
+                index--;
+            }
+            return Math.Clamp(index, 0, count - 1);
+        }
+
+        /// <summary>
+        /// Applies one reorder move in place: removes the source item and inserts
+        /// it at the clamped target index. Returns false when nothing moved.
+        /// </summary>
+        public static bool MoveItem<T>(IList<T>? items, int sourceIndex,
+            int targetIndex)
+        {
+            if (items == null || sourceIndex < 0 || sourceIndex >= items.Count)
+            {
+                return false;
+            }
+            int target = Math.Clamp(targetIndex, 0, items.Count - 1);
+            if (target == sourceIndex)
+            {
+                return false;
+            }
+            T item = items[sourceIndex];
+            items.RemoveAt(sourceIndex);
+            items.Insert(target, item);
+            return true;
+        }
+
+        /// <summary>
+        /// Shared quantity step: adds delta and clamps the result at minCount.
+        /// Set groups use 0; a pawn override uses the negative set count so the
+        /// override can reduce the group down to zero.
+        /// </summary>
+        public static int StepCount(int currentCount, int delta, int minCount)
+        {
+            return Math.Max(minCount, currentCount + delta);
+        }
+
+        /// <summary>
         /// N28 row states, precedence deactivated &gt; active &gt; added extra &gt; default.
         /// Excess availability lights active only when Clean protects the def.
         /// </summary>

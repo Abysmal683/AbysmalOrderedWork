@@ -464,18 +464,16 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (!result.Before)
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceExec, targetExec,
+                result.Before, set.ExecutionOrder.Count);
+            if (index < 0)
             {
-                targetExec++;
+                return;
             }
-            if (sourceExec < targetExec)
-            {
-                targetExec--;
-            }
-            bool moved = EquipmentSetEditing.MoveExecutionGroup(set, sourceEntry.Key, targetExec);
+            bool moved = EquipmentSetEditing.MoveExecutionGroup(set, sourceEntry.Key, index);
             if (!moved)
             {
-                moved = EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, targetExec);
+                moved = EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, index);
             }
             if (moved)
             {

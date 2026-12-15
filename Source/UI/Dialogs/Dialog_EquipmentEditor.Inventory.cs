@@ -130,16 +130,20 @@ namespace OrderedWork.UI
             int sourceExec = set.ExecutionOrder.FindIndex(value => value != null
                 && value.Key == sourceEntry.Key);
             int targetExec = set.ExecutionOrder.IndexOf(targetEntry);
-            if (!result.Before) targetExec++;
-            if (sourceExec >= 0 && sourceExec < targetExec) targetExec--;
-            bool moved = EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, targetExec);
+            int moveIndex = EquipmentInventoryViewRules.MoveTargetIndex(sourceExec,
+                targetExec, result.Before, set.ExecutionOrder.Count);
+            if (moveIndex < 0)
+            {
+                return;
+            }
+            bool moved = EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, moveIndex);
             if (moved)
             {
                 dirty = true;
             }
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:inventory-card] apply moved=" + moved
                 + " source=" + sourceId + ":" + sourceExec
-                + " target=" + targetId + ":" + targetExec
+                + " target=" + targetId + ":" + moveIndex
                 + " before=" + result.Before, OrderedWorkLogCategory.Equipment);
         }
 
@@ -414,7 +418,12 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (EquipmentSetEditing.ChangeGroupCount(set, group, delta))
+            int next = EquipmentInventoryViewRules.StepCount(group.Count, delta, 0);
+            if (next == group.Count)
+            {
+                return;
+            }
+            if (EquipmentSetEditing.ChangeGroupCount(set, group, next - group.Count))
             {
                 dirty = true;
             }
@@ -516,10 +525,11 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            int index = targetIndex + (result.Before ? 0 : 1);
-            if (sourceIndex < index)
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceIndex, targetIndex,
+                result.Before, alternatives.Count);
+            if (index < 0)
             {
-                index--;
+                return;
             }
             if (EquipmentSetEditing.MoveGroupAlternative(group, alternatives[sourceIndex], index))
             {
@@ -557,15 +567,12 @@ namespace OrderedWork.UI
             Rect content = new Rect(list.x, list.y + 26f, list.width,
                 Mathf.Max(0f, list.height - 26f));
             string term = (addedSearch ?? "").Trim();
-            List<string> alternatives = group.Alternatives
-                .Where(value => value != null)
-                .OrderBy(value => value.Priority)
-                .Select(value => value.DefName)
-                .Where(value => string.IsNullOrEmpty(term)
-                    || value.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
-                    || DefLabel(value).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+            List<InventoryLocalRow> localRows = GroupLocalRows(group)
+                .Where(row => string.IsNullOrEmpty(term)
+                    || row.DefName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                    || DefLabel(row.DefName).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
                 .ToList();
-            if (alternatives.Count == 0)
+            if (localRows.Count == 0)
             {
                 Widgets.Label(content, T("OrderedWork.Equipment.Editor.NoAdded",
                     "No alternatives for this cell."));
@@ -575,18 +582,20 @@ namespace OrderedWork.UI
             if (Event.current.type == EventType.MouseUp
                 && inventoryLocalDrag.TryComplete(out UiDragResult localDrop))
             {
-                ApplyInventoryLocalDrop(group, alternatives, localDrop);
+                ApplyInventoryLocalDrop(group,
+                    localRows.Select(row => row.DefName).ToList(), localDrop);
             }
             UiScrollPane.Draw(content, ref inventoryLocalScroll,
                 Mathf.Max(content.height,
-                    alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
+                    localRows.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
                 inventoryLocalScrollOwner,
                 delegate(Rect view)
                 {
                     UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
-                    for (int i = 0; i < alternatives.Count; i++)
+                    for (int i = 0; i < localRows.Count; i++)
                     {
-                        string defName = alternatives[i];
+                        InventoryLocalRow localRow = localRows[i];
+                        string defName = localRow.DefName;
                         Rect row = rows.Next();
                         BlockWindowDragOver(row);
                         bool hovered = Mouse.IsOver(row);
@@ -613,10 +622,15 @@ namespace OrderedWork.UI
                                 Event.current.mousePosition);
                         }
 
+                        Color? stateColor = EquipmentListUi.LocalRowStateColor(
+                            EquipmentInventoryViewRules.ClassifyLocalRow(
+                                localRow.Removed, localRow.Disabled, localRow.Expected,
+                                localRow.Available, localRow.Added, false));
                         bool clicked = DrawLocalRow(row, defName, DefLabel(defName),
                             hovered && !inventoryLocalDrag.Active
                                 ? BuildInventoryAlternativeTooltip(defName, group) : null,
                             hovered || isTarget, isTarget, true, true);
+                        DrawStateStrip(row, stateColor);
                         if (clicked && !inventoryLocalDrag.Active)
                         {
                             metadataState.SelectedDefName = defName;
@@ -629,9 +643,9 @@ namespace OrderedWork.UI
                     }
                 }, true, Mathf.Max(content.width, 240f), false, inventoryLocalDrag.IsAny);
             if (inventoryLocalDrag.Active && inventoryLocalDrag.SourceIndex >= 0
-                && inventoryLocalDrag.SourceIndex < alternatives.Count)
+                && inventoryLocalDrag.SourceIndex < localRows.Count)
             {
-                string sourceDef = alternatives[inventoryLocalDrag.SourceIndex];
+                string sourceDef = localRows[inventoryLocalDrag.SourceIndex].DefName;
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
                     DefLabel(sourceDef), Event.current.mousePosition);
             }
@@ -767,44 +781,43 @@ namespace OrderedWork.UI
         /// <summary>
         /// Def state inside a group list (R16): disabled when the resolved plan
         /// deactivated the alternative, extra when the pawn holds surplus copies,
-        /// and no label for the default pick.
+        /// and no label for the default pick. The row state comes from the shared
+        /// Core builder so the editor and the pawn tab classify identically.
         /// </summary>
         private string AlternativeStateLabel(InventoryGroup group, string defName)
         {
-            InventoryPlanEntry? entry = effectivePlan?.InventoryEntries.FirstOrDefault(value =>
-                value != null
-                && string.Equals(value.GroupId, group.Id, StringComparison.Ordinal));
-            if (entry == null)
+            InventoryLocalRow? row = GroupLocalRows(group).FirstOrDefault(value =>
+                string.Equals(value.DefName, defName, StringComparison.Ordinal));
+            if (row == null || (!row.Disabled && !row.Extra))
             {
                 return T("OrderedWork.Equipment.GroupState.Default", "default");
             }
-            int remaining = Math.Max(0, entry.Target);
-            foreach (InventoryAlternativeState alternative in entry.OrderedAlternatives)
+            return row.Disabled
+                ? T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
+                : T("OrderedWork.Equipment.GroupState.Extra", "extra");
+        }
+
+        /// <summary>
+        /// N25/N28: local rows of one inventory group, built by the same Core row
+        /// builder the pawn tab uses so the order and per-def state stay identical.
+        /// </summary>
+        private List<InventoryLocalRow> GroupLocalRows(InventoryGroup? group)
+        {
+            if (group == null)
             {
-                if (alternative == null)
-                {
-                    continue;
-                }
-                if (!alternative.Active)
-                {
-                    if (string.Equals(alternative.DefName, defName, StringComparison.Ordinal))
-                    {
-                        return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
-                    }
-                    continue;
-                }
-                int available = Math.Max(0, alternative.Carried)
-                    + Math.Max(0, alternative.Equipped);
-                int used = Math.Min(remaining, available);
-                remaining -= used;
-                if (string.Equals(alternative.DefName, defName, StringComparison.Ordinal))
-                {
-                    return available > used
-                        ? T("OrderedWork.Equipment.GroupState.Extra", "extra")
-                        : T("OrderedWork.Equipment.GroupState.Default", "default");
-                }
+                return new List<InventoryLocalRow>();
             }
-            return T("OrderedWork.Equipment.GroupState.Default", "default");
+            InventoryPlanEntry? entry = effectivePlan?.InventoryEntries.FirstOrDefault(value =>
+                value != null
+                && string.Equals(value.GroupId, group.Id, StringComparison.Ordinal));
+            List<InventoryLocalPlanState> planStates =
+                EquipmentInventoryViewRules.BuildPlanStates(entry);
+            List<string> baseDefs = (group.Alternatives ?? new List<InventoryAlternative>())
+                .Where(value => value != null && !string.IsNullOrWhiteSpace(value.DefName))
+                .OrderBy(value => value.Priority)
+                .Select(value => value.DefName)
+                .ToList();
+            return EquipmentInventoryViewRules.BuildOwnedLocalRows(baseDefs, planStates, null);
         }
     }
 }

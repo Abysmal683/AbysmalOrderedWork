@@ -294,9 +294,13 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (!result.Before) targetExec++;
-            if (sourceExec < targetExec) targetExec--;
-            if (EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, targetExec))
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceExec, targetExec,
+                result.Before, set.ExecutionOrder.Count);
+            if (index < 0)
+            {
+                return;
+            }
+            if (EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, index))
             {
                 dirty = true;
             }
@@ -335,12 +339,10 @@ namespace OrderedWork.UI
                 .ToList()
                 .FindIndex(value => string.Equals(value.DefName, sourceDef,
                     StringComparison.Ordinal));
-            int index = targetAlt + (result.Before ? 0 : 1);
-            if (sourceAlt >= 0 && sourceAlt < index)
-            {
-                index--;
-            }
-            bool moved = EquipmentSetEditing.MoveAlternative(rule, sourceDef, index);
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceAlt, targetAlt,
+                result.Before, rule.Alternatives.Count);
+            bool moved = index >= 0
+                && EquipmentSetEditing.MoveAlternative(rule, sourceDef, index);
             if (moved) dirty = true;
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:group] apply moved=" + moved
                 + " index=" + index + " source=" + sourceDef + " target=" + targetDef, OrderedWorkLogCategory.Equipment);
@@ -363,8 +365,12 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            int index = targetIndex + (result.Before ? 0 : 1);
-            if (sourceIndex < index) index--;
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceIndex, targetIndex,
+                result.Before, alternatives.Count);
+            if (index < 0)
+            {
+                return;
+            }
             bool moved = EquipmentSetEditing.MoveGroupAlternative(HandGroup(),
                 alternatives[sourceIndex], index);
             if (moved) dirty = true;
@@ -388,8 +394,12 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            int index = targetIndex + (result.Before ? 0 : 1);
-            if (sourceIndex < index) index--;
+            int index = EquipmentInventoryViewRules.MoveTargetIndex(sourceIndex, targetIndex,
+                result.Before, alternatives.Count);
+            if (index < 0)
+            {
+                return;
+            }
             MoveAlternativeInSelection(alternatives[sourceIndex].DefName, index);
         }
         private void MoveAlternativeInSelection(string defName, int targetIndex)

@@ -322,7 +322,7 @@ namespace OrderedWork.UI
             PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
             if (custom != null)
             {
-                custom.count = Math.Max(0, custom.count + delta);
+                custom.count = EquipmentInventoryViewRules.StepCount(custom.count, delta, 0);
                 if (custom.count == 0)
                 {
                     entry.inventoryGroups.Remove(custom);
@@ -337,7 +337,7 @@ namespace OrderedWork.UI
             PawnEquipmentOverride? value = FindInventoryGroupOverride(entry, groupId);
             if (value == null)
             {
-                int created = delta > 0 ? delta : Math.Max(minCount, delta);
+                int created = EquipmentInventoryViewRules.StepCount(0, delta, minCount);
                 if (created == 0 || (delta <= 0 && baseSets <= 0))
                 {
                     return;
@@ -352,12 +352,8 @@ namespace OrderedWork.UI
             }
             else
             {
-                int desired = value.count + delta;
-                int clamped = Math.Max(minCount, desired);
-                if (baseSets <= 0)
-                {
-                    clamped = Math.Max(0, clamped);
-                }
+                int clamped = EquipmentInventoryViewRules.StepCount(value.count, delta,
+                    minCount);
                 if (clamped == 0)
                 {
                     entry.equipmentOverrides.Remove(value);
@@ -535,13 +531,9 @@ namespace OrderedWork.UI
                 {
                     return;
                 }
-                int insert = target + (result.Before ? 0 : 1);
-                if (source < insert)
-                {
-                    insert--;
-                }
-                insert = Mathf.Clamp(insert, 0, Math.Max(0, order.Count - 1));
-                if (source == insert)
+                int insert = EquipmentInventoryViewRules.MoveTargetIndex(source, target,
+                    result.Before, order.Count);
+                if (insert < 0 || source == insert)
                 {
                     return;
                 }
@@ -571,13 +563,9 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            int insertAt = toIndex + (result.Before ? 0 : 1);
-            if (fromIndex < insertAt)
-            {
-                insertAt--;
-            }
-            insertAt = Mathf.Clamp(insertAt, 0, Math.Max(0, defs.Count - 1));
-            if (insertAt == fromIndex)
+            int insertAt = EquipmentInventoryViewRules.MoveTargetIndex(fromIndex, toIndex,
+                result.Before, defs.Count);
+            if (insertAt < 0 || insertAt == fromIndex)
             {
                 return;
             }
@@ -615,14 +603,10 @@ namespace OrderedWork.UI
             {
                 return false;
             }
-            int target = Mathf.Clamp(targetIndex, 0, Math.Max(0, ordered.Count - 1));
-            if (source == target)
+            if (!EquipmentInventoryViewRules.MoveItem(ordered, source, targetIndex))
             {
                 return false;
             }
-            PawnInventoryAlternative moving = ordered[source];
-            ordered.RemoveAt(source);
-            ordered.Insert(target, moving);
             for (int index = 0; index < ordered.Count; index++)
             {
                 ordered[index].priority = index;

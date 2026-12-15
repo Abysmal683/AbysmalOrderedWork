@@ -141,6 +141,10 @@ namespace OrderedWork.Tests
             Run("Equipment required card border classification", TestRequiredCardBorderClassification);
             Run("Equipment personal card border classification", TestPersonalCardBorderClassification);
             Run("Equipment inventory view rule enum contract", TestInventoryViewRuleEnumContract);
+            Run("Equipment inventory reorder index math", TestInventoryViewReorderMath);
+            Run("Equipment inventory reorder applies a move", TestInventoryViewMoveItem);
+            Run("Equipment inventory count step clamps at the minimum", TestInventoryViewStepCount);
+            Run("Equipment inventory plan states allocate demand in order", TestInventoryViewPlanStates);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -3920,6 +3924,118 @@ namespace OrderedWork.Tests
                 Assert(parsed.ToString() == expectedNames[i],
                     expectedNames[i] + " roundtrips by name");
             }
+        }
+
+        private static void TestInventoryViewReorderMath()
+        {
+            AssertEqual(2, EquipmentInventoryViewRules.MoveTargetIndex(0, 2, false, 4));
+            AssertEqual(1, EquipmentInventoryViewRules.MoveTargetIndex(0, 2, true, 4));
+            AssertEqual(1, EquipmentInventoryViewRules.MoveTargetIndex(3, 1, true, 4));
+            AssertEqual(2, EquipmentInventoryViewRules.MoveTargetIndex(3, 1, false, 4));
+            AssertEqual(1, EquipmentInventoryViewRules.MoveTargetIndex(1, 1, true, 4));
+            AssertEqual(1, EquipmentInventoryViewRules.MoveTargetIndex(1, 1, false, 4));
+            AssertEqual(3, EquipmentInventoryViewRules.MoveTargetIndex(2, 3, false, 4));
+            AssertEqual(0, EquipmentInventoryViewRules.MoveTargetIndex(3, 0, true, 4));
+            AssertEqual(2, EquipmentInventoryViewRules.MoveTargetIndex(0, 3, true, 4));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(0, 0, true, 0));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(-1, 1, true, 4));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(4, 1, true, 4));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(1, -1, true, 4));
+            AssertEqual(-1, EquipmentInventoryViewRules.MoveTargetIndex(1, 4, true, 4));
+        }
+
+        private static void TestInventoryViewMoveItem()
+        {
+            List<string> nothing = null;
+            Assert(!EquipmentInventoryViewRules.MoveItem(nothing, 0, 1),
+                "Null list is a no-op");
+
+            List<string> items = new List<string> { "A", "B", "C", "D" };
+            Assert(!EquipmentInventoryViewRules.MoveItem(items, -1, 1),
+                "Negative source is a no-op");
+            Assert(!EquipmentInventoryViewRules.MoveItem(items, 4, 1),
+                "Source past the end is a no-op");
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 0, 2), "Move down");
+            AssertSequence(new[] { "B", "C", "A", "D" }, items);
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 3, 1), "Move up");
+            AssertSequence(new[] { "B", "D", "C", "A" }, items);
+            Assert(!EquipmentInventoryViewRules.MoveItem(items, 2, 2),
+                "Same index is a no-op");
+            AssertSequence(new[] { "B", "D", "C", "A" }, items);
+            Assert(!EquipmentInventoryViewRules.MoveItem(items, 0, -5),
+                "Target clamps onto the source and becomes a no-op");
+            AssertSequence(new[] { "B", "D", "C", "A" }, items);
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 1, 99),
+                "Target clamps to the last index");
+            AssertSequence(new[] { "B", "C", "A", "D" }, items);
+            Assert(EquipmentInventoryViewRules.MoveItem(items, 2, 5),
+                "Forgiving target clamps to the list end");
+            AssertSequence(new[] { "B", "C", "D", "A" }, items);
+        }
+
+        private static void TestInventoryViewStepCount()
+        {
+            AssertEqual(5, EquipmentInventoryViewRules.StepCount(2, 3, 0));
+            AssertEqual(1, EquipmentInventoryViewRules.StepCount(2, -1, 0));
+            AssertEqual(0, EquipmentInventoryViewRules.StepCount(1, -10, 0));
+            AssertEqual(0, EquipmentInventoryViewRules.StepCount(0, -1, 0));
+            AssertEqual(11, EquipmentInventoryViewRules.StepCount(1, 10, -3));
+            AssertEqual(-3, EquipmentInventoryViewRules.StepCount(0, -10, -3));
+            AssertEqual(-3, EquipmentInventoryViewRules.StepCount(-2, -5, -3));
+            AssertEqual(2, EquipmentInventoryViewRules.StepCount(0, 2, -3));
+            AssertEqual(2, EquipmentInventoryViewRules.StepCount(-3, 5, -3));
+        }
+
+        private static void TestInventoryViewPlanStates()
+        {
+            AssertEqual(0, EquipmentInventoryViewRules.BuildPlanStates(null).Count);
+
+            InventoryPlanEntry entry = new InventoryPlanEntry { GroupId = "g", Target = 3 };
+            entry.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "A", Priority = 0, Active = true, Carried = 1, Equipped = 1
+            });
+            entry.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "B", Priority = 1, Active = false, Carried = 5
+            });
+            entry.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "C", Priority = 2, Active = true, Carried = 4
+            });
+            entry.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "D", Priority = 3, Active = true
+            });
+
+            List<InventoryLocalPlanState> states = EquipmentInventoryViewRules.BuildPlanStates(entry);
+            AssertSequence(new[] { "A", "B", "C", "D" }, states.Select(state => state.DefName));
+            Assert(!states[0].Disabled && states[0].Available == 2
+                && states[0].Expected == 2 && !states[0].Extra,
+                "First active alternative consumes its full availability");
+            Assert(states[1].Disabled && !states[1].Extra && states[1].Expected == 0
+                && states[1].Available == 5,
+                "Deactivated alternative keeps availability but consumes no demand");
+            Assert(!states[2].Disabled && states[2].Available == 4
+                && states[2].Expected == 1 && states[2].Extra,
+                "Remaining demand is filled first and surplus availability marks extra");
+            Assert(!states[3].Disabled && states[3].Available == 0
+                && states[3].Expected == 0 && !states[3].Extra,
+                "Zero availability consumes nothing");
+
+            List<InventoryLocalRow> rows = EquipmentInventoryViewRules.BuildOwnedLocalRows(
+                new[] { "A", "B", "C", "D" }, states, null);
+            AssertSequence(new[] { "A", "B", "C", "D" }, rows.Select(row => row.DefName));
+            Assert(rows[1].Disabled && !rows[1].Extra,
+                "Disabled plan state flows into the local row");
+            Assert(rows[2].Extra && rows[2].Expected == 1,
+                "Extra plan state flows into the local row");
+
+            entry.Alternatives.Reverse();
+            List<InventoryLocalPlanState> ordered = EquipmentInventoryViewRules.BuildPlanStates(entry);
+            AssertSequence(new[] { "A", "B", "C", "D" }, ordered.Select(state => state.DefName));
+            AssertEqual(2, ordered[0].Expected);
+            Assert(ordered[2].Extra, "Allocation follows the alternative priority, not list order");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
