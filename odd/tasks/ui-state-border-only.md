@@ -9,7 +9,9 @@ S1. Border-only visual language, drawn in precedence order (highest wins):
 4. **state** (not selected) — 1px state color (thin colored line; e.g. forced red, compare blue).
 5. **default** — 1px base gray border.
 
-S2. Colors: default = base gray; hover = bright green (`AvailableHighlight`); selected = soft green (`SelectionGreen`); state colors: forced/lock = red (`Forced`) + gold lock icon, compare = blue (`CompareBlue`). Combined state+selected keeps the state color and takes the selected thickness.
+S2. Colors are not hardcoded in the visual layer: a module passes its own `UiBorderStyle` (Default, Hover, Selected) and a state color; two modules may use different colors with the same precedence and the behavior must be identical. Standard colors: default = base gray; hover = bright green (`AvailableHighlight`); selected = soft green (`SelectionGreen`); state: forced/lock = red (`Forced`) + gold lock icon, compare = blue (`CompareBlue`). Combined state+selected keeps the state color with selected thickness (2px).
+
+S2b. Thickness: default 1, state 1, selected 2, state+selected 2, hover 3.
 
 S3. Background is aesthetics only, never visual language. It does not change by state/selection/hover. Modules may use fixed internal fill colors (e.g. Work Control rows) or user personalization colors; those are constant and not state-driven. Preview/status fills (`PreviewFill`, `PreviewWarningFill`, `EmptyColumn`) are status previews and stay as they are.
 
@@ -19,7 +21,7 @@ S5. Remove selection background fills in editor, work panel and clothes/pawn wor
 
 ## Tasks
 
-T1. Implement precedence in `UiBorder` (explicit API: default / state / selected / hover; combined rules).
+T1. Implement precedence in `UiBorder` with a style parameter (colors passed by the caller, not hardcoded): explicit API for default / state / selected / state+selected / hover; thickness 1/1/2/2/3.
 T2. Remove selected fill from `UiCard` (always `UiColors.Card` unless explicit fill); rely on `UiBorder`.
 T3. Equipment editor: replace `CompareBlueFill` background fills (Cells, Available, Rows) with state border only; keep compare behavior.
 T4. Audit remaining selection fills (WorkControl rows, Pawn workspace, Palette, WorkPanel) and migrate to border-only.
