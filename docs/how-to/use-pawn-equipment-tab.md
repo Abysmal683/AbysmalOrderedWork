@@ -107,3 +107,10 @@ already worn/equipped and does not cancel a pawn's current work.
 - Hand tag groups (EquipInHand) restrict Personal Local to hand-equippable weapons.
 - Required red border also when a tag group list is not pure (extra/removed defs), in addition to count overrides.
 - Addable dots always shown: yellow in its group, blue added extra, red removed from tag list (re-addable), gray in another higher-priority group / elsewhere.
+
+## Round 7 adjustments
+
+- Tag groups are reorderable by per-pawn override (`inventoryGroupOrder`); removing a def hides it from the pawn Local list and keeps it deactivated by the pawn; adding appends it at the end of the list; the group counts as overridden when its list/order differs from the set/tag list.
+- Double click on a Local row runs the same remove/deactivate action as right-click.
+- Addable dots and rows refresh after Editor and override changes; color hierarchy: red (deactivated naturally or by override/another group) > yellow (active in its group / Clean-protected) > blue (added extra) > gray (default).
+- Global overrides view: hover-only rows (no selected), two-line rows with icon, case label and action buttons only when meaningful (count +/-), tooltip with case detail and consequences; locks section shows only real user locks (primary lock, forced apparel); single click focuses the case (apparel cell, inventory group, primary weapon); remove via double click or right-click (Info card + Remove/Unlock); the no-override section is removed.

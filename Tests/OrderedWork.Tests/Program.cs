@@ -107,6 +107,9 @@ namespace OrderedWork.Tests
             Run("Equipment resolver applies group order override to alternatives and primary", TestEquipmentResolverInventoryOrderOverride);
             Run("Equipment overrides order accessors tolerate null maps", TestEquipmentOverridesOrderAccessorsNullMaps);
             Run("Equipment assignment rules validate group order override kind", TestEquipmentAssignmentRulesOrderKind);
+            Run("Inventory group order override interactions keep override combinations coherent", TestInventoryGroupOrderOverrideInteractions);
+            Run("Inventory group order override resolution reorders claims and primary", TestInventoryGroupOrderOverrideResolution);
+            Run("Inventory group order override keeps added extra claimed elsewhere inactive", TestInventoryGroupOrderOverrideAddedExtraClaimedInactive);
             Run("Equipment set primary clears other hand groups", TestEquipmentSetPrimaryClearsOthers);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
@@ -1739,6 +1742,272 @@ namespace OrderedWork.Tests
                 == EquipmentAssignmentRules.GroupAlternativeKey(
                     EquipmentAssignmentRules.InventoryGroupOrderKind, " hand ", " Club "),
                 "order kind uses the group alternative key");
+        }
+
+        private static void TestInventoryGroupOrderOverrideInteractions()
+        {
+            InventoryAlternative[] baseAlternatives =
+            {
+                new InventoryAlternative { DefName = "A", Priority = 0 },
+                new InventoryAlternative { DefName = "B", Priority = 1 },
+                new InventoryAlternative { DefName = "C", Priority = 2 }
+            };
+
+            // N25: order, additions and removals combine into one effective list.
+            List<InventoryAlternative> combined = InventoryGroupOverrideRules.EffectiveAlternatives(
+                baseAlternatives,
+                new[] { "D" },
+                new[] { "B" },
+                new[] { "C", "D" });
+            AssertSequence(new[] { "C", "D", "A" }, combined.Select(value => value.DefName));
+            AssertEqual(0, combined[0].Priority);
+            AssertEqual(1, combined[1].Priority);
+            AssertEqual(2, combined[2].Priority);
+
+            // N25: an order entry for a removed def must not resurrect it.
+            List<InventoryAlternative> notResurrected = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[]
+                {
+                    new InventoryAlternative { DefName = "A", Priority = 0 },
+                    new InventoryAlternative { DefName = "B", Priority = 1 }
+                },
+                null,
+                new[] { "A" },
+                new[] { "A", "B" });
+            AssertSequence(new[] { "B" }, notResurrected.Select(value => value.DefName));
+
+            // N25: a def both added and removed stays removed and duplicates are no-ops.
+            List<InventoryAlternative> duplicateGuards = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[]
+                {
+                    new InventoryAlternative { DefName = "A", Priority = 0 },
+                    new InventoryAlternative { DefName = "B", Priority = 1 }
+                },
+                new[] { "C", "C", "A" },
+                new[] { "A" },
+                new[] { "B", "B", "A" });
+            AssertSequence(new[] { "B", "C" }, duplicateGuards.Select(value => value.DefName));
+
+            // N25: an added def named by the order jumps ahead of the base list.
+            List<InventoryAlternative> addedFirst = InventoryGroupOverrideRules.EffectiveAlternatives(
+                baseAlternatives,
+                new[] { "D" },
+                null,
+                new[] { "D", "A" });
+            AssertSequence(new[] { "D", "A", "B", "C" }, addedFirst.Select(value => value.DefName));
+
+            // N25: reorder with one row is a no-op; real changes count as overrides.
+            Assert(!InventoryGroupOverrideRules.ListDiffers(
+                new[] { new InventoryAlternative { DefName = "A", Priority = 0 } },
+                null, null, new[] { "A" }), "single-row order stays a no-op");
+            Assert(InventoryGroupOverrideRules.ListDiffers(
+                baseAlternatives, null, null, new[] { "C", "A", "B" }),
+                "reordering base alternatives counts as an override");
+            Assert(InventoryGroupOverrideRules.ListDiffers(
+                baseAlternatives, new[] { "D" }, null, null),
+                "added extras count as an override");
+            Assert(InventoryGroupOverrideRules.ListDiffers(
+                baseAlternatives, null, new[] { "A" }, null),
+                "removed defs count as an override");
+            Assert(!InventoryGroupOverrideRules.ListDiffers(
+                baseAlternatives, null, null, new[] { "A", "B", "C" }),
+                "the identity order is not an override");
+
+            // N25/N29: an order-only override is a real group override.
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupOrder["hand"] = new List<string> { "Club", "Rifle" };
+            Assert(overrides.HasGroupListOverride("hand"),
+                "order-only override marks the group as overridden");
+            AssertSequence(new[] { "Club", "Rifle" }, overrides.OrderFor("hand"));
+            AssertEqual(0, overrides.OrderFor(" ").Count);
+            Assert(!overrides.HasGroupListOverride("miss"),
+                "unknown group id has no override");
+        }
+
+        private static void TestInventoryGroupOrderOverrideResolution()
+        {
+            // N25/N28: an order override moves the group top def while the claim order
+            // still deactivates duplicate defs claimed by an earlier group.
+            EquipmentSet first = new EquipmentSet
+            {
+                Id = "first",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("firstGroup", 1, false, "Food", "Meal")
+                }
+            };
+            EquipmentSet second = new EquipmentSet
+            {
+                Id = "second",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("secondGroup", 2, false, "Meal", "Pemmican")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupOrder["firstGroup"] = new List<string> { "Meal", "Food" };
+            EquipmentResolutionContext context = Context(
+                new[] { first, second },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            InventoryPlanEntry firstEntry = plan.InventoryEntries
+                .First(value => value.GroupId == "firstGroup");
+            InventoryPlanEntry secondEntry = plan.InventoryEntries
+                .First(value => value.GroupId == "secondGroup");
+            AssertSequence(new[] { "Meal", "Food" },
+                firstEntry.OrderedAlternatives.Select(value => value.DefName));
+            Assert(firstEntry.DefName == "Meal", "order override sets the group top def");
+            AssertEqual(1, firstEntry.FromSets);
+            AssertEqual(1, firstEntry.Target);
+            AssertEqual(2, secondEntry.Alternatives.Count);
+            Assert(secondEntry.DefName == "Pemmican",
+                "top def skips the duplicate claimed by the earlier group");
+            InventoryAlternativeState duplicate = secondEntry.Alternatives
+                .First(value => value.DefName == "Meal");
+            InventoryAlternativeState own = secondEntry.Alternatives
+                .First(value => value.DefName == "Pemmican");
+            Assert(!duplicate.Active, "duplicate claimed by the earlier group stays inactive");
+            Assert(own.Active, "later group keeps its own alternative active");
+            AssertEqual(2, secondEntry.FromSets);
+            AssertEqual(2, secondEntry.Target);
+
+            // N25: an order override naming a removed def does not resurrect it; the
+            // hand primary falls through to the next ordered active alternative.
+            EquipmentSet hand = new EquipmentSet
+            {
+                Id = "mandatory",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Pistol")
+                }
+            };
+            EquipmentOverrides handOverrides = new EquipmentOverrides();
+            handOverrides.InventoryGroupRemoved["hand"] = new List<string> { "Rifle" };
+            handOverrides.InventoryGroupAdded["hand"] = new List<string> { "Club" };
+            handOverrides.InventoryGroupOrder["hand"] = new List<string> { "Rifle", "Pistol", "Club" };
+            EquipmentResolutionContext handContext = Context(
+                new[] { hand },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: handOverrides);
+
+            EquipmentPlan handPlan = EquipmentResolver.Resolve(handContext);
+
+            InventoryPlanEntry handEntry = handPlan.InventoryEntries
+                .First(value => value.GroupId == "hand");
+            AssertSequence(new[] { "Pistol", "Club" },
+                handEntry.OrderedAlternatives.Select(value => value.DefName));
+            Assert(handPlan.PrimaryEquipmentDefName == "Pistol",
+                "removed primary def stays excluded after the order override");
+            AssertSequence(new[] { "Pistol", "Club" }, handPlan.PrimaryEquipmentAlternatives);
+            Assert(!handPlan.PrimaryEquipmentAlternatives.Contains("Rifle"),
+                "removed def never re-enters primary alternatives");
+            AssertEqual(1, handEntry.FromSets);
+            AssertEqual(1, handEntry.Target);
+
+            // N25: removing the last def keeps the group deactivated even when the
+            // order override still names it, freeing the def for a later group.
+            EquipmentSet emptied = new EquipmentSet
+            {
+                Id = "emptiedFirst",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("emptyGroup", 1, false, "Food")
+                }
+            };
+            EquipmentSet later = new EquipmentSet
+            {
+                Id = "laterSecond",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("laterGroup", 1, false, "Food")
+                }
+            };
+            EquipmentOverrides emptiedOverrides = new EquipmentOverrides();
+            emptiedOverrides.InventoryGroupRemoved["emptyGroup"] = new List<string> { "Food" };
+            emptiedOverrides.InventoryGroupOrder["emptyGroup"] = new List<string> { "Food" };
+            emptiedOverrides.InventoryGroupOrder["laterGroup"] = new List<string> { "Food" };
+            EquipmentResolutionContext emptiedContext = Context(
+                new[] { emptied, later },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: emptiedOverrides);
+
+            EquipmentPlan emptiedPlan = EquipmentResolver.Resolve(emptiedContext);
+
+            InventoryPlanEntry emptyEntry = emptiedPlan.InventoryEntries
+                .First(value => value.GroupId == "emptyGroup");
+            InventoryPlanEntry laterEntry = emptiedPlan.InventoryEntries
+                .First(value => value.GroupId == "laterGroup");
+            AssertEqual(0, emptyEntry.Alternatives.Count);
+            Assert(emptyEntry.Deactivated, "order override does not resurrect a removed def");
+            Assert(!laterEntry.Deactivated, "later group keeps the freed def");
+            Assert(laterEntry.Alternatives[0].DefName == "Food" && laterEntry.Alternatives[0].Active,
+                "later group claims the freed def active");
+        }
+
+        private static void TestInventoryGroupOrderOverrideAddedExtraClaimedInactive()
+        {
+            EquipmentSet first = new EquipmentSet
+            {
+                Id = "first",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("firstGroup", 1, false, "Rifle")
+                }
+            };
+            EquipmentSet second = new EquipmentSet
+            {
+                Id = "second",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("secondGroup", 1, false, "Pistol")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupAdded["secondGroup"] = new List<string> { "Rifle" };
+            overrides.InventoryGroupOrder["secondGroup"] = new List<string> { "Rifle", "Pistol" };
+            EquipmentResolutionContext context = Context(
+                new[] { first, second },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            InventoryPlanEntry secondEntry = plan.InventoryEntries
+                .First(value => value.GroupId == "secondGroup");
+            AssertEqual(2, secondEntry.Alternatives.Count);
+            AssertSequence(new[] { "Rifle", "Pistol" },
+                secondEntry.OrderedAlternatives.Select(value => value.DefName));
+            Assert(!secondEntry.Deactivated, "group keeps its own base alternative active");
+            InventoryAlternativeState baseAlternative = secondEntry.Alternatives
+                .First(value => value.DefName == "Pistol");
+            InventoryAlternativeState addedExtra = secondEntry.Alternatives
+                .First(value => value.DefName == "Rifle");
+            Assert(baseAlternative.Active, "base alternative stays active");
+            Assert(!addedExtra.Active,
+                "added extra ordered first stays inactive when claimed by an earlier group");
+            Assert(secondEntry.DefName == "Pistol",
+                "group top def skips the inactive added extra left first by the order override");
         }
 
         private static void TestEquipmentInventoryOrder()
