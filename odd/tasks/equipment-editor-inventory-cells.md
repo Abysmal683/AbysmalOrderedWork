@@ -47,3 +47,9 @@ C3. Inventory Available/Addable: the 3 category filters are active in inventory 
 C4. Pawn personal inventory module (Required/Actual workspace): no changes in this round (specs come after editor refinement).
 C5. Mannequin preview list ("Dressed as") becomes selectable: clicking an item selects/focuses the corresponding garment cell in the editor Cells module so the user can interact with it there. Use border-only hover/selected.
 C6. Verify editor hover/selected coordinates: after the list restoration, confirm hover/selected capture the mouse position correctly (inside scrolled views, row/view-local rects) and fix any offset/misalignment.
+
+## Round 3 corrections (user after in-game test)
+
+R3-1. Global inventory row counter: the middle number must be centered in its own rect (not right-aligned next to the + button); spacing between −, value and + balanced. Visual cap: values above 99 show "99+" in the control; the tooltip shows the real count. The number grows from the center and the label keeps context.
+R3-2. Global inventory group rows must behave like the other rows: a plain click (press+release without drag) on the row body (not on the counter buttons) opens Local mode for that cell, same as apparel rows.
+R3-3. Mannequin preview: a full-body garment such as a burqa is drawn too high (as if anchored to the head). IsHeadApparel must treat only head-ONLY apparel as head layers (all bodyPartGroups are Head/FullHead/UpperHead); multi-area garments (head + torso/legs) are drawn at the body center like body apparel with their own graphic drawSize/drawOffset. Hats/head-only items must keep their current position.
