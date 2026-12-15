@@ -132,3 +132,8 @@ N30. Pawn local/Required group labels: long text must stay readable — line bre
 N31. Equipment Editor inventory cells: internal padding/margins so hover/selected border does not cover the left priority label ("A/N") nor the right Units counter; the "+" add cell is centered and larger for better aesthetics.
 
 N32. Equipment Editor: the quantity text for each inventory group (Global and Local lists of the Added view) was lost at some point — restore the per-group count text in both lists without changing behavior.
+
+## Round 9
+
+N33. Equipment Editor tag/inventory groups behave like Required: an empty group is deleted automatically only when it is deselected or emptied (or emptied by count to 0), so empty groups do not accumulate.
+N34. Mannequin study: evaluate options to make the mannequin more natural (live pawn look) without depending on real pawns in the game or being contaminated by unusual events; report options before implementing.
