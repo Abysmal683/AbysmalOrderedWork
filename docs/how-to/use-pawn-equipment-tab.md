@@ -51,9 +51,7 @@ there is no selected state except on the `+` cell.
 ## Inventory views
 
 ### Personal (Actual)
-Read-only printout of the pawn's current content: one card per carried identity.
-Hover shows details; state borders mark primary items (gold) and carried items.
-No editing there. `+` keeps showing the map-available options as before.
+Read-only printout of the pawn.s current content: one card per carried identity. Hover shows details; border state colors mark equipped (gold), carried (blue), forced-not-equipped-available (red), equipped-mismatch (orange). No editing there. `+` keeps showing the map-available options as before.
 
 ### Required
 The assembling/arranging surface:
@@ -61,20 +59,9 @@ The assembling/arranging surface:
 - Single click selects a card (selected border); clicking it again deselects.
   The old double-click interaction was removed. `Edit group` opens the group
   editor in the Equipment editor.
-- `−` / `+` adjust the pawn override for that group (Shift x10, Ctrl x100,
-  Ctrl+Shift x1000).
-- `+` creates a temporary draft group and the workspace Addable lists candidate
-  defs by category (no separate picker panel). Repeated clicks on `+` do not
-  create more groups until the draft has at least one element; leaving the view
-  or changing selection evaluates/cleans empty drafts.
-- The header toggles **two panel views**:
-  - **Group / Local**: the selected required cell's local list (alternatives
-    with states disabled/extra/default and counts).
-  - **Overrides**: every override — locks (primary lock, forced garments, hand
-    groups) and pawn overrides/custom groups not coming from a set/tag
-    requirement. Quick unlock and count adjust. Entries neither modified nor
-    locked show clean with context ("from set: X" / "no override").
-- If nothing is modified or locked, the overrides view shows the clean context.
+- `−` / `+` adjust the pawn override for that group (Shift x10, Ctrl x100, Ctrl+Shift x1000); a set/tag group can be decreased down to zero (negative override created).
+- `+` creates a temporary draft group at the END of the cells (selected and interactive so it can keep expanding) and the workspace Addable lists ALL candidate defs (no tag/category filter; defs already in a group are marked). Repeated clicks on `+` do not create more groups until the draft has at least one element; leaving the view or changing selection evaluates/cleans empty drafts.
+- Selecting any Required card loads its override into the **Sets module Overrides area** (no panel inside Required). The Sets Overrides area is a small Local/Global switchable list with search: Local shows the selected Required cell.s local list (alternatives and states); Global shows every override: locks (primary lock, forced garments, hand groups) and pawn overrides/custom groups not from a set/tag requirement, with quick unlock and count adjust. Clean entries show context ("from set: X" / "no override").
 
 The stock search prefers the best available quality, then the most intact copy,
 then material value, then distance. Fixed/Dynamic inventory jobs are skipped
