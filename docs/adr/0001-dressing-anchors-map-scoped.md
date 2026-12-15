@@ -4,7 +4,7 @@ owner: nightmare123487
 sources:
   - Source/Services/DressingAnchorService.cs
   - docs/explanation/clothing-equipment-design.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: accepted
 ---
 

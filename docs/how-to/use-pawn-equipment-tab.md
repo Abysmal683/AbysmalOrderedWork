@@ -3,7 +3,7 @@ title: use-pawn-equipment-tab
 owner: TBD
 sources:
   - docs/how-to/use-pawn-equipment-tab.md
-verified: 68f6510
+verified: 9ba4402
 status: stale
 ---
 

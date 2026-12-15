@@ -3,7 +3,7 @@ title: addable
 owner: TBD
 sources:
   - docs/reference/addable.md
-verified: 68f6510
+verified: 9ba4402
 status: stale
 ---
 

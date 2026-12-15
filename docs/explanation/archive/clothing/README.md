@@ -3,7 +3,7 @@ title: README
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/README.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

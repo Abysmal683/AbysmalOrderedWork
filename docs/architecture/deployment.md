@@ -4,7 +4,7 @@ owner: nightmare123487
 sources:
   - About/About.xml
   - scripts/verify.ps1
-verified: 4cfc2b8
+verified: 9ba4402
 status: current
 ---
 

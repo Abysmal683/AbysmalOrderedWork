@@ -3,7 +3,7 @@ title: clothing-design-draft
 owner: TBD
 sources:
   - docs/explanation/archive/clothing/clothing-design-draft.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

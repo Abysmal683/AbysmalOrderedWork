@@ -3,7 +3,7 @@ title: verification
 owner: TBD
 sources:
   - docs/reference/verification.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

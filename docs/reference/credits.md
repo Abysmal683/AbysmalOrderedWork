@@ -3,7 +3,7 @@ title: credits
 owner: TBD
 sources:
   - docs/reference/credits.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

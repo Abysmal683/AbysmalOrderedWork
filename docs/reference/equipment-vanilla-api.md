@@ -3,7 +3,7 @@ title: equipment-vanilla-api
 owner: TBD
 sources:
   - docs/reference/equipment-vanilla-api.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

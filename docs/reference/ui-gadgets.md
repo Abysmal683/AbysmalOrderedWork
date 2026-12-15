@@ -3,7 +3,7 @@ title: ui-gadgets
 owner: TBD
 sources:
   - docs/reference/ui-gadgets.md
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 

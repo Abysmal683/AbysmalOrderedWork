@@ -3,7 +3,7 @@ title: Equipment system settings — reference
 owner: TBD
 sources:
   - Source/Config/OrderedWorkSettings.cs
-verified: 4cfc2b8
+verified: 9ba4402
 status: stale
 ---
 
