@@ -135,7 +135,7 @@ namespace OrderedWork.UI
                 HashSet<string> addedDefs = new HashSet<string>(
                     GroupAddedDefs(entry, target), StringComparer.Ordinal);
                 HashSet<string> removedDefs = GroupRemovedDefs(entry, target);
-                HashSet<string> otherGroupDefs = OtherGroupDefs(entry, plan, target);
+                HashSet<string> otherGroupDefs = OtherGroupDefs(plan, target);
                 EquipmentAddableCategory allowed = AddableAllowedCategories();
                 foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
                 {
@@ -198,51 +198,38 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// N24: defs held by any other group of this pawn's plan, used for the gray
-        /// "in another group with higher priority" dot.
+        /// N24/V2: defs actively claimed by another higher-priority group of this
+        /// pawn's resolved plan, used for the gray "in another group with higher
+        /// priority" dot. Inactive or lower-priority alternatives do not count.
         /// </summary>
-        private HashSet<string> OtherGroupDefs(PawnWorkOrder? entry,
-            EquipmentEffectivePlan? plan, string targetGroupId)
+        private HashSet<string> OtherGroupDefs(EquipmentEffectivePlan? plan,
+            string targetGroupId)
         {
             HashSet<string> result = new HashSet<string>(StringComparer.Ordinal);
-            if (plan?.InventoryEntries != null)
+            List<InventoryPlanEntry>? entries = plan?.InventoryEntries;
+            if (entries == null || entries.Count == 0)
             {
-                foreach (InventoryPlanEntry planEntry in plan.InventoryEntries)
-                {
-                    if (planEntry == null
-                        || string.Equals(planEntry.GroupId, targetGroupId,
-                            StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-                    foreach (InventoryAlternativeState alternative in planEntry.Alternatives
-                        ?? new List<InventoryAlternativeState>())
-                    {
-                        if (alternative != null
-                            && !string.IsNullOrWhiteSpace(alternative.DefName))
-                        {
-                            result.Add(alternative.DefName);
-                        }
-                    }
-                }
+                return result;
             }
-            if (entry?.inventoryGroups != null)
+            int targetIndex = entries.FindIndex(planEntry => planEntry != null
+                && string.Equals(planEntry.GroupId, targetGroupId, StringComparison.Ordinal));
+            int limit = targetIndex >= 0 ? targetIndex : entries.Count;
+            for (int index = 0; index < limit; index++)
             {
-                foreach (PawnInventoryGroup group in entry.inventoryGroups)
+                InventoryPlanEntry planEntry = entries[index];
+                if (planEntry == null
+                    || string.Equals(planEntry.GroupId, targetGroupId,
+                        StringComparison.Ordinal))
                 {
-                    if (group == null
-                        || string.Equals(group.id, targetGroupId, StringComparison.Ordinal))
+                    continue;
+                }
+                foreach (InventoryAlternativeState alternative in planEntry.Alternatives
+                    ?? new List<InventoryAlternativeState>())
+                {
+                    if (alternative != null && alternative.Active
+                        && !string.IsNullOrWhiteSpace(alternative.DefName))
                     {
-                        continue;
-                    }
-                    foreach (PawnInventoryAlternative alternative in group.alternatives
-                        ?? new List<PawnInventoryAlternative>())
-                    {
-                        if (alternative != null
-                            && !string.IsNullOrWhiteSpace(alternative.defName))
-                        {
-                            result.Add(alternative.defName);
-                        }
+                        result.Add(alternative.DefName);
                     }
                 }
             }

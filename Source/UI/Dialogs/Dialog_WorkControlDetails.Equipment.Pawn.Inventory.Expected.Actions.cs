@@ -619,7 +619,7 @@ namespace OrderedWork.UI
                 return;
             }
             entry.equipmentOverrides.RemoveAll(value => value != null
-                && value.kind == "inventoryGroup"
+                && IsInventoryGroupOverrideKind(value.kind)
                 && string.Equals(value.groupId, groupId, StringComparison.Ordinal));
             PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
             if (custom != null)

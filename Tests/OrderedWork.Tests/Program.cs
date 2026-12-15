@@ -100,6 +100,9 @@ namespace OrderedWork.Tests
             Run("Equipment resolver excludes removed group alternatives but keeps the set contribution", TestEquipmentResolverInventoryListOverrideRemoved);
             Run("Equipment resolver list override keeps hand primary ownership", TestEquipmentResolverInventoryListOverrideHand);
             Run("Equipment assignment rules validate group list override kinds", TestEquipmentAssignmentRulesGroupListKinds);
+            Run("Inventory group removed-only def deactivates group and frees later claim", TestInventoryGroupRemovedOnlyFreesLaterClaim);
+            Run("Inventory group added extra claimed elsewhere is inactive", TestInventoryGroupAddedExtraClaimedElsewhereInactive);
+            Run("Equipment list override accessors tolerate null maps", TestEquipmentOverridesListAccessorsNullMaps);
             Run("Equipment set primary clears other hand groups", TestEquipmentSetPrimaryClearsOthers);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
@@ -1526,6 +1529,105 @@ namespace OrderedWork.Tests
             Assert(EquipmentAssignmentRules.GroupAlternativeKey("k", "g", "d")
                 == EquipmentAssignmentRules.GroupAlternativeKey(" k ", " g ", " d "),
                 "group alternative key trims its parts");
+        }
+
+        private static void TestInventoryGroupRemovedOnlyFreesLaterClaim()
+        {
+            EquipmentSet first = new EquipmentSet
+            {
+                Id = "first",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("firstGroup", 1, false, "Food")
+                }
+            };
+            EquipmentSet second = new EquipmentSet
+            {
+                Id = "second",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("secondGroup", 1, false, "Food")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupRemoved["firstGroup"] = new List<string> { "Food" };
+            EquipmentResolutionContext context = Context(
+                new[] { first, second },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            InventoryPlanEntry firstEntry = plan.InventoryEntries.First(value => value.GroupId == "firstGroup");
+            InventoryPlanEntry secondEntry = plan.InventoryEntries.First(value => value.GroupId == "secondGroup");
+            AssertEqual(0, firstEntry.Alternatives.Count);
+            Assert(firstEntry.Deactivated, "a group whose only def is removed is deactivated");
+            Assert(!secondEntry.Deactivated, "later group is not deactivated by an emptied earlier group");
+            AssertEqual(1, secondEntry.Alternatives.Count);
+            Assert(secondEntry.Alternatives[0].DefName == "Food", "later group keeps the freed def");
+            Assert(secondEntry.Alternatives[0].Active, "the freed def is claimed active by the later group");
+        }
+
+        private static void TestInventoryGroupAddedExtraClaimedElsewhereInactive()
+        {
+            EquipmentSet first = new EquipmentSet
+            {
+                Id = "first",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("firstGroup", 1, false, "Food")
+                }
+            };
+            EquipmentSet second = new EquipmentSet
+            {
+                Id = "second",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("secondGroup", 1, false, "Meal")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupAdded["secondGroup"] = new List<string> { "Food" };
+            EquipmentResolutionContext context = Context(
+                new[] { first, second },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            InventoryPlanEntry secondEntry = plan.InventoryEntries.First(value => value.GroupId == "secondGroup");
+            AssertEqual(2, secondEntry.Alternatives.Count);
+            Assert(!secondEntry.Deactivated, "group keeps its own base alternative active");
+            InventoryAlternativeState baseAlternative = secondEntry.Alternatives
+                .First(value => value.DefName == "Meal");
+            InventoryAlternativeState addedExtra = secondEntry.Alternatives
+                .First(value => value.DefName == "Food");
+            Assert(baseAlternative.Active, "base alternative stays active");
+            Assert(!addedExtra.Active, "added extra claimed by an earlier group is inactive");
+        }
+
+        private static void TestEquipmentOverridesListAccessorsNullMaps()
+        {
+            EquipmentOverrides overrides = new EquipmentOverrides
+            {
+                InventoryGroupAdded = null,
+                InventoryGroupRemoved = null
+            };
+
+            AssertEqual(0, overrides.AddedFor("food").Count);
+            AssertEqual(0, overrides.RemovedFor("food").Count);
+            Assert(!overrides.HasGroupListOverride("food"),
+                "null list maps mean no list override");
         }
 
         private static void TestEquipmentInventoryOrder()

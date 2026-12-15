@@ -528,7 +528,9 @@ namespace OrderedWork.UI
                     reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
                         "custom pawn group"));
                 }
-                if (entry != null && HasInventoryGroupOverride(entry, item.GroupId))
+                PawnEquipmentOverride? countOverride = entry == null
+                    ? null : FindInventoryGroupOverride(entry, item.GroupId);
+                if (countOverride != null && countOverride.count != 0)
                 {
                     reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
                         "set override"));
@@ -1453,29 +1455,52 @@ namespace OrderedWork.UI
             }
             if (entry?.equipmentOverrides != null)
             {
+                HashSet<string> seenGroups = new HashSet<string>(StringComparer.Ordinal);
                 foreach (PawnEquipmentOverride value in entry.equipmentOverrides.ToList())
                 {
-                    if (value == null || !string.Equals(value.kind,
-                            EquipmentOverridesMapper.InventoryGroupKind, StringComparison.Ordinal)
-                        || value.count == 0
+                    if (value == null || string.IsNullOrWhiteSpace(value.groupId)
+                        || !IsInventoryGroupOverrideKind(value.kind)
+                        || !seenGroups.Add(value.groupId)
                         || entry.inventoryGroups.Any(group => group != null
                             && string.Equals(group.id, value.groupId, StringComparison.Ordinal)))
                     {
                         continue;
                     }
+                    string groupId = value.groupId;
+                    int count = entry.equipmentOverrides
+                        .Where(item => item != null
+                            && string.Equals(item.kind,
+                                EquipmentOverridesMapper.InventoryGroupKind,
+                                StringComparison.Ordinal)
+                            && string.Equals(item.groupId, groupId, StringComparison.Ordinal))
+                        .Select(item => item.count)
+                        .FirstOrDefault();
+                    bool hasList = GroupAddedDefs(entry, groupId).Count > 0
+                        || GroupRemovedDefs(entry, groupId).Count > 0;
+                    string valueLabel = count != 0
+                        ? (count > 0 ? "+" : "") + count
+                        : "";
+                    if (hasList)
+                    {
+                        string listLabel = T("OrderedWork.Equipment.RequiredPanel.OverrideList",
+                            "list override");
+                        valueLabel = valueLabel.Length > 0
+                            ? valueLabel + " · " + listLabel
+                            : listLabel;
+                    }
                     ExpectedInventoryEntry? planEntry = entries.FirstOrDefault(item =>
-                        string.Equals(item.GroupId, value.groupId, StringComparison.Ordinal));
+                        string.Equals(item.GroupId, groupId, StringComparison.Ordinal));
                     rows.Add(new RequiredOverrideRow
                     {
                         Kind = RequiredOverrideRowKind.GroupOverride,
                         Label = string.Format(
                             T("OrderedWork.Equipment.RequiredPanel.GroupOverride",
                                 "Group override: {0}"),
-                            planEntry != null ? planEntry.Label : value.groupId),
-                        Value = (value.count > 0 ? "+" : "") + value.count,
+                            planEntry != null ? planEntry.Label : groupId),
+                        Value = valueLabel,
                         Tooltip = T("OrderedWork.Equipment.RequiredPanel.GroupOverrideTip",
                             "Adjust this group override or remove it with × or right-click."),
-                        GroupId = value.groupId,
+                        GroupId = groupId,
                         Adjustable = true,
                         Unlockable = true
                     });
@@ -1692,12 +1717,18 @@ namespace OrderedWork.UI
             return string.Join(", ", names);
         }
 
+        private static bool IsInventoryGroupOverrideKind(string? kind)
+        {
+            return string.Equals(kind, EquipmentOverridesMapper.InventoryGroupKind,
+                    StringComparison.Ordinal)
+                || EquipmentAssignmentRules.IsInventoryGroupListKind(kind);
+        }
+
         private static bool HasInventoryGroupOverride(PawnWorkOrder? entry, string groupId)
         {
             return entry?.equipmentOverrides != null && entry.equipmentOverrides.Any(value =>
                 value != null
-                && string.Equals(value.kind, EquipmentOverridesMapper.InventoryGroupKind,
-                    StringComparison.Ordinal)
+                && IsInventoryGroupOverrideKind(value.kind)
                 && string.Equals(value.groupId, groupId, StringComparison.Ordinal));
         }
 
