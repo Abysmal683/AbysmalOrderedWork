@@ -16,7 +16,7 @@ namespace OrderedWork.UI
     public sealed partial class Dialog_EquipmentEditor
     {
         private bool addedGlobalDropHandled;
-        private const int CounterMaxDisplay = 99;
+        private const int CounterMaxDisplay = 999;
         private const float GlobalClickSlop = 6f;
         private string? addedGlobalClickKey;
         private Vector2 addedGlobalClickMouse;
@@ -315,7 +315,9 @@ namespace OrderedWork.UI
                 return "#" + order + " · " + (rule?.Alternatives.Count ?? 0) + " · "
                     + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
             }
-            return "#" + order + " · "
+            InventoryGroup? group = GroupOf(entry);
+            string count = group != null ? CounterDisplayText(group.Count) : "0";
+            return "#" + order + " · " + count + " · "
                 + T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
         }
 
@@ -344,14 +346,6 @@ namespace OrderedWork.UI
         private bool DrawGlobalGroupCounter(Rect minus, Rect value, Rect plus,
             InventoryGroup group)
         {
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.MiddleCenter;
-            Color previous = GUI.color;
-            GUI.color = UiColors.WarningText;
-            Widgets.Label(value, CounterDisplayText(group.Count));
-            GUI.color = previous;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.Font = GameFont.Small;
             string tip = T("OrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
             string countTip = string.Format(T("OrderedWork.Equipment.CounterCountTip", "Count: {0}"),
