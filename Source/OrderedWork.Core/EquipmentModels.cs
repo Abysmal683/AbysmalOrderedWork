@@ -200,6 +200,9 @@ namespace OrderedWork.Core
             if (legacyInventory)
             {
                 Inventory = new List<InventoryGroup>();
+                // Migrate once: later Normalize calls (for example the pre-save
+                // normalize in the editor) must not wipe groups added after load.
+                SchemaVersion = CurrentSchemaVersion;
             }
             else
             {

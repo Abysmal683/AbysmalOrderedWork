@@ -105,6 +105,7 @@ namespace OrderedWork.Tests
             Run("Equipment resolver falls back to Principal", TestEquipmentResolverPrincipalFallback);
             Run("Equipment set JSON store roundtrips and deletes", TestEquipmentSetJsonStoreRoundtrip);
             Run("Equipment set JSON store upgrades schema 1", TestEquipmentSetJsonStoreLoadsSchemaOne);
+            Run("Equipment set schema 2 migration keeps newly added groups", TestEquipmentSetLegacyMigrationKeepsAddedGroups);
             Run("Equipment set naming picks a unique default", TestEquipmentSetNamingUnique);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
@@ -1650,12 +1651,48 @@ namespace OrderedWork.Tests
                 EquipmentSet? loaded = store.TryLoadById("legacy");
                 Assert(loaded != null, "schema 1 set loads");
                 Assert(loaded!.Name == "Legacy set", "schema 1 name kept");
-                AssertEqual(1, loaded.SchemaVersion);
+                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, loaded.SchemaVersion);
 
                 Assert(store.Save(loaded), "schema 1 set saves");
                 EquipmentSet? upgraded = store.TryLoadById("legacy");
                 Assert(upgraded != null, "upgraded set loads");
                 AssertEqual((int)EquipmentSet.CurrentSchemaVersion, upgraded!.SchemaVersion);
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        private static void TestEquipmentSetLegacyMigrationKeepsAddedGroups()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(directory);
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(directory);
+                string json = "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"legacy2\",\n  \"Name\": \"Legacy v2\"\n}";
+                File.WriteAllText(store.PathFor("legacy2"), json);
+
+                EquipmentSet? loaded = store.TryLoadById("legacy2");
+                Assert(loaded != null, "schema 2 set loads");
+                loaded!.Inventory.Add(new InventoryGroup
+                {
+                    Count = 2,
+                    Alternatives = new List<InventoryAlternative> { new InventoryAlternative { DefName = "Food" } }
+                });
+                // The editor normalizes before saving; this must not wipe the new group.
+                loaded.Normalize();
+                AssertEqual(1, loaded.Inventory.Count);
+                Assert(store.Save(loaded), "migrated set saves");
+
+                EquipmentSet? reloaded = store.TryLoadById("legacy2");
+                Assert(reloaded != null, "migrated set reloads");
+                AssertEqual(1, reloaded!.Inventory.Count);
+                AssertEqual(2, reloaded.Inventory[0].Count);
             }
             finally
             {
@@ -2656,7 +2693,7 @@ namespace OrderedWork.Tests
                 Assert(loaded != null, "schema 2 set loads");
                 AssertEqual(0, loaded!.Inventory.Count);
                 AssertEqual(0, loaded.ExecutionOrder.Count);
-                AssertEqual(2, loaded.SchemaVersion);
+                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, loaded.SchemaVersion);
 
                 Assert(store.Save(loaded), "migrated set saves");
                 EquipmentSet? upgraded = store.TryLoadById("legacy2");
