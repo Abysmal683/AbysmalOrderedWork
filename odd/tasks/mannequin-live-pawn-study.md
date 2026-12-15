@@ -16,3 +16,7 @@ T3. Document decision + implement once validated.
 
 ## Log
 L1. User: burqa drawn too high; the head-only classification broke layering (behind head) and is reverted. Wants to study a live-mannequin approach before trying again.
+
+## Round 9 decision (option A)
+
+S1. Refine the static mannequin preview (no Pawn objects, no map/world lifecycle): use real per-garment anchors (body vs head node from apparel layer/group), apply full wornGraphicData offsets/scales for all apparel (not only pack items), head/hair offsets from HeadTypeDef, body type scale; keep per-Game weak caches; never create Pawn/Thing instances or static Game caches.
