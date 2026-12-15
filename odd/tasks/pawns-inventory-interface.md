@@ -107,3 +107,9 @@ N23. Local list UI (Sets → Overrides → Local):
  - Single click drags to move (own groups only; tag rows fixed order), without leaving the row selected; drag ghost like the editor tag view shows the drop position.
  - Right-click float menu: Info card of the target def + remove action: tag = Deactivate/Remove (red override, reversible); own group = Delete alternative; tag extra (blue) = Delete removes it from the override.
 N24. Addable dots always shown on every candidate: yellow = in its current/tag group; blue = added extra to the group; red = removed from the original tag list (re-addable); gray = in another group with higher priority.
+
+## Verifier findings on round 6 (fix commit after 45f547f)
+
+V1. `HasInventoryGroupOverride` and `RemoveInventoryGroupOverride` ignore list-override kinds (inventoryGroupAdd/inventoryGroupRemove): Global Overrides omits tag groups with only a list override and shows them as "no override"/"from set"; card Delete is disabled and, with count+list overrides, Delete removes only the count. Fix: treat list override kinds as overrides for that group, list them in Global Overrides, allow card Delete, and Delete removes count + list overrides for the group.
+V2. Addable gray dot ("in another group with higher priority") currently gray also for lower-priority/inactive defs; gray only when the def is actually claimed/active in another higher-priority group.
+V3. Add durable Core-only regression tests in Tests/OrderedWork.Tests/Program.cs: removed-only-def deactivates group + frees later claim; added extra claimed elsewhere inactive; list override accessors tolerate null maps.
