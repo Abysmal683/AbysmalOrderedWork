@@ -73,9 +73,7 @@ namespace OrderedWork.UI
                         }
                         bool source = addedGlobalDrag.IsSource(i);
                         bool target = addedGlobalDrag.IsTarget(i);
-                        Color? outline = source || selected || target ? UiColors.SelectionGreen
-                            : (hovered ? UiColors.AvailableHighlight : null);
-                        Color? fill = selected ? UiColors.PinnedGreen : (hovered ? UiColors.CellHover : null);
+                        Color? state = source || target ? UiColors.SelectionGreen : null;
 
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 1
                             && Mouse.IsOver(row))
@@ -117,7 +115,7 @@ namespace OrderedWork.UI
                         bool cardClicked = UiCard.Draw(row, label, sub, selected,
                             EntryIcon(entry),
                             hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
-                            outline, fill);
+                            state);
                         if (cardClicked && !addedGlobalDrag.Active)
                         {
                             HandleGlobalClick(entry);

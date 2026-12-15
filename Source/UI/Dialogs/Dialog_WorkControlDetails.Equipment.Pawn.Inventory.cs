@@ -130,14 +130,7 @@ namespace OrderedWork.UI
                             TooltipHandler.TipRegion(card, tooltip);
                         }
                         Widgets.DrawBoxSolid(card, UiColors.Card);
-                        UiBorder.Draw(card);
-                        if (hovered)
-                        {
-                            Color hoverColor = GUI.color;
-                            GUI.color = UiColors.AvailableHighlight;
-                            UiBorder.Draw(card, true);
-                            GUI.color = hoverColor;
-                        }
+                        UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
                         if (entry.Kind != InventoryCellKind.Stock)
                         {
@@ -166,13 +159,8 @@ namespace OrderedWork.UI
         private void DrawInventoryAddTile(Rect card)
         {
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            Color previous = GUI.color;
             bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
-            GUI.color = addableMode == AddableMode.Inventory
-                ? UiColors.SelectionGreen
-                : hovered ? UiColors.AvailableHighlight : Color.white;
-            UiBorder.Draw(card, addableMode == AddableMode.Inventory || hovered);
-            GUI.color = previous;
+            UiBorder.Draw(card, UiBorderStyle.Standard, addableMode == AddableMode.Inventory, hovered);
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleCenter;
             Widgets.Label(card, "+");

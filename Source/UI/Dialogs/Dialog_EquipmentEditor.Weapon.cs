@@ -57,9 +57,7 @@ namespace OrderedWork.UI
                     : T("OrderedWork.Equipment.Editor.WeaponPrimary", "Primary equipment"),
                 weaponPicker,
                 string.IsNullOrWhiteSpace(primary) ? null : ApparelIconResolver.IconOf(primary),
-                tooltip,
-                weaponPicker ? UiColors.SelectionGreen : (hovered ? UiColors.AvailableHighlight : null),
-                weaponPicker ? UiColors.PinnedGreen : (hovered ? UiColors.CellHover : null)))
+                tooltip))
             {
                 EquipmentEntry? weaponEntry = set?.ExecutionOrder?.FirstOrDefault(entry =>
                     entry.Kind == EquipmentEntryKind.Weapon);

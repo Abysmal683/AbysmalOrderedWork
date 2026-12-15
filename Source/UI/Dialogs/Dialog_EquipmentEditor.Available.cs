@@ -140,32 +140,22 @@ namespace OrderedWork.UI
             return footprint.Cells.FirstOrDefault();
         }
 
-        private Color? ItemFill(string defName)
-        {
-            if (metadataState.Compare && string.Equals(metadataState.CompareDefName, defName, StringComparison.Ordinal))
-            {
-                return UiColors.CompareBlueFill;
-            }
-            return string.Equals(metadataState.SelectedDefName, defName, StringComparison.Ordinal)
-                ? UiColors.PinnedGreen
-                : null;
-        }
-
-        private Color? ItemOutline(string defName)
+        /// <summary>
+        /// State color of an item: the pinned compare reference is a blue state.
+        /// The background never carries it (border-only visual language).
+        /// </summary>
+        private Color? ItemStateColor(string defName)
         {
             if (metadataState.Compare && string.Equals(metadataState.CompareDefName, defName, StringComparison.Ordinal))
             {
                 return UiColors.CompareBlue;
             }
-            if (string.Equals(metadataState.SelectedDefName, defName, StringComparison.Ordinal))
-            {
-                return UiColors.SelectionGreen;
-            }
-            if (string.Equals(metadataState.HoverDefName, defName, StringComparison.Ordinal))
-            {
-                return UiColors.AvailableHighlight;
-            }
             return null;
+        }
+
+        private bool IsSelectedItem(string defName)
+        {
+            return string.Equals(metadataState.SelectedDefName, defName, StringComparison.Ordinal);
         }
 
         private void DrawMetadata(Rect area)

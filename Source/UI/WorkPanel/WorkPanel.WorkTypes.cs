@@ -74,15 +74,16 @@ namespace OrderedWork.UI
                         return;
                     }
                     DrawRowDragHighlight(row, workList, index);
-                    if (selectedWorkType == workType.defName && workList.DraggingIndex != index)
-                    {
-                        Widgets.DrawBoxSolid(row, new Color(0.30f, 0.52f, 0.28f, 0.48f));
-                    }
-                    if (ActiveWorkService.IsActive(pawn, workType))
+                    bool selected = selectedWorkType == workType.defName && workList.DraggingIndex != index;
+                    bool active = ActiveWorkService.IsActive(pawn, workType);
+                    if (active)
                     {
                         Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
                             new Color(0.55f, 0.88f, 0.42f, 0.95f));
-                        UiBorder.Draw(row);
+                    }
+                    if (active || selected)
+                    {
+                        UiBorder.Draw(row, UiBorderStyle.Standard, selected);
                     }
 
                     Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());

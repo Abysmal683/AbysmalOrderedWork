@@ -121,21 +121,15 @@ namespace OrderedWork.UI
             }
             string? shownDef = preview ? previewDefName : (first?.DefName ?? chosen?.DefName);
             bool hovered = Mouse.IsOver(rect);
-            Color? outline = preview
-                ? null
-                : (selected ? UiColors.SelectionGreen : (hovered ? UiColors.AvailableHighlight : null));
-            Color fill;
+            Color fill = UiColors.Card;
+            Color? state = null;
             if (preview)
             {
                 fill = previewBlocked || (!previewIsFirst && (previewContains || count > 0))
                     ? UiColors.PreviewWarningFill
                     : UiColors.PreviewFill;
             }
-            else if (previewActive)
-            {
-                fill = hovered ? UiColors.CellHover : UiColors.Card;
-            }
-            else if (persistent != null)
+            else if (!previewActive && persistent != null)
             {
                 switch (persistent.Kind)
                 {
@@ -143,22 +137,12 @@ namespace OrderedWork.UI
                         fill = UiColors.PreviewFill;
                         break;
                     case EquipmentCellStateKind.Alternative:
-                        fill = UiColors.CompareBlueFill;
+                        state = UiColors.CompareBlue;
                         break;
                     case EquipmentCellStateKind.Interference:
                         fill = UiColors.PreviewWarningFill;
                         break;
-                    case EquipmentCellStateKind.Hole:
-                        fill = UiColors.Card;
-                        break;
-                    default:
-                        fill = hovered ? UiColors.CellHover : UiColors.Card;
-                        break;
                 }
-            }
-            else
-            {
-                fill = selected ? UiColors.PinnedGreen : (hovered ? UiColors.CellHover : UiColors.Card);
             }
             string cellName = RowLabel(cell.BodyPartGroupDefName) + " · " + LayerLabel(cell.ApparelLayerDefName);
             string? tooltip = (hovered || selected) ? BuildApparelTooltip(shownDef, cellName, count, ruleOrder) : null;
@@ -188,14 +172,7 @@ namespace OrderedWork.UI
             }
 
             Widgets.DrawBoxSolid(rect, fill);
-            UiBorder.Draw(rect, selected);
-            if (outline.HasValue)
-            {
-                Color previous = GUI.color;
-                GUI.color = outline.Value;
-                UiBorder.Draw(rect, true);
-                GUI.color = previous;
-            }
+            UiBorder.Draw(rect, UiBorderStyle.Standard, selected, hovered, state);
             if (!string.IsNullOrEmpty(tooltip))
             {
                 TooltipHandler.TipRegion(rect, tooltip);
@@ -251,7 +228,7 @@ namespace OrderedWork.UI
                     !string.Equals(chosen.DefName, first.DefName, StringComparison.Ordinal))
                 {
                     DrawCellCornerBadge(rect, chosen.DefName,
-                        T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlueFill);
+                        T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
                 }
                 else if (persistent.Kind == EquipmentCellStateKind.Interference &&
                     !string.IsNullOrWhiteSpace(persistent.DefName))

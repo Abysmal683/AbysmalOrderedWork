@@ -170,11 +170,8 @@ namespace OrderedWork.UI
         private void DrawExpectedAddTile(Rect card, PawnWorkOrder? entry)
         {
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            Color previous = GUI.color;
             bool hovered = Mouse.IsOver(card);
-            GUI.color = hovered ? UiColors.AvailableHighlight : Color.white;
-            UiBorder.Draw(card, hovered);
-            GUI.color = previous;
+            UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered);
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleCenter;
             Widgets.Label(card, "+");
@@ -198,16 +195,10 @@ namespace OrderedWork.UI
         {
             windowDragPriority.BlockOver(card);
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            UiBorder.Draw(card);
             bool hovered = Mouse.IsOver(card);
             bool dragTarget = requiredCardDrag.IsTarget(index);
-            if (hovered || dragTarget)
-            {
-                Color hoverColor = GUI.color;
-                GUI.color = dragTarget ? UiColors.SelectionGreen : UiColors.AvailableHighlight;
-                UiBorder.Draw(card, true);
-                GUI.color = hoverColor;
-            }
+            UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered,
+                dragTarget ? UiColors.SelectionGreen : (Color?)null);
 
             Rect icon = new Rect(card.x + 4f, card.y + 16f,
                 Mathf.Max(0f, card.width - UiSpacing.Small), Mathf.Max(0f, card.height - 34f));

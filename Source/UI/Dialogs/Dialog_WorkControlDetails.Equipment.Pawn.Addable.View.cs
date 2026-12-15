@@ -76,10 +76,7 @@ namespace OrderedWork.UI
                         bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
                         if (hovered)
                         {
-                            Color hoverColor = GUI.color;
-                            GUI.color = UiColors.AvailableHighlight;
-                            UiBorder.Draw(row, true);
-                            GUI.color = hoverColor;
+                            UiBorder.DrawHover(row);
                         }
                         Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f, row.height - UiSpacing.Medium);
                         Widgets.ThingIcon(icon, copy, 1f, null, false, 1f, false);

@@ -41,16 +41,9 @@ namespace OrderedWork.UI
                     {
                         Rect row = rows.Next();
                         Widgets.DrawBoxSolid(row, UiColors.Card);
-                        UiBorder.Draw(row);
                         bool hovered = Mouse.IsOver(row)
                             || row.Contains(Event.current.mousePosition);
-                        if (hovered)
-                        {
-                            Color previous = GUI.color;
-                            GUI.color = UiColors.AvailableHighlight;
-                            UiBorder.Draw(row, true);
-                            GUI.color = previous;
-                        }
+                        UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered);
 
                         Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 40f,
                             row.height - UiSpacing.Medium);

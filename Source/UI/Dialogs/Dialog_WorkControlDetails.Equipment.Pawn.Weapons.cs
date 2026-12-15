@@ -63,45 +63,21 @@ namespace OrderedWork.UI
             }
             Rect card = rows.Next(Mathf.Min(UiCard.RowHeight(true), Mathf.Max(44f, rows.Remaining.height)));
             Widgets.DrawBoxSolid(card, UiColors.Card);
-            UiBorder.Draw(card);
             bool primarySelected = addableMode == AddableMode.Primary;
             bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
-            if (hovered)
-            {
-                Color previousHover = GUI.color;
-                GUI.color = UiColors.AvailableHighlight;
-                UiBorder.Draw(card);
-                GUI.color = previousHover;
-            }
-            if (primarySelected)
-            {
-                Color previousHover = GUI.color;
-                GUI.color = UiColors.SelectionGreen;
-                UiBorder.Draw(card, true);
-                GUI.color = previousHover;
-            }
+            Color? primaryState = primaryForced
+                ? UiColors.Forced
+                : (primaryMismatch ? UiColors.WarningText : (Color?)null);
+            UiBorder.Draw(card, UiBorderStyle.Standard, primarySelected, hovered, primaryState);
             if (primaryForced)
             {
-                Color previousHover = GUI.color;
-                GUI.color = UiColors.Forced;
-                UiBorder.Draw(card, false, true);
-                GUI.color = previousHover;
                 Color gold = new Color(0.82f, 0.64f, 0.24f);
                 float lx = card.xMax - 11f;
                 float ly = card.y + 2f;
-                GUI.color = gold;
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 4f, 8f, 5f), gold);
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 2f, 4f), gold);
                 Widgets.DrawBoxSolid(new Rect(lx + 7f, ly + 1f, 2f, 4f), gold);
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 8f, 2f), gold);
-                GUI.color = previousHover;
-            }
-            else if (primaryMismatch)
-            {
-                Color previousHover = GUI.color;
-                GUI.color = UiColors.WarningText;
-                UiBorder.Draw(card, true);
-                GUI.color = previousHover;
             }
 
             Rect iconRect = new Rect(card.x + 6f, card.y + UiSpacing.Pad, 38f,

@@ -365,19 +365,11 @@ namespace OrderedWork.UI
                 ? UiColors.PreviewFill
                 : reserved ? UiColors.PreviewWarningFill : UiColors.Card;
             Widgets.DrawBoxSolid(rect, fill);
-            UiBorder.Draw(rect);
-            if (selected)
-            {
-                Color previous = GUI.color;
-                GUI.color = UiColors.SelectionGreen;
-                UiBorder.Draw(rect, true);
-                GUI.color = previous;
-            }
+            bool hovered = Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition);
+            UiBorder.Draw(rect, UiBorderStyle.Standard, selected, hovered,
+                forced ? UiColors.Forced : (Color?)null);
             if (forced)
             {
-                UiBorder.Draw(rect, false, true);
-                Color previous = GUI.color;
-                GUI.color = UiColors.Forced;
                 float lx = rect.xMax - 11f;
                 float ly = rect.y + 2f;
                 Color gold = new Color(0.82f, 0.64f, 0.24f);
@@ -385,11 +377,6 @@ namespace OrderedWork.UI
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 2f, 4f), gold);
                 Widgets.DrawBoxSolid(new Rect(lx + 7f, ly + 1f, 2f, 4f), gold);
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 8f, 2f), gold);
-                GUI.color = previous;
-            }
-            if (Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition))
-            {
-                UiBorder.DrawHover(rect);
             }
 
             if (shown != null)

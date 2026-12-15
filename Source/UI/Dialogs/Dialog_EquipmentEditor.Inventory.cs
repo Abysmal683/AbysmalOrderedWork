@@ -52,10 +52,7 @@ namespace OrderedWork.UI
 
             if (inventoryPicker)
             {
-                Color old = GUI.color;
-                GUI.color = UiColors.SelectionGreen;
-                UiBorder.Draw(area, true);
-                GUI.color = old;
+                UiBorder.Draw(area, UiBorderStyle.Standard, true);
             }
             Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));
             List<InventoryTarget> targets = InventoryTargetsInExecutionOrder();
@@ -195,8 +192,7 @@ namespace OrderedWork.UI
                 ApparelIconResolver.IconOf(target.DefName),
                 hovered && !inventoryCardDrag.Active
                     ? BuildInventoryTooltip(target.DefName) : null,
-                isTarget ? UiColors.SelectionGreen
-                    : (hovered ? UiColors.AvailableHighlight : null),
+                isTarget ? UiColors.SelectionGreen : null,
                 null, false);
 
             Text.Font = GameFont.Tiny;

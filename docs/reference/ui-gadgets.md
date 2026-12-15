@@ -97,4 +97,4 @@ Safety rules:
 - `UiDragToggle` (`Source/UI/Layout/UiDragToggle.cs`) — drag-to-toggle groups (checkboxes/rows): first affected row decides the target value, dragging applies it across rows, MouseUp resets. Used by SkillFilter and AnchorConfig.
 - `UiDragPriority` (`Source/UI/Layout/UiDragPriority.cs`) — suppresses parent window drag while the pointer is over a module (`Begin`/`BlockOver`/`Block`/`Reset`/`IsBlocked`).
 - `UiDragState` / `UiDragList` / `UiDragGhost` — row/flow drag state, scrollable list drag, floating card + insertion line.
-- `UiBorder` — full-rect borders: normal 1px, selected 2px, forced 2px red; hover 3px on top.
+- `UiBorder` — border-only visual language with precedence: hover (3px, top, bright green) > state+selected (2px, state color) > selected (2px, soft green) > state (1px, state color: forced red + gold lock, compare blue) > default (1px base gray). Colors come from a caller `UiBorderStyle` (not hardcoded); background never changes by state.

@@ -21,9 +21,8 @@ namespace OrderedWork.UI
                 metadataState.HoverDefName = defName;
             }
             tooltip = WithCandidateStateTooltip(tooltip, defName);
-            bool clicked = UiCard.Draw(row, label, null, false,
-                ApparelIconResolver.IconOf(defName), tooltip,
-                ItemOutline(defName), ItemFill(defName));
+            bool clicked = UiCard.Draw(row, label, null, IsSelectedItem(defName),
+                ApparelIconResolver.IconOf(defName), tooltip, ItemStateColor(defName));
             EquipmentCandidateEvaluation? evaluation = effectivePlan?.EvaluateCandidate(defName);
             DrawStateStrip(row, CandidateStateColor(defName));
             if (evaluation != null && !string.IsNullOrWhiteSpace(evaluation.Blocker))
@@ -110,14 +109,12 @@ namespace OrderedWork.UI
             {
                 metadataState.HoverDefName = defName;
             }
-            Color? outline = dragging
+            Color? state = dragging
                 ? UiColors.SelectionGreen
-                : (metadataState.Compare && string.Equals(metadataState.CompareDefName, defName, StringComparison.Ordinal)
-                    ? UiColors.CompareBlue
-                    : (hovered ? UiColors.AvailableHighlight : null));
+                : (ItemStateColor(defName) ?? stateColor);
             tooltip = WithPieceStateTooltip(tooltip, defName, stateColor);
-            bool clicked = UiCard.Draw(row, label, null, false,
-                ApparelIconResolver.IconOf(defName), tooltip, outline, ItemFill(defName), interactive);
+            bool clicked = UiCard.Draw(row, label, null, IsSelectedItem(defName),
+                ApparelIconResolver.IconOf(defName), tooltip, state, null, interactive);
             DrawStateStrip(row, stateColor ?? PieceStateColor(defName));
             if (stateColor.HasValue && !string.IsNullOrWhiteSpace(primaryDefName))
             {
@@ -204,7 +201,7 @@ namespace OrderedWork.UI
         private static void DrawPrimaryBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.Primary", "Primary"), UiColors.CompareBlueFill);
+                T("OrderedWork.Equipment.Editor.Primary", "Primary"), UiColors.CompareBlue);
         }
 
         private static void DrawBlockedBadge(Rect row, string? defName, float rightPadding)
@@ -216,7 +213,7 @@ namespace OrderedWork.UI
         private static void DrawSubstituteBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlueFill);
+                T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
         }
 
         private static void DrawReservedBadge(Rect row, string? defName, float rightPadding)

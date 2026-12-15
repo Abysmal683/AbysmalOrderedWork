@@ -228,13 +228,10 @@ namespace OrderedWork.UI
                 new Rect(cardRect.x, cardRect.y, UiSpacing.Micro, cardRect.height),
                 new Color(typeColor.r, typeColor.g, typeColor.b, 0.95f));
 
-            if (!interaction.IsAnyDragging && Mouse.IsOver(cardRect))
-            {
-                Widgets.DrawHighlight(cardRect);
-            }
+            bool hovered = !interaction.IsAnyDragging && Mouse.IsOver(cardRect);
+            UiBorder.Draw(cardRect, UiBorderStyle.Standard, false, hovered);
             if (ActiveWorkService.IsActive(pawn, workType))
             {
-                UiBorder.Draw(cardRect);
                 Widgets.DrawBoxSolid(new Rect(cardRect.x + 4f, cardRect.y + 4f, 4f, 4f),
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }

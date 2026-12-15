@@ -74,7 +74,7 @@ namespace OrderedWork.UI
                     WorkControlRows.DrawRowState(rowRect, pawn);
                     if (interaction.DraggingPalette && interaction.PaletteHoverPawn == pawn)
                     {
-                        Widgets.DrawHighlight(rowRect);
+                        UiBorder.DrawHover(rowRect);
                     }
 
                     WorkControlRows.DrawRowLane(pawn, rowY, available, interaction);

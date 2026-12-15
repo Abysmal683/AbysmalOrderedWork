@@ -6,6 +6,8 @@ namespace OrderedWork.UI.Layout
     /// <summary>
     /// Selectable card used by the equipment cells, candidate rows and set rows.
     /// Centralizes card colors, insets, icon placement and click handling.
+    /// The background is aesthetics only (UiColors.Card unless an explicit fill
+    /// is passed); selection, state and hover are border-only through UiBorder.
     /// </summary>
     public static class UiCard
     {
@@ -22,30 +24,14 @@ namespace OrderedWork.UI.Layout
             bool selected = false,
             Texture2D? icon = null,
             string? tooltip = null,
-            Color? outline = null,
+            Color? state = null,
             Color? fill = null,
             bool interactive = true,
             Color? labelColor = null)
         {
-            Widgets.DrawBoxSolid(rect, fill ?? (selected ? UiColors.CardSelected : UiColors.Card));
-            bool hovered = interactive
-                && (Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition));
-            UiBorder.Draw(rect, selected);
-            if (hovered)
-            {
-                UiBorder.DrawHover(rect);
-                if (!outline.HasValue)
-                {
-                    outline = UiColors.AvailableHighlight;
-                }
-            }
-            if (outline.HasValue)
-            {
-                Color previous = GUI.color;
-                GUI.color = outline.Value;
-                UiBorder.Draw(rect, true);
-                GUI.color = previous;
-            }
+            Widgets.DrawBoxSolid(rect, fill ?? UiColors.Card);
+            bool hovered = Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition);
+            UiBorder.Draw(rect, UiBorderStyle.Standard, selected, hovered, state);
             if (!string.IsNullOrEmpty(tooltip))
             {
                 TooltipHandler.TipRegion(rect, tooltip);

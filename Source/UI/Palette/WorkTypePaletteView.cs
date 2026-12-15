@@ -122,7 +122,7 @@ namespace OrderedWork.UI
 
                     if (Mouse.IsOver(chip))
                     {
-                        Widgets.DrawHighlight(chip);
+                        UiBorder.DrawHover(chip);
                     }
 
                     EquipmentSet? assignedSet = GetWorkTypeSet(type);
@@ -278,10 +278,7 @@ namespace OrderedWork.UI
         internal static void DrawGhostSlot(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, new Color(0.16f, 0.28f, 0.34f, 0.55f));
-            Color previous = GUI.color;
-            GUI.color = new Color(0.35f, 0.85f, 1f, 0.95f);
-            UiBorder.Draw(rect);
-            GUI.color = previous;
+            UiBorder.Draw(rect, UiBorderStyle.Standard, false, false, new Color(0.35f, 0.85f, 1f, 0.95f));
         }
 
         internal static void ApplyDrop(WorkTypeDef type, Pawn hoveredPawn, int dropIndex, List<Pawn> selected)
