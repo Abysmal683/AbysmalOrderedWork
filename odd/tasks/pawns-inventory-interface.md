@@ -65,3 +65,25 @@ N4. Border color code (remove the "G" ghost badge in Required and Personal):
 Keep border-only language (no fill).
 
 N5. Override fix: decreasing a set/tag group's target down to 0 must work again (currently negative deltas are blocked when no override exists). Allow negative deltas (creating the override) down to a zero total target; increasing still works.
+
+## Round 4 corrections (user after in-game test)
+
+N6. Personal (Actual) inventory colors: blue border only for items carried in hand (carry tracker), not for inventory items; inventory items stay default gray. Equipped stays yellow as before.
+
+N7. Phantom primary weapon (equipped primary with no tag/group) must remain adjustable: +/- must work by creating a group/override naturally so the player can increase/decrease it. Equipped-in-hand and tools keep working.
+
+N8. Force primary menu: show Force; if a forced weapon exists show Unforce (if this weapon is the forced one show Unforce; if the forced one is a different weapon show both Force and Unforce).
+
+N9. Required: everything must be selectable, including phantom/ghost primary and forced entries.
+
+N10. Addable in Required: a click adds the def to the selected group; a second click removes it (toggle add/remove).
+
+N11. Required Local view (Sets Overrides module Local): make it a drag list of alternatives with priority reorder, one-click delete, icon + name + current count + expected count, source info in rows (multiline, not one line), and +/- buttons like the editor local view.
+
+N12. Overrides view: if nothing is selected in Required, auto-switch to Global (like the editor). Global view becomes defined rows (semi-drag; drag not required but remove-forced with click must work; rows defined, not messy).
+
+N13. Right-click on Required cards: menu limited to Info card, Delete, Open group (equivalent to left click).
+
+N14. Empty/disabled groups must always be selectable to keep adjusting (not blocked).
+
+N15. Simplification review: if a simpler design can keep all functionality, prefer it; list what was simplified so regressions can be reviewed.
