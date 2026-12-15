@@ -13,9 +13,10 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Static mannequin preview for the Detail pane. Plan D uses the game's
-    /// ApparelGraphicRecordGetter with a static Apparel (no Pawn); Plan A falls
-    /// back to the worn texture via GraphicDatabase; the last fallback is the icon.
+    /// Static mannequin preview for the Detail pane. Apparel graphics are built
+    /// directly from the worn graphic path (no Pawn and no Thing); per-garment
+    /// anchors and wornGraphicData offsets/scales mirror the vanilla render tree,
+    /// while body/head graphics stay cached per Game instance.
     /// </summary>
     [StaticConstructorOnStartup]
     internal static class EquipmentMannequinPreview
@@ -23,6 +24,7 @@ namespace OrderedWork.UI
         private sealed class GameGraphics
         {
             public bool BodyResolved;
+            public BodyTypeDef? BodyType;
             public Graphic? Body;
             public bool HeadResolved;
             public Graphic? Head;
@@ -68,6 +70,7 @@ namespace OrderedWork.UI
         private static void DrawBody(Rect area, EquipmentEffectivePlan? plan)
         {
             Graphic? body = BodyGraphic();
+            BodyTypeDef bodyType = CurrentBodyType();
             Vector2 bodyDraw = body?.drawSize ?? new Vector2(
                 EquipmentMannequinMetrics.BodyFallbackDrawSize,
                 EquipmentMannequinMetrics.BodyFallbackDrawSize);
@@ -91,7 +94,7 @@ namespace OrderedWork.UI
                 EquipmentEffectivePlan.MannequinLayer layer = layers[i];
                 if (layer.BodyVisible && layer.IsBack && layer.Graphic != null)
                 {
-                    DrawGraphic(RectForPack(layer.Graphic, layer.Item, bodyCenter, pixelsPerCell), layer.Graphic);
+                    DrawGraphic(RectForLayer(layer, bodyCenter, pixelsPerCell), layer.Graphic);
                 }
             }
 
@@ -113,7 +116,7 @@ namespace OrderedWork.UI
                 EquipmentEffectivePlan.MannequinLayer layer = layers[i];
                 if (layer.BodyVisible && !layer.IsBack && !layer.IsHead && layer.Graphic != null)
                 {
-                    DrawGraphic(RectForGraphic(layer.Graphic, bodyCenter, pixelsPerCell), layer.Graphic);
+                    DrawGraphic(RectForLayer(layer, bodyCenter, pixelsPerCell), layer.Graphic);
                 }
             }
 
@@ -123,7 +126,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Vector2 headOffset = BodyTypeDefOf.Male.headOffset;
+            Vector2 headOffset = bodyType.headOffset;
             Vector2 headCenter = new Vector2(
                 bodyCenter.x,
                 bodyCenter.y - headOffset.y * pixelsPerCell
@@ -135,9 +138,15 @@ namespace OrderedWork.UI
                 EquipmentEffectivePlan.MannequinLayer layer = layers[i];
                 if (layer.BodyVisible && layer.IsHead && layer.Graphic != null)
                 {
-                    DrawGraphic(RectForGraphic(layer.Graphic, headCenter, pixelsPerCell), layer.Graphic);
+                    DrawGraphic(RectForLayer(layer, headCenter, pixelsPerCell), layer.Graphic);
                 }
             }
+        }
+
+        private static BodyTypeDef CurrentBodyType()
+        {
+            GameGraphics? cache = CurrentGraphics();
+            return cache?.BodyType ?? BodyTypeDefOf.Male;
         }
 
         private static Rect RectForGraphic(Graphic graphic, Vector2 center, float pixelsPerCell)
@@ -151,25 +160,24 @@ namespace OrderedWork.UI
                 size.y);
         }
 
-        private static Rect RectForPack(Graphic graphic, EquipmentEffectivePlan.Item item, Vector2 center,
+        private static Rect RectForLayer(EquipmentEffectivePlan.MannequinLayer layer, Vector2 center,
             float pixelsPerCell)
         {
-            Vector2 offset = Vector2.zero;
-            Vector2 scale = Vector2.one;
-            WornGraphicData? data = item.Def.apparel?.wornGraphicData;
-            if (data != null)
+            Graphic? graphic = layer.Graphic;
+            if (graphic == null)
             {
-                WornGraphicDirectionData north = data.north;
-                offset += north.offset;
-                offset += north.male.offset;
-                scale = north.Scale * data.male.Scale;
+                return default;
+            }
+            if (!layer.HasWornGraphicData)
+            {
+                return RectForGraphic(graphic, center, pixelsPerCell);
             }
 
-            Vector2 size = graphic.drawSize * pixelsPerCell * scale;
-            Vector3 drawOffset = graphic.DrawOffset(Rot4.South);
+            Vector2 size = graphic.drawSize * pixelsPerCell * layer.WornScale;
+            Vector2 offset = layer.WornOffset;
             return new Rect(
-                center.x - size.x * 0.5f + (offset.x + drawOffset.x) * pixelsPerCell,
-                center.y - size.y * 0.5f - (offset.y + drawOffset.y) * pixelsPerCell,
+                center.x - size.x * 0.5f + offset.x * pixelsPerCell,
+                center.y - size.y * 0.5f - offset.y * pixelsPerCell,
                 size.x,
                 size.y);
         }
@@ -198,7 +206,6 @@ namespace OrderedWork.UI
                         .FirstOrDefault();
                 if (head != null)
                 {
-                    BodyTypeDef body = BodyTypeDefOf.Male;
                     cache.Head = GraphicDatabase.Get<Graphic_Multi>(head.graphicPath,
                         ShaderDatabase.CutoutComplexUI, Vector2.one, EquipmentMannequinMetrics.HeadTint);
                 }
@@ -245,6 +252,7 @@ namespace OrderedWork.UI
             try
             {
                 BodyTypeDef body = BodyTypeDefOf.Male;
+                cache.BodyType = body;
                 cache.Body = GraphicDatabase.Get<Graphic_Multi>(body.bodyNakedGraphicPath,
                     ShaderDatabase.CutoutComplexUI, body.bodyGraphicScale, EquipmentMannequinMetrics.BodyTint);
             }

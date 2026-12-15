@@ -28,6 +28,9 @@ namespace OrderedWork.UI
         internal sealed class MannequinPiece
         {
             public Graphic? Graphic;
+            public bool HasWornGraphicData;
+            public Vector2 WornOffset;
+            public Vector2 WornScale = Vector2.one;
         }
 
         internal sealed class MannequinLayer
@@ -39,6 +42,9 @@ namespace OrderedWork.UI
             public bool BodyVisible;
             public int LayerOrder;
             public int BodyPartOrder;
+            public bool HasWornGraphicData;
+            public Vector2 WornOffset;
+            public Vector2 WornScale = Vector2.one;
         }
 
         public List<Item> Items { get; } = new List<Item>();
@@ -83,13 +89,14 @@ namespace OrderedWork.UI
             }
 
             mannequinLayersBuilt = true;
+            BodyTypeDef bodyType = BodyTypeDefOf.Male;
             foreach (Item item in Items)
             {
                 bool utilityOnly = IsUtilityOnly(item);
-                bool back = !utilityOnly && IsBackUtility(item);
-                bool head = !back && IsHeadApparel(item);
+                bool back = !utilityOnly && RenderAsPack(item);
+                bool head = !back && UsesHeadAnchor(item);
                 bool bodyVisible = !utilityOnly && (back || HasVisibleBodyGroups(item));
-                MannequinPiece piece = GetMannequinPiece(item, BodyTypeDefOf.Male);
+                MannequinPiece piece = GetMannequinPiece(item, bodyType);
                 MannequinLayer layer = new MannequinLayer
                 {
                     Item = item,
@@ -98,7 +105,10 @@ namespace OrderedWork.UI
                     IsBack = back,
                     BodyVisible = bodyVisible,
                     LayerOrder = LayerOrder(item),
-                    BodyPartOrder = BodyPartOrder(item)
+                    BodyPartOrder = BodyPartOrder(item),
+                    HasWornGraphicData = piece.HasWornGraphicData,
+                    WornOffset = piece.WornOffset,
+                    WornScale = piece.WornScale
                 };
                 mannequinLayers.Add(layer);
             }
@@ -120,7 +130,7 @@ namespace OrderedWork.UI
 
         private MannequinPiece GetMannequinPiece(Item item, BodyTypeDef bodyType)
         {
-            string key = item.DefName + "|" + (item.Stuff?.defName ?? "");
+            string key = item.DefName + "|" + (item.Stuff?.defName ?? "") + "|" + bodyType.defName;
             if (mannequinPieces.TryGetValue(key, out MannequinPiece? cached) && cached != null)
             {
                 return cached;
@@ -128,22 +138,37 @@ namespace OrderedWork.UI
 
             MannequinPiece piece = new MannequinPiece();
             mannequinPieces[key] = piece;
-            if (item.Def.apparel == null)
+            ApparelProperties? apparel = item.Def.apparel;
+            if (apparel == null)
             {
                 return piece;
             }
 
             try
             {
-                ThingDef? stuff = item.Def.MadeFromStuff ? (item.Stuff ?? GenStuff.DefaultStuffFor(item.Def)) : null;
-                Apparel apparel = (Apparel)ThingMaker.MakeThing(item.Def, stuff);
-                if (ApparelGraphicRecordGetter.TryGetGraphicApparel(apparel, bodyType, false,
-                        out ApparelGraphicRecord record) &&
-                    record.graphic != null)
+                WornGraphicData? worn = apparel.wornGraphicData;
+                if (worn != null)
                 {
-                    piece.Graphic = record.graphic;
+                    piece.HasWornGraphicData = true;
+                    piece.WornOffset = worn.BeltOffsetAt(Rot4.South, bodyType);
+                    piece.WornScale = worn.BeltScaleAt(Rot4.South, bodyType);
+                }
+
+                string? path = ResolveWornGraphicPath(item, bodyType);
+                if (string.IsNullOrWhiteSpace(path))
+                {
                     return piece;
                 }
+
+                GraphicData? data = item.Def.graphicData;
+                Vector2 drawSize = data?.drawSize ?? Vector2.one;
+                Color color = item.Def.MadeFromStuff && item.Stuff != null
+                    ? item.Def.GetColorForStuff(item.Stuff)
+                    : (data?.color ?? Color.white);
+                Shader shader = apparel.useWornGraphicMask
+                    ? ShaderDatabase.CutoutComplex
+                    : ShaderDatabase.Cutout;
+                piece.Graphic = GraphicDatabase.Get<Graphic_Multi>(path, shader, drawSize, color);
             }
             catch (Exception ex)
             {
@@ -151,28 +176,41 @@ namespace OrderedWork.UI
                     + ex.Message, item.Def.shortHash + 77231);
             }
 
-            try
+            return piece;
+        }
+
+        private static string? ResolveWornGraphicPath(Item item, BodyTypeDef bodyType)
+        {
+            ApparelProperties? apparel = item.Def.apparel;
+            if (apparel == null)
             {
-                string? path = item.Def.apparel?.wornGraphicPath;
-                if (!string.IsNullOrWhiteSpace(path))
-                {
-                    GraphicData? data = item.Def.graphicData;
-                    Vector2 drawSize = data?.drawSize ?? Vector2.one;
-                    Color color = data?.color ?? Color.white;
-                    Type? graphicClass = data?.graphicClass;
-                    piece.Graphic = graphicClass != null && typeof(Graphic_Multi).IsAssignableFrom(graphicClass)
-                        ? GraphicDatabase.Get<Graphic_Multi>(path, ShaderDatabase.CutoutComplexUI, drawSize, color)
-                        : GraphicDatabase.Get<Graphic_Single>(path, ShaderDatabase.CutoutComplexUI, drawSize, color);
-                    return piece;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.WarningOnce("[Ordered Work] Mannequin fallback graphic failed for " + item.DefName + ": "
-                    + ex.Message, item.Def.shortHash + 77232);
+                return null;
             }
 
-            return piece;
+            string? path = null;
+            if (apparel.wornGraphicPaths != null && apparel.wornGraphicPaths.Count > 0)
+            {
+                path = apparel.wornGraphicPaths[0];
+            }
+            if (string.IsNullOrEmpty(path))
+            {
+                path = apparel.wornGraphicPath;
+            }
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            ApparelLayerDef? lastLayer = apparel.LastLayer;
+            bool headLayer = lastLayer == ApparelLayerDefOf.Overhead
+                || lastLayer == ApparelLayerDefOf.EyeCover;
+            bool placeholder = path == BaseContent.PlaceholderImagePath
+                || path == BaseContent.PlaceholderGearImagePath;
+            if (!headLayer && !RenderAsPack(item) && !placeholder)
+            {
+                path = path + "_" + bodyType.defName;
+            }
+            return path;
         }
 
         public EquipmentCandidateEvaluation EvaluateCandidate(string defName)
@@ -378,40 +416,76 @@ namespace OrderedWork.UI
             return false;
         }
 
-        private static bool IsHeadApparel(Item item)
+        private static bool UsesHeadAnchor(Item item)
         {
-            List<BodyPartGroupDef>? groups = item.Def.apparel?.bodyPartGroups;
-            if (groups == null)
+            ApparelProperties? apparel = item.Def.apparel;
+            if (apparel == null)
             {
                 return false;
             }
 
+            PawnRenderNodeTagDef? parentTag = apparel.parentTagDef;
+            if (parentTag != null)
+            {
+                string tagName = parentTag.defName ?? "";
+                if (tagName == "ApparelHead" || tagName == "Head")
+                {
+                    return true;
+                }
+                if (tagName == "ApparelBody" || tagName == "Body")
+                {
+                    return false;
+                }
+            }
+
+            ApparelLayerDef? layer = apparel.LastLayer;
+            if (layer == ApparelLayerDefOf.Overhead || layer == ApparelLayerDefOf.EyeCover)
+            {
+                return true;
+            }
+            if (layer != null)
+            {
+                string layerName = layer.defName ?? "";
+                if (layerName.IndexOf("Head", StringComparison.OrdinalIgnoreCase) >= 0
+                    || layerName.IndexOf("EyeCover", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            List<BodyPartGroupDef>? groups = apparel.bodyPartGroups;
+            if (groups == null || groups.Count == 0)
+            {
+                return false;
+            }
+            bool anyHeadGroup = false;
             foreach (BodyPartGroupDef group in groups)
             {
                 if (group == null)
                 {
                     continue;
                 }
-
-                if (group.defName == "Head" ||
-                    group.defName == "FullHead" ||
-                    group.defName == "UpperHead")
+                string name = group.defName ?? "";
+                if (name == "Head" || name == "FullHead" || name == "UpperHead")
                 {
-                    return true;
+                    anyHeadGroup = true;
+                    continue;
                 }
+                return false;
             }
-            return false;
+            return anyHeadGroup;
         }
 
-        private static bool IsBackUtility(Item item)
+        private static bool RenderAsPack(Item item)
         {
-            if (IsUtilityOnly(item))
+            ApparelProperties? apparel = item.Def.apparel;
+            ApparelLayerDef? lastLayer = apparel?.LastLayer;
+            if (apparel == null || lastLayer == null || !lastLayer.IsUtilityLayer)
             {
                 return false;
             }
-
-            WornGraphicData? data = item.Def.apparel?.wornGraphicData;
-            return data != null && data.renderUtilityAsPack;
+            WornGraphicData? data = apparel.wornGraphicData;
+            return data == null || data.renderUtilityAsPack;
         }
 
         private static bool IsUtilityOnly(Item item)
@@ -437,7 +511,10 @@ namespace OrderedWork.UI
 
         private static int LayerOrder(Item item)
         {
-            float baseLayer = item.Def.apparel?.layers?.Max(layer => layer.drawOrder) ?? 0f;
+            List<ApparelLayerDef>? layers = item.Def.apparel?.layers;
+            float baseLayer = layers != null && layers.Count > 0
+                ? layers.Max(layer => layer.drawOrder)
+                : 0f;
             Verse.DrawData? data = item.Def.apparel?.drawData;
             return data != null ? (int)data.LayerForRot(Rot4.South, baseLayer) : (int)baseLayer;
         }
