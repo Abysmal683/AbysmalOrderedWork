@@ -57,3 +57,18 @@ D8. Upgrade-when-complete rule: execution may replace a carried worse alternativ
 D9. Addable category rules: Primary = weapon/primary-equippable defs; Clothes/Equipment = apparel; Others = everything else. Confirm the exact predicate.
 D10. Pawn workspace "Weapons"/primary module: keep as a view of the hand group or fold into Inventory. Confirm.
 D11. EquipmentWeightCalculator: use group Count x weight of the top-priority alternative.
+
+## Decisions resolved (D1-D11) and refinements
+
+R1 (D1). Schema v2->v3: drop old `Inventory` and `PrimaryEquipmentAlternatives` with no conversion. Destructive.
+R2 (D2). Hand group Count may be > 1 (spares), but only ONE item is equipped in hand. Count = total items of the group, including the equipped one.
+R3 (D3). No name field. Group header shows the top-priority alternative label plus a small badge with the alternative count (e.g. "A3"); the badge must not cover the count +/- button. Local (group) list drops per-row quantity +/- because the counter lives in the global list row.
+R4 (D4). `EquipmentEntry` for inventory/hand is group-level (same as apparel cell): the local list shows groups; internal alternatives are not in the global list.
+R5 (D5/D7). Duplicate claim at resolution: in the resolved active group order (the execution/fill order), the first group claims a def and its quantity; any other group that also lists that def has that def deactivated as an alternative (kept, not deleted, shown disabled). If a group loses all alternatives it becomes deactivated (kept, not deleted, skipped). Order of search determines who claims. Applies across sets and per-pawn overrides since the claim is computed on the resolved plan.
+R6 (D6). `PawnWorkOrder.inventoryOrder` stores group ids (GUID) instead of def names; old def-name entries no longer match and are dropped on load. Required view order = saved group ids first, then remaining active groups. (Parent decision.)
+R7 (D8). Upgrade-when-complete is not continuous; when it runs it may replace an already-carried worse alternative with a better available one from the same group if demand stays satisfied.
+R8 (D9). Addable filters: Primary = weapon/primary-equippable; Clothes/Equipment = apparel; Others = everything else.
+R9 (D10). Pawn workspace Weapons/primary module stays separate (overview + direct manipulation of what the pawn carries).
+R10 (D11). Weight is informational: per group show min / max / average (Count x lightest / heaviest / mean alternative); never blocks; encumbrance capacity makes the final decision.
+R11 (S4 hand homogeneity). Hand-group picker only offers hand-equippable defs; toggling the hand mark on a group that contains non-equippable alternatives is blocked (or those alternatives are excluded); at most one hand group.
+R12 (visual). Deactivated alternatives / deactivated groups use the disabled treatment (dim text; no border change). No new visual layer.
