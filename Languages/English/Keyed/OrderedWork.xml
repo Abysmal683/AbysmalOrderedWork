@@ -674,6 +674,7 @@
   <OrderedWork.Equipment.Addable.RequiredGroup>Required group</OrderedWork.Equipment.Addable.RequiredGroup>
   <OrderedWork.Equipment.Addable.RequiredGroupDraft>New group</OrderedWork.Equipment.Addable.RequiredGroupDraft>
   <OrderedWork.Equipment.Addable.AddToGroupTip>Click to add this item to the group.</OrderedWork.Equipment.Addable.AddToGroupTip>
+  <OrderedWork.Equipment.Addable.RemoveFromGroupTip>Click to remove this item from the group.</OrderedWork.Equipment.Addable.RemoveFromGroupTip>
   <OrderedWork.Equipment.NoAddableDefs>No items match.</OrderedWork.Equipment.NoAddableDefs>
   <OrderedWork.Equipment.Addable.AlreadyInGroup>already in a group</OrderedWork.Equipment.Addable.AlreadyInGroup>
   <OrderedWork.Equipment.RemoveDraftGroup>Remove new group</OrderedWork.Equipment.RemoveDraftGroup>
@@ -707,4 +708,6 @@
   <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Adjust this group override, click to edit the group or right-click to remove the override.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Select a required group or press + in Required.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>
   <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No set-only entries.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
+  <OrderedWork.Equipment.RequiredPanel.OpenGroup>Open group</OrderedWork.Equipment.RequiredPanel.OpenGroup>
+  <OrderedWork.Equipment.RequiredPanel.DragPriorityTip>Drag to reorder priority.</OrderedWork.Equipment.RequiredPanel.DragPriorityTip>
 </LanguageData>

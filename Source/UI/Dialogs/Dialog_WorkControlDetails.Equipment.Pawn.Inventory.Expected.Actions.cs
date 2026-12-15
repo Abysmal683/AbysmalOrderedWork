@@ -5,6 +5,7 @@ using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
+using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -70,6 +71,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            requiredLocalDrag.Cancel();
             if (!string.IsNullOrWhiteSpace(requiredDraftGroupId))
             {
                 selectedRequiredGroupId = requiredDraftGroupId;
@@ -114,6 +116,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            requiredLocalDrag.Cancel();
             selectedRequiredGroupId = requiredDraftGroupId;
             inventoryOverrideListMode = InventoryOverrideListMode.Local;
             equipmentOverridesView = true;
@@ -125,6 +128,7 @@ namespace OrderedWork.UI
         {
             equipmentInventoryExpectedView = false;
             equipmentInventoryScroll = Vector2.zero;
+            requiredLocalDrag.Cancel();
             ClearRequiredDraft();
             if (addableMode == AddableMode.RequiredGroup)
             {
@@ -139,10 +143,12 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            requiredLocalDrag.Cancel();
             if (string.Equals(selectedRequiredGroupId, groupId, StringComparison.Ordinal))
             {
                 bool wasDraft = string.Equals(requiredDraftGroupId, groupId, StringComparison.Ordinal);
                 selectedRequiredGroupId = null;
+                inventoryOverrideListMode = InventoryOverrideListMode.Global;
                 if (wasDraft)
                 {
                     ClearRequiredDraft();
@@ -181,7 +187,7 @@ namespace OrderedWork.UI
         /// P6/A3: the Required "+" opens a temporary group and the workspace Addable
         /// lists candidate defs; picking one fills the group and commits it.
         /// </summary>
-        private void AddRequiredGroupDef(string defName)
+        private void ToggleRequiredGroupDef(string defName)
         {
             if (string.IsNullOrWhiteSpace(defName))
             {
@@ -201,9 +207,11 @@ namespace OrderedWork.UI
                 return;
             }
             bool isDraft = string.Equals(requiredDraftGroupId, target, StringComparison.Ordinal);
-            if (isDraft || FindPawnInventoryGroup(entry, target!) != null)
+            PawnInventoryGroup? custom = isDraft
+                ? null : FindPawnInventoryGroup(entry, target!);
+            if (isDraft || custom != null)
             {
-                if (FindPawnInventoryGroup(entry, target!) == null)
+                if (custom == null)
                 {
                     entry.inventoryGroups ??= new List<PawnInventoryGroup>();
                     entry.inventoryGroups.Add(new PawnInventoryGroup
@@ -213,18 +221,33 @@ namespace OrderedWork.UI
                         equipInHand = false,
                         alternatives = new List<PawnInventoryAlternative>()
                     });
-                }
-                AddPawnInventoryAlternative(entry, target!, defName);
-                PawnInventoryGroup? committed = FindPawnInventoryGroup(entry, target!);
-                if (committed != null && committed.count < 1)
-                {
-                    committed.count = 1;
-                    TouchEquipmentOverrides(entry);
-                }
-                if (isDraft)
-                {
+                    AddPawnInventoryAlternative(entry, target!, defName);
                     requiredDraftGroupId = null;
+                }
+                else if (custom.alternatives != null && custom.alternatives.Any(value =>
+                    value != null && string.Equals(value.defName, defName,
+                        StringComparison.Ordinal)))
+                {
+                    // N10: second click on the same def removes it from the group.
+                    RemovePawnInventoryAlternative(entry, target!, defName);
+                }
+                else
+                {
+                    AddPawnInventoryAlternative(entry, target!, defName);
+                    if (custom.count < 1)
+                    {
+                        custom.count = 1;
+                        TouchEquipmentOverrides(entry);
+                    }
+                }
+                if (FindPawnInventoryGroup(entry, target!) != null)
+                {
                     selectedRequiredGroupId = target;
+                }
+                else
+                {
+                    selectedRequiredGroupId = null;
+                    inventoryOverrideListMode = InventoryOverrideListMode.Global;
                 }
             }
             else
@@ -237,19 +260,47 @@ namespace OrderedWork.UI
                         MessageTypeDefOf.RejectInput, false);
                     return;
                 }
-                if (EquipmentSetEditing.AddGroupAlternative(set, setGroup, defName))
+                bool exists = setGroup.Alternatives != null && setGroup.Alternatives.Any(value =>
+                    value != null && string.Equals(value.DefName, defName,
+                        StringComparison.Ordinal));
+                bool changed = exists
+                    ? EquipmentSetEditing.RemoveGroupAlternative(set, setGroup, defName)
+                    : EquipmentSetEditing.AddGroupAlternative(set, setGroup, defName);
+                if (changed)
                 {
-                    EquipmentSetStore.Save(set);
-                    selectedEquipmentSetId = set.Id;
-                    equipmentPawnPlanCache = null;
-                    equipmentPawnPlanTick = -1;
-                    equipmentSetsVersion = -1;
+                    PersistSetEdit(set);
                 }
-                selectedRequiredGroupId = target;
+                if (FindSetInventoryGroup(target!, out _) != null)
+                {
+                    selectedRequiredGroupId = target;
+                }
+                else
+                {
+                    selectedRequiredGroupId = null;
+                    inventoryOverrideListMode = InventoryOverrideListMode.Global;
+                }
             }
-            inventoryOverrideListMode = InventoryOverrideListMode.Local;
+            if (!string.IsNullOrWhiteSpace(selectedRequiredGroupId))
+            {
+                inventoryOverrideListMode = InventoryOverrideListMode.Local;
+            }
             equipmentOverridesView = true;
             equipmentOverrideScroll = Vector2.zero;
+            equipmentAddCandidates = null;
+            equipmentAddCacheTick = -1;
+        }
+
+        private void PersistSetEdit(EquipmentSet set)
+        {
+            if (set == null)
+            {
+                return;
+            }
+            EquipmentSetStore.Save(set);
+            selectedEquipmentSetId = set.Id;
+            equipmentPawnPlanCache = null;
+            equipmentPawnPlanTick = -1;
+            equipmentSetsVersion = -1;
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;
         }
@@ -321,6 +372,267 @@ namespace OrderedWork.UI
             TouchEquipmentOverrides(entry);
         }
 
+        /// <summary>
+        /// N7: a phantom primary has no group yet. The first + creates a pawn-owned
+        /// hand group naturally so the equipped primary becomes a real target.
+        /// </summary>
+        private void AdjustRequiredEntry(PawnWorkOrder? entry, ExpectedInventoryEntry item,
+            int delta)
+        {
+            if (entry == null || item == null || item.IsDraft || delta == 0)
+            {
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(item.GroupId))
+            {
+                AdjustInventoryGroup(entry, item.GroupId, delta);
+                return;
+            }
+            if (!item.IsPrimary || item.Def == null || delta <= 0)
+            {
+                return;
+            }
+            string id = Guid.NewGuid().ToString("N");
+            entry.inventoryGroups ??= new List<PawnInventoryGroup>();
+            entry.inventoryGroups.Add(new PawnInventoryGroup
+            {
+                id = id,
+                count = delta,
+                equipInHand = true,
+                alternatives = new List<PawnInventoryAlternative>
+                {
+                    new PawnInventoryAlternative
+                    {
+                        defName = item.Def.defName,
+                        priority = 0
+                    }
+                }
+            });
+            if (entry.inventoryOrder != null && !entry.inventoryOrder.Contains(id))
+            {
+                entry.inventoryOrder.Add(id);
+            }
+            TouchEquipmentOverrides(entry);
+            selectedRequiredGroupId = id;
+            inventoryOverrideListMode = InventoryOverrideListMode.Local;
+            equipmentOverridesView = true;
+            equipmentOverrideScroll = Vector2.zero;
+            requiredLocalDrag.Cancel();
+            SetAddableMode(AddableMode.RequiredGroup);
+        }
+
+        private void OpenRequiredCardMenu(PawnWorkOrder? entry, ExpectedInventoryEntry item)
+        {
+            if (item == null)
+            {
+                return;
+            }
+            List<FloatMenuOption> options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
+                    item.Def != null
+                        ? (Action)delegate
+                        {
+                            Find.WindowStack.Add(new Dialog_InfoCard(item.Def));
+                        }
+                        : null),
+                new FloatMenuOption(T("OrderedWork.Equipment.Editor.Delete", "Delete"),
+                    CanDeleteRequiredCard(entry, item)
+                        ? (Action)delegate { DeleteRequiredCard(entry, item); }
+                        : null),
+                new FloatMenuOption(T("OrderedWork.Equipment.RequiredPanel.OpenGroup",
+                        "Open group"),
+                    entry != null && !string.IsNullOrWhiteSpace(item.SelectionKey)
+                        ? (Action)delegate
+                        {
+                            if (item.IsDraft)
+                            {
+                                EnsureRequiredDraftSelected();
+                            }
+                            else
+                            {
+                                ToggleRequiredGroupSelection(entry, item.SelectionKey);
+                            }
+                        }
+                        : null)
+            };
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private bool CanDeleteRequiredCard(PawnWorkOrder? entry,
+            ExpectedInventoryEntry item)
+        {
+            if (item.IsDraft)
+            {
+                return true;
+            }
+            if (entry == null)
+            {
+                return false;
+            }
+            if (!string.IsNullOrWhiteSpace(item.GroupId))
+            {
+                return FindPawnInventoryGroup(entry, item.GroupId) != null
+                    || HasInventoryGroupOverride(entry, item.GroupId);
+            }
+            return item.IsPrimary && item.Def != null
+                && PrimaryEquipmentPolicy.IsLocked(entry, item.Def.defName);
+        }
+
+        private void DeleteRequiredCard(PawnWorkOrder? entry, ExpectedInventoryEntry item)
+        {
+            if (item == null)
+            {
+                return;
+            }
+            if (item.IsDraft)
+            {
+                RemoveRequiredDraftGroup();
+                return;
+            }
+            if (entry == null)
+            {
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(item.GroupId))
+            {
+                RemoveInventoryGroupOverride(entry, item.GroupId);
+                return;
+            }
+            if (item.IsPrimary && item.Def != null
+                && PrimaryEquipmentPolicy.IsLocked(entry, item.Def.defName))
+            {
+                PrimaryEquipmentPolicy.SetLocked(entry, null);
+                InventoriesChanged();
+            }
+        }
+
+        private void ApplyRequiredLocalDrop(PawnWorkOrder? entry, ExpectedInventoryEntry selected,
+            UiDragResult result)
+        {
+            if (entry == null || selected == null || selected.IsDraft
+                || string.IsNullOrWhiteSpace(selected.GroupId)
+                || string.IsNullOrWhiteSpace(result.SourceKey)
+                || string.IsNullOrWhiteSpace(result.TargetKey)
+                || string.Equals(result.SourceKey, result.TargetKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+            List<string> order = LocalAlternativesFor(selected)
+                .OrderBy(value => value.Priority)
+                .Select(value => value.DefName)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToList();
+            int source = order.IndexOf(result.SourceKey);
+            int target = order.IndexOf(result.TargetKey);
+            if (source < 0 || target < 0)
+            {
+                return;
+            }
+            int insert = target + (result.Before ? 0 : 1);
+            if (source < insert)
+            {
+                insert--;
+            }
+            insert = Mathf.Clamp(insert, 0, Math.Max(0, order.Count - 1));
+            if (source == insert)
+            {
+                return;
+            }
+            MoveRequiredAlternative(entry, selected.GroupId, result.SourceKey, insert);
+        }
+
+        private bool MoveRequiredAlternative(PawnWorkOrder entry, string groupId,
+            string defName, int targetIndex)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(groupId)
+                || string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
+            if (custom != null)
+            {
+                List<PawnInventoryAlternative> ordered = (custom.alternatives
+                    ?? new List<PawnInventoryAlternative>())
+                    .Where(value => value != null)
+                    .OrderBy(value => value.priority)
+                    .ToList();
+                int source = ordered.FindIndex(value => string.Equals(value.defName,
+                    defName, StringComparison.Ordinal));
+                if (source < 0)
+                {
+                    return false;
+                }
+                int target = Mathf.Clamp(targetIndex, 0, Math.Max(0, ordered.Count - 1));
+                if (source == target)
+                {
+                    return false;
+                }
+                PawnInventoryAlternative moving = ordered[source];
+                ordered.RemoveAt(source);
+                ordered.Insert(target, moving);
+                for (int index = 0; index < ordered.Count; index++)
+                {
+                    ordered[index].priority = index;
+                }
+                custom.alternatives = ordered;
+                TouchEquipmentOverrides(entry);
+                return true;
+            }
+            InventoryGroup? setGroup = FindSetInventoryGroup(groupId, out EquipmentSet? set);
+            if (set == null || setGroup == null)
+            {
+                return false;
+            }
+            if (EquipmentSetEditing.MoveGroupAlternative(setGroup, defName, targetIndex))
+            {
+                PersistSetEdit(set);
+                return true;
+            }
+            return false;
+        }
+
+        private bool RemoveRequiredAlternative(PawnWorkOrder? entry,
+            ExpectedInventoryEntry selected, string defName)
+        {
+            if (entry == null || selected == null || selected.IsDraft
+                || string.IsNullOrWhiteSpace(selected.GroupId)
+                || string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            if (FindPawnInventoryGroup(entry, selected.GroupId) != null)
+            {
+                RemovePawnInventoryAlternative(entry, selected.GroupId, defName);
+                if (FindPawnInventoryGroup(entry, selected.GroupId) == null)
+                {
+                    selectedRequiredGroupId = null;
+                    inventoryOverrideListMode = InventoryOverrideListMode.Global;
+                    requiredLocalDrag.Cancel();
+                }
+                return true;
+            }
+            InventoryGroup? setGroup = FindSetInventoryGroup(selected.GroupId,
+                out EquipmentSet? set);
+            if (set == null || setGroup == null)
+            {
+                return false;
+            }
+            if (!EquipmentSetEditing.RemoveGroupAlternative(set, setGroup, defName))
+            {
+                return false;
+            }
+            PersistSetEdit(set);
+            if (FindSetInventoryGroup(selected.GroupId, out _) == null)
+            {
+                selectedRequiredGroupId = null;
+                inventoryOverrideListMode = InventoryOverrideListMode.Global;
+                requiredLocalDrag.Cancel();
+            }
+            return true;
+        }
+
         private void RemoveInventoryGroupOverride(PawnWorkOrder entry, string groupId)
         {
             if (entry == null || string.IsNullOrWhiteSpace(groupId))
@@ -338,6 +650,12 @@ namespace OrderedWork.UI
                     StringComparison.Ordinal));
             }
             TouchEquipmentOverrides(entry);
+            if (string.Equals(selectedRequiredGroupId, groupId, StringComparison.Ordinal))
+            {
+                selectedRequiredGroupId = null;
+                inventoryOverrideListMode = InventoryOverrideListMode.Global;
+                requiredLocalDrag.Cancel();
+            }
         }
 
         private void TouchEquipmentOverrides(PawnWorkOrder entry)
@@ -488,6 +806,13 @@ namespace OrderedWork.UI
                     StringComparison.Ordinal));
             }
             TouchEquipmentOverrides(entry);
+            if (FindPawnInventoryGroup(entry, groupId) == null
+                && string.Equals(selectedRequiredGroupId, groupId, StringComparison.Ordinal))
+            {
+                selectedRequiredGroupId = null;
+                inventoryOverrideListMode = InventoryOverrideListMode.Global;
+                requiredLocalDrag.Cancel();
+            }
         }
     }
 }

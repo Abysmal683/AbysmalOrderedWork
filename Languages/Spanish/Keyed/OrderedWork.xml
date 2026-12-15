@@ -674,6 +674,7 @@
   <OrderedWork.Equipment.Addable.RequiredGroup>Grupo requerido</OrderedWork.Equipment.Addable.RequiredGroup>
   <OrderedWork.Equipment.Addable.RequiredGroupDraft>Grupo nuevo</OrderedWork.Equipment.Addable.RequiredGroupDraft>
   <OrderedWork.Equipment.Addable.AddToGroupTip>Haz clic para añadir este objeto al grupo.</OrderedWork.Equipment.Addable.AddToGroupTip>
+  <OrderedWork.Equipment.Addable.RemoveFromGroupTip>Haz clic para quitar este objeto del grupo.</OrderedWork.Equipment.Addable.RemoveFromGroupTip>
   <OrderedWork.Equipment.NoAddableDefs>Ningún objeto coincide.</OrderedWork.Equipment.NoAddableDefs>
   <OrderedWork.Equipment.Addable.AlreadyInGroup>ya en un grupo</OrderedWork.Equipment.Addable.AlreadyInGroup>
   <OrderedWork.Equipment.RemoveDraftGroup>Quitar grupo nuevo</OrderedWork.Equipment.RemoveDraftGroup>
@@ -707,4 +708,6 @@
   <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Ajusta este override de grupo, haz clic para editar el grupo o clic derecho para quitar el override.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Selecciona un grupo requerido o pulsa + en Requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>
   <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No hay entradas solo de set.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
+  <OrderedWork.Equipment.RequiredPanel.OpenGroup>Abrir grupo</OrderedWork.Equipment.RequiredPanel.OpenGroup>
+  <OrderedWork.Equipment.RequiredPanel.DragPriorityTip>Arrastra para reordenar la prioridad.</OrderedWork.Equipment.RequiredPanel.DragPriorityTip>
 </LanguageData>

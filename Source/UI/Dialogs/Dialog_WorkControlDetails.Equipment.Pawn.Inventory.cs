@@ -134,16 +134,21 @@ namespace OrderedWork.UI
                                     StringComparison.Ordinal);
                             cardState = mismatch ? UiColors.WarningText : UiColors.PrimaryState;
                         }
-                        else if (forcedDef != null
+                        else if (!entry.Carried && forcedDef != null
                             && string.Equals(entry.Thing.def.defName, forcedDef,
                                 StringComparison.Ordinal)
                             && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal))
                         {
                             cardState = UiColors.Forced;
                         }
+                        else if (entry.Carried)
+                        {
+                            // N6: blue only for the thing held in the carry tracker.
+                            cardState = UiColors.CompareBlue;
+                        }
                         else
                         {
-                            cardState = UiColors.CompareBlue;
+                            cardState = null;
                         }
                         UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);

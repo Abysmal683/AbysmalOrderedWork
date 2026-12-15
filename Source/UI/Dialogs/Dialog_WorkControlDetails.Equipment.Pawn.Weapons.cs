@@ -151,20 +151,26 @@ namespace OrderedWork.UI
             PawnWorkOrder? entry, string? forcedDef)
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            bool forced = forcedDef != null
-                && (primary == null
-                    || string.Equals(forcedDef, primary.def.defName, StringComparison.Ordinal));
-            if (entry != null && (primary != null || forcedDef != null))
+            if (entry != null)
             {
-                string forceTarget = primary?.def.defName ?? forcedDef!;
-                options.Add(new FloatMenuOption(
-                    forced
-                        ? T("OrderedWork.Equipment.UnforcePrimary", "Unforce primary")
-                        : T("OrderedWork.Equipment.ForcePrimary", "Force primary"),
-                    delegate
-                    {
-                        SetPrimaryForced(entry, forceTarget, !forced);
-                    }));
+                string? thisDef = primary?.def?.defName;
+                bool hasForced = !string.IsNullOrWhiteSpace(forcedDef);
+                bool thisForced = hasForced && thisDef != null
+                    && string.Equals(forcedDef, thisDef, StringComparison.Ordinal);
+                if (thisDef != null && !thisForced)
+                {
+                    options.Add(new FloatMenuOption(
+                        T("OrderedWork.Equipment.ForcePrimary", "Force primary"),
+                        delegate { SetPrimaryForced(entry, thisDef, true); }));
+                }
+                if (hasForced)
+                {
+                    // N8: always offer Unforce when any weapon is forced; when a
+                    // different weapon is forced both Force and Unforce appear.
+                    options.Add(new FloatMenuOption(
+                        T("OrderedWork.Equipment.UnforcePrimary", "Unforce primary"),
+                        delegate { SetPrimaryForced(entry, forcedDef!, false); }));
+                }
             }
             if (primary != null)
             {

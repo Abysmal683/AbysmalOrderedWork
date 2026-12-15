@@ -280,12 +280,15 @@ namespace OrderedWork.UI
                     ? "\n" + T("OrderedWork.Equipment.Addable.AlreadyInGroup",
                         "already in a group")
                     : "")
-                + "\n" + T("OrderedWork.Equipment.Addable.AddToGroupTip",
-                    "Click to add this item to the group.");
+                + "\n" + (candidate.AlreadyInTargetGroup
+                    ? T("OrderedWork.Equipment.Addable.RemoveFromGroupTip",
+                        "Click to remove this item from the group.")
+                    : T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                        "Click to add this item to the group."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {
-                AddRequiredGroupDef(candidate.DefName);
+                ToggleRequiredGroupDef(candidate.DefName);
             }
         }
 
