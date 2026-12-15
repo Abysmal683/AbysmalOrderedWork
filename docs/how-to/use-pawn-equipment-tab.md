@@ -87,3 +87,13 @@ already worn/equipped and does not cancel a pawn's current work.
 - Runtime validation: `docs/how-to/validate-equipment-runtime.md`.
 - If the workspace seems inconsistent, read
   `docs/explanation/equipment-technical-debt.md` before adding another cache.
+
+## Round 4 adjustments (pawn inventory)
+
+- Personal (Actual): border colors: equipped = yellow; carried in hand (carry tracker) = blue; inventory items = default gray; forced but not equipped = red; equipped mismatch = orange.
+- Required: every entry is selectable (including phantom/ghost primary and forced). Click a local row/override opens the group; right-click on Required cards shows only Info card, Delete, Open group.
+- Phantom primary (equipped primary not in a group): +/- creates a hand group naturally so it can be increased/decreased.
+- Force primary menu: Force; if a forced weapon exists, Unforce; both when the forced one is a different weapon.
+- Addable in Required toggles: click adds the def to the selected group, second click removes it.
+- Sets Overrides module: Local = drag list of the selected cell's alternatives (priority drag, one-click delete, icon/name/current/expected count, multiline source rows, +/-); Global auto-selected when nothing is selected in Required, defined rows with click-to-remove for forced locks/overrides.
+- Empty/disabled groups remain selectable.
