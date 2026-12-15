@@ -251,13 +251,36 @@ namespace OrderedWork.UI
                 GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
             }
             float textX = icon.xMax + 7f;
-            float textWidth = Mathf.Max(0f, row.xMax - textX - 6f);
+            float markWidth = candidate.AlreadyInGroup ? 16f : 0f;
+            float textWidth = Mathf.Max(0f, row.xMax - textX - 6f - markWidth);
             Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
                 candidate.Label);
+            string details = candidate.Details;
+            if (candidate.AlreadyInGroup)
+            {
+                details += " · " + T("OrderedWork.Equipment.Addable.AlreadyInGroup",
+                    "already in a group");
+            }
             Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
-                candidate.Details);
-            string tooltip = candidate.Tooltip + "\n"
-                + T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                details);
+            if (candidate.AlreadyInGroup)
+            {
+                Color previousMark = GUI.color;
+                GUI.color = candidate.AlreadyInTargetGroup
+                    ? UiColors.CompareBlue : UiColors.WarningText;
+                Text.Font = GameFont.Tiny;
+                Text.Anchor = TextAnchor.UpperRight;
+                Widgets.Label(new Rect(row.xMax - 16f, row.y + UiSpacing.Pad, 12f, 16f), "●");
+                Text.Anchor = TextAnchor.UpperLeft;
+                Text.Font = GameFont.Small;
+                GUI.color = previousMark;
+            }
+            string tooltip = candidate.Tooltip
+                + (candidate.AlreadyInGroup
+                    ? "\n" + T("OrderedWork.Equipment.Addable.AlreadyInGroup",
+                        "already in a group")
+                    : "")
+                + "\n" + T("OrderedWork.Equipment.Addable.AddToGroupTip",
                     "Click to add this item to the group.");
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))

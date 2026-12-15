@@ -51,8 +51,9 @@ namespace OrderedWork.UI
             equipmentInventoryExpectedScroll = Vector2.zero;
             selectedRequiredGroupId = null;
             requiredDraftGroupId = null;
-            requiredPanelView = RequiredPanelView.Group;
-            equipmentRequiredPanelScroll = Vector2.zero;
+            inventoryOverrideListMode = InventoryOverrideListMode.Global;
+            equipmentOverrideSearch = "";
+            equipmentOverrideScroll = Vector2.zero;
             ClearExpectedDragState();
             assignedSetDrag.Cancel();
             assignedSetDragRole = null;

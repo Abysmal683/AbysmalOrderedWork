@@ -282,7 +282,7 @@
   <OrderedWork.Equipment.InventoryOverride>Override</OrderedWork.Equipment.InventoryOverride>
   <OrderedWork.Equipment.InventoryTarget>Target</OrderedWork.Equipment.InventoryTarget>
   <OrderedWork.Equipment.InventoryEquipped>Equipped</OrderedWork.Equipment.InventoryEquipped>
-  <OrderedWork.Equipment.InventoryPrimaryMarker>G: primary ghost with a zero target. The equipped primary counts toward the target.</OrderedWork.Equipment.InventoryPrimaryMarker>
+  <OrderedWork.Equipment.InventoryPrimaryMarker>Primary ghost with a zero target. The equipped primary counts toward the target.</OrderedWork.Equipment.InventoryPrimaryMarker>
   <OrderedWork.Equipment.InventoryActual>Actual</OrderedWork.Equipment.InventoryActual>
   <OrderedWork.Equipment.InventoryDecrease>Decrease the pawn override.</OrderedWork.Equipment.InventoryDecrease>
   <OrderedWork.Equipment.InventoryIncrease>Increase the pawn override.</OrderedWork.Equipment.InventoryIncrease>
@@ -665,7 +665,7 @@
   <OrderedWork.Equipment.Addable.OtherTip>Everything else: food, medicine, drugs and materials.</OrderedWork.Equipment.Addable.OtherTip>
   <OrderedWork.Equipment.Metadata.GroupWeightValue>{0}–{1} kg · avg {2} kg</OrderedWork.Equipment.Metadata.GroupWeightValue>
   <OrderedWork.Equipment.Metadata.GroupWeightTip>Approximate weight of this inventory group: count times the lightest, heaviest and mean alternative. Informational only; it never blocks equipment.</OrderedWork.Equipment.Metadata.GroupWeightTip>
-  <OrderedWork.Equipment.InventoryOpenGroupTip>Click to select this group and show its alternatives in the panel below. Click the selected card again to deselect.</OrderedWork.Equipment.InventoryOpenGroupTip>
+  <OrderedWork.Equipment.InventoryOpenGroupTip>Click to select this group and show its alternatives in the Overrides list. Click the selected card again to deselect.</OrderedWork.Equipment.InventoryOpenGroupTip>
   <OrderedWork.Equipment.InventoryGroupNoEditor>This group is not part of a saved set or of this pawn, so it cannot be opened here.</OrderedWork.Equipment.InventoryGroupNoEditor>
   <OrderedWork.Equipment.InventoryAddAlternative>Add alternative...</OrderedWork.Equipment.InventoryAddAlternative>
   <OrderedWork.Equipment.InventoryRemoveAlternative>Remove alternative: {0}</OrderedWork.Equipment.InventoryRemoveAlternative>
@@ -675,10 +675,12 @@
   <OrderedWork.Equipment.Addable.RequiredGroupDraft>New group</OrderedWork.Equipment.Addable.RequiredGroupDraft>
   <OrderedWork.Equipment.Addable.AddToGroupTip>Click to add this item to the group.</OrderedWork.Equipment.Addable.AddToGroupTip>
   <OrderedWork.Equipment.NoAddableDefs>No items match.</OrderedWork.Equipment.NoAddableDefs>
-  <OrderedWork.Equipment.RequiredPanel.GroupView>Group / Local</OrderedWork.Equipment.RequiredPanel.GroupView>
-  <OrderedWork.Equipment.RequiredPanel.GroupViewTip>Alternatives, states and counts of the selected required group.</OrderedWork.Equipment.RequiredPanel.GroupViewTip>
-  <OrderedWork.Equipment.RequiredPanel.OverridesView>Overrides</OrderedWork.Equipment.RequiredPanel.OverridesView>
-  <OrderedWork.Equipment.RequiredPanel.OverridesViewTip>Every lock and pawn override, with quick unlock and adjust.</OrderedWork.Equipment.RequiredPanel.OverridesViewTip>
+  <OrderedWork.Equipment.Addable.AlreadyInGroup>already in a group</OrderedWork.Equipment.Addable.AlreadyInGroup>
+  <OrderedWork.Equipment.RemoveDraftGroup>Remove new group</OrderedWork.Equipment.RemoveDraftGroup>
+  <OrderedWork.Equipment.Overrides.Local>Local</OrderedWork.Equipment.Overrides.Local>
+  <OrderedWork.Equipment.Overrides.Global>Global</OrderedWork.Equipment.Overrides.Global>
+  <OrderedWork.Equipment.Overrides.SearchTip>Search overrides or alternatives.</OrderedWork.Equipment.Overrides.SearchTip>
+  <OrderedWork.Equipment.Overrides.SwitchTip>Switch between the selected required group's local list and every override.</OrderedWork.Equipment.Overrides.SwitchTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupSelected>Select a required group card.</OrderedWork.Equipment.RequiredPanel.NoGroupSelected>
   <OrderedWork.Equipment.RequiredPanel.EditGroup>Edit group</OrderedWork.Equipment.RequiredPanel.EditGroup>
   <OrderedWork.Equipment.RequiredPanel.EditGroupTip>Open this group: set groups open their set editor, pawn-owned groups edit their alternatives.</OrderedWork.Equipment.RequiredPanel.EditGroupTip>

@@ -30,6 +30,8 @@ namespace OrderedWork.UI
             public bool IsWeapon;
             public bool IsForbidden;
             public bool Available;
+            public bool AlreadyInGroup;
+            public bool AlreadyInTargetGroup;
             public Thing? AvailableCopy;
             public int FreeCount;
             public EquipmentCandidateColor Color;
@@ -63,6 +65,12 @@ namespace OrderedWork.UI
         private void SetAddableMode(AddableMode mode)
         {
             addableMode = mode;
+            if (mode == AddableMode.RequiredGroup)
+            {
+                // N2: every Required group context starts from All, never a
+                // category left behind by a previous apparel/weapon context.
+                addableCategory = EquipmentAddableCategory.All;
+            }
             if (mode != AddableMode.CellFilter)
             {
                 selectedPawnCells.Clear();
@@ -73,6 +81,8 @@ namespace OrderedWork.UI
             }
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;
+            addableScanActive = false;
+            addableScanKey = "";
         }
 
         /// <summary>

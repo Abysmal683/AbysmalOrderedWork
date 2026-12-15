@@ -27,6 +27,8 @@ namespace OrderedWork.UI
             List<InventoryEntry> entries = GetInventoryEntries();
             List<EquipmentDressTracker.PendingInventoryJob> pending =
                 EquipmentDressTracker.PendingInventory(pawn);
+            string? forcedDef = PrimaryEquipmentPolicy.LockedDefName(order);
+            string? primaryDef = pawn.equipment?.Primary?.def?.defName;
             float modeWidth = Mathf.Min(56f, Mathf.Max(0f, area.width));
             Rect viewToggle = new Rect(area.x, area.y, modeWidth, 20f);
             if (UiButtonBar.ButtonEllipsis(viewToggle, T("OrderedWork.Equipment.InventoryView.Actual", "Actual"),
@@ -124,26 +126,27 @@ namespace OrderedWork.UI
                             TooltipHandler.TipRegion(card, tooltip);
                         }
                         Widgets.DrawBoxSolid(card, UiColors.Card);
-                        Color? cardState = entry.Kind == InventoryCellKind.Primary
-                            ? UiColors.PrimaryState
-                            : entry.Kind == InventoryCellKind.Carry
-                                ? UiColors.WarningText
-                                : (Color?)null;
+                        Color? cardState;
+                        if (entry.Kind == InventoryCellKind.Primary)
+                        {
+                            bool mismatch = forcedDef != null
+                                && !string.Equals(entry.Thing.def.defName, forcedDef,
+                                    StringComparison.Ordinal);
+                            cardState = mismatch ? UiColors.WarningText : UiColors.PrimaryState;
+                        }
+                        else if (forcedDef != null
+                            && string.Equals(entry.Thing.def.defName, forcedDef,
+                                StringComparison.Ordinal)
+                            && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal))
+                        {
+                            cardState = UiColors.Forced;
+                        }
+                        else
+                        {
+                            cardState = UiColors.CompareBlue;
+                        }
                         UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
-                        if (entry.Kind != InventoryCellKind.Stock)
-                        {
-                            Text.Font = GameFont.Tiny;
-                            Text.Anchor = TextAnchor.UpperLeft;
-                            Color badgeColor = GUI.color;
-                            GUI.color = entry.Kind == InventoryCellKind.Primary
-                                ? UiColors.PrimaryState
-                                : UiColors.WarningText;
-                            Widgets.Label(new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Micro, UiSpacing.LargeGap, UiSpacing.LargeGap),
-                                entry.Kind == InventoryCellKind.Primary ? "P" : "C");
-                            GUI.color = badgeColor;
-                            Text.Anchor = TextAnchor.UpperLeft;
-                        }
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         GUI.color = UiColors.WarningText;

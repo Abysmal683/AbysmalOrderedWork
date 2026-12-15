@@ -159,7 +159,8 @@ namespace OrderedWork.UI
                 }
             }
             if (UiButtonBar.ButtonEllipsis(actions[1],
-                OrderedWorkText.T("OrderedWork.Equipment.Overrides", "Overrides")))
+                OrderedWorkText.T("OrderedWork.Equipment.Overrides", "Overrides"), true,
+                null, equipmentOverridesView ? UiColors.CompareBlue : (Color?)null))
             {
                 equipmentOverridesView = !equipmentOverridesView;
             }
@@ -172,9 +173,10 @@ namespace OrderedWork.UI
             }
 
             Rect list = headerRows.Remaining;
+            EquipmentEffectivePlan? pawnPlan = GetPawnPlan(entry, catalog, sets);
             if (equipmentOverridesView)
             {
-                DrawEquipmentOverrides(list, entry);
+                DrawEquipmentOverrides(list, entry, pawnPlan);
                 return;
             }
 
@@ -189,7 +191,6 @@ namespace OrderedWork.UI
                 }
                 assignedSetDragRole = null;
             }
-            EquipmentEffectivePlan? pawnPlan = GetPawnPlan(entry, catalog, sets);
             Dictionary<string, EquipmentTagState> tagStates = pawnPlan == null
                 ? new Dictionary<string, EquipmentTagState>(StringComparer.Ordinal)
                 : pawnPlan.TagStates.ToDictionary(value => value.SetId, StringComparer.Ordinal);
@@ -497,52 +498,10 @@ namespace OrderedWork.UI
         }
 
 
-        private void DrawEquipmentOverrides(Rect area, PawnWorkOrder? entry)
+        private void DrawEquipmentOverrides(Rect area, PawnWorkOrder? entry,
+            EquipmentEffectivePlan? plan)
         {
-            if (entry == null || entry.equipmentOverrides.Count == 0)
-            {
-                Widgets.Label(new Rect(area.x, area.y, area.width, 24f),
-                    OrderedWorkText.T("OrderedWork.Equipment.NoOverrides", "No equipment overrides."));
-                return;
-            }
-
-            if (UiButtonBar.Button(new Rect(area.x, area.y, 150f, 24f),
-                OrderedWorkText.T("OrderedWork.Equipment.ClearOverrides", "Clear all overrides")))
-            {
-                entry.equipmentOverrides.Clear();
-                entry.NormalizePolicy();
-                OrderedWorkMod.DebugLog("Cleared all equipment overrides for " + pawn.LabelShort, OrderedWorkLogCategory.Equipment);
-            }
-
-            float overrideRowHeight = UiCard.RowHeight(true);
-            Rect list = new Rect(area.x, area.y + 30f, area.width, area.height - 30f);
-            UiScrollPane.Draw(list, ref equipmentOverrideScroll,
-                Mathf.Max(list.height, entry.equipmentOverrides.Count * (overrideRowHeight + 4f) + 4f), overridesScrollOwner,
-                delegate(Rect view)
-            {
-                UiRows rows = new UiRows(view, overrideRowHeight, 4f);
-                foreach (PawnEquipmentOverride value in entry.equipmentOverrides.ToList())
-                {
-                    string label = string.Format(
-                        OrderedWorkText.T("OrderedWork.Equipment.OverrideLine", "{0} · {1}"),
-                        value.kind, value.defName);
-                    string sub = value.forbidden
-                        ? OrderedWorkText.T("OrderedWork.Equipment.Forbidden", "forbidden")
-                        : value.count.ToString();
-                    Rect row = rows.Next();
-                    string tip = string.Format(
-                        OrderedWorkText.T("OrderedWork.Equipment.OverrideCell", "{0} · {1}"),
-                        value.bodyPartGroupDefName, value.apparelLayerDefName);
-                    if (Event.current.type == EventType.MouseDown && Event.current.button == 1 && row.Contains(Event.current.mousePosition))
-                    {
-                        entry.equipmentOverrides.Remove(value);
-                        entry.NormalizePolicy();
-                        Event.current.Use();
-                        break;
-                    }
-                    UiCard.Draw(row, label, sub, false, null, tip + "\n" + OrderedWorkText.T("OrderedWork.Equipment.OverrideRemoveHint", "Right-click to remove this override."));
-                }
-            });
+            DrawInventoryOverridesModule(area, entry, plan);
         }
         private static Texture2D? AssignedSetIcon(EquipmentSet set)
         {

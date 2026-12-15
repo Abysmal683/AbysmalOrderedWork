@@ -99,6 +99,7 @@ namespace OrderedWork.UI
             if (target.Length > 0)
             {
                 HashSet<string> existing = new HashSet<string>(StringComparer.Ordinal);
+                HashSet<string> grouped = new HashSet<string>(StringComparer.Ordinal);
                 PawnInventoryGroup? group = entry == null
                     ? null : FindPawnInventoryGroup(entry, target);
                 foreach (PawnInventoryAlternative alternative in group?.alternatives
@@ -109,11 +110,51 @@ namespace OrderedWork.UI
                         existing.Add(alternative.defName);
                     }
                 }
+                InventoryGroup? setGroup = FindSetInventoryGroup(target, out _);
+                foreach (InventoryAlternative alternative in setGroup?.Alternatives
+                    ?? new List<InventoryAlternative>())
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        existing.Add(alternative.DefName);
+                    }
+                }
+                grouped.UnionWith(existing);
+                if (entry?.inventoryGroups != null)
+                {
+                    foreach (PawnInventoryGroup custom in entry.inventoryGroups)
+                    {
+                        foreach (PawnInventoryAlternative alternative in custom?.alternatives
+                            ?? new List<PawnInventoryAlternative>())
+                        {
+                            if (alternative != null
+                                && !string.IsNullOrWhiteSpace(alternative.defName))
+                            {
+                                grouped.Add(alternative.defName);
+                            }
+                        }
+                    }
+                }
+                if (plan?.InventoryEntries != null)
+                {
+                    foreach (InventoryPlanEntry planEntry in plan.InventoryEntries)
+                    {
+                        foreach (InventoryAlternativeState alternative in planEntry?.Alternatives
+                            ?? new List<InventoryAlternativeState>())
+                        {
+                            if (alternative != null
+                                && !string.IsNullOrWhiteSpace(alternative.DefName))
+                            {
+                                grouped.Add(alternative.DefName);
+                            }
+                        }
+                    }
+                }
                 EquipmentAddableCategory allowed = AddableAllowedCategories();
                 foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
                 {
-                    if (def == null || !def.EverHaulable || def.IsCorpse
-                        || existing.Contains(def.defName))
+                    if (def == null || def.IsCorpse
+                        || (def.category != ThingCategory.Item && !def.EverHaulable))
                     {
                         continue;
                     }
@@ -131,6 +172,8 @@ namespace OrderedWork.UI
                         Details = AddableCategoryLabel(category),
                         Tooltip = def.LabelCap.ToString() + "\n\n" + def.description,
                         Available = true,
+                        AlreadyInGroup = grouped.Contains(def.defName),
+                        AlreadyInTargetGroup = existing.Contains(def.defName),
                         Color = plan?.EvaluateCandidate(def.defName).Color
                             ?? EquipmentCandidateColor.Gray
                     });
@@ -138,7 +181,6 @@ namespace OrderedWork.UI
                 result = result
                     .OrderBy(candidate => candidate.Label, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(candidate => candidate.DefName, StringComparer.Ordinal)
-                    .Take(300)
                     .ToList();
             }
             equipmentAddCandidates = result;
