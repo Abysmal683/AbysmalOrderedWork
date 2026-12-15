@@ -35,7 +35,6 @@ namespace OrderedWork.UI
             addedLocalGroupDrag.Cancel();
             addedLocalGroupHeaderDrag.Cancel();
             addedLocalGroupCell = null;
-            CancelPendingGroupClick();
         }
 
         private void BlockWindowDragOver(Rect rect)
@@ -661,15 +660,23 @@ namespace OrderedWork.UI
             EquipmentAddableCategory allowed = handGroup
                 ? EquipmentAddableCategory.Primary
                 : EquipmentAddableCategory.All;
-            addableCategory = EquipmentAddableFilterBar.Draw(
+            EquipmentAddableCategory filter = handGroup
+                ? EquipmentAddableCategory.Primary
+                : addableCategory;
+            EquipmentAddableCategory nextFilter = EquipmentAddableFilterBar.Draw(
                 new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
-                addableCategory, allowed, false);
+                filter, allowed, false, true);
+            if (!handGroup)
+            {
+                addableCategory = nextFilter;
+            }
             float listTop = filterTop + EquipmentAddableFilterBar.Height + UiSpacing.Micro;
             Rect list = new Rect(area.x, listTop, area.width, Mathf.Max(0f, area.yMax - listTop));
             string term = (inventorySearch ?? "").Trim();
             List<ThingDef> candidates = DefDatabase<ThingDef>.AllDefsListForReading
                 .Where(def => def.EverHaulable && !def.IsCorpse)
-                .Where(def => EquipmentAddableCategoryRules.Allows(addableCategory,
+                .Where(def => EquipmentAddableCategoryRules.Allows(
+                    handGroup ? EquipmentAddableCategory.Primary : addableCategory,
                     allowed, def.defName))
                 .Where(def => set == null || (!EquipmentInventoryRules.HasDef(set, def.defName)))
                 .Where(def => !handGroup || EquipmentInventoryRules.IsHandEquippable(def.defName))

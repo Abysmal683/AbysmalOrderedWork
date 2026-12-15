@@ -24,7 +24,8 @@ namespace OrderedWork.UI
         private static Vector2 listScroll;
         private static readonly object listScrollOwner = new object();
 
-        public static void Draw(Rect area, EquipmentEffectivePlan? plan)
+        public static void Draw(Rect area, EquipmentEffectivePlan? plan,
+            Action<string>? onSelect = null, string? selectedDefName = null)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.TitleHeight),
                 T("OrderedWork.Equipment.Metadata.MannequinPreview", "Preview · Human body · no stock"));
@@ -33,7 +34,7 @@ namespace OrderedWork.UI
             Rect[] cols = UiFlex.Columns(content, EquipmentMannequinMetrics.SectionGap,
                 EquipmentMannequinMetrics.BodyColumnWeight, EquipmentMannequinMetrics.ListColumnWeight);
             DrawBody(cols[0], plan);
-            DrawList(cols[1], plan);
+            DrawList(cols[1], plan, onSelect, selectedDefName);
         }
 
         private static void DrawBody(Rect area, EquipmentEffectivePlan? plan)
@@ -231,7 +232,8 @@ namespace OrderedWork.UI
             Graphics.DrawTexture(rect, material.mainTexture, source, 0, 0, 0, 0, Color.white, material);
         }
 
-        private static void DrawList(Rect area, EquipmentEffectivePlan? plan)
+        private static void DrawList(Rect area, EquipmentEffectivePlan? plan,
+            Action<string>? onSelect, string? selectedDefName)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.ListHeaderHeight),
                 T("OrderedWork.Equipment.Metadata.MannequinItems", "Dressed as"));
@@ -254,7 +256,7 @@ namespace OrderedWork.UI
                 UiRows rows = new UiRows(view, rowHeight, EquipmentMannequinMetrics.RowGap);
                 for (int i = 0; i < layers.Count; i++)
                 {
-                    DrawListRow(rows.Next(), layers[i], plan);
+                    DrawListRow(rows.Next(), layers[i], plan, onSelect, selectedDefName);
                 }
             }, true, Mathf.Max(listRect.width, EquipmentMannequinMetrics.ListMinWidth));
 
@@ -266,7 +268,7 @@ namespace OrderedWork.UI
         }
 
         private static void DrawListRow(Rect row, EquipmentEffectivePlan.MannequinLayer layer,
-            EquipmentEffectivePlan plan)
+            EquipmentEffectivePlan plan, Action<string>? onSelect, string? selectedDefName)
         {
             EquipmentEffectivePlan.Item item = layer.Item;
             EquipmentPieceColor color = EquipmentPieceColor.Gray;
@@ -280,7 +282,12 @@ namespace OrderedWork.UI
                 : color == EquipmentPieceColor.Blue
                     ? UiColors.CompareBlueFill
                     : UiColors.Card;
+            bool selected = !string.IsNullOrWhiteSpace(selectedDefName)
+                && string.Equals(item.DefName, selectedDefName, StringComparison.Ordinal);
+            bool selectable = onSelect != null;
+            bool hovered = selectable && Mouse.IsOver(row);
             Widgets.DrawBoxSolid(row, fill);
+            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered);
             if (item.Def.uiIcon != null)
             {
                 GUI.DrawTexture(new Rect(row.x + EquipmentMannequinMetrics.RowIconX, row.y + EquipmentMannequinMetrics.RowIconY, EquipmentMannequinMetrics.RowIconSize, EquipmentMannequinMetrics.RowIconSize), item.Def.uiIcon,
@@ -303,6 +310,20 @@ namespace OrderedWork.UI
                 Widgets.Label(new Rect(row.x + EquipmentMannequinMetrics.RowLabelX, row.y + EquipmentMannequinMetrics.RowLayerY, Mathf.Max(0f, row.width - EquipmentMannequinMetrics.RowTextInset), EquipmentMannequinMetrics.RowLayerHeight), layers);
             }
             Text.Font = previousFont;
+            if (!selectable)
+            {
+                return;
+            }
+            if (hovered)
+            {
+                TooltipHandler.TipRegion(row, T("OrderedWork.Equipment.Metadata.MannequinSelectTip",
+                    "Click to select this garment cell in the editor."));
+            }
+            if (Widgets.ButtonInvisible(row))
+            {
+                onSelect!(item.DefName);
+                Event.current.Use();
+            }
         }
 
         private static string T(string key, string fallback)

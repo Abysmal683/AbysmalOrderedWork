@@ -84,7 +84,7 @@ namespace OrderedWork.UI
                         string defName = alternatives[i];
                         Rect row = rows.Next();
                         BlockWindowDragOver(row);
-                        bool hovered = GroupContains(row);
+                        bool hovered = Mouse.IsOver(row);
                         if ((Event.current.type == EventType.MouseDown && Event.current.button == 1
                                 || Event.current.type == EventType.MouseDown && Event.current.button == 0
                                 && Event.current.clickCount >= 2)
@@ -482,11 +482,11 @@ namespace OrderedWork.UI
                     if (entry != null)
                     {
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 0
-                            && GroupContains(header) && !addedLocalGroupHeaderDrag.IsAny)
+                            && Mouse.IsOver(header) && !addedLocalGroupHeaderDrag.IsAny)
                         {
                             addedLocalGroupHeaderDrag.Begin(r, entry.Key, Event.current.mousePosition);
                         }
-                        else if (addedLocalGroupHeaderDrag.IsAny && GroupContains(header)
+                        else if (addedLocalGroupHeaderDrag.IsAny && Mouse.IsOver(header)
                             && r != addedLocalGroupHeaderDrag.SourceIndex)
                         {
                             addedLocalGroupHeaderDrag.Hover(new UiDragTarget(r, entry.Key,
@@ -509,7 +509,7 @@ namespace OrderedWork.UI
                     {
                         int itemIndex = items[r].IndexOf(alternative);
                         Rect row = new Rect(0f, y, view.width, 30f);
-                        bool hovered = GroupContains(row);
+                        bool hovered = Mouse.IsOver(row);
                         if (hovered)
                         {
                             metadataState.HoverDefName = alternative.DefName;
@@ -521,7 +521,7 @@ namespace OrderedWork.UI
                         }
 
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 0
-                            && GroupContains(row) && !addedLocalGroupDrag.IsAny)
+                            && Mouse.IsOver(row) && !addedLocalGroupDrag.IsAny)
                         {
                             addedLocalGroupCell = rule.Cell;
                             addedLocalGroupDrag.Begin(itemIndex,
@@ -531,7 +531,7 @@ namespace OrderedWork.UI
                             SelectTabForCell(rule.Cell);
                         }
                         else if (addedLocalGroupDrag.IsAny
-                            && addedLocalGroupCell == rule.Cell && GroupContains(row)
+                            && addedLocalGroupCell == rule.Cell && Mouse.IsOver(row)
                             && itemIndex != addedLocalGroupDrag.SourceIndex)
                         {
                             addedLocalGroupDrag.Hover(new UiDragTarget(itemIndex,

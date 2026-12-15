@@ -104,10 +104,6 @@ namespace OrderedWork.UI
             // background; module rectangles temporarily suppress it.
             draggable = false;
             windowDragPriority.Begin();
-            if (Event.current.type == EventType.MouseDown)
-            {
-                CancelPendingGroupClick();
-            }
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
             Text.Font = GameFont.Small;
@@ -164,7 +160,6 @@ namespace OrderedWork.UI
                 && !addedLocalCellDrag.IsAny
                 && !addedLocalWeaponDrag.IsAny && !addedLocalGroupDrag.IsAny
                 && !addedLocalGroupHeaderDrag.IsAny;
-            ProcessPendingGroupClick();
         }
 
         private void BuildEffectivePlanIfNeeded()

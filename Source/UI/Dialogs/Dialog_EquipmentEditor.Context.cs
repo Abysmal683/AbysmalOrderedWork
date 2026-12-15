@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Core;
 
@@ -80,6 +81,44 @@ namespace OrderedWork.UI
                     && string.Equals(value.Id, entry.GroupId, StringComparison.Ordinal));
                 metadataState.SelectedDefName = group?.PrimaryDefName;
             }
+        }
+
+        private void SelectEditorDefFromMetadata(string defName)
+        {
+            if (set == null || string.IsNullOrWhiteSpace(defName))
+            {
+                return;
+            }
+            ApparelSlotKey? target = FindMetadataCell(defName);
+            if (!target.HasValue)
+            {
+                metadataState.SelectedDefName = defName;
+                return;
+            }
+            selectedCells.Clear();
+            selectedCells.Add(target.Value);
+            SelectTabForCell(target.Value);
+            EnterCellContext(defName);
+            previewDefName = defName;
+            if (catalog.Footprints.TryGetValue(defName, out ApparelFootprint? footprint) && footprint != null)
+            {
+                previewCells = new HashSet<ApparelSlotKey>(footprint.AllCells);
+            }
+        }
+
+        private ApparelSlotKey? FindMetadataCell(string defName)
+        {
+            CellRule? rule = set?.Cells.FirstOrDefault(value => value.Alternatives.Any(alternative =>
+                string.Equals(alternative.DefName, defName, StringComparison.Ordinal)));
+            if (rule != null)
+            {
+                return rule.Cell;
+            }
+            if (catalog.Footprints.TryGetValue(defName, out ApparelFootprint? footprint) && footprint != null)
+            {
+                return FirstLayoutCell(footprint);
+            }
+            return null;
         }
 
         private void ClearWeaponContextAfterRemoval()

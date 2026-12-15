@@ -172,7 +172,8 @@ namespace OrderedWork.UI
 
         private void DrawMetadata(Rect area)
         {
-            EquipmentMetadataPanel.Draw(area, set, catalog, metadataState, null, effectivePlan);
+            EquipmentMetadataPanel.Draw(area, set, catalog, metadataState, null, effectivePlan,
+                SelectEditorDefFromMetadata);
         }
     }
 
@@ -270,7 +271,8 @@ namespace OrderedWork.UI
         public const float Height = 18f;
 
         public static EquipmentAddableCategory Draw(Rect rect,
-            EquipmentAddableCategory filter, EquipmentAddableCategory allowed, bool compact)
+            EquipmentAddableCategory filter, EquipmentAddableCategory allowed, bool compact,
+            bool exclusive = false)
         {
             EquipmentAddableCategory effective = EquipmentAddableCategoryRules.Effective(filter, allowed);
             EquipmentAddableCategory next = effective;
@@ -293,7 +295,14 @@ namespace OrderedWork.UI
                         selected ? UiColors.CompareBlue : (Color?)null)
                     && enabled)
                 {
-                    next = selected ? next & ~category : next | category;
+                    if (exclusive)
+                    {
+                        next = selected && effective == category ? allowed : category;
+                    }
+                    else
+                    {
+                        next = selected ? next & ~category : next | category;
+                    }
                 }
             }
             if (next == EquipmentAddableCategory.None)

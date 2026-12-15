@@ -108,13 +108,14 @@ namespace OrderedWork.UI
             EquipmentCatalogSnapshot catalog,
             EquipmentMetadataState state,
             Pawn? pawn = null,
-            EquipmentEffectivePlan? plan = null)
+            EquipmentEffectivePlan? plan = null,
+            Action<string>? onMannequinSelect = null)
         {
             try
             {
                 Rect[] cols = UiFlex.Columns(rect, UiSpacing.Small, 0.3f, 0.7f);
                 UiPanel.Draw(cols[0], UiColors.EmptyColumn, body => DrawSummary(body, set, catalog, pawn, plan));
-                UiPanel.Draw(cols[1], UiColors.EmptyColumn, body => DrawDetail(body, state, catalog, pawn, plan));
+                UiPanel.Draw(cols[1], UiColors.EmptyColumn, body => DrawDetail(body, state, catalog, pawn, plan, onMannequinSelect));
             }
             catch (Exception exception)
             {
@@ -172,7 +173,7 @@ namespace OrderedWork.UI
         }
 
         private static void DrawDetail(Rect area, EquipmentMetadataState state, EquipmentCatalogSnapshot catalog, Pawn? pawn,
-            EquipmentEffectivePlan? plan)
+            EquipmentEffectivePlan? plan, Action<string>? onMannequinSelect = null)
         {
             UiRows rows = new UiRows(area, 24f, 6f);
             Rect header = rows.Next(28f);
@@ -248,7 +249,7 @@ namespace OrderedWork.UI
             Rect body = rows.Remaining;
             if (state.Mannequin)
             {
-                EquipmentMannequinPreview.Draw(body, plan);
+                EquipmentMannequinPreview.Draw(body, plan, onMannequinSelect, state.SelectedDefName);
                 return;
             }
             if (state.Compare)

@@ -15,19 +15,9 @@ namespace OrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
-        private static Vector2 GroupMouseLocal()
-        {
-            Vector3 point = GUI.matrix.inverse.MultiplyPoint3x4(
-                new Vector3(Event.current.mousePosition.x, Event.current.mousePosition.y, 0f));
-            return new Vector2(point.x, point.y);
-        }
-        private static bool GroupContains(Rect rect)
-        {
-            return rect.Contains(GroupMouseLocal());
-        }
         private static bool GroupTargetBefore(Rect rect, UiDragState drag, int index)
         {
-            float ratio = (GroupMouseLocal().y - rect.y) / Mathf.Max(1f, rect.height);
+            float ratio = (Event.current.mousePosition.y - rect.y) / Mathf.Max(1f, rect.height);
             if (drag.IsTarget(index))
             {
                 if (ratio < 0.35f)
@@ -46,10 +36,6 @@ namespace OrderedWork.UI
         {
             return cell.BodyDefName + "|" + cell.BodyPartGroupDefName + "|"
                 + cell.ApparelLayerDefName + "::" + defName;
-        }
-        private static bool GridTargetBefore(Rect rect)
-        {
-            return GroupMouseLocal().x < rect.center.x;
         }
     }
 }
