@@ -44,3 +44,24 @@ A5 (Personal view feedback). Personal (Actual) inventory: hover is useful; state
 ## Status
 
 Implemented (commit 80c322a): Required two-view panel (Group / Local | Overrides), single-click select/deselect, double-click removed, Edit group, "+" draft group + workspace Addable candidate defs, Personal read-only with hover/state, expressive category chips, 36 new keys EN/ES/ES-LatAm. Docs updated (use-pawn-equipment-tab.md, addable.md).
+
+## Round 3 corrections (user after in-game test)
+
+N1. Remove the two-view panel (Group/Local | Overrides) and its 2 buttons from the Required area. Use the Sets module's Override button and area instead:
+- The Overrides area in the Sets module becomes a small local/global list module with a search box and a switch button (local list of the selected Required cell / global overrides list), covering edge cases previously handled.
+- Selecting any Required card loads its override there and loads Addable for adding elements to that group.
+
+N2. Required group creation:
+- The new-group draft must appear at the END of the cells and be selected so the user can keep expanding it; it must be interactive after creation (hover + click + add/remove).
+- The "+" candidate list in Required must show ALL defs (e.g. medicine was missing): default the category filter to All in RequiredGroup mode (do not keep a stale category filter), and avoid excluding valid haulable items (check EverHaulable/corpse/take cap, e.g. the 300 Take cap can hide items).
+
+N3. When a Required group is selected, Addable lists candidates for that group without filtering by tag/category (as override it may add anything even if it is in another tag); show a mark on elements already in a group.
+
+N4. Border color code (remove the "G" ghost badge in Required and Personal):
+- Equipped (in hand/primary) → yellow border (PrimaryState) — Required and Personal.
+- Carried (not equipped) → blue border.
+- Forced weapon not equipped but available in inventory → red border.
+- Equipped but not the forced one → orange border.
+Keep border-only language (no fill).
+
+N5. Override fix: decreasing a set/tag group's target down to 0 must work again (currently negative deltas are blocked when no override exists). Allow negative deltas (creating the override) down to a zero total target; increasing still works.
