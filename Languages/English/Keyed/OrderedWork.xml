@@ -709,6 +709,7 @@
   <OrderedWork.Equipment.RequiredPanel.NoOverrides>No pawn overrides.</OrderedWork.Equipment.RequiredPanel.NoOverrides>
   <OrderedWork.Equipment.RequiredPanel.CustomGroup>Custom group: {0}</OrderedWork.Equipment.RequiredPanel.CustomGroup>
   <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Pawn custom group. Adjust its count or remove it with ×.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
+  <OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>Custom group</OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>
   <OrderedWork.Equipment.RequiredPanel.GroupOverride>Group override: {0}</OrderedWork.Equipment.RequiredPanel.GroupOverride>
   <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Adjust this group override or remove it with × or right-click.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Select a required group or press + in Required.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>

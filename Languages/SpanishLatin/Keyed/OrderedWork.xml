@@ -709,6 +709,7 @@
   <OrderedWork.Equipment.RequiredPanel.NoOverrides>Sin overrides del peón.</OrderedWork.Equipment.RequiredPanel.NoOverrides>
   <OrderedWork.Equipment.RequiredPanel.CustomGroup>Grupo propio: {0}</OrderedWork.Equipment.RequiredPanel.CustomGroup>
   <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Grupo propio del peón. Ajusta su cantidad o quítalo con ×.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
+  <OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>Grupo propio</OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>
   <OrderedWork.Equipment.RequiredPanel.GroupOverride>Override de grupo: {0}</OrderedWork.Equipment.RequiredPanel.GroupOverride>
   <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Ajusta este override de grupo o quítalo con × o clic derecho.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Selecciona un grupo requerido o presiona + en Requerido.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>

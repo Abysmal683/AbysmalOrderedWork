@@ -346,6 +346,16 @@ namespace OrderedWork.UI
         private bool DrawGlobalGroupCounter(Rect minus, Rect value, Rect plus,
             InventoryGroup group)
         {
+            // N32: restore the visible per-group count in both Global and Local
+            // lists (shared counter control).
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Color previous = GUI.color;
+            GUI.color = UiColors.WarningText;
+            Widgets.Label(value, CounterDisplayText(group.Count));
+            GUI.color = previous;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
             string tip = T("OrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
             string countTip = string.Format(T("OrderedWork.Equipment.CounterCountTip", "Count: {0}"),

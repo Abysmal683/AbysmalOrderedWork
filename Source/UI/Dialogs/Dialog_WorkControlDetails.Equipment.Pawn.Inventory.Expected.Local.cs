@@ -39,7 +39,7 @@ namespace OrderedWork.UI
 
             const float gap = 2f;
             const float headerHeight = UiSpacing.CompactRowHeight;
-            const float subHeaderHeight = 16f;
+            const float metadataLineHeight = 15f;
             const float rowHeight = 30f;
             bool isDraft = selected.IsDraft;
             bool isGhost = string.IsNullOrWhiteSpace(selected.GroupId) && !isDraft;
@@ -93,7 +93,9 @@ namespace OrderedWork.UI
                     .ToList();
             }
             string origin = LocalGroupOrigin(selected, customGroup, setGroup);
-            float contentHeight = headerHeight + subHeaderHeight + gap * 2f
+            List<string> metadataLines = LocalGroupHeaderLines(selected, origin);
+            float metadataHeight = metadataLines.Count * metadataLineHeight;
+            float contentHeight = headerHeight + metadataHeight + gap * 2f
                 + alternatives.Count * (rowHeight + gap) + gap;
             UiScrollPane.Draw(area, ref equipmentOverrideScroll,
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
@@ -103,9 +105,10 @@ namespace OrderedWork.UI
                     float y = view.y;
                     Rect header = new Rect(view.x, y, width, headerHeight);
                     const float controlsWidth = 88f;
-                    Widgets.LabelEllipses(new Rect(header.x, header.y,
-                        Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight),
-                        selected.Label);
+                    Rect nameRect = new Rect(header.x, header.y,
+                        Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight);
+                    Widgets.LabelEllipses(nameRect, selected.Label);
+                    TipIfTruncated(nameRect, selected.Label);
                     int step = UiQuantityStep.Current();
                     Rect minus = new Rect(header.xMax - controlsWidth, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
                     Rect value = new Rect(minus.xMax + 4f, header.y, 36f, 18f);
@@ -132,23 +135,16 @@ namespace OrderedWork.UI
                         return;
                     }
                     y += headerHeight + gap;
-                    Rect subHeader = new Rect(view.x, y, width, subHeaderHeight);
                     Text.Font = GameFont.Tiny;
-                    Widgets.LabelEllipses(subHeader, origin + " · "
-                        + T("OrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
-                        + selected.Target + " · "
-                        + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
-                        + selected.Actual
-                        + (selected.EquipInHand
-                            ? " · " + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
-                            : "")
-                        + (selected.Deactivated
-                            ? " · " + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
-                            : selected.Extra
-                                ? " · " + T("OrderedWork.Equipment.GroupState.Extra", "extra")
-                                : ""));
+                    for (int i = 0; i < metadataLines.Count; i++)
+                    {
+                        Rect lineRect = new Rect(view.x, y + i * metadataLineHeight, width,
+                            metadataLineHeight);
+                        Widgets.LabelEllipses(lineRect, metadataLines[i]);
+                        TipIfTruncated(lineRect, metadataLines[i]);
+                    }
                     Text.Font = GameFont.Small;
-                    y += subHeaderHeight + gap;
+                    y += metadataHeight + gap;
                     if (alternatives.Count == 0)
                     {
                         Widgets.LabelEllipses(new Rect(view.x, y, width, UiSpacing.CompactRowHeight),
@@ -371,6 +367,47 @@ namespace OrderedWork.UI
                         "added extra");
                 default:
                     return "";
+            }
+        }
+
+        /// <summary>
+        /// N30: one datum per line in the local group header so long set names,
+        /// counts and state stay readable; overflow gets its own tooltip.
+        /// </summary>
+        private List<string> LocalGroupHeaderLines(ExpectedInventoryEntry selected,
+            string origin)
+        {
+            List<string> lines = new List<string>
+            {
+                origin,
+                T("OrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
+                    + selected.Target,
+                T("OrderedWork.Equipment.InventoryActual", "Actual") + ": " + selected.Actual
+            };
+            if (selected.EquipInHand)
+            {
+                lines.Add(T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group"));
+            }
+            if (selected.Deactivated)
+            {
+                lines.Add(T("OrderedWork.Equipment.GroupState.Disabled", "disabled"));
+            }
+            else if (selected.Extra)
+            {
+                lines.Add(T("OrderedWork.Equipment.GroupState.Extra", "extra"));
+            }
+            return lines;
+        }
+
+        private static void TipIfTruncated(Rect rect, string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+            if (Text.CalcSize(text).x > rect.width + 0.5f)
+            {
+                TooltipHandler.TipRegion(rect, text);
             }
         }
 

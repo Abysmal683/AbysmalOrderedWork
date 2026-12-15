@@ -22,6 +22,7 @@ namespace OrderedWork.UI
                 return result;
             }
 
+            PawnWorkOrder? order = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             foreach (InventoryPlanEntry item in plan.InventoryEntries)
             {
                 if (item == null)
@@ -52,7 +53,7 @@ namespace OrderedWork.UI
                 {
                     Def = def,
                     GroupId = item.GroupId,
-                    Label = def != null ? def.LabelCap.ToString() : item.GroupId,
+                    Label = ExpectedGroupLabel(item, def, order),
                     Alternatives = alternatives,
                     SourceSetIds = item.SourceSetIds != null
                         ? new List<string>(item.SourceSetIds)
@@ -77,6 +78,36 @@ namespace OrderedWork.UI
             AddPrimaryPhantom(result, plan.PrimaryEquipmentDefName);
             AddPrimaryPhantom(result, pawn?.equipment?.Primary?.def?.defName);
             return result;
+        }
+
+        /// <summary>
+        /// N30: Required group cards and local headers use the owning set name,
+        /// a localized custom-group label for pawn-owned groups, or the def label
+        /// for phantom/ghost primary entries (never just the first alternative).
+        /// </summary>
+        private string ExpectedGroupLabel(InventoryPlanEntry item, ThingDef? def,
+            PawnWorkOrder? entry)
+        {
+            if (string.IsNullOrWhiteSpace(item.GroupId))
+            {
+                return def != null ? def.LabelCap.ToString() : item.GroupId;
+            }
+            if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
+            {
+                return T("OrderedWork.Equipment.RequiredPanel.CustomGroupLabel",
+                    "Custom group");
+            }
+            InventoryGroup? setGroup = FindSetInventoryGroup(item.GroupId, out EquipmentSet? set);
+            if (setGroup != null && set != null && !string.IsNullOrWhiteSpace(set.Name))
+            {
+                return set.Name;
+            }
+            string names = SetNamesLabel(item.SourceSetIds);
+            if (!string.IsNullOrWhiteSpace(names))
+            {
+                return names;
+            }
+            return def != null ? def.LabelCap.ToString() : item.GroupId;
         }
 
         private void AddPrimaryPhantom(List<ExpectedInventoryEntry> result, string? defName)

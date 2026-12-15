@@ -217,7 +217,10 @@ namespace OrderedWork.UI
                     : DefDatabase<ThingDef>.GetNamedSilentFail(dragDefName!);
                 if (dragDef != null)
                 {
-                    UiDragGhost.DrawFloating(dragDef.uiIcon, dragDef.LabelCap.ToString(),
+                    string dragLabel = dragEntry != null
+                        && !string.IsNullOrWhiteSpace(dragEntry.Label)
+                        ? dragEntry.Label : dragDef.LabelCap.ToString();
+                    UiDragGhost.DrawFloating(dragDef.uiIcon, dragLabel,
                         Event.current.mousePosition);
                 }
             }

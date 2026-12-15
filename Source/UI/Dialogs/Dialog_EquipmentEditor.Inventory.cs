@@ -206,22 +206,32 @@ namespace OrderedWork.UI
                 state,
                 null, false);
 
+            // N31: keep the top labels and steppers inside the hover/selected
+            // border so the 2-3 px border never covers them.
+            const float cardInnerPad = 6f;
+            const float topLabelHeight = UiSpacing.LargeGap;
+            float topLabelY = card.y + 5f;
+            float innerWidth = Mathf.Max(0f, card.width - cardInnerPad * 2f);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.UpperLeft;
             Color oldColor = GUI.color;
             GUI.color = UiColors.DisabledText;
-            Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - 22f), UiSpacing.LargeGap),
+            Widgets.Label(new Rect(card.x + cardInnerPad, topLabelY,
+                Mathf.Max(0f, innerWidth - 20f), topLabelHeight),
                 AlternativeBadgeText(group));
             Text.Anchor = TextAnchor.UpperRight;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
+            Widgets.Label(new Rect(card.x + cardInnerPad, topLabelY, innerWidth, topLabelHeight),
                 CounterDisplayText(group.Count));
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
 
-            Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 20f, EquipmentUiMetrics.QuantityButtonWidth, 17f);
-            Rect plus = new Rect(card.xMax - 23f, card.yMax - 20f, EquipmentUiMetrics.QuantityButtonWidth, 17f);
+            float buttonWidth = Mathf.Min(EquipmentUiMetrics.QuantityButtonWidth,
+                Mathf.Max(12f, (innerWidth - 2f) * 0.5f));
+            float buttonY = card.yMax - cardInnerPad - 17f;
+            Rect minus = new Rect(card.x + cardInnerPad, buttonY, buttonWidth, 17f);
+            Rect plus = new Rect(card.xMax - cardInnerPad - buttonWidth, buttonY, buttonWidth, 17f);
             bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
                 && Mouse.IsOver(card) && !overControls && !inventoryCardDrag.IsAny)
@@ -405,8 +415,19 @@ namespace OrderedWork.UI
         private void DrawAddInventoryCard(Rect view, int index, int columns, float size)
         {
             Rect card = UiFlowGrid.Cell(view, index, columns, size);
-            if (UiCard.Draw(card, "+", null,
-                false, null, T("OrderedWork.Equipment.Editor.AddGroupTip", "Create a new inventory group.")))
+            BlockWindowDragOver(card);
+            Widgets.DrawBoxSolid(card, UiColors.Card);
+            bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
+            UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered);
+            // N31: centered and larger "+" glyph than the regular card labels.
+            Text.Font = GameFont.Medium;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(card, "+");
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            TooltipHandler.TipRegion(card,
+                T("OrderedWork.Equipment.Editor.AddGroupTip", "Create a new inventory group."));
+            if (Widgets.ButtonInvisible(card))
             {
                 CreateInventoryGroupAndOpen();
             }
