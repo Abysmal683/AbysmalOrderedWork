@@ -14,12 +14,19 @@ namespace OrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
+        private sealed class ExpectedAlternativeState
+        {
+            public string Label = "";
+            public bool Disabled;
+            public bool Extra;
+        }
+
         private sealed class ExpectedInventoryEntry
         {
             public ThingDef Def = null!;
             public string GroupId = "";
             public string Label = "";
-            public List<string> AlternativeLabels = new List<string>();
+            public List<ExpectedAlternativeState> Alternatives = new List<ExpectedAlternativeState>();
             public int Sets;
             public int Override;
             public int Target;
@@ -29,6 +36,7 @@ namespace OrderedWork.UI
             public bool IsPrimary;
             public bool EquipInHand;
             public bool Deactivated;
+            public bool Extra;
         }
 
         private bool equipmentInventoryExpectedView;
@@ -142,9 +150,7 @@ namespace OrderedWork.UI
                     Def = def,
                     GroupId = item.GroupId,
                     Label = def.LabelCap.ToString(),
-                    AlternativeLabels = item.OrderedAlternatives
-                        .Select(alternative => DefLabelOf(alternative.DefName, alternative.Active))
-                        .ToList(),
+                    Alternatives = BuildAlternativeStates(item),
                     Sets = item.Tags,
                     Override = item.Override,
                     Target = item.Target,
@@ -153,7 +159,8 @@ namespace OrderedWork.UI
                     HasDemand = item.HasDemand,
                     IsPrimary = isPrimary,
                     EquipInHand = item.EquipInHand,
-                    Deactivated = item.Deactivated
+                    Deactivated = item.Deactivated,
+                    Extra = item.Target > 0 && item.Carried + item.Equipped > item.Target
                 });
             }
             string? primaryDef = plan.PrimaryEquipmentDefName
@@ -184,11 +191,59 @@ namespace OrderedWork.UI
             return result;
         }
 
-        private static string DefLabelOf(string defName, bool active)
+        private static string DefLabelOf(string defName)
         {
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
-            string label = def == null ? defName : def.LabelCap.ToString();
-            return active ? label : label + " ×";
+            return def == null ? defName : def.LabelCap.ToString();
+        }
+
+        /// <summary>
+        /// Per-def state of the group list (R16): disabled when the resolution
+        /// deactivated the alternative, extra when the pawn holds surplus copies,
+        /// no label for the default pick.
+        /// </summary>
+        private static List<ExpectedAlternativeState> BuildAlternativeStates(InventoryPlanEntry item)
+        {
+            List<ExpectedAlternativeState> result = new List<ExpectedAlternativeState>();
+            int remaining = Math.Max(0, item.Target);
+            foreach (InventoryAlternativeState alternative in item.OrderedAlternatives)
+            {
+                if (alternative == null || string.IsNullOrWhiteSpace(alternative.DefName))
+                {
+                    continue;
+                }
+                ExpectedAlternativeState state = new ExpectedAlternativeState
+                {
+                    Label = DefLabelOf(alternative.DefName)
+                };
+                if (!alternative.Active)
+                {
+                    state.Disabled = true;
+                }
+                else
+                {
+                    int available = Math.Max(0, alternative.Carried)
+                        + Math.Max(0, alternative.Equipped);
+                    int used = Math.Min(remaining, available);
+                    remaining -= used;
+                    state.Extra = available > used;
+                }
+                result.Add(state);
+            }
+            return result;
+        }
+
+        private string AlternativeStateSuffix(ExpectedAlternativeState alternative)
+        {
+            if (alternative.Disabled)
+            {
+                return " — " + T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+            }
+            if (alternative.Extra)
+            {
+                return " — " + T("OrderedWork.Equipment.GroupState.Extra", "extra");
+            }
+            return "";
         }
 
         private void DrawExpectedAddTile(Rect card, PawnWorkOrder? entry)
@@ -228,16 +283,34 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, card.width - UiSpacing.Small), Mathf.Max(0f, card.height - 34f));
             if (item.Def.uiIcon != null)
             {
+                // R12: a deactivated group uses the disabled treatment (dim, no
+                // border change).
+                Color iconColor = GUI.color;
+                if (item.Deactivated)
+                {
+                    GUI.color = UiColors.DisabledText;
+                }
                 GUI.DrawTexture(icon, item.Def.uiIcon, ScaleMode.ScaleToFit, true);
+                GUI.color = iconColor;
             }
             string name = item.Label;
             bool showGhost = item.IsPrimary && item.Target <= 0;
             if (!requiredCardDrag.Active)
             {
-                string alternativesLine = item.AlternativeLabels.Count > 0
-                    ? "\n" + string.Join(" / ", item.AlternativeLabels)
+                string alternativesLine = item.Alternatives.Count > 0
+                    ? "\n" + T("OrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":"
+                        + "\n  " + string.Join("\n  ", item.Alternatives
+                            .Select(alternative => alternative.Label + AlternativeStateSuffix(alternative)))
                     : "";
                 TooltipHandler.TipRegion(card, name + alternativesLine
+                + (item.EquipInHand
+                    ? "\n" + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
+                    : "")
+                + (item.Deactivated
+                    ? "\n" + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
+                    : item.Extra
+                        ? "\n" + T("OrderedWork.Equipment.GroupState.Extra", "extra")
+                        : "")
                 + "\n" + T("OrderedWork.Equipment.InventorySets", "Sets") + ": " + item.Sets
                 + "\n" + T("OrderedWork.Equipment.InventoryOverride", "Override") + ": "
                     + (item.Override >= 0 ? "+" : "") + item.Override
@@ -253,6 +326,8 @@ namespace OrderedWork.UI
                         "G: primary ghost with a zero target. The equipped primary counts toward the target.")
                     : T("OrderedWork.Equipment.InventoryMode.FixedTip",
                         "Fixed: keeps the exact target while undrafted and trims surplus."))
+                + "\n" + T("OrderedWork.Equipment.InventoryOpenGroupTip",
+                    "Double-click to open this group: set groups open their set editor, pawn-owned groups edit their alternatives.")
                 + BiocodedForDef(item.Def));
             }
 
@@ -270,6 +345,17 @@ namespace OrderedWork.UI
             }
             GUI.color = previous;
             Text.Font = GameFont.Small;
+
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0
+                && (Mouse.IsOver(card) || card.Contains(Event.current.mousePosition))
+                && Event.current.clickCount >= 2 && entry != null
+                && !string.IsNullOrWhiteSpace(item.GroupId)
+                && Event.current.mousePosition.y < card.yMax - 22f)
+            {
+                OpenExpectedGroupEditor(entry, item);
+                Event.current.Use();
+                return;
+            }
 
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.UpperRight;

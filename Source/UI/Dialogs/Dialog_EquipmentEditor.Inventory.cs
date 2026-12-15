@@ -22,6 +22,8 @@ namespace OrderedWork.UI
         private readonly UiDragState inventoryLocalDrag = new UiDragState("inventory-local");
         private readonly UiDragState inventoryCardDrag = new UiDragState("inventory-card");
         private bool inventoryCardDropHandled;
+        private string? lastInventoryCardClickId;
+        private float lastInventoryCardClickAt;
 
         private void ClearInventoryDragState()
         {
@@ -209,7 +211,7 @@ namespace OrderedWork.UI
             Color oldColor = GUI.color;
             GUI.color = UiColors.DisabledText;
             Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - 22f), UiSpacing.LargeGap),
-                group.Alternatives.Count.ToString());
+                AlternativeBadgeText(group));
             Text.Anchor = TextAnchor.UpperRight;
             GUI.color = UiColors.WarningText;
             Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
@@ -218,9 +220,13 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
 
+            Rect handToggle = new Rect(card.xMax - 19f, card.y + 16f, 15f, 15f);
+            DrawGroupHandToggle(handToggle, group);
+
             Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 20f, 20f, 17f);
             Rect plus = new Rect(card.xMax - 23f, card.yMax - 20f, 20f, 17f);
-            bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus);
+            bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus)
+                || Mouse.IsOver(handToggle);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
                 && Mouse.IsOver(card) && !overControls && !inventoryCardDrag.IsAny)
             {
@@ -253,11 +259,137 @@ namespace OrderedWork.UI
                 ChangeInventory(group, step);
                 return;
             }
+            if (Widgets.ButtonInvisible(handToggle))
+            {
+                ToggleGroupHandMark(group);
+                Event.current.Use();
+                return;
+            }
             if (Event.current.type == EventType.MouseUp && !inventoryCardDrag.Active
-                && !inventoryCardDropHandled && Mouse.IsOver(card))
+                && !inventoryCardDropHandled && Mouse.IsOver(card) && !overControls)
+            {
+                HandleInventoryCardClick(group);
+                Event.current.Use();
+            }
+        }
+
+        private string AlternativeBadgeText(InventoryGroup group)
+        {
+            return string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"),
+                Mathf.Max(0, group.Alternatives.Count));
+        }
+
+        /// <summary>
+        /// Group row label with the top-priority def state (R16): the default pick
+        /// carries no label, disabled and extra states are spelled out.
+        /// </summary>
+        private string LocalGroupLabel(InventoryGroup group, string topDef)
+        {
+            string label = DefLabel(topDef);
+            string state = AlternativeStateLabel(group, topDef);
+            string defaultState = T("OrderedWork.Equipment.GroupState.Default", "default");
+            return string.Equals(state, defaultState, StringComparison.Ordinal)
+                ? label
+                : label + " · " + state;
+        }
+
+        private string AlternativeBadgeTip(InventoryGroup group)
+        {
+            return string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadgeTip",
+                "Alternatives in this group: {0}"), Mathf.Max(0, group.Alternatives.Count))
+                + "\n" + T("OrderedWork.Equipment.Editor.OpenGroupTip",
+                    "Double-click to open the group and edit its alternatives.");
+        }
+
+        private void DrawGroupHandToggle(Rect rect, InventoryGroup group)
+        {
+            bool marked = group.EquipInHand;
+            Widgets.DrawBoxSolid(rect, marked ? UiColors.SelectionGreen : UiColors.Card);
+            Color previous = GUI.color;
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            GUI.color = marked ? Color.black : UiColors.DisabledText;
+            Widgets.Label(rect, "H");
+            GUI.color = previous;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            TooltipHandler.TipRegion(rect, GroupHandToggleTip(group));
+        }
+
+        private string GroupHandToggleTip(InventoryGroup group)
+        {
+            if (group.EquipInHand)
+            {
+                return T("OrderedWork.Equipment.Editor.GroupHandOn",
+                    "Hand group: one item is equipped in the hand. Click to clear the hand mark.");
+            }
+            if (!EquipmentInventoryRules.IsHandHomogeneous(group))
+            {
+                return T("OrderedWork.Equipment.Editor.GroupHandBlockedAlternative",
+                    "Cannot be the hand group: it contains a non-hand-equippable alternative.");
+            }
+            if (set != null && (set.Inventory ?? new List<InventoryGroup>()).Any(other => other != null
+                && !ReferenceEquals(other, group)
+                && !string.Equals(other.Id, group.Id, StringComparison.Ordinal)
+                && other.EquipInHand))
+            {
+                return T("OrderedWork.Equipment.Editor.GroupHandBlockedExisting",
+                    "Cannot be the hand group: another group already is the hand group.");
+            }
+            return T("OrderedWork.Equipment.Editor.GroupHandOff",
+                "Click to equip one item of this group in the hand. At most one hand group; every alternative must be hand-equippable.");
+        }
+
+        private void ToggleGroupHandMark(InventoryGroup group)
+        {
+            if (set == null || group == null)
+            {
+                return;
+            }
+            bool mark = !group.EquipInHand;
+            if (mark && !EquipmentInventoryRules.IsHandHomogeneous(group))
+            {
+                Messages.Message(T("OrderedWork.Equipment.Editor.GroupHandBlockedAlternative",
+                    "Cannot be the hand group: it contains a non-hand-equippable alternative."),
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            bool otherHand = (set.Inventory ?? new List<InventoryGroup>()).Any(other => other != null
+                && !ReferenceEquals(other, group)
+                && !string.Equals(other.Id, group.Id, StringComparison.Ordinal)
+                && other.EquipInHand);
+            if (mark && otherHand)
+            {
+                Messages.Message(T("OrderedWork.Equipment.Editor.GroupHandBlockedExisting",
+                    "Cannot be the hand group: another group already is the hand group."),
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (EquipmentSetEditing.SetEquipInHand(set, group, mark))
+            {
+                dirty = true;
+                return;
+            }
+            if (mark)
+            {
+                Messages.Message(T("OrderedWork.Equipment.Editor.GroupHandBlockedAlternative",
+                    "Cannot be the hand group: it contains a non-hand-equippable alternative."),
+                    MessageTypeDefOf.RejectInput, false);
+            }
+        }
+
+        private void HandleInventoryCardClick(InventoryGroup group)
+        {
+            float now = Time.realtimeSinceStartup;
+            bool doubleClick = string.Equals(lastInventoryCardClickId, group.Id,
+                    StringComparison.Ordinal)
+                && now - lastInventoryCardClickAt <= 0.35f;
+            lastInventoryCardClickId = group.Id;
+            lastInventoryCardClickAt = now;
+            metadataState.SelectedDefName = group.PrimaryDefName;
+            if (doubleClick)
             {
                 OpenInventoryCardContext(group);
-                Event.current.Use();
             }
         }
 
@@ -460,41 +592,27 @@ namespace OrderedWork.UI
                                 Event.current.mousePosition);
                         }
 
-                        string sub = DefLabel(topDef) + " · " + group.Alternatives.Count;
-                        DrawLocalRow(row, topDef, sub,
+                        DrawLocalRow(row, topDef, LocalGroupLabel(group, topDef),
                             hovered && !inventoryLocalDrag.Active
                             ? BuildInventoryTooltip(topDef, group) : null,
                             hovered || isTarget, false, false, false);
                         if (isTarget)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal, inventoryLocalDrag.TargetBefore);
+                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
+                                inventoryLocalDrag.TargetBefore);
                         }
+                        // R3: the group row carries the alternative badge; the count
+                        // control lives in the global execution row.
                         Text.Font = GameFont.Tiny;
                         Text.Anchor = TextAnchor.UpperRight;
                         Color old = GUI.color;
-                        GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(row.xMax - 78f, row.y + UiSpacing.Pad, 34f, UiSpacing.LargeGap),
-                            group.Count.ToString());
+                        GUI.color = UiColors.DisabledText;
+                        Rect badge = new Rect(row.xMax - 44f, row.y + UiSpacing.Pad, 38f, UiSpacing.LargeGap);
+                        Widgets.Label(badge, AlternativeBadgeText(group));
                         GUI.color = old;
                         Text.Anchor = TextAnchor.UpperLeft;
                         Text.Font = GameFont.Small;
-                        Rect minus = new Rect(row.xMax - 42f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge);
-                        Rect plus = new Rect(row.xMax - 21f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge);
-                        int step = UiQuantityStep.Current();
-                        TooltipHandler.TipRegion(minus, T("OrderedWork.Equipment.QuantityStepTip",
-                            "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
-                        TooltipHandler.TipRegion(plus, T("OrderedWork.Equipment.QuantityStepTip",
-                            "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
-                        if (Widgets.ButtonText(minus, "−"))
-                        {
-                            ChangeInventory(group, -step);
-                            break;
-                        }
-                        if (Widgets.ButtonText(plus, "+"))
-                        {
-                            ChangeInventory(group, step);
-                            break;
-                        }
+                        TooltipHandler.TipRegion(badge, AlternativeBadgeTip(group));
                         bool dragPending = inventoryLocalDrag.Active;
                         if (!dragPending && Widgets.ButtonInvisible(row))
                         {
@@ -520,13 +638,20 @@ namespace OrderedWork.UI
             Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
             inventorySearch = UiSearchField.Draw(searchRect, inventorySearch,
                 T("OrderedWork.Equipment.Editor.InventorySearchTip", "Search inventory items."));
-            Rect list = new Rect(area.x, area.y + 50f, area.width, Mathf.Max(0f, area.height - 50f));
+            float filterTop = area.y + 50f;
+            addableCategory = EquipmentAddableFilterBar.Draw(
+                new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
+                addableCategory, EquipmentAddableCategory.All, false);
+            float listTop = filterTop + EquipmentAddableFilterBar.Height + UiSpacing.Micro;
+            Rect list = new Rect(area.x, listTop, area.width, Mathf.Max(0f, area.yMax - listTop));
             string term = (inventorySearch ?? "").Trim();
             InventoryGroup? targetGroup = ResolveSelectedInventoryGroup();
             bool handGroup = targetGroup?.EquipInHand == true;
             List<ThingDef> candidates = DefDatabase<ThingDef>.AllDefsListForReading
                 .Where(def => def.EverHaulable && !def.IsCorpse)
-                .Where(def => set == null || (!EquipmentInventoryRules.HasDef(set, def.defName, targetGroup)))
+                .Where(def => EquipmentAddableCategoryRules.Allows(addableCategory,
+                    EquipmentAddableCategory.All, def.defName))
+                .Where(def => set == null || (!EquipmentInventoryRules.HasDef(set, def.defName)))
                 .Where(def => !handGroup || EquipmentDefRules.IsHandEquippable(def.defName))
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
@@ -578,9 +703,18 @@ namespace OrderedWork.UI
             {
                 tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity")
                     + ": " + group.Count;
-                tooltip += "\n" + string.Join(" / ", group.Alternatives
-                    .OrderBy(alternative => alternative.Priority)
-                    .Select(alternative => DefLabel(alternative.DefName)));
+                if (group.EquipInHand)
+                {
+                    tooltip += "\n" + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group");
+                }
+                tooltip += "\n" + T("OrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":";
+                foreach (InventoryAlternative alternative in group.Alternatives
+                    .Where(value => value != null)
+                    .OrderBy(value => value.Priority))
+                {
+                    tooltip += "\n  " + DefLabel(alternative.DefName)
+                        + " — " + AlternativeStateLabel(group, alternative.DefName);
+                }
             }
             else if (set != null)
             {
@@ -593,8 +727,54 @@ namespace OrderedWork.UI
                         + ": " + found.Count;
                 }
             }
-            return tooltip + "\n\n" + T("OrderedWork.Equipment.Editor.InventoryTooltip",
-                "Left-click select; double-click or right-click add.");
+            return tooltip + "\n\n" + (group != null
+                ? T("OrderedWork.Equipment.Editor.OpenGroupTip",
+                    "Double-click to open the group and edit its alternatives.")
+                : T("OrderedWork.Equipment.Editor.InventoryTooltip",
+                    "Left-click select; double-click or right-click add."));
+        }
+
+        /// <summary>
+        /// Def state inside a group list (R16): disabled when the resolved plan
+        /// deactivated the alternative, extra when the pawn holds surplus copies,
+        /// and no label for the default pick.
+        /// </summary>
+        private string AlternativeStateLabel(InventoryGroup group, string defName)
+        {
+            InventoryPlanEntry? entry = effectivePlan?.InventoryEntries.FirstOrDefault(value =>
+                value != null
+                && string.Equals(value.GroupId, group.Id, StringComparison.Ordinal));
+            if (entry == null)
+            {
+                return T("OrderedWork.Equipment.GroupState.Default", "default");
+            }
+            int remaining = Math.Max(0, entry.Target);
+            foreach (InventoryAlternativeState alternative in entry.OrderedAlternatives)
+            {
+                if (alternative == null)
+                {
+                    continue;
+                }
+                if (!alternative.Active)
+                {
+                    if (string.Equals(alternative.DefName, defName, StringComparison.Ordinal))
+                    {
+                        return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+                    }
+                    continue;
+                }
+                int available = Math.Max(0, alternative.Carried)
+                    + Math.Max(0, alternative.Equipped);
+                int used = Math.Min(remaining, available);
+                remaining -= used;
+                if (string.Equals(alternative.DefName, defName, StringComparison.Ordinal))
+                {
+                    return available > used
+                        ? T("OrderedWork.Equipment.GroupState.Extra", "extra")
+                        : T("OrderedWork.Equipment.GroupState.Default", "default");
+                }
+            }
+            return T("OrderedWork.Equipment.GroupState.Default", "default");
         }
     }
 }

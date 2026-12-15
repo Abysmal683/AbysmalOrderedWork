@@ -36,7 +36,20 @@ namespace OrderedWork.UI
             equipmentAddSearch = UiSearchField.Draw(searchRect, equipmentAddSearch,
                 T("OrderedWork.Equipment.AddSearchTip", "Search apparel, weapons or materials."));
 
-            Rect list = new Rect(area.x, area.y + 54f, area.width, Mathf.Max(0f, area.height - 54f));
+            Rect filterRect = new Rect(area.x, area.y + 52f, area.width,
+                EquipmentAddableFilterBar.Height);
+            EquipmentAddableCategory nextCategory = EquipmentAddableFilterBar.Draw(filterRect,
+                addableCategory, AddableAllowedCategories(), true);
+            if (nextCategory != addableCategory)
+            {
+                addableCategory = nextCategory;
+                equipmentAddCandidates = null;
+                equipmentAddCacheTick = -1;
+                addableScanActive = false;
+                addableScanKey = "";
+            }
+
+            Rect list = new Rect(area.x, area.y + 72f, area.width, Mathf.Max(0f, area.height - 72f));
             List<AddableCandidate> candidates = GetAddableCandidates(plan, catalog);
             if (!string.IsNullOrWhiteSpace(equipmentAddSearch))
             {

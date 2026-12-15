@@ -70,6 +70,23 @@ namespace OrderedWork.UI
                         bool target = addedGlobalDrag.IsTarget(i);
                         Color? state = source || target ? UiColors.SelectionGreen : null;
 
+                        InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
+                            ? GroupOf(entry) : null;
+                        Rect counterMinus = default(Rect);
+                        Rect counterValue = default(Rect);
+                        Rect counterPlus = default(Rect);
+                        Rect badgeRect = default(Rect);
+                        bool overCounter = false;
+                        if (group != null)
+                        {
+                            float controlsX = row.xMax - 66f;
+                            counterMinus = new Rect(controlsX, row.yMax - 23f, 19f, 17f);
+                            counterValue = new Rect(controlsX + 21f, row.yMax - 23f, 20f, 17f);
+                            counterPlus = new Rect(controlsX + 43f, row.yMax - 23f, 19f, 17f);
+                            badgeRect = new Rect(controlsX - 46f, row.y + 4f, 44f, 16f);
+                            overCounter = Mouse.IsOver(counterMinus) || Mouse.IsOver(counterPlus);
+                        }
+
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 1
                             && Mouse.IsOver(row))
                         {
@@ -90,7 +107,7 @@ namespace OrderedWork.UI
                         }
 
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 0
-                            && Mouse.IsOver(row) && !addedGlobalDrag.IsAny)
+                            && Mouse.IsOver(row) && !overCounter && !addedGlobalDrag.IsAny)
                         {
                             addedGlobalDrag.Begin(i, entry.Key, Event.current.mousePosition);
                         }
@@ -103,10 +120,32 @@ namespace OrderedWork.UI
 
                         string label = EntryLabel(entry);
                         string sub = EntrySubLabel(entry, order);
-                        bool cardClicked = UiCard.Draw(row, label, sub, selected,
-                            EntryIcon(entry),
-                            hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
-                            state);
+                        bool cardClicked;
+                        if (group == null)
+                        {
+                            cardClicked = UiCard.Draw(row, label, sub, selected,
+                                EntryIcon(entry),
+                                hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
+                                state);
+                        }
+                        else
+                        {
+                            // The group row owns child counter buttons, so the card
+                            // cannot consume the pointer (UiCard contract).
+                            UiCard.Draw(row, label, sub, selected,
+                                EntryIcon(entry),
+                                hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
+                                state, null, false);
+                            DrawGlobalAlternativeBadge(badgeRect, group);
+                            bool changed = DrawGlobalGroupCounter(counterMinus, counterValue,
+                                counterPlus, group);
+                            if (changed)
+                            {
+                                break;
+                            }
+                            cardClicked = !overCounter && !addedGlobalDrag.IsAny
+                                && Widgets.ButtonInvisible(row);
+                        }
                         if (cardClicked && !addedGlobalDrag.Active)
                         {
                             HandleGlobalClick(entry);
@@ -147,7 +186,8 @@ namespace OrderedWork.UI
                         {
                             Color old = GUI.color;
                             GUI.color = UiColors.DisabledText;
-                            Widgets.Label(new Rect(row.xMax - UiSpacing.XLarge, row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
+                            Widgets.Label(new Rect(group != null ? row.xMax - 92f : row.xMax - UiSpacing.XLarge,
+                                row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
                             GUI.color = old;
                         }
                     }
@@ -242,8 +282,54 @@ namespace OrderedWork.UI
                     + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
             }
             InventoryGroup? group = GroupOf(entry);
-            return "#" + order + " · " + (group?.Count ?? 0) + " · "
+            return "#" + order + " · "
                 + T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
+        }
+
+        private void DrawGlobalAlternativeBadge(Rect rect, InventoryGroup group)
+        {
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.UpperRight;
+            Color previous = GUI.color;
+            GUI.color = UiColors.DisabledText;
+            Widgets.Label(rect, AlternativeBadgeText(group));
+            GUI.color = previous;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            TooltipHandler.TipRegion(rect, AlternativeBadgeTip(group));
+        }
+
+        /// <summary>
+        /// R3: the group count lives in the global execution row. Returns true when
+        /// the count changed so the caller stops drawing the stale list.
+        /// </summary>
+        private bool DrawGlobalGroupCounter(Rect minus, Rect value, Rect plus,
+            InventoryGroup group)
+        {
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleRight;
+            Color previous = GUI.color;
+            GUI.color = UiColors.WarningText;
+            Widgets.Label(value, group.Count.ToString());
+            GUI.color = previous;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+            string tip = T("OrderedWork.Equipment.QuantityStepTip",
+                "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
+            TooltipHandler.TipRegion(minus, tip);
+            TooltipHandler.TipRegion(plus, tip);
+            int step = UiQuantityStep.Current();
+            if (Widgets.ButtonText(minus, "−"))
+            {
+                ChangeInventory(group, -step);
+                return true;
+            }
+            if (Widgets.ButtonText(plus, "+"))
+            {
+                ChangeInventory(group, step);
+                return true;
+            }
+            return false;
         }
 
         private Texture2D? EntryIcon(EquipmentEntry entry)

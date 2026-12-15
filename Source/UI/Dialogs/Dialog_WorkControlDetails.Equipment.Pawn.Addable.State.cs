@@ -37,6 +37,7 @@ namespace OrderedWork.UI
         }
 
         private AddableMode addableMode = AddableMode.Wear;
+        private EquipmentAddableCategory addableCategory = EquipmentAddableCategory.All;
         private string equipmentAddSearch = "";
         private Vector2 equipmentAddScroll;
         private readonly object addScrollOwner = new object();
@@ -67,6 +68,30 @@ namespace OrderedWork.UI
             }
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;
+        }
+
+        /// <summary>
+        /// Addable categories the current context can offer (R8). The shared bar
+        /// greys out the rest instead of hiding them.
+        /// </summary>
+        private EquipmentAddableCategory AddableAllowedCategories()
+        {
+            switch (addableMode)
+            {
+                case AddableMode.Primary:
+                    return EquipmentAddableCategory.Primary;
+                case AddableMode.Wear:
+                case AddableMode.CellFilter:
+                    return EquipmentAddableCategory.Apparel;
+                default:
+                    return EquipmentAddableCategory.All;
+            }
+        }
+
+        private EquipmentAddableCategory EffectiveAddableCategory()
+        {
+            return EquipmentAddableCategoryRules.Effective(addableCategory,
+                AddableAllowedCategories());
         }
     }
 }

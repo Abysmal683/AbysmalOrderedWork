@@ -638,4 +638,31 @@
   <OrderedWork.Equipment.Editor.WeaponNoAlternatives>No hay alternativas de arma.</OrderedWork.Equipment.Editor.WeaponNoAlternatives>
   <OrderedWork.Equipment.Editor.InventoryLabel>Inventario</OrderedWork.Equipment.Editor.InventoryLabel>
   <OrderedWork.Equipment.TakeXTitle>Tomar {0} x {1}</OrderedWork.Equipment.TakeXTitle>
+  <OrderedWork.Equipment.Editor.AlternativeBadge>A{0}</OrderedWork.Equipment.Editor.AlternativeBadge>
+  <OrderedWork.Equipment.Editor.AlternativeBadgeTip>Alternativas en este grupo: {0}</OrderedWork.Equipment.Editor.AlternativeBadgeTip>
+  <OrderedWork.Equipment.Editor.Alternatives>Alternativas</OrderedWork.Equipment.Editor.Alternatives>
+  <OrderedWork.Equipment.Editor.OpenGroupTip>Doble clic para abrir el grupo y editar sus alternativas.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.GroupHandLabel>Grupo de mano</OrderedWork.Equipment.Editor.GroupHandLabel>
+  <OrderedWork.Equipment.Editor.GroupHandOn>Grupo de mano: un item se equipa en la mano. Clic para quitar la marca de mano.</OrderedWork.Equipment.Editor.GroupHandOn>
+  <OrderedWork.Equipment.Editor.GroupHandOff>Clic para equipar un item de este grupo en la mano. Solo un grupo de mano; todas las alternativas deben poder equiparse en la mano.</OrderedWork.Equipment.Editor.GroupHandOff>
+  <OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>No puede ser el grupo de mano: contiene una alternativa que no se equipa en la mano.</OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>
+  <OrderedWork.Equipment.Editor.GroupHandBlockedExisting>No puede ser el grupo de mano: otro grupo ya es el grupo de mano.</OrderedWork.Equipment.Editor.GroupHandBlockedExisting>
+  <OrderedWork.Equipment.GroupState.Default>por defecto</OrderedWork.Equipment.GroupState.Default>
+  <OrderedWork.Equipment.GroupState.Disabled>deshabilitado</OrderedWork.Equipment.GroupState.Disabled>
+  <OrderedWork.Equipment.GroupState.Extra>extra</OrderedWork.Equipment.GroupState.Extra>
+  <OrderedWork.Equipment.Addable.Primary>Primaria</OrderedWork.Equipment.Addable.Primary>
+  <OrderedWork.Equipment.Addable.PrimaryShort>P</OrderedWork.Equipment.Addable.PrimaryShort>
+  <OrderedWork.Equipment.Addable.PrimaryTip>Armas e items equipables en primaria.</OrderedWork.Equipment.Addable.PrimaryTip>
+  <OrderedWork.Equipment.Addable.Apparel>Ropa/Equipo</OrderedWork.Equipment.Addable.Apparel>
+  <OrderedWork.Equipment.Addable.ApparelShort>C</OrderedWork.Equipment.Addable.ApparelShort>
+  <OrderedWork.Equipment.Addable.ApparelTip>Ropa: prendas, armadura y equipo vestible.</OrderedWork.Equipment.Addable.ApparelTip>
+  <OrderedWork.Equipment.Addable.Other>Otros</OrderedWork.Equipment.Addable.Other>
+  <OrderedWork.Equipment.Addable.OtherShort>O</OrderedWork.Equipment.Addable.OtherShort>
+  <OrderedWork.Equipment.Addable.OtherTip>Todo lo demás: comida, medicina, drogas y materiales.</OrderedWork.Equipment.Addable.OtherTip>
+  <OrderedWork.Equipment.Metadata.GroupWeightValue>{0}–{1} kg · prom {2} kg</OrderedWork.Equipment.Metadata.GroupWeightValue>
+  <OrderedWork.Equipment.Metadata.GroupWeightTip>Peso aproximado de este grupo de inventario: cantidad por la alternativa más liviana, más pesada y promedio. Solo informativo; nunca bloquea el equipamiento.</OrderedWork.Equipment.Metadata.GroupWeightTip>
+  <OrderedWork.Equipment.InventoryOpenGroupTip>Doble clic para abrir este grupo: los grupos de set abren su editor de set; los grupos propios del pawn editan sus alternativas.</OrderedWork.Equipment.InventoryOpenGroupTip>
+  <OrderedWork.Equipment.InventoryGroupNoEditor>Este grupo no pertenece a un set guardado ni a este pawn, así que no se puede abrir aquí.</OrderedWork.Equipment.InventoryGroupNoEditor>
+  <OrderedWork.Equipment.InventoryAddAlternative>Agregar alternativa...</OrderedWork.Equipment.InventoryAddAlternative>
+  <OrderedWork.Equipment.InventoryRemoveAlternative>Eliminar alternativa: {0}</OrderedWork.Equipment.InventoryRemoveAlternative>
 </LanguageData>

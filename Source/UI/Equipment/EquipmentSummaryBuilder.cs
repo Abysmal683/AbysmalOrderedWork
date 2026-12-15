@@ -154,11 +154,17 @@ namespace OrderedWork.UI
             List<EquipmentEffectivePlan.Item> items, string? primaryDefName,
             IEnumerable<InventoryGroup>? inventory, Pawn? pawn)
         {
+            List<InventoryGroup> groups = (inventory ?? Enumerable.Empty<InventoryGroup>())
+                .Where(group => group != null)
+                .ToList();
+            List<InventoryGroupWeight> groupWeights =
+                EquipmentWeightCalculator.GroupWeights(groups, MassOf);
             float weight = EquipmentWeightCalculator.ExpectedWeight(
-                items.Select(item => item.DefName),
-                primaryDefName,
-                inventory,
-                MassOf);
+                    items.Select(item => item.DefName),
+                    primaryDefName,
+                    null,
+                    MassOf)
+                + groupWeights.Sum(value => value.Average);
             float capacity = pawn != null ? pawn.GetStatValue(StatDefOf.CarryingCapacity) : ReferenceCapacity();
             bool over = capacity > 0f && weight > capacity;
             string weightText = "≈ " + weight.ToString("0.#") + " kg";
@@ -179,6 +185,38 @@ namespace OrderedWork.UI
                 TextColor = over ? UiColors.WarningText : (Color?)null,
                 SingleLine = true
             });
+            // R10: per group min / max / average weight. Informational only; the
+            // game decides encumbrance at pickup.
+            foreach (InventoryGroupWeight groupWeight in groupWeights)
+            {
+                InventoryGroup? group = groups.FirstOrDefault(value => value != null
+                    && string.Equals(value.Id, groupWeight.GroupId, StringComparison.Ordinal));
+                rows.Add(new EquipmentSummaryRow
+                {
+                    Section = "General",
+                    Label = InventoryGroupLabel(group),
+                    SubLabel = string.Format(
+                        OrderedWorkText.T("OrderedWork.Equipment.Metadata.GroupWeightValue",
+                            "{0}–{1} kg · avg {2} kg"),
+                        groupWeight.Min.ToString("0.#"),
+                        groupWeight.Max.ToString("0.#"),
+                        groupWeight.Average.ToString("0.#")),
+                    Tooltip = OrderedWorkText.T("OrderedWork.Equipment.Metadata.GroupWeightTip",
+                        "Approximate weight of this inventory group: count times the lightest, heaviest and mean alternative. Informational only; it never blocks equipment."),
+                    IconDefName = group?.PrimaryDefName
+                });
+            }
+        }
+
+        private static string InventoryGroupLabel(InventoryGroup? group)
+        {
+            string defName = group?.PrimaryDefName ?? "";
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return OrderedWorkText.T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
+            }
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            return def == null ? defName : def.LabelCap.ToString();
         }
 
         private static void AddGeneralBenefits(List<EquipmentSummaryRow> rows, List<EquipmentEffectivePlan.Item> items)

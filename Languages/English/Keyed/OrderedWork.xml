@@ -638,4 +638,31 @@
   <OrderedWork.Equipment.Editor.WeaponNoAlternatives>No weapon alternatives.</OrderedWork.Equipment.Editor.WeaponNoAlternatives>
   <OrderedWork.Equipment.Editor.InventoryLabel>Inventory</OrderedWork.Equipment.Editor.InventoryLabel>
   <OrderedWork.Equipment.TakeXTitle>Take {0} x {1}</OrderedWork.Equipment.TakeXTitle>
+  <OrderedWork.Equipment.Editor.AlternativeBadge>A{0}</OrderedWork.Equipment.Editor.AlternativeBadge>
+  <OrderedWork.Equipment.Editor.AlternativeBadgeTip>Alternatives in this group: {0}</OrderedWork.Equipment.Editor.AlternativeBadgeTip>
+  <OrderedWork.Equipment.Editor.Alternatives>Alternatives</OrderedWork.Equipment.Editor.Alternatives>
+  <OrderedWork.Equipment.Editor.OpenGroupTip>Double-click to open the group and edit its alternatives.</OrderedWork.Equipment.Editor.OpenGroupTip>
+  <OrderedWork.Equipment.Editor.GroupHandLabel>Hand group</OrderedWork.Equipment.Editor.GroupHandLabel>
+  <OrderedWork.Equipment.Editor.GroupHandOn>Hand group: one item is equipped in the hand. Click to clear the hand mark.</OrderedWork.Equipment.Editor.GroupHandOn>
+  <OrderedWork.Equipment.Editor.GroupHandOff>Click to equip one item of this group in the hand. At most one hand group; every alternative must be hand-equippable.</OrderedWork.Equipment.Editor.GroupHandOff>
+  <OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>Cannot be the hand group: it contains a non-hand-equippable alternative.</OrderedWork.Equipment.Editor.GroupHandBlockedAlternative>
+  <OrderedWork.Equipment.Editor.GroupHandBlockedExisting>Cannot be the hand group: another group already is the hand group.</OrderedWork.Equipment.Editor.GroupHandBlockedExisting>
+  <OrderedWork.Equipment.GroupState.Default>default</OrderedWork.Equipment.GroupState.Default>
+  <OrderedWork.Equipment.GroupState.Disabled>disabled</OrderedWork.Equipment.GroupState.Disabled>
+  <OrderedWork.Equipment.GroupState.Extra>extra</OrderedWork.Equipment.GroupState.Extra>
+  <OrderedWork.Equipment.Addable.Primary>Primary</OrderedWork.Equipment.Addable.Primary>
+  <OrderedWork.Equipment.Addable.PrimaryShort>P</OrderedWork.Equipment.Addable.PrimaryShort>
+  <OrderedWork.Equipment.Addable.PrimaryTip>Weapons and primary-equippable items.</OrderedWork.Equipment.Addable.PrimaryTip>
+  <OrderedWork.Equipment.Addable.Apparel>Clothes/Equipment</OrderedWork.Equipment.Addable.Apparel>
+  <OrderedWork.Equipment.Addable.ApparelShort>C</OrderedWork.Equipment.Addable.ApparelShort>
+  <OrderedWork.Equipment.Addable.ApparelTip>Apparel: clothes, armor and wearable equipment.</OrderedWork.Equipment.Addable.ApparelTip>
+  <OrderedWork.Equipment.Addable.Other>Others</OrderedWork.Equipment.Addable.Other>
+  <OrderedWork.Equipment.Addable.OtherShort>O</OrderedWork.Equipment.Addable.OtherShort>
+  <OrderedWork.Equipment.Addable.OtherTip>Everything else: food, medicine, drugs and materials.</OrderedWork.Equipment.Addable.OtherTip>
+  <OrderedWork.Equipment.Metadata.GroupWeightValue>{0}–{1} kg · avg {2} kg</OrderedWork.Equipment.Metadata.GroupWeightValue>
+  <OrderedWork.Equipment.Metadata.GroupWeightTip>Approximate weight of this inventory group: count times the lightest, heaviest and mean alternative. Informational only; it never blocks equipment.</OrderedWork.Equipment.Metadata.GroupWeightTip>
+  <OrderedWork.Equipment.InventoryOpenGroupTip>Double-click to open this group: set groups open their set editor, pawn-owned groups edit their alternatives.</OrderedWork.Equipment.InventoryOpenGroupTip>
+  <OrderedWork.Equipment.InventoryGroupNoEditor>This group is not part of a saved set or of this pawn, so it cannot be opened here.</OrderedWork.Equipment.InventoryGroupNoEditor>
+  <OrderedWork.Equipment.InventoryAddAlternative>Add alternative...</OrderedWork.Equipment.InventoryAddAlternative>
+  <OrderedWork.Equipment.InventoryRemoveAlternative>Remove alternative: {0}</OrderedWork.Equipment.InventoryRemoveAlternative>
 </LanguageData>

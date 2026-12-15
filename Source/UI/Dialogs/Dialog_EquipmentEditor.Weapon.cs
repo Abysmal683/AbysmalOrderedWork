@@ -86,10 +86,17 @@ namespace OrderedWork.UI
             Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
             weaponSearch = UiSearchField.Draw(searchRect, weaponSearch,
                 T("OrderedWork.Equipment.Editor.WeaponSearchTip", "Search weapons and tools."));
-            Rect list = new Rect(area.x, area.y + 50f, area.width, area.height - 50f);
+            float filterTop = area.y + 50f;
+            addableCategory = EquipmentAddableFilterBar.Draw(
+                new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
+                addableCategory, EquipmentAddableCategory.Primary, false);
+            float listTop = filterTop + EquipmentAddableFilterBar.Height + UiSpacing.Micro;
+            Rect list = new Rect(area.x, listTop, area.width, Mathf.Max(0f, area.yMax - listTop));
             string term = (weaponSearch ?? "").Trim();
             List<ThingDef> candidates = DefDatabase<ThingDef>.AllDefsListForReading
                 .Where(def => def.equipmentType == EquipmentType.Primary && def.category == ThingCategory.Item)
+                .Where(def => EquipmentAddableCategoryRules.Allows(addableCategory,
+                    EquipmentAddableCategory.Primary, def.defName))
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)

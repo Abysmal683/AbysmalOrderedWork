@@ -14,7 +14,12 @@ using Verse;
 namespace OrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
-    {        private void DrawAvailable(Rect area)
+    {
+        // Addable category filter (R8). Each context allows the categories it can
+        // actually offer; the shared bar greys the rest out.
+        private EquipmentAddableCategory addableCategory = EquipmentAddableCategory.All;
+
+        private void DrawAvailable(Rect area)
         {
             if (inventoryPicker)
             {
@@ -30,7 +35,12 @@ namespace OrderedWork.UI
             Widgets.Label(new Rect(area.x, area.y, area.width, 20f), T("OrderedWork.Equipment.Editor.Available", "Available"));
             Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
             search = UiSearchField.Draw(searchRect, search, T("OrderedWork.Equipment.Editor.SearchTip", "Search apparel."));
-            Rect list = new Rect(area.x, area.y + 50f, area.width, area.height - 50f);
+            float filterTop = area.y + 50f;
+            addableCategory = EquipmentAddableFilterBar.Draw(
+                new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
+                addableCategory, EquipmentAddableCategory.Apparel, false);
+            float listTop = filterTop + EquipmentAddableFilterBar.Height + UiSpacing.Micro;
+            Rect list = new Rect(area.x, listTop, area.width, Mathf.Max(0f, area.yMax - listTop));
 
             bool hasCell = selectedCells.Count > 0;
             List<CellRule> rules = SelectedRules();
@@ -44,6 +54,8 @@ namespace OrderedWork.UI
                 .Where(footprint => !added.Contains(footprint.DefName))
                 .Select(footprint => DefDatabase<ThingDef>.GetNamedSilentFail(footprint.DefName))
                 .Where(def => def != null)
+                .Where(def => EquipmentAddableCategoryRules.Allows(addableCategory,
+                    EquipmentAddableCategory.Apparel, def.defName))
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -161,6 +173,134 @@ namespace OrderedWork.UI
         private void DrawMetadata(Rect area)
         {
             EquipmentMetadataPanel.Draw(area, set, catalog, metadataState, null, effectivePlan);
+        }
+    }
+
+    /// <summary>
+    /// General Addable categories (R8): Primary = weapon/primary-equippable,
+    /// Clothes/Equipment = apparel, Others = everything else. The def predicates
+    /// stay in EquipmentDefRules so the editor and the pawn workspace agree.
+    /// </summary>
+    [Flags]
+    internal enum EquipmentAddableCategory
+    {
+        None = 0,
+        Primary = 1,
+        Apparel = 2,
+        Other = 4,
+        All = Primary | Apparel | Other
+    }
+
+    internal static class EquipmentAddableCategoryRules
+    {
+        public static EquipmentAddableCategory Of(string? defName)
+        {
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return EquipmentAddableCategory.None;
+            }
+            if (EquipmentDefRules.IsHandEquippable(defName))
+            {
+                return EquipmentAddableCategory.Primary;
+            }
+            return EquipmentDefRules.IsApparel(defName)
+                ? EquipmentAddableCategory.Apparel
+                : EquipmentAddableCategory.Other;
+        }
+
+        /// <summary>Keeps the filter inside the categories the current context offers.</summary>
+        public static EquipmentAddableCategory Effective(EquipmentAddableCategory filter,
+            EquipmentAddableCategory allowed)
+        {
+            if (allowed == EquipmentAddableCategory.None)
+            {
+                return EquipmentAddableCategory.All;
+            }
+            EquipmentAddableCategory selected = filter & allowed;
+            return selected == EquipmentAddableCategory.None ? allowed : selected;
+        }
+
+        public static bool Allows(EquipmentAddableCategory filter,
+            EquipmentAddableCategory allowed, string? defName)
+        {
+            EquipmentAddableCategory category = Of(defName);
+            return category != EquipmentAddableCategory.None
+                && (Effective(filter, allowed) & category) != EquipmentAddableCategory.None;
+        }
+
+        public static string Label(EquipmentAddableCategory category, bool compact)
+        {
+            switch (category)
+            {
+                case EquipmentAddableCategory.Primary:
+                    return compact
+                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.PrimaryShort", "P")
+                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Primary", "Primary");
+                case EquipmentAddableCategory.Apparel:
+                    return compact
+                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.ApparelShort", "C")
+                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Apparel", "Clothes/Equipment");
+                default:
+                    return compact
+                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.OtherShort", "O")
+                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Other", "Others");
+            }
+        }
+
+        public static string Tip(EquipmentAddableCategory category)
+        {
+            switch (category)
+            {
+                case EquipmentAddableCategory.Primary:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.PrimaryTip",
+                        "Weapons and primary-equippable items.");
+                case EquipmentAddableCategory.Apparel:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.ApparelTip",
+                        "Apparel: clothes, armor and wearable equipment.");
+                default:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.OtherTip",
+                        "Everything else: food, medicine, drugs and materials.");
+            }
+        }
+    }
+
+    /// <summary>Three-chip Addable category bar shared by both Addable lists.</summary>
+    internal static class EquipmentAddableFilterBar
+    {
+        public const float Height = 18f;
+
+        public static EquipmentAddableCategory Draw(Rect rect,
+            EquipmentAddableCategory filter, EquipmentAddableCategory allowed, bool compact)
+        {
+            EquipmentAddableCategory effective = EquipmentAddableCategoryRules.Effective(filter, allowed);
+            EquipmentAddableCategory next = effective;
+            EquipmentAddableCategory[] categories =
+            {
+                EquipmentAddableCategory.Primary,
+                EquipmentAddableCategory.Apparel,
+                EquipmentAddableCategory.Other
+            };
+            float gap = UiSpacing.Micro;
+            float width = Mathf.Max(0f, (rect.width - gap * 2f) / 3f);
+            for (int index = 0; index < categories.Length; index++)
+            {
+                EquipmentAddableCategory category = categories[index];
+                Rect chip = new Rect(rect.x + index * (width + gap), rect.y, width, rect.height);
+                bool enabled = (allowed & category) != 0;
+                bool selected = (effective & category) != 0;
+                if (UiButtonBar.Button(chip, EquipmentAddableCategoryRules.Label(category, compact),
+                        enabled, EquipmentAddableCategoryRules.Tip(category),
+                        selected ? UiColors.CompareBlue : (Color?)null)
+                    && enabled)
+                {
+                    next = selected ? next & ~category : next | category;
+                }
+            }
+            if (next == EquipmentAddableCategory.None)
+            {
+                next = allowed;
+            }
+            return next;
         }
     }
 }

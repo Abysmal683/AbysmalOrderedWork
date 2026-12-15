@@ -56,7 +56,7 @@ namespace OrderedWork.UI
                 .ThenBy(cell => cell.ApparelLayerDefName, StringComparer.Ordinal)
                 .Select(cell => cell.BodyDefName + ":" + cell.BodyPartGroupDefName + ":"
                     + cell.ApparelLayerDefName));
-            string cacheKey = addableMode + "|" + cellKey;
+            string cacheKey = addableMode + "|" + (int)EffectiveAddableCategory() + "|" + cellKey;
             if (equipmentAddCandidates != null && equipmentAddCachePawn == pawn
                 && equipmentAddCacheKey == cacheKey
                 && ReferenceEquals(equipmentAddCachePlan, plan)
@@ -209,8 +209,15 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if ((addableMode == AddableMode.Wear || addableMode == AddableMode.CellFilter)
-                && !(thing is Apparel))
+            if (addableMode == AddableMode.Wear || addableMode == AddableMode.CellFilter)
+            {
+                if (!(thing is Apparel))
+                {
+                    return;
+                }
+            }
+            if (!EquipmentAddableCategoryRules.Allows(addableCategory,
+                AddableAllowedCategories(), thing.def.defName))
             {
                 return;
             }
