@@ -16,6 +16,10 @@ namespace OrderedWork.UI
     public sealed partial class Dialog_EquipmentEditor
     {
         private bool addedGlobalDropHandled;
+        private const int CounterMaxDisplay = 99;
+        private const float GlobalClickSlop = 6f;
+        private string? addedGlobalClickKey;
+        private Vector2 addedGlobalClickMouse;
 
         private void DrawAddedGlobal(Rect list)
         {
@@ -41,12 +45,18 @@ namespace OrderedWork.UI
             {
                 addedGlobalDropHandled = true;
                 ApplyAddedGlobalDrop(entries, globalDrop);
+                addedGlobalClickKey = null;
             }
             float rowHeight = UiCard.RowHeight(true);
             UiScrollPane.Draw(list, ref addedScroll,
                 Mathf.Max(list.height, entries.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
                 delegate(Rect view)
                 {
+                    if (addedGlobalClickKey != null && Event.current.type == EventType.MouseDrag
+                        && Vector2.Distance(Event.current.mousePosition, addedGlobalClickMouse) > GlobalClickSlop)
+                    {
+                        addedGlobalClickKey = null;
+                    }
                     UiRows rows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
@@ -85,11 +95,11 @@ namespace OrderedWork.UI
                         bool overCounter = false;
                         if (group != null)
                         {
-                            float controlsX = row.xMax - 66f;
-                            counterMinus = new Rect(controlsX, row.yMax - 23f, 19f, 17f);
-                            counterValue = new Rect(controlsX + 21f, row.yMax - 23f, 20f, 17f);
-                            counterPlus = new Rect(controlsX + 43f, row.yMax - 23f, 19f, 17f);
-                            badgeRect = new Rect(controlsX - 46f, row.y + 4f, 44f, 16f);
+                            float controlsX = row.xMax - 82f;
+                            counterMinus = new Rect(controlsX, row.yMax - 23f, 20f, 18f);
+                            counterValue = new Rect(counterMinus.xMax + 4f, row.yMax - 23f, 30f, 18f);
+                            counterPlus = new Rect(counterValue.xMax + 4f, row.yMax - 23f, 20f, 18f);
+                            badgeRect = new Rect(controlsX - 48f, row.y + 4f, 44f, 16f);
                             overCounter = Mouse.IsOver(counterMinus) || Mouse.IsOver(counterPlus);
                         }
 
@@ -116,6 +126,11 @@ namespace OrderedWork.UI
                             && Mouse.IsOver(row) && !overCounter && !addedGlobalDrag.IsAny)
                         {
                             addedGlobalDrag.Begin(i, entry.Key, Event.current.mousePosition);
+                            if (group != null)
+                            {
+                                addedGlobalClickKey = entry.Key;
+                                addedGlobalClickMouse = Event.current.mousePosition;
+                            }
                         }
                         else if (addedGlobalDrag.IsAny && Mouse.IsOver(row))
                         {
@@ -149,11 +164,18 @@ namespace OrderedWork.UI
                             {
                                 return;
                             }
-                            cardClicked = !overCounter && !addedGlobalDrag.IsAny
-                                && Widgets.ButtonInvisible(row);
+                            cardClicked = Event.current.type == EventType.MouseUp
+                                && Event.current.button == 0
+                                && !overCounter && !addedGlobalDrag.IsAny && !addedGlobalDropHandled
+                                && Mouse.IsOver(row)
+                                && !string.IsNullOrEmpty(addedGlobalClickKey)
+                                && string.Equals(addedGlobalClickKey, entry.Key, StringComparison.Ordinal)
+                                && Vector2.Distance(Event.current.mousePosition, addedGlobalClickMouse)
+                                    <= GlobalClickSlop;
                         }
                         if (cardClicked && !addedGlobalDrag.Active && !addedGlobalDropHandled)
                         {
+                            addedGlobalClickKey = null;
                             EnterGlobalEntryContext(entry);
                             Event.current.Use();
                             return;
@@ -194,10 +216,14 @@ namespace OrderedWork.UI
                         {
                             Color old = GUI.color;
                             GUI.color = UiColors.DisabledText;
-                            Widgets.Label(new Rect(group != null ? row.xMax - 92f : row.xMax - UiSpacing.XLarge,
+                            Widgets.Label(new Rect(group != null ? row.xMax - 110f : row.xMax - UiSpacing.XLarge,
                                 row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
                             GUI.color = old;
                         }
+                    }
+                    if (Event.current.type == EventType.MouseUp)
+                    {
+                        addedGlobalClickKey = null;
                     }
                 }, true, Mathf.Max(list.width, 240f), false, addedGlobalDrag.IsAny);
             if (addedGlobalDrag.Active && addedGlobalDrag.SourceIndex >= 0
@@ -310,20 +336,28 @@ namespace OrderedWork.UI
         /// Group quantity control shared by the inventory panel and the Local group view.
         /// Returns true when the count changed so the caller stops drawing the stale list.
         /// </summary>
+        private static string CounterDisplayText(int count)
+        {
+            return count > CounterMaxDisplay ? CounterMaxDisplay + "+" : count.ToString();
+        }
+
         private bool DrawGlobalGroupCounter(Rect minus, Rect value, Rect plus,
             InventoryGroup group)
         {
             Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.MiddleRight;
+            Text.Anchor = TextAnchor.MiddleCenter;
             Color previous = GUI.color;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(value, group.Count.ToString());
+            Widgets.Label(value, CounterDisplayText(group.Count));
             GUI.color = previous;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
             string tip = T("OrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
+            string countTip = string.Format(T("OrderedWork.Equipment.CounterCountTip", "Count: {0}"),
+                group.Count);
             TooltipHandler.TipRegion(minus, tip);
+            TooltipHandler.TipRegion(value, countTip);
             TooltipHandler.TipRegion(plus, tip);
             int step = UiQuantityStep.Current();
             if (Widgets.ButtonText(minus, "−"))

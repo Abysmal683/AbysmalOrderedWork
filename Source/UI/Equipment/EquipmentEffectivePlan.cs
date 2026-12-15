@@ -381,11 +381,12 @@ namespace OrderedWork.UI
         private static bool IsHeadApparel(Item item)
         {
             List<BodyPartGroupDef>? groups = item.Def.apparel?.bodyPartGroups;
-            if (groups == null)
+            if (groups == null || groups.Count == 0)
             {
                 return false;
             }
 
+            bool any = false;
             foreach (BodyPartGroupDef group in groups)
             {
                 if (group == null)
@@ -393,14 +394,15 @@ namespace OrderedWork.UI
                     continue;
                 }
 
-                if (group.defName == "Head" ||
-                    group.defName == "FullHead" ||
-                    group.defName == "UpperHead")
+                if (group.defName != "Head" &&
+                    group.defName != "FullHead" &&
+                    group.defName != "UpperHead")
                 {
-                    return true;
+                    return false;
                 }
+                any = true;
             }
-            return false;
+            return any;
         }
 
         private static bool IsBackUtility(Item item)

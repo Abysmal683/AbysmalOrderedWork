@@ -30,6 +30,7 @@ namespace OrderedWork.UI
             inventoryLocalDrag.Cancel();
             inventoryCardDrag.Cancel();
             addedGlobalDrag.Cancel();
+            addedGlobalClickKey = null;
             addedLocalCellDrag.Cancel();
             addedLocalWeaponDrag.Cancel();
             addedLocalGroupDrag.Cancel();
@@ -210,7 +211,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperRight;
             GUI.color = UiColors.WarningText;
             Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
-                group.Count.ToString());
+                CounterDisplayText(group.Count));
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
@@ -542,11 +543,11 @@ namespace OrderedWork.UI
             string topDef = group.PrimaryDefName;
             Rect header = new Rect(list.x, list.y, list.width, 24f);
             Widgets.LabelEllipses(new Rect(header.x, header.y,
-                    Mathf.Max(0f, header.width - 84f), header.height),
+                    Mathf.Max(0f, header.width - 90f), header.height),
                 LocalGroupLabel(group, topDef));
-            Rect minus = new Rect(header.xMax - 78f, header.y, 20f, 18f);
-            Rect value = new Rect(minus.xMax + 2f, header.y, 24f, 18f);
-            Rect plus = new Rect(value.xMax + 2f, header.y, 20f, 18f);
+            Rect minus = new Rect(header.xMax - 82f, header.y, 20f, 18f);
+            Rect value = new Rect(minus.xMax + 4f, header.y, 30f, 18f);
+            Rect plus = new Rect(value.xMax + 4f, header.y, 20f, 18f);
             if (DrawGlobalGroupCounter(minus, value, plus, group))
             {
                 dirty = true;
