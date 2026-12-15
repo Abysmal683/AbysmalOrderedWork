@@ -72,3 +72,17 @@ R9 (D10). Pawn workspace Weapons/primary module stays separate (overview + direc
 R10 (D11). Weight is informational: per group show min / max / average (Count x lightest / heaviest / mean alternative); never blocks; encumbrance capacity makes the final decision.
 R11 (S4 hand homogeneity). Hand-group picker only offers hand-equippable defs; toggling the hand mark on a group that contains non-equippable alternatives is blocked (or those alternatives are excluded); at most one hand group.
 R12 (visual). Deactivated alternatives / deactivated groups use the disabled treatment (dim text; no border change). No new visual layer.
+
+## Refinements round 2
+
+R13 (duplicates, two systems):
+- Editor: Addable is aggressively filtered to avoid duplicating a def in the same set.
+- Save/load normalization (`EquipmentSet.Normalize`): keep the first occurrence of a def, delete later duplicates; if a group ends empty, delete the group itself.
+- Pawn Required (resolution): hierarchy, aggressive but conservative: deactivate (do not delete) the def in later groups; deactivated group stays.
+
+R14 (order):
+- Editor order = the order lists appear in Required.
+- Required respects existing order and appends new groups at the end (pawn `inventoryOrder` by group ids).
+- Inclusion is decided by the established order (group order, then local alternative priority); searching/equipping on the map/inventory is by distance (path cost). Distance never overrides the established priority; it only picks where to fetch among eligible items of the chosen alternative.
+
+R15 (pawn overrides): target groups instead of defs. Override = delta on the group Count. Identification: `PawnEquipmentOverride` with kind `inventoryGroup` and `groupId` (GUID) + `count` delta; the existing `defName` field is not used for inventory group overrides. Unknown group ids are ignored/pruned.
