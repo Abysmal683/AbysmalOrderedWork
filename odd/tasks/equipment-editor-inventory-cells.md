@@ -30,3 +30,11 @@ T5. Localization, tests, verify.ps1, sync DLL, docs.
 ## Log
 
 L1. User: remove primary module (inventory takes the space); Added view shows per-cell content with dynamic cells (created on +, edited on click, right-click float menu Make primary/Delete); primary shown by yellow state color instead of H; local view per cell; global view becomes the inventory; saving bug: inventory groups were wiped on save.
+
+## Interaction decisions (user answers)
+
+I1. Left click on a group cell = opens its Local view (edit alternatives/count), same as apparel cells.
+I2. Double click on a group cell = make it primary (EquipInHand): if the group is hand-eligible (homogeneous, all alternatives hand-equippable), set primary and FIRST clear any other group's primary (auto-unique; leave room for future 2-hand mods). Double-click on an already-primary group = deselect (remove primary). If the group cannot be primary, show an alert (not silent).
+I3. Right click on a group cell: if hand-eligible, open the float menu (Make primary / Remove primary + Delete); if not hand-eligible, go straight to the delete confirmation alert. Choosing Delete in the float menu also goes through the confirmation alert.
+I4. No icon for primary: only the cell border state color marks it (yellow state). Use a dedicated UiColors constant `PrimaryState` (gold/amber, e.g. 0.95, 0.80, 0.30) — not WarningText.
+I5. Second click on the selected (primary) state deselects it.
