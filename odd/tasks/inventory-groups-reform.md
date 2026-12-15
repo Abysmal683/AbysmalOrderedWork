@@ -16,7 +16,7 @@ S6. Addable list gets at least 3 general filter categories: Primary, Clothes/Equ
 
 S7. Inventory groups remain drag-reorderable: the global list order defines which list fills first.
 
-S8. Migration: aggressive. The project is not published; do not preserve old inventory data. Replace model directly; manual adjustment on load is acceptable.
+S8. Migration: aggressive and destructive-first. Prioritize destructive changes when they enable better quality of life; do not inherit legacy to avoid failure. The project is not published; do not preserve old inventory data. Replace the model directly; manual adjustment on load is acceptable. Preserve only when the change is not the right moment.
 
 S9. Execution and Required view use group demand; duplicate defs are normalized/rejected deterministically.
 

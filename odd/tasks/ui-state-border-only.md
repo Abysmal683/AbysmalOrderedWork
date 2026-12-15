@@ -1,28 +1,32 @@
-# UI visual language: 4 border layers (default, hover, selected, state)
+# UI visual language: border precedence (hover > state+selected > selected > state > default)
 
 ## Specs
 
-S1. Four visual layers expressed by border only (no background fill change):
-- **default**: 1px base border (`UiBorder.Draw(rect)`).
-- **hover**: 3px bright green, drawn on top (passing the mouse without selecting).
-- **selected**: 2px soft green (selecting an element, one or many).
-- **state**: 2px status border for non-default status (forced/lock = red + gold lock icon; compare = blue). A visual language, not behavior.
+S1. Border-only visual language, drawn in precedence order (highest wins):
+1. **hover** — 3px bright green, drawn on top (last). Passing the mouse without selecting.
+2. **state + selected** — state color with selected thickness: 2px state color (e.g. forced red / compare blue).
+3. **selected** (no state) — 2px soft green.
+4. **state** (not selected) — 1px state color (thin colored line; e.g. forced red, compare blue).
+5. **default** — 1px base gray border.
 
-S2. Base fill stays `UiColors.Card` / `UiColors.PanelBody`; zebra stays for row lists. Selection/hover/state never change the background, so modules like Work Control keep their internal element colors.
+S2. Colors: default = base gray; hover = bright green (`AvailableHighlight`); selected = soft green (`SelectionGreen`); state colors: forced/lock = red (`Forced`) + gold lock icon, compare = blue (`CompareBlue`). Combined state+selected keeps the state color and takes the selected thickness.
 
-S3. Equipment editor comparison behavior is preserved: first selection pins the compare reference (state = blue), next selection compares against it (selected = green), clicking the reference again unpins. No `CompareBlueFill`/`CardSelected` background fills.
+S3. Background is aesthetics only, never visual language. It does not change by state/selection/hover. Modules may use fixed internal fill colors (e.g. Work Control rows) or user personalization colors; those are constant and not state-driven. Preview/status fills (`PreviewFill`, `PreviewWarningFill`, `EmptyColumn`) are status previews and stay as they are.
 
-S4. Preview/status fills (`PreviewFill`, `PreviewWarningFill`, `EmptyColumn`) are NOT selection and stay.
+S4. Equipment editor comparison behavior preserved: first selection pins the compare reference (state = blue), next selection compares against it (selected green; if the compared element is also a state, state+selected wins), clicking the reference again unpins. No `CompareBlueFill`/`CardSelected` background fills.
 
-S5. Remove selection background fills in editor, work panel and clothes/pawn workspace; keep only borders. If a module needs to distinguish elements internally it relies on fill for content, not selection.
+S5. Remove selection background fills in editor, work panel and clothes/pawn workspace; keep only borders.
 
 ## Tasks
 
-T1. Remove selected fill from `UiCard` (always `UiColors.Card` unless explicit fill); rely on `UiBorder`.
-T2. Equipment editor: replace `CompareBlueFill` background fills (Cells, Available, Rows) with state border only; keep compare behavior.
-T3. Audit remaining selection fills (WorkControl rows, Pawn workspace, Palette, WorkPanel) and migrate to border-only.
-T4. Verify in game; verify.ps1; sync DLL.
+T1. Implement precedence in `UiBorder` (explicit API: default / state / selected / hover; combined rules).
+T2. Remove selected fill from `UiCard` (always `UiColors.Card` unless explicit fill); rely on `UiBorder`.
+T3. Equipment editor: replace `CompareBlueFill` background fills (Cells, Available, Rows) with state border only; keep compare behavior.
+T4. Audit remaining selection fills (WorkControl rows, Pawn workspace, Palette, WorkPanel) and migrate to border-only.
+T5. Verify in game; verify.ps1; sync DLL.
 
 ## Log
 
-L1. User defined 4 layers: hover = pasar mouse sin seleccionar; selected = seleccionar el elemento sea 1 o muchos; state = estado del elemento que no sea default (locks, compare); default = color basico del borde. Compare y forced son lenguaje visual, no comportamiento. Prefiere seleccion solo por borde para dejar el fondo al contenido.
+L1. User defined 4 layers: hover = pasar mouse sin seleccionar; selected = seleccionar el elemento sea 1 o muchos; state = estado del elemento que no sea default (locks, compare); default = color basico del borde. Prefiere seleccion solo por borde para dejar el fondo al contenido.
+L2. Precedence: hover > state+selected > selected (if no state) > state (not selected) > default. state+selected = state color with selected thickness.
+L3. Background owns aesthetics only, not visual language (constant; changes by aesthetics/personalization, not by state).
