@@ -38,3 +38,12 @@ I2. Double click on a group cell = make it primary (EquipInHand): if the group i
 I3. Right click on a group cell: if hand-eligible, open the float menu (Make primary / Remove primary + Delete); if not hand-eligible, go straight to the delete confirmation alert. Choosing Delete in the float menu also goes through the confirmation alert.
 I4. No icon for primary: only the cell border state color marks it (yellow state). Use a dedicated UiColors constant `PrimaryState` (gold/amber, e.g. 0.95, 0.80, 0.30) — not WarningText.
 I5. Second click on the selected (primary) state deselects it.
+
+## Round 2 corrections (user after in-game test)
+
+C1. Restore the Added Global view to a LIST (rows in ExecutionOrder order, #N, label, count controls for inventory groups, drag reorder, selection, hover, click opens Local). Remove the flow cell grid and the "+" add-group cell from Added Global. Inventory groups appear as list rows like any other entry (same properties: #N, drag, selection, hover). Adding belongs to the Inventory module (parent).
+C2. Inventory module keeps the dynamic cell grid (apparel-like cells created per group + "+" cell; click opens Local; double-click primary; right-click float menu/delete confirm).
+C3. Inventory Available/Addable: the 3 category filters are active in inventory context. Equipment filter shows clothes/equipment; when the selected cell is the primary (hand) group, the list filters to Primary only.
+C4. Pawn personal inventory module (Required/Actual workspace): no changes in this round (specs come after editor refinement).
+C5. Mannequin preview list ("Dressed as") becomes selectable: clicking an item selects/focuses the corresponding garment cell in the editor Cells module so the user can interact with it there. Use border-only hover/selected.
+C6. Verify editor hover/selected coordinates: after the list restoration, confirm hover/selected capture the mouse position correctly (inside scrolled views, row/view-local rects) and fix any offset/misalignment.
