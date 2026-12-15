@@ -32,3 +32,10 @@ S4. Share the pure pieces of the local/global list between the Equipment Editor 
 ## Log (continued)
 
 L4. T3 (R3) done: shared pure helpers in EquipmentInventoryViewRules (BuildPlanStates, MoveTargetIndex, MoveItem, StepCount) + EquipmentListUi.LocalRowStateColor shared by editor and pawn; editor local rows built via Core; pawn uses shared reorder/count helpers; Core duplicate clamp in EquipmentSetEditing.ChangeGroupCount removed (131 tests). Independent verification of the R3 commit is pending.
+
+## T4 (R4) — static UI flags/caches and layout constants
+
+S5. Clean the risky static mutable state in UI and consolidate repeated layout literals:
+- Remove static game-object caches or make them reload-safe: `WorkControlRows.cachedGame` (Game cache), `EquipmentMannequinPreview` cached Graphic fields (verify cache invalidation), `WorkTypePaletteView.suppressTooltipUntilFrame` converted to instance/local frame state if safe; keep genuinely frame-only ints (e.g. UiCameraControls.handledFrame) unless trivially localizable. No static Pawn/Thing/Game caches remain.
+- Consolidate the top repeated layout literals (e.g. row height 20f, header 28f, body offset 24f, button width 120f, icon sizes 16/20/24) into UiSpacing/EquipmentUiMetrics helpers where semantics match; bounded batch, behavior identical.
+- No hardcoded user-facing strings left unlocalized (audit found none; re-verify).
