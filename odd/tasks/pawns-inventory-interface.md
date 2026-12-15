@@ -30,3 +30,13 @@ Q3. P4 rename: which label for "override" (e.g. "Adjust count", "Edit group", ot
 ## Log
 
 L1. User context for the pawn personal/require inventory interface: Required assembles/arranges; Personal prints current content; both improve hover/selected; reform the override button to show 2 data depending on selection; remove double click; single click opens override (renamed); addable integrated with the panel, + cell opens a temporary group, all defs visible in areas, other groups cleaned on save; Addable filter text more expressive per context.
+
+## Answers to open questions (round 2)
+
+A1 (P5 corrected). The Required panel is NOT two groups of data in one list; it is two views:
+- View 1: the Local view of the selected Required cell (its alternatives and states).
+- View 2: the Overrides view (correctly titled), showing every override: locks (EquipInHand/primary, forced/locked garments) and pawn overrides / pawn custom groups not coming from a natural tag/set requirement. It allows quickly unlocking and adjusting Required overrides. Entries that are neither modified nor locked are shown clean with the context of why (e.g. "from set: X" / "no override").
+A2 (P4 name). "Edit group" acceptable; prefer a clearer name covering the tab's 2 features: showing all overrides (locks + non-natural require) and the local list of the selected required cell.
+A3 (P6 corrected). In Required, do NOT open a separate picker panel from "+": use the workspace Addable module adapted to list candidate defs like the editor's Available list. In Personal (Actual) inventory, "+" keeps showing the map-available options as today.
+A4 (P7). Repeated clicks on the "+" cell must not create more groups until the newly created group has at least one element.
+A5 (Personal view feedback). Personal (Actual) inventory: hover is useful; state is useful to identify primary and carried items; selected has no real use there except on the "+" cell (indicating a new item will be added).
