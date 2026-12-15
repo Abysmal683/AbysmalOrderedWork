@@ -130,3 +130,5 @@ N29. Global overrides view redesign:
 
 N30. Pawn local/Required group labels: long text must stay readable — line break per datum in the local group header (or tooltip for overflow); group card label should show the SET name when the group comes from a set, or a localized "Custom group" label for pawn-owned groups (instead of the first alternative's name); tooltip when the name is long.
 N31. Equipment Editor inventory cells: internal padding/margins so hover/selected border does not cover the left priority label ("A/N") nor the right Units counter; the "+" add cell is centered and larger for better aesthetics.
+
+N32. Equipment Editor: the quantity text for each inventory group (Global and Local lists of the Added view) was lost at some point — restore the per-group count text in both lists without changing behavior.
