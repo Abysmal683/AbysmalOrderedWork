@@ -235,98 +235,102 @@ namespace OrderedWork.UI
             ExpectedInventoryEntry selected, PawnWorkOrder? entry,
             PawnInventoryGroup? customGroup, InventoryGroup? setGroup)
         {
-            Dictionary<string, ExpectedAlternativeState> planStates =
-                new Dictionary<string, ExpectedAlternativeState>(StringComparer.Ordinal);
+            List<InventoryLocalPlanState> planStates = new List<InventoryLocalPlanState>();
+            HashSet<string> planNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (ExpectedAlternativeState state in selected.Alternatives)
             {
-                if (!string.IsNullOrWhiteSpace(state.DefName)
-                    && !planStates.ContainsKey(state.DefName))
+                if (string.IsNullOrWhiteSpace(state.DefName))
                 {
-                    planStates[state.DefName] = state;
+                    continue;
                 }
+                planNames.Add(state.DefName);
+                planStates.Add(new InventoryLocalPlanState
+                {
+                    DefName = state.DefName,
+                    Disabled = state.Disabled,
+                    Extra = state.Extra,
+                    Available = state.Available,
+                    Expected = state.Expected,
+                    Priority = state.Priority
+                });
             }
-            List<ExpectedAlternativeState> result = new List<ExpectedAlternativeState>();
+            List<InventoryLocalRow> rows;
             if (setGroup != null)
             {
                 List<string> addedDefs = GroupAddedDefs(entry, selected.GroupId);
                 HashSet<string> removedDefs = GroupRemovedDefs(entry, selected.GroupId);
                 List<string> orderDefs = GroupOrderDefs(entry, selected.GroupId);
-                HashSet<string> baseNames = new HashSet<string>(
-                    (setGroup.Alternatives ?? new List<InventoryAlternative>())
-                        .Where(value => value != null
-                            && !string.IsNullOrWhiteSpace(value.DefName))
-                        .Select(value => value.DefName),
-                    StringComparer.Ordinal);
-                List<InventoryAlternative> effective = InventoryGroupOverrideRules
-                    .EffectiveAlternatives(setGroup.Alternatives, addedDefs,
-                        removedDefs, orderDefs);
-                foreach (InventoryAlternative alternative in effective)
+                Dictionary<string, int> currentCounts =
+                    new Dictionary<string, int>(StringComparer.Ordinal);
+                IEnumerable<string> candidateDefs =
+                    InventoryGroupOverrideRules.EffectiveAlternatives(
+                            setGroup.Alternatives, addedDefs, removedDefs, orderDefs)
+                        .Select(value => value.DefName);
+                foreach (string defName in candidateDefs)
                 {
-                    bool added = addedDefs.Contains(alternative.DefName)
-                        && !baseNames.Contains(alternative.DefName);
-                    result.Add(BuildLocalAlternative(alternative.DefName, planStates,
-                        added, false));
+                    if (string.IsNullOrWhiteSpace(defName) || planNames.Contains(defName)
+                        || currentCounts.ContainsKey(defName))
+                    {
+                        continue;
+                    }
+                    // Removed defs are excluded from the plan, so their current
+                    // count is read straight from the pawn's stock.
+                    currentCounts[defName] = CurrentDefCount(defName);
                 }
-                return result;
-            }
-            List<string> baseDefs = new List<string>();
-            if (customGroup != null)
-            {
-                baseDefs = (customGroup.alternatives ?? new List<PawnInventoryAlternative>())
-                    .Where(value => value != null && !string.IsNullOrWhiteSpace(value.defName))
-                    .OrderBy(value => value.priority)
-                    .Select(value => value.defName)
-                    .ToList();
-            }
-            else if (selected.Def != null)
-            {
-                // Phantom/ghost primary: show its single def so it can be selected
-                // and adjusted; + / - create the real pawn-owned hand group.
-                baseDefs.Add(selected.Def.defName);
-            }
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string defName in baseDefs)
-            {
-                if (seen.Add(defName))
-                {
-                    result.Add(BuildLocalAlternative(defName, planStates, false, false));
-                }
-            }
-            foreach (ExpectedAlternativeState state in selected.Alternatives)
-            {
-                if (string.IsNullOrWhiteSpace(state.DefName) || !seen.Add(state.DefName))
-                {
-                    continue;
-                }
-                result.Add(BuildLocalAlternative(state.DefName, planStates, false, false));
-            }
-            return result;
-        }
-
-        private ExpectedAlternativeState BuildLocalAlternative(string defName,
-            Dictionary<string, ExpectedAlternativeState> planStates,
-            bool added, bool removed)
-        {
-            ExpectedAlternativeState result = new ExpectedAlternativeState
-            {
-                DefName = defName,
-                Label = DefLabelOf(defName),
-                Added = added,
-                Removed = removed
-            };
-            if (planStates.TryGetValue(defName, out ExpectedAlternativeState? state))
-            {
-                result.Disabled = state.Disabled;
-                result.Extra = state.Extra;
-                result.Available = state.Available;
-                result.Expected = state.Expected;
-                result.Priority = state.Priority;
+                rows = EquipmentInventoryViewRules.BuildSetLocalRows(
+                    setGroup.Alternatives, addedDefs, removedDefs, orderDefs,
+                    planStates, currentCounts);
             }
             else
             {
-                // Removed defs are excluded from the plan, so their current count
-                // is read straight from the pawn's stock.
-                result.Available = CurrentDefCount(defName);
+                List<string> baseDefs = new List<string>();
+                if (customGroup != null)
+                {
+                    baseDefs = (customGroup.alternatives
+                            ?? new List<PawnInventoryAlternative>())
+                        .Where(value => value != null
+                            && !string.IsNullOrWhiteSpace(value.defName))
+                        .OrderBy(value => value.priority)
+                        .Select(value => value.defName)
+                        .ToList();
+                }
+                else if (selected.Def != null)
+                {
+                    // Phantom/ghost primary: show its single def so it can be
+                    // selected and adjusted; + / - create the real pawn-owned
+                    // hand group.
+                    baseDefs.Add(selected.Def.defName);
+                }
+                Dictionary<string, int> currentCounts =
+                    new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (string defName in baseDefs)
+                {
+                    if (string.IsNullOrWhiteSpace(defName) || planNames.Contains(defName)
+                        || currentCounts.ContainsKey(defName))
+                    {
+                        continue;
+                    }
+                    currentCounts[defName] = CurrentDefCount(defName);
+                }
+                rows = EquipmentInventoryViewRules.BuildOwnedLocalRows(
+                    baseDefs, planStates, currentCounts);
+            }
+            List<ExpectedAlternativeState> result =
+                new List<ExpectedAlternativeState>();
+            foreach (InventoryLocalRow row in rows)
+            {
+                result.Add(new ExpectedAlternativeState
+                {
+                    DefName = row.DefName,
+                    Label = DefLabelOf(row.DefName),
+                    Added = row.Added,
+                    Removed = row.Removed,
+                    Disabled = row.Disabled,
+                    Extra = row.Extra,
+                    Available = row.Available,
+                    Expected = row.Expected,
+                    Priority = row.Priority
+                });
             }
             return result;
         }
@@ -350,26 +354,25 @@ namespace OrderedWork.UI
         private string LocalAlternativeStateLabel(ExpectedAlternativeState alternative,
             HashSet<string>? cleanRequired)
         {
-            if (alternative.Removed)
+            InventoryLocalRowState state = EquipmentInventoryViewRules.ClassifyLocalRow(
+                alternative.Removed, alternative.Disabled, alternative.Expected,
+                alternative.Available, alternative.Added,
+                cleanRequired != null && cleanRequired.Contains(alternative.DefName));
+            switch (state)
             {
-                return T("OrderedWork.Equipment.RequiredPanel.StateRemoved",
-                    "removed from list");
+                case InventoryLocalRowState.Deactivated:
+                    return alternative.Removed
+                        ? T("OrderedWork.Equipment.RequiredPanel.StateRemoved",
+                            "removed from list")
+                        : T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+                case InventoryLocalRowState.Active:
+                    return T("OrderedWork.Equipment.RequiredPanel.StateActive", "active");
+                case InventoryLocalRowState.AddedExtra:
+                    return T("OrderedWork.Equipment.RequiredPanel.StateAdded",
+                        "added extra");
+                default:
+                    return "";
             }
-            if (alternative.Disabled)
-            {
-                return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
-            }
-            if (alternative.Expected > 0
-                || (alternative.Available > 0 && cleanRequired != null
-                    && cleanRequired.Contains(alternative.DefName)))
-            {
-                return T("OrderedWork.Equipment.RequiredPanel.StateActive", "active");
-            }
-            if (alternative.Added)
-            {
-                return T("OrderedWork.Equipment.RequiredPanel.StateAdded", "added extra");
-            }
-            return "";
         }
 
         private string LocalGroupOrigin(ExpectedInventoryEntry selected,

@@ -22,23 +22,20 @@ namespace OrderedWork.UI
         private Color? ExpectedCardBorderState(ExpectedInventoryEntry item,
             List<string> overrideReasons)
         {
-            if (item.IsDraft)
+            RequiredCardBorderState state = EquipmentInventoryViewRules.ClassifyRequiredCard(
+                item.IsDraft, item.DeactivatedByOtherGroup, IsEquippedPrimary(item),
+                overrideReasons.Count > 0);
+            switch (state)
             {
-                return null;
+                case RequiredCardBorderState.Deactivated:
+                    return UiColors.DisabledText;
+                case RequiredCardBorderState.EquippedPrimary:
+                    return UiColors.PrimaryState;
+                case RequiredCardBorderState.Override:
+                    return UiColors.Forced;
+                default:
+                    return null;
             }
-            if (item.DeactivatedByOtherGroup)
-            {
-                return UiColors.DisabledText;
-            }
-            if (IsEquippedPrimary(item))
-            {
-                return UiColors.PrimaryState;
-            }
-            if (overrideReasons.Count > 0)
-            {
-                return UiColors.Forced;
-            }
-            return null;
         }
 
         /// <summary>
@@ -65,42 +62,78 @@ namespace OrderedWork.UI
                 return reasons;
             }
             string defName = item.Def.defName;
-            if (item.Override != 0)
-            {
-                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCount",
-                    "count override"));
-            }
+            bool hasCustomPawnGroup = false;
+            int groupCountOverride = 0;
+            InventoryGroup? setGroup = null;
+            List<string> addedDefs = new List<string>();
+            HashSet<string> removedDefs = new HashSet<string>(StringComparer.Ordinal);
+            List<string> orderDefs = new List<string>();
             if (!string.IsNullOrWhiteSpace(item.GroupId))
             {
-                if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
+                hasCustomPawnGroup = entry != null
+                    && FindPawnInventoryGroup(entry, item.GroupId) != null;
+                if (entry != null)
                 {
-                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
-                        "custom pawn group"));
+                    PawnEquipmentOverride? countOverride =
+                        FindInventoryGroupOverride(entry, item.GroupId);
+                    groupCountOverride = countOverride?.count ?? 0;
                 }
-                PawnEquipmentOverride? countOverride = entry == null
-                    ? null : FindInventoryGroupOverride(entry, item.GroupId);
-                if (countOverride != null && countOverride.count != 0)
-                {
-                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
-                        "set override"));
-                }
-                if (HasTagGroupListOverride(entry, item))
-                {
-                    // N20: a non-pure tag group (list differs from the tag/set list)
-                    // is an override too, not only count overrides.
-                    reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideList",
-                        "list override"));
-                }
+                setGroup = FindSetInventoryGroup(item.GroupId, out _);
+                addedDefs = GroupAddedDefs(entry, item.GroupId);
+                removedDefs = GroupRemovedDefs(entry, item.GroupId);
+                orderDefs = GroupOrderDefs(entry, item.GroupId);
             }
-            if (PrimaryEquipmentPolicy.IsLocked(entry, defName))
+            InventoryOverrideReason reasonSet =
+                EquipmentInventoryViewRules.ClassifyOverrideReasons(
+                    new InventoryOverrideReasonInput
+                    {
+                        IsDraft = item.IsDraft,
+                        HasDef = item.Def != null,
+                        ItemOverride = item.Override,
+                        GroupId = item.GroupId,
+                        HasCustomPawnGroup = hasCustomPawnGroup,
+                        GroupCountOverride = groupCountOverride,
+                        SourceSetCount = item.SourceSetIds?.Count ?? 0,
+                        HasSetGroup = setGroup != null,
+                        SetGroupAlternatives = setGroup?.Alternatives,
+                        GroupAddedDefs = addedDefs,
+                        GroupRemovedDefs = removedDefs,
+                        GroupOrderDefs = orderDefs,
+                        PrimaryLocked = PrimaryEquipmentPolicy.IsLocked(entry, defName),
+                        ForcedApparel = IsForcedApparelDef(defName)
+                    });
+            foreach (InventoryOverrideReason reason in
+                EquipmentInventoryViewRules.OrderedOverrideReasons(reasonSet))
             {
-                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock",
-                    "primary lock"));
-            }
-            if (IsForcedApparelDef(defName))
-            {
-                reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel",
-                    "forced apparel"));
+                switch (reason)
+                {
+                    case InventoryOverrideReason.CountOverride:
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCount",
+                            "count override"));
+                        break;
+                    case InventoryOverrideReason.CustomPawnGroup:
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
+                            "custom pawn group"));
+                        break;
+                    case InventoryOverrideReason.SetOverride:
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
+                            "set override"));
+                        break;
+                    case InventoryOverrideReason.ListOverride:
+                        // N20: a non-pure tag group (list differs from the tag/set
+                        // list) is an override too, not only count overrides.
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideList",
+                            "list override"));
+                        break;
+                    case InventoryOverrideReason.PrimaryLock:
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock",
+                            "primary lock"));
+                        break;
+                    case InventoryOverrideReason.ForcedApparel:
+                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel",
+                            "forced apparel"));
+                        break;
+                }
             }
             return reasons;
         }
@@ -120,34 +153,6 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// N20: a tag/set group is non-pure when its resolved alternative list
-        /// differs from the set's own list (count and list are both factors).
-        /// </summary>
-        private bool HasTagGroupListOverride(PawnWorkOrder? entry,
-            ExpectedInventoryEntry item)
-        {
-            if (item == null || string.IsNullOrWhiteSpace(item.GroupId)
-                || item.SourceSetIds == null || item.SourceSetIds.Count == 0)
-            {
-                return false;
-            }
-            if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
-            {
-                return false;
-            }
-            InventoryGroup? setGroup = FindSetInventoryGroup(item.GroupId, out _);
-            if (setGroup == null)
-            {
-                return false;
-            }
-            return InventoryGroupOverrideRules.ListDiffers(
-                setGroup.Alternatives,
-                GroupAddedDefs(entry, item.GroupId),
-                GroupRemovedDefs(entry, item.GroupId),
-                GroupOrderDefs(entry, item.GroupId));
-        }
-
-        /// <summary>
         /// N28 row states, precedence red > yellow > blue > gray: red =
         /// deactivated naturally or forcibly; yellow = active/protected; blue =
         /// added extra; gray = plain default.
@@ -155,21 +160,21 @@ namespace OrderedWork.UI
         private static Color? RequiredLocalRowState(ExpectedAlternativeState alternative,
             HashSet<string>? cleanRequired)
         {
-            if (alternative.Removed || alternative.Disabled)
+            InventoryLocalRowState state = EquipmentInventoryViewRules.ClassifyLocalRow(
+                alternative.Removed, alternative.Disabled, alternative.Expected,
+                alternative.Available, alternative.Added,
+                cleanRequired != null && cleanRequired.Contains(alternative.DefName));
+            switch (state)
             {
-                return UiColors.Forced;
+                case InventoryLocalRowState.Deactivated:
+                    return UiColors.Forced;
+                case InventoryLocalRowState.Active:
+                    return UiColors.PrimaryState;
+                case InventoryLocalRowState.AddedExtra:
+                    return UiColors.CompareBlue;
+                default:
+                    return null;
             }
-            if (alternative.Expected > 0
-                || (alternative.Available > 0 && cleanRequired != null
-                    && cleanRequired.Contains(alternative.DefName)))
-            {
-                return UiColors.PrimaryState;
-            }
-            if (alternative.Added)
-            {
-                return UiColors.CompareBlue;
-            }
-            return null;
         }
     }
 }

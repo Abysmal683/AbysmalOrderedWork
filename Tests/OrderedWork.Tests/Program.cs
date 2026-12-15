@@ -134,6 +134,12 @@ namespace OrderedWork.Tests
             Run("Equipment weight sums effective apparel and inventory", TestEquipmentWeightCalculatorSumsExpectedGear);
             Run("Equipment weight ignores unknown defs and null sets", TestEquipmentWeightCalculatorIgnoresUnknown);
             Run("Equipment job def store flags follow the _Store suffix", TestEquipmentJobDefStoreFlags);
+            Run("Equipment inventory local rows build set overrides", TestInventoryLocalRowsSetOverrides);
+            Run("Equipment inventory local rows append owned alternatives", TestInventoryLocalRowsOwned);
+            Run("Equipment inventory local row state precedence", TestInventoryLocalRowStatePrecedence);
+            Run("Equipment inventory override reason classification", TestInventoryOverrideReasonClassification);
+            Run("Equipment required card border classification", TestRequiredCardBorderClassification);
+            Run("Equipment personal card border classification", TestPersonalCardBorderClassification);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -3501,6 +3507,375 @@ namespace OrderedWork.Tests
             {
                 EquipmentInventoryRules.IsHandEquippable = _ => true;
             }
+        }
+
+        private static void TestInventoryLocalRowsSetOverrides()
+        {
+            List<InventoryAlternative> baseline = new List<InventoryAlternative>
+            {
+                new InventoryAlternative { DefName = "A", Priority = 0 },
+                new InventoryAlternative { DefName = "B", Priority = 1 },
+                new InventoryAlternative { DefName = "C", Priority = 2 }
+            };
+            List<InventoryLocalPlanState> planStates = new List<InventoryLocalPlanState>
+            {
+                new InventoryLocalPlanState
+                {
+                    DefName = "C",
+                    Disabled = false,
+                    Extra = true,
+                    Available = 2,
+                    Expected = 1,
+                    Priority = 0
+                },
+                new InventoryLocalPlanState
+                {
+                    DefName = "D",
+                    Disabled = true,
+                    Extra = false,
+                    Available = 0,
+                    Expected = 0,
+                    Priority = 2
+                }
+            };
+            Dictionary<string, int> currentCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "A", 4 }
+            };
+
+            List<InventoryLocalRow> rows = EquipmentInventoryViewRules.BuildSetLocalRows(
+                baseline, new[] { "D", "A" }, new[] { "B" }, new[] { "C", "A", "D" },
+                planStates, currentCounts);
+
+            AssertSequence(new[] { "C", "A", "D" }, rows.Select(row => row.DefName));
+            InventoryLocalRow c = rows[0];
+            Assert(!c.Added && !c.Removed && !c.Disabled, "C keeps clean flags");
+            Assert(c.Extra && c.Available == 2 && c.Expected == 1 && c.Priority == 0,
+                "C copies the plan state");
+            InventoryLocalRow a = rows[1];
+            Assert(!a.Added && !a.Removed && !a.Disabled, "A is base even when also listed as added");
+            Assert(a.Available == 4 && a.Expected == 0, "A falls back to the current count");
+            InventoryLocalRow d = rows[2];
+            Assert(d.Added && !d.Removed && d.Disabled, "D is an added extra copied from plan state");
+            Assert(!d.Extra && d.Available == 0 && d.Expected == 0 && d.Priority == 2,
+                "D copies the remaining plan fields");
+
+            List<InventoryLocalRow> reordered = EquipmentInventoryViewRules.BuildSetLocalRows(
+                baseline, Array.Empty<string>(), Array.Empty<string>(), new[] { "B", "A" },
+                null, null);
+            AssertSequence(new[] { "B", "A", "C" }, reordered.Select(row => row.DefName));
+            Assert(reordered.All(row => !row.Added && !row.Removed),
+                "Reordering alone does not mark rows added or removed");
+
+            List<InventoryLocalRow> emptied = EquipmentInventoryViewRules.BuildSetLocalRows(
+                new[] { baseline[0] }, null, new[] { "A" }, null, null, null);
+            AssertEqual(0, emptied.Count);
+            AssertEqual(0, EquipmentInventoryViewRules.BuildSetLocalRows(
+                null, null, null, null, null, null).Count);
+        }
+
+        private static void TestInventoryLocalRowsOwned()
+        {
+            List<InventoryLocalPlanState> planStates = new List<InventoryLocalPlanState>
+            {
+                new InventoryLocalPlanState
+                {
+                    DefName = "P1",
+                    Extra = true,
+                    Available = 5,
+                    Expected = 2,
+                    Priority = 0
+                },
+                new InventoryLocalPlanState
+                {
+                    DefName = "P2",
+                    Disabled = true,
+                    Available = 1,
+                    Priority = 1
+                }
+            };
+            Dictionary<string, int> currentCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { "X", 3 }
+            };
+
+            List<InventoryLocalRow> rows = EquipmentInventoryViewRules.BuildOwnedLocalRows(
+                new[] { "X", "P2", "X", "" }, planStates, currentCounts);
+
+            AssertSequence(new[] { "X", "P2", "P1" }, rows.Select(row => row.DefName));
+            Assert(rows[0].Available == 3 && rows[0].Expected == 0 && !rows[0].Disabled,
+                "Owned base def falls back to the current count and deduplicates");
+            Assert(rows[1].Disabled && rows[1].Available == 1 && rows[1].Priority == 1,
+                "Owned base def present in the plan copies its state");
+            Assert(rows[2].Extra && rows[2].Available == 5 && rows[2].Expected == 2
+                && rows[2].Priority == 0, "Plan-only alternative appends with its state");
+            Assert(rows.All(row => !row.Added && !row.Removed),
+                "Owned rows are never marked added or removed");
+
+            List<InventoryLocalRow> solo = EquipmentInventoryViewRules.BuildOwnedLocalRows(
+                new[] { "Solo" }, null, null);
+            AssertSequence(new[] { "Solo" }, solo.Select(row => row.DefName));
+            AssertEqual(0, solo[0].Available);
+            AssertEqual(0, EquipmentInventoryViewRules.BuildOwnedLocalRows(null, null, null).Count);
+        }
+
+        private static void TestInventoryLocalRowStatePrecedence()
+        {
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: true, deactivated: false, expected: 5, available: 5,
+                    added: true, cleanProtected: true) == InventoryLocalRowState.Deactivated,
+                "Removed deactivates before every other state");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: true, expected: 5, available: 5,
+                    added: true, cleanProtected: true) == InventoryLocalRowState.Deactivated,
+                "Deactivated by another group wins before every other state");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 1, available: 0,
+                    added: true, cleanProtected: false) == InventoryLocalRowState.Active,
+                "Expected demand lights active before added extra");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 0, available: 2,
+                    added: true, cleanProtected: true) == InventoryLocalRowState.Active,
+                "Clean-protected excess lights active before added extra");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 0, available: 2,
+                    added: true, cleanProtected: false) == InventoryLocalRowState.AddedExtra,
+                "Unprotected excess does not light active and falls through to added extra");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 0, available: 2,
+                    added: false, cleanProtected: false) == InventoryLocalRowState.Default,
+                "Unprotected excess on a base row stays default");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 0, available: 0,
+                    added: true, cleanProtected: true) == InventoryLocalRowState.AddedExtra,
+                "Clean protection requires an available copy");
+            Assert(EquipmentInventoryViewRules.ClassifyLocalRow(
+                    removed: false, deactivated: false, expected: 0, available: 0,
+                    added: false, cleanProtected: false) == InventoryLocalRowState.Default,
+                "Plain row is default");
+        }
+
+        private static void TestInventoryOverrideReasonClassification()
+        {
+            InventoryOverrideReasonInput draft = new InventoryOverrideReasonInput
+            {
+                IsDraft = true,
+                HasDef = true,
+                ItemOverride = 3,
+                GroupId = "g",
+                HasCustomPawnGroup = true,
+                GroupCountOverride = 2,
+                SourceSetCount = 1,
+                HasSetGroup = true,
+                PrimaryLocked = true,
+                ForcedApparel = true
+            };
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(draft)
+                    == InventoryOverrideReason.None, "Draft cards have no override reasons");
+            InventoryOverrideReasonInput missingDef = new InventoryOverrideReasonInput
+            {
+                HasDef = false,
+                ItemOverride = 1,
+                PrimaryLocked = true
+            };
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(missingDef)
+                    == InventoryOverrideReason.None, "Cards without a def have no override reasons");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    ItemOverride = -1
+                }) == InventoryOverrideReason.CountOverride, "Count override is classified");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    GroupCountOverride = 2,
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = new List<InventoryAlternative>
+                    {
+                        new InventoryAlternative { DefName = "A", Priority = 0 }
+                    }
+                }) == InventoryOverrideReason.SetOverride, "Group count override is classified");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    HasCustomPawnGroup = true,
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = new List<InventoryAlternative>
+                    {
+                        new InventoryAlternative { DefName = "A", Priority = 0 }
+                    },
+                    GroupAddedDefs = new List<string> { "B" }
+                }) == InventoryOverrideReason.CustomPawnGroup,
+                "Custom pawn group is classified and suppresses list override");
+
+            List<InventoryAlternative> baseline = new List<InventoryAlternative>
+            {
+                new InventoryAlternative { DefName = "A", Priority = 0 },
+                new InventoryAlternative { DefName = "B", Priority = 1 }
+            };
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupAddedDefs = new List<string> { "C" }
+                }) == InventoryOverrideReason.ListOverride, "Added def is a list override");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupRemovedDefs = new List<string> { "A" }
+                }) == InventoryOverrideReason.ListOverride, "Removed def is a list override");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupOrderDefs = new List<string> { "B", "A" }
+                }) == InventoryOverrideReason.ListOverride, "Order override is a list override");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupOrderDefs = new List<string> { "A", "B" }
+                }) == InventoryOverrideReason.None, "No-op order override is not an override");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 0,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupAddedDefs = new List<string> { "C" }
+                }) == InventoryOverrideReason.None,
+                "List override requires source sets on the card");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = false,
+                    GroupAddedDefs = new List<string> { "C" }
+                }) == InventoryOverrideReason.None,
+                "List override requires a set group");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = "g",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = null,
+                    GroupAddedDefs = new List<string> { "C" }
+                }) == InventoryOverrideReason.ListOverride,
+                "An empty set list plus an added def is still a list override");
+            Assert(EquipmentInventoryViewRules.ClassifyOverrideReasons(new InventoryOverrideReasonInput
+                {
+                    GroupId = " ",
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupAddedDefs = new List<string> { "C" }
+                }) == InventoryOverrideReason.None, "Blank group id ignores group overrides");
+
+            InventoryOverrideReason combined = EquipmentInventoryViewRules.ClassifyOverrideReasons(
+                new InventoryOverrideReasonInput
+                {
+                    ItemOverride = 1,
+                    GroupId = "g",
+                    GroupCountOverride = 1,
+                    SourceSetCount = 1,
+                    HasSetGroup = true,
+                    SetGroupAlternatives = baseline,
+                    GroupAddedDefs = new List<string> { "C" },
+                    PrimaryLocked = true,
+                    ForcedApparel = true
+                });
+            Assert(combined == (InventoryOverrideReason.CountOverride
+                    | InventoryOverrideReason.SetOverride
+                    | InventoryOverrideReason.ListOverride
+                    | InventoryOverrideReason.PrimaryLock
+                    | InventoryOverrideReason.ForcedApparel),
+                "Independent override reasons combine into one set");
+            AssertSequence(new[]
+                {
+                    ((int)InventoryOverrideReason.CountOverride).ToString(),
+                    ((int)InventoryOverrideReason.CustomPawnGroup).ToString(),
+                    ((int)InventoryOverrideReason.SetOverride).ToString(),
+                    ((int)InventoryOverrideReason.ListOverride).ToString(),
+                    ((int)InventoryOverrideReason.PrimaryLock).ToString(),
+                    ((int)InventoryOverrideReason.ForcedApparel).ToString()
+                },
+                EquipmentInventoryViewRules.OrderedOverrideReasons(
+                        InventoryOverrideReason.CountOverride
+                        | InventoryOverrideReason.CustomPawnGroup
+                        | InventoryOverrideReason.SetOverride
+                        | InventoryOverrideReason.ListOverride
+                        | InventoryOverrideReason.PrimaryLock
+                        | InventoryOverrideReason.ForcedApparel)
+                    .Select(reason => ((int)reason).ToString()));
+            AssertEqual(0, EquipmentInventoryViewRules.OrderedOverrideReasons(
+                InventoryOverrideReason.None).Count);
+        }
+
+        private static void TestRequiredCardBorderClassification()
+        {
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    false, false, false, InventoryOverrideReason.None)
+                == RequiredCardBorderState.Default, "Pure card is default");
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    true, true, true, InventoryOverrideReason.CountOverride)
+                == RequiredCardBorderState.Default, "Draft card is default");
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    false, true, true, InventoryOverrideReason.CountOverride)
+                == RequiredCardBorderState.Deactivated,
+                "Deactivated beats equipped primary and overrides");
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    false, false, true, InventoryOverrideReason.ListOverride)
+                == RequiredCardBorderState.EquippedPrimary,
+                "Equipped primary beats overrides");
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    false, false, false, InventoryOverrideReason.ForcedApparel)
+                == RequiredCardBorderState.Override, "Any override reason is red");
+            Assert(EquipmentInventoryViewRules.ClassifyRequiredCard(
+                    false, false, false, InventoryOverrideReason.None)
+                == RequiredCardBorderState.Default, "No reason keeps the default border");
+        }
+
+        private static void TestPersonalCardBorderClassification()
+        {
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    true, true, true, true, true, false)
+                == PersonalCardBorderState.EquippedLocked, "Primary locked wins");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    true, false, true, false, true, false)
+                == PersonalCardBorderState.EquippedUnlocked, "Primary unlocked wins");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, true, false, false, true, false)
+                == PersonalCardBorderState.LockedNotEquipped,
+                "Locked not equipped beats extra");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, true, true, false, true, false)
+                == PersonalCardBorderState.Carried, "Carried resets locked-not-equipped");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, true, false, true, true, false)
+                == PersonalCardBorderState.Extra,
+                "Locked def already equipped as primary does not count as locked-not-equipped");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, false, true, false, true, false)
+                == PersonalCardBorderState.Carried, "Carried beats extra");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, false, false, false, true, false)
+                == PersonalCardBorderState.Extra, "Unprotected def is extra when Clean has requirements");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, false, false, false, true, true)
+                == PersonalCardBorderState.Default, "Clean-protected def stays default");
+            Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
+                    false, false, false, false, false, false)
+                == PersonalCardBorderState.Default, "No Clean requirement means default");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

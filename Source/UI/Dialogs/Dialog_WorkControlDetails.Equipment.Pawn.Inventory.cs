@@ -154,42 +154,45 @@ namespace OrderedWork.UI
         private Color? PersonalBorderState(InventoryEntry entry, string? forcedDef,
             string? primaryDef, HashSet<string>? cleanRequired, out string? stateLine)
         {
-            stateLine = null;
-            if (entry.Kind == InventoryCellKind.Primary)
-            {
-                bool locked = forcedDef != null
-                    && string.Equals(entry.Thing.def.defName, forcedDef,
-                        StringComparison.Ordinal);
-                stateLine = locked
-                    ? T("OrderedWork.Equipment.PersonalState.EquippedLocked",
-                        "Equipped and locked")
-                    : T("OrderedWork.Equipment.PersonalState.EquippedUnlocked",
-                        "Equipped without lock");
-                return locked ? UiColors.PrimaryState : UiColors.WarningText;
-            }
-            if (!entry.Carried && forcedDef != null
+            bool isPrimary = entry.Kind == InventoryCellKind.Primary;
+            bool isLockedDef = forcedDef != null
                 && string.Equals(entry.Thing.def.defName, forcedDef,
-                    StringComparison.Ordinal)
-                && !string.Equals(primaryDef, forcedDef, StringComparison.Ordinal))
+                    StringComparison.Ordinal);
+            bool primaryIsLockedDef = forcedDef != null
+                && string.Equals(primaryDef, forcedDef, StringComparison.Ordinal);
+            bool hasCleanRequirement = cleanRequired != null;
+            bool cleanProtected = cleanRequired != null
+                && cleanRequired.Contains(entry.Thing.def.defName);
+            PersonalCardBorderState state = EquipmentInventoryViewRules.ClassifyPersonalCard(
+                isPrimary, isLockedDef, entry.Carried, primaryIsLockedDef,
+                hasCleanRequirement, cleanProtected);
+            switch (state)
             {
-                stateLine = T("OrderedWork.Equipment.PersonalState.LockedNotEquipped",
-                    "Locked but not equipped");
-                return UiColors.Forced;
+                case PersonalCardBorderState.EquippedLocked:
+                    stateLine = T("OrderedWork.Equipment.PersonalState.EquippedLocked",
+                        "Equipped and locked");
+                    return UiColors.PrimaryState;
+                case PersonalCardBorderState.EquippedUnlocked:
+                    stateLine = T("OrderedWork.Equipment.PersonalState.EquippedUnlocked",
+                        "Equipped without lock");
+                    return UiColors.WarningText;
+                case PersonalCardBorderState.LockedNotEquipped:
+                    stateLine = T("OrderedWork.Equipment.PersonalState.LockedNotEquipped",
+                        "Locked but not equipped");
+                    return UiColors.Forced;
+                case PersonalCardBorderState.Carried:
+                    // N6: blue only for the thing held in the carry tracker.
+                    stateLine = T("OrderedWork.Equipment.PersonalState.Carried",
+                        "Carried in hand");
+                    return UiColors.CompareBlue;
+                case PersonalCardBorderState.Extra:
+                    stateLine = T("OrderedWork.Equipment.PersonalState.Extra",
+                        "Extra (Clean would discard)");
+                    return UiColors.ExtraDark;
+                default:
+                    stateLine = null;
+                    return null;
             }
-            if (entry.Carried)
-            {
-                // N6: blue only for the thing held in the carry tracker.
-                stateLine = T("OrderedWork.Equipment.PersonalState.Carried",
-                    "Carried in hand");
-                return UiColors.CompareBlue;
-            }
-            if (cleanRequired != null && !cleanRequired.Contains(entry.Thing.def.defName))
-            {
-                stateLine = T("OrderedWork.Equipment.PersonalState.Extra",
-                    "Extra (Clean would discard)");
-                return UiColors.ExtraDark;
-            }
-            return null;
         }
 
         /// <summary>
