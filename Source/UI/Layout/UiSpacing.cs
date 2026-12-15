@@ -28,6 +28,12 @@ namespace OrderedWork.UI.Layout
         public const float RowGap = 4f;
         public const int MaxVisibleRows = 10;
 
+        // Compact rows, one-line labels and section heading bands
+        public const float CompactRowHeight = 20f;    // compact list row / one-line label height
+        public const float SectionBodyOffset = 22f;   // body top below a CompactRowHeight heading
+        public const float ControlHeight = 24f;       // standard button, search field or switch
+        public const float ControlWidthWide = 120f;   // wide inline action button
+
         // Panel dimensions (dynamic)
         public const float LeftColumnRatio = 0.22f;
         public const float LeftColumnMin = 120f;
@@ -74,6 +80,11 @@ namespace OrderedWork.UI.Layout
         public static Rect Inset(Rect area, float padding)
         {
             return new Rect(area.x + padding, area.y + padding, Mathf.Max(0f, area.width - padding * 2f), Mathf.Max(0f, area.height - padding * 2f));
+        }
+
+        public static Rect CompactEmptyState(Rect area)
+        {
+            return new Rect(area.x + Micro, area.y + Micro, Mathf.Max(0f, area.width - Pad), CompactRowHeight);
         }
     }
 }

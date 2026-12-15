@@ -160,7 +160,6 @@ namespace OrderedWork.UI
         /// </summary>
         private sealed class WorkTypeComboWindow : Window
         {
-            private const float RowHeight = 28f;
             private const int MaxVisibleRows = 8;
             private const float BarWidth = WorkGridScrollView.Thickness;
 
@@ -183,7 +182,7 @@ namespace OrderedWork.UI
 
             public override Vector2 InitialSize
             {
-                get { return new Vector2(208f, (MaxVisibleRows + 2) * RowHeight + 40f); }
+                get { return new Vector2(208f, (MaxVisibleRows + 2) * UiSpacing.RowHeight + 40f); }
             }
 
             public override void DoWindowContents(Rect inRect)
@@ -195,7 +194,7 @@ namespace OrderedWork.UI
                 Rect contentRect = new Rect(pad, 24f, inRect.width - pad * UiSpacing.Micro, inRect.height - 24f);
 
                 // Search box (name or giver), language-aware placeholder via localization.
-                Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, RowHeight);
+                Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, UiSpacing.RowHeight);
                 searchText = UiSearchField.Draw(searchRect, searchText,
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterSearchTip", "Search by name or giver"));
 
@@ -210,11 +209,11 @@ namespace OrderedWork.UI
                     .ToList();
                 bool showAny = owner.WorkFilterActive;
 
-                Rect listOuter = new Rect(contentRect.x, contentRect.y + RowHeight + UiSpacing.Gap, contentRect.width, contentRect.height - (RowHeight + UiSpacing.Gap));
+                Rect listOuter = new Rect(contentRect.x, contentRect.y + UiSpacing.RowHeight + UiSpacing.Gap, contentRect.width, contentRect.height - (UiSpacing.RowHeight + UiSpacing.Gap));
                 Widgets.DrawBoxSolid(listOuter, UiColors.PanelBody);
                 Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
                 int rows = matches.Count + (showAny ? 1 : 0);
-                Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * RowHeight));
+                Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * UiSpacing.RowHeight));
 
                 Widgets.BeginScrollView(viewport, ref scroll, content, false);
                 try
@@ -251,7 +250,7 @@ namespace OrderedWork.UI
 
                     if (rows == 0)
                     {
-                        Rect emptyRect = new Rect(0f, 0f, viewport.width, RowHeight);
+                        Rect emptyRect = new Rect(0f, 0f, viewport.width, UiSpacing.RowHeight);
                         Widgets.Label(emptyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
                     }
                 }

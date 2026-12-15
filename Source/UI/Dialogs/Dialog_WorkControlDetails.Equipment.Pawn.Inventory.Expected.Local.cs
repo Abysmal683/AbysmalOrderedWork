@@ -23,8 +23,7 @@ namespace OrderedWork.UI
                     selectedRequiredGroupId, StringComparison.Ordinal));
             if (selected == null)
             {
-                Widgets.LabelEllipses(new Rect(area.x + 2f, area.y + 2f,
-                    Mathf.Max(0f, area.width - 4f), 20f),
+                Widgets.LabelEllipses(UiSpacing.CompactEmptyState(area),
                     T("OrderedWork.Equipment.RequiredPanel.NoGroupSelected",
                         "Select a required group card."));
                 return;
@@ -39,7 +38,7 @@ namespace OrderedWork.UI
             }
 
             const float gap = 2f;
-            const float headerHeight = 20f;
+            const float headerHeight = UiSpacing.CompactRowHeight;
             const float subHeaderHeight = 16f;
             const float rowHeight = 30f;
             bool isDraft = selected.IsDraft;
@@ -66,7 +65,7 @@ namespace OrderedWork.UI
                     {
                         float width = Mathf.Max(40f, view.width - 4f);
                         UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
-                            20f, gap);
+                            UiSpacing.CompactRowHeight, gap);
                         Widgets.LabelEllipses(rows.Next(headerHeight),
                             T("OrderedWork.Equipment.RequiredPanel.DraftGroup",
                                 "New group — pick items in Addable"));
@@ -108,9 +107,9 @@ namespace OrderedWork.UI
                         Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight),
                         selected.Label);
                     int step = UiQuantityStep.Current();
-                    Rect minus = new Rect(header.xMax - controlsWidth, header.y, 20f, 18f);
+                    Rect minus = new Rect(header.xMax - controlsWidth, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
                     Rect value = new Rect(minus.xMax + 4f, header.y, 36f, 18f);
-                    Rect plus = new Rect(value.xMax + 4f, header.y, 20f, 18f);
+                    Rect plus = new Rect(value.xMax + 4f, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
                     bool canChange = entry != null;
                     bool canMinus = canChange && (!isGhost || selected.Target > 0);
                     if (UiButtonBar.Button(minus, "−", canMinus,
@@ -152,7 +151,7 @@ namespace OrderedWork.UI
                     y += subHeaderHeight + gap;
                     if (alternatives.Count == 0)
                     {
-                        Widgets.LabelEllipses(new Rect(view.x, y, width, 20f),
+                        Widgets.LabelEllipses(new Rect(view.x, y, width, UiSpacing.CompactRowHeight),
                             term.Length > 0
                                 ? T("OrderedWork.Equipment.NoAddableDefs", "No items match.")
                                 : T("OrderedWork.Equipment.RequiredPanel.NoAlternatives",
@@ -404,7 +403,7 @@ namespace OrderedWork.UI
             Color? state = RequiredLocalRowState(alternative, cleanRequired);
             UiBorder.Draw(row, UiBorderStyle.Standard, target, hovered, state);
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(alternative.DefName);
-            Rect icon = new Rect(row.x + 4f, row.y + 3f, 24f, 24f);
+            Rect icon = new Rect(row.x + 4f, row.y + 3f, UiSpacing.IconLarge, UiSpacing.IconLarge);
             if (def?.uiIcon != null)
             {
                 GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
@@ -412,8 +411,8 @@ namespace OrderedWork.UI
             float nameX = icon.xMax + 6f;
             const float countWidth = 34f;
             Widgets.LabelEllipses(new Rect(nameX,
-                row.y + Mathf.Max(0f, (row.height - 20f) * 0.5f),
-                Mathf.Max(0f, row.xMax - nameX - countWidth - 4f), 20f), alternative.Label);
+                row.y + Mathf.Max(0f, (row.height - UiSpacing.CompactRowHeight) * 0.5f),
+                Mathf.Max(0f, row.xMax - nameX - countWidth - 4f), UiSpacing.CompactRowHeight), alternative.Label);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleRight;
             Widgets.LabelEllipses(new Rect(row.xMax - countWidth - 2f,

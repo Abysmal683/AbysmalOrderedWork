@@ -28,7 +28,6 @@ namespace OrderedWork.UI
 
         // Shared by lane cards, the drag card and Details; change once here.
         internal const float PassionIconSize = 14f;
-        private static int suppressTooltipUntilFrame = -1;
         private const float HeldCardWidth = 180f;
 
         // Shared by the vanilla fallback and the VSE/Alpha gray-icon fallback.
@@ -64,6 +63,7 @@ namespace OrderedWork.UI
             WorkTypeDef? draggingType,
             bool showScrollbar,
             bool suppressTooltips,
+            ref int suppressTooltipUntilFrame,
             Action<WorkTypeDef> beginDrag,
             IReadOnlyList<Pawn>? selectedPawns)
         {
@@ -229,7 +229,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Rect rect = new Rect(mouse.x + UiSpacing.MediumLarge, mouse.y + UiSpacing.Medium, HeldCardWidth, 28f);
+            Rect rect = new Rect(mouse.x + UiSpacing.MediumLarge, mouse.y + UiSpacing.Medium, HeldCardWidth, UiSpacing.RowHeight);
             Color typeColor = WorkTypeColorRegistry.GetColor(type);
             Widgets.DrawBoxSolid(
                 rect,

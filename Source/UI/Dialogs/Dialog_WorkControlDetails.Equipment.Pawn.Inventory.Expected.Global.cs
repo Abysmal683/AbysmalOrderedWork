@@ -28,9 +28,9 @@ namespace OrderedWork.UI
             Rect body = UiInset.All(area, 3f);
             List<ExpectedInventoryEntry> entries = BuildExpectedInventoryForUi(plan, entry);
             float switchWidth = Mathf.Clamp(body.width * 0.30f, 54f, 96f);
-            Rect switchRect = new Rect(body.xMax - switchWidth, body.y, switchWidth, 24f);
+            Rect switchRect = new Rect(body.xMax - switchWidth, body.y, switchWidth, UiSpacing.ControlHeight);
             Rect searchRect = new Rect(body.x, body.y,
-                Mathf.Max(0f, body.width - switchWidth - 4f), 24f);
+                Mathf.Max(0f, body.width - switchWidth - UiSpacing.Pad), UiSpacing.ControlHeight);
             equipmentOverrideSearch = UiSearchField.Draw(searchRect, equipmentOverrideSearch,
                 T("OrderedWork.Equipment.Overrides.SearchTip",
                     "Search overrides or alternatives."));
@@ -57,8 +57,9 @@ namespace OrderedWork.UI
                 equipmentOverrideScroll = Vector2.zero;
                 requiredLocalDrag.Cancel();
             }
-            Rect list = new Rect(body.x, body.y + 28f, body.width,
-                Mathf.Max(0f, body.height - 28f));
+            float listTop = UiSpacing.ControlHeight + UiSpacing.Gap;
+            Rect list = new Rect(body.x, body.y + listTop, body.width,
+                Mathf.Max(0f, body.height - listTop));
             if (list.width < 20f || list.height < 8f)
             {
                 return;
@@ -88,8 +89,7 @@ namespace OrderedWork.UI
                     .ToList();
             if (rows.Count == 0)
             {
-                Widgets.LabelEllipses(new Rect(area.x + 2f, area.y + 2f,
-                    Mathf.Max(0f, area.width - 4f), 20f),
+                Widgets.LabelEllipses(UiSpacing.CompactEmptyState(area),
                     T("OrderedWork.Equipment.NoAddableDefs", "No items match."));
                 return;
             }
@@ -417,7 +417,7 @@ namespace OrderedWork.UI
             if (string.IsNullOrWhiteSpace(data.Detail))
             {
                 Widgets.LabelEllipses(new Rect(textX,
-                    row.y + Mathf.Max(0f, (row.height - 20f) * 0.5f), textWidth, 20f),
+                    row.y + Mathf.Max(0f, (row.height - UiSpacing.CompactRowHeight) * 0.5f), textWidth, UiSpacing.CompactRowHeight),
                     data.Label);
             }
             else

@@ -265,7 +265,7 @@ namespace OrderedWork.UI
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(
-                new Rect(x, cardRect.y + (cardRect.height - 20f) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, removeRect.x - x - UiSpacing.RowPadding - UiSpacing.Micro), 20f),
+                new Rect(x, cardRect.y + (cardRect.height - UiSpacing.CompactRowHeight) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, removeRect.x - x - UiSpacing.RowPadding - UiSpacing.Micro), UiSpacing.CompactRowHeight),
                 WorkTypePaletteView.DisplayName(workType));
             Text.WordWrap = previousWrap;
 

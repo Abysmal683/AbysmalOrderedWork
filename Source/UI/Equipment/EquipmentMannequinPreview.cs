@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OrderedWork.Core;
 using OrderedWork.Localization;
 using OrderedWork.Services;
@@ -19,10 +20,37 @@ namespace OrderedWork.UI
     [StaticConstructorOnStartup]
     internal static class EquipmentMannequinPreview
     {
-        private static Graphic? bodyGraphic;
-        private static Graphic? headGraphic;
+        private sealed class GameGraphics
+        {
+            public bool BodyResolved;
+            public Graphic? Body;
+            public bool HeadResolved;
+            public Graphic? Head;
+        }
+
+        // Graphics are resolved once per Game instance (weak key): a new or loaded
+        // game re-resolves them instead of holding a stale static Graphic.
+        private static readonly ConditionalWeakTable<Game, GameGraphics> graphicsByGame =
+            new ConditionalWeakTable<Game, GameGraphics>();
+
         private static Vector2 listScroll;
         private static readonly object listScrollOwner = new object();
+
+        private static GameGraphics? CurrentGraphics()
+        {
+            Game? game = Current.Game;
+            if (game == null)
+            {
+                return null;
+            }
+            if (graphicsByGame.TryGetValue(game, out GameGraphics? cached) && cached != null)
+            {
+                return cached;
+            }
+            cached = new GameGraphics();
+            graphicsByGame.Add(game, cached);
+            return cached;
+        }
 
         public static void Draw(Rect area, EquipmentEffectivePlan? plan,
             Action<string>? onSelect = null, string? selectedDefName = null)
@@ -148,10 +176,16 @@ namespace OrderedWork.UI
 
         private static Graphic? HeadGraphic()
         {
-            if (headGraphic != null)
+            GameGraphics? cache = CurrentGraphics();
+            if (cache == null)
             {
-                return headGraphic;
+                return null;
             }
+            if (cache.HeadResolved)
+            {
+                return cache.Head;
+            }
+            cache.HeadResolved = true;
 
             try
             {
@@ -165,16 +199,16 @@ namespace OrderedWork.UI
                 if (head != null)
                 {
                     BodyTypeDef body = BodyTypeDefOf.Male;
-                    headGraphic = GraphicDatabase.Get<Graphic_Multi>(head.graphicPath,
+                    cache.Head = GraphicDatabase.Get<Graphic_Multi>(head.graphicPath,
                         ShaderDatabase.CutoutComplexUI, Vector2.one, EquipmentMannequinMetrics.HeadTint);
                 }
             }
             catch (Exception ex)
             {
                 Log.WarningOnce("[Ordered Work] Mannequin head graphic failed: " + ex.Message, 77234);
-                headGraphic = null;
+                cache.Head = null;
             }
-            return headGraphic;
+            return cache.Head;
         }
 
         private static void DrawFallbackBody(Rect bodyRect)
@@ -197,23 +231,29 @@ namespace OrderedWork.UI
 
         private static Graphic? BodyGraphic()
         {
-            if (bodyGraphic != null)
+            GameGraphics? cache = CurrentGraphics();
+            if (cache == null)
             {
-                return bodyGraphic;
+                return null;
             }
+            if (cache.BodyResolved)
+            {
+                return cache.Body;
+            }
+            cache.BodyResolved = true;
 
             try
             {
                 BodyTypeDef body = BodyTypeDefOf.Male;
-                bodyGraphic = GraphicDatabase.Get<Graphic_Multi>(body.bodyNakedGraphicPath,
+                cache.Body = GraphicDatabase.Get<Graphic_Multi>(body.bodyNakedGraphicPath,
                     ShaderDatabase.CutoutComplexUI, body.bodyGraphicScale, EquipmentMannequinMetrics.BodyTint);
             }
             catch (Exception ex)
             {
                 Log.WarningOnce("[Ordered Work] Mannequin body graphic failed: " + ex.Message, 77233);
-                bodyGraphic = null;
+                cache.Body = null;
             }
-            return bodyGraphic;
+            return cache.Body;
         }
 
         private static void DrawGraphic(Rect rect, Graphic graphic)

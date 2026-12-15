@@ -46,14 +46,14 @@ namespace OrderedWork.UI
 
         private void DrawInventory(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, area.width, 20f),
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.InventoryTitle", "Inventory"));
             if (set == null)
             {
                 return;
             }
 
-            Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));
+            Rect list = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, Mathf.Max(0f, area.height - UiSpacing.SectionBodyOffset));
             List<InventoryGroup> groups = InventoryGroupsInExecutionOrder();
             inventoryCardDropHandled = false;
             if (Event.current.type == EventType.MouseUp
@@ -220,8 +220,8 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
 
-            Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 20f, 20f, 17f);
-            Rect plus = new Rect(card.xMax - 23f, card.yMax - 20f, 20f, 17f);
+            Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 20f, EquipmentUiMetrics.QuantityButtonWidth, 17f);
+            Rect plus = new Rect(card.xMax - 23f, card.yMax - 20f, EquipmentUiMetrics.QuantityButtonWidth, 17f);
             bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
                 && Mouse.IsOver(card) && !overControls && !inventoryCardDrag.IsAny)
@@ -664,9 +664,9 @@ namespace OrderedWork.UI
 
         private void DrawInventoryCandidates(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, area.width, 20f),
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.InventoryCandidates", "Choose inventory item"));
-            Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
+            Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             inventorySearch = UiSearchField.Draw(searchRect, inventorySearch,
                 T("OrderedWork.Equipment.Editor.InventorySearchTip", "Search inventory items."));
             float filterTop = area.y + 50f;

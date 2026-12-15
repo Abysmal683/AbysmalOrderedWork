@@ -16,5 +16,8 @@ namespace OrderedWork.UI
         public const float PawnPortraitHeight = 76f;
         public const float PawnPortraitGap = 8f;
         public const float PawnGearHeaderGap = 8f;
+
+        // Quantity stepper buttons (− / +) shared by the editor cards and pawn overrides.
+        public const float QuantityButtonWidth = 20f;
     }
 }

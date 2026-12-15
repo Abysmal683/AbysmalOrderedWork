@@ -39,3 +39,7 @@ S5. Clean the risky static mutable state in UI and consolidate repeated layout l
 - Remove static game-object caches or make them reload-safe: `WorkControlRows.cachedGame` (Game cache), `EquipmentMannequinPreview` cached Graphic fields (verify cache invalidation), `WorkTypePaletteView.suppressTooltipUntilFrame` converted to instance/local frame state if safe; keep genuinely frame-only ints (e.g. UiCameraControls.handledFrame) unless trivially localizable. No static Pawn/Thing/Game caches remain.
 - Consolidate the top repeated layout literals (e.g. row height 20f, header 28f, body offset 24f, button width 120f, icon sizes 16/20/24) into UiSpacing/EquipmentUiMetrics helpers where semantics match; bounded batch, behavior identical.
 - No hardcoded user-facing strings left unlocalized (audit found none; re-verify).
+
+## Log (continued)
+
+L5. T4 (R4) done: static Game/Graphic caches replaced with per-Game ConditionalWeakTable weak-key caches (WorkControlRows lane cache, EquipmentMannequinPreview graphics); WorkTypePaletteView tooltip suppress frame moved to MainTabWindow instance state (ref); repeated layout literals consolidated into UiSpacing/EquipmentUiMetrics (CompactRowHeight 20, SectionBodyOffset 22, ControlHeight 24, ControlWidthWide 120, QuantityButtonWidth 20, CompactEmptyState); no unlocalized strings. 131 tests.

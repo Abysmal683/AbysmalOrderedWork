@@ -20,7 +20,7 @@ namespace OrderedWork.UI
     {
         private const float TitleHeight = UiSpacing.RowHeight;
         private const float PaletteHeight = 84f;
-        private const float SearchHeight = 24f;
+        private const float SearchHeight = UiSpacing.ControlHeight;
         private const float HScrollHeight = WorkGridScrollView.Thickness;
         private const float HeaderHeight = UiSpacing.XLarge;
         private const float MinPanelHeight = 360f; // top UI + 4 pawn rows
@@ -28,6 +28,8 @@ namespace OrderedWork.UI
 
         private Vector2 gridScroll;
         private Vector2 paletteScroll;
+        // Frame until which palette tooltips stay suppressed after opening a right-click menu.
+        private int paletteTooltipSuppressFrame = -1;
         private string searchText = "";
         private string workFilterText = "";
         private WorkTypeDef? workFilter;
@@ -106,10 +108,10 @@ namespace OrderedWork.UI
             Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 400f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
             Text.Font = GameFont.Small;
 
-            Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - 120f, titleY  + UiSpacing.Gap, 120f, 24f);
-            Rect detailsRect = new Rect(viewRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, 24f);
-            Rect recommendRect = new Rect(detailsRect.x - UiSpacing.Gap - 98f, titleY  + UiSpacing.Gap, 98f, 24f);
-            Rect clothesRect = new Rect(recommendRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, 24f);
+            Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - UiSpacing.ControlWidthWide, titleY  + UiSpacing.Gap, UiSpacing.ControlWidthWide, UiSpacing.ControlHeight);
+            Rect detailsRect = new Rect(viewRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, UiSpacing.ControlHeight);
+            Rect recommendRect = new Rect(detailsRect.x - UiSpacing.Gap - 98f, titleY  + UiSpacing.Gap, 98f, UiSpacing.ControlHeight);
+            Rect clothesRect = new Rect(recommendRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, UiSpacing.ControlHeight);
             DrawTopControls(clothesRect, recommendRect, detailsRect, viewRect);
 
             List<WorkTypeDef> available = WorkOrderService.GetAvailableWorkTypes();
@@ -130,6 +132,7 @@ namespace OrderedWork.UI
                 interaction.PaletteWorkType,
                 showPaletteScrollbar,
                 interaction.IsAnyDragging,
+                ref paletteTooltipSuppressFrame,
                 interaction.BeginPaletteDrag,
                 WorkControlInteraction.GetSelectedColonists());
 
@@ -200,7 +203,7 @@ namespace OrderedWork.UI
         /// <summary>Top grip: drag up to grow the panel, down to shrink it; 4 pawn rows minimum.</summary>
         private void DrawPanelResizeHandle(Rect inRect)
         {
-            Rect handle = new Rect(inRect.center.x - 80f, 0f, 160f, UiSpacing.MediumLarge);
+            Rect handle = new Rect(inRect.center.x - UiSpacing.ResizeGripWidth * 0.5f, 0f, UiSpacing.ResizeGripWidth, UiSpacing.ResizeGripHeight);
             Widgets.DrawBoxSolid(handle, new Color(0.32f, 0.36f, 0.40f, 1f));
             Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + 4f, 120f, UiSpacing.Micro), new Color(0.62f, 0.68f, 0.72f, 1f));
             TooltipHandler.TipRegion(handle, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));

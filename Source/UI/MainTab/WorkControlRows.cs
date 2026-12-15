@@ -29,23 +29,42 @@ namespace OrderedWork.UI
             public LaneData? Data;
         }
 
-        private static ConditionalWeakTable<Pawn, LaneCache> laneCache = new ConditionalWeakTable<Pawn, LaneCache>();
-        private static Game? cachedGame;
+        private sealed class GameLaneCache
+        {
+            public readonly ConditionalWeakTable<Pawn, LaneCache> Lanes =
+                new ConditionalWeakTable<Pawn, LaneCache>();
+        }
+
+        // Keyed on the Game instance (weak key) so a new or loaded game never sees
+        // lanes cached for the previous one, without retaining a static Game.
+        private static readonly ConditionalWeakTable<Game, GameLaneCache> gameLaneCaches =
+            new ConditionalWeakTable<Game, GameLaneCache>();
+
+        private static ConditionalWeakTable<Pawn, LaneCache>? LaneCacheFor(Game? game)
+        {
+            if (game == null)
+            {
+                return null;
+            }
+            if (gameLaneCaches.TryGetValue(game, out GameLaneCache? cachedLanes) && cachedLanes != null)
+            {
+                return cachedLanes.Lanes;
+            }
+            cachedLanes = new GameLaneCache();
+            gameLaneCaches.Add(game, cachedLanes);
+            return cachedLanes.Lanes;
+        }
 
         internal static LaneData BuildLane(Pawn pawn)
         {
-            if (cachedGame != Current.Game)
-            {
-                laneCache = new ConditionalWeakTable<Pawn, LaneCache>();
-                cachedGame = Current.Game;
-            }
+            ConditionalWeakTable<Pawn, LaneCache>? laneCache = LaneCacheFor(Current.Game);
 
             OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             int version = entry != null ? entry.orderVersion : -1;
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             LaneCache? cached;
-            if (entry != null && laneCache.TryGetValue(pawn, out cached)
+            if (entry != null && laneCache != null && laneCache.TryGetValue(pawn, out cached)
                 && cached.Version == version && cached.Data != null
                 && tick - cached.Tick < 60)
             {
@@ -62,7 +81,7 @@ namespace OrderedWork.UI
                     lane.ids.Add(id);
                 }
             }
-            if (entry != null)
+            if (entry != null && laneCache != null)
             {
                 laneCache.Remove(pawn);
                 laneCache.Add(pawn, new LaneCache { Version = version, Tick = tick, Data = lane });
