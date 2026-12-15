@@ -6,19 +6,19 @@ namespace OrderedWork.Core
     public enum EquipmentEntryKind
     {
         ApparelCell = 0,
-        Weapon = 1,
-        InventoryItem = 2
+        InventoryGroup = 1
     }
 
     /// <summary>
-    /// One ordered execution entry. Apparel cells, the primary weapon and inventory
-    /// items share this representation so the global list has one order.
+    /// One ordered execution entry. Apparel cells and inventory groups (including
+    /// the hand group) share this representation so the global list has one order.
+    /// Internal group alternatives are never listed here.
     /// </summary>
     public sealed class EquipmentEntry
     {
         public EquipmentEntryKind Kind { get; set; }
         public ApparelSlotKey Cell { get; set; }
-        public string DefName { get; set; } = "";
+        public string GroupId { get; set; } = "";
 
         public string Key
         {
@@ -28,26 +28,30 @@ namespace OrderedWork.Core
                 {
                     case EquipmentEntryKind.ApparelCell:
                         return "cell:" + Cell.BodyDefName + "|" + Cell.BodyPartGroupDefName + "|" + Cell.ApparelLayerDefName;
-                    case EquipmentEntryKind.Weapon:
-                        return "weapon";
                     default:
-                        return "inventory:" + (DefName ?? "");
+                        return "group:" + (GroupId ?? "");
                 }
             }
         }
 
         public void Normalize()
         {
-            DefName = (DefName ?? "").Trim();
+            GroupId = (GroupId ?? "").Trim();
+            if (Kind != EquipmentEntryKind.ApparelCell
+                && Kind != EquipmentEntryKind.InventoryGroup)
+            {
+                Kind = EquipmentEntryKind.InventoryGroup;
+                GroupId = "";
+            }
             if (Kind == EquipmentEntryKind.ApparelCell && !Cell.IsValid)
             {
-                Kind = EquipmentEntryKind.InventoryItem;
-                DefName = "";
+                Kind = EquipmentEntryKind.InventoryGroup;
+                GroupId = "";
+                Cell = default;
             }
-            if (Kind == EquipmentEntryKind.Weapon)
+            if (Kind == EquipmentEntryKind.InventoryGroup)
             {
                 Cell = default;
-                DefName = "";
             }
         }
     }

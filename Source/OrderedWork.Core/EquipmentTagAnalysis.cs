@@ -284,17 +284,16 @@ namespace OrderedWork.Core
                     && rule.Alternatives != null
                     && rule.Alternatives.Any(value => value != null
                         && !string.IsNullOrWhiteSpace(value.DefName))))
-                || (set.PrimaryEquipmentAlternatives != null
-                    && set.PrimaryEquipmentAlternatives.Count > 0)
                 || (set.Inventory != null && set.Inventory.Any(value => value != null
-                    && value.Expected > 0));
+                    && ((value.Alternatives != null && value.Alternatives.Count > 0)
+                        || value.Count > 0)));
         }
 
         private static EquipmentTagCoverage PrimaryCoverageFor(EquipmentSet set,
             EquipmentPlan? plan, bool functionActive, string? equippedPrimary)
         {
-            if (set.PrimaryEquipmentAlternatives == null
-                || set.PrimaryEquipmentAlternatives.Count == 0)
+            List<string> handAlternatives = EquipmentInventoryOrder.HandAlternatives(set);
+            if (handAlternatives.Count == 0)
             {
                 return HasAnyContent(set)
                     ? EquipmentTagCoverage.Complete
@@ -304,7 +303,7 @@ namespace OrderedWork.Core
             bool ownsPlan = plan != null
                 && string.Equals(plan.PrimaryOwnerSetId, set.Id, StringComparison.Ordinal);
             bool matchesEquipped = !string.IsNullOrWhiteSpace(equippedPrimary)
-                && set.PrimaryEquipmentAlternatives.Contains(equippedPrimary);
+                && handAlternatives.Contains(equippedPrimary!);
             bool isPlanned = plan != null
                 && string.Equals(plan.PrimaryEquipmentDefName, equippedPrimary,
                     StringComparison.Ordinal);
@@ -330,8 +329,7 @@ namespace OrderedWork.Core
             bool expected = ownsPlan
                 || plan.PrimaryContributorSetIds.Contains(set.Id)
                 || (!string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
-                    && set.PrimaryEquipmentAlternatives.Contains(
-                        plan.PrimaryEquipmentDefName));
+                    && handAlternatives.Contains(plan.PrimaryEquipmentDefName!));
             if (expected)
             {
                 return EquipmentTagCoverage.Pending;
@@ -349,7 +347,7 @@ namespace OrderedWork.Core
                 return EquipmentTagCoverage.Inactive;
             }
             List<InventoryPlanEntry> entries = plan.InventoryEntries
-                .Where(value => value.SourceSetIds.Contains(set.Id))
+                .Where(value => value != null && value.SourceSetIds.Contains(set.Id))
                 .ToList();
             if (entries.Count == 0 || entries.Sum(value => value.Target) <= 0)
             {

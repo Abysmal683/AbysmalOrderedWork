@@ -117,8 +117,7 @@ namespace OrderedWork.Services
                 .OrderBy(value => EquipmentPriority.Rank(value.Role))
                 .ThenBy(value => value.Order))
             {
-                foreach (string defName in set.PrimaryEquipmentAlternatives
-                    ?? new List<string>())
+                foreach (string defName in EquipmentInventoryOrder.HandAlternatives(set))
                 {
                     if (string.Equals(defName, forcedDef, StringComparison.Ordinal))
                     {
@@ -145,8 +144,8 @@ namespace OrderedWork.Services
                 && value.Role == EquipmentSetRole.WorkType
                 && string.Equals(value.WorkTypeDefName, workType.defName,
                     StringComparison.Ordinal));
-            return set?.PrimaryEquipmentAlternatives != null
-                ? new List<string>(set.PrimaryEquipmentAlternatives)
+            return set != null
+                ? EquipmentInventoryOrder.HandAlternatives(set)
                 : new List<string>();
         }
 

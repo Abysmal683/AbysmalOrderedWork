@@ -542,7 +542,6 @@ namespace OrderedWork.UI
                 Role = source.Role,
                 Order = source.Order,
                 WorkTypeDefName = source.WorkTypeDefName,
-                PrimaryEquipmentAlternatives = new List<string>(source.PrimaryEquipmentAlternatives ?? new List<string>()),
                 Cells = source.Cells.Select(rule => new CellRule
                 {
                     Cell = rule.Cell,
@@ -552,11 +551,25 @@ namespace OrderedWork.UI
                         Priority = alternative.Priority
                     }).ToList()
                 }).ToList(),
-                Inventory = source.Inventory.Select(entry => new InventoryTarget
+                Inventory = source.Inventory.Select(group => new InventoryGroup
                 {
-                    DefName = entry.DefName,
-                    Expected = entry.Expected
-                }).ToList()
+                    Id = System.Guid.NewGuid().ToString("N"),
+                    Count = group.Count,
+                    EquipInHand = group.EquipInHand,
+                    Alternatives = group.Alternatives.Select(alternative => new InventoryAlternative
+                    {
+                        DefName = alternative.DefName,
+                        Priority = alternative.Priority
+                    }).ToList()
+                }).ToList(),
+                ExecutionOrder = source.ExecutionOrder
+                    .Where(entry => entry != null && entry.Kind == EquipmentEntryKind.ApparelCell)
+                    .Select(entry => new EquipmentEntry
+                    {
+                        Kind = entry.Kind,
+                        Cell = entry.Cell
+                    })
+                    .ToList()
             };
             copy.Normalize();
             return copy;

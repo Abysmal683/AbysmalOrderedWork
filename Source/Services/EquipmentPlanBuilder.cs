@@ -23,6 +23,11 @@ namespace OrderedWork.Services
 
     internal static class EquipmentPlanBuilder
     {
+        static EquipmentPlanBuilder()
+        {
+            EquipmentDefRules.EnsureRegistered();
+        }
+
         public static EquipmentPlan BuildPlan(
             Pawn pawn,
             PawnWorkOrder entry,
@@ -66,6 +71,11 @@ namespace OrderedWork.Services
 
             EquipmentOverrides overrides = EquipmentOverridesMapper.Build(entry);
             ApplyVanillaForcedApparel(pawn, catalog, overrides);
+            List<InventoryGroup> pawnGroups = (entry.inventoryGroups
+                ?? new List<PawnInventoryGroup>())
+                .Where(group => group != null)
+                .Select(group => group.ToCore())
+                .ToList();
             EquipmentResolutionContext context = new EquipmentResolutionContext(
                 catalog.Footprints,
                 catalog.AllowedApparel,
@@ -74,7 +84,9 @@ namespace OrderedWork.Services
                 pawn.Drafted,
                 overrides,
                 isApparelAvailable,
-                (left, right) => CanWearTogether(left, right, catalog.Body));
+                (left, right) => CanWearTogether(left, right, catalog.Body),
+                pawnGroups,
+                entry.inventoryOrder);
             foreach (EquipmentSet activeSet in active)
             {
                 EquipmentDiagnostics.Log("[OrderedWork][PreWork] activeSet id=" + activeSet.Id
@@ -161,65 +173,74 @@ namespace OrderedWork.Services
         private static void PopulateInventoryAvailability(Pawn pawn, EquipmentPlan plan)
         {
             string? primary = pawn?.equipment?.Primary?.def?.defName;
+            Thing? equippedThing = pawn?.equipment?.Primary;
             foreach (InventoryPlanEntry entry in plan.InventoryEntries)
             {
-                if (entry == null || string.IsNullOrEmpty(entry.DefName))
+                if (entry == null)
                 {
                     continue;
                 }
-                ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(entry.DefName);
-                entry.Carried = pawn == null
-                    ? 0
-                    : EquipmentStockService.CountUsableInventory(pawn, def);
-                entry.Equipped = pawn != null
-                    && pawn.equipment?.Primary is Thing equipped
-                    && string.Equals(primary, entry.DefName,
-                        StringComparison.Ordinal)
-                    && EquipmentStockService.CanUseByBiocode(pawn, equipped)
-                    ? 1 : 0;
+                int carried = 0;
+                int equipped = 0;
+                foreach (InventoryAlternativeState alternative in entry.Alternatives
+                    ?? new List<InventoryAlternativeState>())
+                {
+                    if (alternative == null || string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        continue;
+                    }
+                    ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(alternative.DefName);
+                    alternative.Carried = pawn == null
+                        ? 0
+                        : EquipmentStockService.CountUsableInventory(pawn, def);
+                    alternative.Equipped = pawn != null
+                        && equippedThing != null
+                        && string.Equals(primary, alternative.DefName, StringComparison.Ordinal)
+                        && EquipmentStockService.CanUseByBiocode(pawn, equippedThing)
+                        ? 1 : 0;
+                    if (alternative.Active)
+                    {
+                        carried += alternative.Carried;
+                        equipped += alternative.Equipped;
+                    }
+                }
+                entry.Carried = carried;
+                entry.Equipped = equipped;
             }
         }
 
         private static void ApplyInventoryOrder(PawnWorkOrder entry, EquipmentPlan plan,
             List<EquipmentSet> activeSets)
         {
-            List<string> overrideDefs = new List<string>();
-            foreach (PawnEquipmentOverride? value in entry.equipmentOverrides
-                ?? new List<PawnEquipmentOverride>())
+            List<string> customGroupIds = new List<string>();
+            foreach (PawnInventoryGroup group in entry.inventoryGroups
+                ?? new List<PawnInventoryGroup>())
             {
-                if (value != null && value.kind == "inventory" && !value.forbidden
-                    && !overrideDefs.Contains(value.defName))
+                if (group != null && !string.IsNullOrWhiteSpace(group.id)
+                    && !customGroupIds.Contains(group.id))
                 {
-                    overrideDefs.Add(value.defName);
+                    customGroupIds.Add(group.id);
                 }
             }
 
-            List<string> setDefs = new List<string>();
+            List<string> setGroupIds = new List<string>();
             foreach (EquipmentSet set in activeSets)
             {
-                foreach (InventoryTarget target in set.Inventory ?? new List<InventoryTarget>())
+                foreach (string groupId in EquipmentInventoryOrder.GroupIds(set))
                 {
-                    if (target != null && target.Expected > 0 && !setDefs.Contains(target.DefName))
+                    if (!string.IsNullOrWhiteSpace(groupId) && !setGroupIds.Contains(groupId))
                     {
-                        setDefs.Add(target.DefName);
-                    }
-                }
-                foreach (string defName in set.PrimaryEquipmentAlternatives
-                    ?? new List<string>())
-                {
-                    if (!string.IsNullOrWhiteSpace(defName) && !setDefs.Contains(defName))
-                    {
-                        setDefs.Add(defName);
+                        setGroupIds.Add(groupId);
                     }
                 }
             }
 
-            List<string> activeDefs = plan.InventoryEntries
-                .Where(value => value.FromSets > 0 || value.Delta > 0 || value.Target > 0)
-                .Select(value => value.DefName)
+            List<string> activeIds = plan.InventoryEntries
+                .Where(value => value != null && !string.IsNullOrWhiteSpace(value.GroupId))
+                .Select(value => value.GroupId)
                 .ToList();
             List<string> order = EquipmentInventoryOrder.Merge(
-                entry.inventoryOrder, overrideDefs, setDefs, activeDefs);
+                entry.inventoryOrder, customGroupIds, setGroupIds, activeIds);
             entry.inventoryOrder = order;
             List<InventoryPlanEntry> entries = new List<InventoryPlanEntry>(plan.InventoryEntries);
             plan.InventoryEntries.Clear();
@@ -259,7 +280,6 @@ namespace OrderedWork.Services
                 Role = role,
                 Order = assignmentOrder ?? set.Order,
                 WorkTypeDefName = role == EquipmentSetRole.WorkType ? workTypeDefName : null,
-                PrimaryEquipmentAlternatives = new List<string>(set.PrimaryEquipmentAlternatives ?? new List<string>()),
                 Cells = set.Cells,
                 ExecutionOrder = new List<EquipmentEntry>(set.ExecutionOrder ?? new List<EquipmentEntry>()),
                 Inventory = set.Inventory

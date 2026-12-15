@@ -47,8 +47,8 @@ namespace OrderedWork.UI
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                .Where(def => set == null || set.PrimaryEquipmentAlternatives == null
-                    || !set.PrimaryEquipmentAlternatives.Contains(def.defName))
+                .Where(def => set == null
+                    || !EquipmentInventoryRules.HasDef(set, def.defName))
                 .OrderBy(def => def.label)
                 .ThenBy(def => def.defName, StringComparer.Ordinal)
                 .Take(200)

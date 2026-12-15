@@ -57,7 +57,7 @@ namespace OrderedWork.Services
             plan = build.Plan;
             if (plan.Selections.Count == 0
                 && string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
-                && plan.Inventory.Count == 0)
+                && !plan.HasInventoryDemand)
             {
                 return jobs;
             }

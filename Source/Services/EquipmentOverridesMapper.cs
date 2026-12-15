@@ -10,6 +10,8 @@ namespace OrderedWork.Services
     /// </summary>
     internal static class EquipmentOverridesMapper
     {
+        internal const string InventoryGroupKind = "inventoryGroup";
+
         public static EquipmentOverrides Build(PawnWorkOrder? entry)
         {
             EquipmentOverrides result = new EquipmentOverrides();
@@ -27,6 +29,7 @@ namespace OrderedWork.Services
 
                 string kind = (value.kind ?? "").Trim();
                 string defName = (value.defName ?? "").Trim();
+                string groupId = (value.groupId ?? "").Trim();
                 string bodyDefName = (value.bodyDefName ?? "").Trim();
                 string bodyPartGroupDefName = (value.bodyPartGroupDefName ?? "").Trim();
                 string apparelLayerDefName = (value.apparelLayerDefName ?? "").Trim();
@@ -35,7 +38,8 @@ namespace OrderedWork.Services
                     bodyDefName,
                     bodyPartGroupDefName,
                     apparelLayerDefName,
-                    defName))
+                    defName,
+                    groupId))
                 {
                     continue;
                 }
@@ -51,13 +55,8 @@ namespace OrderedWork.Services
                     case "primary_equipment":
                         result.PrimaryEquipmentDefName = defName;
                         break;
-                    case "inventory":
-                        if (value.forbidden)
-                        {
-                            result.ForbiddenInventory.Add(defName);
-                            break;
-                        }
-                        result.Inventory[defName] = value.count;
+                    case InventoryGroupKind:
+                        result.InventoryGroups[groupId] = value.count;
                         break;
                 }
             }

@@ -55,15 +55,15 @@ namespace OrderedWork.UI
                 UiBorder.Draw(area, UiBorderStyle.Standard, true);
             }
             Rect list = new Rect(area.x, area.y + 22f, area.width, Mathf.Max(0f, area.height - 22f));
-            List<InventoryTarget> targets = InventoryTargetsInExecutionOrder();
+            List<InventoryGroup> groups = InventoryGroupsInExecutionOrder();
             inventoryCardDropHandled = false;
             if (Event.current.type == EventType.MouseUp
                 && inventoryCardDrag.TryComplete(out UiDragResult cardDrop))
             {
                 inventoryCardDropHandled = true;
-                ApplyInventoryCardDrop(targets, cardDrop);
+                ApplyInventoryCardDrop(groups, cardDrop);
             }
-            int count = targets.Count + 1;
+            int count = groups.Count + 1;
             // Reserve the vertical gutter while laying out cards so they never sit under the bar.
             float gridWidth = Mathf.Max(0f, list.width - 16f);
             Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
@@ -73,11 +73,11 @@ namespace OrderedWork.UI
             UiScrollPane.Draw(list, ref inventoryScroll, contentHeight, inventoryScrollOwner,
                 delegate(Rect view)
                 {
-                    for (int i = 0; i < targets.Count; i++)
+                    for (int i = 0; i < groups.Count; i++)
                     {
-                        DrawInventoryCard(view, i, columns, size, targets[i]);
+                        DrawInventoryCard(view, i, columns, size, groups[i]);
                     }
-                    DrawAddInventoryCard(view, targets.Count, columns, size);
+                    DrawAddInventoryCard(view, groups.Count, columns, size);
                 }, true, 0f, false, inventoryCardDrag.IsAny);
             DrawInventoryCardGhost();
         }
@@ -88,93 +88,101 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            string defName = inventoryCardDrag.SourceKey!;
+            InventoryGroup? group = FindInventoryGroup(inventoryCardDrag.SourceKey!);
+            string defName = group?.PrimaryDefName ?? "";
             UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(defName),
                 DefLabel(defName), Event.current.mousePosition);
         }
 
-        private void ApplyInventoryCardDrop(List<InventoryTarget> targets,
+        private InventoryGroup? FindInventoryGroup(string? groupId)
+        {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                return null;
+            }
+            return set?.Inventory?.FirstOrDefault(group => group != null
+                && string.Equals(group.Id, groupId, StringComparison.Ordinal));
+        }
+
+        private void ApplyInventoryCardDrop(List<InventoryGroup> groups,
             UiDragResult result)
         {
             int sourceIndex = result.SourceIndex;
             int targetIndex = result.TargetIndex;
             if (set?.ExecutionOrder == null || sourceIndex < 0 || targetIndex < 0
-                || sourceIndex >= targets.Count || targetIndex >= targets.Count)
+                || sourceIndex >= groups.Count || targetIndex >= groups.Count)
             {
                 return;
             }
-            string sourceDef = string.IsNullOrEmpty(result.SourceKey)
-                ? targets[sourceIndex].DefName
-                : result.SourceKey;
-            string targetDef = string.IsNullOrEmpty(result.TargetKey)
-                ? targets[targetIndex].DefName
-                : result.TargetKey;
-            string? execKey = InventoryExecutionKey(sourceDef);
+            string sourceId = string.IsNullOrEmpty(result.SourceKey)
+                ? groups[sourceIndex].Id
+                : result.SourceKey!;
+            string targetId = string.IsNullOrEmpty(result.TargetKey)
+                ? groups[targetIndex].Id
+                : result.TargetKey!;
+            EquipmentEntry sourceEntry = EquipmentSetEditing.EnsureExecutionEntry(set, sourceId);
             EquipmentEntry? targetEntry = set.ExecutionOrder.FirstOrDefault(value =>
-                value != null && value.Kind == EquipmentEntryKind.InventoryItem
-                && string.Equals(value.DefName, targetDef, StringComparison.Ordinal));
-            if (execKey == null || targetEntry == null)
+                value != null && value.Kind == EquipmentEntryKind.InventoryGroup
+                && string.Equals(value.GroupId, targetId, StringComparison.Ordinal));
+            if (targetEntry == null)
             {
                 return;
             }
             int sourceExec = set.ExecutionOrder.FindIndex(value => value != null
-                && value.Key == execKey);
+                && value.Key == sourceEntry.Key);
             int targetExec = set.ExecutionOrder.IndexOf(targetEntry);
             if (!result.Before) targetExec++;
             if (sourceExec >= 0 && sourceExec < targetExec) targetExec--;
-            bool moved = EquipmentSetEditing.MoveExecutionEntry(set, execKey, targetExec);
+            bool moved = EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, targetExec);
             if (moved)
             {
                 dirty = true;
             }
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:inventory-card] apply moved=" + moved
-                + " source=" + sourceDef + ":" + sourceExec
-                + " target=" + targetDef + ":" + targetExec
+                + " source=" + sourceId + ":" + sourceExec
+                + " target=" + targetId + ":" + targetExec
                 + " before=" + result.Before, OrderedWorkLogCategory.Equipment);
         }
 
-        private List<InventoryTarget> InventoryTargetsInExecutionOrder()
+        private List<InventoryGroup> InventoryGroupsInExecutionOrder()
         {
-            List<InventoryTarget> result = new List<InventoryTarget>();
+            List<InventoryGroup> result = new List<InventoryGroup>();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             if (set?.ExecutionOrder != null)
             {
                 foreach (EquipmentEntry entry in set.ExecutionOrder)
                 {
-                    if (entry == null || entry.Kind != EquipmentEntryKind.InventoryItem
-                        || !seen.Add(entry.DefName))
+                    if (entry == null || entry.Kind != EquipmentEntryKind.InventoryGroup
+                        || !seen.Add(entry.GroupId))
                     {
                         continue;
                     }
-                    InventoryTarget? target = set.Inventory.FirstOrDefault(value =>
-                        string.Equals(value.DefName, entry.DefName, StringComparison.Ordinal));
-                    if (target != null)
+                    InventoryGroup? group = FindInventoryGroup(entry.GroupId);
+                    if (group != null)
                     {
-                        result.Add(target);
+                        result.Add(group);
                     }
                 }
             }
             if (set?.Inventory != null)
             {
-                foreach (InventoryTarget target in set.Inventory)
+                foreach (InventoryGroup group in set.Inventory)
                 {
-                    if (target != null && seen.Add(target.DefName))
+                    if (group != null && seen.Add(group.Id))
                     {
-                        result.Add(target);
+                        result.Add(group);
                     }
                 }
             }
             return result;
         }
 
-        private string? InventoryExecutionKey(string defName)
+        private string? InventoryExecutionKey(string groupId)
         {
-            return set?.ExecutionOrder?.FirstOrDefault(value => value != null
-                && value.Kind == EquipmentEntryKind.InventoryItem
-                && string.Equals(value.DefName, defName, StringComparison.Ordinal))?.Key;
+            return EquipmentSetEditing.EnsureExecutionEntry(set!, groupId).Key;
         }
 
-        private void DrawInventoryCard(Rect view, int index, int columns, float size, InventoryTarget target)
+        private void DrawInventoryCard(Rect view, int index, int columns, float size, InventoryGroup group)
         {
             Rect card = UiFlowGrid.Cell(view, index, columns, size);
             BlockWindowDragOver(card);
@@ -183,24 +191,29 @@ namespace OrderedWork.UI
             if (Event.current.type == EventType.MouseDown && Event.current.button == 1
                 && Mouse.IsOver(card))
             {
-                RemoveInventoryTarget(target.DefName);
+                RemoveInventoryGroup(group.Id);
                 Event.current.Use();
                 return;
             }
 
+            string topDef = group.PrimaryDefName;
             UiCard.Draw(card, "", null, false,
-                ApparelIconResolver.IconOf(target.DefName),
+                ApparelIconResolver.IconOf(topDef),
                 hovered && !inventoryCardDrag.Active
-                    ? BuildInventoryTooltip(target.DefName) : null,
+                    ? BuildInventoryTooltip(topDef, group) : null,
                 isTarget ? UiColors.SelectionGreen : null,
                 null, false);
 
             Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.UpperRight;
+            Text.Anchor = TextAnchor.UpperLeft;
             Color oldColor = GUI.color;
+            GUI.color = UiColors.DisabledText;
+            Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - 22f), UiSpacing.LargeGap),
+                group.Alternatives.Count.ToString());
+            Text.Anchor = TextAnchor.UpperRight;
             GUI.color = UiColors.WarningText;
             Widgets.Label(new Rect(card.x + UiSpacing.Micro, card.y + 1f, Mathf.Max(0f, card.width - UiSpacing.Pad), UiSpacing.LargeGap),
-                target.Expected.ToString());
+                group.Count.ToString());
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
@@ -211,12 +224,12 @@ namespace OrderedWork.UI
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
                 && Mouse.IsOver(card) && !overControls && !inventoryCardDrag.IsAny)
             {
-                inventoryCardDrag.Begin(index, target.DefName, Event.current.mousePosition);
+                inventoryCardDrag.Begin(index, group.Id, Event.current.mousePosition);
             }
             else if (inventoryCardDrag.IsAny && Mouse.IsOver(card)
                 && index != inventoryCardDrag.SourceIndex)
             {
-                inventoryCardDrag.Hover(new UiDragTarget(index, target.DefName,
+                inventoryCardDrag.Hover(new UiDragTarget(index, group.Id,
                         Event.current.mousePosition.x < card.center.x),
                     Event.current.mousePosition);
             }
@@ -232,34 +245,33 @@ namespace OrderedWork.UI
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
             if (Widgets.ButtonText(minus, "−"))
             {
-                ChangeInventory(target.DefName, -step);
+                ChangeInventory(group, -step);
                 return;
             }
             if (Widgets.ButtonText(plus, "+"))
             {
-                ChangeInventory(target.DefName, step);
+                ChangeInventory(group, step);
                 return;
             }
             if (Event.current.type == EventType.MouseUp && !inventoryCardDrag.Active
                 && !inventoryCardDropHandled && Mouse.IsOver(card))
             {
-                OpenInventoryCardContext(target);
+                OpenInventoryCardContext(group);
                 Event.current.Use();
             }
         }
 
-        private void OpenInventoryCardContext(InventoryTarget target)
+        private void OpenInventoryCardContext(InventoryGroup group)
         {
-            metadataState.SelectedDefName = target.DefName;
-            if (context.IsInventory)
+            metadataState.SelectedDefName = group.PrimaryDefName;
+            EquipmentEntry entry = EquipmentSetEditing.EnsureExecutionEntry(set!, group.Id);
+            if (context.IsInventory
+                && string.Equals(context.GlobalEntryKey, entry.Key, StringComparison.Ordinal))
             {
                 context.ClearSelection(true);
                 return;
             }
-            EquipmentEntry? entry = set?.ExecutionOrder?.FirstOrDefault(value =>
-                value != null && value.Kind == EquipmentEntryKind.InventoryItem
-                && value.DefName == target.DefName);
-            EnterInventoryContext(entry, target.DefName);
+            EnterInventoryContext(entry, group.PrimaryDefName);
         }
 
         private void DrawAddInventoryCard(Rect view, int index, int columns, float size)
@@ -272,31 +284,33 @@ namespace OrderedWork.UI
             }
         }
 
-        private void ChangeInventory(string defName, int delta)
+        private void ChangeInventory(InventoryGroup group, int delta)
+        {
+            if (set == null || group == null)
+            {
+                return;
+            }
+            if (EquipmentSetEditing.ChangeGroupCount(set, group, delta))
+            {
+                dirty = true;
+            }
+        }
+
+        private void RemoveInventoryGroup(string groupId)
         {
             if (set == null)
             {
                 return;
             }
-            InventoryTarget? target = set.Inventory.FirstOrDefault(value =>
-                string.Equals(value.DefName, defName, StringComparison.Ordinal));
-            if (target == null)
+            if (EquipmentSetEditing.RemoveInventoryGroup(set, groupId))
             {
-                return;
+                if (selectedGlobalRowKey == "group:" + groupId)
+                {
+                    selectedGlobalRowKey = null;
+                }
+                metadataState.SelectedDefName = null;
+                dirty = true;
             }
-            target.Expected += delta;
-            if (target.Expected <= 0)
-            {
-                set.Inventory.Remove(target);
-                set.ExecutionOrder?.RemoveAll(entry =>
-                    entry.Kind == EquipmentEntryKind.InventoryItem && entry.DefName == defName);
-            }
-            dirty = true;
-        }
-
-        private void RemoveInventoryTarget(string defName)
-        {
-            ChangeInventory(defName, -int.MaxValue);
         }
 
         private void AssignInventory(string defName)
@@ -305,28 +319,39 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            InventoryTarget? target = set.Inventory.FirstOrDefault(value =>
-                string.Equals(value.DefName, defName, StringComparison.Ordinal));
-            if (target == null)
+            InventoryGroup? target = ResolveSelectedInventoryGroup();
+            if (target != null)
             {
-                target = new InventoryTarget { DefName = defName, Expected = 1 };
-                set.Inventory.Add(target);
-            }
-            else
-            {
-                target.Expected++;
-            }
-            if (set.ExecutionOrder != null && set.ExecutionOrder.All(entry =>
-                    entry.Kind != EquipmentEntryKind.InventoryItem || entry.DefName != defName))
-            {
-                set.ExecutionOrder.Add(new EquipmentEntry
+                if (!EquipmentSetEditing.AddGroupAlternative(set, target, defName))
                 {
-                    Kind = EquipmentEntryKind.InventoryItem,
-                    DefName = defName
-                });
+                    return;
+                }
+                metadataState.SelectedDefName = defName;
+                dirty = true;
+                return;
+            }
+            InventoryGroup? created = EquipmentSetEditing.AddInventoryGroup(set, defName);
+            if (created == null)
+            {
+                return;
             }
             metadataState.SelectedDefName = defName;
             dirty = true;
+        }
+
+        private InventoryGroup? ResolveSelectedInventoryGroup()
+        {
+            if (set == null || string.IsNullOrWhiteSpace(context.GlobalEntryKey))
+            {
+                return null;
+            }
+            string key = context.GlobalEntryKey!;
+            const string prefix = "group:";
+            if (!key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return null;
+            }
+            return FindInventoryGroup(key.Substring(prefix.Length));
         }
 
         private void ApplyInventoryLocalDrop(List<EquipmentEntry> entries,
@@ -371,17 +396,21 @@ namespace OrderedWork.UI
             }
             string term = (addedSearch ?? "").Trim();
             List<EquipmentEntry> entries = set.ExecutionOrder
-                .Where(entry => entry?.Kind == EquipmentEntryKind.InventoryItem)
+                .Where(entry => entry?.Kind == EquipmentEntryKind.InventoryGroup)
                 .Where(entry =>
                 {
-                    InventoryTarget? target = set.Inventory.FirstOrDefault(value => value.DefName == entry.DefName);
-                    if (target == null)
+                    InventoryGroup? group = FindInventoryGroup(entry.GroupId);
+                    if (group == null)
                     {
                         return false;
                     }
-                    return string.IsNullOrEmpty(term)
-                        || entry.DefName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
-                        || DefLabel(entry.DefName).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (string.IsNullOrEmpty(term))
+                    {
+                        return true;
+                    }
+                    return group.Alternatives.Any(alternative =>
+                        alternative.DefName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                        || DefLabel(alternative.DefName).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0);
                 })
                 .ToList();
             if (entries.Count == 0)
@@ -403,18 +432,19 @@ namespace OrderedWork.UI
                     for (int i = 0; i < entries.Count; i++)
                     {
                         EquipmentEntry entry = entries[i];
-                        InventoryTarget? target = set.Inventory.FirstOrDefault(value => value.DefName == entry.DefName);
-                        if (target == null)
+                        InventoryGroup? group = FindInventoryGroup(entry.GroupId);
+                        if (group == null)
                         {
                             continue;
                         }
+                        string topDef = group.PrimaryDefName;
                         Rect row = rows.Next();
                         bool hovered = Mouse.IsOver(row);
                         bool isTarget = inventoryLocalDrag.IsTarget(i);
                         if (Event.current.type == EventType.MouseDown && Event.current.button == 1
                             && Mouse.IsOver(row))
                         {
-                            RemoveInventoryTarget(entry.DefName);
+                            RemoveInventoryGroup(group.Id);
                             Event.current.Use();
                             break;
                         }
@@ -430,9 +460,10 @@ namespace OrderedWork.UI
                                 Event.current.mousePosition);
                         }
 
-                        DrawLocalRow(row, entry.DefName, DefLabel(entry.DefName),
+                        string sub = DefLabel(topDef) + " · " + group.Alternatives.Count;
+                        DrawLocalRow(row, topDef, sub,
                             hovered && !inventoryLocalDrag.Active
-                            ? BuildInventoryTooltip(entry.DefName) : null,
+                            ? BuildInventoryTooltip(topDef, group) : null,
                             hovered || isTarget, false, false, false);
                         if (isTarget)
                         {
@@ -443,7 +474,7 @@ namespace OrderedWork.UI
                         Color old = GUI.color;
                         GUI.color = UiColors.WarningText;
                         Widgets.Label(new Rect(row.xMax - 78f, row.y + UiSpacing.Pad, 34f, UiSpacing.LargeGap),
-                            target.Expected.ToString());
+                            group.Count.ToString());
                         GUI.color = old;
                         Text.Anchor = TextAnchor.UpperLeft;
                         Text.Font = GameFont.Small;
@@ -456,18 +487,18 @@ namespace OrderedWork.UI
                             "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
                         if (Widgets.ButtonText(minus, "−"))
                         {
-                            ChangeInventory(entry.DefName, -step);
+                            ChangeInventory(group, -step);
                             break;
                         }
                         if (Widgets.ButtonText(plus, "+"))
                         {
-                            ChangeInventory(entry.DefName, step);
+                            ChangeInventory(group, step);
                             break;
                         }
                         bool dragPending = inventoryLocalDrag.Active;
                         if (!dragPending && Widgets.ButtonInvisible(row))
                         {
-                            metadataState.SelectedDefName = entry.DefName;
+                            metadataState.SelectedDefName = topDef;
                         }
                     }
                 }, true, Mathf.Max(list.width, 220f), false, inventoryLocalDrag.IsAny);
@@ -475,8 +506,10 @@ namespace OrderedWork.UI
                 && inventoryLocalDrag.SourceIndex < entries.Count)
             {
                 EquipmentEntry sourceEntry = entries[inventoryLocalDrag.SourceIndex];
-                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceEntry.DefName),
-                    DefLabel(sourceEntry.DefName), Event.current.mousePosition);
+                InventoryGroup? group = FindInventoryGroup(sourceEntry.GroupId);
+                string sourceDef = group?.PrimaryDefName ?? "";
+                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
+                    DefLabel(sourceDef), Event.current.mousePosition);
             }
         }
 
@@ -489,8 +522,12 @@ namespace OrderedWork.UI
                 T("OrderedWork.Equipment.Editor.InventorySearchTip", "Search inventory items."));
             Rect list = new Rect(area.x, area.y + 50f, area.width, Mathf.Max(0f, area.height - 50f));
             string term = (inventorySearch ?? "").Trim();
+            InventoryGroup? targetGroup = ResolveSelectedInventoryGroup();
+            bool handGroup = targetGroup?.EquipInHand == true;
             List<ThingDef> candidates = DefDatabase<ThingDef>.AllDefsListForReading
                 .Where(def => def.EverHaulable && !def.IsCorpse)
+                .Where(def => set == null || (!EquipmentInventoryRules.HasDef(set, def.defName, targetGroup)))
+                .Where(def => !handGroup || EquipmentDefRules.IsHandEquippable(def.defName))
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -523,7 +560,7 @@ namespace OrderedWork.UI
                             break;
                         }
                         if (DrawCandidateCard(row, def.defName, def.LabelCap.ToString(),
-                            hovered ? BuildInventoryTooltip(def.defName) : null, hovered))
+                            hovered ? BuildInventoryTooltip(def.defName, null) : null, hovered))
                         {
                             metadataState.SelectedDefName = def.defName;
                         }
@@ -531,20 +568,30 @@ namespace OrderedWork.UI
                 }, true, Mathf.Max(list.width, 280f));
         }
 
-        private string BuildInventoryTooltip(string defName)
+        private string BuildInventoryTooltip(string defName, InventoryGroup? group)
         {
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
-            if (def == null)
-            {
-                return defName;
-            }
-            string tooltip = def.LabelCap + "\n\n" + def.description;
-            InventoryTarget? target = set?.Inventory.FirstOrDefault(value =>
-                string.Equals(value.DefName, defName, StringComparison.Ordinal));
-            if (target != null)
+            string tooltip = def == null
+                ? defName
+                : def.LabelCap + "\n\n" + def.description;
+            if (group != null)
             {
                 tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity")
-                    + ": " + target.Expected;
+                    + ": " + group.Count;
+                tooltip += "\n" + string.Join(" / ", group.Alternatives
+                    .OrderBy(alternative => alternative.Priority)
+                    .Select(alternative => DefLabel(alternative.DefName)));
+            }
+            else if (set != null)
+            {
+                InventoryGroup? found = set.Inventory.FirstOrDefault(value => value != null
+                    && value.Alternatives.Any(alternative =>
+                        string.Equals(alternative.DefName, defName, StringComparison.Ordinal)));
+                if (found != null)
+                {
+                    tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity")
+                        + ": " + found.Count;
+                }
             }
             return tooltip + "\n\n" + T("OrderedWork.Equipment.Editor.InventoryTooltip",
                 "Left-click select; double-click or right-click add.");

@@ -53,7 +53,8 @@ namespace OrderedWork.UI
                 plan,
                 catalog,
                 pawn,
-                plan.PrimaryEquipmentDefName ?? set.PrimaryEquipmentAlternatives?.FirstOrDefault(),
+                plan.PrimaryEquipmentDefName
+                    ?? EquipmentInventoryOrder.HandAlternatives(set).FirstOrDefault(),
                 plan.Inventory.Count > 0 ? plan.Inventory : null,
                 set.Inventory);
         }
@@ -110,7 +111,7 @@ namespace OrderedWork.UI
             Pawn? pawn,
             string? primaryDefName,
             IReadOnlyDictionary<string, int>? inventory,
-            IReadOnlyCollection<InventoryTarget>? fallbackInventory = null,
+            IReadOnlyCollection<InventoryGroup>? fallbackInventory = null,
             bool includeWeight = true)
         {
             List<EquipmentSummaryRow> rows = new List<EquipmentSummaryRow>();
@@ -119,9 +120,26 @@ namespace OrderedWork.UI
                 return rows;
             }
 
-            List<InventoryTarget> weightInventory = inventory != null
-                ? inventory.Select(pair => new InventoryTarget { DefName = pair.Key, Expected = pair.Value }).ToList()
-                : (fallbackInventory != null ? fallbackInventory.ToList() : new List<InventoryTarget>());
+            List<InventoryGroup> weightInventory = new List<InventoryGroup>();
+            if (fallbackInventory != null && fallbackInventory.Count > 0)
+            {
+                weightInventory.AddRange(fallbackInventory.Where(group => group != null));
+            }
+            else if (inventory != null)
+            {
+                foreach (KeyValuePair<string, int> pair in inventory)
+                {
+                    weightInventory.Add(new InventoryGroup
+                    {
+                        Id = pair.Key,
+                        Count = pair.Value,
+                        Alternatives = new List<InventoryAlternative>
+                        {
+                            new InventoryAlternative { DefName = pair.Key }
+                        }
+                    });
+                }
+            }
             if (includeWeight)
             {
                 AddWeight(rows, plan.Items, primaryDefName, weightInventory, pawn);
@@ -134,7 +152,7 @@ namespace OrderedWork.UI
 
         private static void AddWeight(List<EquipmentSummaryRow> rows,
             List<EquipmentEffectivePlan.Item> items, string? primaryDefName,
-            IEnumerable<InventoryTarget>? inventory, Pawn? pawn)
+            IEnumerable<InventoryGroup>? inventory, Pawn? pawn)
         {
             float weight = EquipmentWeightCalculator.ExpectedWeight(
                 items.Select(item => item.DefName),

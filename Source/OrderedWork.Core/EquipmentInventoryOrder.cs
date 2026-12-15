@@ -5,8 +5,9 @@ using System.Linq;
 namespace OrderedWork.Core
 {
     /// <summary>
-    /// Composes the persisted Required-inventory order. Saved entries keep their
-    /// positions; custom override entries are appended first and set entries last.
+    /// Composes the persisted Required-inventory order. Entries are inventory
+    /// group ids: saved positions survive, pawn-owned custom groups are appended
+    /// first and set groups last.
     /// </summary>
     public static class EquipmentInventoryOrder
     {
@@ -16,10 +17,10 @@ namespace OrderedWork.Core
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (string value in order ?? Enumerable.Empty<string>())
             {
-                string defName = (value ?? "").Trim();
-                if (defName.Length > 0 && seen.Add(defName))
+                string id = (value ?? "").Trim();
+                if (id.Length > 0 && seen.Add(id))
                 {
-                    result.Add(defName);
+                    result.Add(id);
                 }
             }
             return result;
@@ -27,18 +28,18 @@ namespace OrderedWork.Core
 
         public static List<string> Merge(
             IEnumerable<string>? saved,
-            IEnumerable<string>? overrideDefs,
-            IEnumerable<string>? setDefs,
-            IEnumerable<string>? activeDefs)
+            IEnumerable<string>? customGroups,
+            IEnumerable<string>? setGroups,
+            IEnumerable<string>? activeGroups)
         {
-            List<string> active = Normalize(activeDefs);
+            List<string> active = Normalize(activeGroups);
             HashSet<string> activeSet = new HashSet<string>(active, StringComparer.Ordinal);
             List<string> result = new List<string>();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
 
-            AppendSaved(saved, activeSet, result, seen);
-            AppendSource(overrideDefs, activeSet, result, seen);
-            AppendSource(setDefs, activeSet, result, seen);
+            AppendSource(saved, activeSet, result, seen);
+            AppendSource(customGroups, activeSet, result, seen);
+            AppendSource(setGroups, activeSet, result, seen);
             // Keep a plan entry even if its source list was incomplete.
             AppendSource(active, activeSet, result, seen);
             return result;
@@ -47,27 +48,27 @@ namespace OrderedWork.Core
         public static List<InventoryPlanEntry> OrderEntries(
             IEnumerable<InventoryPlanEntry> entries, IEnumerable<string>? order)
         {
-            Dictionary<string, InventoryPlanEntry> byDef =
+            Dictionary<string, InventoryPlanEntry> byGroup =
                 new Dictionary<string, InventoryPlanEntry>(StringComparer.Ordinal);
             foreach (InventoryPlanEntry entry in entries ?? Enumerable.Empty<InventoryPlanEntry>())
             {
-                if (entry != null && !string.IsNullOrWhiteSpace(entry.DefName))
+                if (entry != null && !string.IsNullOrWhiteSpace(entry.GroupId))
                 {
-                    byDef[entry.DefName] = entry;
+                    byGroup[entry.GroupId] = entry;
                 }
             }
 
             List<InventoryPlanEntry> result = new List<InventoryPlanEntry>();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string defName in Normalize(order))
+            foreach (string groupId in Normalize(order))
             {
-                if (byDef.TryGetValue(defName, out InventoryPlanEntry? entry)
-                    && seen.Add(defName))
+                if (byGroup.TryGetValue(groupId, out InventoryPlanEntry? entry)
+                    && seen.Add(groupId))
                 {
                     result.Add(entry);
                 }
             }
-            foreach (KeyValuePair<string, InventoryPlanEntry> pair in byDef
+            foreach (KeyValuePair<string, InventoryPlanEntry> pair in byGroup
                 .OrderBy(value => value.Key, StringComparer.Ordinal))
             {
                 if (seen.Add(pair.Key))
@@ -78,26 +79,77 @@ namespace OrderedWork.Core
             return result;
         }
 
-        private static void AppendSaved(IEnumerable<string>? saved, HashSet<string> active,
-            List<string> result, HashSet<string> seen)
+        /// <summary>Group ids of a set in execution order, then remaining groups.</summary>
+        public static List<string> GroupIds(EquipmentSet? set)
         {
-            foreach (string defName in Normalize(saved))
+            List<string> result = new List<string>();
+            if (set == null)
             {
-                if (active.Contains(defName) && seen.Add(defName))
+                return result;
+            }
+            List<InventoryGroup> groups = (set.Inventory ?? new List<InventoryGroup>())
+                .Where(group => group != null && !string.IsNullOrWhiteSpace(group.Id))
+                .ToList();
+            HashSet<string> known = new HashSet<string>(
+                groups.Select(group => group.Id), StringComparer.Ordinal);
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (EquipmentEntry entry in set.ExecutionOrder ?? new List<EquipmentEntry>())
+            {
+                if (entry != null
+                    && entry.Kind == EquipmentEntryKind.InventoryGroup
+                    && known.Contains(entry.GroupId)
+                    && seen.Add(entry.GroupId))
                 {
-                    result.Add(defName);
+                    result.Add(entry.GroupId);
                 }
             }
+            foreach (InventoryGroup group in groups)
+            {
+                if (seen.Add(group.Id))
+                {
+                    result.Add(group.Id);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>Returns the alternative def names of a set's hand group.</summary>
+        public static List<string> HandAlternatives(EquipmentSet? set)
+        {
+            List<string> result = new List<string>();
+            if (set?.Inventory == null)
+            {
+                return result;
+            }
+            foreach (InventoryGroup group in set.Inventory)
+            {
+                if (group == null || !group.EquipInHand)
+                {
+                    continue;
+                }
+                foreach (InventoryAlternative alternative in (group.Alternatives
+                    ?? new List<InventoryAlternative>())
+                    .Where(value => value != null
+                        && !string.IsNullOrWhiteSpace(value.DefName))
+                    .OrderBy(value => value.Priority))
+                {
+                    if (!result.Contains(alternative.DefName))
+                    {
+                        result.Add(alternative.DefName);
+                    }
+                }
+            }
+            return result;
         }
 
         private static void AppendSource(IEnumerable<string>? source, HashSet<string> active,
             List<string> result, HashSet<string> seen)
         {
-            foreach (string defName in Normalize(source))
+            foreach (string id in Normalize(source))
             {
-                if (active.Contains(defName) && seen.Add(defName))
+                if (active.Contains(id) && seen.Add(id))
                 {
-                    result.Add(defName);
+                    result.Add(id);
                 }
             }
         }

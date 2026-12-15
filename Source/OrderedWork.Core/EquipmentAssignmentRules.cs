@@ -24,13 +24,23 @@ namespace OrderedWork.Core
             string? bodyDefName,
             string? bodyPartGroupDefName,
             string? apparelLayerDefName,
-            string? defName)
+            string? defName,
+            string? groupId = null)
         {
-            if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(defName))
+            if (string.IsNullOrWhiteSpace(kind))
             {
                 return false;
             }
-            if (!string.Equals(kind.Trim(), "forced_apparel", StringComparison.Ordinal))
+            string trimmedKind = kind.Trim();
+            if (string.Equals(trimmedKind, "inventoryGroup", StringComparison.Ordinal))
+            {
+                return !string.IsNullOrWhiteSpace(groupId);
+            }
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            if (!string.Equals(trimmedKind, "forced_apparel", StringComparison.Ordinal))
             {
                 return true;
             }

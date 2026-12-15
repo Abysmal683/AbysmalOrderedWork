@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using OrderedWork.Core;
 
@@ -71,17 +72,13 @@ namespace OrderedWork.UI
                 CellRule? rule = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
                 metadataState.SelectedDefName = rule?.Alternatives.OrderBy(value => value.Priority).FirstOrDefault()?.DefName;
             }
-            else if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                selectedCells.Clear();
-                context.SelectGlobalEntry(EquipmentEditorContextKind.Weapon, entry.Key);
-                metadataState.SelectedDefName = set?.PrimaryEquipmentAlternatives?.FirstOrDefault();
-            }
             else
             {
                 selectedCells.Clear();
                 context.SelectGlobalEntry(EquipmentEditorContextKind.Inventory, entry.Key);
-                metadataState.SelectedDefName = entry.DefName;
+                InventoryGroup? group = set?.Inventory?.FirstOrDefault(value => value != null
+                    && string.Equals(value.Id, entry.GroupId, StringComparison.Ordinal));
+                metadataState.SelectedDefName = group?.PrimaryDefName;
             }
         }
 

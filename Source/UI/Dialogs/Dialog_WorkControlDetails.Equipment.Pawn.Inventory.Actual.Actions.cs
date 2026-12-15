@@ -189,10 +189,12 @@ namespace OrderedWork.UI
             List<InventoryEntry> stock = entries
                 .Where(value => value.Kind == InventoryCellKind.Stock)
                 .ToList();
-            bool canFill = plan?.InventoryEntries.Any(value => value.Missing > 0) == true;
+            bool canFill = plan?.InventoryEntries.Any(value => !value.Deactivated
+                && value.Missing > 0) == true;
             HashSet<string> required = new HashSet<string>(
-                plan?.InventoryEntries.Where(value => value.Target > 0)
-                    .Select(value => value.DefName) ?? Enumerable.Empty<string>(),
+                plan?.InventoryEntries.Where(value => value.Target > 0 && !value.Deactivated)
+                    .SelectMany(value => value.ActiveAlternatives.Select(alternative => alternative.DefName))
+                    ?? Enumerable.Empty<string>(),
                 StringComparer.Ordinal);
             bool canDropNonRequired = stock.Any(value =>
                 !required.Contains(value.Thing.def.defName));

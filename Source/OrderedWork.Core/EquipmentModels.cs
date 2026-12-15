@@ -86,10 +86,20 @@ namespace OrderedWork.Core
         Principal = 3
     }
 
-    public sealed class InventoryTarget
+    /// <summary>
+    /// Resolved state of one alternative inside a resolved inventory group.
+    /// Deactivated alternatives were claimed by an earlier group; they are kept
+    /// for display but do not contribute demand or availability.
+    /// </summary>
+    public sealed class InventoryAlternativeState
     {
         public string DefName { get; set; } = "";
-        public int Expected { get; set; }
+        public int Priority { get; set; }
+        public bool Active { get; set; } = true;
+        public int Carried { get; set; }
+        public int Equipped { get; set; }
+
+        public int Available => Math.Max(0, Carried) + Math.Max(0, Equipped);
     }
 
     /// <summary>
@@ -98,20 +108,37 @@ namespace OrderedWork.Core
     /// </summary>
     public sealed class InventoryPlanEntry
     {
+        public string GroupId { get; set; } = "";
         public string DefName { get; set; } = "";
+        public int Count { get; set; }
         public int FromSets { get; set; }
         public int Delta { get; set; }
         public int Target { get; set; }
         public int Carried { get; set; }
         public int Equipped { get; set; }
-        public List<string> SourceSetIds { get; set; } = new List<string>();
+        public bool EquipInHand { get; set; }
+        public bool Deactivated { get; set; }
         public bool Forbidden { get; set; }
+        public List<InventoryAlternativeState> Alternatives { get; set; } = new List<InventoryAlternativeState>();
+        public List<string> SourceSetIds { get; set; } = new List<string>();
 
         public int Tags => FromSets;
         public int Override => Delta;
         public bool HasDemand => FromSets > 0 || Delta > 0 || Forbidden;
         public int Available => Carried + Equipped;
         public int Missing => Math.Max(0, Target - Available);
+        public IEnumerable<InventoryAlternativeState> ActiveAlternatives =>
+            (Alternatives ?? new List<InventoryAlternativeState>())
+                .Where(alternative => alternative != null && alternative.Active);
+        public IEnumerable<InventoryAlternativeState> OrderedAlternatives =>
+            (Alternatives ?? new List<InventoryAlternativeState>())
+                .Where(alternative => alternative != null)
+                .OrderBy(alternative => alternative.Priority);
+        public string? BestAvailableDefName => ActiveAlternatives
+            .Where(alternative => alternative.Available > 0)
+            .OrderBy(alternative => alternative.Priority)
+            .Select(alternative => alternative.DefName)
+            .FirstOrDefault();
     }
 
     /// <summary>
@@ -120,7 +147,7 @@ namespace OrderedWork.Core
     /// </summary>
     public sealed class EquipmentSet
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public string Name { get; set; } = "new set";
         public string ModifiedUtc { get; set; } = "";
@@ -128,10 +155,12 @@ namespace OrderedWork.Core
         public EquipmentSetRole Role { get; set; }
         public int Order { get; set; }
         public string? WorkTypeDefName { get; set; }
-        public List<string> PrimaryEquipmentAlternatives { get; set; } = new List<string>();
         public List<CellRule> Cells { get; set; } = new List<CellRule>();
-        public List<InventoryTarget> Inventory { get; set; } = new List<InventoryTarget>();
+        public List<InventoryGroup> Inventory { get; set; } = new List<InventoryGroup>();
         public List<EquipmentEntry> ExecutionOrder { get; set; } = new List<EquipmentEntry>();
+
+        public InventoryGroup? HandGroup => (Inventory ?? new List<InventoryGroup>())
+            .FirstOrDefault(group => group != null && group.EquipInHand);
 
         public void Normalize()
         {
@@ -145,11 +174,6 @@ namespace OrderedWork.Core
             }
             Name = string.IsNullOrWhiteSpace(Name) ? "new set" : Name.Trim();
             WorkTypeDefName = string.IsNullOrWhiteSpace(WorkTypeDefName) ? null : WorkTypeDefName.Trim();
-            PrimaryEquipmentAlternatives = (PrimaryEquipmentAlternatives ?? new List<string>())
-                .Where(value => !string.IsNullOrWhiteSpace(value))
-                .Select(value => value.Trim())
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
 
             Cells = (Cells ?? new List<CellRule>())
                 .Where(rule => rule != null && rule.Cell.IsValid)
@@ -170,26 +194,98 @@ namespace OrderedWork.Core
                 rule.Normalize();
             }
 
-            Inventory = (Inventory ?? new List<InventoryTarget>())
-                .Where(entry => entry != null && !string.IsNullOrWhiteSpace(entry.DefName))
-                .GroupBy(entry => entry.DefName.Trim(), StringComparer.Ordinal)
-                .Select(group => group.Last())
-                .ToList();
-            foreach (InventoryTarget entry in Inventory)
+            // Schema v2 and older held def-based inventory and primary lists.
+            // Migration is destructive: those lists are dropped.
+            bool legacyInventory = SchemaVersion < 3;
+            if (legacyInventory)
             {
-                entry.DefName = entry.DefName.Trim();
+                Inventory = new List<InventoryGroup>();
+            }
+            else
+            {
+                NormalizeInventory();
             }
 
+            NormalizeExecutionOrder(legacyInventory);
+        }
+
+        private void NormalizeInventory()
+        {
+            List<InventoryGroup> groups = new List<InventoryGroup>();
+            HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (InventoryGroup group in (Inventory ?? new List<InventoryGroup>())
+                .Where(value => value != null))
+            {
+                group.Normalize();
+                if (group.Alternatives.Count == 0)
+                {
+                    continue;
+                }
+                if (!seenIds.Add(group.Id))
+                {
+                    group.Id = Guid.NewGuid().ToString("N");
+                    seenIds.Add(group.Id);
+                }
+                groups.Add(group);
+            }
+
+            // Aggressive duplicate rule: a def belongs to one group only; the first
+            // occurrence in group order wins and later duplicates are deleted.
+            HashSet<string> claimedDefs = new HashSet<string>(StringComparer.Ordinal);
+            List<InventoryGroup> uniqueGroups = new List<InventoryGroup>();
+            foreach (InventoryGroup group in groups)
+            {
+                List<InventoryAlternative> kept = group.Alternatives
+                    .OrderBy(alternative => alternative.Priority)
+                    .Where(alternative => claimedDefs.Add(alternative.DefName))
+                    .ToList();
+                if (kept.Count == 0)
+                {
+                    continue;
+                }
+                for (int index = 0; index < kept.Count; index++)
+                {
+                    kept[index].Priority = index;
+                }
+                group.Alternatives = kept;
+                uniqueGroups.Add(group);
+            }
+
+            // Hand mark: homogeneous alternatives and at most one hand group.
+            bool handClaimed = false;
+            foreach (InventoryGroup group in uniqueGroups)
+            {
+                if (!group.EquipInHand)
+                {
+                    continue;
+                }
+                if (handClaimed || !EquipmentInventoryRules.IsHandHomogeneous(group))
+                {
+                    group.EquipInHand = false;
+                    continue;
+                }
+                handClaimed = true;
+            }
+
+            Inventory = uniqueGroups;
+        }
+
+        private void NormalizeExecutionOrder(bool legacyInventory)
+        {
             ExecutionOrder = (ExecutionOrder ?? new List<EquipmentEntry>())
                 .Where(entry => entry != null)
                 .Select(entry => { entry.Normalize(); return entry; })
                 .Where(entry => entry.Kind == EquipmentEntryKind.ApparelCell
-                    || entry.Kind == EquipmentEntryKind.Weapon
-                    || (entry.Kind == EquipmentEntryKind.InventoryItem && !string.IsNullOrWhiteSpace(entry.DefName)))
+                    || (!legacyInventory
+                        && entry.Kind == EquipmentEntryKind.InventoryGroup
+                        && !string.IsNullOrWhiteSpace(entry.GroupId)
+                        && Inventory.Any(group => group != null
+                            && string.Equals(group.Id, entry.GroupId, StringComparison.Ordinal))))
                 .GroupBy(entry => entry.Key, StringComparer.Ordinal)
                 .Select(group => group.First())
                 .ToList();
-            HashSet<string> ordered = new HashSet<string>(ExecutionOrder.Select(entry => entry.Key), StringComparer.Ordinal);
+            HashSet<string> ordered = new HashSet<string>(
+                ExecutionOrder.Select(entry => entry.Key), StringComparer.Ordinal);
             foreach (CellRule rule in Cells)
             {
                 if (rule.Alternatives.Count == 0)
@@ -206,20 +302,16 @@ namespace OrderedWork.Core
                     ExecutionOrder.Add(entry);
                 }
             }
-            if (PrimaryEquipmentAlternatives.Count > 0)
+            if (legacyInventory)
             {
-                EquipmentEntry weapon = new EquipmentEntry { Kind = EquipmentEntryKind.Weapon };
-                if (ordered.Add(weapon.Key))
-                {
-                    ExecutionOrder.Add(weapon);
-                }
+                return;
             }
-            foreach (InventoryTarget target in Inventory)
+            foreach (InventoryGroup group in Inventory)
             {
                 EquipmentEntry entry = new EquipmentEntry
                 {
-                    Kind = EquipmentEntryKind.InventoryItem,
-                    DefName = target.DefName
+                    Kind = EquipmentEntryKind.InventoryGroup,
+                    GroupId = group.Id
                 };
                 if (ordered.Add(entry.Key))
                 {
@@ -237,15 +329,13 @@ namespace OrderedWork.Core
         public Dictionary<ApparelSlotKey, string> ForcedApparel { get; set; } =
             new Dictionary<ApparelSlotKey, string>();
         public string? PrimaryEquipmentDefName { get; set; }
-        public Dictionary<string, int> Inventory { get; set; } =
+        // Group id -> count delta.
+        public Dictionary<string, int> InventoryGroups { get; set; } =
             new Dictionary<string, int>(StringComparer.Ordinal);
-        public HashSet<string> ForbiddenInventory { get; set; } =
-            new HashSet<string>(StringComparer.Ordinal);
 
         public bool IsEmpty =>
             ForcedApparel.Count == 0 &&
             string.IsNullOrWhiteSpace(PrimaryEquipmentDefName) &&
-            Inventory.Count == 0 &&
-            ForbiddenInventory.Count == 0;
+            InventoryGroups.Count == 0;
     }
 }

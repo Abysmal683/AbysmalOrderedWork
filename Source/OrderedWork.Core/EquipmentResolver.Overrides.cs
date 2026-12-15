@@ -6,6 +6,13 @@ namespace OrderedWork.Core
 {
     public static partial class EquipmentResolver
     {
+        private sealed class InventoryGroupSource
+        {
+            public InventoryGroup Group = null!;
+            public string? SetId;
+            public bool IsCustom;
+        }
+
         private static void ApplyForcedOverrides(
             EquipmentResolutionContext context,
             EquipmentPlan plan,
@@ -69,140 +76,235 @@ namespace OrderedWork.Core
             }
         }
 
-        private static void AddInventory(EquipmentResolutionContext context, EquipmentPlan plan)
+        private static void BuildInventoryPlan(EquipmentResolutionContext context,
+            EquipmentPlan plan)
         {
+            List<InventoryGroupSource> sources = CollectInventoryGroups(context);
+            Dictionary<string, int> deltas = context.Overrides.InventoryGroups
+                ?? new Dictionary<string, int>(StringComparer.Ordinal);
+
+            foreach (InventoryGroupSource source in sources)
+            {
+                InventoryGroup group = source.Group;
+                int overrideDelta = deltas.TryGetValue(group.Id, out int value) ? value : 0;
+                InventoryPlanEntry entry = new InventoryPlanEntry
+                {
+                    GroupId = group.Id,
+                    Count = group.Count,
+                    EquipInHand = group.EquipInHand,
+                    FromSets = source.IsCustom ? 0 : group.Count,
+                    Delta = source.IsCustom ? group.Count + overrideDelta : overrideDelta,
+                    SourceSetIds = source.SetId == null
+                        ? new List<string>()
+                        : new List<string> { source.SetId }
+                };
+                entry.Target = Math.Max(0, entry.FromSets + entry.Delta);
+                foreach (InventoryAlternative alternative in group.Alternatives
+                    .Where(alternative => alternative != null)
+                    .OrderBy(alternative => alternative.Priority))
+                {
+                    entry.Alternatives.Add(new InventoryAlternativeState
+                    {
+                        DefName = alternative.DefName,
+                        Priority = alternative.Priority,
+                        Active = true
+                    });
+                }
+                plan.InventoryEntries.Add(entry);
+            }
+
+            // Duplicate claim: in the resolved order the first group claims a def;
+            // later groups deactivate it (kept, not deleted). A group left without
+            // active alternatives is deactivated and skipped.
+            HashSet<string> claimed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (InventoryPlanEntry entry in plan.InventoryEntries)
+            {
+                bool anyActive = false;
+                foreach (InventoryAlternativeState alternative in entry.Alternatives
+                    .OrderBy(alternative => alternative.Priority))
+                {
+                    if (claimed.Add(alternative.DefName))
+                    {
+                        alternative.Active = true;
+                        anyActive = true;
+                    }
+                    else
+                    {
+                        alternative.Active = false;
+                    }
+                }
+                entry.Deactivated = !anyActive;
+                InventoryAlternativeState? top = entry.Alternatives
+                    .FirstOrDefault(alternative => alternative.Active)
+                    ?? entry.Alternatives.FirstOrDefault();
+                entry.DefName = top?.DefName ?? "";
+            }
+
+            ResolveHandGroups(context, plan);
+        }
+
+        private static List<InventoryGroupSource> CollectInventoryGroups(
+            EquipmentResolutionContext context)
+        {
+            List<InventoryGroupSource> baseOrder = new List<InventoryGroupSource>();
+            HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (InventoryGroup group in context.PawnInventoryGroups)
+            {
+                InventoryGroup copy = NormalizedCopy(group);
+                if (copy.Alternatives.Count == 0 || !seenIds.Add(copy.Id))
+                {
+                    continue;
+                }
+                baseOrder.Add(new InventoryGroupSource
+                {
+                    Group = copy,
+                    SetId = null,
+                    IsCustom = true
+                });
+            }
+
             foreach (EquipmentSet set in OrderedSets(context))
             {
-                foreach (InventoryTarget entry in set.Inventory)
+                foreach (InventoryGroup group in OrderedGroups(set))
                 {
-                    plan.InventoryFromSets.TryGetValue(entry.DefName, out int setCount);
-                    plan.InventoryFromSets[entry.DefName] = setCount + entry.Expected;
-                    plan.Inventory.TryGetValue(entry.DefName, out int total);
-                    plan.Inventory[entry.DefName] = total + entry.Expected;
-                    if (!plan.InventorySourceSets.TryGetValue(entry.DefName,
-                            out List<string>? sources))
+                    InventoryGroup copy = NormalizedCopy(group);
+                    if (copy.Alternatives.Count == 0 || !seenIds.Add(copy.Id))
                     {
-                        sources = new List<string>();
-                        plan.InventorySourceSets[entry.DefName] = sources;
+                        continue;
                     }
-                    if (!sources.Contains(set.Id))
+                    baseOrder.Add(new InventoryGroupSource
                     {
-                        sources.Add(set.Id);
-                    }
+                        Group = copy,
+                        SetId = set.Id,
+                        IsCustom = false
+                    });
+                }
+            }
+
+            List<string> saved = EquipmentInventoryOrder.Normalize(context.InventoryGroupOrder);
+            if (saved.Count == 0)
+            {
+                return baseOrder;
+            }
+
+            Dictionary<string, InventoryGroupSource> byId =
+                new Dictionary<string, InventoryGroupSource>(StringComparer.Ordinal);
+            foreach (InventoryGroupSource source in baseOrder)
+            {
+                byId[source.Group.Id] = source;
+            }
+
+            List<InventoryGroupSource> ordered = new List<InventoryGroupSource>(baseOrder.Count);
+            HashSet<string> added = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in saved)
+            {
+                if (byId.TryGetValue(id, out InventoryGroupSource? found) && added.Add(id))
+                {
+                    ordered.Add(found);
+                }
+            }
+            foreach (InventoryGroupSource source in baseOrder)
+            {
+                if (added.Add(source.Group.Id))
+                {
+                    ordered.Add(source);
+                }
+            }
+            return ordered;
+        }
+
+        private static IEnumerable<InventoryGroup> OrderedGroups(EquipmentSet set)
+        {
+            List<InventoryGroup> groups = (set.Inventory ?? new List<InventoryGroup>())
+                .Where(group => group != null)
+                .ToList();
+            Dictionary<string, InventoryGroup> byId =
+                new Dictionary<string, InventoryGroup>(StringComparer.Ordinal);
+            foreach (InventoryGroup group in groups)
+            {
+                if (!string.IsNullOrWhiteSpace(group.Id) && !byId.ContainsKey(group.Id))
+                {
+                    byId[group.Id] = group;
+                }
+            }
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in EquipmentInventoryOrder.GroupIds(set))
+            {
+                if (byId.TryGetValue(id, out InventoryGroup? group) && seen.Add(id))
+                {
+                    yield return group;
+                }
+            }
+            foreach (InventoryGroup group in groups)
+            {
+                if (seen.Add(group.Id))
+                {
+                    yield return group;
                 }
             }
         }
 
-        private static void ResolvePrimaryEquipment(EquipmentResolutionContext context, EquipmentPlan plan)
+        private static InventoryGroup NormalizedCopy(InventoryGroup group)
+        {
+            InventoryGroup copy = group.Clone();
+            copy.Normalize();
+            return copy;
+        }
+
+        private static void ResolveHandGroups(EquipmentResolutionContext context,
+            EquipmentPlan plan)
         {
             string? forcedDef = string.IsNullOrWhiteSpace(
                 context.Overrides.PrimaryEquipmentDefName)
-                ? null : context.Overrides.PrimaryEquipmentDefName;
-            bool primaryAssigned = false;
+                ? null
+                : context.Overrides.PrimaryEquipmentDefName!.Trim();
+            List<InventoryPlanEntry> handEntries = plan.InventoryEntries
+                .Where(entry => entry.EquipInHand && !entry.Deactivated)
+                .ToList();
+            foreach (InventoryPlanEntry hand in handEntries)
+            {
+                foreach (string setId in hand.SourceSetIds)
+                {
+                    if (!plan.PrimaryContributorSetIds.Contains(setId))
+                    {
+                        plan.PrimaryContributorSetIds.Add(setId);
+                    }
+                }
+            }
+
             if (forcedDef != null)
             {
                 plan.PrimaryEquipmentDefName = forcedDef;
                 plan.PrimaryEquipmentAlternatives.Add(forcedDef);
-                primaryAssigned = true;
-                // The forced Def may be a lower alternative of a tag; still
-                // record the owner for tag coverage.
-                foreach (EquipmentSet set in OrderedSets(context))
+                foreach (InventoryPlanEntry hand in handEntries)
                 {
-                    if (set.PrimaryEquipmentAlternatives != null
-                        && set.PrimaryEquipmentAlternatives.Contains(forcedDef))
+                    if (hand.ActiveAlternatives.Any(alternative =>
+                        string.Equals(alternative.DefName, forcedDef, StringComparison.Ordinal)))
                     {
-                        plan.PrimaryOwnerSetId = set.Id;
+                        plan.PrimaryOwnerSetId = hand.SourceSetIds.FirstOrDefault();
                         break;
                     }
                 }
             }
 
-            foreach (EquipmentSet set in OrderedSets(context))
+            foreach (InventoryPlanEntry hand in handEntries)
             {
-                List<string> alternatives = set.PrimaryEquipmentAlternatives ?? new List<string>();
-                if (alternatives.Count == 0)
+                List<InventoryAlternativeState> active = hand.ActiveAlternatives
+                    .OrderBy(alternative => alternative.Priority)
+                    .ToList();
+                foreach (InventoryAlternativeState alternative in active)
                 {
-                    continue;
+                    if (!plan.PrimaryEquipmentAlternatives.Contains(alternative.DefName))
+                    {
+                        plan.PrimaryEquipmentAlternatives.Add(alternative.DefName);
+                    }
                 }
-
-                if (!primaryAssigned)
+                if (plan.PrimaryEquipmentDefName == null && active.Count > 0)
                 {
-                    plan.PrimaryEquipmentAlternatives.AddRange(alternatives);
-                    plan.PrimaryEquipmentDefName = alternatives[0];
-                    plan.PrimaryOwnerSetId = set.Id;
-                    primaryAssigned = true;
-                    AddPrimaryInventoryDemand(plan, set.Id, alternatives[0]);
-                    continue;
+                    plan.PrimaryEquipmentDefName = active[0].DefName;
+                    plan.PrimaryOwnerSetId = hand.SourceSetIds.FirstOrDefault();
                 }
-
-                AddPrimaryInventoryDemand(plan, set.Id, alternatives[0]);
-            }
-        }
-
-        private static void AddPrimaryInventoryDemand(EquipmentPlan plan, string setId,
-            string defName)
-        {
-            plan.InventoryFromSets.TryGetValue(defName, out int setCount);
-            plan.InventoryFromSets[defName] = setCount + 1;
-            plan.Inventory.TryGetValue(defName, out int count);
-            plan.Inventory[defName] = count + 1;
-            if (!plan.InventorySourceSets.TryGetValue(defName,
-                    out List<string>? sources))
-            {
-                sources = new List<string>();
-                plan.InventorySourceSets[defName] = sources;
-            }
-            if (!sources.Contains(setId))
-            {
-                sources.Add(setId);
-            }
-            if (!plan.PrimaryContributorSetIds.Contains(setId))
-            {
-                plan.PrimaryContributorSetIds.Add(setId);
-            }
-        }
-
-        private static void ApplyInventoryOverrides(EquipmentResolutionContext context, EquipmentPlan plan)
-        {
-            foreach (KeyValuePair<string, int> entry in context.Overrides.Inventory)
-            {
-                if (context.Overrides.ForbiddenInventory.Contains(entry.Key))
-                {
-                    continue;
-                }
-                plan.Inventory.TryGetValue(entry.Key, out int setTotal);
-                plan.Inventory[entry.Key] = Math.Max(0, setTotal + entry.Value);
-                plan.InventoryFromOverrides[entry.Key] = entry.Value;
-            }
-            foreach (string defName in context.Overrides.ForbiddenInventory)
-            {
-                plan.Inventory.TryGetValue(defName, out int setTotal);
-                plan.Inventory[defName] = 0;
-                plan.InventoryFromOverrides[defName] = -setTotal;
-            }
-        }
-
-        private static void BuildInventoryEntries(EquipmentResolutionContext context,
-            EquipmentPlan plan)
-        {
-            foreach (string defName in plan.Inventory.Keys.OrderBy(value => value,
-                StringComparer.Ordinal))
-            {
-                plan.Inventory.TryGetValue(defName, out int target);
-                plan.InventoryFromSets.TryGetValue(defName, out int fromSets);
-                plan.InventoryFromOverrides.TryGetValue(defName, out int delta);
-                plan.InventoryEntries.Add(new InventoryPlanEntry
-                {
-                    DefName = defName,
-                    FromSets = fromSets,
-                    Delta = delta,
-                    Target = target,
-                    Forbidden = context.Overrides.ForbiddenInventory.Contains(defName),
-                    SourceSetIds = plan.InventorySourceSets.TryGetValue(defName,
-                        out List<string>? sourceSetIds)
-                        ? new List<string>(sourceSetIds)
-                        : new List<string>()
-                });
             }
         }
     }

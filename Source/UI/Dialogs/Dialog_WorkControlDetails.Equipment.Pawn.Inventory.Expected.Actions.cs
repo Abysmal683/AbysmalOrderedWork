@@ -7,69 +7,121 @@ namespace OrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
-        private PawnEquipmentOverride? FindInventoryOverride(PawnWorkOrder entry,
-            string defName)
+        private PawnInventoryGroup? FindPawnInventoryGroup(PawnWorkOrder entry, string groupId)
         {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                return null;
+            }
+            return entry.inventoryGroups?.FirstOrDefault(value => value != null
+                && string.Equals(value.id, groupId, StringComparison.Ordinal));
+        }
+
+        private PawnEquipmentOverride? FindInventoryGroupOverride(PawnWorkOrder entry,
+            string groupId)
+        {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                return null;
+            }
             return entry.equipmentOverrides.FirstOrDefault(value => value != null
-                && value.kind == "inventory"
-                && string.Equals(value.defName, defName, StringComparison.Ordinal));
+                && value.kind == "inventoryGroup"
+                && string.Equals(value.groupId, groupId, StringComparison.Ordinal));
         }
 
-        private PawnEquipmentOverride GetOrCreateInventoryOverride(PawnWorkOrder entry,
-            string defName, int initialCount)
+        /// <summary>Generic add creates a pawn-owned group with the def inside.</summary>
+        private void AddPawnInventoryGroup(PawnWorkOrder entry, string defName)
         {
-            PawnEquipmentOverride? value = FindInventoryOverride(entry, defName);
-            if (value != null)
+            if (entry == null || string.IsNullOrWhiteSpace(defName))
             {
-                return value;
+                return;
             }
-            value = new PawnEquipmentOverride
+            PawnInventoryGroup? existing = entry.inventoryGroups?.FirstOrDefault(value =>
+                value != null && (value.alternatives ?? new System.Collections.Generic.List<PawnInventoryAlternative>())
+                    .Any(alternative => alternative != null
+                        && string.Equals(alternative.defName, defName, StringComparison.Ordinal)));
+            if (existing != null)
             {
-                kind = "inventory",
-                defName = defName,
-                count = initialCount
-            };
-            entry.equipmentOverrides.Add(value);
-            return value;
-        }
-
-        private void AddInventoryOverride(PawnWorkOrder entry, string defName)
-        {
-            PawnEquipmentOverride? value = FindInventoryOverride(entry, defName);
-            if (value == null)
-            {
-                value = GetOrCreateInventoryOverride(
-                    entry, defName, 1);
+                existing.count = Math.Max(1, existing.count + 1);
+                TouchEquipmentOverrides(entry);
+                return;
             }
-            else
+            entry.inventoryGroups = entry.inventoryGroups
+                ?? new System.Collections.Generic.List<PawnInventoryGroup>();
+            entry.inventoryGroups.Add(new PawnInventoryGroup
             {
-                value.count++;
-                value.forbidden = false;
-            }
+                id = Guid.NewGuid().ToString("N"),
+                count = 1,
+                equipInHand = false,
+                alternatives = new System.Collections.Generic.List<PawnInventoryAlternative>
+                {
+                    new PawnInventoryAlternative { defName = defName, priority = 0 }
+                }
+            });
             TouchEquipmentOverrides(entry);
         }
 
-        private void AdjustInventoryOverride(PawnWorkOrder entry, string defName, int delta)
+        private void AdjustInventoryGroup(PawnWorkOrder entry, string groupId, int delta)
         {
-            PawnEquipmentOverride? value = FindInventoryOverride(entry, defName);
+            if (entry == null || string.IsNullOrWhiteSpace(groupId) || delta == 0)
+            {
+                return;
+            }
+            PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
+            if (custom != null)
+            {
+                custom.count = Math.Max(0, custom.count + delta);
+                if (custom.count == 0)
+                {
+                    entry.inventoryGroups.Remove(custom);
+                    entry.inventoryOrder.RemoveAll(id => string.Equals(id, groupId,
+                        StringComparison.Ordinal));
+                }
+                TouchEquipmentOverrides(entry);
+                return;
+            }
+            PawnEquipmentOverride? value = FindInventoryGroupOverride(entry, groupId);
             if (value == null)
             {
-                value = GetOrCreateInventoryOverride(
-                    entry, defName, delta);
+                if (delta <= 0)
+                {
+                    return;
+                }
+                value = new PawnEquipmentOverride
+                {
+                    kind = "inventoryGroup",
+                    groupId = groupId,
+                    count = delta
+                };
+                entry.equipmentOverrides.Add(value);
             }
             else
             {
                 value.count += delta;
-                value.forbidden = false;
+                if (value.count == 0)
+                {
+                    entry.equipmentOverrides.Remove(value);
+                }
             }
             TouchEquipmentOverrides(entry);
         }
 
-        private void RemoveInventoryOverride(PawnWorkOrder entry, string defName)
+        private void RemoveInventoryGroupOverride(PawnWorkOrder entry, string groupId)
         {
+            if (entry == null || string.IsNullOrWhiteSpace(groupId))
+            {
+                return;
+            }
             entry.equipmentOverrides.RemoveAll(value => value != null
-                && value.kind == "inventory"
-                && string.Equals(value.defName, defName, StringComparison.Ordinal));
+                && value.kind == "inventoryGroup"
+                && string.Equals(value.groupId, groupId, StringComparison.Ordinal));
+            PawnInventoryGroup? custom = FindPawnInventoryGroup(entry, groupId);
+            if (custom != null)
+            {
+                entry.inventoryGroups.Remove(custom);
+                entry.inventoryOrder.RemoveAll(id => string.Equals(id, groupId,
+                    StringComparison.Ordinal));
+            }
             TouchEquipmentOverrides(entry);
         }
 

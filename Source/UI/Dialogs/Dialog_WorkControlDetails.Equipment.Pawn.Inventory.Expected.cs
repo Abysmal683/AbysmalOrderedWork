@@ -17,6 +17,9 @@ namespace OrderedWork.UI
         private sealed class ExpectedInventoryEntry
         {
             public ThingDef Def = null!;
+            public string GroupId = "";
+            public string Label = "";
+            public List<string> AlternativeLabels = new List<string>();
             public int Sets;
             public int Override;
             public int Target;
@@ -24,6 +27,8 @@ namespace OrderedWork.UI
             public int Equipped;
             public bool HasDemand;
             public bool IsPrimary;
+            public bool EquipInHand;
+            public bool Deactivated;
         }
 
         private bool equipmentInventoryExpectedView;
@@ -62,7 +67,10 @@ namespace OrderedWork.UI
             }
             if (entry != null && entry.inventoryOrder.Count == 0)
             {
-                entry.inventoryOrder = entries.Select(value => value.Def.defName).ToList();
+                entry.inventoryOrder = entries
+                    .Where(value => !string.IsNullOrWhiteSpace(value.GroupId))
+                    .Select(value => value.GroupId)
+                    .ToList();
             }
             Rect header = new Rect(area.x + modeWidth + 4f, area.y,
                 Mathf.Max(0f, area.width - modeWidth - 4f), 22f);
@@ -122,7 +130,7 @@ namespace OrderedWork.UI
                     continue;
                 }
                 ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(item.DefName);
-                bool isPrimary = item.Equipped > 0
+                bool isPrimary = item.EquipInHand || item.Equipped > 0
                     || string.Equals(plan.PrimaryEquipmentDefName, item.DefName,
                         StringComparison.Ordinal);
                 if (def == null || (!item.HasDemand && !isPrimary))
@@ -132,13 +140,20 @@ namespace OrderedWork.UI
                 result.Add(new ExpectedInventoryEntry
                 {
                     Def = def,
+                    GroupId = item.GroupId,
+                    Label = def.LabelCap.ToString(),
+                    AlternativeLabels = item.OrderedAlternatives
+                        .Select(alternative => DefLabelOf(alternative.DefName, alternative.Active))
+                        .ToList(),
                     Sets = item.Tags,
                     Override = item.Override,
                     Target = item.Target,
                     Actual = item.Carried + item.Equipped,
                     Equipped = item.Equipped,
                     HasDemand = item.HasDemand,
-                    IsPrimary = isPrimary
+                    IsPrimary = isPrimary,
+                    EquipInHand = item.EquipInHand,
+                    Deactivated = item.Deactivated
                 });
             }
             string? primaryDef = plan.PrimaryEquipmentDefName
@@ -155,16 +170,25 @@ namespace OrderedWork.UI
                     result.Add(new ExpectedInventoryEntry
                     {
                         Def = primaryThing,
+                        Label = primaryThing.LabelCap.ToString(),
                         Sets = 0,
                         Target = 0,
                         Actual = equipped ? 1 : 0,
                         Equipped = equipped ? 1 : 0,
                         HasDemand = false,
-                        IsPrimary = true
+                        IsPrimary = true,
+                        EquipInHand = true
                     });
                 }
             }
             return result;
+        }
+
+        private static string DefLabelOf(string defName, bool active)
+        {
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            string label = def == null ? defName : def.LabelCap.ToString();
+            return active ? label : label + " ×";
         }
 
         private void DrawExpectedAddTile(Rect card, PawnWorkOrder? entry)
@@ -184,7 +208,7 @@ namespace OrderedWork.UI
             {
                 Find.WindowStack.Add(new Dialog_EquipmentInventoryPicker(defName =>
                 {
-                    AddInventoryOverride(entry, defName);
+                    AddPawnInventoryGroup(entry, defName);
                     equipmentInventoryExpectedScroll = Vector2.zero;
                 }));
             }
@@ -206,11 +230,14 @@ namespace OrderedWork.UI
             {
                 GUI.DrawTexture(icon, item.Def.uiIcon, ScaleMode.ScaleToFit, true);
             }
-            string name = item.Def.LabelCap.ToString();
+            string name = item.Label;
             bool showGhost = item.IsPrimary && item.Target <= 0;
             if (!requiredCardDrag.Active)
             {
-                TooltipHandler.TipRegion(card, name
+                string alternativesLine = item.AlternativeLabels.Count > 0
+                    ? "\n" + string.Join(" / ", item.AlternativeLabels)
+                    : "";
+                TooltipHandler.TipRegion(card, name + alternativesLine
                 + "\n" + T("OrderedWork.Equipment.InventorySets", "Sets") + ": " + item.Sets
                 + "\n" + T("OrderedWork.Equipment.InventoryOverride", "Override") + ": "
                     + (item.Override >= 0 ? "+" : "") + item.Override
@@ -247,9 +274,11 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.UpperRight;
             Color countColor = GUI.color;
-            GUI.color = item.Actual < item.Target
-                ? UiColors.WarningText
-                : UiColors.SelectionGreen;
+            GUI.color = item.Deactivated
+                ? UiColors.DisabledText
+                : item.Actual < item.Target
+                    ? UiColors.WarningText
+                    : UiColors.SelectionGreen;
             if (item.Target > 0)
             {
                 Widgets.Label(new Rect(card.xMax - 32f, card.y + 1f, 30f, UiSpacing.LargeGap),
@@ -265,15 +294,17 @@ namespace OrderedWork.UI
                 || Mouse.IsOver(minus) || Mouse.IsOver(plus);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0
                 && Mouse.IsOver(card) && !overControls && entry != null
+                && !string.IsNullOrWhiteSpace(item.GroupId)
                 && !requiredCardDrag.IsAny)
             {
-                requiredCardDrag.Begin(index, item.Def.defName,
+                requiredCardDrag.Begin(index, item.GroupId,
                     Event.current.mousePosition);
             }
             else if (requiredCardDrag.IsAny && Mouse.IsOver(card)
-                && index != requiredCardDrag.SourceIndex)
+                && index != requiredCardDrag.SourceIndex
+                && !string.IsNullOrWhiteSpace(item.GroupId))
             {
-                requiredCardDrag.Hover(new UiDragTarget(index, item.Def.defName,
+                requiredCardDrag.Hover(new UiDragTarget(index, item.GroupId,
                         Event.current.mousePosition.x < card.center.x),
                     Event.current.mousePosition);
                 if (Event.current.type == EventType.MouseDrag)
@@ -292,14 +323,14 @@ namespace OrderedWork.UI
                     "Decrease the pawn override. Shift x10, Ctrl x100, both x1000."))
                 && entry != null)
             {
-                AdjustInventoryOverride(entry, item.Def.defName, -step);
+                AdjustInventoryGroup(entry, item.GroupId, -step);
             }
             if (UiButtonBar.Button(plus, "+", entry != null,
                 T("OrderedWork.Equipment.InventoryIncrease",
                     "Increase the pawn override. Shift x10, Ctrl x100, both x1000."))
                 && entry != null)
             {
-                AdjustInventoryOverride(entry, item.Def.defName, step);
+                AdjustInventoryGroup(entry, item.GroupId, step);
             }
 
             if (Event.current.type == EventType.MouseDown && Event.current.button == 1
@@ -311,7 +342,7 @@ namespace OrderedWork.UI
                     new FloatMenuOption(
                         T("OrderedWork.Equipment.RemoveInventoryOverride",
                             "Remove pawn override"),
-                        delegate { RemoveInventoryOverride(entry, item.Def.defName); }),
+                        delegate { RemoveInventoryGroupOverride(entry, item.GroupId); }),
                     new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
                         delegate
                         {
@@ -335,8 +366,8 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            string from = result.SourceKey;
-            string to = result.TargetKey;
+            string from = result.SourceKey ?? "";
+            string to = result.TargetKey ?? "";
             if (from.Length == 0 || to.Length == 0)
             {
                 return;

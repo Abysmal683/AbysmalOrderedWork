@@ -14,7 +14,18 @@ using Verse;
 namespace OrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
-    {        private void DrawWeapon(Rect area)
+    {
+        private InventoryGroup? HandGroup()
+        {
+            return set?.Inventory?.FirstOrDefault(group => group != null && group.EquipInHand);
+        }
+
+        private string? HandPrimaryDef()
+        {
+            return HandGroup()?.PrimaryDefName;
+        }
+
+        private void DrawWeapon(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, 20f),
                 T("OrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool"));
@@ -25,8 +36,8 @@ namespace OrderedWork.UI
                 return;
             }
 
-            List<string> alternatives = set.PrimaryEquipmentAlternatives ?? new List<string>();
-            string? primary = alternatives.FirstOrDefault();
+            InventoryGroup? hand = HandGroup();
+            string? primary = hand?.PrimaryDefName;
             Rect card = new Rect(area.x, area.y + 24f, area.width, Mathf.Max(48f, area.height - 28f));
             bool hovered = Mouse.IsOver(card);
             string label = string.IsNullOrWhiteSpace(primary)
@@ -40,11 +51,10 @@ namespace OrderedWork.UI
 
             if (Event.current.type == EventType.MouseDown && Event.current.button == 1 && card.Contains(Event.current.mousePosition))
             {
-                if (set.PrimaryEquipmentAlternatives != null)
+                if (hand != null)
                 {
-                    set.PrimaryEquipmentAlternatives.Clear();
+                    EquipmentSetEditing.RemoveInventoryGroup(set, hand.Id);
                 }
-                set.ExecutionOrder?.RemoveAll(entry => entry.Kind == EquipmentEntryKind.Weapon);
                 ClearWeaponContextAfterRemoval();
                 dirty = true;
                 Event.current.Use();
@@ -59,8 +69,11 @@ namespace OrderedWork.UI
                 string.IsNullOrWhiteSpace(primary) ? null : ApparelIconResolver.IconOf(primary),
                 tooltip))
             {
-                EquipmentEntry? weaponEntry = set?.ExecutionOrder?.FirstOrDefault(entry =>
-                    entry.Kind == EquipmentEntryKind.Weapon);
+                EquipmentEntry? weaponEntry = hand == null
+                    ? null
+                    : set.ExecutionOrder?.FirstOrDefault(entry =>
+                        entry != null && entry.Kind == EquipmentEntryKind.InventoryGroup
+                        && string.Equals(entry.GroupId, hand.Id, StringComparison.Ordinal));
                 ToggleWeaponContext(weaponEntry, primary);
                 Event.current.Use();
             }
@@ -80,8 +93,7 @@ namespace OrderedWork.UI
                 .Where(def => string.IsNullOrEmpty(term)
                     || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                .Where(def => set == null || set.PrimaryEquipmentAlternatives == null
-                    || !set.PrimaryEquipmentAlternatives.Contains(def.defName))
+                .Where(def => set == null || !EquipmentInventoryRules.HasDef(set, def.defName))
                 .OrderBy(def => def.label)
                 .ThenBy(def => def.defName, StringComparer.Ordinal)
                 .Take(300)
@@ -120,19 +132,21 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (set.PrimaryEquipmentAlternatives == null)
+            InventoryGroup? hand = HandGroup();
+            if (hand == null)
             {
-                set.PrimaryEquipmentAlternatives = new List<string>();
+                hand = EquipmentSetEditing.AddInventoryGroup(set, defName, 1, equipInHand: true);
+                if (hand == null)
+                {
+                    return;
+                }
             }
-            if (!set.PrimaryEquipmentAlternatives.Contains(defName))
+            else if (!EquipmentSetEditing.AddGroupAlternative(set, hand, defName))
             {
-                set.PrimaryEquipmentAlternatives.Add(defName);
+                return;
             }
-            if (set.ExecutionOrder != null && set.ExecutionOrder.All(entry => entry.Kind != EquipmentEntryKind.Weapon))
-            {
-                set.ExecutionOrder.Add(new EquipmentEntry { Kind = EquipmentEntryKind.Weapon });
-            }
-            context.SelectWeapon(context.GlobalEntryKey);
+            EquipmentSetEditing.EnsureExecutionEntry(set, hand.Id);
+            context.SelectWeapon("group:" + hand.Id);
             weaponSearch = "";
             metadataState.SelectedDefName = defName;
             dirty = true;
@@ -140,7 +154,7 @@ namespace OrderedWork.UI
 
         private string BuildWeaponTooltip(string defName)
         {
-            string action = string.IsNullOrWhiteSpace(set?.PrimaryEquipmentAlternatives?.FirstOrDefault())
+            string action = string.IsNullOrWhiteSpace(HandPrimaryDef())
                 ? T("OrderedWork.Equipment.Editor.WeaponTooltipChoose", "Click to choose this primary equipment.")
                 : T("OrderedWork.Equipment.Editor.WeaponTooltipClear", "Left-click choose; right-click clear.");
             return EquipmentItemDetails.WeaponTooltip(defName, action);

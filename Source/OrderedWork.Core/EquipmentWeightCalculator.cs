@@ -4,15 +4,23 @@ using System.Linq;
 
 namespace OrderedWork.Core
 {
+    /// <summary>Informational weight range of one inventory group.</summary>
+    public sealed class InventoryGroupWeight
+    {
+        public string GroupId { get; set; } = "";
+        public float Min { get; set; }
+        public float Max { get; set; }
+        public float Average { get; set; }
+    }
+
     /// <summary>
-    /// Approximate expected gear weight. The caller passes the effective apparel
-    /// defNames (already resolved by the summary plan), the first weapon and the
-    /// planned inventory; every unique apparel item counts once.
+    /// Approximate expected gear weight. Weight is informational only and never
+    /// blocks equipment: the game's carrying capacity decides at pickup.
     /// </summary>
     public static class EquipmentWeightCalculator
     {
         public static float ExpectedWeight(IEnumerable<string>? apparelDefNames, string? weaponDefName,
-            IEnumerable<InventoryTarget>? inventory, Func<string, float> massOf)
+            IEnumerable<InventoryGroup>? inventory, Func<string, float> massOf)
         {
             if (massOf == null)
             {
@@ -32,16 +40,49 @@ namespace OrderedWork.Core
                 total += Math.Max(0f, massOf(weaponDefName));
             }
 
-            foreach (InventoryTarget target in inventory ?? Enumerable.Empty<InventoryTarget>())
+            foreach (InventoryGroupWeight group in GroupWeights(inventory, massOf))
             {
-                if (target == null || string.IsNullOrWhiteSpace(target.DefName) || target.Expected <= 0)
-                {
-                    continue;
-                }
-                total += Math.Max(0f, massOf(target.DefName)) * target.Expected;
+                total += group.Average;
             }
 
             return total;
+        }
+
+        /// <summary>
+        /// Per group: Count x lightest / heaviest / mean alternative.
+        /// </summary>
+        public static List<InventoryGroupWeight> GroupWeights(
+            IEnumerable<InventoryGroup>? inventory, Func<string, float> massOf)
+        {
+            List<InventoryGroupWeight> result = new List<InventoryGroupWeight>();
+            if (massOf == null)
+            {
+                return result;
+            }
+
+            foreach (InventoryGroup group in (inventory ?? Enumerable.Empty<InventoryGroup>())
+                .Where(value => value != null))
+            {
+                List<float> masses = (group.Alternatives ?? new List<InventoryAlternative>())
+                    .Where(alternative => alternative != null
+                        && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    .Select(alternative => Math.Max(0f, massOf(alternative.DefName)))
+                    .ToList();
+                if (masses.Count == 0)
+                {
+                    continue;
+                }
+                int count = Math.Max(0, group.Count);
+                result.Add(new InventoryGroupWeight
+                {
+                    GroupId = group.Id ?? "",
+                    Min = masses.Min() * count,
+                    Max = masses.Max() * count,
+                    Average = (masses.Sum() / masses.Count) * count
+                });
+            }
+
+            return result;
         }
     }
 }

@@ -47,19 +47,13 @@ namespace OrderedWork.Core
             new Dictionary<ApparelSlotKey, EquipmentSelection>();
         public List<EquipmentConflict> Conflicts { get; } = new List<EquipmentConflict>();
         public List<ApparelSlotKey> MandatoryUncovered { get; } = new List<ApparelSlotKey>();
-        public Dictionary<string, int> Inventory { get; } =
-            new Dictionary<string, int>(StringComparer.Ordinal);
-        public Dictionary<string, int> InventoryFromSets { get; } =
-            new Dictionary<string, int>(StringComparer.Ordinal);
-        public Dictionary<string, int> InventoryFromOverrides { get; } =
-            new Dictionary<string, int>(StringComparer.Ordinal);
         public List<InventoryPlanEntry> InventoryEntries { get; } =
             new List<InventoryPlanEntry>();
+        public bool HasInventoryDemand => InventoryEntries.Any(entry =>
+            entry != null && !entry.Deactivated && entry.Target > 0);
         public string? PrimaryEquipmentDefName { get; set; }
         public string? PrimaryOwnerSetId { get; set; }
         public List<string> PrimaryContributorSetIds { get; } = new List<string>();
-        public Dictionary<string, List<string>> InventorySourceSets { get; } =
-            new Dictionary<string, List<string>>(StringComparer.Ordinal);
         public List<string> PrimaryEquipmentAlternatives { get; set; } = new List<string>();
         public List<EquipmentEntry> ExecutionOrder { get; set; } = new List<EquipmentEntry>();
         public Dictionary<ApparelSlotKey, EquipmentCellState> CellStates { get; } =
@@ -83,6 +77,8 @@ namespace OrderedWork.Core
         public EquipmentOverrides Overrides { get; }
         public Func<string, bool>? IsApparelAvailable { get; }
         public Func<string, string, bool>? CanWearTogether { get; }
+        public IReadOnlyCollection<InventoryGroup> PawnInventoryGroups { get; }
+        public IReadOnlyCollection<string> InventoryGroupOrder { get; }
 
         public EquipmentResolutionContext(
             IReadOnlyDictionary<string, ApparelFootprint>? footprints = null,
@@ -92,7 +88,9 @@ namespace OrderedWork.Core
             bool emergencyActive = false,
             EquipmentOverrides? overrides = null,
             Func<string, bool>? isApparelAvailable = null,
-            Func<string, string, bool>? canWearTogether = null)
+            Func<string, string, bool>? canWearTogether = null,
+            IEnumerable<InventoryGroup>? pawnInventoryGroups = null,
+            IEnumerable<string>? inventoryGroupOrder = null)
         {
             Footprints = footprints ?? new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal);
             AllowedApparel = new HashSet<string>(
@@ -107,6 +105,13 @@ namespace OrderedWork.Core
             Overrides = overrides ?? new EquipmentOverrides();
             IsApparelAvailable = isApparelAvailable;
             CanWearTogether = canWearTogether;
+            PawnInventoryGroups = (pawnInventoryGroups ?? Enumerable.Empty<InventoryGroup>())
+                .Where(group => group != null)
+                .ToList();
+            InventoryGroupOrder = (inventoryGroupOrder ?? Enumerable.Empty<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim())
+                .ToList();
         }
     }
 
@@ -134,10 +139,7 @@ namespace OrderedWork.Core
             ApplySets(context, plan, occupied, reservations, EquipmentSetRole.Emergency);
             ApplySets(context, plan, occupied, reservations, EquipmentSetRole.WorkType);
             ApplySets(context, plan, occupied, reservations, EquipmentSetRole.Principal);
-            AddInventory(context, plan);
-            ResolvePrimaryEquipment(context, plan);
-            ApplyInventoryOverrides(context, plan);
-            BuildInventoryEntries(context, plan);
+            BuildInventoryPlan(context, plan);
             return plan;
         }
 

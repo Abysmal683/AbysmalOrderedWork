@@ -110,6 +110,7 @@ namespace OrderedWork.Data
         public string bodyPartGroupDefName = "";
         public string apparelLayerDefName = "";
         public string defName = "";
+        public string groupId = "";
         public int count;
         public bool forbidden;
 
@@ -120,8 +121,82 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref bodyPartGroupDefName, "bodyPartGroupDefName", "");
             Scribe_Values.Look(ref apparelLayerDefName, "apparelLayerDefName", "");
             Scribe_Values.Look(ref defName, "defName", "");
+            Scribe_Values.Look(ref groupId, "groupId", "");
             Scribe_Values.Look(ref count, "count", 0);
             Scribe_Values.Look(ref forbidden, "forbidden", false);
+        }
+    }
+
+    /// <summary>One alternative of a pawn-owned inventory group.</summary>
+    public class PawnInventoryAlternative : IExposable
+    {
+        public string defName = "";
+        public int priority;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref defName, "defName", "");
+            Scribe_Values.Look(ref priority, "priority", 0);
+        }
+    }
+
+    /// <summary>
+    /// A pawn-owned inventory group created by generic add. It is not part of any
+    /// saved set and travels with the pawn's policy record.
+    /// </summary>
+    public class PawnInventoryGroup : IExposable
+    {
+        public string id = "";
+        public int count;
+        public bool equipInHand;
+        public List<PawnInventoryAlternative> alternatives = new List<PawnInventoryAlternative>();
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref id, "id", "");
+            Scribe_Values.Look(ref count, "count", 0);
+            Scribe_Values.Look(ref equipInHand, "equipInHand", false);
+            Scribe_Collections.Look(ref alternatives, "alternatives", LookMode.Deep);
+            if (Scribe.mode == LoadSaveMode.LoadingVars && alternatives == null)
+            {
+                alternatives = new List<PawnInventoryAlternative>();
+            }
+        }
+
+        public InventoryGroup ToCore()
+        {
+            return new InventoryGroup
+            {
+                Id = id,
+                Count = count,
+                EquipInHand = equipInHand,
+                Alternatives = (alternatives ?? new List<PawnInventoryAlternative>())
+                    .Where(value => value != null)
+                    .Select(value => new InventoryAlternative
+                    {
+                        DefName = value.defName,
+                        Priority = value.priority
+                    })
+                    .ToList()
+            };
+        }
+
+        public static PawnInventoryGroup FromCore(InventoryGroup group)
+        {
+            return new PawnInventoryGroup
+            {
+                id = group.Id,
+                count = group.Count,
+                equipInHand = group.EquipInHand,
+                alternatives = (group.Alternatives ?? new List<InventoryAlternative>())
+                    .Where(value => value != null)
+                    .Select(value => new PawnInventoryAlternative
+                    {
+                        defName = value.DefName,
+                        priority = value.Priority
+                    })
+                    .ToList()
+            };
         }
     }
     internal static class PolicyValidation
@@ -265,25 +340,52 @@ namespace OrderedWork.Data
                 value.bodyPartGroupDefName = (value.bodyPartGroupDefName ?? "").Trim();
                 value.apparelLayerDefName = (value.apparelLayerDefName ?? "").Trim();
                 value.defName = (value.defName ?? "").Trim();
+                value.groupId = (value.groupId ?? "").Trim();
+                // Legacy def-based inventory overrides are dropped: inventory
+                // overrides now target groups (groupId + count delta).
+                if (string.Equals(value.kind, "inventory", StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 if (!EquipmentAssignmentRules.IsValidOverride(
                     value.kind,
                     value.bodyDefName,
                     value.bodyPartGroupDefName,
                     value.apparelLayerDefName,
-                    value.defName))
+                    value.defName,
+                    value.groupId))
                 {
                     continue;
                 }
-                string key = EquipmentAssignmentRules.OverrideKey(
-                    value.kind,
-                    value.bodyDefName,
-                    value.bodyPartGroupDefName,
-                    value.apparelLayerDefName,
-                    value.defName);
+                string key = string.Equals(value.kind, "inventoryGroup", StringComparison.Ordinal)
+                    ? EquipmentAssignmentRules.OverrideKey(value.kind, "", "", "", value.groupId)
+                    : EquipmentAssignmentRules.OverrideKey(
+                        value.kind,
+                        value.bodyDefName,
+                        value.bodyPartGroupDefName,
+                        value.apparelLayerDefName,
+                        value.defName);
                 unique[key] = value;
             }
             values.Clear();
             values.AddRange(unique.Values);
+        }
+
+        public static void NormalizePawnInventoryGroups(List<PawnInventoryGroup> groups)
+        {
+            if (groups == null)
+            {
+                return;
+            }
+            List<InventoryGroup> core = groups
+                .Where(value => value != null)
+                .Select(value => value.ToCore())
+                .ToList();
+            EquipmentSet scratch = new EquipmentSet();
+            scratch.Inventory = core;
+            scratch.Normalize();
+            groups.Clear();
+            groups.AddRange(scratch.Inventory.Select(PawnInventoryGroup.FromCore));
         }
     }
 }

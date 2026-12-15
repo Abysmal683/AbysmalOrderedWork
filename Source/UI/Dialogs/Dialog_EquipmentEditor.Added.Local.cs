@@ -53,7 +53,11 @@ namespace OrderedWork.UI
             }
 
             string term = (addedSearch ?? "").Trim();
-            List<string> alternatives = (set.PrimaryEquipmentAlternatives ?? new List<string>())
+            InventoryGroup? hand = HandGroup();
+            List<string> alternatives = (hand?.Alternatives ?? new List<InventoryAlternative>())
+                .Where(value => value != null)
+                .OrderBy(value => value.Priority)
+                .Select(value => value.DefName)
                 .Where(value => string.IsNullOrEmpty(term)
                     || value.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
                     || DefLabel(value).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -86,10 +90,9 @@ namespace OrderedWork.UI
                                 && Event.current.clickCount >= 2)
                             && Mouse.IsOver(row))
                         {
-                            if (set.PrimaryEquipmentAlternatives != null)
+                            if (hand != null)
                             {
-                                set.PrimaryEquipmentAlternatives.RemoveAll(value =>
-                                    string.Equals(value, defName, StringComparison.Ordinal));
+                                EquipmentSetEditing.RemoveGroupAlternative(set, hand, defName);
                             }
                             dirty = true;
                             metadataState.SelectedDefName = null;
@@ -362,7 +365,7 @@ namespace OrderedWork.UI
             }
             int index = targetIndex + (result.Before ? 0 : 1);
             if (sourceIndex < index) index--;
-            bool moved = EquipmentSetEditing.MovePrimaryAlternative(set,
+            bool moved = EquipmentSetEditing.MoveGroupAlternative(HandGroup(),
                 alternatives[sourceIndex], index);
             if (moved) dirty = true;
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:weapon] apply moved=" + moved, OrderedWorkLogCategory.Equipment);

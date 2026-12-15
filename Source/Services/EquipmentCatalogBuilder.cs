@@ -24,6 +24,11 @@ namespace OrderedWork.Services
     {
         private const int MaxCacheEntries = 32;
 
+        static EquipmentCatalogBuilder()
+        {
+            EquipmentDefRules.EnsureRegistered();
+        }
+
         private static readonly Dictionary<string, EquipmentCatalogSnapshot> cache =
             new Dictionary<string, EquipmentCatalogSnapshot>(StringComparer.Ordinal);
         private static readonly Queue<string> cacheOrder = new Queue<string>();

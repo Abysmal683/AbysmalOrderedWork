@@ -158,34 +158,250 @@ namespace OrderedWork.Core
             return groupedEntries == null || SameReferences(groupedEntries, set.ExecutionOrder);
         }
 
-        public static bool MovePrimaryAlternative(EquipmentSet? set, string? defName, int targetIndex)
+        public static bool MoveGroupAlternative(InventoryGroup? group, string? defName,
+            int targetIndex)
         {
-            if (set?.PrimaryEquipmentAlternatives == null || string.IsNullOrWhiteSpace(defName))
+            if (group?.Alternatives == null || string.IsNullOrWhiteSpace(defName))
             {
                 return false;
             }
 
-            int current = set.PrimaryEquipmentAlternatives.FindIndex(value =>
-                string.Equals(value, defName, StringComparison.Ordinal));
+            List<InventoryAlternative> ordered = group.Alternatives
+                .Where(value => value != null)
+                .OrderBy(value => value.Priority)
+                .ToList();
+            int current = ordered.FindIndex(value =>
+                string.Equals(value.DefName, defName, StringComparison.Ordinal));
             if (current < 0)
             {
                 return false;
             }
 
-            int target = targetIndex < 0
-                ? 0
-                : (targetIndex >= set.PrimaryEquipmentAlternatives.Count
-                    ? set.PrimaryEquipmentAlternatives.Count - 1
-                    : targetIndex);
+            int target = Math.Clamp(targetIndex, 0, ordered.Count - 1);
             if (current == target)
             {
                 return false;
             }
 
-            string moved = set.PrimaryEquipmentAlternatives[current];
-            set.PrimaryEquipmentAlternatives.RemoveAt(current);
-            set.PrimaryEquipmentAlternatives.Insert(target, moved);
+            InventoryAlternative moving = ordered[current];
+            ordered.RemoveAt(current);
+            ordered.Insert(target, moving);
+            for (int index = 0; index < ordered.Count; index++)
+            {
+                ordered[index].Priority = index;
+            }
+            group.Alternatives = ordered;
             return true;
+        }
+
+        public static void NormalizePriorities(InventoryGroup group)
+        {
+            if (group?.Alternatives == null)
+            {
+                return;
+            }
+
+            List<InventoryAlternative> ordered = group.Alternatives
+                .Where(value => value != null)
+                .OrderBy(value => value.Priority)
+                .ToList();
+            for (int index = 0; index < ordered.Count; index++)
+            {
+                ordered[index].Priority = index;
+            }
+            group.Alternatives = ordered;
+        }
+
+        /// <summary>
+        /// Creates a new inventory group with the def as its only alternative.
+        /// Returns null when the def already belongs to another group in the set.
+        /// </summary>
+        public static InventoryGroup? AddInventoryGroup(EquipmentSet? set, string? defName,
+            int count = 1, bool equipInHand = false)
+        {
+            if (set == null || string.IsNullOrWhiteSpace(defName))
+            {
+                return null;
+            }
+            string trimmed = defName.Trim();
+            if (EquipmentInventoryRules.HasDef(set, trimmed))
+            {
+                return null;
+            }
+            if (equipInHand && !EquipmentInventoryRules.IsHandEquippable(trimmed))
+            {
+                return null;
+            }
+            if (equipInHand && set.Inventory.Any(value => value != null && value.EquipInHand))
+            {
+                return null;
+            }
+
+            InventoryGroup group = new InventoryGroup
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Count = Math.Max(1, count),
+                EquipInHand = equipInHand,
+                Alternatives = new List<InventoryAlternative>
+                {
+                    new InventoryAlternative { DefName = trimmed, Priority = 0 }
+                }
+            };
+            set.Inventory.Add(group);
+            EnsureExecutionEntry(set, group.Id);
+            return group;
+        }
+
+        /// <summary>
+        /// Adds an alternative to a group. Duplicates across the set and
+        /// non-hand-equippable defs in a hand group are rejected.
+        /// </summary>
+        public static bool AddGroupAlternative(EquipmentSet? set, InventoryGroup? group,
+            string? defName)
+        {
+            if (set == null || group == null || string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            string trimmed = defName.Trim();
+            if (group.Alternatives.Any(value => value != null
+                && string.Equals(value.DefName, trimmed, StringComparison.Ordinal)))
+            {
+                return false;
+            }
+            if (EquipmentInventoryRules.HasDef(set, trimmed, group))
+            {
+                return false;
+            }
+            if (group.EquipInHand && !EquipmentInventoryRules.IsHandEquippable(trimmed))
+            {
+                return false;
+            }
+            group.Alternatives.Add(new InventoryAlternative
+            {
+                DefName = trimmed,
+                Priority = group.Alternatives.Count
+            });
+            NormalizePriorities(group);
+            EnsureExecutionEntry(set, group.Id);
+            return true;
+        }
+
+        public static bool RemoveGroupAlternative(EquipmentSet? set, InventoryGroup? group,
+            string? defName)
+        {
+            if (set == null || group == null || string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            int removed = group.Alternatives.RemoveAll(value => value != null
+                && string.Equals(value.DefName, defName.Trim(), StringComparison.Ordinal));
+            if (removed == 0)
+            {
+                return false;
+            }
+            NormalizePriorities(group);
+            if (group.Alternatives.Count == 0)
+            {
+                RemoveInventoryGroup(set, group.Id);
+            }
+            return true;
+        }
+
+        public static bool RemoveInventoryGroup(EquipmentSet? set, string? groupId)
+        {
+            if (set == null || string.IsNullOrWhiteSpace(groupId))
+            {
+                return false;
+            }
+            int removed = set.Inventory.RemoveAll(value => value != null
+                && string.Equals(value.Id, groupId, StringComparison.Ordinal));
+            if (removed == 0)
+            {
+                return false;
+            }
+            set.ExecutionOrder?.RemoveAll(entry => entry != null
+                && entry.Kind == EquipmentEntryKind.InventoryGroup
+                && string.Equals(entry.GroupId, groupId, StringComparison.Ordinal));
+            return true;
+        }
+
+        /// <summary>
+        /// Toggles the hand mark. Marking is blocked when the group contains a
+        /// non-hand-equippable alternative or another hand group already exists.
+        /// </summary>
+        public static bool SetEquipInHand(EquipmentSet? set, InventoryGroup? group, bool value)
+        {
+            if (set == null || group == null)
+            {
+                return false;
+            }
+            if (!value)
+            {
+                if (!group.EquipInHand)
+                {
+                    return false;
+                }
+                group.EquipInHand = false;
+                return true;
+            }
+            if (group.EquipInHand || !EquipmentInventoryRules.CanEquipInHand(set, group))
+            {
+                return false;
+            }
+            group.EquipInHand = true;
+            if (group.Count <= 0)
+            {
+                group.Count = 1;
+            }
+            EnsureExecutionEntry(set, group.Id);
+            return true;
+        }
+
+        public static bool ChangeGroupCount(EquipmentSet? set, InventoryGroup? group, int delta)
+        {
+            if (set == null || group == null || delta == 0)
+            {
+                return false;
+            }
+            int next = Math.Max(0, group.Count + delta);
+            if (next == group.Count)
+            {
+                return false;
+            }
+            group.Count = next;
+            if (next == 0)
+            {
+                RemoveInventoryGroup(set, group.Id);
+            }
+            return true;
+        }
+
+        public static EquipmentEntry EnsureExecutionEntry(EquipmentSet set, string? groupId)
+        {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                throw new ArgumentException("Group id is required.", nameof(groupId));
+            }
+            if (set.ExecutionOrder == null)
+            {
+                set.ExecutionOrder = new List<EquipmentEntry>();
+            }
+            EquipmentEntry? existing = set.ExecutionOrder.FirstOrDefault(entry =>
+                entry != null
+                && entry.Kind == EquipmentEntryKind.InventoryGroup
+                && string.Equals(entry.GroupId, groupId, StringComparison.Ordinal));
+            if (existing != null)
+            {
+                return existing;
+            }
+            EquipmentEntry created = new EquipmentEntry
+            {
+                Kind = EquipmentEntryKind.InventoryGroup,
+                GroupId = groupId
+            };
+            set.ExecutionOrder.Add(created);
+            return created;
         }
 
         private static List<CellRule> BuildGroupedCells(EquipmentSet set)

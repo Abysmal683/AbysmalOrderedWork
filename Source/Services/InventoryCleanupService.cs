@@ -61,12 +61,19 @@ namespace OrderedWork.Services
                         && set.Role == EquipmentSetRole.WorkType)
                     .Select(set => set.Id),
                 StringComparer.Ordinal);
-            HashSet<string> workTypeDefs = new HashSet<string>(
-                plan.InventorySourceSets
-                    .Where(pair => pair.Value != null
-                        && pair.Value.Any(workTypeSources.Contains))
-                    .Select(pair => pair.Key),
-                StringComparer.Ordinal);
+            HashSet<string> workTypeDefs = new HashSet<string>(StringComparer.Ordinal);
+            foreach (InventoryPlanEntry entry in plan.InventoryEntries)
+            {
+                if (entry == null || entry.Target <= 0 || entry.Deactivated
+                    || !entry.SourceSetIds.Any(workTypeSources.Contains))
+                {
+                    continue;
+                }
+                foreach (InventoryAlternativeState alternative in entry.ActiveAlternatives)
+                {
+                    workTypeDefs.Add(alternative.DefName);
+                }
+            }
 
             List<Thing> items = pawn.inventory.innerContainer
                 .Where(thing => thing != null && thing.def != null
@@ -253,9 +260,13 @@ namespace OrderedWork.Services
             }
             foreach (InventoryPlanEntry entry in plan.InventoryEntries)
             {
-                if (entry.Target > 0)
+                if (entry == null || entry.Target <= 0 || entry.Deactivated)
                 {
-                    required.Add(entry.DefName);
+                    continue;
+                }
+                foreach (InventoryAlternativeState alternative in entry.ActiveAlternatives)
+                {
+                    required.Add(alternative.DefName);
                 }
             }
             foreach (EquipmentSelection selection in plan.Selections)

@@ -27,11 +27,18 @@ namespace OrderedWork.Services
                     EquipmentStockService.IsApparelAvailable(pawn, defName, null, false);
                 EquipmentPlanBuild build = EquipmentPlanBuilder.Build(
                     pawn, entry, catalog, sets, available, null);
-                HashSet<string> required = new HashSet<string>(
-                    build.Plan.InventoryEntries
-                        .Where(value => value.Target > 0)
-                        .Select(value => value.DefName),
-                    StringComparer.Ordinal);
+                HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
+                foreach (InventoryPlanEntry planEntry in build.Plan.InventoryEntries)
+                {
+                    if (planEntry == null || planEntry.Target <= 0 || planEntry.Deactivated)
+                    {
+                        continue;
+                    }
+                    foreach (InventoryAlternativeState alternative in planEntry.ActiveAlternatives)
+                    {
+                        required.Add(alternative.DefName);
+                    }
+                }
                 List<Thing> drop = pawn.inventory.innerContainer
                     .Where(value => value != null && !required.Contains(value.def.defName))
                     .ToList();

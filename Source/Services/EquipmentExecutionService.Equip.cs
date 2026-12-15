@@ -79,7 +79,7 @@ namespace OrderedWork.Services
                 if (jobs.Count == 0)
                 {
                     if (plan.Selections.Count == 0 && string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
-                        && plan.Inventory.Count == 0)
+                        && !plan.HasInventoryDemand)
                     {
                         OrderedWorkMod.DebugLog("No active equipment plan for " + pawn.LabelShort
                             + "; vanilla behavior remains in control.", OrderedWorkLogCategory.Equipment);

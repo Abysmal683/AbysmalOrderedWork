@@ -53,10 +53,6 @@ namespace OrderedWork.UI
         public string? PrimaryEquipmentDefName { get; private set; }
         public Dictionary<string, int> Inventory { get; } =
             new Dictionary<string, int>(StringComparer.Ordinal);
-        public Dictionary<string, int> InventoryFromSets { get; } =
-            new Dictionary<string, int>(StringComparer.Ordinal);
-        public Dictionary<string, int> InventoryFromOverrides { get; } =
-            new Dictionary<string, int>(StringComparer.Ordinal);
         public List<InventoryPlanEntry> InventoryEntries { get; } =
             new List<InventoryPlanEntry>();
         public List<EquipmentTagState> TagStates { get; } = new List<EquipmentTagState>();
@@ -225,8 +221,6 @@ namespace OrderedWork.UI
                 SchemaVersion = set.SchemaVersion,
                 Role = EquipmentSetRole.Principal,
                 Order = set.Order,
-                PrimaryEquipmentAlternatives = new List<string>(
-                    set.PrimaryEquipmentAlternatives ?? new List<string>()),
                 Cells = set.Cells,
                 ExecutionOrder = set.ExecutionOrder,
                 Inventory = set.Inventory
@@ -307,31 +301,44 @@ namespace OrderedWork.UI
 
             PrimaryEquipmentDefName = resolved.PrimaryEquipmentDefName;
             Inventory.Clear();
-            foreach (KeyValuePair<string, int> pair in resolved.Inventory)
-            {
-                Inventory[pair.Key] = pair.Value;
-            }
-            InventoryFromSets.Clear();
-            foreach (KeyValuePair<string, int> pair in resolved.InventoryFromSets)
-            {
-                InventoryFromSets[pair.Key] = pair.Value;
-            }
-            InventoryFromOverrides.Clear();
-            foreach (KeyValuePair<string, int> pair in resolved.InventoryFromOverrides)
-            {
-                InventoryFromOverrides[pair.Key] = pair.Value;
-            }
             InventoryEntries.Clear();
             foreach (InventoryPlanEntry entry in resolved.InventoryEntries)
             {
+                if (entry == null)
+                {
+                    continue;
+                }
                 InventoryEntries.Add(new InventoryPlanEntry
                 {
+                    GroupId = entry.GroupId,
                     DefName = entry.DefName,
+                    Count = entry.Count,
                     FromSets = entry.FromSets,
                     Delta = entry.Delta,
                     Target = entry.Target,
-                    Forbidden = entry.Forbidden
+                    Carried = entry.Carried,
+                    Equipped = entry.Equipped,
+                    EquipInHand = entry.EquipInHand,
+                    Deactivated = entry.Deactivated,
+                    Forbidden = entry.Forbidden,
+                    SourceSetIds = new List<string>(entry.SourceSetIds ?? new List<string>()),
+                    Alternatives = (entry.Alternatives ?? new List<InventoryAlternativeState>())
+                        .Where(alternative => alternative != null)
+                        .Select(alternative => new InventoryAlternativeState
+                        {
+                            DefName = alternative.DefName,
+                            Priority = alternative.Priority,
+                            Active = alternative.Active,
+                            Carried = alternative.Carried,
+                            Equipped = alternative.Equipped
+                        })
+                        .ToList()
                 });
+                if (!string.IsNullOrWhiteSpace(entry.DefName) && entry.Target > 0
+                    && !entry.Deactivated)
+                {
+                    Inventory[entry.DefName] = entry.Target;
+                }
             }
         }
 

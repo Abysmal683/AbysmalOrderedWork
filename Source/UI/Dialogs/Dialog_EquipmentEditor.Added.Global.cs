@@ -56,12 +56,7 @@ namespace OrderedWork.UI
                         bool hovered = GroupContains(row);
                         if (hovered)
                         {
-                            string? hoverDef = entry.Kind == EquipmentEntryKind.ApparelCell
-                                ? set.Cells.FirstOrDefault(value => value.Cell == entry.Cell)?.Alternatives
-                                    .OrderBy(value => value.Priority).FirstOrDefault()?.DefName
-                                : entry.Kind == EquipmentEntryKind.Weapon
-                                    ? set.PrimaryEquipmentAlternatives?.FirstOrDefault()
-                                    : entry.DefName;
+                            string? hoverDef = EntryPrimaryDef(entry);
                             metadataState.HoverDefName = hoverDef;
                             if (entry.Kind == EquipmentEntryKind.ApparelCell
                                 && !string.IsNullOrWhiteSpace(hoverDef)
@@ -86,13 +81,9 @@ namespace OrderedWork.UI
                                     ConfirmRemoveCell(removeRule);
                                 }
                             }
-                            else if (entry.Kind == EquipmentEntryKind.Weapon)
-                            {
-                                ConfirmRemoveWeapon();
-                            }
                             else
                             {
-                                ConfirmRemoveInventory(entry.DefName);
+                                ConfirmRemoveInventory(entry.GroupId);
                             }
                             Event.current.Use();
                             break;
@@ -169,6 +160,22 @@ namespace OrderedWork.UI
                     Event.current.mousePosition);
             }
         }
+
+        private InventoryGroup? GroupOf(EquipmentEntry entry)
+        {
+            return FindInventoryGroup(entry.GroupId);
+        }
+
+        private string? EntryPrimaryDef(EquipmentEntry entry)
+        {
+            if (entry.Kind == EquipmentEntryKind.ApparelCell)
+            {
+                return set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell)
+                    ?.Alternatives.OrderBy(value => value.Priority).FirstOrDefault()?.DefName;
+            }
+            return GroupOf(entry)?.PrimaryDefName;
+        }
+
         private bool IsVisibleGlobalEntry(EquipmentEntry entry, string term)
         {
             string text;
@@ -195,26 +202,23 @@ namespace OrderedWork.UI
                 }
                 text = search.ToString();
             }
-            else if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                text = "weapon tool " + string.Join(" ", (set?.PrimaryEquipmentAlternatives ?? new List<string>())
-                    .Select(DefLabel));
-                if ((set?.PrimaryEquipmentAlternatives?.Count ?? 0) == 0)
-                {
-                    return false;
-                }
-            }
             else
             {
-                InventoryTarget? target = set?.Inventory.FirstOrDefault(value => value.DefName == entry.DefName);
-                if (target == null)
+                InventoryGroup? group = GroupOf(entry);
+                if (group == null)
                 {
                     return false;
                 }
-                text = entry.DefName + " " + DefLabel(entry.DefName);
+                StringBuilder search = new StringBuilder("inventory inventory group ");
+                foreach (InventoryAlternative alternative in group.Alternatives)
+                {
+                    search.Append(' ').Append(alternative.DefName).Append(' ').Append(DefLabel(alternative.DefName));
+                }
+                text = search.ToString();
             }
             return string.IsNullOrEmpty(term) || text.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
         }
+
         private string EntryLabel(EquipmentEntry entry)
         {
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
@@ -223,13 +227,12 @@ namespace OrderedWork.UI
                 CellAlternative? primary = rule?.Alternatives.OrderBy(value => value.Priority).FirstOrDefault();
                 return primary == null ? RowLabel(entry.Cell.BodyPartGroupDefName) : DefLabel(primary.DefName);
             }
-            if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                string? weapon = set?.PrimaryEquipmentAlternatives?.FirstOrDefault();
-                return weapon == null ? T("OrderedWork.Equipment.Editor.WeaponEmpty", "No primary weapon or tool") : DefLabel(weapon);
-            }
-            return DefLabel(entry.DefName);
+            string? defName = GroupOf(entry)?.PrimaryDefName;
+            return string.IsNullOrWhiteSpace(defName)
+                ? T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory")
+                : DefLabel(defName);
         }
+
         private string EntrySubLabel(EquipmentEntry entry, int order)
         {
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
@@ -238,15 +241,11 @@ namespace OrderedWork.UI
                 return "#" + order + " · " + (rule?.Alternatives.Count ?? 0) + " · "
                     + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
             }
-            if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                return "#" + order + " · " + (set?.PrimaryEquipmentAlternatives?.Count ?? 0)
-                    + " · " + T("OrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool");
-            }
-            InventoryTarget? target = set?.Inventory.FirstOrDefault(value => value.DefName == entry.DefName);
-            return "#" + order + " · " + (target?.Expected ?? 0) + " · "
+            InventoryGroup? group = GroupOf(entry);
+            return "#" + order + " · " + (group?.Count ?? 0) + " · "
                 + T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
         }
+
         private Texture2D? EntryIcon(EquipmentEntry entry)
         {
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
@@ -255,12 +254,9 @@ namespace OrderedWork.UI
                 string? defName = rule?.Alternatives.OrderBy(value => value.Priority).FirstOrDefault()?.DefName;
                 return ApparelIconResolver.IconOf(defName);
             }
-            if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                return ApparelIconResolver.IconOf(set?.PrimaryEquipmentAlternatives?.FirstOrDefault());
-            }
-            return ApparelIconResolver.IconOf(entry.DefName);
+            return ApparelIconResolver.IconOf(GroupOf(entry)?.PrimaryDefName);
         }
+
         private string? EntryTooltip(EquipmentEntry entry)
         {
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
@@ -295,13 +291,11 @@ namespace OrderedWork.UI
                 }
                 return tooltip;
             }
-            if (entry.Kind == EquipmentEntryKind.Weapon)
-            {
-                string? weapon = set?.PrimaryEquipmentAlternatives?.FirstOrDefault();
-                return weapon == null ? null : BuildWeaponTooltip(weapon);
-            }
-            return BuildApparelTooltip(entry.DefName, null, 0, 0, true);
+            InventoryGroup? group = GroupOf(entry);
+            string topDef = group?.PrimaryDefName ?? "";
+            return BuildInventoryTooltip(topDef, group);
         }
+
         private void HandleGlobalClick(EquipmentEntry entry)
         {
             float now = Time.realtimeSinceStartup;
@@ -311,54 +305,37 @@ namespace OrderedWork.UI
             lastGlobalClickKey = entry.Key;
             lastGlobalClickAt = now;
             selectedGlobalRowKey = entry.Key;
-            metadataState.SelectedDefName = entry.Kind == EquipmentEntryKind.ApparelCell
-                ? set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell)?.Alternatives
-                    .OrderBy(value => value.Priority).FirstOrDefault()?.DefName
-                : entry.Kind == EquipmentEntryKind.Weapon
-                    ? set?.PrimaryEquipmentAlternatives?.FirstOrDefault()
-                    : entry.DefName;
+            metadataState.SelectedDefName = EntryPrimaryDef(entry);
             if (doubleClick)
             {
                 SelectGlobalEntry(entry);
             }
         }
+
         private void SelectGlobalEntry(EquipmentEntry entry)
         {
             selectedGlobalRowKey = null;
             EnterGlobalEntryContext(entry);
         }
-        private void ConfirmRemoveWeapon()
+
+        private void ConfirmRemoveInventory(string groupId)
         {
             if (set == null)
             {
                 return;
             }
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                T("OrderedWork.Equipment.Editor.RemoveWeaponConfirm", "Remove all weapon/tool alternatives from this set?"),
-                delegate
-                {
-                    set.PrimaryEquipmentAlternatives?.Clear();
-                    set.ExecutionOrder?.RemoveAll(entry => entry.Kind == EquipmentEntryKind.Weapon);
-                    ClearWeaponContextAfterRemoval();
-                    dirty = true;
-                },
-                true,
-                T("OrderedWork.Equipment.Editor.RemoveWeaponTitle", "Remove weapon slot")));
-        }
-        private void ConfirmRemoveInventory(string defName)
-        {
-            if (set == null)
+            InventoryGroup? group = FindInventoryGroup(groupId);
+            if (group == null)
             {
                 return;
             }
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                T("OrderedWork.Equipment.Editor.RemoveInventoryConfirm", "Remove this inventory item from the set?") + "\n" + DefLabel(defName),
+                T("OrderedWork.Equipment.Editor.RemoveInventoryConfirm", "Remove this inventory item from the set?") + "\n" + DefLabel(group.PrimaryDefName),
                 delegate
                 {
-                    set.Inventory.RemoveAll(target => target.DefName == defName);
-                    set.ExecutionOrder?.RemoveAll(entry =>
-                        entry.Kind == EquipmentEntryKind.InventoryItem && entry.DefName == defName);
-                    if (string.Equals(metadataState.SelectedDefName, defName, StringComparison.Ordinal))
+                    RemoveInventoryGroup(group.Id);
+                    if (metadataState.SelectedDefName != null
+                        && group.Alternatives.All(alternative => alternative.DefName != metadataState.SelectedDefName))
                     {
                         metadataState.SelectedDefName = null;
                     }
@@ -367,6 +344,7 @@ namespace OrderedWork.UI
                 true,
                 T("OrderedWork.Equipment.Editor.RemoveInventoryTitle", "Remove inventory item")));
         }
+
         private void ApplyAddedGlobalDrop(List<EquipmentEntry> entries,
             UiDragResult result)
         {

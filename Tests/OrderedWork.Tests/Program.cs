@@ -14,6 +14,7 @@ namespace OrderedWork.Tests
 
         private static int Main()
         {
+            EquipmentInventoryRules.IsHandEquippable = _ => true;
             Run("NormalizeOrder appends all when order is empty", TestEmptyOrderAppendsAll);
             Run("NormalizeOrder keeps custom order first", TestCustomOrderWins);
             Run("NormalizeOrder drops unknown ids and duplicates", TestUnknownAndDuplicates);
@@ -84,6 +85,15 @@ namespace OrderedWork.Tests
             Run("Equipment resolver unions inventory and overflows primary", TestEquipmentResolverInventory);
             Run("Equipment resolver applies pawn inventory adjustments", TestEquipmentResolverInventoryOverride);
             Run("Equipment inventory order preserves saved positions", TestEquipmentInventoryOrder);
+            Run("Inventory groups normalize duplicates and empty groups", TestInventoryGroupNormalize);
+            Run("Inventory groups keep one homogeneous hand group", TestInventoryGroupHandMark);
+            Run("Inventory group OR arithmetic reports demand available missing", TestInventoryGroupOrMath);
+            Run("Inventory resolver deactivates duplicate group claims", TestInventoryGroupDuplicateClaim);
+            Run("Equipment set schema 2 migration drops legacy inventory", TestEquipmentSetSchemaTwoMigration);
+            Run("Inventory group picks an alternative by local priority", TestInventoryGroupPickPriority);
+            Run("Inventory group upgrade replaces a worse carried alternative", TestInventoryGroupUpgrade);
+            Run("Inventory group weight reports min max and average", TestInventoryGroupWeightRange);
+            Run("Inventory group editing guards duplicates and hand mark", TestInventoryGroupEditing);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
             Run("Equipment resolver leaves untagged forced primary as ghost", TestEquipmentUntaggedForcedPrimary);
@@ -467,6 +477,24 @@ namespace OrderedWork.Tests
         private static ApparelSlotKey LegsShell()
         {
             return new ApparelSlotKey("Human", "Legs", "Shell");
+        }
+
+        private static InventoryGroup Group(string id, int count, bool equipInHand,
+            params string[] alternatives)
+        {
+            return new InventoryGroup
+            {
+                Id = id,
+                Count = count,
+                EquipInHand = equipInHand,
+                Alternatives = alternatives
+                    .Select((defName, index) => new InventoryAlternative
+                    {
+                        DefName = defName,
+                        Priority = index
+                    })
+                    .ToList()
+            };
         }
 
         private static CellRule Rule(ApparelSlotKey cell, params string[] alternatives)
@@ -1140,7 +1168,10 @@ namespace OrderedWork.Tests
             {
                 Id = "primary",
                 Role = EquipmentSetRole.Principal,
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle", "Knife" }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Knife")
+                }
             };
             EquipmentResolutionContext context = Context(
                 new[] { set },
@@ -1152,6 +1183,9 @@ namespace OrderedWork.Tests
             Assert(plan.PrimaryEquipmentDefName == "Rifle", "first alternative is primary");
             AssertEqual(2, plan.PrimaryEquipmentAlternatives.Count);
             Assert(plan.PrimaryEquipmentAlternatives[1] == "Knife", "second alternative is retained");
+            AssertEqual(1, plan.InventoryEntries.Count);
+            Assert(plan.InventoryEntries[0].EquipInHand, "hand group entry is marked");
+            AssertEqual(1, plan.InventoryEntries[0].Target);
         }
 
         private static void TestEquipmentForcedPrimaryKeepsTagInventory()
@@ -1160,13 +1194,13 @@ namespace OrderedWork.Tests
             {
                 Id = "dominant",
                 Role = EquipmentSetRole.Mandatory,
-                PrimaryEquipmentAlternatives = new List<string> { "Bow" }
+                Inventory = new List<InventoryGroup> { Group("bow", 1, true, "Bow") }
             };
             EquipmentSet forcedOwner = new EquipmentSet
             {
                 Id = "forced",
                 Role = EquipmentSetRole.Principal,
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle", "Knife" }
+                Inventory = new List<InventoryGroup> { Group("rk", 1, true, "Rifle", "Knife") }
             };
             EquipmentOverrides overrides = new EquipmentOverrides
             {
@@ -1181,8 +1215,13 @@ namespace OrderedWork.Tests
             EquipmentPlan plan = EquipmentResolver.Resolve(context);
 
             Assert(plan.PrimaryEquipmentDefName == "Rifle", "forced primary wins");
-            AssertEqual(1, plan.Inventory["Bow"]);
-            AssertEqual(1, plan.Inventory["Rifle"]);
+            AssertEqual(2, plan.InventoryEntries.Count);
+            AssertEqual(1, plan.InventoryEntries[0].Target);
+            AssertEqual(1, plan.InventoryEntries[1].Target);
+            Assert(plan.InventoryEntries.Any(entry => entry.DefName == "Bow" && entry.Target == 1),
+                "dominant hand group keeps its demand");
+            Assert(plan.InventoryEntries.Any(entry => entry.DefName == "Rifle" && entry.Target == 1),
+                "forced owner hand group keeps its demand");
         }
 
         private static void TestEquipmentUntaggedForcedPrimary()
@@ -1191,7 +1230,7 @@ namespace OrderedWork.Tests
             {
                 Id = "dominant",
                 Role = EquipmentSetRole.Principal,
-                PrimaryEquipmentAlternatives = new List<string> { "Bow" }
+                Inventory = new List<InventoryGroup> { Group("bow", 1, true, "Bow") }
             };
             EquipmentOverrides overrides = new EquipmentOverrides
             {
@@ -1203,8 +1242,10 @@ namespace OrderedWork.Tests
                 overrides: overrides));
 
             Assert(plan.PrimaryEquipmentDefName == "Rifle", "forced untagged primary wins");
-            AssertEqual(1, plan.Inventory["Bow"]);
-            Assert(!plan.Inventory.ContainsKey("Rifle"),
+            AssertEqual(1, plan.InventoryEntries.Count);
+            Assert(plan.InventoryEntries[0].DefName == "Bow", "bow demand remains");
+            AssertEqual(1, plan.InventoryEntries[0].Target);
+            Assert(!plan.InventoryEntries.Any(entry => entry.DefName == "Rifle"),
                 "untagged forced primary has no natural inventory demand");
         }
 
@@ -1214,19 +1255,23 @@ namespace OrderedWork.Tests
             {
                 Id = "first",
                 Role = EquipmentSetRole.Mandatory,
-                PrimaryEquipmentAlternatives = new List<string> { "Bow" }
+                Inventory = new List<InventoryGroup> { Group("g1", 1, true, "Bow") }
             };
             EquipmentSet second = new EquipmentSet
             {
                 Id = "second",
                 Role = EquipmentSetRole.Principal,
-                PrimaryEquipmentAlternatives = new List<string> { "Bow" }
+                Inventory = new List<InventoryGroup> { Group("g2", 1, true, "Bow") }
             };
             EquipmentPlan plan = EquipmentResolver.Resolve(Context(
                 new[] { first, second }, Array.Empty<string>(),
                 new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal)));
 
-            AssertEqual(2, plan.Inventory["Bow"]);
+            Assert(!plan.InventoryEntries[0].Deactivated, "first group claims Bow");
+            Assert(plan.InventoryEntries[1].Deactivated, "duplicate hand group is deactivated");
+            Assert(!plan.InventoryEntries[1].Alternatives[0].Active,
+                "duplicate alternative is kept disabled");
+            AssertEqual(1, plan.PrimaryEquipmentAlternatives.Count);
         }
 
         private static void TestEquipmentResolverInventory()
@@ -1236,16 +1281,22 @@ namespace OrderedWork.Tests
                 Id = "mandatory",
                 Role = EquipmentSetRole.Mandatory,
                 Order = 1,
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle" },
-                Inventory = new List<InventoryTarget> { new InventoryTarget { DefName = "Food", Expected = 2 } }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("handA", 1, true, "Rifle"),
+                    Group("foodA", 2, false, "Food")
+                }
             };
             EquipmentSet principal = new EquipmentSet
             {
                 Id = "principal",
                 Role = EquipmentSetRole.Principal,
                 Order = 2,
-                PrimaryEquipmentAlternatives = new List<string> { "Pistol" },
-                Inventory = new List<InventoryTarget> { new InventoryTarget { DefName = "Food", Expected = 3 } }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("handB", 1, true, "Pistol"),
+                    Group("foodB", 3, false, "Food")
+                }
             };
             EquipmentResolutionContext context = Context(
                 new[] { principal, mandatory },
@@ -1254,9 +1305,15 @@ namespace OrderedWork.Tests
 
             EquipmentPlan plan = EquipmentResolver.Resolve(context);
 
-            AssertEqual(5, plan.Inventory["Food"]);
             Assert(plan.PrimaryEquipmentDefName == "Rifle", "first primary wins");
-            AssertEqual(1, plan.Inventory["Pistol"]);
+            AssertEqual(4, plan.InventoryEntries.Count);
+            InventoryPlanEntry foodFirst = plan.InventoryEntries.First(entry => entry.GroupId == "foodA");
+            InventoryPlanEntry foodSecond = plan.InventoryEntries.First(entry => entry.GroupId == "foodB");
+            AssertEqual(2, foodFirst.Target);
+            Assert(!foodFirst.Deactivated, "first Food group claims the def");
+            Assert(foodSecond.Deactivated, "second Food group loses its only alternative");
+            Assert(!foodSecond.Alternatives[0].Active, "duplicate def is disabled, not deleted");
+            AssertEqual(1, foodSecond.Alternatives.Count);
         }
 
         private static void TestEquipmentResolverInventoryOverride()
@@ -1265,13 +1322,10 @@ namespace OrderedWork.Tests
             {
                 Id = "principal",
                 Role = EquipmentSetRole.Principal,
-                Inventory = new List<InventoryTarget>
-                {
-                    new InventoryTarget { DefName = "Food", Expected = 5 }
-                }
+                Inventory = new List<InventoryGroup> { Group("food", 5, false, "Food") }
             };
             EquipmentOverrides overrides = new EquipmentOverrides();
-            overrides.Inventory["Food"] = 2;
+            overrides.InventoryGroups["food"] = 2;
             EquipmentResolutionContext context = Context(
                 new[] { set },
                 Array.Empty<string>(),
@@ -1280,56 +1334,53 @@ namespace OrderedWork.Tests
 
             EquipmentPlan plan = EquipmentResolver.Resolve(context);
 
-            AssertEqual(7, plan.Inventory["Food"]);
-            AssertEqual(5, plan.InventoryFromSets["Food"]);
-            AssertEqual(2, plan.InventoryFromOverrides["Food"]);
             AssertEqual(1, plan.InventoryEntries.Count);
             AssertEqual(5, plan.InventoryEntries[0].FromSets);
             AssertEqual(2, plan.InventoryEntries[0].Delta);
             AssertEqual(7, plan.InventoryEntries[0].Target);
 
-            overrides.Inventory["Food"] = -2;
+            overrides.InventoryGroups["food"] = -2;
             context = Context(
                 new[] { set },
                 Array.Empty<string>(),
                 new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
                 overrides: overrides);
             plan = EquipmentResolver.Resolve(context);
-            AssertEqual(3, plan.Inventory["Food"]);
-            AssertEqual(-2, plan.InventoryFromOverrides["Food"]);
+            AssertEqual(3, plan.InventoryEntries[0].Target);
+            AssertEqual(-2, plan.InventoryEntries[0].Delta);
         }
 
         private static void TestEquipmentInventoryOrder()
         {
             List<string> merged = EquipmentInventoryOrder.Merge(
-                new[] { "Food", "Meds", "Removed" },
-                new[] { "Meds", "Drug" },
-                new[] { "Bandage", "Meds" },
-                new[] { "Food", "Meds", "Drug", "Bandage" });
+                new[] { "g1", "g2", "Removed" },
+                new[] { "g2", "c1" },
+                new[] { "g9", "g2" },
+                new[] { "g1", "g2", "c1", "g9" });
             AssertEqual(4, merged.Count);
-            Assert(merged[0] == "Food", "saved first position is preserved");
-            Assert(merged[1] == "Meds", "saved existing position is preserved");
-            Assert(merged[2] == "Drug", "override-only Def is appended before sets");
-            Assert(merged[3] == "Bandage", "new set Def is appended last");
-            Assert(!merged.Contains("Removed"), "inactive Def is pruned");
+            Assert(merged[0] == "g1", "saved first position is preserved");
+            Assert(merged[1] == "g2", "saved existing position is preserved");
+            Assert(merged[2] == "c1", "override-only group is appended before sets");
+            Assert(merged[3] == "g9", "new set group is appended last");
+            Assert(!merged.Contains("Removed"), "inactive group is pruned");
 
             List<string> afterRemoval = EquipmentInventoryOrder.Merge(
-                new[] { "Food", "Meds", "Drug", "Bandage" },
-                new[] { "Drug" },
-                new[] { "Bandage" },
-                new[] { "Food", "Drug", "Bandage" });
-            Assert(!afterRemoval.Contains("Meds"), "removed Def is pruned");
-            Assert(afterRemoval[0] == "Food", "remaining saved positions survive");
+                new[] { "g1", "g2", "c1", "g9" },
+                new[] { "c1" },
+                new[] { "g9" },
+                new[] { "g1", "c1", "g9" });
+            Assert(!afterRemoval.Contains("g2"), "removed group is pruned");
+            Assert(afterRemoval[0] == "g1", "remaining saved positions survive");
 
             List<InventoryPlanEntry> entries = new List<InventoryPlanEntry>
             {
-                new InventoryPlanEntry { DefName = "Food", FromSets = 1 },
-                new InventoryPlanEntry { DefName = "Drug", Delta = 1 }
+                new InventoryPlanEntry { GroupId = "g1", DefName = "Food", FromSets = 1 },
+                new InventoryPlanEntry { GroupId = "c1", DefName = "Drug", Delta = 1 }
             };
             List<InventoryPlanEntry> ordered = EquipmentInventoryOrder.OrderEntries(
-                entries, new[] { "Drug", "Food" });
-            Assert(ordered[0].DefName == "Drug", "plan entries follow saved order");
-            Assert(ordered[1].DefName == "Food", "plan entries preserve the rest");
+                entries, new[] { "c1", "g1" });
+            Assert(ordered[0].GroupId == "c1", "plan entries follow saved order");
+            Assert(ordered[1].GroupId == "g1", "plan entries preserve the rest");
         }
 
         private static void TestEquipmentResolverForced()
@@ -1514,11 +1565,20 @@ namespace OrderedWork.Tests
                     new CellRule { Cell = torsoShell, Alternatives = new List<CellAlternative> { new CellAlternative { DefName = "Duster" } } },
                     new CellRule { Cell = default, Alternatives = new List<CellAlternative>() }
                 },
-                Inventory = new List<InventoryTarget>
+                Inventory = new List<InventoryGroup>
                 {
-                    new InventoryTarget { DefName = " Food ", Expected = 5 },
-                    new InventoryTarget { DefName = "Food", Expected = 8 },
-                    new InventoryTarget { DefName = "", Expected = 1 }
+                    new InventoryGroup
+                    {
+                        Id = "",
+                        Count = 8,
+                        Alternatives = new List<InventoryAlternative>
+                        {
+                            new InventoryAlternative { DefName = " Food ", Priority = 1 },
+                            new InventoryAlternative { DefName = "Food", Priority = 0 },
+                            new InventoryAlternative { DefName = "", Priority = 2 }
+                        }
+                    },
+                    new InventoryGroup { Id = "empty", Count = 3 }
                 }
             };
 
@@ -1530,8 +1590,10 @@ namespace OrderedWork.Tests
             AssertEqual(2, set.Cells[0].Alternatives.Count);
             AssertSequence(new[] { "Robe", "Duster" }, set.Cells[0].Alternatives.Select(alternative => alternative.DefName));
             AssertEqual(1, set.Inventory.Count);
-            Assert(set.Inventory[0].DefName == "Food", "inventory trimmed");
-            AssertEqual(8, set.Inventory[0].Expected);
+            Assert(set.Inventory[0].Alternatives[0].DefName == "Food", "inventory alternative trimmed");
+            AssertEqual(8, set.Inventory[0].Count);
+            Assert(set.Inventory[0].Alternatives.Count == 1, "alternative deduplicated");
+            AssertEqual(0, set.Inventory[0].Alternatives[0].Priority);
         }
 
         private static void TestEquipmentSetJsonStoreRoundtrip()
@@ -1546,9 +1608,12 @@ namespace OrderedWork.Tests
                     Name = "Royal",
                     Role = EquipmentSetRole.Mandatory,
                     Order = 1,
-                    PrimaryEquipmentAlternatives = new List<string> { "Rifle" },
                     Cells = new List<CellRule> { Rule(torso, "RoyalArmor") },
-                    Inventory = new List<InventoryTarget> { new InventoryTarget { DefName = "Food", Expected = 4 } }
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("hand", 1, true, "Rifle"),
+                        Group("food", 4, false, "Food")
+                    }
                 };
 
                 Assert(store.Save(set), "set saved");
@@ -1556,9 +1621,10 @@ namespace OrderedWork.Tests
                 Assert(loaded != null, "set loaded");
                 Assert(loaded.Name == "Royal", "set name roundtrip");
                 AssertEqual((int)EquipmentSet.CurrentSchemaVersion, loaded.SchemaVersion);
-                Assert(loaded.PrimaryEquipmentAlternatives.Count == 1 && loaded.PrimaryEquipmentAlternatives[0] == "Rifle", "set primary roundtrip");
+                AssertEqual(2, loaded.Inventory.Count);
+                Assert(loaded.HandGroup != null && loaded.HandGroup.PrimaryDefName == "Rifle",
+                    "hand group roundtrip");
                 AssertEqual(1, loaded.Cells.Count);
-                AssertEqual(1, loaded.Inventory.Count);
 
                 Assert(store.Delete(set.Id), "set deleted");
                 AssertEqual(0, store.LoadAll().Count);
@@ -1614,37 +1680,37 @@ namespace OrderedWork.Tests
         {
             EquipmentSet set = new EquipmentSet
             {
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle" },
-                Cells = new List<CellRule> { Rule(TorsoShell(), "Duster") }
+                Cells = new List<CellRule> { Rule(TorsoShell(), "Duster") },
+                Inventory = new List<InventoryGroup> { Group("meal", 1, false, "Meal") }
             };
             set.Normalize();
-            string weaponKey = set.ExecutionOrder.First(entry => entry.Kind == EquipmentEntryKind.Weapon).Key;
-            Assert(EquipmentSetEditing.MoveExecutionEntry(set, weaponKey, 0), "move execution entry");
-            Assert(set.ExecutionOrder[0].Kind == EquipmentEntryKind.Weapon, "weapon moved first");
-            Assert(!EquipmentSetEditing.MoveExecutionEntry(set, weaponKey, 0), "same entry position is no-op");
+            string groupKey = set.ExecutionOrder.First(entry => entry.Kind == EquipmentEntryKind.InventoryGroup).Key;
+            Assert(EquipmentSetEditing.MoveExecutionEntry(set, groupKey, 0), "move execution entry");
+            Assert(set.ExecutionOrder[0].Kind == EquipmentEntryKind.InventoryGroup, "group moved first");
+            Assert(!EquipmentSetEditing.MoveExecutionEntry(set, groupKey, 0), "same entry position is no-op");
         }
 
         private static void TestEquipmentSetMovesInventoryEntry()
         {
             EquipmentSet set = new EquipmentSet
             {
-                Inventory = new List<InventoryTarget>
+                Inventory = new List<InventoryGroup>
                 {
-                    new InventoryTarget { DefName = "Food", Expected = 1 },
-                    new InventoryTarget { DefName = "Drug", Expected = 1 }
+                    Group("food", 1, false, "Food"),
+                    Group("drug", 1, false, "Drug")
                 },
                 ExecutionOrder = new List<EquipmentEntry>
                 {
-                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryItem, DefName = "Food" },
-                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryItem, DefName = "Drug" }
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "food" },
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "drug" }
                 }
             };
             string foodKey = set.ExecutionOrder[0].Key;
 
             Assert(EquipmentSetEditing.MoveExecutionEntry(set, foodKey, 1),
                 "move inventory execution entry");
-            Assert(set.ExecutionOrder[0].DefName == "Drug", "target card/list order follows execution");
-            Assert(set.ExecutionOrder[1].DefName == "Food", "dragged inventory entry keeps its identity");
+            Assert(set.ExecutionOrder[0].GroupId == "drug", "target card/list order follows execution");
+            Assert(set.ExecutionOrder[1].GroupId == "food", "dragged inventory entry keeps its identity");
         }
 
         private static void TestEquipmentSetEditingAddsFootprint()
@@ -1729,15 +1795,20 @@ namespace OrderedWork.Tests
         {
             EquipmentSet set = new EquipmentSet
             {
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle", "Knife", "Bow" }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Knife", "Bow")
+                }
             };
             set.Normalize();
+            InventoryGroup hand = set.Inventory[0];
 
-            Assert(EquipmentSetEditing.MovePrimaryAlternative(set, "Bow", 0), "move weapon alternative");
-            AssertSequence(new[] { "Bow", "Rifle", "Knife" }, set.PrimaryEquipmentAlternatives);
-            Assert(set.PrimaryEquipmentAlternatives[0] == "Bow", "primary follows the move");
-            Assert(!EquipmentSetEditing.MovePrimaryAlternative(set, "Bow", 0), "same position is a no-op");
-            Assert(!EquipmentSetEditing.MovePrimaryAlternative(set, "Missing", 0), "unknown alternative is a no-op");
+            Assert(EquipmentSetEditing.MoveGroupAlternative(hand, "Bow", 0), "move hand alternative");
+            AssertSequence(new[] { "Bow", "Rifle", "Knife" },
+                hand.Alternatives.Select(alternative => alternative.DefName));
+            Assert(hand.PrimaryDefName == "Bow", "primary follows the move");
+            Assert(!EquipmentSetEditing.MoveGroupAlternative(hand, "Bow", 0), "same position is a no-op");
+            Assert(!EquipmentSetEditing.MoveGroupAlternative(hand, "Missing", 0), "unknown alternative is a no-op");
         }
 
         private static void TestEquipmentSetEditingDetectsGroupedByPrimary()
@@ -1838,16 +1909,20 @@ namespace OrderedWork.Tests
             ApparelSlotKey torso = TorsoShell();
             EquipmentSet set = new EquipmentSet
             {
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle" },
                 Cells = new List<CellRule> { Rule(torso, "Duster") },
-                Inventory = new List<InventoryTarget> { new InventoryTarget { DefName = "Meal", Expected = 2 } }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle"),
+                    Group("meal", 2, false, "Meal")
+                }
             };
             set.Normalize();
 
             AssertEqual(3, set.ExecutionOrder.Count);
             Assert(set.ExecutionOrder[0].Kind == EquipmentEntryKind.ApparelCell, "cell is first");
-            Assert(set.ExecutionOrder[1].Kind == EquipmentEntryKind.Weapon, "weapon follows");
-            Assert(set.ExecutionOrder[2].Kind == EquipmentEntryKind.InventoryItem, "inventory follows");
+            Assert(set.ExecutionOrder[1].Kind == EquipmentEntryKind.InventoryGroup, "hand group follows");
+            Assert(set.ExecutionOrder[1].GroupId == "hand", "hand group entry is group-level");
+            Assert(set.ExecutionOrder[2].GroupId == "meal", "inventory group follows");
         }
 
         private static void TestEquipmentViewLayout()
@@ -1883,10 +1958,14 @@ namespace OrderedWork.Tests
                 new[] { "B", " A ", "A", "", null });
             AssertSequence(new[] { "B", "A" }, ids);
 
-            Assert(EquipmentAssignmentRules.IsValidOverride("inventory", "", "", "", "Food"), "inventory override valid");
+            Assert(EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "", "", "", "", "group-a"),
+                "inventory group override is keyed by group id");
+            Assert(!EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "", "", "", "Food"),
+                "inventory group override needs a group id");
+            Assert(EquipmentAssignmentRules.IsValidOverride("inventory", "", "", "", "Food"), "legacy inventory override valid");
             Assert(!EquipmentAssignmentRules.IsValidOverride("forced_apparel", "Human", "Torso", "", "Robe"), "forced needs layer");
             Assert(EquipmentAssignmentRules.IsValidOverride("forced_apparel", "Human", "Torso", "Shell", "Robe"), "forced valid");
-            Assert(EquipmentAssignmentRules.OverrideKey("inventory", "", "", "", "Food") == "inventory||||Food", "override key");
+            Assert(EquipmentAssignmentRules.OverrideKey("inventoryGroup", "", "", "", "group-a") == "inventoryGroup||||group-a", "override key");
         }
         private static void TestEquipmentPreWorkRules()
         {
@@ -2028,7 +2107,7 @@ namespace OrderedWork.Tests
             float total = EquipmentWeightCalculator.ExpectedWeight(
                 new[] { "Duster" },
                 "Rifle",
-                new List<InventoryTarget> { new InventoryTarget { DefName = "Food", Expected = 4 } },
+                new List<InventoryGroup> { Group("food", 4, false, "Food") },
                 name => masses.TryGetValue(name, out float mass) ? mass : 0f);
 
             Assert(Math.Abs(total - 7.5f) < 0.001f,
@@ -2283,7 +2362,10 @@ namespace OrderedWork.Tests
                 Id = "tag",
                 Name = "Tag",
                 Role = EquipmentSetRole.Mandatory,
-                PrimaryEquipmentAlternatives = new List<string> { "Rifle", "Shotgun" }
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Shotgun")
+                }
             };
             EquipmentPlan plan = new EquipmentPlan
             {
@@ -2414,6 +2496,282 @@ namespace OrderedWork.Tests
             Assert(states[0].Status == EquipmentTagStatus.Inactive,
                 "a higher tag's cell does not complete a lower tag");
         }
+        private static void TestInventoryGroupNormalize()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("g1", 2, false, "Food", "Food", "Meds"),
+                    Group("g2", 3, false, "Food", "Drug"),
+                    Group("g3", 1, false, ""),
+                    Group("g4", 1, false, "Food")
+                }
+            };
+
+            set.Normalize();
+
+            AssertEqual(2, set.Inventory.Count);
+            AssertSequence(new[] { "Food", "Meds" },
+                set.Inventory[0].Alternatives.Select(alternative => alternative.DefName));
+            AssertSequence(new[] { "Food", "Meds" },
+                set.Inventory[0].Alternatives.OrderBy(alternative => alternative.Priority)
+                    .Select(alternative => alternative.DefName));
+            AssertEqual(0, set.Inventory[0].Alternatives[0].Priority);
+            AssertEqual(1, set.Inventory[0].Alternatives[1].Priority);
+            Assert(set.Inventory[1].Id == "g2", "second group keeps its identity");
+            AssertSequence(new[] { "Drug" },
+                set.Inventory[1].Alternatives.Select(alternative => alternative.DefName));
+        }
+
+        private static void TestInventoryGroupHandMark()
+        {
+            EquipmentInventoryRules.IsHandEquippable = defName =>
+                defName == "Rifle" || defName == "Knife" || defName == "Bow";
+            try
+            {
+                EquipmentSet set = new EquipmentSet
+                {
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("bad", 1, true, "Food"),
+                        Group("good", 1, true, "Rifle", "Knife"),
+                        Group("extra", 1, true, "Bow")
+                    }
+                };
+
+                set.Normalize();
+
+                AssertEqual(3, set.Inventory.Count);
+                Assert(!set.Inventory[0].EquipInHand, "non-equippable hand group loses the mark");
+                Assert(set.Inventory[1].EquipInHand, "first valid hand group keeps the mark");
+                Assert(!set.Inventory[2].EquipInHand, "only one hand group survives");
+
+                EquipmentSet scratch = new EquipmentSet();
+                InventoryGroup food = new InventoryGroup
+                {
+                    Id = "food",
+                    Count = 1,
+                    Alternatives = new List<InventoryAlternative>
+                    {
+                        new InventoryAlternative { DefName = "Food" }
+                    }
+                };
+                scratch.Inventory.Add(food);
+                Assert(!EquipmentSetEditing.SetEquipInHand(scratch, food, true),
+                    "toggling hand mark on non-equippable group is blocked");
+            }
+            finally
+            {
+                EquipmentInventoryRules.IsHandEquippable = _ => true;
+            }
+        }
+
+        private static void TestInventoryGroupOrMath()
+        {
+            List<InventoryAlternativeState> alternatives = new List<InventoryAlternativeState>
+            {
+                new InventoryAlternativeState { DefName = "Food", Priority = 0, Active = true, Carried = 2, Equipped = 1 },
+                new InventoryAlternativeState { DefName = "Meds", Priority = 1, Active = true, Carried = 1 },
+                new InventoryAlternativeState { DefName = "Drug", Priority = 2, Active = false, Carried = 9 }
+            };
+
+            AssertEqual(5, EquipmentInventoryRules.Demand(5, 0));
+            AssertEqual(4, EquipmentInventoryRules.Available(alternatives));
+            AssertEqual(1, EquipmentInventoryRules.Missing(5, 4));
+            AssertEqual(0, EquipmentInventoryRules.Missing(4, 4));
+            AssertEqual(0, EquipmentInventoryRules.Demand(2, -5));
+
+            InventoryPlanEntry entry = new InventoryPlanEntry
+            {
+                GroupId = "g",
+                Count = 5,
+                FromSets = 5,
+                Target = 5,
+                Carried = 3,
+                Equipped = 1,
+                Alternatives = alternatives
+            };
+            AssertEqual(4, entry.Available);
+            AssertEqual(1, entry.Missing);
+        }
+
+        private static void TestInventoryGroupDuplicateClaim()
+        {
+            EquipmentSet first = new EquipmentSet
+            {
+                Id = "first",
+                Role = EquipmentSetRole.Mandatory,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("a", 1, false, "Food", "Meds")
+                }
+            };
+            EquipmentSet second = new EquipmentSet
+            {
+                Id = "second",
+                Role = EquipmentSetRole.Principal,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("b", 2, false, "Meds"),
+                    Group("c", 1, false, "Meds", "Water")
+                }
+            };
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(Context(
+                new[] { first, second }, Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal)));
+
+            AssertEqual(3, plan.InventoryEntries.Count);
+            Assert(plan.InventoryEntries[0].Alternatives.All(alternative => alternative.Active),
+                "first group keeps its alternatives");
+            Assert(plan.InventoryEntries[1].Deactivated, "group left without active alternative is deactivated");
+            Assert(!plan.InventoryEntries[1].Alternatives[0].Active,
+                "duplicate def is deactivated but kept");
+            AssertEqual(1, plan.InventoryEntries[1].Alternatives.Count);
+            Assert(!plan.InventoryEntries[2].Deactivated, "group with a free alternative stays active");
+            Assert(!plan.InventoryEntries[2].Alternatives[0].Active, "claimed def is deactivated");
+            Assert(plan.InventoryEntries[2].Alternatives[1].Active, "unclaimed def stays active");
+            Assert(plan.InventoryEntries[2].DefName == "Water", "entry label follows the active alternative");
+        }
+
+        private static void TestEquipmentSetSchemaTwoMigration()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(directory);
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(directory);
+                string json = "{\n"
+                    + "  \"SchemaVersion\": 2,\n"
+                    + "  \"Id\": \"legacy2\",\n"
+                    + "  \"Name\": \"Legacy v2\",\n"
+                    + "  \"PrimaryEquipmentAlternatives\": [\"Rifle\"],\n"
+                    + "  \"Inventory\": [{\"DefName\": \"Food\", \"Expected\": 4}],\n"
+                    + "  \"ExecutionOrder\": [{\"Kind\": 1}, {\"Kind\": 2, \"DefName\": \"Food\"}]\n"
+                    + "}";
+                File.WriteAllText(store.PathFor("legacy2"), json);
+
+                EquipmentSet? loaded = store.TryLoadById("legacy2");
+                Assert(loaded != null, "schema 2 set loads");
+                AssertEqual(0, loaded!.Inventory.Count);
+                AssertEqual(0, loaded.ExecutionOrder.Count);
+                AssertEqual(2, loaded.SchemaVersion);
+
+                Assert(store.Save(loaded), "migrated set saves");
+                EquipmentSet? upgraded = store.TryLoadById("legacy2");
+                Assert(upgraded != null, "upgraded set loads");
+                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, upgraded!.SchemaVersion);
+                AssertEqual(0, upgraded.Inventory.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        private static void TestInventoryGroupPickPriority()
+        {
+            InventoryGroup group = Group("g", 2, false, "Food", "Meds", "Drug");
+
+            InventoryAlternative? first = EquipmentInventoryRules.PickAlternative(group,
+                defName => defName == "Food" || defName == "Meds");
+            Assert(first != null && first.DefName == "Food", "highest local priority wins");
+            Assert(EquipmentInventoryRules.PickAlternative(group,
+                defName => defName == "Meds")?.DefName == "Meds", "falls back to the next available alternative");
+            Assert(EquipmentInventoryRules.PickAlternative(group, _ => false) == null,
+                "no available alternative returns null");
+        }
+
+        private static void TestInventoryGroupUpgrade()
+        {
+            InventoryPlanEntry entry = new InventoryPlanEntry
+            {
+                GroupId = "g",
+                Count = 1,
+                FromSets = 1,
+                Target = 1,
+                Alternatives = new List<InventoryAlternativeState>
+                {
+                    new InventoryAlternativeState { DefName = "Food", Priority = 0, Active = true },
+                    new InventoryAlternativeState { DefName = "Meds", Priority = 1, Active = true }
+                }
+            };
+
+            Assert(EquipmentInventoryRules.PickUpgradeDef(entry, new[] { "Meds" },
+                defName => defName == "Food") == "Food",
+                "carried worse alternative upgrades to an available better one");
+            Assert(EquipmentInventoryRules.PickUpgradeDef(entry, new[] { "Food" },
+                defName => true) == null, "best carried alternative does not upgrade");
+            Assert(EquipmentInventoryRules.PickUpgradeDef(entry, new[] { "Meds" },
+                defName => defName == "Meds") == null, "unavailable better alternative keeps the carried one");
+        }
+
+        private static void TestInventoryGroupWeightRange()
+        {
+            Dictionary<string, float> masses = new Dictionary<string, float>(StringComparer.Ordinal)
+            {
+                { "Food", 0.5f },
+                { "Meal", 1.5f },
+                { "Pod", 1.0f }
+            };
+            List<InventoryGroupWeight> weights = EquipmentWeightCalculator.GroupWeights(
+                new List<InventoryGroup> { Group("g", 2, false, "Food", "Meal", "Pod") },
+                name => masses.TryGetValue(name, out float mass) ? mass : 0f);
+
+            AssertEqual(1, weights.Count);
+            Assert(Math.Abs(weights[0].Min - 1f) < 0.001f, "min is count x lightest alternative");
+            Assert(Math.Abs(weights[0].Max - 3f) < 0.001f, "max is count x heaviest alternative");
+            Assert(Math.Abs(weights[0].Average - 2f) < 0.001f, "average is count x mean alternative");
+        }
+
+        private static void TestInventoryGroupEditing()
+        {
+            EquipmentInventoryRules.IsHandEquippable = defName =>
+                defName == "Rifle" || defName == "Knife" || defName == "Bow";
+            try
+            {
+                EquipmentSet set = new EquipmentSet();
+                InventoryGroup? food = EquipmentSetEditing.AddInventoryGroup(set, "Food", 2);
+                Assert(food != null, "first group created");
+                AssertEqual(2, food!.Count);
+                Assert(set.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.InventoryGroup
+                    && entry.GroupId == food.Id), "group adds one execution entry");
+                Assert(EquipmentSetEditing.AddInventoryGroup(set, "Food") == null,
+                    "duplicate def in the same set is rejected");
+                Assert(!EquipmentSetEditing.AddGroupAlternative(set, food, "Food"),
+                    "duplicate alternative is rejected");
+                Assert(EquipmentSetEditing.AddGroupAlternative(set, food, "Meds"),
+                    "non-hand group accepts any def");
+
+                InventoryGroup? hand = EquipmentSetEditing.AddInventoryGroup(set, "Rifle", 1, true);
+                Assert(hand != null && hand.EquipInHand, "hand group created");
+                Assert(!EquipmentSetEditing.AddGroupAlternative(set, hand!, "Meds"),
+                    "hand group rejects non-hand-equippable defs");
+                Assert(EquipmentSetEditing.AddInventoryGroup(set, "Knife", 1, true) == null,
+                    "second hand group is rejected");
+                InventoryGroup? spare = EquipmentSetEditing.AddInventoryGroup(set, "Bow", 1);
+                Assert(spare != null, "non-hand group with another hand-equippable def is allowed");
+                Assert(!EquipmentSetEditing.SetEquipInHand(set, spare, true),
+                    "marking a second hand group is blocked");
+
+                Assert(EquipmentSetEditing.RemoveGroupAlternative(set, hand, "Rifle"),
+                    "removing the last alternative removes the group");
+                Assert(!set.Inventory.Contains(hand), "empty hand group is deleted");
+                Assert(set.ExecutionOrder.All(entry => entry.GroupId != hand!.Id),
+                    "deleted group loses its execution entry");
+                Assert(EquipmentSetEditing.RemoveInventoryGroup(set, spare!.Id),
+                    "group removal works");
+            }
+            finally
+            {
+                EquipmentInventoryRules.IsHandEquippable = _ => true;
+            }
+        }
+
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
         {
             string[] expectedArray = expected.ToArray();
