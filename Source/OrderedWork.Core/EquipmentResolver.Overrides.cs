@@ -105,7 +105,8 @@ namespace OrderedWork.Core
                     .EffectiveAlternatives(
                         group.Alternatives,
                         context.Overrides.AddedFor(group.Id),
-                        context.Overrides.RemovedFor(group.Id));
+                        context.Overrides.RemovedFor(group.Id),
+                        context.Overrides.OrderFor(group.Id));
                 foreach (InventoryAlternative alternative in effective)
                 {
                     entry.Alternatives.Add(new InventoryAlternativeState

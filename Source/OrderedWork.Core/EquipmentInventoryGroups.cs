@@ -78,10 +78,30 @@ namespace OrderedWork.Core
     /// </summary>
     public static class InventoryGroupOverrideRules
     {
+        public static List<string> NormalizeOrder(IEnumerable<string>? order)
+        {
+            List<string> result = new List<string>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string raw in order ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+                string defName = raw.Trim();
+                if (seen.Add(defName))
+                {
+                    result.Add(defName);
+                }
+            }
+            return result;
+        }
+
         public static List<InventoryAlternative> EffectiveAlternatives(
             IEnumerable<InventoryAlternative>? alternatives,
             IEnumerable<string>? added,
-            IEnumerable<string>? removed)
+            IEnumerable<string>? removed,
+            IEnumerable<string>? order = null)
         {
             HashSet<string> removedSet = new HashSet<string>(
                 (removed ?? Enumerable.Empty<string>())
@@ -125,26 +145,47 @@ namespace OrderedWork.Core
                     Priority = priority++
                 });
             }
+
+            List<string> normalizedOrder = NormalizeOrder(order);
+            if (normalizedOrder.Count > 0)
+            {
+                Dictionary<string, int> ranks =
+                    new Dictionary<string, int>(StringComparer.Ordinal);
+                for (int index = 0; index < normalizedOrder.Count; index++)
+                {
+                    ranks[normalizedOrder[index]] = index;
+                }
+                result = result
+                    .OrderBy(item => ranks.TryGetValue(item.DefName, out int rank)
+                        ? rank
+                        : int.MaxValue)
+                    .ThenBy(item => item.Priority)
+                    .ToList();
+                for (int index = 0; index < result.Count; index++)
+                {
+                    result[index].Priority = index;
+                }
+            }
             return result;
         }
 
-        /// <summary>True when the effective def list differs from the baseline list.</summary>
+        /// <summary>True when the effective def sequence differs from the baseline order.</summary>
         public static bool ListDiffers(
             IEnumerable<InventoryAlternative>? alternatives,
             IEnumerable<string>? added,
-            IEnumerable<string>? removed)
+            IEnumerable<string>? removed,
+            IEnumerable<string>? order = null)
         {
-            HashSet<string> baseline = new HashSet<string>(
+            List<string> baseline = NormalizeOrder(
                 (alternatives ?? Enumerable.Empty<InventoryAlternative>())
                     .Where(value => value != null
                         && !string.IsNullOrWhiteSpace(value.DefName))
-                    .Select(value => value.DefName.Trim()),
-                StringComparer.Ordinal);
-            HashSet<string> effective = new HashSet<string>(
-                EffectiveAlternatives(alternatives, added, removed)
-                    .Select(value => value.DefName),
-                StringComparer.Ordinal);
-            return !baseline.SetEquals(effective);
+                    .OrderBy(value => value.Priority)
+                    .Select(value => value.DefName));
+            List<string> effective = EffectiveAlternatives(alternatives, added, removed, order)
+                .Select(value => value.DefName)
+                .ToList();
+            return !baseline.SequenceEqual(effective, StringComparer.Ordinal);
         }
     }
 

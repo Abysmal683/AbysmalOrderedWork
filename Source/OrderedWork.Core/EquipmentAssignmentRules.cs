@@ -16,12 +16,15 @@ namespace OrderedWork.Core
         public const string InventoryGroupAddKind = "inventoryGroupAdd";
         /// <summary>Pawn override kind: def removed from one group's alternative list.</summary>
         public const string InventoryGroupRemoveKind = "inventoryGroupRemove";
+        /// <summary>Pawn override kind: one def's position in the group's alternative order.</summary>
+        public const string InventoryGroupOrderKind = "inventoryGroupOrder";
 
         public static bool IsInventoryGroupListKind(string? kind)
         {
             string trimmed = (kind ?? "").Trim();
             return string.Equals(trimmed, InventoryGroupAddKind, StringComparison.Ordinal)
-                || string.Equals(trimmed, InventoryGroupRemoveKind, StringComparison.Ordinal);
+                || string.Equals(trimmed, InventoryGroupRemoveKind, StringComparison.Ordinal)
+                || string.Equals(trimmed, InventoryGroupOrderKind, StringComparison.Ordinal);
         }
 
         public static string GroupAlternativeKey(string kind, string groupId, string defName)

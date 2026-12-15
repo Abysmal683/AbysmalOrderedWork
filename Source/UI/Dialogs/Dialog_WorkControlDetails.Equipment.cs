@@ -122,6 +122,8 @@ namespace OrderedWork.UI
                 equipmentPawnPlanCache = null;
                 equipmentPawnPlanTick = -1;
                 equipmentPawnPlanOrderVersion = -1;
+                // N27: editor/set changes invalidate the plan and Addable dots.
+                InvalidateAddableCache();
             }
             return equipmentSetsCache;
         }

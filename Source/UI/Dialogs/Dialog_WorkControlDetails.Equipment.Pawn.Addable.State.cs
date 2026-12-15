@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             InGroup = 1,
             AddedExtra = 2,
             RemovedFromGroup = 3,
-            OtherGroup = 4
+            Deactivated = 4
         }
 
         private sealed class AddableCandidate
@@ -90,10 +90,23 @@ namespace OrderedWork.UI
             {
                 requiredDraftGroupId = null;
             }
+            InvalidateAddableCache();
+        }
+
+        /// <summary>
+        /// N27: any override, set or plan change invalidates both the cached
+        /// candidate list and an in-flight map scan so dots refresh immediately.
+        /// </summary>
+        private void InvalidateAddableCache()
+        {
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;
+            equipmentAddCacheKey = "";
+            equipmentAddCachePlan = null;
             addableScanActive = false;
             addableScanKey = "";
+            addableScanThings = null;
+            addableScanGroups = null;
         }
 
         /// <summary>

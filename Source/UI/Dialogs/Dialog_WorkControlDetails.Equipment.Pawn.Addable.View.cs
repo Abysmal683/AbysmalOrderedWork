@@ -44,10 +44,7 @@ namespace OrderedWork.UI
             if (nextCategory != addableCategory)
             {
                 addableCategory = nextCategory;
-                equipmentAddCandidates = null;
-                equipmentAddCacheTick = -1;
-                addableScanActive = false;
-                addableScanKey = "";
+                InvalidateAddableCache();
             }
 
             Rect list = new Rect(area.x, area.y + 72f, area.width, Mathf.Max(0f, area.height - 72f));
@@ -277,8 +274,11 @@ namespace OrderedWork.UI
                         || candidate.GroupMark == AddableGroupMark.AddedExtra
                         ? T("OrderedWork.Equipment.Addable.RemoveFromGroupTip",
                             "Click to remove this item from the group.")
-                        : T("OrderedWork.Equipment.Addable.AddToGroupTip",
-                            "Click to add this item to the group."));
+                        : candidate.GroupMark == AddableGroupMark.Deactivated
+                            ? T("OrderedWork.Equipment.Addable.ToggleGroupTip",
+                                "Click to toggle this item in the group.")
+                            : T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                                "Click to add this item to the group."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {
@@ -295,6 +295,7 @@ namespace OrderedWork.UI
                 case AddableGroupMark.AddedExtra:
                     return UiColors.CompareBlue;
                 case AddableGroupMark.RemovedFromGroup:
+                case AddableGroupMark.Deactivated:
                     return UiColors.Forced;
                 default:
                     return UiColors.DisabledText;
@@ -313,9 +314,9 @@ namespace OrderedWork.UI
                 case AddableGroupMark.RemovedFromGroup:
                     return T("OrderedWork.Equipment.Addable.DotRemoved",
                         "Removed from the original list (re-addable)");
-                case AddableGroupMark.OtherGroup:
-                    return T("OrderedWork.Equipment.Addable.DotOtherGroup",
-                        "In another group with higher priority");
+                case AddableGroupMark.Deactivated:
+                    return T("OrderedWork.Equipment.Addable.DotDeactivated",
+                        "Deactivated by a higher-priority group or copy");
                 default:
                     return T("OrderedWork.Equipment.Addable.DotNone", "Not in a group");
             }

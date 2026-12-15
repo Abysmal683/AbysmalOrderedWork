@@ -88,7 +88,8 @@ namespace OrderedWork.UI
         {
             PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             string target = RequiredAddableTargetGroupId(entry) ?? "";
-            string cacheKey = "requiredGroup|" + target + "|" + (int)EffectiveAddableCategory();
+            string cacheKey = "requiredGroup|" + target + "|" + (int)EffectiveAddableCategory()
+                + "|" + (entry?.orderVersion ?? -1);
             if (equipmentAddCandidates != null && equipmentAddCacheKey == cacheKey
                 && ReferenceEquals(equipmentAddCachePlan, plan)
                 && tick - equipmentAddCacheTick < 300)
@@ -136,6 +137,19 @@ namespace OrderedWork.UI
                     GroupAddedDefs(entry, target), StringComparer.Ordinal);
                 HashSet<string> removedDefs = GroupRemovedDefs(entry, target);
                 HashSet<string> otherGroupDefs = OtherGroupDefs(plan, target);
+                InventoryPlanEntry? targetPlanEntry = plan?.InventoryEntries?
+                    .FirstOrDefault(value => value != null
+                        && string.Equals(value.GroupId, target, StringComparison.Ordinal));
+                Dictionary<string, bool> activeByDef = new Dictionary<string, bool>(
+                    StringComparer.Ordinal);
+                foreach (InventoryAlternativeState alternative in targetPlanEntry?.Alternatives
+                    ?? new List<InventoryAlternativeState>())
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        activeByDef[alternative.DefName] = alternative.Active;
+                    }
+                }
                 EquipmentAddableCategory allowed = AddableAllowedCategories();
                 foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
                 {
@@ -155,22 +169,35 @@ namespace OrderedWork.UI
                     {
                         continue;
                     }
+                    // N28: red = deactivated naturally or forcibly (removed from
+                    // the list or claimed by a higher-priority group/copy);
+                    // yellow = active in this group's base list; blue = added
+                    // extra; gray = default/not in the group. Red wins first.
+                    bool removed = removedDefs.Contains(def.defName);
+                    bool inBase = baseDefs.Contains(def.defName);
+                    bool added = addedDefs.Contains(def.defName);
+                    bool inTarget = !removed && (inBase || added);
+                    bool hasState = activeByDef.TryGetValue(def.defName, out bool activeState);
+                    bool activeInTarget = inTarget && (targetPlanEntry == null
+                        || (hasState ? activeState : !targetPlanEntry.Deactivated));
+                    bool higherActive = !inTarget
+                        && otherGroupDefs.Contains(def.defName);
                     AddableGroupMark mark = AddableGroupMark.None;
-                    if (removedDefs.Contains(def.defName))
+                    if (removed)
                     {
                         mark = AddableGroupMark.RemovedFromGroup;
                     }
-                    else if (addedDefs.Contains(def.defName))
+                    else if ((inTarget && !activeInTarget) || higherActive)
                     {
-                        mark = AddableGroupMark.AddedExtra;
+                        mark = AddableGroupMark.Deactivated;
                     }
-                    else if (baseDefs.Contains(def.defName))
+                    else if (inBase && activeInTarget)
                     {
                         mark = AddableGroupMark.InGroup;
                     }
-                    else if (otherGroupDefs.Contains(def.defName))
+                    else if (added && activeInTarget)
                     {
-                        mark = AddableGroupMark.OtherGroup;
+                        mark = AddableGroupMark.AddedExtra;
                     }
                     result.Add(new AddableCandidate
                     {

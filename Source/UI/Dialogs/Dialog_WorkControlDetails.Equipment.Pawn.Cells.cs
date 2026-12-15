@@ -337,6 +337,8 @@ namespace OrderedWork.UI
         {
             equipmentCatalogCache = null;
             equipmentPawnPlanCache = null;
+            equipmentPawnPlanTick = -1;
+            InvalidateAddableCache();
         }
 
         private static bool IsVanillaForced(Apparel? apparel)
@@ -442,8 +444,7 @@ namespace OrderedWork.UI
                 addableMode = selectedPawnCells.Count > 0
                     ? AddableMode.CellFilter
                     : AddableMode.Wear;
-                equipmentAddCandidates = null;
-                equipmentAddCacheTick = -1;
+                InvalidateAddableCache();
             }
         }
 

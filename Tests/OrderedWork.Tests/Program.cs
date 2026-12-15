@@ -103,6 +103,10 @@ namespace OrderedWork.Tests
             Run("Inventory group removed-only def deactivates group and frees later claim", TestInventoryGroupRemovedOnlyFreesLaterClaim);
             Run("Inventory group added extra claimed elsewhere is inactive", TestInventoryGroupAddedExtraClaimedElsewhereInactive);
             Run("Equipment list override accessors tolerate null maps", TestEquipmentOverridesListAccessorsNullMaps);
+            Run("Inventory group order override reorders effective alternatives", TestInventoryGroupOrderOverrideRules);
+            Run("Equipment resolver applies group order override to alternatives and primary", TestEquipmentResolverInventoryOrderOverride);
+            Run("Equipment overrides order accessors tolerate null maps", TestEquipmentOverridesOrderAccessorsNullMaps);
+            Run("Equipment assignment rules validate group order override kind", TestEquipmentAssignmentRulesOrderKind);
             Run("Equipment set primary clears other hand groups", TestEquipmentSetPrimaryClearsOthers);
             Run("Equipment resolver keeps ordered primary alternatives", TestEquipmentResolverPrimaryAlternatives);
             Run("Equipment resolver keeps tag primary demand under force", TestEquipmentForcedPrimaryKeepsTagInventory);
@@ -1628,6 +1632,113 @@ namespace OrderedWork.Tests
             AssertEqual(0, overrides.RemovedFor("food").Count);
             Assert(!overrides.HasGroupListOverride("food"),
                 "null list maps mean no list override");
+        }
+
+        private static void TestInventoryGroupOrderOverrideRules()
+        {
+            List<InventoryAlternative> effective = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[]
+                {
+                    new InventoryAlternative { DefName = "A", Priority = 0 },
+                    new InventoryAlternative { DefName = "B", Priority = 1 },
+                    new InventoryAlternative { DefName = "C", Priority = 2 }
+                },
+                new[] { "D", "C" },
+                new[] { "B" },
+                new[] { "C", "A", "C", "" });
+
+            AssertEqual(3, effective.Count);
+            Assert(effective[0].DefName == "C", "order override moves C first");
+            Assert(effective[1].DefName == "A", "order override keeps A next");
+            Assert(effective[2].DefName == "D", "unlisted additions follow in natural order");
+            AssertEqual(0, effective[0].Priority);
+            AssertEqual(1, effective[1].Priority);
+            AssertEqual(2, effective[2].Priority);
+
+            List<InventoryAlternative> single = InventoryGroupOverrideRules.EffectiveAlternatives(
+                new[] { new InventoryAlternative { DefName = "A", Priority = 0 } },
+                null,
+                null,
+                new[] { "A" });
+            AssertEqual(1, single.Count);
+            Assert(single[0].DefName == "A", "single-row order stays a no-op");
+
+            List<InventoryAlternative> baseList = new List<InventoryAlternative>
+            {
+                new InventoryAlternative { DefName = "A", Priority = 0 },
+                new InventoryAlternative { DefName = "B", Priority = 1 }
+            };
+            Assert(InventoryGroupOverrideRules.ListDiffers(baseList, null, null,
+                new[] { "B", "A" }), "reordering counts as a list override");
+            Assert(!InventoryGroupOverrideRules.ListDiffers(baseList, null, null,
+                new[] { "A", "B" }), "same order is not an override");
+        }
+
+        private static void TestEquipmentResolverInventoryOrderOverride()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "mandatory",
+                Role = EquipmentSetRole.Mandatory,
+                Order = 1,
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("hand", 1, true, "Rifle", "Bow", "Club")
+                }
+            };
+            EquipmentOverrides overrides = new EquipmentOverrides();
+            overrides.InventoryGroupOrder["hand"] = new List<string> { "Club", "Rifle", "Bow" };
+            EquipmentResolutionContext context = Context(
+                new[] { set },
+                Array.Empty<string>(),
+                new Dictionary<string, ApparelFootprint>(StringComparer.Ordinal),
+                overrides: overrides);
+
+            EquipmentPlan plan = EquipmentResolver.Resolve(context);
+
+            AssertEqual(1, plan.InventoryEntries.Count);
+            InventoryPlanEntry entry = plan.InventoryEntries[0];
+            AssertEqual(3, entry.Alternatives.Count);
+            Assert(entry.OrderedAlternatives.First().DefName == "Club", "order override sets the first alternative");
+            Assert(entry.OrderedAlternatives.Select(value => value.DefName)
+                .SequenceEqual(new[] { "Club", "Rifle", "Bow" }), "order override keeps the full order");
+            AssertEqual(0, entry.OrderedAlternatives.First().Priority);
+            AssertEqual(1, entry.FromSets);
+            AssertEqual(1, entry.Target);
+            Assert(plan.PrimaryEquipmentDefName == "Club", "reordered hand alternative becomes primary");
+        }
+
+        private static void TestEquipmentOverridesOrderAccessorsNullMaps()
+        {
+            EquipmentOverrides overrides = new EquipmentOverrides
+            {
+                InventoryGroupAdded = null,
+                InventoryGroupRemoved = null,
+                InventoryGroupOrder = null
+            };
+
+            AssertEqual(0, overrides.OrderFor("food").Count);
+            Assert(!overrides.HasGroupListOverride("food"),
+                "null order map means no list override");
+            Assert(overrides.IsEmpty, "null order map keeps the overrides empty");
+        }
+
+        private static void TestEquipmentAssignmentRulesOrderKind()
+        {
+            Assert(EquipmentAssignmentRules.IsValidOverride(
+                EquipmentAssignmentRules.InventoryGroupOrderKind, "", "", "", "Club", "hand"),
+                "order kind needs a group id and def");
+            Assert(!EquipmentAssignmentRules.IsValidOverride(
+                EquipmentAssignmentRules.InventoryGroupOrderKind, "", "", "", "", "hand"),
+                "order kind without a def is invalid");
+            Assert(EquipmentAssignmentRules.IsInventoryGroupListKind(
+                EquipmentAssignmentRules.InventoryGroupOrderKind),
+                "order kind is a list kind");
+            Assert(EquipmentAssignmentRules.GroupAlternativeKey(
+                EquipmentAssignmentRules.InventoryGroupOrderKind, "hand", "Club")
+                == EquipmentAssignmentRules.GroupAlternativeKey(
+                    EquipmentAssignmentRules.InventoryGroupOrderKind, " hand ", " Club "),
+                "order kind uses the group alternative key");
         }
 
         private static void TestEquipmentInventoryOrder()

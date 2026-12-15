@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Data;
 
@@ -16,6 +17,8 @@ namespace OrderedWork.Services
             EquipmentAssignmentRules.InventoryGroupAddKind;
         internal const string InventoryGroupRemoveKind =
             EquipmentAssignmentRules.InventoryGroupRemoveKind;
+        internal const string InventoryGroupOrderKind =
+            EquipmentAssignmentRules.InventoryGroupOrderKind;
 
         public static EquipmentOverrides Build(PawnWorkOrder? entry)
         {
@@ -25,6 +28,8 @@ namespace OrderedWork.Services
                 return result;
             }
 
+            Dictionary<string, List<(int Index, string DefName)>> orderRecords =
+                new Dictionary<string, List<(int Index, string DefName)>>(StringComparer.Ordinal);
             foreach (PawnEquipmentOverride value in entry.equipmentOverrides)
             {
                 if (value == null)
@@ -69,7 +74,25 @@ namespace OrderedWork.Services
                     case InventoryGroupRemoveKind:
                         AddGroupDef(result.InventoryGroupRemoved, groupId, defName);
                         break;
+                    case InventoryGroupOrderKind:
+                        if (!orderRecords.TryGetValue(groupId, out List<(int Index, string DefName)>? records)
+                            || records == null)
+                        {
+                            records = new List<(int Index, string DefName)>();
+                            orderRecords[groupId] = records;
+                        }
+                        records.Add((value.count, defName));
+                        break;
                 }
+            }
+
+            foreach (KeyValuePair<string, List<(int Index, string DefName)>> pair in orderRecords)
+            {
+                result.InventoryGroupOrder[pair.Key] = pair.Value
+                    .OrderBy(item => item.Index)
+                    .Select(item => item.DefName)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
             }
 
             return result;

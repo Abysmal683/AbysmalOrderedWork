@@ -679,8 +679,10 @@
   <OrderedWork.Equipment.Addable.DotAddedExtra>Added extra to this group</OrderedWork.Equipment.Addable.DotAddedExtra>
   <OrderedWork.Equipment.Addable.DotRemoved>Removed from the original list (re-addable)</OrderedWork.Equipment.Addable.DotRemoved>
   <OrderedWork.Equipment.Addable.DotOtherGroup>In another group with higher priority</OrderedWork.Equipment.Addable.DotOtherGroup>
+  <OrderedWork.Equipment.Addable.DotDeactivated>Deactivated by a higher-priority group or copy</OrderedWork.Equipment.Addable.DotDeactivated>
   <OrderedWork.Equipment.Addable.DotNone>Not in a group</OrderedWork.Equipment.Addable.DotNone>
   <OrderedWork.Equipment.Addable.ReaddTip>Click to re-add this item to the group.</OrderedWork.Equipment.Addable.ReaddTip>
+  <OrderedWork.Equipment.Addable.ToggleGroupTip>Click to toggle this item in the group.</OrderedWork.Equipment.Addable.ToggleGroupTip>
   <OrderedWork.Equipment.RemoveDraftGroup>Remove new group</OrderedWork.Equipment.RemoveDraftGroup>
   <OrderedWork.Equipment.Overrides.Local>Local</OrderedWork.Equipment.Overrides.Local>
   <OrderedWork.Equipment.Overrides.Global>Global</OrderedWork.Equipment.Overrides.Global>
@@ -725,12 +727,24 @@
   <OrderedWork.Equipment.RequiredPanel.StateRemoved>removed from list</OrderedWork.Equipment.RequiredPanel.StateRemoved>
   <OrderedWork.Equipment.RequiredPanel.StateAdded>added extra</OrderedWork.Equipment.RequiredPanel.StateAdded>
   <OrderedWork.Equipment.RequiredPanel.StateActive>active</OrderedWork.Equipment.RequiredPanel.StateActive>
-  <OrderedWork.Equipment.RequiredPanel.RowActions>Right-click for info and remove actions.</OrderedWork.Equipment.RequiredPanel.RowActions>
+  <OrderedWork.Equipment.RequiredPanel.RowActions>Click to focus. Double-click or right-click for remove/unlock actions.</OrderedWork.Equipment.RequiredPanel.RowActions>
   <OrderedWork.Equipment.RequiredPanel.DeleteExtra>Delete extra: {0}</OrderedWork.Equipment.RequiredPanel.DeleteExtra>
   <OrderedWork.Equipment.RequiredPanel.ReactivateDef>Reactivate: {0}</OrderedWork.Equipment.RequiredPanel.ReactivateDef>
   <OrderedWork.Equipment.RequiredPanel.DeactivateDef>Deactivate / Remove: {0}</OrderedWork.Equipment.RequiredPanel.DeactivateDef>
   <OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>primary lock</OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>
   <OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>forced apparel</OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>
+  <OrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail>User primary lock</OrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail>
+  <OrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence>The plan keeps this weapon as primary and will not switch to set alternatives.</OrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence>
+  <OrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail>Forced apparel</OrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail>
+  <OrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence>This garment stays locked on the pawn and is not replaced by the outfit.</OrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence>
+  <OrderedWork.Equipment.RequiredPanel.CaseCustomDetail>Pawn-owned group · count {0}</OrderedWork.Equipment.RequiredPanel.CaseCustomDetail>
+  <OrderedWork.Equipment.RequiredPanel.CaseCustomConsequence>Adds demand outside saved sets. + / - change this pawn's count only; removing deletes the whole group for this pawn.</OrderedWork.Equipment.RequiredPanel.CaseCustomConsequence>
+  <OrderedWork.Equipment.RequiredPanel.CaseGroupConsequence>Applies only to this pawn; the saved set is unchanged. Set contribution {0}, resulting target {1}.</OrderedWork.Equipment.RequiredPanel.CaseGroupConsequence>
+  <OrderedWork.Equipment.RequiredPanel.DetailCount>Count {0}{1}</OrderedWork.Equipment.RequiredPanel.DetailCount>
+  <OrderedWork.Equipment.RequiredPanel.DetailRemoved>Removed: {0}</OrderedWork.Equipment.RequiredPanel.DetailRemoved>
+  <OrderedWork.Equipment.RequiredPanel.DetailAdded>Added: {0}</OrderedWork.Equipment.RequiredPanel.DetailAdded>
+  <OrderedWork.Equipment.RequiredPanel.DetailReordered>Reordered</OrderedWork.Equipment.RequiredPanel.DetailReordered>
+  <OrderedWork.Equipment.RequiredPanel.RemoveOverrideAction>Remove / Unlock</OrderedWork.Equipment.RequiredPanel.RemoveOverrideAction>
   <OrderedWork.Equipment.PersonalState.EquippedLocked>Equipped and locked</OrderedWork.Equipment.PersonalState.EquippedLocked>
   <OrderedWork.Equipment.PersonalState.EquippedUnlocked>Equipped without lock</OrderedWork.Equipment.PersonalState.EquippedUnlocked>
   <OrderedWork.Equipment.PersonalState.LockedNotEquipped>Locked but not equipped</OrderedWork.Equipment.PersonalState.LockedNotEquipped>
