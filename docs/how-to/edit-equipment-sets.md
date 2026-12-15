@@ -36,19 +36,19 @@ Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Legacy `Clot
 
 Closing or loading while dirty opens a modal window. The editor stays visible behind it, but the modal blocks background input.
 
-## Inventory
+## Inventory (cells)
 
-- Click the `+` card to open inventory candidates in `Available`.
-- Search, then left-click to select metadata; right-click or double-click adds.
-- Use `+` / `-` on a card to change count: normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000.
-- Reaching zero removes the item.
-- Inventory can hold reserve weapons.
-- Click a card to open its local list; drag a card or a local row past the movement threshold to preview the move, then drop to change the shared `ExecutionOrder`. A click only selects. Dragging a card does not require opening Local.
-- Inventory cards render in that same order, so card drag and local drag stay synchronized.
+- Inventory is a grid of dynamic group cells (one per group, created on demand) plus a `+` cell; there is no separate Primary/Weapon module. The hand weapon is a group with `EquipInHand`.
+- Click `+` to create a new inventory group and open its Local view. Click a group cell to open its Local (alternatives with priority drag, add via Available, remove, count).
+- Count `+` / `-` live in the Added Global row (normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000); the row enumerates `#N · count · Inventory` with a 999+ cap.
+- Double-click a group cell to make it primary (hand): border state gold `PrimaryState`, no icon; double-click it again to clear. Setting another primary clears the previous one. Non-hand-homogeneous groups show an alert.
+- Right-click a group cell: eligible groups show a float menu (Make/Remove primary, Delete); non-eligible groups go straight to delete confirmation. Delete always asks confirmation.
+- Drag a cell to reorder the shared `ExecutionOrder`; cells render in that order.
+- Addable category filters apply in inventory context (Primary / Clothes-Equipment / Others); the hand group filters to Primary only.
 
 ## Added scopes
 
-- `Global` lists every cell with at least one added apparel, in dressing order.
+- `Global` is a list of every execution entry (apparel cells and inventory groups) in dressing order, with `#N` and count; inventory groups appear as normal rows (no add list there; adding belongs to the Inventory module).
 - `Local` lists the selected cell alternatives.
 - The search field filters the active scope.
 - A single global click selects the cell; double-click switches to local.
@@ -61,7 +61,7 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 The upper work area is split into three columns:
 
 ```text
-Cells | Added | Available
+Cells (top) + Weapons / Inventory (bottom) | Added (Global/Local) | Available
 ```
 
 Metadata stays below them. The tabs are the six vanilla apparel layers plus `Other` for modded layers; rows are body-part groups.
