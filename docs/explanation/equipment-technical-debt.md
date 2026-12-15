@@ -113,7 +113,8 @@ Current summary scope: actual worn stat offsets and special comp features only; 
 - `.Pawn.Inventory.cs` — Inventory view dispatch and Actual cards/add tile.
 - `.Pawn.Inventory.Actual.Data.cs` — carried/inventory identity grouping.
 - `.Pawn.Inventory.Actual.Actions.cs` — equip/use/drop menus and session order.
-- `.Pawn.Inventory.Expected.cs` — Required cards and composition view.
+- `.Pawn.Inventory.Expected.cs` + `.Expected.Cards.cs` — Required cards and composition view (split R1).
+- `.Pawn.Inventory.Expected.Local.cs` / `.Expected.Global.cs` / `.Expected.Colors.cs` — local list, global overrides, and card/row state mapping; pure rules live in `Source/OrderedWork.Core/EquipmentInventoryViewRules.cs` (R2).
 - `.Pawn.Inventory.Expected.Actions.cs` — override mutations, picker callback,
   orphan pruning and plan invalidation.
 - `.Pawn.Weapons.cs` — primary card, ghost, menu.

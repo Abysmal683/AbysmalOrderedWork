@@ -139,7 +139,7 @@ One named state per surface:
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
-| Required drag | `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.cs` |
+| Required drag | `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Local.cs` |
 | Scroll | `Source/UI/Layout/UiScrollPane.cs` |
 | Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
 | Tests | `Tests/OrderedWork.Tests/Program.cs` |

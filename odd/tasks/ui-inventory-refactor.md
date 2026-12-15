@@ -18,3 +18,9 @@ S3. R2 (medium risk): extract pure rules that currently live in UI into Core/Ser
 ## Log
 
 L1. "bien procede" — user approved starting R1 + R2 of the health-audit refactor plan.
+
+## Log (continued)
+
+L2. T1 done: Expected split into 5 partials (Expected 226 / Cards 508 / Colors 175 / Local 438 / Global 527), body-line multiset identical; commit aa5a5a1; verify passed 119 tests.
+
+L3. T2 done: pure rules extracted to Source/OrderedWork.Core/EquipmentInventoryViewRules.cs (local row build + state precedence, override reason flags, Required/Personal border state) with 6 tests RED->GREEN; commit d2b30aa; independent verifier: met, no blockers (differential probe identical); enum contract test added; 126 tests.

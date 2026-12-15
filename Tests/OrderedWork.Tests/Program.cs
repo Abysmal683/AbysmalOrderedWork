@@ -140,6 +140,7 @@ namespace OrderedWork.Tests
             Run("Equipment inventory override reason classification", TestInventoryOverrideReasonClassification);
             Run("Equipment required card border classification", TestRequiredCardBorderClassification);
             Run("Equipment personal card border classification", TestPersonalCardBorderClassification);
+            Run("Equipment inventory view rule enum contract", TestInventoryViewRuleEnumContract);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -3876,6 +3877,49 @@ namespace OrderedWork.Tests
             Assert(EquipmentInventoryViewRules.ClassifyPersonalCard(
                     false, false, false, false, false, false)
                 == PersonalCardBorderState.Default, "No Clean requirement means default");
+        }
+
+        private static void TestInventoryViewRuleEnumContract()
+        {
+            AssertEnumContract<InventoryLocalRowState>(
+                new[] { "Default", "AddedExtra", "Active", "Deactivated" },
+                new[] { 0, 1, 2, 3 });
+            AssertEnumContract<InventoryOverrideReason>(
+                new[]
+                {
+                    "None", "CountOverride", "CustomPawnGroup", "SetOverride",
+                    "ListOverride", "PrimaryLock", "ForcedApparel"
+                },
+                new[] { 0, 1, 2, 4, 8, 16, 32 });
+            Assert(Attribute.IsDefined(typeof(InventoryOverrideReason), typeof(FlagsAttribute)),
+                "InventoryOverrideReason remains a flags enum");
+            AssertEnumContract<RequiredCardBorderState>(
+                new[] { "Default", "Override", "EquippedPrimary", "Deactivated" },
+                new[] { 0, 1, 2, 3 });
+            AssertEnumContract<PersonalCardBorderState>(
+                new[]
+                {
+                    "Default", "Extra", "Carried", "LockedNotEquipped",
+                    "EquippedUnlocked", "EquippedLocked"
+                },
+                new[] { 0, 1, 2, 3, 4, 5 });
+        }
+
+        private static void AssertEnumContract<T>(string[] expectedNames, int[] expectedValues)
+            where T : struct, Enum
+        {
+            AssertEqual(expectedNames.Length, expectedValues.Length);
+            AssertEqual(expectedNames.Length, Enum.GetNames(typeof(T)).Length);
+            AssertEqual(expectedValues.Length, Enum.GetValues(typeof(T)).Length);
+            HashSet<int> seen = new HashSet<int>();
+            for (int i = 0; i < expectedNames.Length; i++)
+            {
+                object parsed = Enum.Parse(typeof(T), expectedNames[i]);
+                AssertEqual(expectedValues[i], Convert.ToInt32(parsed));
+                Assert(seen.Add(expectedValues[i]), "Enum values are unique");
+                Assert(parsed.ToString() == expectedNames[i],
+                    expectedNames[i] + " roundtrips by name");
+            }
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
