@@ -93,3 +93,17 @@ N15. Simplification review: if a simpler design can keep all functionality, pref
 N16. Required border language (precedence high→low): deactivated = DisabledText; yellow (`PrimaryState`) = ONLY the primary actually equipped in hand right now (phantom = pawn.equipment.Primary, even when not in a set/tag group, regardless of plan.PrimaryEquipmentDefName); red (`Forced`) = ANY override of any kind (count override, custom pawn group, primary lock/forced, forced apparel/lock) below yellow, tooltip clarifies which override(s); default gray = pure. Hover/selected unchanged. Remove the rule that colors yellow every hand-equippable (`EquipInHand`/`IsPrimary`) entry.
 N17. Phantom entry: always add an entry for the actually equipped primary (pawn.equipment.Primary) when not already present, so an equipped non-forced tool shows as phantom to keep in inventory; base on pawn.equipment.Primary, not plan.PrimaryEquipmentDefName.
 N18. Personal border language: yellow (`PrimaryState`) = equipped with lock (is the forced/locked one); orange (`WarningText`) = equipped without lock / mismatch; red (`Forced`) = lock/forced not equipped and available; blue (`CompareBlue`) = carried in hand (carry tracker); dark/black = extra(s) Clean would remove (new near-black border color, user chose black/oscuro); default gray = inventory default. Tooltip clarifies.
+
+## Round 6 (batch 2: local list in Required/Personal + selection + tag override semantics)
+
+N19. Required card selection bug: only the first group in the list was selectable; swapping order changed which one could be selected. Left-click must select the clicked card's own group id/SelectionKey (align with right-click "Open group", which works).
+N20. Required red override must also detect a non-pure tag group: any extra def added to the group's alternatives (list differs from the tag/set list), in addition to count overrides.
+N21. Tag groups in the Required Local list: tag group elements never disappear from the view; show state per row: red = removed from list or moved; blue = added extra beyond original list; near-black (ExtraDark) = deactivated by another higher-priority group; yellow (PrimaryState) = active/fulfilling the requirement (when there is excess, only the Clean-protected ones light yellow).
+N22. Hand group policy: if a tag group is EquipInHand, its Personal Local list respects it: only shows/allows hand-equippable weapons to be added, and allows deactivating the listed ones.
+N23. Local list UI (Sets → Overrides → Local):
+ - Row content: icon, name, current count only (nothing else).
+ - Small informative header: group name + origin (set/tag), Expected/Actual, +/- buttons.
+ - Remove the "Edit group" button and its functionality from this tab (editing stays in the Editor; here only overrides via the interface).
+ - Single click drags to move (own groups only; tag rows fixed order), without leaving the row selected; drag ghost like the editor tag view shows the drop position.
+ - Right-click float menu: Info card of the target def + remove action: tag = Deactivate/Remove (red override, reversible); own group = Delete alternative; tag extra (blue) = Delete removes it from the override.
+N24. Addable dots always shown on every candidate: yellow = in its current/tag group; blue = added extra to the group; red = removed from the original tag list (re-addable); gray = in another group with higher priority.
