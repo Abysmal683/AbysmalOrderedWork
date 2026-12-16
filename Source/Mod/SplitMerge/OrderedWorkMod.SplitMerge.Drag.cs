@@ -17,16 +17,6 @@ namespace OrderedWork
 {
     public partial class OrderedWorkMod : Mod
     {
-        internal bool IsValidDropHover(bool originSide, bool mergeMode, Rect row)
-        {
-            if (splitMerge.DragSide == 0 || splitMerge.DragMergeMode != mergeMode || !splitMerge.DragMoved)
-            {
-                return false;
-            }
-            bool wantsOrigin = splitMerge.DragSide == 2;
-            return wantsOrigin == originSide && row.Contains(Event.current.mousePosition);
-        }
-
         internal void DrawSplitMergeActions(Listing_Standard list, string actionLabel, string? warning, Action onSave, Action onCancel, bool canCancel, string? actionTooltip = null)
         {
             Rect actionsRect = list.GetRect(30f);
@@ -58,72 +48,91 @@ namespace OrderedWork
 
         internal void HandleSplitMergeDrag()
         {
-            if (splitMerge.DragSide == 0)
+            UiDragState drag = splitMerge.DragState;
+            if (!drag.IsAny)
             {
                 return;
             }
-
             Event current = Event.current;
+            if (current == null)
+            {
+                return;
+            }
+            if (drag.CancelIfReleased())
+            {
+                ResetSplitMergeDrag();
+                return;
+            }
             if (current.type == EventType.MouseDrag)
             {
-                if (!splitMerge.DragMoved && Mathf.Abs(current.mousePosition.y - splitMerge.DragStartY) > UiSpacing.Pad)
-                {
-                    splitMerge.DragMoved = true;
-                }
-                if (splitMerge.DragMoved)
+                drag.UpdateMoved(current.mousePosition, UiSpacing.Pad);
+                if (drag.Moved)
                 {
                     current.Use();
                 }
-                return;
             }
-
-            if (current.type != EventType.MouseUp)
+            else if (current.type == EventType.MouseUp)
             {
-                return;
-            }
-
-            bool dropInOrigin = splitMerge.OriginArea.Contains(current.mousePosition);
-            bool dropInDest = splitMerge.DestArea.Contains(current.mousePosition);
-
-            if (splitMerge.DragSide == 1 && dropInDest)
-            {
-                AddDraftGiver(splitMerge.DragGiver, splitMerge.DragMergeMode);
-                if (splitMerge.DragMergeMode && splitMerge.MergeDropIndex >= 0)
+                bool fromOrigin = splitMerge.DragFromOrigin;
+                bool mergeMode = splitMerge.DragMergeMode;
+                bool hadTarget = drag.Active;
+                drag.TryComplete(out UiDragResult result);
+                string giver = SplitMergeDragKeys.GiverName(result.SourceKey);
+                int insertIndex = hadTarget && SplitMergeDragKeys.IsDestTarget(result.TargetKey)
+                    ? UiDragGap.InsertIndex(result.TargetIndex, result.Before)
+                    : -1;
+                bool dropInOrigin = splitMerge.OriginArea.Contains(current.mousePosition);
+                bool dropInDest = splitMerge.DestArea.Contains(current.mousePosition);
+                SplitMergeDropResolution drop = SplitMergeDragRules.Resolve(fromOrigin, mergeMode,
+                    dropInOrigin, dropInDest, insertIndex >= 0);
+                if (drop.RemoveFromDraft)
                 {
-                    ReorderMergeDraft(splitMerge.DragGiver, splitMerge.MergeDropIndex);
+                    RemoveDraftGiver(giver, mergeMode);
+                }
+                else if (drop.AddToDraft)
+                {
+                    AddDraftGiver(giver, mergeMode);
+                    if (drop.ReorderMergeDraft)
+                    {
+                        ReorderMergeDraft(giver, insertIndex);
+                    }
+                }
+                else if (drop.ReorderMergeDraft)
+                {
+                    ReorderMergeDraft(giver, insertIndex);
+                }
+                ResetSplitMergeDrag();
+                current.Use();
+                return;
+            }
+
+            if (drag.IsAny && drag.Moved)
+            {
+                string previewLabel = splitMerge.DragPreviewLabel();
+                if (!string.IsNullOrEmpty(previewLabel))
+                {
+                    UiDragGhost.DrawFloating(null, previewLabel, current.mousePosition,
+                        new Vector2(0f, 24f - UiSpacing.Micro),
+                        delegate(Rect card) { DrawSplitMergeRowPreview(card, previewLabel); });
                 }
             }
-            else if (splitMerge.DragSide == 2 && dropInOrigin)
-            {
-                RemoveDraftGiver(splitMerge.DragGiver, splitMerge.DragMergeMode);
-            }
-            else if (splitMerge.DragSide == 2 && splitMerge.DragMergeMode && dropInDest && splitMerge.MergeDropIndex >= 0)
-            {
-                ReorderMergeDraft(splitMerge.DragGiver, splitMerge.MergeDropIndex);
-            }
-
-            ResetSplitMergeDrag();
-            current.Use();
         }
 
-        private void ReorderMergeDraft(string giverName, int targetIndex)
+        private void ReorderMergeDraft(string giverName, int insertionIndex)
         {
             int current = splitMerge.MergeDraft.IndexOf(giverName);
             if (current < 0)
             {
                 return;
             }
+            int insert = UiDragGap.VisibleGapIndex(insertionIndex, current);
             splitMerge.MergeDraft.RemoveAt(current);
-            splitMerge.MergeDraft.Insert(Mathf.Clamp(targetIndex, 0, splitMerge.MergeDraft.Count), giverName);
+            splitMerge.MergeDraft.Insert(Mathf.Clamp(insert, 0, splitMerge.MergeDraft.Count), giverName);
         }
 
         private void ResetSplitMergeDrag()
         {
-            splitMerge.DragSide = 0;
-            splitMerge.DragGiver = "";
-            splitMerge.DragMoved = false;
-            splitMerge.ScrollDragColumn = 0;
-            splitMerge.MergeDropIndex = -1;
+            splitMerge.ResetDrag();
         }
 
         private void AddDraftGiver(string giverName, bool mergeMode)

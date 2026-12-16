@@ -10,6 +10,86 @@ using Verse;
 
 namespace OrderedWork
 {
+    /// <summary>Pure resolution of one Split/Merge drag release.</summary>
+    public readonly struct SplitMergeDropResolution
+    {
+        public readonly bool AddToDraft;
+        public readonly bool RemoveFromDraft;
+        public readonly bool ReorderMergeDraft;
+
+        public SplitMergeDropResolution(bool addToDraft, bool removeFromDraft, bool reorderMergeDraft)
+        {
+            AddToDraft = addToDraft;
+            RemoveFromDraft = removeFromDraft;
+            ReorderMergeDraft = reorderMergeDraft;
+        }
+    }
+
+    /// <summary>
+    /// Pure Split/Merge drop decision: preserves origin→destination add/copy,
+    /// destination→origin remove, and merge-destination reorder semantics.
+    /// </summary>
+    public static class SplitMergeDragRules
+    {
+        public static SplitMergeDropResolution Resolve(bool fromOrigin, bool mergeMode,
+            bool dropInOrigin, bool dropInDest, bool hasMergeDropIndex)
+        {
+            bool remove = !fromOrigin && dropInOrigin;
+            bool add = fromOrigin && dropInDest;
+            bool reorder = mergeMode && hasMergeDropIndex
+                && ((fromOrigin && dropInDest) || (!fromOrigin && !dropInOrigin && dropInDest));
+            return new SplitMergeDropResolution(add, remove, reorder);
+        }
+    }
+
+    internal static class SplitMergeDragKeys
+    {
+        internal const string OriginPrefix = "origin|";
+        internal const string DestPrefix = "dest|";
+        internal const string DestSlotPrefix = "destslot|";
+        internal const string DestTopKey = "destslot|top";
+        internal const string DestEndKey = "destslot|end";
+
+        internal static string OriginKey(string name)
+        {
+            return OriginPrefix + name;
+        }
+
+        internal static string DestKey(string name)
+        {
+            return DestPrefix + name;
+        }
+
+        internal static string SourceKey(bool fromOrigin, string name)
+        {
+            return fromOrigin ? OriginKey(name) : DestKey(name);
+        }
+
+        internal static string GiverName(string? key)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return "";
+            }
+            int separator = key!.IndexOf('|');
+            return separator >= 0 && separator + 1 <= key.Length
+                ? key.Substring(separator + 1) : key;
+        }
+
+        internal static bool IsOriginTarget(string? key)
+        {
+            return !string.IsNullOrEmpty(key)
+                && key!.StartsWith(OriginPrefix, StringComparison.Ordinal);
+        }
+
+        internal static bool IsDestTarget(string? key)
+        {
+            return !string.IsNullOrEmpty(key)
+                && (key!.StartsWith(DestPrefix, StringComparison.Ordinal)
+                    || key.StartsWith(DestSlotPrefix, StringComparison.Ordinal));
+        }
+    }
+
     /// <summary>
     /// Split/Merge UI state. Drawing and host callbacks remain in OrderedWorkMod for now;
     /// this component owns the draft, scroll, drag and metadata state.
@@ -38,15 +118,18 @@ namespace OrderedWork
         internal readonly List<string> MergeDraft = new List<string>();
         internal float MergeOriginScroll;
         internal float MergeTargetScroll;
-        internal int DragSide;
-        internal bool DragMergeMode;
-        internal string DragGiver = "";
-        internal float DragStartY;
-        internal bool DragMoved;
+        internal readonly UiDragState DragState = new UiDragState("split-merge", slotIndex: true);
+        internal bool DragFromOrigin;
+        private bool dragMergeMode;
         internal Rect OriginArea;
         internal Rect DestArea;
         internal int ScrollDragColumn;
         internal int MergeDropIndex = -1;
+
+        internal int DragSide => !DragState.IsAny ? 0 : (DragFromOrigin ? 1 : 2);
+        internal bool DragMergeMode => DragState.IsAny && dragMergeMode;
+        internal bool DragMoved => DragState.IsAny && DragState.Moved;
+        internal string DragGiver => DragState.IsAny ? SplitMergeDragKeys.GiverName(DragState.SourceKey) : "";
         internal bool SplitDirty;
         internal bool MergeDirty;
         internal string MetaDefName = "";
@@ -63,6 +146,15 @@ namespace OrderedWork
         internal void Draw(Listing_Standard list, OrderedWorkMod owner)
         {
             host = owner;
+            if (DragState.CancelIfReleased())
+            {
+                ResetDrag();
+            }
+            if (UiDragRelease.ShouldCancel(ScrollDragColumn != 0, Input.GetMouseButton(0),
+                Event.current != null && Event.current.type == EventType.Repaint))
+            {
+                ScrollDragColumn = 0;
+            }
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
             list.Gap(28f);
 
@@ -122,10 +214,22 @@ namespace OrderedWork
 
         internal void ResetDrag()
         {
-            DragSide = 0;
-            DragGiver = "";
-            DragMoved = false;
+            DragState.Cancel();
+            DragFromOrigin = false;
+            dragMergeMode = false;
             ScrollDragColumn = 0;
+            MergeDropIndex = -1;
+        }
+
+        internal void BeginDrag(bool fromOrigin, bool mergeMode, int index, string giver)
+        {
+            if (DragState.IsAny)
+            {
+                return;
+            }
+            DragState.Begin(index, SplitMergeDragKeys.SourceKey(fromOrigin, giver), Event.current.mousePosition);
+            DragFromOrigin = fromOrigin;
+            dragMergeMode = mergeMode;
             MergeDropIndex = -1;
         }
 

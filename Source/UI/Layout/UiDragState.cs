@@ -69,6 +69,9 @@ namespace OrderedWork.UI.Layout
         private string? targetKey;
         private bool targetBefore;
         private bool active;
+        private float startMouseX;
+        private float startMouseY;
+        private bool moved;
 
         /// <param name="slotIndex">
         /// True when target indices are insertion slots (0..count) instead of item
@@ -89,6 +92,13 @@ namespace OrderedWork.UI.Layout
         public bool TargetBefore => targetBefore;
 
         /// <summary>
+        /// True once the pointer has crossed the owner's press threshold since
+        /// <see cref="Begin"/>. Shared by surfaces that keep a click distinct from
+        /// a drag without keeping their own start-position fields.
+        /// </summary>
+        public bool Moved => moved;
+
+        /// <summary>
         /// R16: poll the physical mouse button instead of only MouseUp events so a
         /// drag released outside the panel/list cannot keep its ghost alive. Owners
         /// call this every OnGUI pass; the Repaint-only rule keeps an inside MouseUp
@@ -97,12 +107,21 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         public bool CancelIfReleased()
         {
+            return CancelIfReleased(0);
+        }
+
+        /// <summary>
+        /// Same release poll for a drag bound to a specific mouse button; brush
+        /// painting uses the right button for erase as well as the left to paint.
+        /// </summary>
+        public bool CancelIfReleased(int button)
+        {
             if (sourceIndex < 0 || Event.current == null)
             {
                 return false;
             }
             bool repaintPass = Event.current.type == EventType.Repaint;
-            if (!UiDragRelease.ShouldCancel(true, Input.GetMouseButton(0), repaintPass))
+            if (!UiDragRelease.ShouldCancel(true, Input.GetMouseButton(button), repaintPass))
             {
                 return false;
             }
@@ -121,9 +140,44 @@ namespace OrderedWork.UI.Layout
             targetIndex = -1;
             targetKey = null;
             active = false;
+            startMouseX = mouse.x;
+            startMouseY = mouse.y;
+            moved = false;
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:" + name + "] begin index=" + index
                 + " key=" + key, OrderedWorkLogCategory.WorkControl);
             return true;
+        }
+
+        /// <summary>
+        /// Updates the shared drag threshold from the current cursor position and
+        /// returns whether the drag has moved past it. Callers keep a click distinct
+        /// from a drag without storing their own start position.
+        /// </summary>
+        public bool UpdateMoved(Vector2 mouse, float threshold)
+        {
+            if (sourceIndex < 0)
+            {
+                return false;
+            }
+            if (!moved && (Mathf.Abs(mouse.x - startMouseX) > threshold
+                || Mathf.Abs(mouse.y - startMouseY) > threshold))
+            {
+                moved = true;
+            }
+            return moved;
+        }
+
+        /// <summary>
+        /// Clears only the destination target, keeping the source press/drag alive.
+        /// Owners use this when the pointer leaves their valid target area without
+        /// ending the drag.
+        /// </summary>
+        public void ClearTarget()
+        {
+            targetIndex = -1;
+            targetKey = null;
+            targetBefore = false;
+            active = false;
         }
 
         public void Hover(UiDragTarget target, Vector2 mouse)
@@ -202,6 +256,9 @@ namespace OrderedWork.UI.Layout
             targetKey = null;
             targetBefore = false;
             active = false;
+            startMouseX = 0f;
+            startMouseY = 0f;
+            moved = false;
         }
     }
 }

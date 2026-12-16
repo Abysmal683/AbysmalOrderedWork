@@ -30,6 +30,11 @@ namespace OrderedWork.UI
             }
         }
 
+        /// <summary>
+        /// Paints/erases one hour in place. The view routes the held-button paint
+        /// gesture through the shared UiDragState/release cleanup; painting has no
+        /// destination slot, so there is no body gap or insertion-line preview.
+        /// </summary>
         internal void Paint(SchedulePreset draft, int hour, bool erase)
         {
             if (draft == null || draft.Slots == null || hour < 0 || hour >= draft.Slots.Count)

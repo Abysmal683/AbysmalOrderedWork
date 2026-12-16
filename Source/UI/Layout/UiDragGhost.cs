@@ -240,6 +240,28 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
+    /// Pure schedule brush paint gesture: both left (paint) and right (erase)
+    /// buttons paint while held; middle click does nothing. Painting has no
+    /// destination slot, so it uses the shared drag state for press/release
+    /// cleanup without a body gap or insertion line visual.
+    /// </summary>
+    public static class UiDragPaintGesture
+    {
+        public const int LeftButton = 0;
+        public const int RightButton = 1;
+
+        public static bool IsPaintButton(int button)
+        {
+            return button == LeftButton || button == RightButton;
+        }
+
+        public static bool IsErase(int button)
+        {
+            return button == RightButton;
+        }
+    }
+
+    /// <summary>
     /// Non-interactive card mirror used inside floating drag previews. It draws
     /// the same fill, icon, labels and border state as <see cref="UiCard"/> but
     /// never resolves hover from the cursor and never consumes clicks, so the

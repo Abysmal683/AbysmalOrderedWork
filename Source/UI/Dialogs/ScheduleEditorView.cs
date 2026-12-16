@@ -18,6 +18,12 @@ namespace OrderedWork.UI
         private readonly ScheduleEditorState state;
         private readonly ScheduleBrush brush;
         private readonly ScheduleApplyController controller;
+        // Shared drag gesture for brush painting: painting has no destination slot,
+        // so it uses the shared press/release cleanup (including outside release)
+        // without a UiDragGhost body gap or insertion line.
+        private readonly UiDragState paintDrag = new UiDragState("schedule-paint", slotIndex: true);
+        private bool paintErase;
+        private int paintButton = UiDragPaintGesture.LeftButton;
 
         internal ScheduleEditorView(ScheduleEditorState state, ScheduleBrush brush, ScheduleApplyController controller)
         {
@@ -28,6 +34,11 @@ namespace OrderedWork.UI
 
         internal void Draw(Rect content, Pawn pawn, Action<Rect, float, float> drawFocus)
         {
+            PollPaintDrag();
+            if (Event.current != null && Event.current.type == EventType.MouseUp)
+            {
+                ResetPaintDrag();
+            }
             state.Ensure(pawn);
             brush.Ensure();
 
@@ -124,6 +135,22 @@ namespace OrderedWork.UI
             }
         }
 
+        private void PollPaintDrag()
+        {
+            if (paintDrag.CancelIfReleased(paintButton))
+            {
+                paintErase = false;
+                paintButton = UiDragPaintGesture.LeftButton;
+            }
+        }
+
+        private void ResetPaintDrag()
+        {
+            paintDrag.Cancel();
+            paintErase = false;
+            paintButton = UiDragPaintGesture.LeftButton;
+        }
+
         private void DrawScheduleRow(Rect content, float y, float hourWidth, string label, Pawn pawn,
             bool editable, bool origin)
         {
@@ -134,13 +161,29 @@ namespace OrderedWork.UI
                 TimeAssignmentDef? def = origin
                     ? (pawn != null && pawn.timetable != null ? pawn.timetable.GetAssignment(hour) : null)
                     : (editable ? state.ResolveDraft(hour) : null);
-                if (editable && Mouse.IsOver(cell)
-                    && (Event.current.type == EventType.MouseDown || Event.current.type == EventType.MouseDrag))
+                if (editable && Mouse.IsOver(cell))
                 {
-                    brush.Paint(state.Draft!, hour, Event.current.button == 1);
-                    if (Event.current.button == 1 || Event.current.button == 0)
+                    Event current = Event.current;
+                    if (current.type == EventType.MouseDown
+                        && UiDragPaintGesture.IsPaintButton(current.button))
                     {
-                        Event.current.Use();
+                        paintDrag.Begin(hour, "hour|" + hour, current.mousePosition);
+                        paintButton = current.button;
+                        paintErase = UiDragPaintGesture.IsErase(current.button);
+                        brush.Paint(state.Draft!, hour, paintErase);
+                        current.Use();
+                    }
+                    else if (current.type == EventType.MouseDrag
+                        && UiDragPaintGesture.IsPaintButton(current.button))
+                    {
+                        if (!paintDrag.IsAny)
+                        {
+                            paintDrag.Begin(hour, "hour|" + hour, current.mousePosition);
+                            paintButton = current.button;
+                            paintErase = UiDragPaintGesture.IsErase(current.button);
+                        }
+                        brush.Paint(state.Draft!, hour, paintErase);
+                        current.Use();
                     }
                 }
                 Color color = def != null ? ScheduleVisuals.AssignmentColor(def) : new Color(0.18f, 0.18f, 0.20f, 1f);

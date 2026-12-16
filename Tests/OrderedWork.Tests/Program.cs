@@ -175,6 +175,9 @@ namespace OrderedWork.Tests
             Run("Drag release poll cancels active drag only after a repaint with button up", TestDragReleasePoll);
             Run("Work Control card gesture removes on right-click only", TestDragCardGestureRemove);
             Run("Work Control card gesture starts a drag on a plain left press", TestDragCardGestureDragStart);
+            Run("Split/Merge drop resolves add, remove and merge reorder", TestSplitMergeDragDropRules);
+            Run("Split/Merge drop ignores invalid split reorder and clicks", TestSplitMergeDragDropRulesInvalid);
+            Run("Schedule paint gesture accepts left paint and right erase only", TestDragPaintGesture);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4521,6 +4524,62 @@ namespace OrderedWork.Tests
                 WorkTypeTint.Evaluate(20, raisedReference, 2).R);
             AssertEqualFloat(WorkTypeTint.Overcap.R,
                 WorkTypeTint.Evaluate(21, raisedReference, 2).R);
+        }
+
+        private static void TestSplitMergeDragDropRules()
+        {
+            OrderedWork.SplitMergeDropResolution add = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: true, mergeMode: false, dropInOrigin: false, dropInDest: true,
+                hasMergeDropIndex: false);
+            Assert(add.AddToDraft && !add.RemoveFromDraft && !add.ReorderMergeDraft,
+                "Origin to split destination copies into the draft");
+            OrderedWork.SplitMergeDropResolution addReorder = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: true, mergeMode: true, dropInOrigin: false, dropInDest: true,
+                hasMergeDropIndex: true);
+            Assert(addReorder.AddToDraft && !addReorder.RemoveFromDraft && addReorder.ReorderMergeDraft,
+                "Origin to merge destination adds and reorders to the drop slot");
+            OrderedWork.SplitMergeDropResolution remove = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: false, mergeMode: true, dropInOrigin: true, dropInDest: false,
+                hasMergeDropIndex: true);
+            Assert(!remove.AddToDraft && remove.RemoveFromDraft && !remove.ReorderMergeDraft,
+                "Destination to origin removes from the draft");
+            OrderedWork.SplitMergeDropResolution reorder = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: false, mergeMode: true, dropInOrigin: false, dropInDest: true,
+                hasMergeDropIndex: true);
+            Assert(!reorder.AddToDraft && !reorder.RemoveFromDraft && reorder.ReorderMergeDraft,
+                "Destination to merge destination reorders the draft");
+        }
+
+        private static void TestSplitMergeDragDropRulesInvalid()
+        {
+            OrderedWork.SplitMergeDropResolution splitDest = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: false, mergeMode: false, dropInOrigin: false, dropInDest: true,
+                hasMergeDropIndex: true);
+            Assert(!splitDest.AddToDraft && !splitDest.RemoveFromDraft && !splitDest.ReorderMergeDraft,
+                "Split destination ignores a drag started in the draft");
+            OrderedWork.SplitMergeDropResolution noIndex = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: false, mergeMode: true, dropInOrigin: false, dropInDest: true,
+                hasMergeDropIndex: false);
+            Assert(!noIndex.ReorderMergeDraft, "Merge reorder requires a target slot");
+            OrderedWork.SplitMergeDropResolution sameColumn = OrderedWork.SplitMergeDragRules.Resolve(
+                fromOrigin: true, mergeMode: false, dropInOrigin: true, dropInDest: false,
+                hasMergeDropIndex: false);
+            Assert(!sameColumn.AddToDraft && !sameColumn.RemoveFromDraft && !sameColumn.ReorderMergeDraft,
+                "Origin to origin leaves the draft unchanged");
+        }
+
+        private static void TestDragPaintGesture()
+        {
+            Assert(UiDragPaintGesture.IsPaintButton(UiDragPaintGesture.LeftButton),
+                "Left button paints");
+            Assert(UiDragPaintGesture.IsPaintButton(UiDragPaintGesture.RightButton),
+                "Right button paints (erase)");
+            Assert(!UiDragPaintGesture.IsPaintButton(2),
+                "Middle button is not a paint gesture");
+            Assert(!UiDragPaintGesture.IsErase(UiDragPaintGesture.LeftButton),
+                "Left button paints the selected brush");
+            Assert(UiDragPaintGesture.IsErase(UiDragPaintGesture.RightButton),
+                "Right button erases");
         }
 
         private static void TestDragReleasePoll()

@@ -147,18 +147,10 @@ namespace OrderedWork
             TooltipHandler.TipRegion(track, ConfigText("OrderedWork.Config.SplitMerge.ScrollbarTip", "Scrollbar: drag it, or Ctrl+wheel over this column. A plain wheel scrolls the settings."));
         }
 
-        internal void DrawSplitMergeRow(Rect row, string giverName, bool inDraft, bool dragged, bool dropTarget, string? draftMarker, bool showHandle = true)
+        internal void DrawSplitMergeRow(Rect row, string giverName, bool inDraft, string? draftMarker,
+            bool showHandle = true, bool source = false, bool dropTarget = false)
         {
-            if (dragged)
-            {
-                Widgets.DrawBoxSolid(row, new Color(0.22f, 0.42f, 0.62f, 0.60f));
-            }
-            else if (dropTarget)
-            {
-                // Blue/green drop tint: reads as "accepts this drag" against the dark list.
-                Widgets.DrawBoxSolid(row, new Color(0.28f, 0.74f, 0.58f, 0.45f));
-            }
-            else if (Mouse.IsOver(row))
+            if (Mouse.IsOver(row))
             {
                 Widgets.DrawHighlight(row);
             }
@@ -166,16 +158,34 @@ namespace OrderedWork
             {
                 Widgets.DrawBoxSolid(row, new Color(0.30f, 0.30f, 0.30f, 0.30f));
             }
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, false,
+                source || dropTarget ? UiColors.SelectionGreen : (Color?)null);
 
+            string text = SplitMergeRowText(giverName, draftMarker);
             Color previous = GUI.color;
-            if (inDraft && !dragged)
+            if (inDraft && !source)
             {
                 GUI.color = new Color(0.62f, 0.62f, 0.62f, 0.90f);
             }
-
-            string text = string.IsNullOrEmpty(draftMarker) ? giverName : giverName + "  " + draftMarker;
-            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 26f, row.height), text);
+            DrawSplitMergeRowLabel(row, text, showHandle);
             GUI.color = previous;
+        }
+
+        internal static void DrawSplitMergeRowPreview(Rect row, string text)
+        {
+            Widgets.DrawBoxSolid(row, UiColors.Card);
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, false);
+            DrawSplitMergeRowLabel(row, text, true);
+        }
+
+        private static string SplitMergeRowText(string giverName, string? draftMarker)
+        {
+            return string.IsNullOrEmpty(draftMarker) ? giverName : giverName + "  " + draftMarker;
+        }
+
+        private static void DrawSplitMergeRowLabel(Rect row, string text, bool showHandle)
+        {
+            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 26f, row.height), text);
             if (showHandle)
             {
                 Widgets.Label(new Rect(row.xMax - 20f, row.y, 16f, row.height), "≡");
