@@ -151,6 +151,11 @@ namespace OrderedWork.Tests
             Run("Equipment inventory view rules R3 regression edge cases", TestInventoryViewR3Regressions);
             Run("Drag midpoint decides before in the first half", TestDragMidpointBefore);
             Run("Drag midpoint places the boundary in the second half", TestDragMidpointBoundary);
+            Run("Drag gap inserts before and after the target", TestDragGapInsertIndex);
+            Run("Drag gap appends after the last item", TestDragGapAppendAfterLast);
+            Run("Drag gap shifts following indices and keeps idle slots", TestDragGapShiftedIndex);
+            Run("Drag gap reports no gap when idle or body mode is off", TestDragGapIdle);
+            Run("Drag ghost gap is idle without a drag or target", TestDragGhostGapIndex);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4235,6 +4240,54 @@ namespace OrderedWork.Tests
                 "Cursor exactly on the vertical midpoint is after");
             Assert(!UiDragMidpoint.IsBefore(-4f, -10f, 12f),
                 "Cursor at the negative origin midpoint is after");
+        }
+
+        private static void TestDragGapInsertIndex()
+        {
+            AssertEqual(0, UiDragGap.InsertIndex(0, true));
+            AssertEqual(2, UiDragGap.InsertIndex(2, true));
+            AssertEqual(1, UiDragGap.InsertIndex(0, false));
+            AssertEqual(3, UiDragGap.InsertIndex(2, false));
+        }
+
+        private static void TestDragGapAppendAfterLast()
+        {
+            // Three visible items (0..2); inserting after the last appends at slot 3.
+            AssertEqual(3, UiDragGap.InsertIndex(2, false));
+            AssertEqual(2, UiDragGap.InsertIndex(2, true));
+        }
+
+        private static void TestDragGapShiftedIndex()
+        {
+            AssertEqual(0, UiDragGap.ShiftedIndex(0, 2));
+            AssertEqual(1, UiDragGap.ShiftedIndex(1, 2));
+            AssertEqual(3, UiDragGap.ShiftedIndex(2, 2));
+            AssertEqual(4, UiDragGap.ShiftedIndex(3, 2));
+            AssertEqual(1, UiDragGap.ShiftedIndex(0, 0));
+            AssertEqual(2, UiDragGap.ShiftedIndex(1, 0));
+            AssertEqual(0, UiDragGap.ShiftedIndex(0, 3));
+            AssertEqual(1, UiDragGap.ShiftedIndex(1, 3));
+            AssertEqual(2, UiDragGap.ShiftedIndex(2, 3));
+            AssertEqual(4, UiDragGap.ShiftedIndex(3, 3));
+        }
+
+        private static void TestDragGapIdle()
+        {
+            AssertEqual(-1, UiDragGap.NoGap);
+            AssertEqual(-1, UiDragGap.InsertIndex(-1, true));
+            AssertEqual(-1, UiDragGap.InsertIndex(-1, false));
+            AssertEqual(0, UiDragGap.ShiftedIndex(0, UiDragGap.NoGap));
+            AssertEqual(2, UiDragGap.ShiftedIndex(2, UiDragGap.NoGap));
+        }
+
+        private static void TestDragGhostGapIndex()
+        {
+            AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(null, true));
+            AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(null, false));
+
+            UiDragState idle = new UiDragState("test-idle");
+            AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(idle, true));
+            AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(idle, false));
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
