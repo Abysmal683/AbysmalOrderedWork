@@ -45,7 +45,7 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 - Empty groups follow the pawn Required rules (`EquipmentSetEditing.IsEmptyInventoryGroup` / `RemoveEmptyInventoryGroups`): an inventory group is deleted automatically when it is deselected or emptied (including emptying the count to 0). The empty group just created by `+` stays alive while it is the selected draft; clicking `+` again keeps that draft instead of stacking empty groups. Non-empty groups are never removed.
 - Count `+` / `-` live in the Added Global row (normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000); the row enumerates `#N · count · Inventory` with a 999+ cap.
 - The per-group count is shown again in the Added Global rows and in the Local group header, where it sits between `−` and `+`. Both use the same shared counter as the inventory cards (same step modifiers, `999+` display cap, step and count tooltips).
-- Drag destinations in the Added Global/Local lists and in the inventory cells use the shared destination preview: `Show apparel drag slot body` (`OrderedWorkSettings.equipmentApparelDragGap`, default on) opens a real phantom-slot gap at the drop position; off draws the insertion line only. Both axes are supported.
+- Drag destinations in the Added Global/Local lists and in the inventory cells use the shared destination preview: `Show apparel drag slot body` (`OrderedWorkSettings.equipmentApparelDragGap`, default on) opens a real phantom-slot gap at the drop position and lifts the dragged source row/card out of the list; off draws the insertion line only and keeps the source visible. Both axes are supported. The floating drag card mirrors the real row/card content (icon, label, count, priority/state badge) through the preview hook.
 - Double-click a group cell to make it primary (hand): border state gold `PrimaryState`, no icon; double-click it again to clear. Setting another primary clears the previous one. Non-hand-homogeneous groups show an alert.
 - Right-click a group cell: eligible groups show a float menu (Make/Remove primary, Delete); non-eligible groups go straight to delete confirmation. Delete always asks confirmation.
 - Drag a cell to reorder the shared `ExecutionOrder`; cells render in that order.
@@ -69,7 +69,7 @@ The upper work area is split into three columns:
 Cells (top) + Inventory (bottom) | Added (Global/Local) | Available
 ```
 
-Metadata stays below them. The tabs are the six vanilla apparel layers plus `Other` for modded layers; rows are body-part groups.
+Metadata stays below them. The tabs are the six vanilla apparel layers plus `Other` for modded layers; rows are body-part groups. Editor cards and rows carry their state color on the full card/row border (hover 3px > selected 2px green > state 1px, `UiBorder` precedence); there is no left state strip.
 
 ## General and cell modes
 

@@ -120,3 +120,8 @@ already worn/equipped and does not cancel a pawn's current work.
 - Required group cards and the Local group header name the group by its owner: the owning set name for a set/tag group, a localized `Custom group` label for pawn-owned groups, or the def label for phantom/equipped-primary entries. The first alternative name is no longer used as the group label. Long names are ellipsized and get a tooltip.
 - The Local group header prints one datum per line — origin (`set: X` / `pawn group` / `equipped primary`), `Expected: N`, `Actual: N`, plus `Hand group`, `disabled` or `extra` when they apply — so long names and counts stay readable. Each truncated line carries its own tooltip.
 - Drag destinations in Required cards and the pawn Local list use the shared destination preview. The `Show apparel drag slot body` mod setting (`OrderedWorkSettings.equipmentApparelDragGap`, default on) draws a phantom slot body and shifts the following rows to open a real gap; off draws only the insertion line. See `docs/explanation/equipment-drag-model.md`.
+
+## Round 15 adjustments (exact drag ghost, lifted source)
+
+- Dragging a Required card or Local row in body mode lifts (hides) the dragged source item while the phantom gap takes its slot; with the setting off (line mode) the source stays visible.
+- The floating drag card mirrors the real Required card or Local row (icon, name, count, priority/state badge) through the `UiDragGhost.DrawFloating` preview hook instead of a generic label.

@@ -165,8 +165,8 @@ Stale or incomplete:
 - `docs/reference/features.md`.
 - `docs/reference/equipment-assignments.md`.
 - `docs/reference/equipment-execution.md`.
-- `docs/reference/ui-gadgets.md` (hover/scroll owners; drag helpers updated
-  2026-12-16).
+- `docs/reference/ui-gadgets.md` (hover/scroll owners; drag helpers, preview
+  hook and settings section helpers updated 2026-12-16).
 - `docs/how-to/validate-equipment-runtime.md`.
 
 New documents:
@@ -223,9 +223,14 @@ All four slices are implemented; task log in
 - R4: static `Game`/graphic caches became per-Game `ConditionalWeakTable` caches,
   the palette tooltip suppress frame moved to window instance state, and repeated
   layout literals were consolidated into `UiSpacing`/`EquipmentUiMetrics`.
+- Round 15 removed the editor left state strip (tag/local rows, Added, inventory
+  cards, candidate rows) and the now dead
+  `EquipmentUiMetrics.StateStripWidth`/`StateStripInset`/`StateStripVertical`
+  metrics; the state color is carried by the full card/row border (`UiBorder`
+  precedence: hover 3px, selected 2px green, state 1px).
 
 Still open from this document: the pawn-scoped `PawnEquipmentSnapshot`, the
 `EquipmentForcedState` service, the `EquipmentJobs` facade, the B2 inventory read
 model and the remaining ad-hoc drag modules listed in
 [`docs/explanation/equipment-drag-model.md`](equipment-drag-model.md). Test count
-is tracked in `README.md` (140 at this pass).
+is tracked in `README.md` (155 at this pass).

@@ -9,8 +9,28 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-16**.
 
+## Settings layout
+
+Mod Settings → Ordered Work groups its options into collapsible sections that
+start **expanded** (`OrderedWorkMod.DrawSettingsSection` over
+`UiCollapsibleSection`; only sections the user collapsed are tracked, in a
+non-persisted set on the mod instance). Integer sliders share
+`DrawSettingsSlider`, one row at `UiSpacing.ControlHeight` with rounding.
+
+- **General** tab: `General` (restart notice, mod version, `Auto recommend new
+  colony`, `Keep orders for destroyed pawns`), `Work Control` (`Auto-hide
+  scrollbars`, `Show Work Control drag slot body`), `Equipment system`
+  (equipment toggles, radius/margin/anchors sliders, apparel drag slot body),
+  `Profiles`, `Diagnostics` (log categories and the dense-rank spike), `Danger
+  zone` (`Reset config mod all` with two-step confirmation).
+- **Rules** tab: `Work types and order`, `Recommendation pins` (with `Prioritize
+  low-level passion over work without skill`), `Recommendation passion weights`,
+  `Split / Merge / Order`.
+
+The section header keys `OrderedWork.Config.General.GeneralSection` (`General`)
+and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are new.
 
 ## Enable/disable
 
@@ -45,8 +65,11 @@ The editor catalog is not radius-filtered.
 settings as `Show apparel drag slot body`.
 
 - On: lists reserve a phantom slot body at the drag destination and shift the
-  following items to open a real gap; no insertion line is drawn.
-- Off: only the insertion line is drawn on the hovered item.
+  following items to open a real gap; no insertion line is drawn. The dragged
+  source item lifts out of its slot (`UiDragGap.Hidden`) so the gap replaces it
+  instead of adding a row.
+- Off: only the insertion line is drawn on the hovered item and the source item
+  stays visible.
 
 Applies to both axes in the editor Added Global/Local lists, editor inventory
 cells, the pawn local/required lists and the assigned-set list. The old
@@ -57,8 +80,8 @@ dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
 `OrderedWorkSettings.workControlDragSlotBody` (default `true`), shown in General
 settings as `Show Work Control drag slot body`.
 
-- On: Work Control card and palette drags reserve a phantom slot body at the drop position.
-- Off: Work Control drags draw the insertion line only.
+- On: Work Control card and palette drags reserve a phantom slot body at the drop position and lift the dragged source card from its slot.
+- Off: Work Control drags draw the insertion line only and the source card stays visible.
 
 Work Control scoped and independent from `equipmentApparelDragGap`; read through
 `UiDragGhost.WorkControlDestinationBodyEnabled`. See

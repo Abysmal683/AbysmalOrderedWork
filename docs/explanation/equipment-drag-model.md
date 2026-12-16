@@ -107,7 +107,8 @@ No duplicated index calculations in UI.
 
 ## Visual projections
 
-- Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
+- Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize, preview)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
+- Preview hook: `DrawFloating` takes an optional `Action<Rect> preview`. When supplied, the caller draws the mirror of the real card inside `card` and the default label/border are skipped. `UiCardPreview.Draw` is the non-interactive mirror (same fill, icon, labels and border state as `UiCard`, never resolving hover or consuming clicks). Editor Added Global/Local rows, inventory cards, assigned-set rows, pawn Required cards/local rows, Work Control lane cards (`WorkControlRows.DrawCardSurface`) and the palette all pass their real surface as preview, so the ghost shows icon, name, count, priority/state and badges exactly as the drop will.
 - Insertion line/gap/target card: represents `(target, before)`; lives at the
   destination and never follows the pointer.
 - Only one destination visual is active at a time.
@@ -137,7 +138,9 @@ UiDragCardLayout.LineCount/CardWidth/CardHeight   -> floating card shape
 UiDragLane.VisibleGhostIndex(target, dragged)    -> ghost boundary once the dragged card is hidden
 UiDragLane.SlotFor(visible, ghost, bodyMode)     -> drawn slot of a visible Work Control card
 UiDragLane.SlotCount(visibleCount, ghost, body)  -> slots before the add control
-UiDragCardGesture.IsRemove(button, clicks)       -> right-click or double-click removes a card
+UiDragGap.Hidden/VisibleIndex/VisibleGapIndex    -> lift the dragged source out of the list in body mode
+UiDragGap.SlotCount(items, gap, source)          -> slots once the source is lifted and the gap added
+UiDragCardGesture.IsRemove(button, clicks)       -> right-click removes a card (double-click does not)
 UiDragCardGesture.IsDragStart(button, clicks)    -> plain left press starts the card drag
 ```
 
@@ -163,12 +166,24 @@ and palette destinations through `UiDragGhost.WorkControlDestinationBodyEnabled`
 It is independent from `equipmentApparelDragGap`, which keeps controlling the
 editor and pawn lists.
 
+## Lifted source in body mode
+
+Body mode lifts the dragged source: `UiDragGap.Hidden` skips the source item and
+`VisibleIndex`/`VisibleGapIndex`/`SlotCount` compact the list around it, so the
+destination gap replaces the source slot instead of adding one. Line mode
+(`gapIndex == NoGap`) keeps every item, including the source, and draws only the
+insertion line. This applies to the editor Added Global list, Added Local cells
+and grouped items, inventory cells/cards, pawn Required cards, pawn local list
+and the assigned-set list. Work Control lanes follow the same rule through
+`workControlDragSlotBody`: body mode lifts the dragged card, line mode keeps it
+visible.
+
 ## Card gestures
 
 Work Control lane cards have no delete button. `UiDragCardGesture` owns the pure
-gesture rule: right-click or left double-click removes the card through the same
-remove path (off, priority 0), a plain left press starts the reorder drag. The
-top hint and the lane tooltip say `right-click or double-click remove`.
+gesture rule: right-click removes the card through the remove path (off,
+priority 0); double-click is not a remove gesture, and a plain left press starts
+the reorder drag. The top hint and the lane tooltip say `right-click remove`.
 `+` still opens the candidate picker.
 
 ## Scroll modifier
@@ -230,7 +245,8 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 | Concern | Files |
 |---|---|
 | Drag state | `Source/UI/Layout/UiDragState.cs` |
-| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
+| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `UiCardPreview`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
+| Card border tint | `Source/OrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` |
 | Scroll modifier | `Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `Source/UI/WorkPanel/WorkGridScrollView.cs` |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
@@ -262,8 +278,8 @@ If the same drag issue fails twice:
 
 ## Acceptance
 
-Work Control cards are the exception to the right-click row: right-click or
-double-click removes a card, and there is no remove button.
+Work Control cards are the exception to the right-click row: right-click removes
+a card, double-click does nothing, and there is no remove button.
 
 ```text
 click             -> no move, no ghost
@@ -294,5 +310,13 @@ close             -> clear
   helpers; Shift horizontal wheel scroll (`UiKeyBindings.HorizontalScroll`).
   Suite: 148 tests. Task file:
   [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
+- Round 15 (`fb166f0` batch A, `c855047` batch B, `2f97a2a` batch C): floating
+drag card mirrors the real card content through the `DrawFloating` preview hook
+(`UiCardPreview`, `WorkControlRows.DrawCardSurface`); body mode lifts the
+dragged source across editor/pawn lists and Work Control, line mode keeps it;
+Work Control removes on right-click only; WorkType/passion border colors
+(`WorkTypeTint`/`WorkTypeColorRules`); editor tag left state strip removed (state
+color on the full border); `UiDragGap` lift helpers. Suite: 155 tests. Task file:
+[`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.

@@ -9,7 +9,7 @@ status: stale
 
 # UI gadgets — reference
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-16**.
 
 
 These gadgets are shared by the equipment editor and future Equipment-tab views. Use them instead of ad-hoc rectangles, colors or card loops.
@@ -33,6 +33,11 @@ bool clicked = UiCard.Draw(
 - Returns the left-click result.
 - Use for apparel cells, candidate rows and set rows.
 - Short two-line rows collapse to a readable `label · sublabel` line.
+
+`UiCardPreview.Draw(rect, label, subLabel, icon, state, selected, labelColor, fill)`
+(`UiDragGhost.cs`) draws the same fill, icon, labels and border state without any
+interaction: it never resolves hover and never consumes clicks, so a floating
+drag preview keeps the real state color while following the cursor.
 
 ## UiGrid
 
@@ -96,5 +101,11 @@ Safety rules:
 
 - `UiDragToggle` (`Source/UI/Layout/UiDragToggle.cs`) — drag-to-toggle groups (checkboxes/rows): first affected row decides the target value, dragging applies it across rows, MouseUp resets. Used by SkillFilter and AnchorConfig.
 - `UiDragPriority` (`Source/UI/Layout/UiDragPriority.cs`) — suppresses parent window drag while the pointer is over a module (`Begin`/`BlockOver`/`Block`/`Reset`/`IsBlocked`).
-- `UiDragState` / `UiDragList` / `UiDragGhost` — row/flow drag state, scrollable list drag, floating card and destination preview. `UiDragState(name, slotIndex: true)` treats target indices as insertion slots (`0..count`), so a slot equal to the source is a valid target (used by Work Control lanes and the palette). `UiDragGhost` owns the shared floating card (`DrawFloating(icon, label, mouse, preferredSize)`), shaped like the dragged element with its text inside and an optional positive `preferredSize` (Work Control lanes and the palette pass the lane card size), the phantom slot (`DrawSlot`), the insertion line and `DrawDestination(rect, axis, before, bodyMode, icon, label)`, which draws the line or the phantom body; apparel destinations follow `OrderedWorkSettings.equipmentApparelDragGap`, Work Control follows its own `workControlDragSlotBody`. `UiDragAxis` names the insertion-line orientation (`Horizontal` line splits a vertical row stack on cursor `y`; `Vertical` line splits a horizontal card flow on cursor `x`). Pure helpers in the same file: `UiDragMidpoint.IsBefore`, `UiDragGap.InsertIndex`/`ShiftedIndex`/`NoGap`, `UiDragGhost.GapIndex`, `UiDragCardLayout` (`CardWidth`/`CardHeight`/`LineCount`), `UiDragLane` (`VisibleGhostIndex`/`SlotFor`/`SlotCount`) and `UiDragCardGesture` (`IsRemove`/`IsDragStart`).
-- `UiBorder` — border-only visual language with precedence: hover (3px, top, bright green) > state+selected (2px, state color) > selected (2px, soft green) > state (1px, state color: forced red + gold lock, compare blue) > default (1px base gray). Colors come from a caller `UiBorderStyle` (not hardcoded); background never changes by state.
+- `UiDragState` / `UiDragList` / `UiDragGhost` — row/flow drag state, scrollable list drag, floating card and destination preview. `UiDragState(name, slotIndex: true)` treats target indices as insertion slots (`0..count`), so a slot equal to the source is a valid target (used by Work Control lanes and the palette). `UiDragGhost` owns the shared floating card (`DrawFloating(icon, label, mouse, preferredSize, preview)`), shaped like the dragged element with its text inside and an optional positive `preferredSize` (Work Control lanes and the palette pass the lane card size) plus the optional `Action<Rect> preview` hook: when supplied the caller draws the exact mirror of the real card/row inside `card` and the default label and border are skipped (Work Control and the palette pass `WorkControlRows.DrawCardSurface`; editor Added/inventory/assigned-set previews call `UiCardPreview.Draw`, and pawn Required/local previews re-run their real card/row drawers). It also owns the phantom slot (`DrawSlot`), the insertion line and `DrawDestination(rect, axis, before, bodyMode, icon, label)`, which draws the line or the phantom body; apparel destinations follow `OrderedWorkSettings.equipmentApparelDragGap`, Work Control follows its own `workControlDragSlotBody`. `UiDragAxis` names the insertion-line orientation (`Horizontal` line splits a vertical row stack on cursor `y`; `Vertical` line splits a horizontal card flow on cursor `x`). Pure helpers in the same file: `UiDragMidpoint.IsBefore`, `UiDragGap.InsertIndex`/`ShiftedIndex`/`NoGap` and the body-mode lift helpers `Hidden`/`VisibleIndex`/`VisibleGapIndex`/`SlotCount`, `UiDragGhost.GapIndex`, `UiDragCardLayout` (`CardWidth`/`CardHeight`/`LineCount`), `UiDragLane` (`VisibleGhostIndex`/`SlotFor`/`SlotCount`) and `UiDragCardGesture` (`IsRemove` = right-click only, `IsDragStart` = plain left press).
+- `WorkTypeColorRules.CardStyle(pawn, workType)` — WorkType card border style for the shared `UiBorder` precedence. The default color is the skill/passion tint from the pure `OrderedWork.Core.WorkTypeTint` gradient (near-black worst → dark red → orange → gold best, 75% skill position over the live `SkillRecord.MaxLevel` range + 25% passion over `Passion.Major`), or `UiColors.BorderDefault` when no pawn is shown; hover/selected keep `UiColors.AvailableHighlight`/`UiColors.SelectionGreen`.
+- `UiBorder` — border-only visual language with precedence: hover (3px, top, bright green) > state+selected (2px, state color) > selected (2px, soft green) > state (1px, state color: forced red + gold lock, compare blue) > default (1px base gray). Colors come from a caller `UiBorderStyle` (not hardcoded); background never changes by state. Module styles: `UiBorderStyle.Standard` and `WorkTypeColorRules.CardStyle`; editor left state strips were removed in favour of this full-rect border.
+
+## Mod settings helpers
+
+- `OrderedWorkMod.DrawSettingsSection(list, key, title)` (`Source/Mod/OrderedWorkMod.Helpers.cs`) — collapsible section header with divider over `UiCollapsibleSection.Header`; sections start expanded and only explicitly collapsed keys are remembered. Use it for every group in the General and Rules tabs.
+- `OrderedWorkMod.DrawSettingsSlider(list, ref value, min, max, label)` — shared one-row integer slider (`UiSpacing.ControlHeight`, rounded with `Mathf.RoundToInt`); use it instead of per-setting slider rectangles.

@@ -30,15 +30,27 @@ L1. User noted inconsistent hover/selected/border across modules (some inset, so
 
 ## Round 15 — modular batches (borders, passion colors, exact drag ghost, config layout)
 
-S1 (Batch A — Work Control + Palette + drag ghost):
+S1 (Batch A — Work Control + Palette + drag ghost) — done (`fb166f0`):
 - Work Control: remove double-click remove (keep right-click only); update hints/tooltips.
 - Remove the left "lenguita"/accent strip on Work Control cards; it becomes the full card border colored by the worktype's skill passion/level for the shown pawn. Respect existing UiBorder precedence (hover 3px > selected 2px green > state border).
 - Palette cards gain the same border + passion/skill color system, reacting to the selected pawn (passion/skill of that colonist); with no pawn selected the border stays visible neutral default.
+  - Done: `WorkTypeColorRules.CardStyle` uses `UiColors.BorderDefault` when no single pawn is selected; `WorkTypePaletteView` draws the chip border through `UiBorder`.
 - Color scale must be data-driven (not hardcoded thresholds): worst = black/near-black, best = yellow/gold (`UiColors.PrimaryState` family), interpolating through dark red/orange; adapts when skill/passion caps or ranges change (min/max level settings), works for both palette and assigned cards and both passion numbers.
 - Drag ghost fidelity: floating drag card should mirror the real card content (same appearance/internal elements as the element being dragged) via a flexible preview hook (e.g. a draw-content delegate/recipe in UiDragGhost.DrawFloating). Work Control shows the resulting lane card content (name/skill/passion/incapable) as preview; editor/pawn show their real row/card content (icon, name, count, priority/state).
+  - Done: `DrawFloating(..., Action<Rect>? preview)` plus `UiCardPreview.Draw`; Work Control/palette pass `WorkControlRows.DrawCardSurface`, editor/assigned-set/inventory use `UiCardPreview`, pawn lists re-run their real row/card drawers. Body-mode drags lift the dragged source (`UiDragGap.Hidden`/`VisibleIndex`/`VisibleGapIndex`/`SlotCount`) across editor Added Global/Local, inventory, pawn Required/local and assigned sets; Work Control lifts in body mode and keeps the source in line mode.
 
-S2 (Batch B — Editor tag):
-- Remove the left "lenguita"/accent strip in the editor tag/local rows; the full card border takes over its state color with the established hover (3px) / selected (2px green) / state precedence.
+S2 (Batch B — Editor tag) — done (`c855047`):
+- Remove the left "lenguita"/accent strip in the editor tag/local rows; the full card border takes over its state color with the established hover (3px) / selected (2px green) / state precedence. Done: `DrawStateStrip`/`DrawCellStateStrip` removed from editor Added Global/Local, Inventory, Rows and candidate rows; state colors pass into `UiCard`/`UiCardPreview`/`UiBorder`.
 
-S3 (Batch C — mod config UI):
+S3 (Batch C — mod config UI) — done (`2f97a2a`):
 - Reorganize mod settings options into clearer, comfortable groups; keep sections expanded by default; reduce error-prone/repeated layout; list what changed.
+  - Done: `OrderedWorkMod.DrawSettingsSection` (collapsible header over `UiCollapsibleSection`, starts expanded, remembers only collapsed keys) and `DrawSettingsSlider` (one `UiSpacing.ControlHeight` integer row). General tab: General / Work Control / Equipment system / Profiles / Diagnostics / Danger zone; Rules tab: Work types and order / Recommendation pins / Recommendation passion weights / Split / Merge / Order. New header keys `OrderedWork.Config.General.GeneralSection` (`General`) and `OrderedWork.Config.General.WorkControlSection` (`Work Control`). Dead `EquipmentUiMetrics.StateStrip*` metrics removed.
+
+### Round 15 log
+
+- Spec routing commit: `cf39bdc` (`docs: round 15 modular batches`).
+- Batch A implementation: `fb166f0` (`feat(ui): passion-colored borders, exact drag previews, right-click-only remove, lifted drag source (batch A)`); suite 155 tests (`WorkTypeTint` scale, drag lift helpers, right-click-only remove).
+- Batch B implementation: `c855047` (`refactor(ui): remove editor tag left state strip; state color moves to card border (batch B)`).
+- Batch C implementation: `2f97a2a` (`feat(ui): group mod settings sections expanded by default; remove dead strip metrics (batch C)`).
+- Docs synced: `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/explanation/equipment-drag-model.md`, `docs/explanation/equipment-technical-debt.md`, `docs/reference/equipment-settings.md`, `docs/reference/ui-gadgets.md`, `docs/how-to/configure-work-rules.md`, `docs/how-to/edit-equipment-sets.md`, `docs/how-to/use-pawn-equipment-tab.md`, `docs/reference/equipment-assignments.md`, `docs/reference/equipment-metadata-panel.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (test count 155).
+- Open: in-game visual verification of border tints, lifted drag source and settings sections.
