@@ -48,8 +48,20 @@ namespace OrderedWork.UI
                 addedGlobalClickKey = null;
             }
             float rowHeight = UiCard.RowHeight(true);
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int gapIndex = UiDragGhost.GapIndex(addedGlobalDrag, bodyMode);
+            Texture2D? gapIcon = null;
+            string gapLabel = "";
+            if (gapIndex >= 0 && addedGlobalDrag.SourceIndex >= 0
+                && addedGlobalDrag.SourceIndex < entries.Count)
+            {
+                EquipmentEntry gapSource = entries[addedGlobalDrag.SourceIndex];
+                gapIcon = EntryIcon(gapSource);
+                gapLabel = EntryLabel(gapSource);
+            }
+            int slots = entries.Count + (gapIndex >= 0 ? 1 : 0);
             UiScrollPane.Draw(list, ref addedScroll,
-                Mathf.Max(list.height, entries.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
+                Mathf.Max(list.height, slots * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
                 delegate(Rect view)
                 {
                     if (addedGlobalClickKey != null && Event.current.type == EventType.MouseDrag
@@ -60,6 +72,11 @@ namespace OrderedWork.UI
                     UiRows rows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
+                        if (gapIndex == i)
+                        {
+                            UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                                true, true, gapIcon, gapLabel);
+                        }
                         EquipmentEntry entry = entries[i];
                         int order = set.ExecutionOrder.IndexOf(entry) + 1;
                         InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
@@ -84,7 +101,10 @@ namespace OrderedWork.UI
                         }
                         bool source = addedGlobalDrag.IsSource(i);
                         bool target = addedGlobalDrag.IsTarget(i);
-                        Color? state = source || target
+                        // Body mode marks the destination with the opened gap only,
+                        // so the target row keeps a clean border and no markers.
+                        bool targetHighlight = target && !bodyMode;
+                        Color? state = source || targetHighlight
                             ? UiColors.SelectionGreen
                             : (group?.EquipInHand == true ? (Color?)UiColors.PrimaryState : null);
 
@@ -181,11 +201,10 @@ namespace OrderedWork.UI
                             Event.current.Use();
                             return;
                         }
-                        if (target)
+                        if (targetHighlight)
                         {
                             UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                                addedGlobalDrag.TargetBefore,
-                                UiDragGhost.DestinationBodyEnabled);
+                                addedGlobalDrag.TargetBefore, false);
                         }
                         if (entry.Kind == EquipmentEntryKind.ApparelCell)
                         {
@@ -204,17 +223,17 @@ namespace OrderedWork.UI
                                     if (firstRow != null &&
                                         !string.Equals(chosen.DefName, firstRow.DefName, StringComparison.Ordinal))
                                     {
-                                        DrawSubstituteBadge(row, chosen.DefName, target ? 24f : UiSpacing.Pad);
+                                        DrawSubstituteBadge(row, chosen.DefName, targetHighlight ? 24f : UiSpacing.Pad);
                                     }
                                 }
                                 else if (cellState.Kind == EquipmentCellStateKind.Interference)
                                 {
-                                    DrawReservedBadge(row, cellState.DefName, target ? 24f : UiSpacing.Pad);
+                                    DrawReservedBadge(row, cellState.DefName, targetHighlight ? 24f : UiSpacing.Pad);
                                 }
                             }
                         }
 
-                        if (target)
+                        if (targetHighlight)
                         {
                             Color old = GUI.color;
                             GUI.color = UiColors.DisabledText;
@@ -222,6 +241,11 @@ namespace OrderedWork.UI
                                 row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
                             GUI.color = old;
                         }
+                    }
+                    if (gapIndex == entries.Count)
+                    {
+                        UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                            true, true, gapIcon, gapLabel);
                     }
                     if (Event.current.type == EventType.MouseUp)
                     {

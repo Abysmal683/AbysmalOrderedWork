@@ -95,8 +95,19 @@ namespace OrderedWork.UI
             string origin = LocalGroupOrigin(selected, customGroup, setGroup);
             List<string> metadataLines = LocalGroupHeaderLines(selected, origin);
             float metadataHeight = metadataLines.Count * metadataLineHeight;
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int gapIndex = canDrag ? UiDragGhost.GapIndex(requiredLocalDrag, bodyMode)
+                : UiDragGap.NoGap;
+            Texture2D? gapIcon = null;
+            string gapLabel = "";
+            if (gapIndex >= 0 && requiredLocalDrag.SourceKey != null)
+            {
+                gapIcon = ApparelIconResolver.IconOf(requiredLocalDrag.SourceKey);
+                gapLabel = DefLabel(requiredLocalDrag.SourceKey);
+            }
             float contentHeight = headerHeight + metadataHeight + gap * 2f
-                + alternatives.Count * (rowHeight + gap) + gap;
+                + alternatives.Count * (rowHeight + gap) + gap
+                + (gapIndex >= 0 ? rowHeight + gap : 0f);
             UiScrollPane.Draw(area, ref equipmentOverrideScroll,
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
                 delegate(Rect view)
@@ -157,11 +168,19 @@ namespace OrderedWork.UI
                     for (int i = 0; i < alternatives.Count; i++)
                     {
                         ExpectedAlternativeState alternative = alternatives[i];
+                        if (gapIndex == i)
+                        {
+                            UiDragGhost.DrawDestination(
+                                new Rect(view.x, y, width, rowHeight),
+                                UiDragAxis.Horizontal, true, true, gapIcon, gapLabel);
+                            y += rowHeight + gap;
+                        }
                         Rect row = new Rect(view.x, y, width, rowHeight);
                         windowDragPriority.BlockOver(row);
                         bool hovered = Mouse.IsOver(row)
                             || row.Contains(Event.current.mousePosition);
                         bool target = canDrag && requiredLocalDrag.IsTarget(i);
+                        bool targetHighlight = target && !bodyMode;
                         if (Event.current.type == EventType.MouseDown
                             && Event.current.button == 1 && hovered
                             && !requiredLocalDrag.IsAny)
@@ -203,15 +222,19 @@ namespace OrderedWork.UI
                                 Event.current.Use();
                             }
                         }
-                        if (target)
+                        if (targetHighlight)
                         {
                             UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                                requiredLocalDrag.TargetBefore,
-                                UiDragGhost.DestinationBodyEnabled);
+                                requiredLocalDrag.TargetBefore, false);
                         }
                         DrawRequiredLocalRow(row, alternative, cleanRequired, canDrag,
-                            hovered, target);
+                            hovered, targetHighlight);
                         y += rowHeight + gap;
+                    }
+                    if (gapIndex == alternatives.Count)
+                    {
+                        UiDragGhost.DrawDestination(new Rect(view.x, y, width, rowHeight),
+                            UiDragAxis.Horizontal, true, true, gapIcon, gapLabel);
                     }
                 }, true, 0f, false, requiredLocalDrag.IsAny);
             if (requiredLocalDrag.Active && requiredLocalDrag.SourceKey != null)

@@ -296,13 +296,16 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(card, UiColors.Card);
             bool hovered = Mouse.IsOver(card);
             bool dragTarget = requiredCardDrag.IsTarget(index);
+            // Body mode marks the destination with the opened gap only, so the
+            // hovered card keeps its clean border.
+            bool targetHighlight = dragTarget && !UiDragGhost.DestinationBodyEnabled;
             string selectionKey = item.SelectionKey;
             bool selected = !string.IsNullOrWhiteSpace(selectionKey)
                 && string.Equals(selectedRequiredGroupId, selectionKey, StringComparison.Ordinal);
             string name = item.Label;
             List<string> overrideReasons = RequiredOverrideReasons(item, entry);
             Color? cardState = ExpectedCardBorderState(item, overrideReasons);
-            UiBorder.Draw(card, UiBorderStyle.Standard, selected || dragTarget, hovered,
+            UiBorder.Draw(card, UiBorderStyle.Standard, selected || targetHighlight, hovered,
                 cardState);
 
             Rect icon = new Rect(card.x + 4f, card.y + 16f,
@@ -440,10 +443,10 @@ namespace OrderedWork.UI
                     Event.current.Use();
                 }
             }
-            if (dragTarget)
+            if (targetHighlight)
             {
                 UiDragGhost.DrawDestination(card, UiDragAxis.Vertical,
-                    requiredCardDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
+                    requiredCardDrag.TargetBefore, false);
             }
 
             int step = UiQuantityStep.Current();

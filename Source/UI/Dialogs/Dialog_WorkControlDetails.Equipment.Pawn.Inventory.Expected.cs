@@ -187,16 +187,46 @@ namespace OrderedWork.UI
             Rect gridArea = new Rect(0f, 0f, gridWidth, gridRect.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
-            float contentHeight = UiFlowGrid.ContentHeight(entries.Count + 1, columns, size);
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int gapIndex = UiDragGhost.GapIndex(requiredCardDrag, bodyMode);
+            ThingDef? dragDef = null;
+            string dragLabel = "";
+            if (requiredCardDrag.Active && requiredCardDrag.SourceKey != null)
+            {
+                ExpectedInventoryEntry? dragEntry = entries.FirstOrDefault(value =>
+                    string.Equals(value.GroupId, requiredCardDrag.SourceKey,
+                        StringComparison.Ordinal));
+                string? dragDefName = dragEntry?.Def?.defName;
+                dragDef = string.IsNullOrWhiteSpace(dragDefName)
+                    ? null
+                    : DefDatabase<ThingDef>.GetNamedSilentFail(dragDefName!);
+                if (dragDef != null)
+                {
+                    dragLabel = dragEntry != null
+                        && !string.IsNullOrWhiteSpace(dragEntry.Label)
+                        ? dragEntry.Label : dragDef.LabelCap.ToString();
+                }
+            }
+            float contentHeight = UiFlowGrid.ContentHeight(
+                entries.Count + 1 + (gapIndex >= 0 ? 1 : 0), columns, size);
             UiScrollPane.Draw(gridRect, ref equipmentInventoryExpectedScroll, contentHeight,
                 inventoryExpectedScrollOwner, delegate(Rect view)
                 {
-                    DrawExpectedAddTile(UiFlowGrid.Cell(view, 0, columns, size), entry);
+                    if (gapIndex >= 0)
+                    {
+                        UiDragGhost.DrawDestination(
+                            UiFlowGrid.Cell(view, gapIndex, columns, size),
+                            UiDragAxis.Vertical, true, true, dragDef?.uiIcon, dragLabel);
+                    }
+                    DrawExpectedAddTile(
+                        UiFlowGrid.Cell(view, UiDragGap.ShiftedIndex(0, gapIndex), columns, size),
+                        entry);
                     for (int i = 0; i < entries.Count; i++)
                     {
+                        int flowIndex = 1 + i;
                         DrawExpectedInventoryCard(
-                            UiFlowGrid.Cell(view, 1 + i, columns, size), 1 + i,
-                            entries[i], entry);
+                            UiFlowGrid.Cell(view, UiDragGap.ShiftedIndex(flowIndex, gapIndex),
+                                columns, size), flowIndex, entries[i], entry);
                     }
                 }, true, 0f, false, requiredCardDrag.IsAny);
             if (Event.current.type == EventType.MouseUp)
@@ -206,23 +236,10 @@ namespace OrderedWork.UI
                 requiredCardClickGroupId = null;
             }
 
-            if (requiredCardDrag.Active && requiredCardDrag.SourceKey != null)
+            if (requiredCardDrag.Active && dragDef != null)
             {
-                ExpectedInventoryEntry? dragEntry = entries.FirstOrDefault(value =>
-                    string.Equals(value.GroupId, requiredCardDrag.SourceKey,
-                        StringComparison.Ordinal));
-                string? dragDefName = dragEntry?.Def?.defName;
-                ThingDef? dragDef = string.IsNullOrWhiteSpace(dragDefName)
-                    ? null
-                    : DefDatabase<ThingDef>.GetNamedSilentFail(dragDefName!);
-                if (dragDef != null)
-                {
-                    string dragLabel = dragEntry != null
-                        && !string.IsNullOrWhiteSpace(dragEntry.Label)
-                        ? dragEntry.Label : dragDef.LabelCap.ToString();
-                    UiDragGhost.DrawFloating(dragDef.uiIcon, dragLabel,
-                        Event.current.mousePosition);
-                }
+                UiDragGhost.DrawFloating(dragDef.uiIcon, dragLabel,
+                    Event.current.mousePosition);
             }
         }
     }

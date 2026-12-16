@@ -69,15 +69,35 @@ namespace OrderedWork.UI
             Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
-            float contentHeight = UiFlowGrid.ContentHeight(count, columns, size);
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int gapIndex = UiDragGhost.GapIndex(inventoryCardDrag, bodyMode);
+            Texture2D? gapIcon = null;
+            string gapLabel = "";
+            if (gapIndex >= 0 && !string.IsNullOrEmpty(inventoryCardDrag.SourceKey))
+            {
+                InventoryGroup? gapGroup = FindInventoryGroup(inventoryCardDrag.SourceKey);
+                string gapDef = gapGroup?.PrimaryDefName ?? "";
+                gapIcon = ApparelIconResolver.IconOf(gapDef);
+                gapLabel = DefLabel(gapDef);
+            }
+            float contentHeight = UiFlowGrid.ContentHeight(
+                count + (gapIndex >= 0 ? 1 : 0), columns, size);
             UiScrollPane.Draw(list, ref inventoryScroll, contentHeight, inventoryScrollOwner,
                 delegate(Rect view)
                 {
+                    if (gapIndex >= 0)
+                    {
+                        UiDragGhost.DrawDestination(
+                            UiFlowGrid.Cell(view, gapIndex, columns, size),
+                            UiDragAxis.Vertical, true, true, gapIcon, gapLabel);
+                    }
                     for (int i = 0; i < groups.Count; i++)
                     {
-                        DrawInventoryCard(view, i, columns, size, groups[i]);
+                        DrawInventoryCard(view, UiDragGap.ShiftedIndex(i, gapIndex), i,
+                            columns, size, groups[i]);
                     }
-                    DrawAddInventoryCard(view, groups.Count, columns, size);
+                    DrawAddInventoryCard(view, UiDragGap.ShiftedIndex(groups.Count, gapIndex),
+                        columns, size);
                 }, true, 0f, false, inventoryCardDrag.IsAny);
             DrawInventoryCardGhost();
         }
@@ -225,12 +245,16 @@ namespace OrderedWork.UI
             return result;
         }
 
-        private void DrawInventoryCard(Rect view, int index, int columns, float size, InventoryGroup group)
+        private void DrawInventoryCard(Rect view, int flowIndex, int index, int columns,
+            float size, InventoryGroup group)
         {
-            Rect card = UiFlowGrid.Cell(view, index, columns, size);
+            Rect card = UiFlowGrid.Cell(view, flowIndex, columns, size);
             BlockWindowDragOver(card);
             bool hovered = Mouse.IsOver(card);
             bool isTarget = inventoryCardDrag.IsTarget(index);
+            // Body mode marks the destination with the opened gap only, so the
+            // hovered card keeps its clean border.
+            bool targetHighlight = isTarget && !UiDragGhost.DestinationBodyEnabled;
             bool selected = IsGroupSelected(group);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 1
                 && hovered)
@@ -243,7 +267,7 @@ namespace OrderedWork.UI
             string topDef = group.PrimaryDefName;
             Color? state = group.EquipInHand
                 ? UiColors.PrimaryState
-                : (isTarget ? UiColors.SelectionGreen : (Color?)null);
+                : (targetHighlight ? UiColors.SelectionGreen : (Color?)null);
             UiCard.Draw(card, "", null, selected,
                 ApparelIconResolver.IconOf(topDef),
                 hovered && !inventoryCardDrag.Active
@@ -291,10 +315,10 @@ namespace OrderedWork.UI
                             Event.current.mousePosition)),
                     Event.current.mousePosition);
             }
-            if (isTarget)
+            if (targetHighlight)
             {
                 UiDragGhost.DrawDestination(card, UiDragAxis.Vertical,
-                    inventoryCardDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
+                    inventoryCardDrag.TargetBefore, false);
             }
 
             int step = UiQuantityStep.Current();
@@ -682,21 +706,39 @@ namespace OrderedWork.UI
                 ApplyInventoryLocalDrop(group,
                     localRows.Select(row => row.DefName).ToList(), localDrop);
             }
+            bool localBodyMode = UiDragGhost.DestinationBodyEnabled;
+            int localGapIndex = UiDragGhost.GapIndex(inventoryLocalDrag, localBodyMode);
+            Texture2D? localGapIcon = null;
+            string localGapLabel = "";
+            if (localGapIndex >= 0 && inventoryLocalDrag.SourceIndex >= 0
+                && inventoryLocalDrag.SourceIndex < localRows.Count)
+            {
+                string gapDef = localRows[inventoryLocalDrag.SourceIndex].DefName;
+                localGapIcon = ApparelIconResolver.IconOf(gapDef);
+                localGapLabel = DefLabel(gapDef);
+            }
             UiScrollPane.Draw(content, ref inventoryLocalScroll,
                 Mathf.Max(content.height,
-                    localRows.Count * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
+                    (localRows.Count + (localGapIndex >= 0 ? 1 : 0))
+                        * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
                 inventoryLocalScrollOwner,
                 delegate(Rect view)
                 {
                     UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
                     for (int i = 0; i < localRows.Count; i++)
                     {
+                        if (localGapIndex == i)
+                        {
+                            UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                                true, true, localGapIcon, localGapLabel);
+                        }
                         InventoryLocalRow localRow = localRows[i];
                         string defName = localRow.DefName;
                         Rect row = rows.Next();
                         BlockWindowDragOver(row);
                         bool hovered = Mouse.IsOver(row);
                         bool isTarget = inventoryLocalDrag.IsTarget(i);
+                        bool targetHighlight = isTarget && !localBodyMode;
                         if ((Event.current.type == EventType.MouseDown && Event.current.button == 1
                                 || Event.current.type == EventType.MouseDown && Event.current.button == 0
                                 && Event.current.clickCount >= 2)
@@ -726,18 +768,22 @@ namespace OrderedWork.UI
                         bool clicked = DrawLocalRow(row, defName, DefLabel(defName),
                             hovered && !inventoryLocalDrag.Active
                                 ? BuildInventoryAlternativeTooltip(defName, group) : null,
-                            hovered || isTarget, isTarget, true, true);
+                            hovered || targetHighlight, targetHighlight, true, true);
                         DrawStateStrip(row, stateColor);
                         if (clicked && !inventoryLocalDrag.Active)
                         {
                             metadataState.SelectedDefName = defName;
                         }
-                        if (isTarget)
+                        if (targetHighlight)
                         {
                             UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                                inventoryLocalDrag.TargetBefore,
-                                UiDragGhost.DestinationBodyEnabled);
+                                inventoryLocalDrag.TargetBefore, false);
                         }
+                    }
+                    if (localGapIndex == localRows.Count)
+                    {
+                        UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                            true, true, localGapIcon, localGapLabel);
                     }
                 }, true, Mathf.Max(content.width, 240f), false, inventoryLocalDrag.IsAny);
             if (inventoryLocalDrag.Active && inventoryLocalDrag.SourceIndex >= 0

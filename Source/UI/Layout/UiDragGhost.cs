@@ -21,15 +21,56 @@ namespace OrderedWork.UI.Layout
         }
     }
 
+    /// <summary>
+    /// Pure gap layout kept free of engine types: the reserved empty slot sits at
+    /// the midpoint insertion point and pushes every following item one slot
+    /// along the drag axis (a row down for vertical lists, a cell across for
+    /// horizontal card flows).
+    /// </summary>
+    public static class UiDragGap
+    {
+        public const int NoGap = -1;
+
+        /// <summary>Gap index in the visible sequence; -1 when there is no target.</summary>
+        public static int InsertIndex(int targetIndex, bool before)
+        {
+            return targetIndex < 0 ? NoGap : targetIndex + (before ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Flat item index once the gap claims one slot: items at or after the
+        /// gap move one slot along the drag axis.
+        /// </summary>
+        public static int ShiftedIndex(int itemIndex, int gapIndex)
+        {
+            return itemIndex + (gapIndex != NoGap && itemIndex >= gapIndex ? 1 : 0);
+        }
+    }
+
     /// <summary>Shared drag visuals: floating card, insertion line and destination slot.</summary>
     public static class UiDragGhost
     {
+        private const float BodyRowRatio = 1.6f;
+
         /// <summary>
         /// Current player choice for destination previews: phantom slot body when
         /// the apparel drag gap setting is on, insertion line only when off.
         /// </summary>
         public static bool DestinationBodyEnabled =>
             OrderedWorkMod.Settings?.equipmentApparelDragGap ?? true;
+
+        /// <summary>
+        /// Gap index the list has to reserve for the current drag, or -1 when the
+        /// destination stays a line (setting off) or no target is hovered.
+        /// </summary>
+        public static int GapIndex(UiDragState? drag, bool bodyMode)
+        {
+            if (!bodyMode || drag == null || !drag.Active || drag.TargetIndex < 0)
+            {
+                return UiDragGap.NoGap;
+            }
+            return UiDragGap.InsertIndex(drag.TargetIndex, drag.TargetBefore);
+        }
 
         /// <summary>
         /// Midpoint insertion rule on a single axis: the first half of the anchor
@@ -94,35 +135,68 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// Axis-agnostic destination preview. Line mode draws the insertion line;
-        /// body mode reserves a phantom slot card sized to the anchor, placed
-        /// before or after it along the drag axis, optionally showing the dragged
-        /// item's icon.
+        /// Axis-agnostic destination preview. Line mode draws the insertion line
+        /// on the hovered element. Body mode draws the dragged item's body
+        /// (translucent preview fill, clean border, icon and label) inside the gap
+        /// slot the list reserved for it; the following items have already been
+        /// shifted along the axis by the list layout, so axis and before are
+        /// ignored and rect already sits at the insertion point.
         /// </summary>
-        public static void DrawDestination(Rect anchor, UiDragAxis axis, bool before,
-            bool bodyMode, Texture2D? icon = null)
+        public static void DrawDestination(Rect rect, UiDragAxis axis, bool before,
+            bool bodyMode, Texture2D? icon = null, string? label = null)
         {
             if (!bodyMode)
             {
-                DrawInsertion(anchor, axis, before);
+                DrawInsertion(rect, axis, before);
                 return;
             }
 
-            const float gap = UiSpacing.Pad;
-            Rect slot = axis == UiDragAxis.Vertical
-                ? new Rect(before ? anchor.x - anchor.width - gap : anchor.xMax + gap,
-                    anchor.y, anchor.width, anchor.height)
-                : new Rect(anchor.x,
-                    before ? anchor.y - anchor.height - gap : anchor.yMax + gap,
-                    anchor.width, anchor.height);
-            DrawSlot(slot);
-            if (icon != null)
+            DrawSlot(rect);
+            DrawBodyContent(rect, icon, label);
+        }
+
+        private static void DrawBodyContent(Rect slot, Texture2D? icon, string? label)
+        {
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, 0.85f);
+            if (slot.width > slot.height * BodyRowRatio)
             {
-                Color previous = GUI.color;
-                GUI.color = new Color(1f, 1f, 1f, 0.85f);
-                GUI.DrawTexture(slot.ContractedBy(5f), icon, ScaleMode.ScaleToFit, true);
-                GUI.color = previous;
+                float iconSize = Mathf.Min(slot.height - 6f, UiSpacing.IconLarge);
+                Rect iconRect = new Rect(slot.x + 5f,
+                    slot.y + Mathf.Max(0f, (slot.height - iconSize) * 0.5f),
+                    iconSize, iconSize);
+                if (icon != null)
+                {
+                    GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
+                }
+                if (!string.IsNullOrEmpty(label))
+                {
+                    TextAnchor previousAnchor = Text.Anchor;
+                    Text.Anchor = TextAnchor.MiddleLeft;
+                    Widgets.LabelEllipses(new Rect(iconRect.xMax + 6f, slot.y,
+                        Mathf.Max(0f, slot.xMax - iconRect.xMax - 10f), slot.height), label!);
+                    Text.Anchor = previousAnchor;
+                }
             }
+            else
+            {
+                if (icon != null)
+                {
+                    GUI.DrawTexture(slot.ContractedBy(6f), icon, ScaleMode.ScaleToFit, true);
+                }
+                if (!string.IsNullOrEmpty(label))
+                {
+                    GameFont previousFont = Text.Font;
+                    TextAnchor previousAnchor = Text.Anchor;
+                    Text.Font = GameFont.Tiny;
+                    Text.Anchor = TextAnchor.LowerCenter;
+                    Widgets.LabelEllipses(new Rect(slot.x + 2f, slot.yMax - 17f,
+                        Mathf.Max(0f, slot.width - 4f), 16f), label!);
+                    Text.Anchor = previousAnchor;
+                    Text.Font = previousFont;
+                }
+            }
+            GUI.color = previous;
         }
     }
 }

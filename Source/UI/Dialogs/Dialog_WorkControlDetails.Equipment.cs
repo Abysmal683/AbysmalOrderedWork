@@ -216,8 +216,11 @@ namespace OrderedWork.UI
             }
 
             float setRowHeight = UiCard.RowHeight(false);
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            bool gapActive = UiDragGhost.GapIndex(assignedSetDrag, bodyMode) >= 0;
             float setListHeight = UiSpacing.Small + UiSpacing.Pad * (22f + 4f)
                 + (assignedRows + emptyRoleRows) * (setRowHeight + 4f)
+                + (gapActive ? setRowHeight + 4f : 0f)
                 + (workSets.Count > 0 ? 22f + 4f : 0f);
             UiScrollPane.Draw(list, ref equipmentRightScroll,
                 Mathf.Max(list.height, setListHeight), setsScrollOwner,
@@ -322,11 +325,36 @@ namespace OrderedWork.UI
                 Widgets.Label(rows.Next(), "—");
                 return;
             }
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int gapIndex = role != EquipmentSetRole.WorkType && assignedSetDragRole == role
+                ? UiDragGhost.GapIndex(assignedSetDrag, bodyMode) : UiDragGap.NoGap;
+            Texture2D? gapIcon = null;
+            string gapLabel = "";
+            if (gapIndex >= 0 && assignedSetDrag.SourceKey != null)
+            {
+                EquipmentSet? gapSource = sets.FirstOrDefault(value =>
+                    string.Equals(value.Id, assignedSetDrag.SourceKey, StringComparison.Ordinal));
+                if (gapSource != null)
+                {
+                    gapIcon = AssignedSetIcon(gapSource);
+                    gapLabel = gapSource.Name;
+                }
+            }
             for (int i = 0; i < assigned.Count; i++)
             {
+                if (gapIndex == i)
+                {
+                    UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                        true, true, gapIcon, gapLabel);
+                }
                 DrawAssignedSetRow(rows, entry, role, assigned[i], i, null, null,
                     tagStates.TryGetValue(assigned[i].Id, out EquipmentTagState? state)
                         ? state : null);
+            }
+            if (gapIndex == assigned.Count)
+            {
+                UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
+                    true, true, gapIcon, gapLabel);
             }
         }
 
@@ -366,6 +394,9 @@ namespace OrderedWork.UI
             bool dragTarget = role != EquipmentSetRole.WorkType
                 && assignedSetDragRole == role
                 && assignedSetDrag.IsTarget(rowIndex);
+            // Body mode marks the destination with the opened gap only, so the
+            // hovered row keeps its clean border.
+            bool targetHighlight = dragTarget && !UiDragGhost.DestinationBodyEnabled;
             if (role != EquipmentSetRole.WorkType)
             {
                 if (Event.current.type == EventType.MouseDown && Event.current.button == 1
@@ -407,15 +438,15 @@ namespace OrderedWork.UI
             string label = item.Name + (suffix ?? "") + status;
             Color? rowColor = labelColor ?? EquipmentTagStatusView.RowColor(tagState);
             string? drawTooltip = hovered && !assignedSetDrag.Active ? tooltip : null;
-            if (UiCard.Draw(row, label, null, selected || dragTarget, null, drawTooltip, null, zebra, true, rowColor))
+            if (UiCard.Draw(row, label, null, selected || targetHighlight, null, drawTooltip, null, zebra, true, rowColor))
             {
                 selectedEquipmentSetId = item.Id;
             }
             EquipmentTagStatusView.DrawLamps(row, tagState);
-            if (dragTarget)
+            if (targetHighlight)
             {
                 UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                    assignedSetDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
+                    assignedSetDrag.TargetBefore, false);
             }
         }
 
