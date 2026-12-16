@@ -3,9 +3,21 @@ using Verse;
 
 namespace OrderedWork.UI.Layout
 {
+    /// <summary>
+    /// Orientation of the insertion LINE, not of the flow: <see cref="Horizontal"/>
+    /// is a horizontal line drawn between rows, so the items themselves are
+    /// stacked vertically; <see cref="Vertical"/>
+    /// is a vertical line drawn between cards, so the items themselves sit in a
+    /// horizontal flow. Same convention as <see cref="UiDragGhost.IsBefore(Rect, UiDragAxis, Vector2)"/>:
+    /// the horizontal line splits on the cursor's vertical (y) position and the
+    /// vertical line splits on the cursor's horizontal (x) position.
+    /// </summary>
     public enum UiDragAxis
     {
+        /// <summary>Horizontal insertion line: splits a vertical stack of rows on cursor.y.</summary>
         Horizontal,
+
+        /// <summary>Vertical insertion line: splits a horizontal flow of cards on cursor.x.</summary>
         Vertical
     }
 
@@ -47,7 +59,11 @@ namespace OrderedWork.UI.Layout
         }
     }
 
-    /// <summary>Shared drag visuals: floating card, insertion line and destination slot.</summary>
+    /// <summary>
+    /// Shared drag visuals: floating card under the cursor, midpoint insertion
+    /// rule, and the axis-agnostic destination preview that draws either an
+    /// insertion line or a phantom destination slot.
+    /// </summary>
     public static class UiDragGhost
     {
         private const float BodyRowRatio = 1.6f;
@@ -81,6 +97,13 @@ namespace OrderedWork.UI.Layout
             return UiDragMidpoint.IsBefore(cursor, start, length);
         }
 
+        /// <summary>
+        /// Midpoint insertion rule on an anchor rect. The axis is the insertion
+        /// LINE orientation: a <see cref="UiDragAxis.Vertical"/> line sits beside the
+        /// card, so it splits the horizontal flow on cursor.x; a
+        /// <see cref="UiDragAxis.Horizontal"/> line sits above/below the row, so it
+        /// splits the vertical stack on cursor.y.
+        /// </summary>
         public static bool IsBefore(Rect anchor, UiDragAxis axis, Vector2 cursor)
         {
             return axis == UiDragAxis.Vertical
@@ -107,7 +130,7 @@ namespace OrderedWork.UI.Layout
             Text.Font = GameFont.Small;
         }
 
-        public static void DrawInsertion(Rect anchor, UiDragAxis axis, bool before)
+        private static void DrawInsertion(Rect anchor, UiDragAxis axis, bool before)
         {
             Rect slot = axis == UiDragAxis.Vertical
                 ? new Rect((before ? anchor.x : anchor.xMax) - 3f,
@@ -123,9 +146,9 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// Empty placeholder card for a drag destination slot, for example a
-        /// horizontal card list. Uses the shared preview fill and state border
-        /// so every list shows the same phantom body.
+        /// Empty placeholder card for any drag destination slot. Uses the shared
+        /// preview fill and state border so every list and slot shows the same
+        /// phantom body.
         /// </summary>
         public static void DrawSlot(Rect rect, Color? fill = null, Color? state = null)
         {
