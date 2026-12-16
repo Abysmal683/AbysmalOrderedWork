@@ -114,7 +114,8 @@ namespace OrderedWork.UI
             for (int i = 0; i < layers.Count; i++)
             {
                 EquipmentEffectivePlan.MannequinLayer layer = layers[i];
-                if (layer.BodyVisible && !layer.IsBack && !layer.IsHead && layer.Graphic != null)
+                if (layer.BodyVisible && !layer.IsBack && !layer.IsHead && !layer.CoversHead
+                    && layer.Graphic != null)
                 {
                     DrawGraphic(RectForLayer(layer, bodyCenter, pixelsPerCell), layer.Graphic);
                 }
@@ -136,9 +137,10 @@ namespace OrderedWork.UI
             for (int i = 0; i < layers.Count; i++)
             {
                 EquipmentEffectivePlan.MannequinLayer layer = layers[i];
-                if (layer.BodyVisible && layer.IsHead && layer.Graphic != null)
+                if (layer.BodyVisible && (layer.IsHead || layer.CoversHead) && layer.Graphic != null)
                 {
-                    DrawGraphic(RectForLayer(layer, headCenter, pixelsPerCell), layer.Graphic);
+                    Vector2 anchor = layer.IsHead ? headCenter : bodyCenter;
+                    DrawGraphic(RectForLayer(layer, anchor, pixelsPerCell), layer.Graphic);
                 }
             }
         }

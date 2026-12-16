@@ -38,6 +38,7 @@ namespace OrderedWork.UI
             public Item Item = null!;
             public Graphic? Graphic;
             public bool IsHead;
+            public bool CoversHead;
             public bool IsBack;
             public bool BodyVisible;
             public int LayerOrder;
@@ -95,6 +96,7 @@ namespace OrderedWork.UI
                 bool utilityOnly = IsUtilityOnly(item);
                 bool back = !utilityOnly && RenderAsPack(item);
                 bool head = !back && UsesHeadAnchor(item);
+                bool coversHead = !back && !head && HasHeadCoveringGroup(item);
                 bool bodyVisible = !utilityOnly && (back || HasVisibleBodyGroups(item));
                 MannequinPiece piece = GetMannequinPiece(item, bodyType);
                 MannequinLayer layer = new MannequinLayer
@@ -102,6 +104,7 @@ namespace OrderedWork.UI
                     Item = item,
                     Graphic = piece.Graphic,
                     IsHead = head,
+                    CoversHead = coversHead,
                     IsBack = back,
                     BodyVisible = bodyVisible,
                     LayerOrder = LayerOrder(item),
@@ -439,18 +442,9 @@ namespace OrderedWork.UI
             }
 
             ApparelLayerDef? layer = apparel.LastLayer;
-            if (layer == ApparelLayerDefOf.Overhead || layer == ApparelLayerDefOf.EyeCover)
+            if (layer != null && IsHeadLayer(layer) && !HasBodyAreaGroup(apparel))
             {
                 return true;
-            }
-            if (layer != null)
-            {
-                string layerName = layer.defName ?? "";
-                if (layerName.IndexOf("Head", StringComparison.OrdinalIgnoreCase) >= 0
-                    || layerName.IndexOf("EyeCover", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
             }
 
             List<BodyPartGroupDef>? groups = apparel.bodyPartGroups;
@@ -466,7 +460,8 @@ namespace OrderedWork.UI
                     continue;
                 }
                 string name = group.defName ?? "";
-                if (name == "Head" || name == "FullHead" || name == "UpperHead")
+                if (name == "Head" || name == "FullHead" || name == "UpperHead"
+                    || name == "Eyes" || name == "Mouth" || name == "Teeth")
                 {
                     anyHeadGroup = true;
                     continue;
@@ -474,6 +469,56 @@ namespace OrderedWork.UI
                 return false;
             }
             return anyHeadGroup;
+        }
+
+        private static bool IsHeadLayer(ApparelLayerDef layer)
+        {
+            if (layer == ApparelLayerDefOf.Overhead || layer == ApparelLayerDefOf.EyeCover)
+            {
+                return true;
+            }
+            string layerName = layer.defName ?? "";
+            return layerName.IndexOf("Head", StringComparison.OrdinalIgnoreCase) >= 0
+                || layerName.IndexOf("EyeCover", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool HasHeadCoveringGroup(Item item)
+        {
+            List<BodyPartGroupDef>? groups = item.Def.apparel?.bodyPartGroups;
+            if (groups == null)
+            {
+                return false;
+            }
+            foreach (BodyPartGroupDef group in groups)
+            {
+                string name = group?.defName ?? "";
+                if (name == "Head" || name == "FullHead" || name == "UpperHead"
+                    || name == "Eyes" || name == "Mouth" || name == "Teeth")
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasBodyAreaGroup(ApparelProperties apparel)
+        {
+            List<BodyPartGroupDef>? groups = apparel.bodyPartGroups;
+            if (groups == null)
+            {
+                return false;
+            }
+            foreach (BodyPartGroupDef group in groups)
+            {
+                string name = group?.defName ?? "";
+                if (name == "Torso" || name == "Shoulders" || name == "Arms" || name == "Hands"
+                    || name == "LeftHand" || name == "RightHand" || name == "Waist"
+                    || name == "Legs" || name == "Feet")
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static bool RenderAsPack(Item item)
