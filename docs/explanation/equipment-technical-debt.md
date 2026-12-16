@@ -9,7 +9,7 @@ status: stale
 
 # Equipment technical debt and simplification plan
 
-Last reviewed: **2026-11-27**. Addable scanner is now incremental: 96 Things per UI batch, no full-map scan in one frame.
+Last reviewed: **2026-12-16**. Addable scanner is now incremental: 96 Things per UI batch, no full-map scan in one frame.
 
 This document is the working plan for the pawn Equipment workspace. It does not
 describe new behavior; it describes what should be simplified next.
@@ -34,6 +34,10 @@ Current caches and refresh points:
 - `equipmentAddCandidates` (30 ticks).
 - `equipmentSetsCache` (250 ticks).
 - `Inventory`/`Forced`/`Worn` maps rebuilt per draw.
+- Shared UI caches that must not retain a `Game` statically are weak-keyed by
+  game through `ConditionalWeakTable<Game, …>` (Work Control lane cache,
+  `EquipmentMannequinPreview` graphics). No static `Pawn`/`Thing`/`Game` cache
+  remains in the UI (R4).
 
 ## Target model
 
@@ -120,6 +124,15 @@ Current summary scope: actual worn stat offsets and special comp features only; 
 - `.Pawn.Weapons.cs` — primary card, ghost, menu.
 - `.Pawn.Summary.cs` — current-worn summary.
 - `.Pawn.Helpers.cs` — labels, quality, tab/layer helpers.
+- Editor and pawn share the pure list rules in `EquipmentInventoryViewRules`
+  (`BuildPlanStates`, `MoveTargetIndex`, `MoveItem`, `StepCount`) and
+  `EquipmentListUi.LocalRowStateColor`; the editor local rows are built through
+  Core, and the duplicated count clamp in
+  `EquipmentSetEditing.ChangeGroupCount` was removed (R3).
+- Repeated layout literals live in `UiSpacing`/`EquipmentUiMetrics`
+  (`CompactRowHeight`, `SectionBodyOffset`, `ControlHeight`, `ControlWidthWide`,
+  `QuantityButtonWidth`, plus the `CompactEmptyState` rect helper), and the WorkType palette tooltip
+  frame lives in the Work Control window instance instead of a static (R4).
 
 ## Order of work
 
@@ -147,11 +160,13 @@ Stale or incomplete:
 
 - `README.md` (test count was stale; now corrected).
 - `docs/reference/verification.md`.
-- `docs/how-to/use-pawn-equipment-tab.md` (describes the old list/badges).
+- `docs/how-to/use-pawn-equipment-tab.md` (updated 2026-12-16 with the
+  workspace layout, rounds 4-8 adjustments and drag preview).
 - `docs/reference/features.md`.
 - `docs/reference/equipment-assignments.md`.
 - `docs/reference/equipment-execution.md`.
-- `docs/reference/ui-gadgets.md` (hover/scroll owners).
+- `docs/reference/ui-gadgets.md` (hover/scroll owners; drag helpers updated
+  2026-12-16).
 - `docs/how-to/validate-equipment-runtime.md`.
 
 New documents:
@@ -191,3 +206,26 @@ Open items: reserve switch default, E-plus-reserve count interpretation, safe ca
 - **Tagged union / discriminated union** is the useful model for status: `FunctionActive + Coverage` already separates function from coverage safely. C#/Unity compatibility favors an enum plus readonly struct over inheritance.
 - **Strategy pattern** is only justified when source selection (worn/inventory/ground) becomes genuinely polymorphic. A source enum and one candidate query are enough for now.
 - **Result pattern**: `TryComplete(out UiDragResult)` is sufficient; do not introduce a full Result/Either hierarchy.
+
+## Health cleanup R1-R4 (done 2026-12-16)
+
+All four slices are implemented; task log in
+[`odd/tasks/ui-inventory-refactor.md`](../../odd/tasks/ui-inventory-refactor.md).
+
+- R1: `…Equipment.Pawn.Inventory.Expected.cs` split into Cards/Local/Global/Colors
+  partials with no behavior change.
+- R2: pure rules moved to `Source/OrderedWork.Core/EquipmentInventoryViewRules.cs`
+  with deterministic tests (local row build and state precedence, override reason
+  flags, Required/Personal border state).
+- R3: editor and pawn share the pure list helpers (row states, reorder index
+  math, count step/clamp) and the state→color mapping; the editor keeps editing
+  the set and the pawn keeps editing overrides.
+- R4: static `Game`/graphic caches became per-Game `ConditionalWeakTable` caches,
+  the palette tooltip suppress frame moved to window instance state, and repeated
+  layout literals were consolidated into `UiSpacing`/`EquipmentUiMetrics`.
+
+Still open from this document: the pawn-scoped `PawnEquipmentSnapshot`, the
+`EquipmentForcedState` service, the `EquipmentJobs` facade, the B2 inventory read
+model and the remaining ad-hoc drag modules listed in
+[`docs/explanation/equipment-drag-model.md`](equipment-drag-model.md). Test count
+is tracked in `README.md` (140 at this pass).

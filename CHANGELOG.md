@@ -5,6 +5,23 @@ This format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased] - 2026-12-08
 
+### Changed
+- Pawn Equipment Required group cards and the local group header label a group by its owner: the owning set name, a localized `Custom group` label for pawn-owned groups, or the def label for the phantom/equipped primary; the first alternative name is no longer used. Long names are ellipsized and show a tooltip.
+- The pawn Equipment local group header prints one datum per line (origin, Expected, Actual, plus Hand group, disabled or extra) with a tooltip on each truncated line.
+- Equipment Editor inventory cards keep their left priority label, top-right count and `−`/`+` steppers inside a 6px inner padding so the hover/selected border no longer covers them; the `+` add tile draws a centered, larger `+`.
+- Equipment Editor Added view shows the per-group count again in Global rows and in the Local group header between `−` and `+`, using the shared counter with step and count tooltips.
+- Equipment Editor inventory groups are deleted automatically when deselected or emptied, reusing the Core rules (`EquipmentSetEditing.IsEmptyInventoryGroup` / `RemoveEmptyInventoryGroups`) that the pawn Required view already used; the just-created `+` draft stays while selected.
+- Drag destinations use one axis-agnostic preview: `UiDragAxis` names the insertion-line orientation, `UiDragMidpoint`/`UiDragGap` hold the midpoint and gap math, and `UiDragGhost.DrawDestination` draws either the insertion line or the phantom slot body. The General setting `Show apparel drag slot body` (`equipmentApparelDragGap`, default on) selects a real body gap (following items shift along the axis) or the insertion line only, across editor Added Global/Local lists, editor inventory cells and pawn local/required lists.
+- Work Control lanes/cards and the WorkType palette now use the shared `UiDragState` (`slotIndex: true`) and `UiDragGhost` (shared 54x54 floating card, `DrawDestination`/`DrawSlot`) instead of inline highlights and ghost slots.
+- Static mannequin preview refined (still no live Pawn or Thing): body and head anchors follow the garment's real anchor, `wornGraphicData` offsets/scales apply to every apparel piece with worn data, and body-anchored head-covering garments (`CoversHead`, e.g. burqa) draw after the head. Graphics cache is weak-keyed per game; hair is not drawn yet.
+- Health cleanup R1-R4: pawn inventory Expected partials, `EquipmentInventoryViewRules` pure rules with Core tests, shared editor/pawn list helpers (`BuildPlanStates`, `MoveTargetIndex`, `MoveItem`, `StepCount`, `EquipmentListUi.LocalRowStateColor`), static `Game`/graphic caches replaced by per-Game `ConditionalWeakTable` caches, and repeated layout literals moved into `UiSpacing`/`EquipmentUiMetrics`. Suite is 140 tests.
+
+### Fixed
+- Head-covering garments such as a burqa now cover the mannequin head instead of rendering without covering it.
+- Mannequin worn-graphic offsets and scales were applied only to pack items; they now apply to all apparel with `wornGraphicData`.
+- The per-group quantity text in the Equipment Editor Added Global rows and Local group header had been lost and is restored.
+- Empty Equipment Editor inventory groups no longer accumulate when deselected or emptied.
+
 ### Added
 - B6.2.3 dressing anchors are map-scoped with legacy save migration and stale-map pruning. Anchor/work search now follows the orbital trade beacon wall model: passable regions are traversed from each center, door regions are skipped, and cells are capped by the configured radius, so walls block search while open rooms and outdoors still work.
 - Added a persistent overlap alert for dressing anchors that share a WorkType and the same passable region. Adjacent or enclosed rooms no longer produce a false overlap; the alert lists both anchors, supports culprit jumps, and can be disabled in General settings.

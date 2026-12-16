@@ -39,6 +39,21 @@ When disabled, search uses the whole map. It still finds stockpiles, outfit stan
 
 The editor catalog is not radius-filtered.
 
+## Drag destination preview
+
+`OrderedWorkSettings.equipmentApparelDragGap` (default `true`), shown in General
+settings as `Show apparel drag slot body`.
+
+- On: lists reserve a phantom slot body at the drag destination and shift the
+  following items to open a real gap; no insertion line is drawn.
+- Off: only the insertion line is drawn on the hovered item.
+
+Applies to both axes in the editor Added Global/Local lists, editor inventory
+cells, the pawn local/required lists and the assigned-set list. The old
+`useGap` local in the editor Added Local list (which left the setting effectively
+dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
+`docs/explanation/equipment-drag-model.md`.
+
 ## Pre-work dressing
 
 Automatic dressing runs through a `StartJob` prefix for the v1 allowlist only. It preserves existing queued jobs and prepends `[dress]` before them and before the original work.

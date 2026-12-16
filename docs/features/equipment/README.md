@@ -19,6 +19,7 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 - **Equipment sets** (`EquipmentSet`, `EquipmentSetStore`) — named selections of apparel/primary/inventory.
 - **Editor** (`Dialog_EquipmentEditor*`) — neutral editor with cells, addable, weapons, inventory, summary, sets.
 - **Pawn workspace** (`Dialog_WorkControlDetails.Equipment.Pawn.*`) — compact header, cells, addable, weapons, inventory, summary, sets.
+- **Metadata panel** (`EquipmentMetadataPanel`, `EquipmentMannequinPreview`) — summary/detail/compare plus the static mannequin preview (no Pawn objects; head/body anchors, worn-graphic transforms, head-covering garments drawn after the head, per-Game weak graphic cache).
 - **Execution** (`EquipmentExecutionService*`) — vanilla Wear/Equip jobs; Equip now uses every assigned role.
 - **Pre-work** (`EquipmentPreWorkService`, `EquipmentPreWorkRules`) — dress before work; skips emergency givers.
 - **Anchors** (`DressingAnchorService`) — map-scoped storage reference for search.
@@ -32,6 +33,7 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 - Metadata panel: `docs/reference/equipment-metadata-panel.md`
 - Vanilla API boundaries: `docs/reference/equipment-vanilla-api.md`
 - Technical debt: `docs/explanation/equipment-technical-debt.md`
+- Drag model (destination line vs body gap): `docs/explanation/equipment-drag-model.md`
 
 ## External dependencies
 

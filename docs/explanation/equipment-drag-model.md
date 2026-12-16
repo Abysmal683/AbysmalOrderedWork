@@ -107,11 +107,48 @@ No duplicated index calculations in UI.
 
 ## Visual projections
 
-- Floating icon: follows `Event.current.mousePosition`; represents the source.
+- Floating icon: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating` draws the shared 54x54 drag card with icon, border and label; Work Control and the WorkType palette use the same card.
 - Insertion line/gap/target card: represents `(target, before)`; lives at the
   destination and never follows the pointer.
 - Only one destination visual is active at a time.
 - No visual is drawn in `Idle` or `Pending`.
+
+## Destination preview: line vs body gap
+
+`UiDragGhost.DrawDestination(rect, axis, before, bodyMode, icon, label)` is the
+single destination primitive:
+
+- **Line mode** (`bodyMode: false`) draws the insertion line on the hovered
+element.
+- **Body mode** (`bodyMode: true`) draws the phantom slot body (shared preview
+fill, clean border, translucent icon and label) inside the gap slot the list
+reserved; the following items are already shifted along the axis, so no
+insertion line is drawn and the hovered item keeps a clean border.
+
+Pure helpers, free of engine types so tests cover both axes:
+
+```text
+UiDragMidpoint.IsBefore(cursor, start, length)   -> cursor < start + length/2
+UiDragGap.InsertIndex(targetIndex, before)       -> gap index, or NoGap (-1)
+UiDragGap.ShiftedIndex(itemIndex, gapIndex)      -> flat index once the gap claims one slot
+UiDragGhost.GapIndex(drag, bodyMode)             -> gap for the active drag, or NoGap
+UiDragGhost.IsBefore(anchor, axis, cursor)       -> midpoint rule on the anchor rect
+```
+
+Axis convention (`UiDragAxis` names the insertion **line**, not the flow):
+
+- `Horizontal` is a horizontal line drawn between rows, so the items themselves
+are stacked vertically and the split uses the cursor's `y`.
+- `Vertical` is a vertical line drawn between cards, so the items sit in a
+horizontal flow and the split uses the cursor's `x`.
+
+The player setting `OrderedWorkSettings.equipmentApparelDragGap`
+(`Show apparel drag slot body`, default on) selects body gap (On) or insertion
+line (Off) through `UiDragGhost.DestinationBodyEnabled`. It applies to both axes
+in the editor Added Global/Local lists, editor inventory cells, the pawn
+local/required lists and the assigned-set list. Lists reserve the gap with
+`UiDragGhost.GapIndex`/`UiDragGap.ShiftedIndex` so body mode opens a real gap at
+the destination.
 
 ## Ownership
 
@@ -122,26 +159,52 @@ One named state per surface:
   `addedLocalGroupHeaderDrag`, `inventoryLocalDrag` and `inventoryCardDrag`.
 - Pawn Required owns `requiredCardDrag`.
 - Pawn sets/roles own `assignedSetDrag` for reordering assigned tags across a role list.
+- Work Control owns `cardDrag` and `paletteDrag` with `slotIndex: true`, so
+  target indices are insertion slots (`0..count`) and a slot equal to the source
+  index is still a valid target.
 - `Window.draggable` is false while any surface state is pending or dragging.
 - `UiScrollPane` yields `MouseDrag` while the owner is active.
 - Cross-surface targets are rejected.
 - Grouped header and row drags use the same `UiDragState`; the source row is
   never passed to `Hover`, and a center dead zone prevents before/after
-  flicker. The solid body slot is still pending; line + floating ghost are
-  active.
+  flicker. The solid body slot is implemented (rounds 11-13); body or line is
+  selected by `equipmentApparelDragGap`.
+
+## Remaining ad-hoc drag modules (audit)
+
+Shared today: WorkPanel lists (`UiDragList`), the Equipment Editor and pawn
+Equipment tab (`UiDragState`/`UiDragGhost`), `Dialog_WorkControlDetails.Focus`
+(`UiDragList`), Work Control lanes/cards and the WorkType palette (`UiDragState`
++ `UiDragGhost`), `UiDragToggle`/`UiDragPriority`.
+
+Still ad-hoc and **not migrated**:
+
+- WorkPanel row highlight: `WorkPanel.DrawRowDragHighlight`
+  (`Source/UI/WorkPanel/WorkPanel.cs`, used by `WorkPanel.WorkTypes.cs` and
+  `WorkPanel.Givers.cs`) draws its own highlight over `UiDragList` state.
+- Rules/pins/order editor: `OrderedWorkMod.Helpers.HandleReorderDrag`, used by
+  `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs` and
+  `OrderEditorPanel.cs`.
+- Split/Merge panel drag (origin givers to target).
+- Scheduler brush (`ScheduleEditorView` / `ScheduleBrush` paint drag).
+- Work Control resize grip (`MainTabWindow_WorkControl`, a handle rather than a
+  reorder).
+
+Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
+`MainTabWindow_WorkControl.Search.cs`).
 
 ## Where to look
 
 | Concern | Files |
 |---|---|
 | Drag state | `Source/UI/Layout/UiDragState.cs` |
-| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`) |
+| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
 | Required drag | `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Local.cs` |
 | Scroll | `Source/UI/Layout/UiScrollPane.cs` |
-| Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
+| Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/MainTab/WorkControlRows.Render.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
 | Tests | `Tests/OrderedWork.Tests/Program.cs` |
 
 ## API evidence
@@ -183,5 +246,10 @@ close             -> clear
 - `d199ab7`: D3 validated by the user.
 - `07b5fd0`: D3 grouped gap; branch point for the clean drag reset.
 - `9e2029d`: D4 Required migration; start of the complex regressions.
+- Rounds 11-13: axis-agnostic destination ghost (line or body), midpoint rule,
+  body mode opening a real gap, `equipmentApparelDragGap` wired into every
+  destination ghost, Work Control + palette migrated to `UiDragState`/
+  `UiDragGhost` (`slotIndex: true`). Task file:
+  [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.

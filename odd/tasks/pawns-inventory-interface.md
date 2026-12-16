@@ -137,3 +137,12 @@ N32. Equipment Editor: the quantity text for each inventory group (Global and Lo
 
 N33. Equipment Editor tag/inventory groups behave like Required: an empty group is deleted automatically only when it is deselected or emptied (or emptied by count to 0), so empty groups do not accumulate.
 N34. Mannequin study: evaluate options to make the mannequin more natural (live pawn look) without depending on real pawns in the game or being contaminated by unusual events; report options before implementing.
+
+## Round 8-9 implementation log
+
+- R8-N30 done (`52ce70d`): `ExpectedGroupLabel` returns the owning set name for set/tag groups, `OrderedWork.Equipment.RequiredPanel.CustomGroupLabel` ("Custom group") for pawn-owned groups and the def label for phantom/equipped-primary entries, never the first alternative; `LocalGroupHeaderLines` prints one datum per line and `TipIfTruncated` adds a tooltip when a line or name is ellipsized.
+- R8-N31 done (`52ce70d`): editor inventory card content uses a 6px `cardInnerPad`, so the hover/selected border never covers the left priority/alternative label, the top-right count or the bottom-corner `−`/`+` steppers; the `+` add tile draws the glyph centered in `GameFont.Medium` ("larger") with the `Create a new inventory group.` tooltip.
+- R8-N32 done (`52ce70d`): shared `DrawGlobalGroupCounter` restores the per-group count in Added Global rows and in the Local group header between `−` and `+`; `CounterDisplayText` keeps the `9999+` cap and both step and count tooltips are present.
+- R9-N33 done (`6dc75bb`): Core `EquipmentSetEditing.IsEmptyInventoryGroup` / `RemoveEmptyInventoryGroups` back the editor; empty inventory groups are deleted when deselected or emptied (count to 0), the empty group just created by `+` stays while it is the selected draft, and a second `+` click keeps that draft instead of stacking empty groups. Core tests cover the rules.
+- R9-N34 done: study concluded in `mannequin-live-pawn-study.md` (options 1-2 rejected, option A static refinement implemented at `c501c29` and the burqa fix at `644d89c`).
+- Docs synced 2026-12-16: `docs/how-to/use-pawn-equipment-tab.md` (round 8 labels/header/drag preview), `docs/how-to/edit-equipment-sets.md` (inventory cells, group count, empty-group rules, drag preview). Suite is 140 tests.

@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-14**.
+Last reviewed: **2026-12-16**.
 
 ## Open it
 
@@ -114,3 +114,9 @@ already worn/equipped and does not cancel a pawn's current work.
 - Double click on a Local row runs the same remove/deactivate action as right-click.
 - Addable dots and rows refresh after Editor and override changes; color hierarchy: red (deactivated naturally or by override/another group) > yellow (active in its group / Clean-protected) > blue (added extra) > gray (default).
 - Global overrides view: hover-only rows (no selected), two-line rows with icon, case label and action buttons only when meaningful (count +/-), tooltip with case detail and consequences; locks section shows only real user locks (primary lock, forced apparel); single click focuses the case (apparel cell, inventory group, primary weapon); remove via double click or right-click (Info card + Remove/Unlock); the no-override section is removed.
+
+## Round 8 adjustments (group labels, local header, drag preview)
+
+- Required group cards and the Local group header name the group by its owner: the owning set name for a set/tag group, a localized `Custom group` label for pawn-owned groups, or the def label for phantom/equipped-primary entries. The first alternative name is no longer used as the group label. Long names are ellipsized and get a tooltip.
+- The Local group header prints one datum per line — origin (`set: X` / `pawn group` / `equipped primary`), `Expected: N`, `Actual: N`, plus `Hand group`, `disabled` or `extra` when they apply — so long names and counts stay readable. Each truncated line carries its own tooltip.
+- Drag destinations in Required cards and the pawn Local list use the shared destination preview. The `Show apparel drag slot body` mod setting (`OrderedWorkSettings.equipmentApparelDragGap`, default on) draws a phantom slot body and shifts the following rows to open a real gap; off draws only the insertion line. See `docs/explanation/equipment-drag-model.md`.

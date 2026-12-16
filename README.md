@@ -6,7 +6,7 @@ It does not delete WorkTypes or WorkGivers.
 
 > Current build: **0.3.0-alpha.339**. Automated state: **140/140 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
-**Documentation reviewed:** 2026-11-26.
+**Documentation reviewed:** 2026-12-16.
 
 ## Start here
 

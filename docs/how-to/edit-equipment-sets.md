@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-16**.
 
 
 1. Open `Work Control → Equipment`.
@@ -40,7 +40,12 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 
 - Inventory is a grid of dynamic group cells (one per group, created on demand) plus a `+` cell; there is no separate Primary/Weapon module. The hand weapon is a group with `EquipInHand`.
 - Click `+` to create a new inventory group and open its Local view. Click a group cell to open its Local (alternatives with priority drag, add via Available, remove, count).
+- The `+` add tile draws a centered, larger `+` glyph than the card labels (tooltip `Create a new inventory group.`).
+- Card content (the left priority/alternative label and the right group count) sits inside a 6px inner padding, so the hover/selected border never covers it. The `−` / `+` steppers use the same padding at the bottom corners.
+- Empty groups follow the pawn Required rules (`EquipmentSetEditing.IsEmptyInventoryGroup` / `RemoveEmptyInventoryGroups`): an inventory group is deleted automatically when it is deselected or emptied (including emptying the count to 0). The empty group just created by `+` stays alive while it is the selected draft; clicking `+` again keeps that draft instead of stacking empty groups. Non-empty groups are never removed.
 - Count `+` / `-` live in the Added Global row (normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000); the row enumerates `#N · count · Inventory` with a 999+ cap.
+- The per-group count is shown again in the Added Global rows and in the Local group header, where it sits between `−` and `+`. Both use the same shared counter as the inventory cards (same step modifiers, `999+` display cap, step and count tooltips).
+- Drag destinations in the Added Global/Local lists and in the inventory cells use the shared destination preview: `Show apparel drag slot body` (`OrderedWorkSettings.equipmentApparelDragGap`, default on) opens a real phantom-slot gap at the drop position; off draws the insertion line only. Both axes are supported.
 - Double-click a group cell to make it primary (hand): border state gold `PrimaryState`, no icon; double-click it again to clear. Setting another primary clears the previous one. Non-hand-homogeneous groups show an alert.
 - Right-click a group cell: eligible groups show a float menu (Make/Remove primary, Delete); non-eligible groups go straight to delete confirmation. Delete always asks confirmation.
 - Drag a cell to reorder the shared `ExecutionOrder`; cells render in that order.
@@ -61,7 +66,7 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 The upper work area is split into three columns:
 
 ```text
-Cells (top) + Weapons / Inventory (bottom) | Added (Global/Local) | Available
+Cells (top) + Inventory (bottom) | Added (Global/Local) | Available
 ```
 
 Metadata stays below them. The tabs are the six vanilla apparel layers plus `Other` for modded layers; rows are body-part groups.
