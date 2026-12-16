@@ -17,6 +17,8 @@ namespace OrderedWork.UI
         private void DrawRequiredLocalList(Rect area, List<ExpectedInventoryEntry> entries,
             PawnWorkOrder? entry, EquipmentEffectivePlan? plan)
         {
+            // R16: release outside the local list clears the stale source ghost.
+            requiredLocalDrag.CancelIfReleased();
             ExpectedInventoryEntry? selected = string.IsNullOrWhiteSpace(selectedRequiredGroupId)
                 ? null
                 : entries.FirstOrDefault(value => string.Equals(value.SelectionKey,
@@ -247,19 +249,23 @@ namespace OrderedWork.UI
                             UiDragAxis.Horizontal, true, true, gapIcon, gapLabel);
                     }
                 }, true, 0f, false, requiredLocalDrag.IsAny);
-            if (requiredLocalDrag.Active && requiredLocalDrag.SourceKey != null)
+            string? localSourceDef = requiredLocalDrag.SourceKey;
+            if (requiredLocalDrag.Active && !string.IsNullOrEmpty(localSourceDef))
             {
-                string sourceDef = requiredLocalDrag.SourceKey;
-                ExpectedAlternativeState? sourceAlternative = alternatives.FirstOrDefault(value =>
-                    string.Equals(value.DefName, sourceDef, StringComparison.Ordinal));
-                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
-                    DefLabel(sourceDef), Event.current.mousePosition,
+                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(localSourceDef),
+                    DefLabel(localSourceDef), Event.current.mousePosition,
                     new Vector2(0f, rowHeight),
                     delegate(Rect card)
                     {
-                        if (sourceAlternative != null)
+                        // R16: rebuild the local row from the live plan/override state
+                        // each frame instead of keeping the drag-start snapshot.
+                        List<ExpectedAlternativeState> liveAlternatives = LocalAlternativesFor(
+                            selected, entry, customGroup, setGroup);
+                        ExpectedAlternativeState? live = liveAlternatives.FirstOrDefault(value =>
+                            string.Equals(value.DefName, localSourceDef, StringComparison.Ordinal));
+                        if (live != null)
                         {
-                            DrawRequiredLocalRow(card, sourceAlternative, cleanRequired,
+                            DrawRequiredLocalRow(card, live, CleanRequiredDefs(plan),
                                 canDrag, false, false);
                         }
                     });

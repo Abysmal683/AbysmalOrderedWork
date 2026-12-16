@@ -110,6 +110,12 @@ namespace OrderedWork.UI
         private void DrawExpectedInventory(Rect area, PawnWorkOrder? entry,
             EquipmentEffectivePlan? plan)
         {
+            // R16: release outside the cards clears the required drag/click payload.
+            if (requiredCardDrag.CancelIfReleased())
+            {
+                requiredCardClickGroupId = null;
+            }
+            requiredLocalDrag.CancelIfReleased();
             float modeWidth = Mathf.Min(68f, Mathf.Max(0f, area.width * 0.34f));
             Rect viewToggle = new Rect(area.x, area.y, modeWidth, 20f);
             if (UiButtonBar.ButtonEllipsis(viewToggle,
@@ -191,25 +197,16 @@ namespace OrderedWork.UI
             int sourceFlowIndex = requiredCardDrag.SourceIndex;
             int gapIndex = UiDragGhost.GapIndex(requiredCardDrag, bodyMode);
             int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceFlowIndex);
-            ThingDef? dragDef = null;
-            string dragLabel = "";
-            ExpectedInventoryEntry? dragEntry = null;
-            if (requiredCardDrag.Active && requiredCardDrag.SourceKey != null)
-            {
-                dragEntry = entries.FirstOrDefault(value =>
-                    string.Equals(value.GroupId, requiredCardDrag.SourceKey,
-                        StringComparison.Ordinal));
-                string? dragDefName = dragEntry?.Def?.defName;
-                dragDef = string.IsNullOrWhiteSpace(dragDefName)
-                    ? null
-                    : DefDatabase<ThingDef>.GetNamedSilentFail(dragDefName!);
-                if (dragDef != null)
-                {
-                    dragLabel = dragEntry != null
-                        && !string.IsNullOrWhiteSpace(dragEntry.Label)
-                        ? dragEntry.Label : dragDef.LabelCap.ToString();
-                }
-            }
+            string? cardSourceKey = requiredCardDrag.SourceKey;
+            ExpectedInventoryEntry? dragEntry = string.IsNullOrEmpty(cardSourceKey)
+                ? null
+                : entries.FirstOrDefault(value =>
+                    string.Equals(value.GroupId, cardSourceKey, StringComparison.Ordinal));
+            ThingDef? dragDef = dragEntry?.Def;
+            string dragLabel = dragDef != null
+                ? (dragEntry != null && !string.IsNullOrWhiteSpace(dragEntry.Label)
+                    ? dragEntry.Label : dragDef.LabelCap.ToString())
+                : "";
             int slots = UiDragGap.SlotCount(entries.Count + 1, gapIndex, sourceFlowIndex);
             float contentHeight = UiFlowGrid.ContentHeight(slots, columns, size);
             UiScrollPane.Draw(gridRect, ref equipmentInventoryExpectedScroll, contentHeight,
@@ -246,14 +243,25 @@ namespace OrderedWork.UI
                 requiredCardClickGroupId = null;
             }
 
-            if (requiredCardDrag.Active && dragDef != null)
+            if (requiredCardDrag.Active && dragEntry != null && !string.IsNullOrEmpty(cardSourceKey))
             {
-                ExpectedInventoryEntry? capturedEntry = dragEntry;
-                UiDragGhost.DrawFloating(dragDef.uiIcon, dragLabel,
+                UiDragGhost.DrawFloating(dragDef?.uiIcon, dragLabel,
                     Event.current.mousePosition, new Vector2(size, size),
                     delegate(Rect card)
                     {
-                        DrawExpectedCardPreview(card, capturedEntry, entry, dragDef, dragLabel);
+                        // R16: look the dragged group up by key in the live plan
+                        // entries each frame so count/state/color/name refresh.
+                        ExpectedInventoryEntry? live = entries.FirstOrDefault(value =>
+                            string.Equals(value.GroupId, cardSourceKey,
+                                StringComparison.Ordinal));
+                        if (live == null)
+                        {
+                            return;
+                        }
+                        DrawExpectedCardPreview(card, live, entry, live.Def,
+                            !string.IsNullOrWhiteSpace(live.Label)
+                                ? live.Label
+                                : (live.Def != null ? live.Def.LabelCap.ToString() : ""));
                     });
             }
         }

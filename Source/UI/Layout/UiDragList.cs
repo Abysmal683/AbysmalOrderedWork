@@ -42,6 +42,16 @@ namespace OrderedWork.UI.Layout
             Action<int, int> onMove,
             Action onCommit)
         {
+            // R16: a row drag released outside the list never receives MouseUp.
+            // Cancel (without committing) on the Repaint pass after input handling.
+            Event dragEvent = Event.current;
+            if (dragIndex >= 0 && dragEvent != null
+                && UiDragRelease.ShouldCancel(true, Input.GetMouseButton(0),
+                    dragEvent.type == EventType.Repaint))
+            {
+                dragIndex = -1;
+                dragMoved = false;
+            }
             const float gap = 4f;
             float trackWidth = WorkGridScrollView.Thickness;
             Rect contentViewport = new Rect(viewport.x, viewport.y,

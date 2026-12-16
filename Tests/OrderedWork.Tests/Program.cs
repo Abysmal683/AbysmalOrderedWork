@@ -169,6 +169,9 @@ namespace OrderedWork.Tests
             Run("Work type tint scale interpolates smoothly across stops", TestTintScaleSmoothAndOrdered);
             Run("Work type tint scale normalizes skill range and passion", TestTintScaleRangeAndPassion);
             Run("Work type tint scale clamps and tolerates degenerate ranges", TestTintScaleClampAndDegenerate);
+            Run("Work type tint scale uses overcap color above the reference cap", TestTintScaleOvercapColor);
+            Run("Work type tint reference cap clamps to 20 and lowers with mods", TestTintReferenceCap);
+            Run("Drag release poll cancels active drag only after a repaint with button up", TestDragReleasePoll);
             Run("Work Control card gesture removes on right-click only", TestDragCardGestureRemove);
             Run("Work Control card gesture starts a drag on a plain left press", TestDragCardGestureDragStart);
 
@@ -4470,6 +4473,53 @@ namespace OrderedWork.Tests
                 - WorkTypeTint.Worst.R);
             AssertEqualFloat(0f, WorkTypeTint.EvaluateAt(2f).G
                 - WorkTypeTint.Best.G);
+        }
+
+        private static void TestTintScaleOvercapColor()
+        {
+            Assert(WorkTypeTint.Overcap.B > WorkTypeTint.Overcap.R
+                && WorkTypeTint.Overcap.G > WorkTypeTint.Overcap.R,
+                "Overcap is a cyan/white-blue color beyond the gold cap top");
+            TintColor capBest = WorkTypeTint.Evaluate(20, 20, 2);
+            AssertEqualFloat(WorkTypeTint.Best.R, capBest.R);
+            AssertEqualFloat(WorkTypeTint.Best.G, capBest.G);
+            Assert(!WorkTypeTint.IsOvercap(20, 20), "Level 20 stays within the reference cap");
+            Assert(WorkTypeTint.IsOvercap(21, 20), "Level 21 is above the reference cap");
+            TintColor over = WorkTypeTint.Evaluate(21, 20, 2);
+            AssertEqualFloat(WorkTypeTint.Overcap.R, over.R);
+            AssertEqualFloat(WorkTypeTint.Overcap.G, over.G);
+            AssertEqualFloat(WorkTypeTint.Overcap.B, over.B);
+            Assert(over.B > capBest.B && over.R < capBest.R,
+                "Overcap is visibly distinct from the gold cap top");
+            TintColor lowered = WorkTypeTint.Evaluate(16, 15, 0);
+            AssertEqualFloat(WorkTypeTint.Overcap.R, lowered.R);
+            AssertEqualFloat(WorkTypeTint.Best.G, WorkTypeTint.Evaluate(15, 15, 2).G);
+        }
+
+        private static void TestTintReferenceCap()
+        {
+            AssertEqual(20, WorkTypeTint.ReferenceCap(40));
+            AssertEqual(20, WorkTypeTint.ReferenceCap(20));
+            AssertEqual(12, WorkTypeTint.ReferenceCap(12));
+            AssertEqual(20, WorkTypeTint.ReferenceCap(0));
+            AssertEqual(20, WorkTypeTint.ReferenceCap(-5));
+            int raisedReference = WorkTypeTint.ReferenceCap(40);
+            AssertEqualFloat(WorkTypeTint.Best.R,
+                WorkTypeTint.Evaluate(20, raisedReference, 2).R);
+            AssertEqualFloat(WorkTypeTint.Overcap.R,
+                WorkTypeTint.Evaluate(21, raisedReference, 2).R);
+        }
+
+        private static void TestDragReleasePoll()
+        {
+            Assert(UiDragRelease.ShouldCancel(true, false, true),
+                "Active drag is cancelled on Repaint with the button up");
+            Assert(!UiDragRelease.ShouldCancel(true, true, true),
+                "A held button keeps the drag active");
+            Assert(!UiDragRelease.ShouldCancel(true, false, false),
+                "MouseUp/input passes keep the drag until Repaint");
+            Assert(!UiDragRelease.ShouldCancel(false, false, true),
+                "Idle drag state has nothing to cancel");
         }
 
         private static void TestDragCardGestureRemove()

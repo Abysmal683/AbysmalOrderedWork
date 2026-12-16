@@ -38,6 +38,28 @@ namespace OrderedWork.UI
             addedLocalGroupCell = null;
         }
 
+        /// <summary>
+        /// R16: central release poll for every editor drag state. A drag released
+        /// outside the list never receives MouseUp; the poll clears the stale drag
+        /// and its click/hover payload on the Repaint pass.
+        /// </summary>
+        private void PollEditorDragReleased()
+        {
+            if (addedGlobalDrag.CancelIfReleased())
+            {
+                addedGlobalClickKey = null;
+            }
+            addedLocalCellDrag.CancelIfReleased();
+            addedLocalWeaponDrag.CancelIfReleased();
+            if (addedLocalGroupDrag.CancelIfReleased())
+            {
+                addedLocalGroupCell = null;
+            }
+            addedLocalGroupHeaderDrag.CancelIfReleased();
+            inventoryLocalDrag.CancelIfReleased();
+            inventoryCardDrag.CancelIfReleased();
+        }
+
         private void BlockWindowDragOver(Rect rect)
         {
             windowDragPriority.BlockOver(rect);
@@ -46,6 +68,7 @@ namespace OrderedWork.UI
 
         private void DrawInventory(Rect area)
         {
+            PollEditorDragReleased();
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.InventoryTitle", "Inventory"));
             if (set == null)
@@ -114,16 +137,31 @@ namespace OrderedWork.UI
 
         private void DrawInventoryCardGhost(float size)
         {
-            if (!inventoryCardDrag.Active || string.IsNullOrEmpty(inventoryCardDrag.SourceKey))
+            string? sourceKey = inventoryCardDrag.SourceKey;
+            if (!inventoryCardDrag.Active || string.IsNullOrEmpty(sourceKey))
             {
                 return;
             }
-            InventoryGroup? group = FindInventoryGroup(inventoryCardDrag.SourceKey!);
-            string defName = group?.PrimaryDefName ?? "";
+            InventoryGroup? group = FindInventoryGroup(sourceKey);
+            if (group == null)
+            {
+                return;
+            }
+            string defName = group.PrimaryDefName;
             UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(defName),
                 DefLabel(defName), Event.current.mousePosition,
                 new Vector2(size, size),
-                delegate(Rect card) { DrawInventoryCardPreview(card, group, defName); });
+                delegate(Rect card)
+                {
+                    // R16: resolve the group again from live state on each frame so
+                    // count, state, name and icon keep updating during the drag.
+                    InventoryGroup? liveGroup = FindInventoryGroup(sourceKey);
+                    if (liveGroup == null)
+                    {
+                        return;
+                    }
+                    DrawInventoryCardPreview(card, liveGroup, liveGroup.PrimaryDefName);
+                });
         }
 
         private void DrawInventoryCardPreview(Rect card, InventoryGroup? group, string defName)
@@ -706,6 +744,7 @@ namespace OrderedWork.UI
 
         private void DrawAddedLocalInventory(Rect list)
         {
+            PollEditorDragReleased();
             if (set == null)
             {
                 return;
@@ -842,24 +881,32 @@ namespace OrderedWork.UI
                             true, true, localGapIcon, localGapLabel);
                     }
                 }, true, Mathf.Max(content.width, 240f), false, inventoryLocalDrag.IsAny);
-            if (inventoryLocalDrag.Active && inventoryLocalDrag.SourceIndex >= 0
-                && inventoryLocalDrag.SourceIndex < localRows.Count)
+            string? localSourceDef = inventoryLocalDrag.SourceKey;
+            if (inventoryLocalDrag.Active && !string.IsNullOrEmpty(localSourceDef))
             {
-                InventoryLocalRow sourceRow = localRows[inventoryLocalDrag.SourceIndex];
-                string sourceDef = sourceRow.DefName;
-                Color? sourceState = EquipmentListUi.LocalRowStateColor(
-                    EquipmentInventoryViewRules.ClassifyLocalRow(
-                        sourceRow.Removed, sourceRow.Disabled, sourceRow.Expected,
-                        sourceRow.Available, sourceRow.Added, false));
-                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
-                    DefLabel(sourceDef), Event.current.mousePosition,
+                UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(localSourceDef),
+                    DefLabel(localSourceDef), Event.current.mousePosition,
                     new Vector2(0f, UiCard.RowHeight(false)),
                     delegate(Rect card)
                     {
-                        DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            sourceState, null, true);
+                        DrawInventoryLocalGhostPreview(card, group, localSourceDef);
                     });
             }
+        }
+
+        private void DrawInventoryLocalGhostPreview(Rect card, InventoryGroup? group,
+            string defName)
+        {
+            // R16: rebuild the local row from the live plan/group state each frame.
+            InventoryLocalRow? liveRow = GroupLocalRows(group).FirstOrDefault(row =>
+                string.Equals(row.DefName, defName, StringComparison.Ordinal));
+            Color? stateColor = liveRow != null
+                ? EquipmentListUi.LocalRowStateColor(
+                    EquipmentInventoryViewRules.ClassifyLocalRow(
+                        liveRow.Removed, liveRow.Disabled, liveRow.Expected,
+                        liveRow.Available, liveRow.Added, false))
+                : (Color?)null;
+            DrawLocalRowPreview(card, defName, null, stateColor, true);
         }
 
         private string BuildInventoryAlternativeTooltip(string defName, InventoryGroup group)

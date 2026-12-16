@@ -23,6 +23,7 @@ namespace OrderedWork.UI
 
         private void DrawAddedGlobal(Rect list)
         {
+            PollEditorDragReleased();
             if (set == null || set.ExecutionOrder.Count == 0)
             {
                 Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
@@ -54,13 +55,13 @@ namespace OrderedWork.UI
             bool lift = gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < entries.Count;
             int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
             int visibleCount = entries.Count - (lift ? 1 : 0);
+            EquipmentEntry? globalSourceEntry = FindGlobalEntry(entries, addedGlobalDrag.SourceKey);
             Texture2D? gapIcon = null;
             string gapLabel = "";
-            if (gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < entries.Count)
+            if (gapIndex >= 0 && globalSourceEntry != null)
             {
-                EquipmentEntry gapSource = entries[sourceIndex];
-                gapIcon = EntryIcon(gapSource);
-                gapLabel = EntryLabel(gapSource);
+                gapIcon = EntryIcon(globalSourceEntry);
+                gapLabel = EntryLabel(globalSourceEntry);
             }
             int slots = UiDragGap.SlotCount(entries.Count, gapIndex, sourceIndex);
             UiScrollPane.Draw(list, ref addedScroll,
@@ -262,21 +263,38 @@ namespace OrderedWork.UI
                         addedGlobalClickKey = null;
                     }
                 }, true, Mathf.Max(list.width, 240f), false, addedGlobalDrag.IsAny);
-            if (addedGlobalDrag.Active && addedGlobalDrag.SourceIndex >= 0
-                && addedGlobalDrag.SourceIndex < entries.Count)
+            if (addedGlobalDrag.Active && globalSourceEntry != null)
             {
-                EquipmentEntry sourceEntry = entries[addedGlobalDrag.SourceIndex];
-                int sourceOrder = set.ExecutionOrder.IndexOf(sourceEntry) + 1;
-                UiDragGhost.DrawFloating(EntryIcon(sourceEntry),
-                    EntryLabel(sourceEntry) + "\n" + EntrySubLabel(sourceEntry, sourceOrder),
+                string sourceKey = addedGlobalDrag.SourceKey ?? globalSourceEntry.Key;
+                int sourceOrder = set.ExecutionOrder.IndexOf(globalSourceEntry) + 1;
+                UiDragGhost.DrawFloating(EntryIcon(globalSourceEntry),
+                    EntryLabel(globalSourceEntry) + "\n" + EntrySubLabel(globalSourceEntry, sourceOrder),
                     Event.current.mousePosition, new Vector2(0f, rowHeight),
-                    delegate(Rect card) { DrawGlobalEntryPreview(card, sourceEntry); });
+                    delegate(Rect card) { DrawGlobalEntryPreview(card, sourceKey); });
             }
         }
 
-        private void DrawGlobalEntryPreview(Rect card, EquipmentEntry entry)
+        private static EquipmentEntry? FindGlobalEntry(List<EquipmentEntry> entries, string? key)
         {
-            if (set == null || entry == null)
+            if (entries == null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
+            return entries.FirstOrDefault(value => value != null
+                && string.Equals(value.Key, key, StringComparison.Ordinal));
+        }
+
+        private void DrawGlobalEntryPreview(Rect card, string? entryKey)
+        {
+            // R16: resolve the dragged entry by key from the live set each frame so
+            // label, order, count and state keep updating during the drag.
+            if (set?.ExecutionOrder == null || string.IsNullOrEmpty(entryKey))
+            {
+                return;
+            }
+            EquipmentEntry? entry = set.ExecutionOrder.FirstOrDefault(value => value != null
+                && string.Equals(value.Key, entryKey, StringComparison.Ordinal));
+            if (entry == null)
             {
                 return;
             }

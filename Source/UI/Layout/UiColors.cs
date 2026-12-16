@@ -16,6 +16,9 @@ namespace OrderedWork.UI.Layout
         public static readonly Color DisabledButtonBorder = new Color(0.45f, 0.40f, 0.28f, 1f);
         public static readonly Color WarningText = new Color(1f, 0.75f, 0.35f, 1f);
         public static readonly Color PrimaryState = new Color(0.95f, 0.80f, 0.30f, 1f);
+        // R16: bright cyan/white-blue beyond the gold cap top for skill levels above
+        // the reference cap (vanilla 20), matching WorkTypeTint.Overcap.
+        public static readonly Color Overcap = new Color(0.45f, 0.88f, 1f, 1f);
         public static readonly Color BorderDefault = new Color(0.42f, 0.44f, 0.48f, 1f);
         // N18: near-black border for personal items Clean would discard.
         public static readonly Color ExtraDark = new Color(0.05f, 0.05f, 0.07f, 1f);

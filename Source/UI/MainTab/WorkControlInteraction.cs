@@ -23,54 +23,110 @@ namespace OrderedWork.UI
         private WorkTypeDef? paletteWorkType;
         private Pawn? paletteHoverPawn;
 
+        // R16: clear payload/hover fields whenever the central release poll ends a
+        // drag outside the panel, so no stale card/palette preview survives.
+        private void PollReleasedDrags()
+        {
+            if (cardDrag.CancelIfReleased())
+            {
+                dragPawn = null;
+                dragCount = 0;
+            }
+            if (paletteDrag.CancelIfReleased())
+            {
+                paletteWorkType = null;
+                paletteHoverPawn = null;
+            }
+        }
+
         internal bool Dragging
         {
-            get { return cardDrag.IsAny; }
+            get
+            {
+                PollReleasedDrags();
+                return cardDrag.IsAny;
+            }
         }
 
         internal Pawn? DragPawn
         {
-            get { return dragPawn; }
+            get
+            {
+                PollReleasedDrags();
+                return dragPawn;
+            }
         }
 
         internal int DragSourceIndex
         {
-            get { return cardDrag.SourceIndex; }
+            get
+            {
+                PollReleasedDrags();
+                return cardDrag.SourceIndex;
+            }
         }
 
         internal int DragTargetIndex
         {
-            get { return cardDrag.TargetIndex; }
+            get
+            {
+                PollReleasedDrags();
+                return cardDrag.TargetIndex;
+            }
         }
 
         internal int DragCount
         {
-            get { return dragCount; }
+            get
+            {
+                PollReleasedDrags();
+                return dragCount;
+            }
         }
 
         internal bool DraggingPalette
         {
-            get { return paletteDrag.IsAny; }
+            get
+            {
+                PollReleasedDrags();
+                return paletteDrag.IsAny;
+            }
         }
 
         internal WorkTypeDef? PaletteWorkType
         {
-            get { return paletteWorkType; }
+            get
+            {
+                PollReleasedDrags();
+                return paletteWorkType;
+            }
         }
 
         internal Pawn? PaletteHoverPawn
         {
-            get { return paletteHoverPawn; }
+            get
+            {
+                PollReleasedDrags();
+                return paletteHoverPawn;
+            }
         }
 
         internal int PaletteDropIndex
         {
-            get { return paletteDrag.TargetIndex >= 0 ? paletteDrag.TargetIndex : 0; }
+            get
+            {
+                PollReleasedDrags();
+                return paletteDrag.TargetIndex >= 0 ? paletteDrag.TargetIndex : 0;
+            }
         }
 
         internal bool IsAnyDragging
         {
-            get { return cardDrag.IsAny || paletteDrag.IsAny; }
+            get
+            {
+                PollReleasedDrags();
+                return cardDrag.IsAny || paletteDrag.IsAny;
+            }
         }
 
         internal void BeginPaletteDrag(WorkTypeDef type)
@@ -97,6 +153,7 @@ namespace OrderedWork.UI
 
         internal void UpdatePaletteDrag(Rect bodyRect, float leftWidth, List<Pawn> colonists, Vector2 gridScroll)
         {
+            PollReleasedDrags();
             if (!paletteDrag.IsAny || paletteWorkType == null)
             {
                 return;
@@ -152,6 +209,7 @@ namespace OrderedWork.UI
 
         internal void HandleDrop(Vector2 gridScroll)
         {
+            PollReleasedDrags();
             if (!cardDrag.IsAny)
             {
                 return;

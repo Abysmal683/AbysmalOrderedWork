@@ -131,6 +131,12 @@ namespace OrderedWork.UI
         private void DrawEquipmentSets(Rect area, PawnWorkOrder? entry, List<EquipmentSet> sets,
             EquipmentCatalogSnapshot catalog)
         {
+            // R16: release outside the set list must clear the assigned-set drag and
+            // its role payload instead of leaving a stuck ghost.
+            if (assignedSetDrag.CancelIfReleased())
+            {
+                assignedSetDragRole = null;
+            }
             UiRows headerRows = new UiRows(area, 22f, 4f);
             Rect setsTitle = headerRows.Next(22f);
             Widgets.LabelEllipses(setsTitle,
@@ -268,21 +274,31 @@ namespace OrderedWork.UI
                         }
                     }
                 }, blockDrag: assignedSetDrag.IsAny);
-            if (assignedSetDrag.Active && assignedSetDrag.SourceKey != null)
+            string? assignedSourceKey = assignedSetDrag.SourceKey;
+            if (assignedSetDrag.Active && !string.IsNullOrEmpty(assignedSourceKey))
             {
-                EquipmentSet? source = sets.FirstOrDefault(value => value.Id == assignedSetDrag.SourceKey);
+                EquipmentSet? source = sets.FirstOrDefault(value =>
+                    string.Equals(value.Id, assignedSourceKey, StringComparison.Ordinal));
                 if (source != null)
                 {
-                    EquipmentTagState? sourceState = null;
-                    if (assignedSetDragRole != null)
-                    {
-                        tagStates.TryGetValue(source.Id, out sourceState);
-                    }
                     UiDragGhost.DrawFloating(AssignedSetIcon(source), source.Name,
                         Event.current.mousePosition, new Vector2(0f, setRowHeight),
                         delegate(Rect card)
                         {
-                            DrawAssignedSetPreview(card, source, sourceState);
+                            // R16: resolve the dragged set and its tag state live each
+                            // frame so status/color reflect current plan changes.
+                            EquipmentSet? live = sets.FirstOrDefault(value =>
+                                string.Equals(value.Id, assignedSourceKey, StringComparison.Ordinal));
+                            if (live == null)
+                            {
+                                return;
+                            }
+                            EquipmentTagState? liveState = null;
+                            if (assignedSetDragRole != null)
+                            {
+                                tagStates.TryGetValue(live.Id, out liveState);
+                            }
+                            DrawAssignedSetPreview(card, live, liveState);
                         });
                 }
             }

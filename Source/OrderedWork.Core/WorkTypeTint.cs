@@ -36,9 +36,39 @@ namespace OrderedWork.Core
         public static readonly TintColor DarkRed = new TintColor(0.35f, 0.04f, 0.04f, 1f);
         public static readonly TintColor Orange = new TintColor(0.86f, 0.38f, 0.08f, 1f);
         public static readonly TintColor Best = new TintColor(0.95f, 0.80f, 0.30f, 1f);
+        /// <summary>
+        /// R16: bright cyan/white-blue reserved for skills above the reference cap.
+        /// It is deliberately outside the black -> dark red -> orange -> gold cap
+        /// gradient (B above R) so surpassing the vanilla barrier reads as distinct
+        /// from reaching it.
+        /// </summary>
+        public static readonly TintColor Overcap = new TintColor(0.45f, 0.88f, 1f, 1f);
 
         private static readonly float[] StopPositions = { 0f, 1f / 3f, 2f / 3f, 1f };
         private static readonly TintColor[] StopColors = { Worst, DarkRed, Orange, Best };
+
+        /// <summary>
+        /// R16: the reference cap is min(20, game max level): a vanilla cap of 20,
+        /// lowered when a mod lowers SkillRecord.MaxLevel, and still 20 when a mod
+        /// raises or removes the cap.
+        /// </summary>
+        public static int ReferenceCap(int gameMaxLevel,
+            int referenceMaxLevel = DefaultMaxLevel)
+        {
+            int cap = referenceMaxLevel > DefaultMinLevel
+                ? referenceMaxLevel : DefaultMaxLevel;
+            if (gameMaxLevel <= DefaultMinLevel)
+            {
+                return cap;
+            }
+            return gameMaxLevel < cap ? gameMaxLevel : cap;
+        }
+
+        /// <summary>True when the skill level sits above the supplied reference cap.</summary>
+        public static bool IsOvercap(int level, int maxLevel)
+        {
+            return level > maxLevel;
+        }
 
         public static float NormalizeSkillLevel(int level, int maxLevel,
             int minLevel = DefaultMinLevel)
@@ -78,6 +108,10 @@ namespace OrderedWork.Core
         public static TintColor Evaluate(int level, int maxLevel, int passion,
             int minLevel = DefaultMinLevel, int maxPassion = DefaultMaxPassion)
         {
+            if (IsOvercap(level, maxLevel))
+            {
+                return Overcap;
+            }
             return EvaluateAt(Progress(level, maxLevel, passion, minLevel, maxPassion));
         }
 

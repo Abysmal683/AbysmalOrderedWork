@@ -15,15 +15,21 @@ namespace OrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
-        private void DrawLocalRowPreview(Rect card, string defName, string label,
-            Color? stateColor, string? primaryDefName, bool showDragHandle)
+        private void DrawLocalRowPreview(Rect card, string defName, CellRule? rule,
+            Color? stateColor, bool showDragHandle)
         {
+            // R16: preview reads every label/state/color from the live set and
+            // effective plan instead of captured drag-start strings.
+            string label = DefLabel(defName);
+            Color? ruleState = rule != null ? LocalAlternativeColor(rule, defName) : null;
+            Color? effectiveState = ruleState ?? stateColor;
+            string? primaryDefName = rule != null ? LocalPrimaryDef(rule, defName) : null;
             Color? borderState = ItemStateColor(defName)
-                ?? stateColor
+                ?? effectiveState
                 ?? PieceStateColor(defName);
             UiCardPreview.Draw(card, label, null, ApparelIconResolver.IconOf(defName),
                 borderState, IsSelectedItem(defName));
-            if (stateColor.HasValue
+            if (effectiveState.HasValue
                 && !string.IsNullOrWhiteSpace(primaryDefName))
             {
                 DrawPrimaryBadge(card, primaryDefName, showDragHandle ? 36f : UiSpacing.Pad);
@@ -36,6 +42,27 @@ namespace OrderedWork.UI
                     card.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
                 GUI.color = previous;
             }
+        }
+
+        private static string? ResolveGroupAlternativeDef(InventoryGroup? group, string? key)
+        {
+            if (group?.Alternatives == null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
+            return group.Alternatives.Any(value => value != null
+                && string.Equals(value.DefName, key, StringComparison.Ordinal))
+                ? key : null;
+        }
+
+        private EquipmentEntry? ResolveExecutionEntry(string? key)
+        {
+            if (set?.ExecutionOrder == null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
+            return set.ExecutionOrder.FirstOrDefault(value => value != null
+                && string.Equals(value.Key, key, StringComparison.Ordinal));
         }
 
         private void ConfirmRemoveCell(CellRule rule)
@@ -96,6 +123,7 @@ namespace OrderedWork.UI
             {
                 ApplyAddedLocalWeaponDrop(alternatives, weaponDrop);
             }
+            string? weaponSourceDef = ResolveGroupAlternativeDef(hand, addedLocalWeaponDrag.SourceKey);
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
             int sourceIndex = addedLocalWeaponDrag.SourceIndex;
             int gapIndex = UiDragGhost.GapIndex(addedLocalWeaponDrag, bodyMode);
@@ -104,11 +132,10 @@ namespace OrderedWork.UI
             int visibleCount = alternatives.Count - (lift ? 1 : 0);
             Texture2D? gapIcon = null;
             string gapLabel = "";
-            if (gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < alternatives.Count)
+            if (gapIndex >= 0 && weaponSourceDef != null)
             {
-                string gapDef = alternatives[sourceIndex];
-                gapIcon = ApparelIconResolver.IconOf(gapDef);
-                gapLabel = DefLabel(gapDef);
+                gapIcon = ApparelIconResolver.IconOf(weaponSourceDef);
+                gapLabel = DefLabel(weaponSourceDef);
             }
             int slots = UiDragGap.SlotCount(alternatives.Count, gapIndex, sourceIndex);
             UiScrollPane.Draw(list, ref addedScroll,
@@ -184,22 +211,21 @@ namespace OrderedWork.UI
                             true, true, gapIcon, gapLabel);
                     }
                 }, true, Mathf.Max(list.width, 240f), false, addedLocalWeaponDrag.IsAny);
-            if (addedLocalWeaponDrag.Active && addedLocalWeaponDrag.SourceIndex >= 0
-                && addedLocalWeaponDrag.SourceIndex < alternatives.Count)
+            if (addedLocalWeaponDrag.Active && weaponSourceDef != null)
             {
-                string sourceDef = alternatives[addedLocalWeaponDrag.SourceIndex];
+                string sourceDef = weaponSourceDef;
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
                     DefLabel(sourceDef), Event.current.mousePosition,
                     new Vector2(0f, UiCard.RowHeight(false)),
                     delegate(Rect card)
                     {
-                        DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            null, null, true);
+                        DrawLocalRowPreview(card, sourceDef, null, null, true);
                     });
             }
         }
         private void DrawAddedLocal(Rect list)
         {
+            PollEditorDragReleased();
             if (inventoryPicker)
             {
                 DrawAddedLocalInventory(list);
@@ -244,6 +270,10 @@ namespace OrderedWork.UI
             {
                 ApplyAddedLocalCellDrop(alternatives, cellDrop);
             }
+            string? cellSourceDef = addedLocalCellDrag.SourceKey;
+            bool cellSourceLive = !string.IsNullOrEmpty(cellSourceDef)
+                && alternatives.Any(value => string.Equals(value.DefName, cellSourceDef,
+                    StringComparison.Ordinal));
             bool cellBodyMode = UiDragGhost.DestinationBodyEnabled;
             int cellSourceIndex = addedLocalCellDrag.SourceIndex;
             int cellGapIndex = UiDragGhost.GapIndex(addedLocalCellDrag, cellBodyMode);
@@ -253,11 +283,10 @@ namespace OrderedWork.UI
             int cellVisibleCount = alternatives.Count - (cellLift ? 1 : 0);
             Texture2D? cellGapIcon = null;
             string cellGapLabel = "";
-            if (cellGapIndex >= 0 && cellSourceIndex >= 0 && cellSourceIndex < alternatives.Count)
+            if (cellGapIndex >= 0 && cellSourceLive && cellSourceDef != null)
             {
-                string gapDef = alternatives[cellSourceIndex].DefName;
-                cellGapIcon = ApparelIconResolver.IconOf(gapDef);
-                cellGapLabel = DefLabel(gapDef);
+                cellGapIcon = ApparelIconResolver.IconOf(cellSourceDef);
+                cellGapLabel = DefLabel(cellSourceDef);
             }
             int cellSlots = UiDragGap.SlotCount(alternatives.Count, cellGapIndex, cellSourceIndex);
             UiScrollPane.Draw(list, ref addedScroll, Mathf.Max(list.height, cellSlots * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner, delegate(Rect view)
@@ -358,19 +387,18 @@ namespace OrderedWork.UI
                         true, true, cellGapIcon, cellGapLabel);
                 }
             }, true, Mathf.Max(list.width, 240f), false, addedLocalCellDrag.IsAny);
-            if (addedLocalCellDrag.Active && addedLocalCellDrag.SourceIndex >= 0
-                && addedLocalCellDrag.SourceIndex < alternatives.Count)
+            if (addedLocalCellDrag.Active && cellSourceLive)
             {
-                string sourceDef = alternatives[addedLocalCellDrag.SourceIndex].DefName;
-                Color? sourceState = LocalAlternativeColor(rules[0], sourceDef);
-                string? sourcePrimary = LocalPrimaryDef(rules[0], sourceDef);
+                string sourceDef = cellSourceDef!;
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
                     DefLabel(sourceDef), Event.current.mousePosition,
                     new Vector2(0f, UiCard.RowHeight(false)),
                     delegate(Rect card)
                     {
-                        DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            sourceState, sourcePrimary, true);
+                        CellRule? liveRule = SelectedRules().FirstOrDefault(rule =>
+                            rule.Alternatives.Any(alternative => string.Equals(
+                                alternative.DefName, sourceDef, StringComparison.Ordinal)));
+                        DrawLocalRowPreview(card, sourceDef, liveRule, null, true);
                     });
             }
         }
@@ -606,11 +634,10 @@ namespace OrderedWork.UI
             }
             Texture2D? headerGapIcon = null;
             string headerGapLabel = "";
-            if (headerGapIndex >= 0 && addedLocalGroupHeaderDrag.SourceIndex >= 0
-                && addedLocalGroupHeaderDrag.SourceIndex < visible.Count)
+            if (headerGapIndex >= 0)
             {
-                EquipmentEntry? headerGapEntry = GroupHeaderEntry(
-                    visible[addedLocalGroupHeaderDrag.SourceIndex]);
+                EquipmentEntry? headerGapEntry = ResolveExecutionEntry(
+                    addedLocalGroupHeaderDrag.SourceKey);
                 if (headerGapEntry != null)
                 {
                     headerGapIcon = EntryIcon(headerGapEntry);
@@ -762,43 +789,32 @@ namespace OrderedWork.UI
                 }
             }, true, Mathf.Max(list.width, 260f), false,
                 addedLocalGroupDrag.IsAny || addedLocalGroupHeaderDrag.IsAny);
-            if (addedLocalGroupHeaderDrag.Active
-                && addedLocalGroupHeaderDrag.SourceIndex >= 0
-                && addedLocalGroupHeaderDrag.SourceIndex < visible.Count)
+            string? headerSourceKey = addedLocalGroupHeaderDrag.SourceKey;
+            if (addedLocalGroupHeaderDrag.Active && !string.IsNullOrEmpty(headerSourceKey))
             {
-                CellRule headerRule = visible[addedLocalGroupHeaderDrag.SourceIndex];
-                EquipmentEntry? headerEntry = GroupHeaderEntry(headerRule);
+                EquipmentEntry? headerEntry = ResolveExecutionEntry(headerSourceKey);
                 if (headerEntry != null)
                 {
                     UiDragGhost.DrawFloating(EntryIcon(headerEntry),
                         EntryLabel(headerEntry), Event.current.mousePosition,
                         new Vector2(0f, UiCard.RowHeight(true)),
-                        delegate(Rect card) { DrawGlobalEntryPreview(card, headerEntry); });
+                        delegate(Rect card) { DrawGlobalEntryPreview(card, headerSourceKey); });
                 }
             }
             else if (addedLocalGroupDrag.Active
                 && addedLocalGroupDrag.SourceKey != null)
             {
                 string sourceDef = GroupedDragDef(addedLocalGroupDrag.SourceKey);
-                Color? stateColor = null;
-                string? primaryDefName = null;
-                if (addedLocalGroupCell != null)
-                {
-                    CellRule? sourceRule = visible.FirstOrDefault(rule =>
-                        rule.Cell == addedLocalGroupCell.Value);
-                    if (sourceRule != null)
-                    {
-                        stateColor = LocalAlternativeColor(sourceRule, sourceDef);
-                        primaryDefName = LocalPrimaryDef(sourceRule, sourceDef);
-                    }
-                }
+                ApparelSlotKey? sourceCell = addedLocalGroupCell;
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
                     DefLabel(sourceDef), Event.current.mousePosition,
                     new Vector2(0f, UiCard.RowHeight(false)),
                     delegate(Rect card)
                     {
-                        DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            stateColor, primaryDefName, false);
+                        CellRule? liveRule = sourceCell.HasValue
+                            ? SelectedRules().FirstOrDefault(rule => rule.Cell == sourceCell.Value)
+                            : null;
+                        DrawLocalRowPreview(card, sourceDef, liveRule, null, false);
                     });
             }
         }

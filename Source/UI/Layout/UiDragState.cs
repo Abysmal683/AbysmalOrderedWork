@@ -41,6 +41,21 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
+    /// R16: central release rule for drags that left the window/list while the
+    /// mouse button was held. MouseUp events are only delivered inside the panel,
+    /// so a release outside never reaches the owning list. Cancelling on the
+    /// Repaint pass (after MouseUp handling in the same frame) guarantees an
+    /// inside release completes normally while an outside release ends the drag.
+    /// </summary>
+    public static class UiDragRelease
+    {
+        public static bool ShouldCancel(bool dragActive, bool buttonHeld, bool repaintPass)
+        {
+            return dragActive && repaintPass && !buttonHeld;
+        }
+    }
+
+    /// <summary>
     /// Minimal row drag: only tracks source/target indices and before/after.
     /// Content, visuals and commit live outside this class.
     /// </summary>
@@ -72,6 +87,28 @@ namespace OrderedWork.UI.Layout
         public string? SourceKey => sourceKey;
         public string? TargetKey => targetKey;
         public bool TargetBefore => targetBefore;
+
+        /// <summary>
+        /// R16: poll the physical mouse button instead of only MouseUp events so a
+        /// drag released outside the panel/list cannot keep its ghost alive. Owners
+        /// call this every OnGUI pass; the Repaint-only rule keeps an inside MouseUp
+        /// completing normally in the same frame. Returns true when this call ended a
+        /// stale drag, letting owners clear their own payload/hover fields.
+        /// </summary>
+        public bool CancelIfReleased()
+        {
+            if (sourceIndex < 0 || Event.current == null)
+            {
+                return false;
+            }
+            bool repaintPass = Event.current.type == EventType.Repaint;
+            if (!UiDragRelease.ShouldCancel(true, Input.GetMouseButton(0), repaintPass))
+            {
+                return false;
+            }
+            Cancel();
+            return true;
+        }
 
         public bool Begin(int index, string key, Vector2 mouse)
         {
@@ -140,7 +177,7 @@ namespace OrderedWork.UI.Layout
 
         public void Cancel()
         {
-            if (IsAny)
+            if (sourceIndex >= 0)
             {
                 OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:" + name + "] cancel source=" + sourceIndex, OrderedWorkLogCategory.WorkControl);
             }
