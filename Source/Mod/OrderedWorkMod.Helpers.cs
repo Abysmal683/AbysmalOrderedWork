@@ -7,6 +7,7 @@ using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Services;
 using OrderedWork.UI;
+using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -47,6 +48,34 @@ namespace OrderedWork
         internal static string ConfigText(string key, string fallback)
         {
             return OrderedWork.Localization.OrderedWorkText.T(key, fallback);
+        }
+
+        private readonly HashSet<string> collapsedSettingsSections = new HashSet<string>();
+
+        /// <summary>
+        /// Settings section header with its divider. Sections start expanded, so only the
+        /// keys the user explicitly collapsed are remembered; returns whether the body shows.
+        /// </summary>
+        internal bool DrawSettingsSection(Listing_Standard list, string key, string title)
+        {
+            bool expanded = !collapsedSettingsSections.Contains(key);
+            bool next = UiCollapsibleSection.Header(list, title, expanded);
+            if (next != expanded)
+            {
+                if (next) collapsedSettingsSections.Remove(key);
+                else collapsedSettingsSections.Add(key);
+            }
+            return next;
+        }
+
+        /// <summary>
+        /// One-line settings slider: shared row rect and integer rounding so every slider
+        /// row keeps the same height and behavior.
+        /// </summary>
+        private static void DrawSettingsSlider(Listing_Standard list, ref int value, float min, float max, string label)
+        {
+            value = Mathf.RoundToInt(Widgets.HorizontalSlider(
+                list.GetRect(UiSpacing.ControlHeight), value, min, max, true, label));
         }
         internal static string WorkTypeTooltip(string defName)
         {

@@ -467,6 +467,8 @@
   <OrderedWork.Equipment.EquipPrimaryTip>Genera solo trabajos de arma primaria. La ropa y el inventario no se tocan.</OrderedWork.Equipment.EquipPrimaryTip>
   <OrderedWork.Equipment.PrimaryEquipNothing>No hay cambios de equipo primario.</OrderedWork.Equipment.PrimaryEquipNothing>
   <OrderedWork.Equipment.EquipNow>Equipar ahora</OrderedWork.Equipment.EquipNow>
+  <OrderedWork.Config.General.GeneralSection>General</OrderedWork.Config.General.GeneralSection>
+  <OrderedWork.Config.General.WorkControlSection>Control de trabajo</OrderedWork.Config.General.WorkControlSection>
   <OrderedWork.Config.General.EquipmentSection>Sistema de equipo</OrderedWork.Config.General.EquipmentSection>
   <OrderedWork.Config.General.EquipmentEnabled>Activar sistema de equipo</OrderedWork.Config.General.EquipmentEnabled>
   <OrderedWork.Config.General.EquipmentEnabledTip>Apagado: oculta la UI de equipo y no crea jobs de equipo. Úsalo para evitar conflictos con otros mods de ropa/loadout.</OrderedWork.Config.General.EquipmentEnabledTip>

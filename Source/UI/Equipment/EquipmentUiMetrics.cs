@@ -1,16 +1,13 @@
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Shared visual metrics for the equipment editor badges and state strips.
+    /// Shared visual metrics for the equipment editor badges, pawn header and quantity steppers.
     /// </summary>
     internal static class EquipmentUiMetrics
     {
         public const float CornerBadgeSize = 14f;
         public const float CellCornerBadgeInset = 15f;
         public const float CellCornerBadgeTop = 2f;
-        public const float StateStripWidth = 3f;
-        public const float StateStripInset = 1f;
-        public const float StateStripVertical = 2f;
 
         public const float PawnPortraitWidth = 64f;
         public const float PawnPortraitHeight = 76f;

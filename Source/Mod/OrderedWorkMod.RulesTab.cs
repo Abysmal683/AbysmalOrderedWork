@@ -43,27 +43,25 @@ namespace OrderedWork
             }
             Settings.allowEmptyOrigin = enabled;
         }
+
         private void DrawRulesTab(Listing_Standard list)
         {
             EnsureSplitMergeDefaults();
 
-            if (DrawCollapsibleSection(list, "rules-core",
-                ConfigText("OrderedWork.Config.Rules.Section", "Rules")))
-            {
-                list.Label(ConfigText("OrderedWork.Config.Rules.RestartNotice",
-                    "Ordered Work (Core) - changes apply on restart."));
-                list.Label(ConfigText("OrderedWork.Config.Rules.SplitNotice",
-                    "Split copies work tags, skills, life stages and mech availability."));
-            }
+            list.Label(ConfigText("OrderedWork.Config.Rules.RestartNotice",
+                "Ordered Work (Core) - changes apply on restart."));
             list.Gap(UiSpacing.RowPadding);
 
-            if (DrawCollapsibleSection(list, "work-order",
+            if (DrawSettingsSection(list, "work-order",
                 ConfigText("OrderedWork.Config.Rules.WorkOrderSection", "Work types and order")))
             {
                 list.Label(ConfigText("OrderedWork.Config.Rules.WorkOrderInfo",
                     "Work type order (top = first). Drag rows to reorder:"));
                 workOrderRulesPanel.Draw(list, this, activeProfileName);
-            }            if (DrawCollapsibleSection(list, "recommendation-pins",
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, "recommendation-pins",
                 ConfigText("OrderedWork.Config.Rules.PinsSection", "Recommendation pins")))
             {
                 list.CheckboxLabeled(
@@ -117,25 +115,29 @@ namespace OrderedWork
                     ConfigText("OrderedWork.Config.Rules.DefaultPinsTip",
                         "Default pins: Patient, PatientBedRest, Firefighter. Pins are global and applied in this order before scoring."));
             }
+            list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawCollapsibleSection(list, "recommendation-weights",
+            if (DrawSettingsSection(list, "recommendation-weights",
                 ConfigText("OrderedWork.Config.Rules.WeightsSection", "Recommendation passion weights")))
             {
                 PassionWeightsView.Draw(list, Settings, false);
             }
+            list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawCollapsibleSection(list, "split-merge-order",
+            if (DrawSettingsSection(list, "split-merge-order",
                 ConfigText("OrderedWork.Config.Rules.SplitMergeSection", "Split / Merge / Order")))
             {
+                list.Label(ConfigText("OrderedWork.Config.Rules.SplitNotice",
+                    "Split copies work tags, skills, life stages and mech availability."));
                 DrawAllowEmptyOriginToggle(list);
                 splitMerge.Draw(list, this);
+                list.Label(ConfigText("OrderedWork.Config.Rules.RestartApply",
+                    "Split/Merge changes take effect after a restart."));
             }
 
-            list.Gap(10f);
+            list.Gap(UiSpacing.MediumLarge);
             list.Label(ConfigText("OrderedWork.Config.Rules.NoDelete",
                 "No work type or giver is ever deleted. Back up your save before applying."));
-            list.Label(ConfigText("OrderedWork.Config.Rules.RestartApply",
-                "Split/Merge changes take effect after a restart."));
         }
     }
 }
