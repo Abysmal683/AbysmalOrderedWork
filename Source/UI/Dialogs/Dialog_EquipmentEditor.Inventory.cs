@@ -63,14 +63,17 @@ namespace OrderedWork.UI
                 inventoryCardDropHandled = true;
                 ApplyInventoryCardDrop(groups, cardDrop);
             }
-            int count = groups.Count + 1;
             // Reserve the vertical gutter while laying out cards so they never sit under the bar.
             float gridWidth = Mathf.Max(0f, list.width - 16f);
             Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceIndex = inventoryCardDrag.SourceIndex;
             int gapIndex = UiDragGhost.GapIndex(inventoryCardDrag, bodyMode);
+            bool lift = gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < groups.Count;
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+            int visibleGroupCount = groups.Count - (lift ? 1 : 0);
             Texture2D? gapIcon = null;
             string gapLabel = "";
             if (gapIndex >= 0 && !string.IsNullOrEmpty(inventoryCardDrag.SourceKey))
@@ -80,29 +83,36 @@ namespace OrderedWork.UI
                 gapIcon = ApparelIconResolver.IconOf(gapDef);
                 gapLabel = DefLabel(gapDef);
             }
-            float contentHeight = UiFlowGrid.ContentHeight(
-                count + (gapIndex >= 0 ? 1 : 0), columns, size);
+            int slots = UiDragGap.SlotCount(groups.Count, gapIndex, sourceIndex) + 1;
+            float contentHeight = UiFlowGrid.ContentHeight(slots, columns, size);
             UiScrollPane.Draw(list, ref inventoryScroll, contentHeight, inventoryScrollOwner,
                 delegate(Rect view)
                 {
                     if (gapIndex >= 0)
                     {
                         UiDragGhost.DrawDestination(
-                            UiFlowGrid.Cell(view, gapIndex, columns, size),
+                            UiFlowGrid.Cell(view, visibleGapIndex, columns, size),
                             UiDragAxis.Vertical, true, true, gapIcon, gapLabel);
                     }
                     for (int i = 0; i < groups.Count; i++)
                     {
-                        DrawInventoryCard(view, UiDragGap.ShiftedIndex(i, gapIndex), i,
+                        if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                        {
+                            continue;
+                        }
+                        int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                        DrawInventoryCard(view,
+                            UiDragGap.ShiftedIndex(visibleIndex, visibleGapIndex), i,
                             columns, size, groups[i]);
                     }
-                    DrawAddInventoryCard(view, UiDragGap.ShiftedIndex(groups.Count, gapIndex),
+                    DrawAddInventoryCard(view,
+                        UiDragGap.ShiftedIndex(visibleGroupCount, visibleGapIndex),
                         columns, size);
                 }, true, 0f, false, inventoryCardDrag.IsAny);
-            DrawInventoryCardGhost();
+            DrawInventoryCardGhost(size);
         }
 
-        private void DrawInventoryCardGhost()
+        private void DrawInventoryCardGhost(float size)
         {
             if (!inventoryCardDrag.Active || string.IsNullOrEmpty(inventoryCardDrag.SourceKey))
             {
@@ -111,7 +121,43 @@ namespace OrderedWork.UI
             InventoryGroup? group = FindInventoryGroup(inventoryCardDrag.SourceKey!);
             string defName = group?.PrimaryDefName ?? "";
             UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(defName),
-                DefLabel(defName), Event.current.mousePosition);
+                DefLabel(defName), Event.current.mousePosition,
+                new Vector2(size, size),
+                delegate(Rect card) { DrawInventoryCardPreview(card, group, defName); });
+        }
+
+        private void DrawInventoryCardPreview(Rect card, InventoryGroup? group, string defName)
+        {
+            if (group == null)
+            {
+                return;
+            }
+            string topDef = group.PrimaryDefName;
+            Color? state = group.EquipInHand ? UiColors.PrimaryState : null;
+            UiCardPreview.Draw(card, "", null, ApparelIconResolver.IconOf(topDef),
+                state, IsGroupSelected(group));
+            const float cardInnerPad = 6f;
+            float innerWidth = Mathf.Max(0f, card.width - cardInnerPad * 2f);
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Color oldColor = GUI.color;
+            GUI.color = UiColors.DisabledText;
+            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + 4f,
+                Mathf.Max(0f, innerWidth - 20f), UiSpacing.LargeGap),
+                AlternativeBadgeText(group));
+            Text.Anchor = TextAnchor.UpperRight;
+            GUI.color = UiColors.WarningText;
+            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + 4f,
+                innerWidth, UiSpacing.LargeGap), CounterDisplayText(group.Count));
+            GUI.color = oldColor;
+            Text.Anchor = TextAnchor.LowerCenter;
+            GUI.color = UiColors.DisabledText;
+            Widgets.LabelEllipses(new Rect(card.x + 3f, card.yMax - 15f,
+                Mathf.Max(0f, card.width - 6f), 13f),
+                string.IsNullOrEmpty(defName) ? DefLabel(topDef) : DefLabel(defName));
+            GUI.color = oldColor;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
         }
 
         private InventoryGroup? FindInventoryGroup(string? groupId)
@@ -707,27 +753,37 @@ namespace OrderedWork.UI
                     localRows.Select(row => row.DefName).ToList(), localDrop);
             }
             bool localBodyMode = UiDragGhost.DestinationBodyEnabled;
+            int localSourceIndex = inventoryLocalDrag.SourceIndex;
             int localGapIndex = UiDragGhost.GapIndex(inventoryLocalDrag, localBodyMode);
+            bool localLift = localGapIndex >= 0 && localSourceIndex >= 0
+                && localSourceIndex < localRows.Count;
+            int localVisibleGapIndex = UiDragGap.VisibleGapIndex(localGapIndex, localSourceIndex);
+            int localVisibleCount = localRows.Count - (localLift ? 1 : 0);
             Texture2D? localGapIcon = null;
             string localGapLabel = "";
-            if (localGapIndex >= 0 && inventoryLocalDrag.SourceIndex >= 0
-                && inventoryLocalDrag.SourceIndex < localRows.Count)
+            if (localGapIndex >= 0 && localSourceIndex >= 0
+                && localSourceIndex < localRows.Count)
             {
-                string gapDef = localRows[inventoryLocalDrag.SourceIndex].DefName;
+                string gapDef = localRows[localSourceIndex].DefName;
                 localGapIcon = ApparelIconResolver.IconOf(gapDef);
                 localGapLabel = DefLabel(gapDef);
             }
+            int localSlots = UiDragGap.SlotCount(localRows.Count, localGapIndex, localSourceIndex);
             UiScrollPane.Draw(content, ref inventoryLocalScroll,
                 Mathf.Max(content.height,
-                    (localRows.Count + (localGapIndex >= 0 ? 1 : 0))
-                        * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
+                    localSlots * (UiCard.RowHeight(false) + UiSpacing.Pad) + UiSpacing.Pad),
                 inventoryLocalScrollOwner,
                 delegate(Rect view)
                 {
                     UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.Pad);
                     for (int i = 0; i < localRows.Count; i++)
                     {
-                        if (localGapIndex == i)
+                        if (UiDragGap.Hidden(i, localSourceIndex, localGapIndex))
+                        {
+                            continue;
+                        }
+                        int visibleIndex = UiDragGap.VisibleIndex(i, localSourceIndex, localGapIndex);
+                        if (localGapIndex >= 0 && visibleIndex == localVisibleGapIndex)
                         {
                             UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                                 true, true, localGapIcon, localGapLabel);
@@ -780,7 +836,7 @@ namespace OrderedWork.UI
                                 inventoryLocalDrag.TargetBefore, false);
                         }
                     }
-                    if (localGapIndex == localRows.Count)
+                    if (localGapIndex >= 0 && localVisibleGapIndex == localVisibleCount)
                     {
                         UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                             true, true, localGapIcon, localGapLabel);
@@ -789,9 +845,20 @@ namespace OrderedWork.UI
             if (inventoryLocalDrag.Active && inventoryLocalDrag.SourceIndex >= 0
                 && inventoryLocalDrag.SourceIndex < localRows.Count)
             {
-                string sourceDef = localRows[inventoryLocalDrag.SourceIndex].DefName;
+                InventoryLocalRow sourceRow = localRows[inventoryLocalDrag.SourceIndex];
+                string sourceDef = sourceRow.DefName;
+                Color? sourceState = EquipmentListUi.LocalRowStateColor(
+                    EquipmentInventoryViewRules.ClassifyLocalRow(
+                        sourceRow.Removed, sourceRow.Disabled, sourceRow.Expected,
+                        sourceRow.Available, sourceRow.Added, false));
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
-                    DefLabel(sourceDef), Event.current.mousePosition);
+                    DefLabel(sourceDef), Event.current.mousePosition,
+                    new Vector2(0f, UiCard.RowHeight(false)),
+                    delegate(Rect card)
+                    {
+                        DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
+                            sourceState, null, true, true);
+                    });
             }
         }
 

@@ -289,6 +289,71 @@ namespace OrderedWork.UI
             }
         }
 
+        private void DrawExpectedCardPreview(Rect card, ExpectedInventoryEntry? item,
+            PawnWorkOrder? entry, ThingDef? fallbackDef, string fallbackLabel)
+        {
+            Widgets.DrawBoxSolid(card, UiColors.Card);
+            Texture2D? iconTexture = item?.Def?.uiIcon ?? fallbackDef?.uiIcon;
+            string label = item != null && !string.IsNullOrWhiteSpace(item.Label)
+                ? item.Label : fallbackLabel;
+            if (item == null)
+            {
+                UiBorder.Draw(card, UiBorderStyle.Standard);
+                if (iconTexture != null)
+                {
+                    GUI.DrawTexture(new Rect(card.x + 4f, card.y + 4f,
+                        Mathf.Max(0f, card.width - 8f), Mathf.Max(0f, card.height - 8f)),
+                        iconTexture, ScaleMode.ScaleToFit, true);
+                }
+            }
+            else
+            {
+                List<string> overrideReasons = RequiredOverrideReasons(item, entry);
+                Color? cardState = ExpectedCardBorderState(item, overrideReasons);
+                bool selected = !string.IsNullOrWhiteSpace(item.SelectionKey)
+                    && string.Equals(selectedRequiredGroupId, item.SelectionKey,
+                        StringComparison.Ordinal);
+                UiBorder.Draw(card, UiBorderStyle.Standard, selected, false, cardState);
+                Rect icon = new Rect(card.x + 4f, card.y + 16f,
+                    Mathf.Max(0f, card.width - UiSpacing.Small),
+                    Mathf.Max(0f, card.height - 34f));
+                if (iconTexture != null)
+                {
+                    Color iconColor = GUI.color;
+                    if (item.Deactivated)
+                    {
+                        GUI.color = UiColors.DisabledText;
+                    }
+                    GUI.DrawTexture(icon, iconTexture, ScaleMode.ScaleToFit, true);
+                    GUI.color = iconColor;
+                }
+                Text.Font = GameFont.Tiny;
+                Text.Anchor = TextAnchor.UpperRight;
+                Color countColor = GUI.color;
+                GUI.color = item.Deactivated
+                    ? UiColors.DisabledText
+                    : item.Actual < item.Target
+                        ? UiColors.WarningText
+                        : UiColors.SelectionGreen;
+                if (item.Target > 0)
+                {
+                    Widgets.Label(new Rect(card.xMax - 32f, card.y + 1f, 30f,
+                        UiSpacing.LargeGap), CompactCount(item.Target));
+                }
+                GUI.color = countColor;
+                Text.Anchor = TextAnchor.UpperLeft;
+            }
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.LowerCenter;
+            Color labelColor = GUI.color;
+            GUI.color = UiColors.DisabledText;
+            Widgets.LabelEllipses(new Rect(card.x + 3f, card.yMax - 15f,
+                Mathf.Max(0f, card.width - 6f), 13f), label);
+            GUI.color = labelColor;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
+        }
+
         private void DrawExpectedInventoryCard(Rect card, int index,
             ExpectedInventoryEntry item, PawnWorkOrder? entry)
         {

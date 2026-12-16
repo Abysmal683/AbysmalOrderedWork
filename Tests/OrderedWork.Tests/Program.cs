@@ -155,6 +155,9 @@ namespace OrderedWork.Tests
             Run("Drag gap appends after the last item", TestDragGapAppendAfterLast);
             Run("Drag gap shifts following indices and keeps idle slots", TestDragGapShiftedIndex);
             Run("Drag gap reports no gap when idle or body mode is off", TestDragGapIdle);
+            Run("Drag lift shifts the gap when the source is hidden", TestDragLiftGapIndex);
+            Run("Drag lift compacts visible items around the hidden source", TestDragLiftVisibleIndex);
+            Run("Drag lift keeps the slot count unchanged in body mode", TestDragLiftSlotCount);
             Run("Drag ghost gap is idle without a drag or target", TestDragGhostGapIndex);
             Run("Drag card layout counts label lines", TestDragCardLayoutLineCount);
             Run("Drag card layout clamps text to min and max width", TestDragCardLayoutWidth);
@@ -162,7 +165,11 @@ namespace OrderedWork.Tests
             Run("Drag lane ghost index hides the dragged card", TestDragLaneGhostIndex);
             Run("Drag lane keeps cards in place in line mode", TestDragLaneLineMode);
             Run("Drag lane reserves a phantom slot in body mode", TestDragLaneBodyMode);
-            Run("Work Control card gesture removes on right-click or double-click", TestDragCardGestureRemove);
+            Run("Work type tint scale starts near-black and ends gold", TestTintScaleWorstAndBest);
+            Run("Work type tint scale interpolates smoothly across stops", TestTintScaleSmoothAndOrdered);
+            Run("Work type tint scale normalizes skill range and passion", TestTintScaleRangeAndPassion);
+            Run("Work type tint scale clamps and tolerates degenerate ranges", TestTintScaleClampAndDegenerate);
+            Run("Work Control card gesture removes on right-click only", TestDragCardGestureRemove);
             Run("Work Control card gesture starts a drag on a plain left press", TestDragCardGestureDragStart);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
@@ -4288,6 +4295,41 @@ namespace OrderedWork.Tests
             AssertEqual(2, UiDragGap.ShiftedIndex(2, UiDragGap.NoGap));
         }
 
+        private static void TestDragLiftGapIndex()
+        {
+            AssertEqual(0, UiDragGap.VisibleGapIndex(0, 2));
+            AssertEqual(2, UiDragGap.VisibleGapIndex(3, 2));
+            AssertEqual(2, UiDragGap.VisibleGapIndex(2, 2));
+            AssertEqual(1, UiDragGap.VisibleGapIndex(2, 1));
+            AssertEqual(UiDragGap.NoGap, UiDragGap.VisibleGapIndex(UiDragGap.NoGap, 2));
+            AssertEqual(3, UiDragGap.VisibleGapIndex(3, -1));
+            AssertEqual(0, UiDragGap.VisibleGapIndex(1, 0));
+            AssertEqual(0, UiDragGap.VisibleGapIndex(0, 0));
+            AssertEqual(1, UiDragGap.ShiftedIndex(UiDragGap.VisibleIndex(1, 0, 1), 0));
+            AssertEqual(2, UiDragGap.ShiftedIndex(UiDragGap.VisibleIndex(2, 0, 1), 0));
+        }
+
+        private static void TestDragLiftVisibleIndex()
+        {
+            Assert(UiDragGap.Hidden(2, 2, 1), "The source index is hidden while lifted");
+            Assert(!UiDragGap.Hidden(2, 2, UiDragGap.NoGap),
+                "Line mode keeps the source visible");
+            Assert(!UiDragGap.Hidden(1, 2, 1), "Other items stay visible");
+            AssertEqual(0, UiDragGap.VisibleIndex(0, 2, 1));
+            AssertEqual(1, UiDragGap.VisibleIndex(1, 2, 1));
+            AssertEqual(2, UiDragGap.VisibleIndex(3, 2, 1));
+            AssertEqual(3, UiDragGap.VisibleIndex(3, 2, UiDragGap.NoGap));
+        }
+
+        private static void TestDragLiftSlotCount()
+        {
+            AssertEqual(3, UiDragGap.SlotCount(3, 1, 2));
+            AssertEqual(3, UiDragGap.SlotCount(3, 0, 0));
+            AssertEqual(3, UiDragGap.SlotCount(3, 3, 0));
+            AssertEqual(4, UiDragGap.SlotCount(3, 1, -1));
+            AssertEqual(3, UiDragGap.SlotCount(3, UiDragGap.NoGap, 2));
+        }
+
         private static void TestDragGhostGapIndex()
         {
             AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(null, true));
@@ -4360,12 +4402,84 @@ namespace OrderedWork.Tests
             AssertEqual(3, UiDragLane.SlotCount(3, UiDragGap.NoGap, true));
         }
 
+        private static void TestTintScaleWorstAndBest()
+        {
+            TintColor worst = WorkTypeTint.Evaluate(0, 20, 0);
+            Assert(worst.R < 0.1f && worst.G < 0.1f && worst.B < 0.1f,
+                "Zero level and no passion is near-black");
+            TintColor best = WorkTypeTint.Evaluate(20, 20, 2);
+            AssertEqualFloat(WorkTypeTint.Best.R, best.R);
+            AssertEqualFloat(WorkTypeTint.Best.G, best.G);
+            AssertEqualFloat(WorkTypeTint.Best.B, best.B);
+            Assert(best.R > 0.9f && best.G > 0.75f && best.B < 0.45f,
+                "Max level with major passion ends in the yellow/gold family");
+            AssertEqualFloat(1f, best.A);
+        }
+
+        private static void TestTintScaleSmoothAndOrdered()
+        {
+            TintColor worst = WorkTypeTint.EvaluateAt(0f);
+            TintColor darkRed = WorkTypeTint.EvaluateAt(1f / 3f);
+            TintColor orange = WorkTypeTint.EvaluateAt(2f / 3f);
+            TintColor gold = WorkTypeTint.EvaluateAt(1f);
+            Assert(darkRed.R > worst.R && darkRed.G < 0.2f,
+                "The second stop is dark red");
+            Assert(orange.R > darkRed.R && orange.G > darkRed.G,
+                "The third stop is warmer orange");
+            Assert(gold.R >= orange.R && gold.G > orange.G,
+                "The best stop moves toward yellow/gold");
+            float previous = -1f;
+            for (int level = 0; level <= 20; level++)
+            {
+                float progress = WorkTypeTint.Progress(level, 20, 0);
+                Assert(progress >= previous, "Progress is monotonic across skill levels");
+                previous = progress;
+            }
+            Assert(WorkTypeTint.Progress(6, 20, 0) > WorkTypeTint.Progress(5, 20, 0),
+                "Adjacent middle levels change continuously instead of snapping at thresholds");
+            Assert(WorkTypeTint.Evaluate(6, 20, 0).G != WorkTypeTint.Evaluate(5, 20, 0).G,
+                "Adjacent middle levels produce different colors");
+        }
+
+        private static void TestTintScaleRangeAndPassion()
+        {
+            AssertEqualFloat(WorkTypeTint.Progress(5, 20, 0),
+                WorkTypeTint.Progress(10, 40, 0));
+            AssertEqualFloat(0f, WorkTypeTint.Progress(0, 20, 0));
+            AssertEqualFloat(1f, WorkTypeTint.Progress(20, 20, 2));
+            Assert(WorkTypeTint.Progress(10, 20, 1) > WorkTypeTint.Progress(10, 20, 0),
+                "Minor passion boosts the tint for the same level");
+            Assert(WorkTypeTint.Progress(10, 20, 2) > WorkTypeTint.Progress(10, 20, 1),
+                "Major passion boosts the tint above minor");
+            AssertEqualFloat(WorkTypeTint.Progress(10, 40, 2, 0, 4),
+                WorkTypeTint.Progress(5, 20, 1, 0, 2));
+            AssertEqualFloat(0f, WorkTypeTint.Progress(4, 20, 0, 5, 2));
+            Assert(WorkTypeTint.Progress(15, 20, 0, 5, 2)
+                > WorkTypeTint.Progress(10, 20, 0, 5, 2),
+                "A shifted min level changes the relative skill position");
+        }
+
+        private static void TestTintScaleClampAndDegenerate()
+        {
+            AssertEqualFloat(0f, WorkTypeTint.Progress(-3, 20, 0));
+            AssertEqualFloat(1f, WorkTypeTint.Progress(99, 20, 99));
+            float degenerate = WorkTypeTint.Progress(5, 5, 0);
+            Assert(!float.IsNaN(degenerate) && degenerate >= 0f && degenerate <= 1f,
+                "A degenerate skill range stays normalized");
+            AssertEqualFloat(0f, WorkTypeTint.EvaluateAt(-2f).R
+                - WorkTypeTint.Worst.R);
+            AssertEqualFloat(0f, WorkTypeTint.EvaluateAt(2f).G
+                - WorkTypeTint.Best.G);
+        }
+
         private static void TestDragCardGestureRemove()
         {
             Assert(UiDragCardGesture.IsRemove(UiDragCardGesture.RightButton, 1),
                 "Right-click removes the card");
-            Assert(UiDragCardGesture.IsRemove(UiDragCardGesture.LeftButton, 2),
-                "Double-click removes the card");
+            Assert(UiDragCardGesture.IsRemove(UiDragCardGesture.RightButton, 2),
+                "Right-click removes the card even after a rapid second click");
+            Assert(!UiDragCardGesture.IsRemove(UiDragCardGesture.LeftButton, 2),
+                "Double-click no longer removes the card");
             Assert(!UiDragCardGesture.IsRemove(UiDragCardGesture.LeftButton, 1),
                 "A single left click does not remove the card");
             Assert(!UiDragCardGesture.IsRemove(2, 1),

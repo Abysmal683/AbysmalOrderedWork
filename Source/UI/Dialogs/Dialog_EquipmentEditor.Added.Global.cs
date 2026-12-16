@@ -49,17 +49,20 @@ namespace OrderedWork.UI
             }
             float rowHeight = UiCard.RowHeight(true);
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceIndex = addedGlobalDrag.SourceIndex;
             int gapIndex = UiDragGhost.GapIndex(addedGlobalDrag, bodyMode);
+            bool lift = gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < entries.Count;
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+            int visibleCount = entries.Count - (lift ? 1 : 0);
             Texture2D? gapIcon = null;
             string gapLabel = "";
-            if (gapIndex >= 0 && addedGlobalDrag.SourceIndex >= 0
-                && addedGlobalDrag.SourceIndex < entries.Count)
+            if (gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < entries.Count)
             {
-                EquipmentEntry gapSource = entries[addedGlobalDrag.SourceIndex];
+                EquipmentEntry gapSource = entries[sourceIndex];
                 gapIcon = EntryIcon(gapSource);
                 gapLabel = EntryLabel(gapSource);
             }
-            int slots = entries.Count + (gapIndex >= 0 ? 1 : 0);
+            int slots = UiDragGap.SlotCount(entries.Count, gapIndex, sourceIndex);
             UiScrollPane.Draw(list, ref addedScroll,
                 Mathf.Max(list.height, slots * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), addedScrollOwner,
                 delegate(Rect view)
@@ -72,7 +75,12 @@ namespace OrderedWork.UI
                     UiRows rows = new UiRows(view, rowHeight, UiSpacing.Pad);
                     for (int i = 0; i < entries.Count; i++)
                     {
-                        if (gapIndex == i)
+                        if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                        {
+                            continue;
+                        }
+                        int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                        if (gapIndex >= 0 && visibleIndex == visibleGapIndex)
                         {
                             UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                                 true, true, gapIcon, gapLabel);
@@ -242,7 +250,7 @@ namespace OrderedWork.UI
                             GUI.color = old;
                         }
                     }
-                    if (gapIndex == entries.Count)
+                    if (gapIndex >= 0 && visibleGapIndex == visibleCount)
                     {
                         UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                             true, true, gapIcon, gapLabel);
@@ -256,8 +264,33 @@ namespace OrderedWork.UI
                 && addedGlobalDrag.SourceIndex < entries.Count)
             {
                 EquipmentEntry sourceEntry = entries[addedGlobalDrag.SourceIndex];
-                UiDragGhost.DrawFloating(EntryIcon(sourceEntry), EntryLabel(sourceEntry),
-                    Event.current.mousePosition);
+                int sourceOrder = set.ExecutionOrder.IndexOf(sourceEntry) + 1;
+                UiDragGhost.DrawFloating(EntryIcon(sourceEntry),
+                    EntryLabel(sourceEntry) + "\n" + EntrySubLabel(sourceEntry, sourceOrder),
+                    Event.current.mousePosition, new Vector2(0f, rowHeight),
+                    delegate(Rect card) { DrawGlobalEntryPreview(card, sourceEntry); });
+            }
+        }
+
+        private void DrawGlobalEntryPreview(Rect card, EquipmentEntry entry)
+        {
+            if (set == null || entry == null)
+            {
+                return;
+            }
+            int order = set.ExecutionOrder.IndexOf(entry) + 1;
+            InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
+                ? GroupOf(entry) : null;
+            bool selected = entry.Kind == EquipmentEntryKind.ApparelCell
+                ? selectedCells.Contains(entry.Cell)
+                : group != null && IsGroupSelected(group);
+            Color? state = group?.EquipInHand == true
+                ? (Color?)UiColors.PrimaryState : null;
+            UiCardPreview.Draw(card, EntryLabel(entry), EntrySubLabel(entry, order),
+                EntryIcon(entry), state, selected);
+            if (entry.Kind == EquipmentEntryKind.ApparelCell)
+            {
+                DrawCellStateStrip(card, entry.Cell);
             }
         }
 

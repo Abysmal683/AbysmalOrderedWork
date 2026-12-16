@@ -188,12 +188,15 @@ namespace OrderedWork.UI
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceFlowIndex = requiredCardDrag.SourceIndex;
             int gapIndex = UiDragGhost.GapIndex(requiredCardDrag, bodyMode);
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceFlowIndex);
             ThingDef? dragDef = null;
             string dragLabel = "";
+            ExpectedInventoryEntry? dragEntry = null;
             if (requiredCardDrag.Active && requiredCardDrag.SourceKey != null)
             {
-                ExpectedInventoryEntry? dragEntry = entries.FirstOrDefault(value =>
+                dragEntry = entries.FirstOrDefault(value =>
                     string.Equals(value.GroupId, requiredCardDrag.SourceKey,
                         StringComparison.Ordinal));
                 string? dragDefName = dragEntry?.Def?.defName;
@@ -207,25 +210,32 @@ namespace OrderedWork.UI
                         ? dragEntry.Label : dragDef.LabelCap.ToString();
                 }
             }
-            float contentHeight = UiFlowGrid.ContentHeight(
-                entries.Count + 1 + (gapIndex >= 0 ? 1 : 0), columns, size);
+            int slots = UiDragGap.SlotCount(entries.Count + 1, gapIndex, sourceFlowIndex);
+            float contentHeight = UiFlowGrid.ContentHeight(slots, columns, size);
             UiScrollPane.Draw(gridRect, ref equipmentInventoryExpectedScroll, contentHeight,
                 inventoryExpectedScrollOwner, delegate(Rect view)
                 {
                     if (gapIndex >= 0)
                     {
                         UiDragGhost.DrawDestination(
-                            UiFlowGrid.Cell(view, gapIndex, columns, size),
+                            UiFlowGrid.Cell(view, visibleGapIndex, columns, size),
                             UiDragAxis.Vertical, true, true, dragDef?.uiIcon, dragLabel);
                     }
                     DrawExpectedAddTile(
-                        UiFlowGrid.Cell(view, UiDragGap.ShiftedIndex(0, gapIndex), columns, size),
+                        UiFlowGrid.Cell(view, 0, columns, size),
                         entry);
                     for (int i = 0; i < entries.Count; i++)
                     {
                         int flowIndex = 1 + i;
+                        if (UiDragGap.Hidden(flowIndex, sourceFlowIndex, gapIndex))
+                        {
+                            continue;
+                        }
+                        int visibleFlowIndex = UiDragGap.VisibleIndex(flowIndex,
+                            sourceFlowIndex, gapIndex);
                         DrawExpectedInventoryCard(
-                            UiFlowGrid.Cell(view, UiDragGap.ShiftedIndex(flowIndex, gapIndex),
+                            UiFlowGrid.Cell(view,
+                                UiDragGap.ShiftedIndex(visibleFlowIndex, visibleGapIndex),
                                 columns, size), flowIndex, entries[i], entry);
                     }
                 }, true, 0f, false, requiredCardDrag.IsAny);
@@ -238,8 +248,13 @@ namespace OrderedWork.UI
 
             if (requiredCardDrag.Active && dragDef != null)
             {
+                ExpectedInventoryEntry? capturedEntry = dragEntry;
                 UiDragGhost.DrawFloating(dragDef.uiIcon, dragLabel,
-                    Event.current.mousePosition);
+                    Event.current.mousePosition, new Vector2(size, size),
+                    delegate(Rect card)
+                    {
+                        DrawExpectedCardPreview(card, capturedEntry, entry, dragDef, dragLabel);
+                    });
             }
         }
     }

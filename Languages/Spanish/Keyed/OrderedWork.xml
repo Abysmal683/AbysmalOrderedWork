@@ -167,8 +167,8 @@
   <OrderedWork.WorkControl.SortTip>Ordenar por habilidad (cambiar direccion)</OrderedWork.WorkControl.SortTip>
   <OrderedWork.WorkControl.FilterSearchTip>Buscar por nombre o asignador</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Salud: </OrderedWork.WorkControl.Health>
-  <OrderedWork.WorkControl.Hint>Trabajo (izquierda = mayor prioridad). Arrastra para reordenar, clic derecho o doble clic para quitar, + para añadir.</OrderedWork.WorkControl.Hint>
-  <OrderedWork.WorkControl.RemoveHint>Clic derecho o doble clic para quitar.</OrderedWork.WorkControl.RemoveHint>
+  <OrderedWork.WorkControl.Hint>Trabajo (izquierda = mayor prioridad). Arrastra para reordenar, clic derecho para quitar, + para añadir.</OrderedWork.WorkControl.Hint>
+  <OrderedWork.WorkControl.RemoveHint>Clic derecho para quitar.</OrderedWork.WorkControl.RemoveHint>
   <OrderedWork.WorkControl.InvertTip>Invertir el filtro de trabajo donde se aplique</OrderedWork.WorkControl.InvertTip>
   <OrderedWork.WorkControl.Level>Nivel: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Cargar una colonia</OrderedWork.WorkControl.LoadColony>

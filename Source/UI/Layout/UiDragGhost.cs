@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Verse;
 
@@ -56,6 +57,50 @@ namespace OrderedWork.UI.Layout
         public static int ShiftedIndex(int itemIndex, int gapIndex)
         {
             return itemIndex + (gapIndex != NoGap && itemIndex >= gapIndex ? 1 : 0);
+        }
+
+        /// <summary>
+        /// Body mode lifts the dragged source out of its slot. Line mode
+        /// (<paramref name="gapIndex"/> == NoGap) keeps every item including the source.
+        /// </summary>
+        public static bool Hidden(int itemIndex, int sourceIndex, int gapIndex)
+        {
+            return gapIndex != NoGap && sourceIndex >= 0 && itemIndex == sourceIndex;
+        }
+
+        /// <summary>Visible index after removing the lifted source from the list.</summary>
+        public static int VisibleIndex(int itemIndex, int sourceIndex, int gapIndex)
+        {
+            if (gapIndex == NoGap || sourceIndex < 0)
+            {
+                return itemIndex;
+            }
+            return itemIndex > sourceIndex ? itemIndex - 1 : itemIndex;
+        }
+
+        /// <summary>Gap slot in the compacted visible list once the source is hidden.</summary>
+        public static int VisibleGapIndex(int gapIndex, int sourceIndex)
+        {
+            if (gapIndex == NoGap || sourceIndex < 0)
+            {
+                return gapIndex;
+            }
+            return gapIndex > sourceIndex ? gapIndex - 1 : gapIndex;
+        }
+
+        /// <summary>
+        /// Slots needed for a list when lifting: hiding the source (one slot) and
+        /// adding the destination gap (one slot) nets the same slot count. Without
+        /// a lifted source the gap still needs one extra slot.
+        /// </summary>
+        public static int SlotCount(int itemCount, int gapIndex, int sourceIndex)
+        {
+            if (gapIndex == NoGap)
+            {
+                return itemCount;
+            }
+            bool lifted = sourceIndex >= 0 && sourceIndex < itemCount;
+            return itemCount + (lifted ? 0 : 1);
         }
     }
 
@@ -161,8 +206,8 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
-    /// Pure Work Control card gestures: right-click or double-click removes the
-    /// card; a plain left press starts the reorder drag.
+    /// Pure Work Control card gestures: right-click removes the card; a plain
+    /// left press starts the reorder drag. Double-click is not a remove gesture.
     /// </summary>
     public static class UiDragCardGesture
     {
@@ -171,12 +216,72 @@ namespace OrderedWork.UI.Layout
 
         public static bool IsRemove(int button, int clickCount)
         {
-            return button == RightButton || (button == LeftButton && clickCount >= 2);
+            return button == RightButton;
         }
 
         public static bool IsDragStart(int button, int clickCount)
         {
             return button == LeftButton && clickCount < 2;
+        }
+    }
+
+    /// <summary>
+    /// Non-interactive card mirror used inside floating drag previews. It draws
+    /// the same fill, icon, labels and border state as <see cref="UiCard"/> but
+    /// never resolves hover from the cursor and never consumes clicks, so the
+    /// floating preview keeps its real state color while following the mouse.
+    /// </summary>
+    public static class UiCardPreview
+    {
+        public static void Draw(Rect rect, string label, string? subLabel = null,
+            Texture2D? icon = null, Color? state = null, bool selected = false,
+            Color? labelColor = null, Color? fill = null)
+        {
+            Widgets.DrawBoxSolid(rect, fill ?? UiColors.Card);
+            UiBorder.Draw(rect, UiBorderStyle.Standard, selected, false, state);
+            Rect content = UiInset.All(rect, 6f);
+            float x = content.x;
+            if (icon != null)
+            {
+                float iconSize = Mathf.Min(content.height - 4f, 28f);
+                GUI.DrawTexture(new Rect(content.x,
+                    content.y + (content.height - iconSize) / 2f, iconSize, iconSize), icon);
+                x += iconSize + 6f;
+            }
+            float textWidth = Mathf.Max(0f, content.xMax - x);
+            float lineHeight = Text.LineHeight;
+            bool twoLines = !string.IsNullOrEmpty(subLabel)
+                && content.height >= lineHeight * 2f;
+            TextAnchor previousAnchor = Text.Anchor;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Color? previousLabelColor = null;
+            if (labelColor.HasValue)
+            {
+                previousLabelColor = GUI.color;
+                GUI.color = labelColor.Value;
+            }
+            if (string.IsNullOrEmpty(subLabel))
+            {
+                float top = content.y + Mathf.Max(0f, (content.height - lineHeight) * 0.5f);
+                Widgets.LabelEllipses(new Rect(x, top, textWidth, lineHeight), label);
+            }
+            else if (twoLines)
+            {
+                float top = content.y + Mathf.Max(0f, (content.height - lineHeight * 2f) * 0.5f);
+                Widgets.LabelEllipses(new Rect(x, top, textWidth, lineHeight), label);
+                Widgets.LabelEllipses(new Rect(x, top + lineHeight, textWidth, lineHeight), subLabel!);
+            }
+            else
+            {
+                float top = content.y + Mathf.Max(0f, (content.height - lineHeight) * 0.5f);
+                Widgets.LabelEllipses(new Rect(x, top, textWidth, lineHeight),
+                    label + " · " + subLabel);
+            }
+            if (previousLabelColor.HasValue)
+            {
+                GUI.color = previousLabelColor.Value;
+            }
+            Text.Anchor = previousAnchor;
         }
     }
 
@@ -246,9 +351,14 @@ namespace OrderedWork.UI.Layout
         /// follows the measured text between sensible min/max bounds; the optional
         /// icon sits on the left. A positive <paramref name="preferredSize"/> (for
         /// example the lane card size) overrides the measured shape.
+        /// <paramref name="preview"/> is the exact-content hook: when supplied, the
+        /// caller draws the mirror of the real card (fill, border color, icon,
+        /// name, count/priority/badges) inside <c>card</c>; the default label and
+        /// border are skipped so the preview owns them. Existing callers keep the
+        /// default shaped icon/label card by leaving it null.
         /// </summary>
         public static void DrawFloating(Texture2D? icon, string label, Vector2 mouse,
-            Vector2 preferredSize = default(Vector2))
+            Vector2 preferredSize = default(Vector2), Action<Rect>? preview = null)
         {
             GameFont previousFont = Text.Font;
             TextAnchor previousAnchor = Text.Anchor;
@@ -280,6 +390,21 @@ namespace OrderedWork.UI.Layout
 
             GUI.color = new Color(1f, 1f, 1f, 0.82f);
             Widgets.DrawBoxSolid(card, new Color(0.08f, 0.08f, 0.08f, 0.9f));
+            if (preview != null)
+            {
+                // The preview mirrors the real card/row, so restore the caller's
+                // font/wrap/anchor instead of leaving the measurement font active.
+                Text.Font = previousFont;
+                Text.WordWrap = previousWrap;
+                Text.Anchor = previousAnchor;
+                GUI.color = new Color(1f, 1f, 1f, 0.95f);
+                preview(card);
+                GUI.color = previousColor;
+                Text.WordWrap = previousWrap;
+                Text.Anchor = previousAnchor;
+                Text.Font = previousFont;
+                return;
+            }
             UiBorder.Draw(card, true);
 
             GUI.color = new Color(1f, 1f, 1f, 0.95f);

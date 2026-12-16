@@ -218,9 +218,12 @@ namespace OrderedWork.UI
             float setRowHeight = UiCard.RowHeight(false);
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
             bool gapActive = UiDragGhost.GapIndex(assignedSetDrag, bodyMode) >= 0;
+            bool sourceInSets = gapActive && assignedSetDrag.SourceKey != null
+                && sets.Any(value => string.Equals(value.Id, assignedSetDrag.SourceKey,
+                    StringComparison.Ordinal));
             float setListHeight = UiSpacing.Small + UiSpacing.Pad * (22f + 4f)
                 + (assignedRows + emptyRoleRows) * (setRowHeight + 4f)
-                + (gapActive ? setRowHeight + 4f : 0f)
+                + (gapActive && !sourceInSets ? setRowHeight + 4f : 0f)
                 + (workSets.Count > 0 ? 22f + 4f : 0f);
             UiScrollPane.Draw(list, ref equipmentRightScroll,
                 Mathf.Max(list.height, setListHeight), setsScrollOwner,
@@ -270,10 +273,30 @@ namespace OrderedWork.UI
                 EquipmentSet? source = sets.FirstOrDefault(value => value.Id == assignedSetDrag.SourceKey);
                 if (source != null)
                 {
+                    EquipmentTagState? sourceState = null;
+                    if (assignedSetDragRole != null)
+                    {
+                        tagStates.TryGetValue(source.Id, out sourceState);
+                    }
                     UiDragGhost.DrawFloating(AssignedSetIcon(source), source.Name,
-                        Event.current.mousePosition);
+                        Event.current.mousePosition, new Vector2(0f, setRowHeight),
+                        delegate(Rect card)
+                        {
+                            DrawAssignedSetPreview(card, source, sourceState);
+                        });
                 }
             }
+        }
+
+        private void DrawAssignedSetPreview(Rect card, EquipmentSet item,
+            EquipmentTagState? tagState)
+        {
+            bool selected = string.Equals(selectedEquipmentSetId, item.Id, StringComparison.Ordinal);
+            string status = EquipmentTagStatusView.Label(tagState);
+            Color? rowColor = EquipmentTagStatusView.RowColor(tagState);
+            UiCardPreview.Draw(card, item.Name + status, null, AssignedSetIcon(item),
+                null, selected, rowColor);
+            EquipmentTagStatusView.DrawLamps(card, tagState);
         }
 
         private void DrawRoleHeader(UiRows rows, PawnWorkOrder? entry, EquipmentSetRole role,
@@ -326,8 +349,12 @@ namespace OrderedWork.UI
                 return;
             }
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceIndex = assignedSetDrag.SourceIndex;
             int gapIndex = role != EquipmentSetRole.WorkType && assignedSetDragRole == role
                 ? UiDragGhost.GapIndex(assignedSetDrag, bodyMode) : UiDragGap.NoGap;
+            bool lift = gapIndex >= 0 && sourceIndex >= 0 && sourceIndex < assigned.Count;
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+            int visibleCount = assigned.Count - (lift ? 1 : 0);
             Texture2D? gapIcon = null;
             string gapLabel = "";
             if (gapIndex >= 0 && assignedSetDrag.SourceKey != null)
@@ -342,7 +369,12 @@ namespace OrderedWork.UI
             }
             for (int i = 0; i < assigned.Count; i++)
             {
-                if (gapIndex == i)
+                if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                {
+                    continue;
+                }
+                int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                if (gapIndex >= 0 && visibleIndex == visibleGapIndex)
                 {
                     UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                         true, true, gapIcon, gapLabel);
@@ -351,7 +383,7 @@ namespace OrderedWork.UI
                     tagStates.TryGetValue(assigned[i].Id, out EquipmentTagState? state)
                         ? state : null);
             }
-            if (gapIndex == assigned.Count)
+            if (gapIndex >= 0 && visibleGapIndex == visibleCount)
             {
                 UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                     true, true, gapIcon, gapLabel);

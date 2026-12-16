@@ -96,8 +96,13 @@ namespace OrderedWork.UI
             List<string> metadataLines = LocalGroupHeaderLines(selected, origin);
             float metadataHeight = metadataLines.Count * metadataLineHeight;
             bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceIndex = requiredLocalDrag.SourceIndex;
             int gapIndex = canDrag ? UiDragGhost.GapIndex(requiredLocalDrag, bodyMode)
                 : UiDragGap.NoGap;
+            bool lift = gapIndex >= 0 && sourceIndex >= 0
+                && sourceIndex < alternatives.Count;
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+            int visibleCount = alternatives.Count - (lift ? 1 : 0);
             Texture2D? gapIcon = null;
             string gapLabel = "";
             if (gapIndex >= 0 && requiredLocalDrag.SourceKey != null)
@@ -107,7 +112,7 @@ namespace OrderedWork.UI
             }
             float contentHeight = headerHeight + metadataHeight + gap * 2f
                 + alternatives.Count * (rowHeight + gap) + gap
-                + (gapIndex >= 0 ? rowHeight + gap : 0f);
+                + (gapIndex >= 0 && !lift ? rowHeight + gap : 0f);
             UiScrollPane.Draw(area, ref equipmentOverrideScroll,
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
                 delegate(Rect view)
@@ -167,8 +172,13 @@ namespace OrderedWork.UI
                     }
                     for (int i = 0; i < alternatives.Count; i++)
                     {
+                        if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                        {
+                            continue;
+                        }
                         ExpectedAlternativeState alternative = alternatives[i];
-                        if (gapIndex == i)
+                        int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                        if (gapIndex >= 0 && visibleIndex == visibleGapIndex)
                         {
                             UiDragGhost.DrawDestination(
                                 new Rect(view.x, y, width, rowHeight),
@@ -231,7 +241,7 @@ namespace OrderedWork.UI
                             hovered, targetHighlight);
                         y += rowHeight + gap;
                     }
-                    if (gapIndex == alternatives.Count)
+                    if (gapIndex >= 0 && visibleGapIndex == visibleCount)
                     {
                         UiDragGhost.DrawDestination(new Rect(view.x, y, width, rowHeight),
                             UiDragAxis.Horizontal, true, true, gapIcon, gapLabel);
@@ -240,8 +250,19 @@ namespace OrderedWork.UI
             if (requiredLocalDrag.Active && requiredLocalDrag.SourceKey != null)
             {
                 string sourceDef = requiredLocalDrag.SourceKey;
+                ExpectedAlternativeState? sourceAlternative = alternatives.FirstOrDefault(value =>
+                    string.Equals(value.DefName, sourceDef, StringComparison.Ordinal));
                 UiDragGhost.DrawFloating(ApparelIconResolver.IconOf(sourceDef),
-                    DefLabel(sourceDef), Event.current.mousePosition);
+                    DefLabel(sourceDef), Event.current.mousePosition,
+                    new Vector2(0f, rowHeight),
+                    delegate(Rect card)
+                    {
+                        if (sourceAlternative != null)
+                        {
+                            DrawRequiredLocalRow(card, sourceAlternative, cleanRequired,
+                                canDrag, false, false);
+                        }
+                    });
             }
         }
 

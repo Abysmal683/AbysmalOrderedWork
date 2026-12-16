@@ -167,8 +167,8 @@
   <OrderedWork.WorkControl.SortTip>Sort by skill (toggle direction)</OrderedWork.WorkControl.SortTip>
   <OrderedWork.WorkControl.FilterSearchTip>Search by name or giver</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Health: </OrderedWork.WorkControl.Health>
-  <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, right-click or double-click remove, + add.</OrderedWork.WorkControl.Hint>
-  <OrderedWork.WorkControl.RemoveHint>Right-click or double-click to remove.</OrderedWork.WorkControl.RemoveHint>
+  <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, right-click remove, + add.</OrderedWork.WorkControl.Hint>
+  <OrderedWork.WorkControl.RemoveHint>Right-click to remove.</OrderedWork.WorkControl.RemoveHint>
   <OrderedWork.WorkControl.InvertTip>Invert the Work filter where it applies</OrderedWork.WorkControl.InvertTip>
   <OrderedWork.WorkControl.Level>Level: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Load a colony</OrderedWork.WorkControl.LoadColony>

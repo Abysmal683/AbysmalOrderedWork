@@ -118,12 +118,8 @@ namespace OrderedWork.UI
                         type == draggingType
                             ? new Color(typeColor.r, typeColor.g, typeColor.b, 0.55f)
                             : new Color(typeColor.r, typeColor.g, typeColor.b, 0.30f));
-                    Widgets.DrawBoxSolid(new Rect(chip.x, chip.y, 2f, chip.height), new Color(typeColor.r, typeColor.g, typeColor.b, 0.95f));
-
-                    if (Mouse.IsOver(chip))
-                    {
-                        UiBorder.DrawHover(chip);
-                    }
+                    UiBorder.Draw(chip, WorkTypeColorRules.CardStyle(selectedPawn, type),
+                        false, Mouse.IsOver(chip));
 
                     EquipmentSet? assignedSet = GetWorkTypeSet(type);
                     Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
@@ -261,7 +257,13 @@ namespace OrderedWork.UI
             Vector2 preferred = laneSized
                 ? new Vector2(WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight)
                 : default(Vector2);
-            UiDragGhost.DrawFloating(clothingIcon, label, mouse, preferred);
+            UiDragGhost.DrawFloating(clothingIcon, label, mouse, preferred,
+                delegate(Rect card)
+                {
+                    WorkControlRows.DrawCardSurface(card, hoveredPawn, type, incapable,
+                        hoveredPawn != null && ActiveWorkService.IsActive(hoveredPawn, type),
+                        false);
+                });
         }
 
         internal static void DrawGhostSlot(Rect rect)

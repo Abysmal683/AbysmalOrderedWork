@@ -159,25 +159,30 @@ namespace OrderedWork.UI
             bool hideDragged = false;
             WorkTypeDef? draggedType = null;
 
+            // Work Control drag preview: phantom slot gap when the Work Control
+            // setting is on, insertion line (no gap) when off. Body mode lifts the
+            // dragged source card; line mode keeps it visible with a plain line.
+            bool bodyMode = UiDragGhost.WorkControlDestinationBodyEnabled;
+
             if (interaction.DraggingPalette && interaction.PaletteHoverPawn == pawn && interaction.PaletteWorkType != null)
             {
                 draggedIndex = lane.ids.IndexOf(interaction.PaletteWorkType.defName);
-                ghostIndex = UiDragLane.VisibleGhostIndex(interaction.PaletteDropIndex, draggedIndex);
                 draggedType = interaction.PaletteWorkType;
-                hideDragged = draggedIndex >= 0;
+                hideDragged = bodyMode && draggedIndex >= 0;
+                ghostIndex = bodyMode
+                    ? UiDragLane.VisibleGhostIndex(interaction.PaletteDropIndex, draggedIndex)
+                    : interaction.PaletteDropIndex;
             }
             else if (interaction.Dragging && interaction.DragPawn == pawn
                 && interaction.DragSourceIndex >= 0 && interaction.DragTargetIndex >= 0)
             {
                 draggedIndex = interaction.DragSourceIndex;
-                ghostIndex = UiDragLane.VisibleGhostIndex(interaction.DragTargetIndex, draggedIndex);
                 draggedType = draggedIndex < lane.types.Count ? lane.types[draggedIndex] : null;
-                hideDragged = true;
+                hideDragged = bodyMode;
+                ghostIndex = bodyMode
+                    ? UiDragLane.VisibleGhostIndex(interaction.DragTargetIndex, draggedIndex)
+                    : interaction.DragTargetIndex;
             }
-
-            // Work Control drag preview: phantom slot gap when the Work Control
-            // setting is on, insertion line (no gap) when off.
-            bool bodyMode = UiDragGhost.WorkControlDestinationBodyEnabled;
             string? ghostLabel = draggedType != null ? WorkTypePaletteView.DisplayName(draggedType) : null;
             int visible = 0;
             bool ghostDrawn = false;
@@ -237,28 +242,36 @@ namespace OrderedWork.UI
                 cardY, WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight);
         }
 
-        private static void DrawCard(Pawn pawn, Rect cardRect, WorkTypeDef workType, List<string> laneIds,
-            int index, ref int removeIndex, WorkControlInteraction interaction)
+        /// <summary>
+        /// Draws the full card surface (background tint, skill/passion border,
+        /// active marker, passion icon, level and name). Shared by lane cards and
+        /// the floating drag preview so the ghost mirrors the resulting card.
+        /// </summary>
+        internal static void DrawCardSurface(Rect cardRect, Pawn? pawn, WorkTypeDef workType,
+            bool incapable, bool active, bool hovered)
         {
+            if (workType == null)
+            {
+                return;
+            }
+
             Color typeColor = WorkTypeColorRegistry.GetColor(workType);
             Widgets.DrawBoxSolid(cardRect, new Color(typeColor.r, typeColor.g, typeColor.b, 0.28f));
-            Widgets.DrawBoxSolid(
-                new Rect(cardRect.x, cardRect.y, UiSpacing.Micro, cardRect.height),
-                new Color(typeColor.r, typeColor.g, typeColor.b, 0.95f));
-
-            bool hovered = !interaction.IsAnyDragging && Mouse.IsOver(cardRect);
-            UiBorder.Draw(cardRect, UiBorderStyle.Standard, false, hovered);
-            if (ActiveWorkService.IsActive(pawn, workType))
+            UiBorderStyle style = WorkTypeColorRules.CardStyle(pawn, workType);
+            UiBorder.Draw(cardRect, style, false, hovered);
+            if (active)
             {
                 Widgets.DrawBoxSolid(new Rect(cardRect.x + 4f, cardRect.y + 4f, 4f, 4f),
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }
 
-            Passion passion;
-            SkillRecord? bestSkill = WorkTypePaletteView.SafeBestSkill(pawn, workType, out passion);
+            Passion passion = Passion.None;
+            SkillRecord? bestSkill = pawn != null
+                ? WorkTypePaletteView.SafeBestSkill(pawn, workType, out passion)
+                : null;
             int level = bestSkill != null ? bestSkill.Level : -1;
 
-            float x = cardRect.x + UiSpacing.RowPadding + UiSpacing.Micro;
+            float x = cardRect.x + UiSpacing.RowPadding;
             if (level >= 0)
             {
                 WorkTypePaletteView.PassionVisual visual = WorkTypePaletteView.ResolvePassionVisual(passion);
@@ -277,20 +290,43 @@ namespace OrderedWork.UI
                 x += 22f;
             }
 
+            float rightReserve = incapable ? 16f : 0f;
+            if (incapable)
+            {
+                Color previousColor = GUI.color;
+                GameFont previousFont = Text.Font;
+                Text.Font = GameFont.Tiny;
+                GUI.color = new Color(1f, 0.38f, 0.32f, 1f);
+                Widgets.Label(new Rect(cardRect.xMax - 16f,
+                    cardRect.y + (cardRect.height - 16f) / UiSpacing.Micro, 12f, 16f), "×");
+                GUI.color = previousColor;
+                Text.Font = previousFont;
+            }
+
             bool previousWrap = Text.WordWrap;
             Text.WordWrap = false;
             Widgets.LabelEllipses(
-                new Rect(x, cardRect.y + (cardRect.height - UiSpacing.CompactRowHeight) / UiSpacing.Micro, Mathf.Max(UiSpacing.Medium, cardRect.xMax - x - UiSpacing.RowPadding - UiSpacing.Micro), UiSpacing.CompactRowHeight),
+                new Rect(x, cardRect.y + (cardRect.height - UiSpacing.CompactRowHeight) / UiSpacing.Micro,
+                    Mathf.Max(UiSpacing.Medium, cardRect.xMax - x - UiSpacing.RowPadding - rightReserve), UiSpacing.CompactRowHeight),
                 WorkTypePaletteView.DisplayName(workType));
             Text.WordWrap = previousWrap;
+        }
+
+        private static void DrawCard(Pawn pawn, Rect cardRect, WorkTypeDef workType, List<string> laneIds,
+            int index, ref int removeIndex, WorkControlInteraction interaction)
+        {
+            bool hovered = !interaction.IsAnyDragging && Mouse.IsOver(cardRect);
+            DrawCardSurface(cardRect, pawn, workType,
+                WorkOrderService.IsIncapable(pawn, workType),
+                ActiveWorkService.IsActive(pawn, workType), hovered);
 
             if (!interaction.IsAnyDragging && Mouse.IsOver(cardRect))
             {
                 TooltipHandler.TipRegion(cardRect, LaneTooltip(pawn, workType));
             }
 
-            // No delete button: right-click or double-click removes the card through
-            // the same remove path; a plain left press starts the reorder drag.
+            // No delete button: right-click removes the card through the same
+            // remove path; a plain left press starts the reorder drag.
             if (!interaction.IsAnyDragging
                 && Event.current.type == EventType.MouseDown
                 && cardRect.Contains(Event.current.mousePosition))
@@ -333,8 +369,10 @@ namespace OrderedWork.UI
                 LaneData lane = BuildLane(interaction.DragPawn);
                 if (interaction.DragSourceIndex < lane.types.Count)
                 {
-                    WorkTypePaletteView.DrawDragCard(mouse, lane.types[interaction.DragSourceIndex],
-                        interaction.DragPawn, false, true);
+                    WorkTypeDef draggedType = lane.types[interaction.DragSourceIndex];
+                    WorkTypePaletteView.DrawDragCard(mouse, draggedType,
+                        interaction.DragPawn,
+                        WorkOrderService.IsIncapable(interaction.DragPawn, draggedType), true);
                 }
             }
         }
@@ -379,7 +417,7 @@ namespace OrderedWork.UI
             {
                 builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ActiveNow", "Active now"));
             }
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.RemoveHint", "Right-click or double-click to remove."));
+            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.RemoveHint", "Right-click to remove."));
 
             PawnSpecificOverrideHook?.Invoke(pawn, workType, builder);
             return builder.ToString();
