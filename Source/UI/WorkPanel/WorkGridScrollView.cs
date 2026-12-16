@@ -36,7 +36,8 @@ namespace OrderedWork.UI
             get { return Time.realtimeSinceStartup - lastScrollTime < 1.5f; }
         }
 
-        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll, bool ctrlOnly = false)
+        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll,
+            bool ctrlOnly = false, bool shiftHorizontal = false)
         {
             if (Event.current.type != EventType.ScrollWheel || !area.Contains(Event.current.mousePosition))
             {
@@ -50,12 +51,15 @@ namespace OrderedWork.UI
                 return false;
             }
 
-            bool increment10x = UiKeyBindings.Increment10x;
+            // Work Control passes shiftHorizontal: its quick horizontal scroll uses
+            // real Shift, consistent with cell multi-selection; other modules keep
+            // the vanilla 10x keybinding path.
+            bool horizontal = shiftHorizontal ? UiKeyBindings.HorizontalScroll : UiKeyBindings.Increment10x;
             float delta = Mathf.Abs(Event.current.delta.y) > 0.001f
                 ? Event.current.delta.y
                 : Event.current.delta.x;
 
-            if (increment10x)
+            if (horizontal)
             {
                 float maxX = Mathf.Max(0f, content.width - viewport.width);
                 if (maxX <= 0f || Mathf.Abs(delta) <= 0.001f)

@@ -12,6 +12,7 @@ namespace OrderedWork
         public bool keepDestroyedPawnOrders;
         public bool allowEmptyOrigin;
         public float workControlHeight;
+        public bool workControlDragSlotBody = true;
         public bool prioritizeLowSkillPassion = true;
         public bool verboseLogging;
         public bool equipmentEnabled = true;
@@ -42,6 +43,7 @@ namespace OrderedWork
             Scribe_Values.Look(ref keepDestroyedPawnOrders, "keepDestroyedPawnOrders", false);
             Scribe_Values.Look(ref allowEmptyOrigin, "allowEmptyOrigin", false);
             Scribe_Values.Look(ref workControlHeight, "workControlHeight", 0f);
+            Scribe_Values.Look(ref workControlDragSlotBody, "workControlDragSlotBody", true);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
             Scribe_Values.Look(ref equipmentEnabled, "equipmentEnabled", true);

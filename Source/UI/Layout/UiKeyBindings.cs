@@ -36,6 +36,13 @@ namespace OrderedWork.UI.Layout
         /// <summary>Actual Shift modifier used by vanilla multi-selection.</summary>
         internal static bool SelectMultiple => Event.current != null && Event.current.shift;
 
+        /// <summary>
+        /// Quick horizontal scroll modifier for Work Control: real Shift (the same
+        /// semantics as vanilla multi-selection), not the vanilla 10x increment
+        /// keybinding, whose default key is Ctrl.
+        /// </summary>
+        internal static bool HorizontalScroll => SelectMultiple;
+
         private static bool IsBoundDown(KeyBindingDef def, KeyPrefs.BindingSlot slot)
         {
             KeyCode key = KeyPrefs.KeyPrefsData.GetBoundKeyCode(def, slot);

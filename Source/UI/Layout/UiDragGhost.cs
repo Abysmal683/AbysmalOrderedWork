@@ -60,6 +60,127 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
+    /// Pure sizing math for the floating drag card: minimum/maximum width,
+    /// padding, the optional icon column and multi-line labels. Kept free of
+    /// engine types so tests can pin the shape without loading UnityEngine.
+    /// </summary>
+    public static class UiDragCardLayout
+    {
+        public const float MinWidth = 64f;
+        public const float MaxWidth = 210f;
+        public const float Padding = 5f;
+        public const float IconSize = 20f;
+        public const float IconGap = 4f;
+        public const float LineHeight = 14f;
+        public const float VerticalPadding = 4f;
+        public const float MinHeight = 22f;
+
+        /// <summary>Number of label lines; empty and null labels still take one line.</summary>
+        public static int LineCount(string? label)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                return 1;
+            }
+            int lines = 1;
+            for (int i = 0; i < label!.Length; i++)
+            {
+                if (label[i] == '\n')
+                {
+                    lines++;
+                }
+            }
+            return lines;
+        }
+
+        /// <summary>Widest text the card can hold once padding and the icon fit.</summary>
+        public static float TextMaxWidth(bool hasIcon)
+        {
+            return MaxWidth - Padding * 2f - (hasIcon ? IconSize + IconGap : 0f);
+        }
+
+        public static float ClampTextWidth(float measuredWidth, bool hasIcon)
+        {
+            if (measuredWidth < 0f)
+            {
+                return 0f;
+            }
+            float max = TextMaxWidth(hasIcon);
+            return measuredWidth > max ? max : measuredWidth;
+        }
+
+        /// <summary>Card width: padding + optional icon column + clamped label width.</summary>
+        public static float CardWidth(float measuredTextWidth, bool hasIcon)
+        {
+            float width = Padding * 2f + (hasIcon ? IconSize + IconGap : 0f)
+                + ClampTextWidth(measuredTextWidth, hasIcon);
+            if (width < MinWidth)
+            {
+                return MinWidth;
+            }
+            return width > MaxWidth ? MaxWidth : width;
+        }
+
+        /// <summary>Card height grows with the label line count.</summary>
+        public static float CardHeight(int lineCount)
+        {
+            int lines = lineCount < 1 ? 1 : lineCount;
+            float height = VerticalPadding * 2f + lines * LineHeight;
+            return height < MinHeight ? MinHeight : height;
+        }
+    }
+
+    /// <summary>
+    /// Pure lane layout for Work Control card flows: body mode reserves a phantom
+    /// slot that shifts following cards along the axis, line mode keeps the cards
+    /// in place and only marks the insertion boundary.
+    /// </summary>
+    public static class UiDragLane
+    {
+        /// <summary>Ghost boundary in the visible sequence once the dragged card is hidden.</summary>
+        public static int VisibleGhostIndex(int targetIndex, int draggedIndex)
+        {
+            if (targetIndex < 0)
+            {
+                return UiDragGap.NoGap;
+            }
+            return draggedIndex >= 0 && targetIndex > draggedIndex ? targetIndex - 1 : targetIndex;
+        }
+
+        /// <summary>Drawn slot of a visible card: body mode shifts cards at/after the gap.</summary>
+        public static int SlotFor(int visibleIndex, int ghostIndex, bool bodyMode)
+        {
+            return bodyMode ? UiDragGap.ShiftedIndex(visibleIndex, ghostIndex) : visibleIndex;
+        }
+
+        /// <summary>Drawn slots before the add control, including the phantom body slot.</summary>
+        public static int SlotCount(int visibleCardCount, int ghostIndex, bool bodyMode)
+        {
+            return visibleCardCount + (bodyMode && ghostIndex != UiDragGap.NoGap ? 1 : 0);
+        }
+    }
+
+    /// <summary>
+    /// Pure Work Control card gestures: right-click or double-click removes the
+    /// card; a plain left press starts the reorder drag.
+    /// </summary>
+    public static class UiDragCardGesture
+    {
+        public const int LeftButton = 0;
+        public const int RightButton = 1;
+
+        public static bool IsRemove(int button, int clickCount)
+        {
+            return button == RightButton || (button == LeftButton && clickCount >= 2);
+        }
+
+        public static bool IsDragStart(int button, int clickCount)
+        {
+            return button == LeftButton && clickCount < 2;
+        }
+    }
+
+    /// <summary>
     /// Shared drag visuals: floating card under the cursor, midpoint insertion
     /// rule, and the axis-agnostic destination preview that draws either an
     /// insertion line or a phantom destination slot.
@@ -74,6 +195,14 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         public static bool DestinationBodyEnabled =>
             OrderedWorkMod.Settings?.equipmentApparelDragGap ?? true;
+
+        /// <summary>
+        /// Work Control card/palette destination preview: phantom body when the
+        /// Work Control drag setting is on (independent from the apparel setting),
+        /// insertion line only when off.
+        /// </summary>
+        public static bool WorkControlDestinationBodyEnabled =>
+            OrderedWorkMod.Settings?.workControlDragSlotBody ?? true;
 
         /// <summary>
         /// Gap index the list has to reserve for the current drag, or -1 when the
@@ -111,23 +240,83 @@ namespace OrderedWork.UI.Layout
                 : IsBefore(cursor.y, anchor.y, anchor.height);
         }
 
-        public static void DrawFloating(Texture2D? icon, string label, Vector2 mouse)
+        /// <summary>
+        /// Floating drag card under the cursor, shaped to the dragged element: the
+        /// label sits inside the card (multi-line labels stack) and the width
+        /// follows the measured text between sensible min/max bounds; the optional
+        /// icon sits on the left. A positive <paramref name="preferredSize"/> (for
+        /// example the lane card size) overrides the measured shape.
+        /// </summary>
+        public static void DrawFloating(Texture2D? icon, string label, Vector2 mouse,
+            Vector2 preferredSize = default(Vector2))
         {
-            Rect card = new Rect(mouse.x + 14f, mouse.y + 14f, 54f, 54f);
-            Color previous = GUI.color;
+            GameFont previousFont = Text.Font;
+            TextAnchor previousAnchor = Text.Anchor;
+            bool previousWrap = Text.WordWrap;
+            Color previousColor = GUI.color;
+
+            Text.Font = GameFont.Tiny;
+            Text.WordWrap = false;
+            string text = label ?? "";
+            string[] lines = text.Split('\n');
+            float measured = 0f;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                float width = Text.CalcSize(lines[i]).x;
+                if (width > measured)
+                {
+                    measured = width;
+                }
+            }
+
+            bool hasIcon = icon != null;
+            float cardWidth = preferredSize.x > 0f
+                ? preferredSize.x
+                : UiDragCardLayout.CardWidth(measured, hasIcon);
+            float cardHeight = preferredSize.y > 0f
+                ? preferredSize.y
+                : UiDragCardLayout.CardHeight(UiDragCardLayout.LineCount(text));
+            Rect card = new Rect(mouse.x + 14f, mouse.y + 14f, cardWidth, cardHeight);
+
             GUI.color = new Color(1f, 1f, 1f, 0.82f);
             Widgets.DrawBoxSolid(card, new Color(0.08f, 0.08f, 0.08f, 0.9f));
             UiBorder.Draw(card, true);
+
+            GUI.color = new Color(1f, 1f, 1f, 0.95f);
+            float contentX = card.x + UiDragCardLayout.Padding;
             if (icon != null)
             {
-                GUI.DrawTexture(card.ContractedBy(5f), icon, ScaleMode.ScaleToFit, true);
+                float iconSize = Mathf.Min(card.height - 6f, UiDragCardLayout.IconSize);
+                Rect iconRect = new Rect(contentX,
+                    card.y + Mathf.Max(0f, (card.height - iconSize) * 0.5f),
+                    Mathf.Max(0f, iconSize), Mathf.Max(0f, iconSize));
+                GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
+                contentX = iconRect.xMax + UiDragCardLayout.IconGap;
             }
-            GUI.color = previous;
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.UpperCenter;
-            Widgets.Label(new Rect(card.x, card.yMax + 2f, card.width, 16f), label);
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.Font = GameFont.Small;
+
+            if (!string.IsNullOrEmpty(text))
+            {
+                Rect textRect = new Rect(contentX, card.y,
+                    Mathf.Max(0f, card.xMax - UiDragCardLayout.Padding - contentX), card.height);
+                float blockHeight = lines.Length * UiDragCardLayout.LineHeight;
+                float blockY = card.y + Mathf.Max(0f, (card.height - blockHeight) * 0.5f);
+                Text.Anchor = TextAnchor.MiddleLeft;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Length == 0)
+                    {
+                        continue;
+                    }
+                    Widgets.LabelEllipses(new Rect(textRect.x,
+                        blockY + i * UiDragCardLayout.LineHeight,
+                        textRect.width, UiDragCardLayout.LineHeight), lines[i]);
+                }
+            }
+
+            GUI.color = previousColor;
+            Text.WordWrap = previousWrap;
+            Text.Anchor = previousAnchor;
+            Text.Font = previousFont;
         }
 
         private static void DrawInsertion(Rect anchor, UiDragAxis axis, bool before)

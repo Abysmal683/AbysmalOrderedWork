@@ -49,6 +49,12 @@ namespace OrderedWork
                     ref Settings.autoHideScrollbars,
                     ConfigText("OrderedWork.Config.General.AutoHideScrollbarsTip", "Show Work Control scrollbars only while hovering or scrolling, so the matrix keeps its space."));
                 list.CheckboxLabeled(
+                    ConfigText("OrderedWork.Config.General.WorkControlDragGap",
+                        "Show Work Control drag slot body"),
+                    ref Settings.workControlDragSlotBody,
+                    ConfigText("OrderedWork.Config.General.WorkControlDragGapTip",
+                        "On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting."));
+                list.CheckboxLabeled(
                     ConfigText("OrderedWork.Config.General.KeepDestroyed", "Keep orders for destroyed pawns"),
                     ref Settings.keepDestroyedPawnOrders,
                     ConfigText("OrderedWork.Config.General.KeepDestroyedTip", "Off: remove the pawn entry when the game no longer remembers it. On: keep it for mods that can return fully deleted pawns."));

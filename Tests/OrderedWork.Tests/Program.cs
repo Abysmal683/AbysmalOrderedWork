@@ -156,6 +156,14 @@ namespace OrderedWork.Tests
             Run("Drag gap shifts following indices and keeps idle slots", TestDragGapShiftedIndex);
             Run("Drag gap reports no gap when idle or body mode is off", TestDragGapIdle);
             Run("Drag ghost gap is idle without a drag or target", TestDragGhostGapIndex);
+            Run("Drag card layout counts label lines", TestDragCardLayoutLineCount);
+            Run("Drag card layout clamps text to min and max width", TestDragCardLayoutWidth);
+            Run("Drag card layout grows height for multi-line labels", TestDragCardLayoutHeight);
+            Run("Drag lane ghost index hides the dragged card", TestDragLaneGhostIndex);
+            Run("Drag lane keeps cards in place in line mode", TestDragLaneLineMode);
+            Run("Drag lane reserves a phantom slot in body mode", TestDragLaneBodyMode);
+            Run("Work Control card gesture removes on right-click or double-click", TestDragCardGestureRemove);
+            Run("Work Control card gesture starts a drag on a plain left press", TestDragCardGestureDragStart);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4290,6 +4298,90 @@ namespace OrderedWork.Tests
             AssertEqual(UiDragGap.NoGap, UiDragGhost.GapIndex(idle, false));
         }
 
+        private static void TestDragCardLayoutLineCount()
+        {
+            AssertEqual(1, UiDragCardLayout.LineCount(null));
+            AssertEqual(1, UiDragCardLayout.LineCount(""));
+            AssertEqual(1, UiDragCardLayout.LineCount("Cook"));
+            AssertEqual(2, UiDragCardLayout.LineCount("Cook\nMila [8]"));
+            AssertEqual(3, UiDragCardLayout.LineCount("A\nB\nC"));
+        }
+
+        private static void TestDragCardLayoutWidth()
+        {
+            AssertEqualFloat(UiDragCardLayout.MinWidth, UiDragCardLayout.CardWidth(10f, false));
+            AssertEqualFloat(UiDragCardLayout.MinWidth, UiDragCardLayout.CardWidth(10f, true));
+            AssertEqualFloat(UiDragCardLayout.Padding * 2f + 100f,
+                UiDragCardLayout.CardWidth(100f, false));
+            AssertEqualFloat(UiDragCardLayout.Padding * 2f + UiDragCardLayout.IconSize
+                + UiDragCardLayout.IconGap + 100f, UiDragCardLayout.CardWidth(100f, true));
+            AssertEqualFloat(UiDragCardLayout.MaxWidth, UiDragCardLayout.CardWidth(9999f, true));
+            AssertEqualFloat(UiDragCardLayout.MaxWidth, UiDragCardLayout.CardWidth(9999f, false));
+            Assert(UiDragCardLayout.TextMaxWidth(true) < UiDragCardLayout.TextMaxWidth(false),
+                "An icon column narrows the available text width");
+            AssertEqualFloat(0f, UiDragCardLayout.ClampTextWidth(-5f, false));
+        }
+
+        private static void TestDragCardLayoutHeight()
+        {
+            Assert(UiDragCardLayout.CardHeight(1) >= UiDragCardLayout.MinHeight,
+                "A single-line card keeps the minimum height");
+            Assert(UiDragCardLayout.CardHeight(2) > UiDragCardLayout.CardHeight(1),
+                "A second label line grows the card");
+            AssertEqualFloat(UiDragCardLayout.VerticalPadding * 2f + UiDragCardLayout.LineHeight * 3f,
+                UiDragCardLayout.CardHeight(3));
+            AssertEqualFloat(UiDragCardLayout.CardHeight(1), UiDragCardLayout.CardHeight(0));
+        }
+
+        private static void TestDragLaneGhostIndex()
+        {
+            AssertEqual(UiDragGap.NoGap, UiDragLane.VisibleGhostIndex(-1, 2));
+            AssertEqual(0, UiDragLane.VisibleGhostIndex(0, -1));
+            AssertEqual(2, UiDragLane.VisibleGhostIndex(2, 2));
+            AssertEqual(1, UiDragLane.VisibleGhostIndex(2, 0));
+            AssertEqual(3, UiDragLane.VisibleGhostIndex(4, 1));
+        }
+
+        private static void TestDragLaneLineMode()
+        {
+            AssertEqual(0, UiDragLane.SlotFor(0, 1, false));
+            AssertEqual(1, UiDragLane.SlotFor(1, 1, false));
+            AssertEqual(2, UiDragLane.SlotFor(2, 1, false));
+            AssertEqual(3, UiDragLane.SlotCount(3, 1, false));
+            AssertEqual(3, UiDragLane.SlotCount(3, UiDragGap.NoGap, false));
+        }
+
+        private static void TestDragLaneBodyMode()
+        {
+            AssertEqual(0, UiDragLane.SlotFor(0, 1, true));
+            AssertEqual(2, UiDragLane.SlotFor(1, 1, true));
+            AssertEqual(3, UiDragLane.SlotFor(2, 1, true));
+            AssertEqual(4, UiDragLane.SlotCount(3, 1, true));
+            AssertEqual(3, UiDragLane.SlotCount(3, UiDragGap.NoGap, true));
+        }
+
+        private static void TestDragCardGestureRemove()
+        {
+            Assert(UiDragCardGesture.IsRemove(UiDragCardGesture.RightButton, 1),
+                "Right-click removes the card");
+            Assert(UiDragCardGesture.IsRemove(UiDragCardGesture.LeftButton, 2),
+                "Double-click removes the card");
+            Assert(!UiDragCardGesture.IsRemove(UiDragCardGesture.LeftButton, 1),
+                "A single left click does not remove the card");
+            Assert(!UiDragCardGesture.IsRemove(2, 1),
+                "Middle click does not remove the card");
+        }
+
+        private static void TestDragCardGestureDragStart()
+        {
+            Assert(UiDragCardGesture.IsDragStart(UiDragCardGesture.LeftButton, 1),
+                "A plain left press starts the drag");
+            Assert(!UiDragCardGesture.IsDragStart(UiDragCardGesture.LeftButton, 2),
+                "The second press of a double-click does not start a drag");
+            Assert(!UiDragCardGesture.IsDragStart(UiDragCardGesture.RightButton, 1),
+                "Right-click never starts a drag");
+        }
+
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
         {
             string[] expectedArray = expected.ToArray();
@@ -4311,6 +4403,14 @@ namespace OrderedWork.Tests
         private static void AssertEqual(int expected, int actual)
         {
             if (expected != actual)
+            {
+                throw new Exception("Expected " + expected + " but got " + actual + ".");
+            }
+        }
+
+        private static void AssertEqualFloat(float expected, float actual)
+        {
+            if (Math.Abs(expected - actual) > 0.001f)
             {
                 throw new Exception("Expected " + expected + " but got " + actual + ".");
             }

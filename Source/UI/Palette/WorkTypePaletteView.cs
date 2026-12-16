@@ -83,7 +83,8 @@ namespace OrderedWork.UI
             Rect hTrack = new Rect(rect.x, rect.yMax - WorkGridScrollView.Thickness, rect.width, WorkGridScrollView.Thickness);
 
             // Shift+wheel gives the palette its own horizontal quick scroll.
-            WorkGridScrollView.HandleWheel(viewport, viewport, content, ref scroll);
+            WorkGridScrollView.HandleWheel(viewport, viewport, content, ref scroll,
+                shiftHorizontal: true);
 
             // Handle the bar before the scroll view so the content cannot eat its MouseDown.
             if (showScrollbar)
@@ -221,7 +222,14 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Small;
         }
 
-        internal static void DrawDragCard(Vector2 mouse, WorkTypeDef type, Pawn? hoveredPawn, bool incapable)
+        /// <summary>
+        /// Floating Work Control/Palette drag card. The label carries a second line
+        /// with the hovered pawn (or incapable state) when available; a lane-sized
+        /// card is used while a lane card is being previewed, otherwise the card is
+        /// shaped to the label.
+        /// </summary>
+        internal static void DrawDragCard(Vector2 mouse, WorkTypeDef type, Pawn? hoveredPawn,
+            bool incapable, bool laneSized)
         {
             if (type == null)
             {
@@ -229,22 +237,31 @@ namespace OrderedWork.UI
             }
 
             string label = DisplayName(type);
-            if (hoveredPawn != null && !incapable)
+            string info = "";
+            if (incapable)
             {
+                info = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Incapable", "Incapable");
+            }
+            else if (hoveredPawn != null)
+            {
+                info = hoveredPawn.LabelShort ?? "";
                 SkillRecord? bestSkill = SafeBestSkill(hoveredPawn, type, out _);
                 if (bestSkill != null)
                 {
-                    label += " [" + bestSkill.Level + "]";
+                    info += " [" + bestSkill.Level + "]";
                 }
             }
-            if (incapable)
+            if (!string.IsNullOrEmpty(info))
             {
-                label += OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)");
+                label += "\n" + info;
             }
 
             EquipmentSet? assignedSet = GetWorkTypeSet(type);
             Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
-            UiDragGhost.DrawFloating(clothingIcon, label, mouse);
+            Vector2 preferred = laneSized
+                ? new Vector2(WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight)
+                : default(Vector2);
+            UiDragGhost.DrawFloating(clothingIcon, label, mouse, preferred);
         }
 
         internal static void DrawGhostSlot(Rect rect)

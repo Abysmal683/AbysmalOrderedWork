@@ -167,7 +167,8 @@
   <OrderedWork.WorkControl.SortTip>Sort by skill (toggle direction)</OrderedWork.WorkControl.SortTip>
   <OrderedWork.WorkControl.FilterSearchTip>Search by name or giver</OrderedWork.WorkControl.FilterSearchTip>
   <OrderedWork.WorkControl.Health>Health: </OrderedWork.WorkControl.Health>
-  <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, × remove, + add.</OrderedWork.WorkControl.Hint>
+  <OrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, right-click or double-click remove, + add.</OrderedWork.WorkControl.Hint>
+  <OrderedWork.WorkControl.RemoveHint>Right-click or double-click to remove.</OrderedWork.WorkControl.RemoveHint>
   <OrderedWork.WorkControl.InvertTip>Invert the Work filter where it applies</OrderedWork.WorkControl.InvertTip>
   <OrderedWork.WorkControl.Level>Level: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Load a colony</OrderedWork.WorkControl.LoadColony>
@@ -475,6 +476,8 @@
   <OrderedWork.Config.General.EquipmentSearchAreaTip>When enabled, searches around the active workbench/job area. When disabled, searches the map.</OrderedWork.Config.General.EquipmentSearchAreaTip>
   <OrderedWork.Config.General.EquipmentDragGap>Show apparel drag slot body</OrderedWork.Config.General.EquipmentDragGap>
   <OrderedWork.Config.General.EquipmentDragGapTip>On: show a phantom slot body at the drag destination. Off: show an insertion line only.</OrderedWork.Config.General.EquipmentDragGapTip>
+  <OrderedWork.Config.General.WorkControlDragGap>Show Work Control drag slot body</OrderedWork.Config.General.WorkControlDragGap>
+  <OrderedWork.Config.General.WorkControlDragGapTip>On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting.</OrderedWork.Config.General.WorkControlDragGapTip>
   <OrderedWork.Config.General.LockManualPrimary>Lock manually equipped primary</OrderedWork.Config.General.LockManualPrimary>
   <OrderedWork.Config.General.LockManualPrimaryTip>On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Anchor search margin: +{0}% (range {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>

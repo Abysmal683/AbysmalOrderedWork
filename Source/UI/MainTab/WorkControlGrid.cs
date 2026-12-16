@@ -29,7 +29,8 @@ namespace OrderedWork.UI
         {
             Rect laneContent = new Rect(0f, 0f, laneContentWidth, contentHeight);
 
-            WorkGridScrollView.HandleWheel(bodyRect, laneViewport, laneContent, ref gridScroll);
+            WorkGridScrollView.HandleWheel(bodyRect, laneViewport, laneContent, ref gridScroll,
+                shiftHorizontal: true);
 
             bool showVerticalScrollbar = !autoHide
                 || Mouse.IsOver(bodyRect)
