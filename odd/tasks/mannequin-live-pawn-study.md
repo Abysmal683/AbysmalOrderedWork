@@ -20,3 +20,7 @@ L1. User: burqa drawn too high; the head-only classification broke layering (beh
 ## Round 9 decision (option A)
 
 S1. Refine the static mannequin preview (no Pawn objects, no map/world lifecycle): use real per-garment anchors (body vs head node from apparel layer/group), apply full wornGraphicData offsets/scales for all apparel (not only pack items), head/hair offsets from HeadTypeDef, body type scale; keep per-Game weak caches; never create Pawn/Thing instances or static Game caches.
+
+## Round 10 burqa fix
+
+S2. Static mannequin: full-body head-covering garments (e.g. burqa: Overhead layer / FullHead apparel covering head+torso) must cover the head on the mannequin; currently the burqa renders without covering the head (appears in front of clothes but head not covered). Head-only garments and elongated garments already align correctly; fix only the full-body/head-covering case without regressing others. No pawn/thing instances.
