@@ -432,7 +432,8 @@ namespace OrderedWork.UI
                 && !string.IsNullOrWhiteSpace(item.GroupId))
             {
                 requiredCardDrag.Hover(new UiDragTarget(index, item.GroupId,
-                        Event.current.mousePosition.x < card.center.x),
+                        UiDragGhost.IsBefore(card, UiDragAxis.Vertical,
+                            Event.current.mousePosition)),
                     Event.current.mousePosition);
                 if (Event.current.type == EventType.MouseDrag)
                 {
@@ -441,7 +442,8 @@ namespace OrderedWork.UI
             }
             if (dragTarget)
             {
-                UiDragGhost.DrawInsertion(card, UiDragAxis.Vertical, requiredCardDrag.TargetBefore);
+                UiDragGhost.DrawDestination(card, UiDragAxis.Vertical,
+                    requiredCardDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
             }
 
             int step = UiQuantityStep.Current();

@@ -135,7 +135,8 @@ namespace OrderedWork.UI
                         else if (addedGlobalDrag.IsAny && Mouse.IsOver(row))
                         {
                             addedGlobalDrag.Hover(new UiDragTarget(i, entry.Key,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
+                                    UiDragGhost.IsBefore(row, UiDragAxis.Horizontal,
+                                        Event.current.mousePosition)),
                                 Event.current.mousePosition);
                         }
 
@@ -182,8 +183,9 @@ namespace OrderedWork.UI
                         }
                         if (target)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                addedGlobalDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                addedGlobalDrag.TargetBefore,
+                                UiDragGhost.DestinationBodyEnabled);
                         }
                         if (entry.Kind == EquipmentEntryKind.ApparelCell)
                         {

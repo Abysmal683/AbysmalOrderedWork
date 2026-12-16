@@ -387,7 +387,8 @@ namespace OrderedWork.UI
                     && rowIndex != assignedSetDrag.SourceIndex)
                 {
                     assignedSetDrag.Hover(new UiDragTarget(rowIndex, item.Id,
-                        Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
+                        UiDragGhost.IsBefore(row, UiDragAxis.Horizontal,
+                            Event.current.mousePosition)),
                         Event.current.mousePosition);
                 }
             }
@@ -413,8 +414,8 @@ namespace OrderedWork.UI
             EquipmentTagStatusView.DrawLamps(row, tagState);
             if (dragTarget)
             {
-                UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                    assignedSetDrag.TargetBefore);
+                UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                    assignedSetDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
             }
         }
 

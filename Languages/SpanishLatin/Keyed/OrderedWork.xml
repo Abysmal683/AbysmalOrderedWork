@@ -473,8 +473,8 @@
   <OrderedWork.Config.General.EquipmentIdleWholeMapTip>Activado: la búsqueda inactiva/autónoma de equipo puede usar todo el mapa. Desactivado: se limita al área local configurada. El trabajo y las anclas siempre usan sus áreas locales.</OrderedWork.Config.General.EquipmentIdleWholeMapTip>
   <OrderedWork.Config.General.EquipmentSearchArea>Limitar búsqueda al área de mesa de trabajo</OrderedWork.Config.General.EquipmentSearchArea>
   <OrderedWork.Config.General.EquipmentSearchAreaTip>Activado: busca alrededor del área de trabajo actual. Desactivado: busca en todo el mapa.</OrderedWork.Config.General.EquipmentSearchAreaTip>
-  <OrderedWork.Config.General.EquipmentDragGap>Mostrar hueco al arrastrar ropa</OrderedWork.Config.General.EquipmentDragGap>
-  <OrderedWork.Config.General.EquipmentDragGapTip>Activado: reserva un hueco vacío al arrastrar. Desactivado: muestra solo una línea de inserción.</OrderedWork.Config.General.EquipmentDragGapTip>
+  <OrderedWork.Config.General.EquipmentDragGap>Mostrar cuerpo de ranura al arrastrar ropa</OrderedWork.Config.General.EquipmentDragGap>
+  <OrderedWork.Config.General.EquipmentDragGapTip>Activado: muestra un cuerpo de ranura fantasma en el destino. Desactivado: muestra solo una línea de inserción.</OrderedWork.Config.General.EquipmentDragGapTip>
   <OrderedWork.Config.General.LockManualPrimary>Bloquear primaria equipada manualmente</OrderedWork.Config.General.LockManualPrimary>
   <OrderedWork.Config.General.LockManualPrimaryTip>Activado: equipar manualmente una primaria desde Addable o equipo directo bloquea esa arma contra cambios automáticos de primaria. Desactivado: el equipo manual no cambia el plan de primaria actual.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Margen de búsqueda de anclas: +{0}% (alcance {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>

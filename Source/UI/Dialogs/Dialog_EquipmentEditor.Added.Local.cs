@@ -109,7 +109,8 @@ namespace OrderedWork.UI
                         else if (addedLocalWeaponDrag.IsAny && Mouse.IsOver(row))
                         {
                             addedLocalWeaponDrag.Hover(new UiDragTarget(i, defName,
-                                    Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
+                                    UiDragGhost.IsBefore(row, UiDragAxis.Horizontal,
+                                        Event.current.mousePosition)),
                                 Event.current.mousePosition);
                         }
                         bool target = addedLocalWeaponDrag.IsTarget(i);
@@ -122,8 +123,9 @@ namespace OrderedWork.UI
                         }
                         if (target)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                addedLocalWeaponDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                addedLocalWeaponDrag.TargetBefore,
+                                UiDragGhost.DestinationBodyEnabled);
                         }
                     }
                 }, true, Mathf.Max(list.width, 240f), false, addedLocalWeaponDrag.IsAny);
@@ -241,7 +243,8 @@ namespace OrderedWork.UI
                     else if (addedLocalCellDrag.IsAny && Mouse.IsOver(row))
                     {
                         addedLocalCellDrag.Hover(new UiDragTarget(i, alternative.DefName,
-                                Mouse.IsOver(new Rect(row.x, row.y, row.width, row.height / UiSpacing.Micro))),
+                                UiDragGhost.IsBefore(row, UiDragAxis.Horizontal,
+                                    Event.current.mousePosition)),
                             Event.current.mousePosition);
                     }
 
@@ -257,8 +260,9 @@ namespace OrderedWork.UI
                     }
                     if (target)
                     {
-                        UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                            addedLocalCellDrag.TargetBefore);
+                        UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                            addedLocalCellDrag.TargetBefore,
+                            UiDragGhost.DestinationBodyEnabled);
                     }
                 }
             }, true, Mathf.Max(list.width, 240f), false, addedLocalCellDrag.IsAny);
@@ -505,8 +509,8 @@ namespace OrderedWork.UI
                         }
                         if (addedLocalGroupHeaderDrag.IsTarget(r))
                         {
-                            UiDragGhost.DrawInsertion(header, UiDragAxis.Horizontal,
-                                addedLocalGroupHeaderDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(header, UiDragAxis.Horizontal,
+                                addedLocalGroupHeaderDrag.TargetBefore, useGap);
                         }
                     }
                     if (Widgets.ButtonInvisible(header))
@@ -560,8 +564,8 @@ namespace OrderedWork.UI
                             LocalPrimaryDef(rule, alternative.DefName));
                         if (target)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                addedLocalGroupDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                addedLocalGroupDrag.TargetBefore, useGap);
                         }
                         y += 32f;
                     }

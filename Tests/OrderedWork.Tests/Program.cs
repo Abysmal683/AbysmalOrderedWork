@@ -5,6 +5,7 @@ using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Config;
 using OrderedWork.Jobs;
+using OrderedWork.UI.Layout;
 
 namespace OrderedWork.Tests
 {
@@ -148,6 +149,8 @@ namespace OrderedWork.Tests
             Run("Equipment inventory count step clamps at the minimum", TestInventoryViewStepCount);
             Run("Equipment inventory plan states allocate demand in order", TestInventoryViewPlanStates);
             Run("Equipment inventory view rules R3 regression edge cases", TestInventoryViewR3Regressions);
+            Run("Drag midpoint decides before in the first half", TestDragMidpointBefore);
+            Run("Drag midpoint places the boundary in the second half", TestDragMidpointBoundary);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4210,6 +4213,28 @@ namespace OrderedWork.Tests
                 "Plan-only alternative appends once in plan order with its first state");
             Assert(owned.All(row => !row.Added && !row.Removed),
                 "Owned rows are never marked added or removed");
+        }
+
+        private static void TestDragMidpointBefore()
+        {
+            Assert(UiDragMidpoint.IsBefore(12f, 10f, 20f),
+                "Cursor in the first half of a horizontal slot is before");
+            Assert(UiDragMidpoint.IsBefore(3f, 0f, 10f),
+                "Cursor above the middle of a vertical row is before");
+            Assert(UiDragMidpoint.IsBefore(-7f, -10f, 12f),
+                "Negative origin first half stays before");
+        }
+
+        private static void TestDragMidpointBoundary()
+        {
+            Assert(!UiDragMidpoint.IsBefore(20f, 10f, 20f),
+                "Cursor exactly on the horizontal midpoint is after");
+            Assert(!UiDragMidpoint.IsBefore(28f, 10f, 20f),
+                "Cursor in the second half of a horizontal slot is after");
+            Assert(!UiDragMidpoint.IsBefore(5f, 0f, 10f),
+                "Cursor exactly on the vertical midpoint is after");
+            Assert(!UiDragMidpoint.IsBefore(-4f, -10f, 12f),
+                "Cursor at the negative origin midpoint is after");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

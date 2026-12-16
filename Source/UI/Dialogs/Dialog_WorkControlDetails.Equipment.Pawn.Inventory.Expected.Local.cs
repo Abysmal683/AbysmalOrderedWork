@@ -195,7 +195,8 @@ namespace OrderedWork.UI
                         {
                             requiredLocalDrag.Hover(new UiDragTarget(i,
                                     alternative.DefName,
-                                    Event.current.mousePosition.y < row.center.y),
+                                    UiDragGhost.IsBefore(row, UiDragAxis.Horizontal,
+                                        Event.current.mousePosition)),
                                 Event.current.mousePosition);
                             if (Event.current.type == EventType.MouseDrag)
                             {
@@ -204,8 +205,9 @@ namespace OrderedWork.UI
                         }
                         if (target)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                requiredLocalDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                requiredLocalDrag.TargetBefore,
+                                UiDragGhost.DestinationBodyEnabled);
                         }
                         DrawRequiredLocalRow(row, alternative, cleanRequired, canDrag,
                             hovered, target);

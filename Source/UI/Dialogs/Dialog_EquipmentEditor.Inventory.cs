@@ -287,12 +287,14 @@ namespace OrderedWork.UI
                 && index != inventoryCardDrag.SourceIndex)
             {
                 inventoryCardDrag.Hover(new UiDragTarget(index, group.Id,
-                        Event.current.mousePosition.x < card.center.x),
+                        UiDragGhost.IsBefore(card, UiDragAxis.Vertical,
+                            Event.current.mousePosition)),
                     Event.current.mousePosition);
             }
             if (isTarget)
             {
-                UiDragGhost.DrawInsertion(card, UiDragAxis.Vertical, inventoryCardDrag.TargetBefore);
+                UiDragGhost.DrawDestination(card, UiDragAxis.Vertical,
+                    inventoryCardDrag.TargetBefore, UiDragGhost.DestinationBodyEnabled);
             }
 
             int step = UiQuantityStep.Current();
@@ -732,8 +734,9 @@ namespace OrderedWork.UI
                         }
                         if (isTarget)
                         {
-                            UiDragGhost.DrawInsertion(row, UiDragAxis.Horizontal,
-                                inventoryLocalDrag.TargetBefore);
+                            UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                inventoryLocalDrag.TargetBefore,
+                                UiDragGhost.DestinationBodyEnabled);
                         }
                     }
                 }, true, Mathf.Max(content.width, 240f), false, inventoryLocalDrag.IsAny);

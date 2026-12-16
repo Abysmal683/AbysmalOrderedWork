@@ -132,10 +132,10 @@ namespace OrderedWork
                             "Draw the work and dressing search radii for debugging."));
                     list.CheckboxLabeled(
                         ConfigText("OrderedWork.Config.General.EquipmentDragGap",
-                            "Show apparel drag gap"),
+                            "Show apparel drag slot body"),
                         ref Settings.equipmentApparelDragGap,
                         ConfigText("OrderedWork.Config.General.EquipmentDragGapTip",
-                            "On: reserve an empty slot while dragging. Off: show an insertion line only."));
+                            "On: show a phantom slot body at the drag destination. Off: show an insertion line only."));
                     list.CheckboxLabeled(
                         ConfigText("OrderedWork.Config.General.LockManualPrimary",
                             "Lock manually equipped primary"),
