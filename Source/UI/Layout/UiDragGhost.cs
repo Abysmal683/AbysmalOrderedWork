@@ -46,6 +46,18 @@ namespace OrderedWork.UI.Layout
             GUI.color = previous;
         }
 
+        /// <summary>
+        /// Empty placeholder card for a drag destination slot, for example a
+        /// horizontal card list. Uses the shared preview fill and state border
+        /// so every list shows the same phantom body.
+        /// </summary>
+        public static void DrawSlot(Rect rect, Color? fill = null, Color? state = null)
+        {
+            Widgets.DrawBoxSolid(rect, fill ?? UiColors.PreviewFill);
+            UiBorder.Draw(rect, UiBorderStyle.Standard, false, false,
+                state ?? UiColors.AvailableHighlight);
+        }
+
 
     }
 }

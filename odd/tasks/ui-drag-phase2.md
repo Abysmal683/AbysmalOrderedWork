@@ -18,3 +18,6 @@ T5. verify.ps1 + sync DLL.
 
 ## Log
 L1. User: first standardize where Ui drag is already used, then apply to autonomous drag models.
+
+L2. T3 done (parent): UiDragGhost.DrawSlot(Rect, fill?, state?) phantom card for horizontal slots; existing DrawFloating/DrawInsertion untouched.
+L3. Round 10 wrap-up: mannequin burqa fixed (644d89c); health inspection delivered (no static Pawn/Thing/Game caches; largest files Expected.Actions 1271 / EquipmentEditor.Inventory 918; 133 tests).
