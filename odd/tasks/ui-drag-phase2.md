@@ -21,3 +21,12 @@ L1. User: first standardize where Ui drag is already used, then apply to autonom
 
 L2. T3 done (parent): UiDragGhost.DrawSlot(Rect, fill?, state?) phantom card for horizontal slots; existing DrawFloating/DrawInsertion untouched.
 L3. Round 10 wrap-up: mannequin burqa fixed (644d89c); health inspection delivered (no static Pawn/Thing/Game caches; largest files Expected.Actions 1271 / EquipmentEditor.Inventory 918; 133 tests).
+
+## Round 11 — phantom body for both axes, midpoint rule, config integration
+
+S1. Phantom body must work for vertical and horizontal drag slots (not only horizontal).
+S2. Player choice: insertion line only vs phantom body drawn at the destination; integrate the existing mod setting `OrderedWorkSettings.equipmentApparelDragGap` ("Show apparel drag gap": On = reserve empty slot/phantom body, Off = insertion line only). The old attempt left it effectively dead (`Dialog_EquipmentEditor.Added.Local.cs` `useGap` unused) — wire it into the new model everywhere a destination ghost is drawn (editor local/global, pawn required/local lists, inventory cells).
+S3. Follow the midpoint rule to decide before/after: cursor in the first half of the hovered element -> before; second half -> after (avoid chaotic shifting). Centralize the before/after and marker drawing in UiDragGhost helpers.
+
+## Tasks
+T6. Axis-agnostic destination ghost (line or body) + midpoint helper + config integration.
