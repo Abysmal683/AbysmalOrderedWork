@@ -54,6 +54,16 @@ cells, the pawn local/required lists and the assigned-set list. The old
 dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
 `docs/explanation/equipment-drag-model.md`.
 
+`OrderedWorkSettings.workControlDragSlotBody` (default `true`), shown in General
+settings as `Show Work Control drag slot body`.
+
+- On: Work Control card and palette drags reserve a phantom slot body at the drop position.
+- Off: Work Control drags draw the insertion line only.
+
+Work Control scoped and independent from `equipmentApparelDragGap`; read through
+`UiDragGhost.WorkControlDestinationBodyEnabled`. See
+`docs/explanation/equipment-drag-model.md`.
+
 ## Pre-work dressing
 
 Automatic dressing runs through a `StartJob` prefix for the v1 allowlist only. It preserves existing queued jobs and prepends `[dress]` before them and before the original work.

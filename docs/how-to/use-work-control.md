@@ -16,10 +16,10 @@ Last reviewed: **2026-11-24**.
 2. Filter by pawn name or WorkType; choose whether the Work filter applies to lines, palette, or both.
 3. Select one or more pawns in the colonist column.
 4. Drag WorkType cards to reorder them, or use `+` to add a capable WorkType.
-5. Use `×` on a card to remove it from that pawn's lane.
+5. Right-click or double-click a card to remove it from that pawn's lane.
 6. Open **Details** for the first selected pawn to edit schedule, zone focus, overrides and equipment.
 7. Right-click a palette WorkType to assign, reassign, unassign, create or open its global equipment set.
 
-Dropping on a selected group applies the move to the whole selection; dropping outside it affects only the hovered row.
+Dropping on a selected group applies the move to the whole selection; dropping outside it affects only the hovered row. Shift+wheel scrolls the lanes horizontally. The General setting `Show Work Control drag slot body` (default on) toggles the phantom slot on drag.
 
 See `docs/reference/work-control.md` for layout and behavior details.

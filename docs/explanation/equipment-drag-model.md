@@ -107,7 +107,7 @@ No duplicated index calculations in UI.
 
 ## Visual projections
 
-- Floating icon: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating` draws the shared 54x54 drag card with icon, border and label; Work Control and the WorkType palette use the same card.
+- Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
 - Insertion line/gap/target card: represents `(target, before)`; lives at the
   destination and never follows the pointer.
 - Only one destination visual is active at a time.
@@ -133,6 +133,12 @@ UiDragGap.InsertIndex(targetIndex, before)       -> gap index, or NoGap (-1)
 UiDragGap.ShiftedIndex(itemIndex, gapIndex)      -> flat index once the gap claims one slot
 UiDragGhost.GapIndex(drag, bodyMode)             -> gap for the active drag, or NoGap
 UiDragGhost.IsBefore(anchor, axis, cursor)       -> midpoint rule on the anchor rect
+UiDragCardLayout.LineCount/CardWidth/CardHeight   -> floating card shape
+UiDragLane.VisibleGhostIndex(target, dragged)    -> ghost boundary once the dragged card is hidden
+UiDragLane.SlotFor(visible, ghost, bodyMode)     -> drawn slot of a visible Work Control card
+UiDragLane.SlotCount(visibleCount, ghost, body)  -> slots before the add control
+UiDragCardGesture.IsRemove(button, clicks)       -> right-click or double-click removes a card
+UiDragCardGesture.IsDragStart(button, clicks)    -> plain left press starts the card drag
 ```
 
 Axis convention (`UiDragAxis` names the insertion **line**, not the flow):
@@ -149,6 +155,30 @@ in the editor Added Global/Local lists, editor inventory cells, the pawn
 local/required lists and the assigned-set list. Lists reserve the gap with
 `UiDragGhost.GapIndex`/`UiDragGap.ShiftedIndex` so body mode opens a real gap at
 the destination.
+
+Work Control has its own scoped setting:
+`OrderedWorkSettings.workControlDragSlotBody` (`Show Work Control drag slot body`,
+default on) selects body gap (On) or insertion line (Off) for Work Control card
+and palette destinations through `UiDragGhost.WorkControlDestinationBodyEnabled`.
+It is independent from `equipmentApparelDragGap`, which keeps controlling the
+editor and pawn lists.
+
+## Card gestures
+
+Work Control lane cards have no delete button. `UiDragCardGesture` owns the pure
+gesture rule: right-click or left double-click removes the card through the same
+remove path (off, priority 0), a plain left press starts the reorder drag. The
+top hint and the lane tooltip say `right-click or double-click remove`.
+`+` still opens the candidate picker.
+
+## Scroll modifier
+
+Horizontal wheel scrolling in Work Control (lanes and the palette) uses real
+Shift through `UiKeyBindings.HorizontalScroll` (`Event.current.shift`, the same
+semantics as vanilla multi-selection), not the vanilla 10x increment keybinding
+whose default key is Ctrl. `WorkGridScrollView.HandleWheel(..., shiftHorizontal: true)`
+switches the wheel to the horizontal axis on Shift; other modules keep the
+vanilla `Increment10x` path.
 
 ## Ownership
 
@@ -167,8 +197,10 @@ One named state per surface:
 - Cross-surface targets are rejected.
 - Grouped header and row drags use the same `UiDragState`; the source row is
   never passed to `Hover`, and a center dead zone prevents before/after
-  flicker. The solid body slot is implemented (rounds 11-13); body or line is
-  selected by `equipmentApparelDragGap`.
+  flicker. The solid body slot is implemented (rounds 11-13); apparel body or
+  line is selected by `equipmentApparelDragGap`. Work Control lanes place the
+  phantom slot and shifted cards through `UiDragLane` and select body or line
+  with `workControlDragSlotBody`.
 
 ## Remaining ad-hoc drag modules (audit)
 
@@ -198,7 +230,8 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 | Concern | Files |
 |---|---|
 | Drag state | `Source/UI/Layout/UiDragState.cs` |
-| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
+| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
+| Scroll modifier | `Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `Source/UI/WorkPanel/WorkGridScrollView.cs` |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
@@ -229,6 +262,9 @@ If the same drag issue fails twice:
 
 ## Acceptance
 
+Work Control cards are the exception to the right-click row: right-click or
+double-click removes a card, and there is no remove button.
+
 ```text
 click             -> no move, no ghost
 click right       -> FloatMenu only
@@ -250,6 +286,13 @@ close             -> clear
   body mode opening a real gap, `equipmentApparelDragGap` wired into every
   destination ghost, Work Control + palette migrated to `UiDragState`/
   `UiDragGhost` (`slotIndex: true`). Task file:
+  [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
+- Round 14 (`b0321e2`): floating drag card shaped like the dragged element with
+  text inside (`UiDragCardLayout`, `preferredSize` for lane cards); Work Control
+  cards removed by right-click or double-click (`UiDragCardGesture`, no `×`
+  button); Work Control-scoped `workControlDragSlotBody`; `UiDragLane` pure lane
+  helpers; Shift horizontal wheel scroll (`UiKeyBindings.HorizontalScroll`).
+  Suite: 148 tests. Task file:
   [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.

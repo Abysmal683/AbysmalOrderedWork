@@ -24,6 +24,7 @@ T5. verify.ps1 + sync DLL.
 - T4 done (`6120105`): Work Control lanes/cards and the palette use `UiDragState` with `slotIndex: true` and `UiDragGhost` (`DrawFloating`, `DrawDestination`, `DrawSlot`); the floating drag card is the shared 54x54 card.
 - T5: `pwsh scripts/verify.ps1` and the DLL copy are not run by the 2026-12-16 documentation pass; in-game verification stays with the human/owner.
 - T6 done (`003c91e`, `ea194aa`, `228818a`): axis-agnostic destination ghost (line or body), `UiDragMidpoint`/`UiDragGap` helpers, `equipmentApparelDragGap` wired into every destination ghost on both axes.
+- T7 done (`b0321e2`): round 14 unified drag polish — shaped floating card with text inside (`UiDragCardLayout`, `preferredSize` for lane cards), Work Control right-click/double-click remove with no `×` button (`UiDragCardGesture`), Work Control-scoped `workControlDragSlotBody`, `UiDragLane` pure lane helpers, Shift horizontal scroll (`UiKeyBindings.HorizontalScroll`).
 
 ## Log
 L1. User: first standardize where Ui drag is already used, then apply to autonomous drag models.
@@ -70,6 +71,8 @@ L4. Round 11 implemented (`003c91e`, tests `228818a`): `UiDragGhost.DrawDestinat
 L5. Round 12 implemented (`ea194aa`): body mode reserves the gap index (`UiDragGhost.GapIndex`) so the following cards/rows shift along the axis and the phantom body sits in the real gap with no insertion line and a clean target border; applied to editor Added Global/Local lists, editor inventory cells, pawn local/required lists and the assigned-set list.
 L6. Round 13 implemented (`6120105`): Work Control (`cardDrag`/`paletteDrag`, `slotIndex: true`) and the palette use the shared `UiDragState`/`UiDragGhost`; the drag card is the shared 54x54 card. Behavior preserved (lane gap index, palette→pawn, cancel, gap opening).
 L7. Round 13 docs pass (2026-12-16): `docs/explanation/equipment-drag-model.md` documents the destination preview, axis convention, ownership, remaining ad-hoc audit and history; `docs/reference/ui-gadgets.md`, `docs/reference/equipment-settings.md`, `docs/how-to/use-pawn-equipment-tab.md`, `docs/how-to/edit-equipment-sets.md`, `STATUS.md` and `CHANGELOG.md` synchronized. Remaining ad-hoc modules are still open (see audit). Suite is 140 tests.
+
+L8. Round 14 done (`b0321e2` code, `e8fe31b` docs pass): `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/explanation/equipment-drag-model.md`, `docs/reference/equipment-settings.md`, `docs/reference/ui-gadgets.md`, `CHANGELOG.md`, `STATUS.md` and `README.md` synchronized with the round 14 code. Suite is 148 tests.
 
 ## Round 14 — unified drag polish (floating ghost shape, Work Control remove, scroll modifier, config)
 
