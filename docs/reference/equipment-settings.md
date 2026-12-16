@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-16**.
+Last reviewed: **2026-12-16** (round 16 drag standardization).
 
 ## Settings layout
 
@@ -72,7 +72,11 @@ settings as `Show apparel drag slot body`.
   stays visible.
 
 Applies to both axes in the editor Added Global/Local lists, editor inventory
-cells, the pawn local/required lists and the assigned-set list. The old
+cells, the pawn local/required lists and the assigned-set list, and — since
+round 16 — to every other reorder surface that reads
+`UiDragGhost.DestinationBodyEnabled`: WorkPanel row lists (`UiDragList`), the
+mod-settings reorder lists, and the Split/Merge panel. The scheduler brush has no
+destination slot, so it paints in place with no gap or insertion line. The old
 `useGap` local in the editor Added Local list (which left the setting effectively
 dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
 `docs/explanation/equipment-drag-model.md`.

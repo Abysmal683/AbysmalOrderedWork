@@ -19,7 +19,7 @@ T5. verify.ps1 + sync DLL.
 ## Task status
 
 - T1 done: audit listed under "Drag audit" below.
-- T2 partial: Equipment Editor and pawn workspace drag visuals go through `UiDragGhost`/`UiBorder`; the WorkPanel row highlight (`WorkPanel.DrawRowDragHighlight`) is still ad-hoc.
+- T2 done (`9b4ce34`): Equipment Editor and pawn workspace drag visuals go through `UiDragGhost`/`UiBorder`; `WorkPanel.DrawRowDragHighlight` was removed and the WorkPanel rows use `UiDragList` gap/line, lifted source and exact preview.
 - T3 done (`e970c36`): `UiDragGhost.DrawSlot` phantom card primitive.
 - T4 done (`6120105`): Work Control lanes/cards and the palette use `UiDragState` with `slotIndex: true` and `UiDragGhost` (`DrawFloating`, `DrawDestination`, `DrawSlot`); the floating drag card is the shared 54x54 card.
 - T5: `pwsh scripts/verify.ps1` and the DLL copy are not run by the 2026-12-16 documentation pass; in-game verification stays with the human/owner.
@@ -47,10 +47,11 @@ Already shared: WorkPanel lists (UiDragList), Equipment Editor (UiDragState/UiDr
 Ad-hoc to migrate (status at round 13):
 - Work Control lanes/cards: `WorkControlInteraction.cs`, `WorkControlRows.Render.cs` — **migrated** (`6120105`, `UiDragState` with `slotIndex: true` + `UiDragGhost.DrawDestination`).
 - Palette: `WorkTypePaletteView.cs` — **migrated** (`6120105`, `UiDragGhost.DrawSlot`/`DrawFloating`).
-- Work Panel row highlight: `WorkPanel.DrawRowDragHighlight` (used by `WorkPanel.WorkTypes.cs` and `WorkPanel.Givers.cs`) — **remaining**.
-- Rules/pins/order editor: `OrderedWorkMod.Helpers.HandleReorderDrag` used by `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs`, `OrderEditorPanel.cs` — **remaining**.
-- Split/Merge: `OrderedWorkMod.SplitMerge.Drag.cs`, `SplitMergePanel.Columns.cs`, `OrderedWorkMod.SplitMerge.Columns.cs` — **remaining**.
-- Scheduler brush: `ScheduleEditorView.cs`, `ScheduleBrush.cs` (paint drag, optional shared preview) — **remaining**.
+Status at round 16 (audit list updated):
+- Work Panel rows: `WorkPanel.DrawRowDragHighlight` — **migrated** (`9b4ce34`, removed; `UiDragList` gap/line, lifted source, exact preview).
+- Rules/pins/order editor: `OrderedWorkMod.Helpers.HandleReorderDrag`/`DrawReorderRow` used by `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs`, `OrderEditorPanel.cs` — **migrated** (`9b4ce34`, shared coordinator `BeginReorderDragFrame`/`HandleReorderRowInput`/`EndReorderRows`/`ReorderGapIndex` over `UiDragState`).
+- Split/Merge: `OrderedWorkMod.SplitMerge.Drag.cs`, `SplitMergePanel.Columns.cs`, `OrderedWorkMod.SplitMerge.Columns.cs` — **migrated** (`762d049`, `UiDragState` with `slotIndex: true`, gap/line, lifted source, floating row preview, `SplitMergeDragRules`).
+- Scheduler brush: `ScheduleEditorView.cs`, `ScheduleBrush.cs` — **migrated** (`762d049`, `UiDragState` gesture + per-button outside-release cleanup, `UiDragPaintGesture`; no gap or insertion line because painting edits cells in place).
 - Work Control resize grip: `MainTabWindow_WorkControl.cs` (handle, not reorder) — **remaining**.
 Out of scope by design: scrollbars (`WorkGridScrollView.cs`, `MainTabWindow_WorkControl.Search.cs`).
 
@@ -73,6 +74,8 @@ L6. Round 13 implemented (`6120105`): Work Control (`cardDrag`/`paletteDrag`, `s
 L7. Round 13 docs pass (2026-12-16): `docs/explanation/equipment-drag-model.md` documents the destination preview, axis convention, ownership, remaining ad-hoc audit and history; `docs/reference/ui-gadgets.md`, `docs/reference/equipment-settings.md`, `docs/how-to/use-pawn-equipment-tab.md`, `docs/how-to/edit-equipment-sets.md`, `STATUS.md` and `CHANGELOG.md` synchronized. Remaining ad-hoc modules are still open (see audit). Suite is 140 tests.
 
 L8. Round 14 done (`b0321e2` code, `e8fe31b` docs pass): `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/explanation/equipment-drag-model.md`, `docs/reference/equipment-settings.md`, `docs/reference/ui-gadgets.md`, `CHANGELOG.md`, `STATUS.md` and `README.md` synchronized with the round 14 code. Suite is 148 tests.
+
+L9. Round 16 done (`70c1063`, `9b4ce34`, `762d049`): `WorkTypeTint.ReferenceCap`/`IsOvercap` + `UiColors.Overcap` bright cyan (0.45, 0.88, 1.0); outside-release cancellation through `UiDragRelease.ShouldCancel`/`UiDragState.CancelIfReleased` wired into every drag surface; editor/pawn live ghost previews resolved by key each frame; WorkPanel, settings reorder, Split/Merge and scheduler brush migrated (audit above). Suite: 162 tests.
 
 ## Round 14 — unified drag polish (floating ghost shape, Work Control remove, scroll modifier, config)
 

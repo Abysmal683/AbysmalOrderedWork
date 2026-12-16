@@ -9,7 +9,7 @@ status: stale
 
 # Equipment technical debt and simplification plan
 
-Last reviewed: **2026-12-16**. Addable scanner is now incremental: 96 Things per UI batch, no full-map scan in one frame.
+Last reviewed: **2026-12-16** (round 16 drag standardization). Addable scanner is now incremental: 96 Things per UI batch, no full-map scan in one frame.
 
 This document is the working plan for the pawn Equipment workspace. It does not
 describe new behavior; it describes what should be simplified next.
@@ -229,8 +229,13 @@ All four slices are implemented; task log in
   metrics; the state color is carried by the full card/row border (`UiBorder`
   precedence: hover 3px, selected 2px green, state 1px).
 
+Round 16 finished the drag standardization (S4): WorkPanel rows, the mod
+settings reorder panels, the Split/Merge panel and the scheduler brush now use
+the shared `UiDragState`/`UiDragGhost` model (gap/line destination, lifted
+source, exact previews, outside-release cancellation through
+`UiDragRelease`/`CancelIfReleased`). Only the Work Control resize grip (a
+handle, not a reorder) remains, and scrollbars stay excluded by design.
+
 Still open from this document: the pawn-scoped `PawnEquipmentSnapshot`, the
-`EquipmentForcedState` service, the `EquipmentJobs` facade, the B2 inventory read
-model and the remaining ad-hoc drag modules listed in
-[`docs/explanation/equipment-drag-model.md`](equipment-drag-model.md). Test count
-is tracked in `README.md` (155 at this pass).
+`EquipmentForcedState` service, the `EquipmentJobs` facade and the B2 inventory
+read model. Test count is tracked in `README.md` (162 at this pass).

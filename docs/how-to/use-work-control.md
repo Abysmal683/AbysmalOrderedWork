@@ -20,6 +20,8 @@ Last reviewed: **2026-12-16**.
 6. Open **Details** for the first selected pawn to edit schedule, zone focus, overrides and equipment.
 7. Right-click a palette WorkType to assign, reassign, unassign, create or open its global equipment set.
 
-Dropping on a selected group applies the move to the whole selection; dropping outside it affects only the hovered row. Shift+wheel scrolls the lanes horizontally. The General setting `Show Work Control drag slot body` (default on) toggles the phantom slot on drag. With it on, the dragged card lifts out of its slot and the floating card mirrors the real lane card; with it off, an insertion line is drawn and the source card stays visible. Card borders (and palette chips) are colored by the WorkType skill/passion tint for the shown pawn; palette chips use the single selected pawn and fall back to a neutral border when none is selected.
+Dropping on a selected group applies the move to the whole selection; dropping outside it affects only the hovered row. Shift+wheel scrolls the lanes horizontally. The General setting `Show Work Control drag slot body` (default on) toggles the phantom slot on drag. With it on, the dragged card lifts out of its slot and the floating card mirrors the real lane card; with it off, an insertion line is drawn and the source card stays visible. Releasing the mouse outside the panel cancels the drag without dropping, instead of leaving the floating card stuck to the cursor; the floating card keeps updating from live pawn/skill data while you drag.
+
+Card borders (and palette chips) are colored by the WorkType skill/passion tint for the shown pawn; palette chips use the single selected pawn and fall back to a neutral border when none is selected. The tint scale tops out at the reference cap `min(20, SkillRecord.MaxLevel)` (gold at level 20 with max passion); skills above that cap are painted bright cyan instead.
 
 See `docs/reference/work-control.md` for layout and behavior details.

@@ -186,6 +186,56 @@ priority 0); double-click is not a remove gesture, and a plain left press starts
 the reorder drag. The top hint and the lane tooltip say `right-click remove`.
 `+` still opens the candidate picker.
 
+## Release outside the panel (R16)
+
+`MouseUp` is only delivered inside the panel/list that owns the drag, so a drag
+released outside it never receives the event and used to keep its floating ghost
+alive. `UiDragRelease.ShouldCancel(dragActive, buttonHeld, repaintPass)`
+(`Source/UI/Layout/UiDragState.cs`) is the single rule, and
+`UiDragState.CancelIfReleased()` / `CancelIfReleased(int button)` poll
+`Input.GetMouseButton(button)` on the Repaint pass: an inside release still
+completes normally in the same frame, while a release outside cancels the drag
+without dropping. Owners clear their payload/hover fields when the call returns
+true:
+
+- editor lists and inventory: `Dialog_EquipmentEditor.PollEditorDragReleased`;
+- pawn Required/local lists and the assigned-set list;
+- Work Control card/palette drags: `WorkControlInteraction.PollReleasedDrags`;
+- `UiDragList` (WorkPanel rows, Focus list) and the settings reorder
+  coordinator (`OrderedWorkMod.BeginReorderDragFrame`);
+- Split/Merge (`ResetSplitMergeDrag`) and the scheduler brush
+  (`ScheduleEditorView.PollPaintDrag`, per button: left paints, right erases).
+
+## Live ghost previews (R16)
+
+The floating card is rebuilt from live state every frame while the drag has an
+active destination:
+
+- editor Added Global/Local, inventory cards and local rows, pawn Required/local
+  rows and the assigned-set row re-resolve the dragged entry, group or set (and
+  its `EquipmentTagState`) by `SourceKey` from the live list, so label, count,
+  priority, order and state color update during the drag;
+- Work Control rebuilds the lane card from the dragged pawn and the palette card
+  from the hovered pawn each frame.
+
+Remaining limitations: `UiDragList` and the settings reorder coordinator resolve
+the source and its preview by list index, so a list that reorders or filters
+mid-drag retargets the preview; the WorkPanel, settings reorder and Split/Merge
+floating previews are label-only rows (no icon), and the editor/pawn,
+`UiDragList`, settings reorder and Split/Merge previews are drawn only while the
+drag has an active destination (`drag.Active`) — Work Control keeps its held card
+visible for the whole drag.
+
+## Skill tint overcap (R16)
+
+`WorkTypeColorRules.MaxSkillLevel` is the reference cap
+`WorkTypeTint.ReferenceCap(SkillRecord.MaxLevel)` = `min(20, SkillRecord.MaxLevel)`:
+20 with a vanilla cap, lower when a mod lowers it, still 20 when a mod raises or
+removes it. Levels up to the cap use the black → dark red → orange → gold
+gradient (gold at level 20 with max passion); levels above the cap return
+`UiColors.Overcap` (bright cyan `0.45, 0.88, 1.0`) instead of wrapping the
+gradient.
+
 ## Scroll modifier
 
 Horizontal wheel scrolling in Work Control (lanes and the palette) uses real
@@ -222,20 +272,30 @@ One named state per surface:
 Shared today: WorkPanel lists (`UiDragList`), the Equipment Editor and pawn
 Equipment tab (`UiDragState`/`UiDragGhost`), `Dialog_WorkControlDetails.Focus`
 (`UiDragList`), Work Control lanes/cards and the WorkType palette (`UiDragState`
-+ `UiDragGhost`), `UiDragToggle`/`UiDragPriority`.
++ `UiDragGhost`), `UiDragToggle`/`UiDragPriority`, the mod-settings reorder
+lists (shared coordinator in `OrderedWorkMod.Helpers.cs` over `UiDragState`,
+used by `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs` and
+`OrderEditorPanel.cs`), Split/Merge and the scheduler brush.
 
-Still ad-hoc and **not migrated**:
+Migrated in R16 (S4):
 
-- WorkPanel row highlight: `WorkPanel.DrawRowDragHighlight`
-  (`Source/UI/WorkPanel/WorkPanel.cs`, used by `WorkPanel.WorkTypes.cs` and
-  `WorkPanel.Givers.cs`) draws its own highlight over `UiDragList` state.
-- Rules/pins/order editor: `OrderedWorkMod.Helpers.HandleReorderDrag`, used by
-  `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs` and
-  `OrderEditorPanel.cs`.
-- Split/Merge panel drag (origin givers to target).
-- Scheduler brush (`ScheduleEditorView` / `ScheduleBrush` paint drag).
-- Work Control resize grip (`MainTabWindow_WorkControl`, a handle rather than a
-  reorder).
+- WorkPanel rows: `WorkPanel.DrawRowDragHighlight` was removed; both lists use
+  `UiDragList` gap/line destination (per the apparel drag slot body setting),
+  lifted source and exact row preview.
+- Settings reorder panels: `HandleReorderDrag` and `DrawReorderRow` were removed
+  in favour of the shared coordinator (`BeginReorderDragFrame`,
+  `HandleReorderRowInput`, `EndReorderRows`, `ReorderGapIndex`) with gap/line,
+  lifted source and exact row preview.
+- Split/Merge panel: `UiDragState` (`slotIndex: true`) with gap/line, lifted
+  source, floating row preview and `SplitMergeDragRules` drop resolution.
+- Scheduler brush: paint drag runs through `UiDragState` with per-button release
+  cleanup and `UiDragPaintGesture`; painting edits cells in place, so there is
+  no gap or insertion line.
+
+Only remaining, by design:
+
+- Work Control resize grip (`MainTabWindow_WorkControl`, a resize handle rather
+  than a reorder).
 
 Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 `MainTabWindow_WorkControl.Search.cs`).
@@ -252,6 +312,9 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
 | Required drag | `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Local.cs` |
+| Settings reorder coordinator | `Source/Mod/OrderedWorkMod.Helpers.cs` |
+| Split/Merge drag | `Source/Mod/SplitMerge/SplitMergePanel.cs`, `Source/Mod/SplitMerge/SplitMergePanel.Columns.cs`, `Source/Mod/SplitMerge/OrderedWorkMod.SplitMerge.Drag.cs` |
+| Scheduler brush | `Source/UI/Dialogs/ScheduleEditorView.cs`, `Source/UI/Dialogs/ScheduleBrush.cs` |
 | Scroll | `Source/UI/Layout/UiScrollPane.cs` |
 | Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/MainTab/WorkControlRows.Render.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
 | Tests | `Tests/OrderedWork.Tests/Program.cs` |
@@ -318,5 +381,15 @@ Work Control removes on right-click only; WorkType/passion border colors
 (`WorkTypeTint`/`WorkTypeColorRules`); editor tag left state strip removed (state
 color on the full border); `UiDragGap` lift helpers. Suite: 155 tests. Task file:
 [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
+- Round 16 (`70c1063` tint overcap, outside-release cancel and live previews;
+  `9b4ce34` WorkPanel and settings reorder migration; `762d049` Split/Merge and
+  scheduler brush migration): `WorkTypeTint.ReferenceCap`/`IsOvercap` and
+  `UiColors.Overcap`; `UiDragRelease.ShouldCancel` with
+  `UiDragState.CancelIfReleased` wired into every drag surface; live previews
+  resolved by key per frame; WorkPanel, settings reorder, Split/Merge and
+  scheduler brush migrated; audit reduced to the resize grip and scrollbars.
+  Suite: 162 tests. Task file:
+  [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md),
+  [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.
