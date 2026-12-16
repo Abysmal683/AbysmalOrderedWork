@@ -22,9 +22,9 @@ namespace OrderedWork.UI
             }
             tooltip = WithCandidateStateTooltip(tooltip, defName);
             bool clicked = UiCard.Draw(row, label, null, IsSelectedItem(defName),
-                ApparelIconResolver.IconOf(defName), tooltip, ItemStateColor(defName));
+                ApparelIconResolver.IconOf(defName), tooltip,
+                ItemStateColor(defName) ?? CandidateStateColor(defName));
             EquipmentCandidateEvaluation? evaluation = effectivePlan?.EvaluateCandidate(defName);
-            DrawStateStrip(row, CandidateStateColor(defName));
             if (evaluation != null && !string.IsNullOrWhiteSpace(evaluation.Blocker))
             {
                 if (evaluation.Color == EquipmentCandidateColor.Blue)
@@ -111,11 +111,10 @@ namespace OrderedWork.UI
             }
             Color? state = dragging
                 ? UiColors.SelectionGreen
-                : (ItemStateColor(defName) ?? stateColor);
+                : (ItemStateColor(defName) ?? stateColor ?? PieceStateColor(defName));
             tooltip = WithPieceStateTooltip(tooltip, defName, stateColor);
             bool clicked = UiCard.Draw(row, label, null, IsSelectedItem(defName),
                 ApparelIconResolver.IconOf(defName), tooltip, state, null, interactive);
-            DrawStateStrip(row, stateColor ?? PieceStateColor(defName));
             if (stateColor.HasValue && !string.IsNullOrWhiteSpace(primaryDefName))
             {
                 DrawPrimaryBadge(row, primaryDefName, showDragHandle ? 36f : UiSpacing.Pad);
@@ -265,39 +264,26 @@ namespace OrderedWork.UI
             TooltipHandler.TipRegion(badge, label + " " + DefLabel(defName));
         }
 
-        private static void DrawStateStrip(Rect row, Color? color)
-        {
-            if (!color.HasValue)
-            {
-                return;
-            }
-
-            Widgets.DrawBoxSolid(
-                new Rect(
-                    row.x + EquipmentUiMetrics.StateStripInset,
-                    row.y + EquipmentUiMetrics.StateStripVertical,
-                    EquipmentUiMetrics.StateStripWidth,
-                    Mathf.Max(0f, row.height - EquipmentUiMetrics.StateStripVertical * UiSpacing.Micro)),
-                color.Value);
-        }
-
-        private void DrawCellStateStrip(Rect row, ApparelSlotKey cell)
+        /// <summary>
+        /// State color of a cell, carried by the full card border. The row never
+        /// draws a separate left accent strip.
+        /// </summary>
+        private Color? CellStateColor(ApparelSlotKey cell)
         {
             if (effectivePlan == null ||
                 !effectivePlan.Cells.TryGetValue(cell, out EquipmentCellState? state) ||
                 state == null)
             {
-                return;
+                return null;
             }
 
-            Color? color = state.Kind switch
+            return state.Kind switch
             {
                 EquipmentCellStateKind.Direct => UiColors.SelectionGreen,
                 EquipmentCellStateKind.Alternative => UiColors.CompareBlue,
                 EquipmentCellStateKind.Interference => UiColors.WarningText,
                 _ => null
             };
-            DrawStateStrip(row, color);
         }
 
         private string? WithPieceStateTooltip(string? tooltip, string defName, Color? stateColor = null)

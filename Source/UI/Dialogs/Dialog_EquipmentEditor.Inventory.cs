@@ -824,8 +824,8 @@ namespace OrderedWork.UI
                         bool clicked = DrawLocalRow(row, defName, DefLabel(defName),
                             hovered && !inventoryLocalDrag.Active
                                 ? BuildInventoryAlternativeTooltip(defName, group) : null,
-                            hovered || targetHighlight, targetHighlight, true, true);
-                        DrawStateStrip(row, stateColor);
+                            hovered || targetHighlight, targetHighlight, true, true,
+                            stateColor);
                         if (clicked && !inventoryLocalDrag.Active)
                         {
                             metadataState.SelectedDefName = defName;
@@ -857,7 +857,7 @@ namespace OrderedWork.UI
                     delegate(Rect card)
                     {
                         DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            sourceState, null, true, true);
+                            sourceState, null, true);
                     });
             }
         }

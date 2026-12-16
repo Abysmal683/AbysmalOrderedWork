@@ -16,20 +16,14 @@ namespace OrderedWork.UI
     public sealed partial class Dialog_EquipmentEditor
     {
         private void DrawLocalRowPreview(Rect card, string defName, string label,
-            Color? stateColor, string? primaryDefName, bool showDragHandle,
-            bool stripOnlyState)
+            Color? stateColor, string? primaryDefName, bool showDragHandle)
         {
             Color? borderState = ItemStateColor(defName)
-                ?? (stripOnlyState ? null : stateColor);
+                ?? stateColor
+                ?? PieceStateColor(defName);
             UiCardPreview.Draw(card, label, null, ApparelIconResolver.IconOf(defName),
                 borderState, IsSelectedItem(defName));
-            Color? stripColor = stripOnlyState ? null : stateColor;
-            DrawStateStrip(card, stripColor ?? PieceStateColor(defName));
-            if (stripOnlyState)
-            {
-                DrawStateStrip(card, stateColor);
-            }
-            if (!stripOnlyState && stateColor.HasValue
+            if (stateColor.HasValue
                 && !string.IsNullOrWhiteSpace(primaryDefName))
             {
                 DrawPrimaryBadge(card, primaryDefName, showDragHandle ? 36f : UiSpacing.Pad);
@@ -200,7 +194,7 @@ namespace OrderedWork.UI
                     delegate(Rect card)
                     {
                         DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            null, null, true, false);
+                            null, null, true);
                     });
             }
         }
@@ -376,7 +370,7 @@ namespace OrderedWork.UI
                     delegate(Rect card)
                     {
                         DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            sourceState, sourcePrimary, true, false);
+                            sourceState, sourcePrimary, true);
                     });
             }
         }
@@ -804,7 +798,7 @@ namespace OrderedWork.UI
                     delegate(Rect card)
                     {
                         DrawLocalRowPreview(card, sourceDef, DefLabel(sourceDef),
-                            stateColor, primaryDefName, false, false);
+                            stateColor, primaryDefName, false);
                     });
             }
         }

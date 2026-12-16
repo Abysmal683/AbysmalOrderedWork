@@ -114,7 +114,10 @@ namespace OrderedWork.UI
                         bool targetHighlight = target && !bodyMode;
                         Color? state = source || targetHighlight
                             ? UiColors.SelectionGreen
-                            : (group?.EquipInHand == true ? (Color?)UiColors.PrimaryState : null);
+                            : (group?.EquipInHand == true
+                                ? (Color?)UiColors.PrimaryState
+                                : (entry.Kind == EquipmentEntryKind.ApparelCell
+                                    ? CellStateColor(entry.Cell) : null));
 
                         Rect counterMinus = default(Rect);
                         Rect counterValue = default(Rect);
@@ -216,7 +219,6 @@ namespace OrderedWork.UI
                         }
                         if (entry.Kind == EquipmentEntryKind.ApparelCell)
                         {
-                            DrawCellStateStrip(row, entry.Cell);
                             if (effectivePlan != null &&
                                 effectivePlan.Cells.TryGetValue(entry.Cell, out EquipmentCellState? cellState) &&
                                 cellState != null)
@@ -285,13 +287,11 @@ namespace OrderedWork.UI
                 ? selectedCells.Contains(entry.Cell)
                 : group != null && IsGroupSelected(group);
             Color? state = group?.EquipInHand == true
-                ? (Color?)UiColors.PrimaryState : null;
+                ? (Color?)UiColors.PrimaryState
+                : (entry.Kind == EquipmentEntryKind.ApparelCell
+                    ? CellStateColor(entry.Cell) : null);
             UiCardPreview.Draw(card, EntryLabel(entry), EntrySubLabel(entry, order),
                 EntryIcon(entry), state, selected);
-            if (entry.Kind == EquipmentEntryKind.ApparelCell)
-            {
-                DrawCellStateStrip(card, entry.Cell);
-            }
         }
 
         private InventoryGroup? GroupOf(EquipmentEntry entry)
