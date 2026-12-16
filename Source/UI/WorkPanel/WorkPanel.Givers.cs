@@ -91,21 +91,52 @@ namespace OrderedWork.UI
                         return;
                     }
                     string giverName = draft[index];
-                    DrawRowDragHighlight(row, giverList, index);
-                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
-                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
-                    if (GiverChanged(giverName, index))
-                    {
-                        Widgets.Label(new Rect(row.xMax - 82f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
-                    }
-                    Widgets.Label(new Rect(row.xMax - 20f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
+                    UiZebra.Draw(row, index);
+                    DrawGiverRowSurface(row, index, giverName, false);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
                 },
                 null,
                 null,
                 MoveGiver,
-                CommitGivers);
+                CommitGivers,
+                GiverRowLabel,
+                DrawGiverRowPreview);
             DrawStats(statsRect, ref specializedStatsScroll);
+        }
+
+        private void DrawGiverRowSurface(Rect row, int index, string giverName, bool preview)
+        {
+            if (preview)
+            {
+                Widgets.DrawBoxSolid(row, UiColors.Card);
+            }
+            Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
+            Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
+            if (GiverChanged(giverName, index))
+            {
+                Widgets.Label(new Rect(row.xMax - 82f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+            }
+            Widgets.Label(new Rect(row.xMax - 20f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
+        }
+
+        private string GiverRowLabel(int index)
+        {
+            List<string>? draft = CurrentGiverDraft();
+            if (draft == null || index < 0 || index >= draft.Count)
+            {
+                return "";
+            }
+            return (index + 1) + ". " + draft[index];
+        }
+
+        private void DrawGiverRowPreview(Rect card, int index)
+        {
+            List<string>? draft = CurrentGiverDraft();
+            if (draft == null || index < 0 || index >= draft.Count)
+            {
+                return;
+            }
+            DrawGiverRowSurface(card, index, draft[index], true);
         }
 
         private string GiverTooltip(string giverDefName)

@@ -49,26 +49,55 @@ namespace OrderedWork
                 initialized = true;
             }
 
-            List<Rect> rows = new List<Rect>();
+            host.BeginReorderDragFrame();
+            List<int> existing = new List<int>();
             for (int i = 0; i < draft.Count; i++)
             {
-                WorkTypeDef type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[i]);
+                if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[i]) != null)
+                {
+                    existing.Add(i);
+                }
+            }
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceDraftIndex = host.ReorderSourceIndex(1);
+            int targetDraftIndex = host.ReorderTargetIndex(1);
+            int visualSource = existing.IndexOf(sourceDraftIndex);
+            int visualTarget = existing.IndexOf(targetDraftIndex);
+            int gapIndex = bodyMode && visualTarget >= 0 && host.IsReorderDragging(1)
+                ? visualTarget + (host.ReorderTargetBefore(1) ? 0 : 1)
+                : UiDragGap.NoGap;
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, visualSource);
+            int visibleCount = UiDragGap.VisibleCount(existing.Count, gapIndex, visualSource);
+            string gapLabel = visualSource >= 0 && visualSource < existing.Count
+                ? RowLabel(draft, profile, existing[visualSource])
+                : "";
+            for (int v = 0; v < existing.Count; v++)
+            {
+                if (UiDragGap.Hidden(v, visualSource, gapIndex))
+                {
+                    continue;
+                }
+                int visibleIndex = UiDragGap.VisibleIndex(v, visualSource, gapIndex);
+                if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
+                {
+                    UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                        true, true, null, gapLabel);
+                }
+                int i = existing[v];
+                WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[i]);
                 if (type == null)
                 {
-                    // HandleReorderDrag reports indices into this list, so the missing
-                    // type still owns its slot. The empty rect keeps indices aligned
-                    // with draft without ever winning the hit test.
-                    rows.Add(default);
                     continue;
                 }
                 Rect row = list.GetRect(24f);
                 UiZebra.Draw(row, i);
-                string rowLabel = i + 1 + ". " + type.labelShort;
-                if (profile.WorkTypes.TryGetValue(type.defName, out WorkTypeConfig? rowConfig) && rowConfig != null && rowConfig.Hidden)
+                string rowLabel = RowLabel(draft, profile, i);
+                bool dragging = host.IsReorderDragging(1);
+                OrderedWorkMod.DrawReorderRowSurface(row, rowLabel, !dragging && Mouse.IsOver(row), false);
+                if (!dragging)
                 {
-                    rowLabel += " [" + OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenSuffix", "hidden") + "]";
+                    TooltipHandler.TipRegion(row, OrderedWorkMod.WorkTypeTooltip(type.defName));
                 }
-                host.DrawReorderRow(row, rowLabel, 1, i, OrderedWorkMod.WorkTypeTooltip(type.defName));
                 bool changed = i >= baseline.Count || draft[i] != baseline[i];
                 if (changed)
                 {
@@ -85,9 +114,37 @@ namespace OrderedWork
                     initialized = false;
                     Event.current.Use();
                 }
-                rows.Add(row);
+                host.HandleReorderRowInput(1, i, draft[i], row);
+                if (!bodyMode && host.IsReorderDragging(1) && host.ReorderTargetIndex(1) == i)
+                {
+                    UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                        host.ReorderTargetBefore(1), false);
+                }
             }
-            host.HandleReorderDrag(1, rows, Move);
+            if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+            {
+                UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                    true, true, null, gapLabel);
+            }
+            host.EndReorderRows(1, draft.Count, Move);
+            if (host.IsReorderDragging(1) && host.ReorderTargetIndex(1) >= 0
+                && visualSource >= 0 && visualSource < existing.Count)
+            {
+                int sourceDraft = existing[visualSource];
+                string previewLabel = RowLabel(draft, profile, sourceDraft);
+                bool previewChanged = sourceDraft >= baseline.Count || draft[sourceDraft] != baseline[sourceDraft];
+                UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
+                    new Vector2(0f, 24f),
+                    delegate(Rect card)
+                    {
+                        OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
+                        if (previewChanged)
+                        {
+                            Widgets.Label(new Rect(card.xMax - 86f, card.y, 60f, 20f),
+                                OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.Changed", "Changed"));
+                        }
+                    });
+            }
 
             list.Gap(UiSpacing.Pad);
             Rect buttons = list.GetRect(28f);
@@ -139,6 +196,23 @@ namespace OrderedWork
             string hiddenHint = OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenHint",
                 "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
             list.Label(hiddenHint);
+        }
+
+        private static string RowLabel(List<string> draft, WorkConfigProfile? profile, int index)
+        {
+            if (index < 0 || index >= draft.Count)
+            {
+                return "";
+            }
+            WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[index]);
+            string label = (index + 1) + ". " + (type != null ? type.labelShort : draft[index]);
+            if (profile != null
+                && profile.WorkTypes.TryGetValue(draft[index], out WorkTypeConfig? rowConfig)
+                && rowConfig != null && rowConfig.Hidden)
+            {
+                label += " [" + OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenSuffix", "hidden") + "]";
+            }
+            return label;
         }
 
         private void RestoreReference(OrderedWorkMod host, string activeProfile)

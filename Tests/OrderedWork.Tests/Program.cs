@@ -158,6 +158,7 @@ namespace OrderedWork.Tests
             Run("Drag lift shifts the gap when the source is hidden", TestDragLiftGapIndex);
             Run("Drag lift compacts visible items around the hidden source", TestDragLiftVisibleIndex);
             Run("Drag lift keeps the slot count unchanged in body mode", TestDragLiftSlotCount);
+            Run("Drag gap visible count hides only the lifted source", TestDragGapVisibleCount);
             Run("Drag ghost gap is idle without a drag or target", TestDragGhostGapIndex);
             Run("Drag card layout counts label lines", TestDragCardLayoutLineCount);
             Run("Drag card layout clamps text to min and max width", TestDragCardLayoutWidth);
@@ -4331,6 +4332,18 @@ namespace OrderedWork.Tests
             AssertEqual(3, UiDragGap.SlotCount(3, 3, 0));
             AssertEqual(4, UiDragGap.SlotCount(3, 1, -1));
             AssertEqual(3, UiDragGap.SlotCount(3, UiDragGap.NoGap, 2));
+        }
+
+        private static void TestDragGapVisibleCount()
+        {
+            AssertEqual(0, UiDragGap.VisibleCount(0, UiDragGap.NoGap, -1));
+            AssertEqual(4, UiDragGap.VisibleCount(4, UiDragGap.NoGap, 2));
+            AssertEqual(4, UiDragGap.VisibleCount(4, UiDragGap.NoGap, -1));
+            AssertEqual(3, UiDragGap.VisibleCount(4, 2, 0));
+            AssertEqual(3, UiDragGap.VisibleCount(4, 0, 0));
+            AssertEqual(3, UiDragGap.VisibleCount(4, 4, 3));
+            AssertEqual(4, UiDragGap.VisibleCount(4, 2, -1));
+            AssertEqual(4, UiDragGap.VisibleCount(4, 2, 4));
         }
 
         private static void TestDragGhostGapIndex()

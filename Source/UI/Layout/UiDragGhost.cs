@@ -89,6 +89,20 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
+        /// Visible item count once body mode lifts the dragged source out of its
+        /// slot; line mode and idle drags keep every item visible.
+        /// </summary>
+        public static int VisibleCount(int itemCount, int gapIndex, int sourceIndex)
+        {
+            if (itemCount <= 0)
+            {
+                return 0;
+            }
+            bool lifted = gapIndex != NoGap && sourceIndex >= 0 && sourceIndex < itemCount;
+            return itemCount - (lifted ? 1 : 0);
+        }
+
+        /// <summary>
         /// Slots needed for a list when lifting: hiding the source (one slot) and
         /// adding the destination gap (one slot) nets the same slot count. Without
         /// a lifted source the gap still needs one extra slot.

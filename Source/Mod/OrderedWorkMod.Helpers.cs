@@ -17,32 +17,21 @@ namespace OrderedWork
 {
     public partial class OrderedWorkMod : Mod
     {
-        internal void DrawReorderRow(Rect row, string label, int kind, int index, string? tooltip)
-        {
-            bool dragging = dragKind == kind;
-            bool dragged = dragging && dragIndex == index;
-            bool dropTarget = dragging && dragIndex >= 0 && dragIndex != index && Mouse.IsOver(row);
+        private readonly UiDragState reorderDrag = new UiDragState("reorder");
 
-            if (dragged)
+        internal static void DrawReorderRowSurface(Rect row, string label, bool hovered, bool preview)
+        {
+            if (preview)
             {
-                Widgets.DrawBoxSolid(row, new Color(0.22f, 0.42f, 0.62f, 0.55f));
+                Widgets.DrawBoxSolid(row, UiColors.Card);
+                UiBorder.Draw(row, UiBorderStyle.Standard, false, false);
             }
-            else if (dropTarget)
-            {
-                Widgets.DrawBoxSolid(row, new Color(0.55f, 0.72f, 0.35f, 0.35f));
-            }
-            else if (Mouse.IsOver(row))
+            else if (hovered)
             {
                 Widgets.DrawHighlight(row);
             }
-
             Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 30f, row.height), label);
             Widgets.Label(new Rect(row.xMax - 24f, row.y, 20f, row.height), "≡");
-
-            if (!dragging && !dragMoved && !string.IsNullOrEmpty(tooltip))
-            {
-                TooltipHandler.TipRegion(row, tooltip);
-            }
         }
 
         internal static string ConfigText(string key, string fallback)
@@ -115,62 +104,127 @@ namespace OrderedWork
         }
 
         /// <summary>
-        /// Drag-to-reorder over <paramref name="rows"/>. Every entry of the source list
-        /// must own exactly one rect at the same index: the indices handed to
-        /// <paramref name="move"/> come from this list, so dropping a rect (for example
-        /// by culling an off-screen row) makes the highlight and the move target the
-        /// wrong element.
+        /// R16 shared row reorder coordinator for the settings panels: every list
+        /// passes its kind and row rects, while <see cref="UiDragState"/> tracks the
+        /// source/target midpoint and <see cref="UiDragGhost"/> draws the destination
+        /// gap or insertion line, lifted source and exact floating preview. The
+        /// existing mod drag fields keep the active kind and drag threshold.
         /// </summary>
-        internal void HandleReorderDrag(int kind, List<Rect> rows, Action<int, int> move)
+        internal void BeginReorderDragFrame()
         {
-            Event current = Event.current;
-            if (current.type == EventType.MouseDown && current.button == 0)
+            if (dragKind == 0 && reorderDrag.IsAny)
             {
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    if (rows[i].Contains(current.mousePosition))
-                    {
-                        dragKind = kind;
-                        dragIndex = i;
-                        dragStartMouseY = current.mousePosition.y;
-                        dragMoved = false;
-                        current.Use();
-                        return;
-                    }
-                }
+                ResetReorderDragState();
+                return;
             }
+            if (reorderDrag.CancelIfReleased())
+            {
+                ResetReorderDragState();
+            }
+        }
 
-            if (dragKind != kind || dragIndex < 0)
+        private void ResetReorderDragState()
+        {
+            reorderDrag.Cancel();
+            dragKind = 0;
+            dragIndex = -1;
+            dragMoved = false;
+            dragStartMouseY = 0f;
+        }
+
+        internal bool IsReorderDragging(int kind)
+        {
+            return dragKind == kind && reorderDrag.IsAny;
+        }
+
+        internal int ReorderSourceIndex(int kind)
+        {
+            return dragKind == kind && reorderDrag.IsAny ? dragIndex : -1;
+        }
+
+        internal int ReorderTargetIndex(int kind)
+        {
+            return dragKind == kind && reorderDrag.Active ? reorderDrag.TargetIndex : -1;
+        }
+
+        internal bool ReorderTargetBefore(int kind)
+        {
+            return dragKind == kind && reorderDrag.Active && reorderDrag.TargetBefore;
+        }
+
+        internal int ReorderGapIndex(int kind, bool bodyMode)
+        {
+            return dragKind == kind ? UiDragGhost.GapIndex(reorderDrag, bodyMode) : UiDragGap.NoGap;
+        }
+
+        internal void HandleReorderRowInput(int kind, int index, string key, Rect row)
+        {
+            if (row.width <= 0f || row.height <= 0f)
             {
                 return;
             }
-
+            Event current = Event.current;
+            if (current == null)
+            {
+                return;
+            }
+            if (current.type == EventType.MouseDown && current.button == 0
+                && dragKind == 0 && !reorderDrag.IsAny && row.Contains(current.mousePosition))
+            {
+                reorderDrag.Begin(index, key, current.mousePosition);
+                dragKind = kind;
+                dragIndex = index;
+                dragStartMouseY = current.mousePosition.y;
+                dragMoved = false;
+                current.Use();
+                return;
+            }
+            if (dragKind != kind || !reorderDrag.IsAny)
+            {
+                return;
+            }
             if (current.type == EventType.MouseDrag)
             {
                 if (!dragMoved && Mathf.Abs(current.mousePosition.y - dragStartMouseY) > 4f)
                 {
                     dragMoved = true;
                 }
-                if (dragMoved)
+                if (dragMoved && row.Contains(current.mousePosition))
                 {
-                    for (int i = 0; i < rows.Count; i++)
-                    {
-                        if (i != dragIndex && rows[i].Contains(current.mousePosition))
-                        {
-                            move(dragIndex, i);
-                            dragIndex = i;
-                            break;
-                        }
-                    }
-                    current.Use();
+                    reorderDrag.Hover(new UiDragTarget(index, key,
+                            UiDragGhost.IsBefore(row, UiDragAxis.Horizontal, current.mousePosition)),
+                        current.mousePosition);
                 }
             }
-            else if (current.type == EventType.MouseUp)
+        }
+
+        internal void EndReorderRows(int kind, int count, Action<int, int> move)
+        {
+            Event current = Event.current;
+            if (dragKind != kind || !reorderDrag.IsAny || current == null)
             {
-                dragKind = 0;
-                dragIndex = -1;
+                return;
+            }
+            if (current.type == EventType.MouseDrag && dragMoved)
+            {
                 current.Use();
             }
+            if (current.type != EventType.MouseUp)
+            {
+                return;
+            }
+            bool completed = reorderDrag.TryComplete(out UiDragResult result);
+            int sourceIndex = result.SourceIndex;
+            int targetIndex = completed
+                ? EquipmentInventoryViewRules.MoveTargetIndex(sourceIndex, result.TargetIndex,
+                    result.Before, count)
+                : -1;
+            ResetReorderDragState();
+            if (completed && targetIndex >= 0 && targetIndex != sourceIndex)
+            {
+                move?.Invoke(sourceIndex, targetIndex);
+            }
+            current.Use();
         }
 
         internal void SafeSplitMergeAction(Action action)

@@ -65,8 +65,15 @@ namespace OrderedWork
             list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Header",
                 "Giver order — {0}: origin = reference, destination = draft."), workLabel));
 
+            host.BeginReorderDragFrame();
+            bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+            int sourceIndex = host.ReorderSourceIndex(5);
+            int gapIndex = host.ReorderGapIndex(5, bodyMode);
+            int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+            int visibleCount = UiDragGap.VisibleCount(draft.Count, gapIndex, sourceIndex);
+            int draftSlots = UiDragGap.SlotCount(draft.Count, gapIndex, sourceIndex);
             const int VisibleRows = 10;
-            int rowCount = Mathf.Max(referenceGivers.Count, draft.Count);
+            int rowCount = Mathf.Max(referenceGivers.Count, draftSlots);
             int visibleRows = Mathf.Min(rowCount, VisibleRows);
             Rect columns = list.GetRect(28f + visibleRows * 24f);
             float barWidth = WorkGridScrollView.Thickness;
@@ -102,26 +109,64 @@ namespace OrderedWork
             }
             GUI.EndGroup();
 
-            List<Rect> rows = new List<Rect>(draft.Count);
             GUI.BeginGroup(right);
+            int slot = 0;
             for (int i = 0; i < draft.Count; i++)
             {
-                float y = i * 24f - scrollVector.y;
-                if (y + 24f <= 0f || y >= viewport.height)
+                if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
                 {
-                    // HandleReorderDrag reports indices into this list, so an off-screen
-                    // row still owns its slot. The empty rect keeps the index aligned
-                    // without ever winning the hit test outside the column.
-                    rows.Add(default);
                     continue;
                 }
-                Rect row = new Rect(0f, y, right.width, 22f);
-                UiZebra.Draw(row, i);
-                host.DrawReorderRow(row, (i + 1) + ". " + draft[i], 5, i, null);
-                rows.Add(row);
+                int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
+                {
+                    float gapY = slot * 24f - scrollVector.y;
+                    if (gapY + 24f > 0f && gapY < viewport.height)
+                    {
+                        UiDragGhost.DrawDestination(new Rect(0f, gapY, right.width, 22f),
+                            UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
+                    }
+                    slot++;
+                }
+                float y = slot * 24f - scrollVector.y;
+                if (y + 24f > 0f && y < viewport.height)
+                {
+                    Rect row = new Rect(0f, y, right.width, 22f);
+                    UiZebra.Draw(row, i);
+                    bool dragging = host.IsReorderDragging(5);
+                    OrderedWorkMod.DrawReorderRowSurface(row, RowLabel(i),
+                        !dragging && Mouse.IsOver(row), false);
+                    host.HandleReorderRowInput(5, i, draft[i], row);
+                    if (!bodyMode && host.IsReorderDragging(5) && host.ReorderTargetIndex(5) == i)
+                    {
+                        UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                            host.ReorderTargetBefore(5), false);
+                    }
+                }
+                slot++;
             }
-            host.HandleReorderDrag(5, rows, MoveDraft);
+            if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+            {
+                float gapY = slot * 24f - scrollVector.y;
+                if (gapY + 24f > 0f && gapY < viewport.height)
+                {
+                    UiDragGhost.DrawDestination(new Rect(0f, gapY, right.width, 22f),
+                        UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
+                }
+            }
+            host.EndReorderRows(5, draft.Count, MoveDraft);
             GUI.EndGroup();
+            if (host.IsReorderDragging(5) && host.ReorderTargetIndex(5) >= 0
+                && sourceIndex >= 0 && sourceIndex < draft.Count)
+            {
+                string previewLabel = RowLabel(sourceIndex);
+                UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
+                    new Vector2(0f, 24f),
+                    delegate(Rect card)
+                    {
+                        OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
+                    });
+            }
 
             scroll = Mathf.Clamp(scrollVector.y, 0f, maxScroll);
             WorkGridScrollView.DrawVertical(track, viewport, content, ref scrollVector);
@@ -140,6 +185,15 @@ namespace OrderedWork
                 draft = new List<string>(initial);
                 initialized = true;
             }
+        }
+
+        private string RowLabel(int index)
+        {
+            if (index < 0 || index >= draft.Count)
+            {
+                return "";
+            }
+            return (index + 1) + ". " + draft[index];
         }
 
         private void MoveDraft(int from, int to)

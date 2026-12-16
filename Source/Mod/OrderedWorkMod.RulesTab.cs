@@ -70,23 +70,71 @@ namespace OrderedWork
                     ConfigText("OrderedWork.Config.Rules.PrioritizePassionTip", "When on, a low skill with Minor/Major passion can rank above a WorkType without a relevant skill. When off, only level and naturalPriority decide."));
                 list.Label(ConfigText("OrderedWork.Config.Rules.PinsInfo",
                     "Automatic recommendation pins (top = first). Drag to reorder:"));
-                List<Rect> pinRows = new List<Rect>();
-                for (int i = 0; i < Settings.recommendationPins.Count; i++)
+                BeginReorderDragFrame();
+                int pinCount = Settings.recommendationPins.Count;
+                bool bodyMode = UiDragGhost.DestinationBodyEnabled;
+                int sourceIndex = ReorderSourceIndex(6);
+                int gapIndex = ReorderGapIndex(6, bodyMode);
+                int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, sourceIndex);
+                int visibleCount = UiDragGap.VisibleCount(pinCount, gapIndex, sourceIndex);
+                string gapLabel = RecommendationPinLabel(sourceIndex);
+                int removedPin = -1;
+                for (int i = 0; i < pinCount; i++)
                 {
+                    if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                    {
+                        continue;
+                    }
+                    int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                    if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
+                    {
+                        UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                            true, true, null, gapLabel);
+                    }
                     string id = Settings.recommendationPins[i];
-                    WorkTypeDef pin = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
-                    string label = pin != null ? pin.labelShort : id;
+                    string label = RecommendationPinLabel(i);
                     Rect row = list.GetRect(24f);
-                    DrawReorderRow(row, i + 1 + ". " + label, 6, i, WorkTypeTooltip(id));
+                    bool dragging = IsReorderDragging(6);
+                    DrawReorderRowSurface(row, label, !dragging && Mouse.IsOver(row), false);
+                    if (!dragging)
+                    {
+                        TooltipHandler.TipRegion(row, WorkTypeTooltip(id));
+                    }
                     Rect pinRemove = new Rect(row.xMax - 22f, row.y + 2f, 18f, 20f);
                     if (Widgets.ButtonText(pinRemove, "x"))
                     {
-                        Settings.recommendationPins.RemoveAt(i);
-                        break;
+                        removedPin = i;
                     }
-                    pinRows.Add(row);
+                    HandleReorderRowInput(6, i, id, row);
+                    if (!bodyMode && IsReorderDragging(6) && ReorderTargetIndex(6) == i)
+                    {
+                        UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                            ReorderTargetBefore(6), false);
+                    }
                 }
-                HandleReorderDrag(6, pinRows, MoveRecommendationPin);
+                if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+                {
+                    UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                        true, true, null, gapLabel);
+                }
+                if (removedPin >= 0 && removedPin < Settings.recommendationPins.Count)
+                {
+                    Settings.recommendationPins.RemoveAt(removedPin);
+                }
+                EndReorderRows(6, Settings.recommendationPins.Count, MoveRecommendationPin);
+                int previewSource = ReorderSourceIndex(6);
+                if (IsReorderDragging(6) && ReorderTargetIndex(6) >= 0
+                    && previewSource >= 0 && previewSource < Settings.recommendationPins.Count)
+                {
+                    string previewLabel = RecommendationPinLabel(previewSource);
+                    UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
+                        new Vector2(0f, 24f),
+                        delegate(Rect card)
+                        {
+                            DrawReorderRowSurface(card, previewLabel, false, true);
+                            Widgets.Label(new Rect(card.xMax - 22f, card.y + 2f, 18f, 20f), "x");
+                        });
+                }
                 Rect pinButtonRect = list.GetRect(24f);
                 if (Widgets.ButtonText(pinButtonRect,
                     ConfigText("OrderedWork.Config.Rules.AddPin", "Add recommendation pin")))
@@ -138,6 +186,18 @@ namespace OrderedWork
             list.Gap(UiSpacing.MediumLarge);
             list.Label(ConfigText("OrderedWork.Config.Rules.NoDelete",
                 "No work type or giver is ever deleted. Back up your save before applying."));
+        }
+
+        private string RecommendationPinLabel(int index)
+        {
+            if (Settings.recommendationPins == null || index < 0
+                || index >= Settings.recommendationPins.Count)
+            {
+                return "";
+            }
+            string id = Settings.recommendationPins[index];
+            WorkTypeDef pin = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
+            return (index + 1) + ". " + (pin != null ? pin.labelShort : id);
         }
     }
 }

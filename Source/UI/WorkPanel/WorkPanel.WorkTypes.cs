@@ -73,39 +73,14 @@ namespace OrderedWork.UI
                     {
                         return;
                     }
-                    DrawRowDragHighlight(row, workList, index);
-                    bool selected = selectedWorkType == workType.defName && workList.DraggingIndex != index;
-                    bool active = ActiveWorkService.IsActive(pawn, workType);
-                    if (active)
-                    {
-                        Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
-                            new Color(0.55f, 0.88f, 0.42f, 0.95f));
-                    }
-                    if (active || selected)
-                    {
-                        UiBorder.Draw(row, UiBorderStyle.Standard, selected);
-                    }
-
-                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
-                    Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 216f), UiSpacing.XLarge), workType.labelShort);
-                    SkillDef? bestSkill = BestSkillDef(workType);
-                    SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
-                    WorkTypePaletteView.DrawPassionIcon(
-                        new Rect(row.xMax - 190f, row.y + UiSpacing.Pad, 16f, 16f),
-                        bestRecord != null ? bestRecord.passion : Passion.None);
-                    Widgets.Label(new Rect(row.xMax - 168f, row.y + UiSpacing.Pad, 24f, UiSpacing.XLarge),
-                        bestRecord != null ? bestRecord.Level.ToString() : "—");
-                    if (WorkTypeGiversChanged(workType.defName))
-                    {
-                        Widgets.Label(new Rect(row.xMax - 126f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
-                    }
+                    UiZebra.Draw(row, index);
+                    DrawWorkTypeRowSurface(row, index, workType, false);
                     if (Event.current.type == EventType.MouseDown && Event.current.button == 1 && Mouse.IsOver(row))
                     {
                         removeIndex = index;
                         Event.current.Use();
                     }
                     Rect rowHandle = new Rect(row.xMax - 24f, row.y + 1f, 20f, 20f);
-                    Widgets.Label(rowHandle, "≡");
                     TooltipHandler.TipRegion(rowHandle,
                         OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.RightClickRemove", "Right-click to remove this WorkType."));
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, WorkTypeTooltip(workType, index + 1));
@@ -125,7 +100,9 @@ namespace OrderedWork.UI
                     LoadSelectedGivers();
                 },
                 MoveWorkType,
-                CommitWork);
+                CommitWork,
+                WorkTypeRowLabel,
+                DrawWorkTypeRowPreview);
 
             if (removeIndex >= 0 && removeIndex < workDraft.Count)
             {
@@ -140,6 +117,62 @@ namespace OrderedWork.UI
                 CommitWork();
                 Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Removed", "Work type removed: ")
                     + (removedType != null ? removedType.labelShort : removed), MessageTypeDefOf.TaskCompletion, false);
+            }
+        }
+
+        private void DrawWorkTypeRowSurface(Rect row, int index, WorkTypeDef workType, bool preview)
+        {
+            if (preview)
+            {
+                Widgets.DrawBoxSolid(row, UiColors.Card);
+            }
+            bool selected = selectedWorkType == workType.defName && workList.DraggingIndex != index;
+            bool active = ActiveWorkService.IsActive(pawn, workType);
+            if (active)
+            {
+                Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
+                    new Color(0.55f, 0.88f, 0.42f, 0.95f));
+            }
+            if (active || selected)
+            {
+                UiBorder.Draw(row, UiBorderStyle.Standard, selected);
+            }
+            Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
+            Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 216f), UiSpacing.XLarge), workType.labelShort);
+            SkillDef? bestSkill = BestSkillDef(workType);
+            SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
+            WorkTypePaletteView.DrawPassionIcon(
+                new Rect(row.xMax - 190f, row.y + UiSpacing.Pad, 16f, 16f),
+                bestRecord != null ? bestRecord.passion : Passion.None);
+            Widgets.Label(new Rect(row.xMax - 168f, row.y + UiSpacing.Pad, 24f, UiSpacing.XLarge),
+                bestRecord != null ? bestRecord.Level.ToString() : "—");
+            if (WorkTypeGiversChanged(workType.defName))
+            {
+                Widgets.Label(new Rect(row.xMax - 126f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+            }
+            Widgets.Label(new Rect(row.xMax - 24f, row.y + 1f, 20f, 20f), "≡");
+        }
+
+        private string WorkTypeRowLabel(int index)
+        {
+            if (index < 0 || index >= workDraft.Count)
+            {
+                return "";
+            }
+            WorkTypeDef workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(workDraft[index]);
+            return (index + 1) + ". " + (workType != null ? workType.labelShort : workDraft[index]);
+        }
+
+        private void DrawWorkTypeRowPreview(Rect card, int index)
+        {
+            if (index < 0 || index >= workDraft.Count)
+            {
+                return;
+            }
+            WorkTypeDef workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(workDraft[index]);
+            if (workType != null)
+            {
+                DrawWorkTypeRowSurface(card, index, workType, true);
             }
         }
 
