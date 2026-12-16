@@ -47,6 +47,7 @@ namespace OrderedWork.UI.Layout
     public sealed class UiDragState
     {
         private readonly string name;
+        private readonly bool slotIndex;
         private int sourceIndex = -1;
         private int targetIndex = -1;
         private string? sourceKey;
@@ -54,9 +55,14 @@ namespace OrderedWork.UI.Layout
         private bool targetBefore;
         private bool active;
 
-        public UiDragState(string name = "row")
+        /// <param name="slotIndex">
+        /// True when target indices are insertion slots (0..count) instead of item
+        /// identities, so a slot equal to the source index is still a valid target.
+        /// </param>
+        public UiDragState(string name = "row", bool slotIndex = false)
         {
             this.name = name;
+            this.slotIndex = slotIndex;
         }
 
         public bool IsAny => sourceIndex >= 0;
@@ -89,7 +95,7 @@ namespace OrderedWork.UI.Layout
             {
                 return;
             }
-            if (target.Index == sourceIndex || (!string.IsNullOrEmpty(target.Key)
+            if ((!slotIndex && target.Index == sourceIndex) || (!string.IsNullOrEmpty(target.Key)
                 && string.Equals(target.Key, sourceKey, StringComparison.Ordinal)))
             {
                 targetIndex = -1;

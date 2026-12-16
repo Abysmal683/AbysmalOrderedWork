@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Services;
+using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -13,47 +14,98 @@ namespace OrderedWork.UI
     /// </summary>
     internal sealed class WorkControlInteraction
     {
-        internal bool Dragging;
-        internal Pawn? DragPawn;
-        internal int DragSourceIndex = -1;
-        internal int DragTargetIndex = -1;
-        internal int DragCount;
+        private readonly UiDragState cardDrag = new UiDragState("workcontrol-card", slotIndex: true);
+        private readonly UiDragState paletteDrag = new UiDragState("workcontrol-palette", slotIndex: true);
 
-        internal bool DraggingPalette;
-        internal WorkTypeDef? PaletteWorkType;
-        internal Pawn? PaletteHoverPawn;
-        internal int PaletteDropIndex;
+        // Drag payloads referenced by the shared index/key state.
+        private Pawn? dragPawn;
+        private int dragCount;
+        private WorkTypeDef? paletteWorkType;
+        private Pawn? paletteHoverPawn;
+
+        internal bool Dragging
+        {
+            get { return cardDrag.IsAny; }
+        }
+
+        internal Pawn? DragPawn
+        {
+            get { return dragPawn; }
+        }
+
+        internal int DragSourceIndex
+        {
+            get { return cardDrag.SourceIndex; }
+        }
+
+        internal int DragTargetIndex
+        {
+            get { return cardDrag.TargetIndex; }
+        }
+
+        internal int DragCount
+        {
+            get { return dragCount; }
+        }
+
+        internal bool DraggingPalette
+        {
+            get { return paletteDrag.IsAny; }
+        }
+
+        internal WorkTypeDef? PaletteWorkType
+        {
+            get { return paletteWorkType; }
+        }
+
+        internal Pawn? PaletteHoverPawn
+        {
+            get { return paletteHoverPawn; }
+        }
+
+        internal int PaletteDropIndex
+        {
+            get { return paletteDrag.TargetIndex >= 0 ? paletteDrag.TargetIndex : 0; }
+        }
 
         internal bool IsAnyDragging
         {
-            get { return Dragging || DraggingPalette; }
+            get { return cardDrag.IsAny || paletteDrag.IsAny; }
         }
 
         internal void BeginPaletteDrag(WorkTypeDef type)
         {
-            DraggingPalette = true;
-            PaletteWorkType = type;
-            PaletteHoverPawn = null;
-            PaletteDropIndex = 0;
+            if (type == null)
+            {
+                return;
+            }
+            if (paletteDrag.IsAny)
+            {
+                paletteDrag.Cancel();
+            }
+            paletteDrag.Begin(0, type.defName, Event.current.mousePosition);
+            paletteWorkType = type;
+            paletteHoverPawn = null;
         }
 
         internal void CancelPaletteDrag()
         {
-            DraggingPalette = false;
-            PaletteWorkType = null;
-            PaletteHoverPawn = null;
+            paletteDrag.Cancel();
+            paletteWorkType = null;
+            paletteHoverPawn = null;
         }
 
         internal void UpdatePaletteDrag(Rect bodyRect, float leftWidth, List<Pawn> colonists, Vector2 gridScroll)
         {
-            if (!DraggingPalette || PaletteWorkType == null)
+            if (!paletteDrag.IsAny || paletteWorkType == null)
             {
                 return;
             }
 
             Vector2 mouse = Event.current.mousePosition;
-            PaletteHoverPawn = null;
-            PaletteDropIndex = 0;
+            paletteHoverPawn = null;
+            int dropIndex = 0;
+            string targetKey = "";
 
             if (bodyRect.Contains(mouse))
             {
@@ -61,82 +113,93 @@ namespace OrderedWork.UI
                 int row = Mathf.FloorToInt(contentY / WorkControlMetrics.RowHeight);
                 if (row >= 0 && row < colonists.Count)
                 {
-                    PaletteHoverPawn = colonists[row];
-                    int laneCount = WorkControlRows.BuildLane(PaletteHoverPawn).types.Count;
+                    Pawn hoverPawn = colonists[row];
+                    paletteHoverPawn = hoverPawn;
+                    int laneCount = WorkControlRows.BuildLane(hoverPawn).types.Count;
                     float contentX = mouse.x - (bodyRect.x + leftWidth) + gridScroll.x;
-                    PaletteDropIndex = WorkControlMetrics.SlotAtX(contentX, laneCount);
+                    dropIndex = WorkControlMetrics.SlotAtX(contentX, laneCount);
+                    targetKey = hoverPawn.ThingID ?? "";
                 }
             }
 
+            paletteDrag.Hover(new UiDragTarget(dropIndex, targetKey, true), mouse);
+
             if (Event.current.type == EventType.MouseUp)
             {
-                if (PaletteHoverPawn != null)
+                WorkTypeDef? type = paletteWorkType;
+                Pawn? hovered = paletteHoverPawn;
+                paletteDrag.TryComplete(out UiDragResult paletteDrop);
+                int drop = paletteDrop.TargetIndex >= 0 ? paletteDrop.TargetIndex : dropIndex;
+                if (hovered != null && type != null)
                 {
                     List<Pawn> selected = GetSelectedColonists();
                     List<Pawn> targets;
-                    if (selected.Count >= 2 && selected.Contains(PaletteHoverPawn))
+                    if (selected.Count >= 2 && selected.Contains(hovered))
                     {
                         targets = selected;
                     }
                     else
                     {
-                        targets = new List<Pawn> { PaletteHoverPawn };
+                        targets = new List<Pawn> { hovered };
                     }
-                    WorkTypePaletteView.ApplyDrop(PaletteWorkType, PaletteHoverPawn, PaletteDropIndex, targets);
+                    WorkTypePaletteView.ApplyDrop(type, hovered, drop, targets);
                 }
-                CancelPaletteDrag();
+                paletteWorkType = null;
+                paletteHoverPawn = null;
                 Event.current.Use();
             }
         }
 
         internal void HandleDrop(Vector2 gridScroll)
         {
-            if (!Dragging)
+            if (!cardDrag.IsAny)
             {
                 return;
             }
 
-            int slot = WorkControlMetrics.SlotAtX(Event.current.mousePosition.x, DragCount);
+            Vector2 mouse = Event.current.mousePosition;
+            int slot = WorkControlMetrics.SlotAtX(mouse.x, dragCount);
+            cardDrag.Hover(new UiDragTarget(slot, "", true), mouse);
             if (Event.current.type != EventType.MouseUp)
             {
-                DragTargetIndex = slot;
                 return;
             }
 
-            int from = DragSourceIndex;
-            Pawn? pawn = DragPawn;
+            bool moved = cardDrag.TryComplete(out UiDragResult result);
+            Pawn? pawn = dragPawn;
+            dragPawn = null;
 
-            Dragging = false;
-            DragPawn = null;
-            DragSourceIndex = -1;
-            DragTargetIndex = -1;
-
-            if (pawn != null && from >= 0 && slot >= 0 && !(slot == from || slot == from + 1))
+            int from = result.SourceIndex;
+            int targetSlot = result.TargetIndex;
+            if (moved && pawn != null && from >= 0 && targetSlot >= 0
+                && targetSlot != from + 1)
             {
                 List<string> ids = new List<string>(WorkControlRows.BuildLane(pawn).ids);
                 if (from < ids.Count)
                 {
-                    string moved = ids[from];
+                    string movedId = ids[from];
                     ids.RemoveAt(from);
-                    int insert = slot;
+                    int insert = targetSlot;
                     if (insert > from)
                     {
                         insert--;
                     }
-                    ids.Insert(Mathf.Clamp(insert, 0, ids.Count), moved);
+                    ids.Insert(Mathf.Clamp(insert, 0, ids.Count), movedId);
                     WorkOrderService.SaveAndApply(pawn, ids);
                 }
             }
             Event.current.Use();
         }
 
-        internal void BeginCardDrag(Pawn pawn, int index, int count)
+        internal void BeginCardDrag(Pawn pawn, int index, string key, int count)
         {
-            Dragging = true;
-            DragPawn = pawn;
-            DragSourceIndex = index;
-            DragTargetIndex = index;
-            DragCount = count;
+            if (cardDrag.IsAny)
+            {
+                cardDrag.Cancel();
+            }
+            cardDrag.Begin(index, key, Event.current.mousePosition);
+            dragPawn = pawn;
+            dragCount = count;
         }
 
         internal static List<Pawn> GetSelectedColonists()

@@ -190,7 +190,7 @@ namespace OrderedWork.UI
 
                 if (ghostIndex >= 0 && visual == ghostIndex)
                 {
-                    WorkTypePaletteView.DrawGhostSlot(new Rect(WorkControlMetrics.CardGap + visual * (WorkControlMetrics.CardWidth + WorkControlMetrics.CardGap), cardY, WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight));
+                    UiDragGhost.DrawDestination(new Rect(WorkControlMetrics.CardGap + visual * (WorkControlMetrics.CardWidth + WorkControlMetrics.CardGap), cardY, WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight), UiDragAxis.Vertical, true, true);
                     visual++;
                 }
 
@@ -201,7 +201,7 @@ namespace OrderedWork.UI
 
             if (ghostIndex >= 0 && visual == ghostIndex)
             {
-                WorkTypePaletteView.DrawGhostSlot(new Rect(WorkControlMetrics.CardGap + visual * (WorkControlMetrics.CardWidth + WorkControlMetrics.CardGap), cardY, WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight));
+                UiDragGhost.DrawDestination(new Rect(WorkControlMetrics.CardGap + visual * (WorkControlMetrics.CardWidth + WorkControlMetrics.CardGap), cardY, WorkControlMetrics.CardWidth, WorkControlMetrics.CardHeight), UiDragAxis.Vertical, true, true);
                 visual++;
             }
 
@@ -285,7 +285,7 @@ namespace OrderedWork.UI
                 && Event.current.button == 0
                 && bodyRect.Contains(Event.current.mousePosition))
             {
-                interaction.BeginCardDrag(pawn, index, laneIds.Count);
+                interaction.BeginCardDrag(pawn, index, laneIds[index], laneIds.Count);
                 Event.current.Use();
             }
 

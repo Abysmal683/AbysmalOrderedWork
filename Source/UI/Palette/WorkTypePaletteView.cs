@@ -28,7 +28,6 @@ namespace OrderedWork.UI
 
         // Shared by lane cards, the drag card and Details; change once here.
         internal const float PassionIconSize = 14f;
-        private const float HeldCardWidth = 180f;
 
         // Shared by the vanilla fallback and the VSE/Alpha gray-icon fallback.
         private static readonly Color MinorPassionTint = new Color(1f, 0.86f, 0.30f, 1f);
@@ -229,56 +228,28 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Rect rect = new Rect(mouse.x + UiSpacing.MediumLarge, mouse.y + UiSpacing.Medium, HeldCardWidth, UiSpacing.RowHeight);
-            Color typeColor = WorkTypeColorRegistry.GetColor(type);
-            Widgets.DrawBoxSolid(
-                rect,
-                incapable
-                    ? new Color(0.36f, 0.12f, 0.12f, 0.95f)
-                    : new Color(typeColor.r * 0.55f, typeColor.g * 0.55f, typeColor.b * 0.55f, 0.95f));
-
-            float x = rect.x + UiSpacing.Pad;
+            string label = DisplayName(type);
             if (hoveredPawn != null && !incapable)
             {
-                Passion passion;
-                SkillRecord? bestSkill = SafeBestSkill(hoveredPawn, type, out passion);
-                int level = bestSkill != null ? bestSkill.Level : -1;
-                if (level >= 0)
+                SkillRecord? bestSkill = SafeBestSkill(hoveredPawn, type, out _);
+                if (bestSkill != null)
                 {
-                    PassionVisual visual = ResolvePassionVisual(passion);
-                    if (visual.Texture != null)
-                    {
-                        DrawPassionIcon(new Rect(x, rect.y + 8f, PassionIconSize, PassionIconSize), visual);
-                        x += PassionIconSize + UiSpacing.Micro;
-                    }
-
-                    GameFont previousFont = Text.Font;
-                    Text.Font = GameFont.Tiny;
-                    Widgets.Label(new Rect(x, rect.y, 22f, rect.height), level.ToString());
-                    Text.Font = previousFont;
-                    x += 22f;
+                    label += " [" + bestSkill.Level + "]";
                 }
             }
+            if (incapable)
+            {
+                label += OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)");
+            }
 
-            string label = incapable ? DisplayName(type) + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)") : DisplayName(type);
             EquipmentSet? assignedSet = GetWorkTypeSet(type);
             Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
-            float labelWidth = Mathf.Max(10f, rect.xMax - x - UiSpacing.Pad - (clothingIcon != null ? 20f : 0f));
-            bool previousWrap = Text.WordWrap;
-            Text.WordWrap = false;
-            Widgets.LabelEllipses(new Rect(x, rect.y, labelWidth, rect.height), label);
-            Text.WordWrap = previousWrap;
-            if (clothingIcon != null)
-            {
-                GUI.DrawTexture(new Rect(rect.xMax - 18f, rect.y + 6f, 15f, 15f), clothingIcon,
-                    ScaleMode.ScaleToFit, true);
-            }
+            UiDragGhost.DrawFloating(clothingIcon, label, mouse);
         }
 
         internal static void DrawGhostSlot(Rect rect)
         {
-            Widgets.DrawBoxSolid(rect, new Color(0.16f, 0.28f, 0.34f, 0.55f));
-            UiBorder.Draw(rect, UiBorderStyle.Standard, false, false, new Color(0.35f, 0.85f, 1f, 0.95f));
+            UiDragGhost.DrawSlot(rect);
         }
 
         internal static void ApplyDrop(WorkTypeDef type, Pawn hoveredPawn, int dropIndex, List<Pawn> selected)
