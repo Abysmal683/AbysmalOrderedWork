@@ -48,3 +48,9 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`, `MainTabWindow_Work
 
 S1. Body mode must open a real gap where the item will land (like Work Control lane ghost index): the following items shift along the axis by the slot size and the empty translucent slot (or dragged item body) is drawn in that gap; no insertion line in body mode; borders stay clean (no highlight bleed on the target item). Line mode keeps the insertion line.
 S2. Setting `equipmentApparelDragGap` chooses body gap (On) vs insertion line (Off), both axes, across editor local/global lists, editor inventory cells, pawn local/required lists.
+
+## Round 13 — T4 Work Control + Palette migration
+
+S1. Migrate Work Control row/card drag (WorkControlInteraction state + WorkControlRows.Render/WorkControlTop/palette drag) to shared UiDragState/UiDragList where the state fits, and shared UiDragGhost visuals (DrawFloating, DrawDestination/DrawSlot gap) instead of inline highlights/ghost slots.
+S2. Palette DragGhostSlot uses shared UiDragGhost.DrawSlot.
+S3. Preserve drag/drop behavior (lane gap index, palette→pawn, cancel, ghost opening a real gap like before) and the body/line config behavior where applicable.
