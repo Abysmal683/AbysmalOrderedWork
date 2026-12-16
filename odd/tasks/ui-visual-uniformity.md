@@ -54,3 +54,10 @@ S3 (Batch C — mod config UI) — done (`2f97a2a`):
 - Batch C implementation: `2f97a2a` (`feat(ui): group mod settings sections expanded by default; remove dead strip metrics (batch C)`).
 - Docs synced: `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/explanation/equipment-drag-model.md`, `docs/explanation/equipment-technical-debt.md`, `docs/reference/equipment-settings.md`, `docs/reference/ui-gadgets.md`, `docs/how-to/configure-work-rules.md`, `docs/how-to/edit-equipment-sets.md`, `docs/how-to/use-pawn-equipment-tab.md`, `docs/reference/equipment-assignments.md`, `docs/reference/equipment-metadata-panel.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (test count 155).
 - Open: in-game visual verification of border tints, lifted drag source and settings sections.
+
+## Round 16
+
+S1 (tint overcap): when a skill exceeds the reference cap (vanilla 20, or SkillRecord.MaxLevel when lower), keep the black->gold gradient up to it and use a NEW distinct "beyond cap" color for levels above it so reaching 20 isn't "bad" and overcap is meaningful; data-driven, tests.
+S2 (stuck drag ghost): releasing the mouse outside the panel/list leaves the floating drag preview stuck following the mouse until a click (editor lists, Work Control palette drop etc.). Fix centrally in the drag state/helpers: detect mouse button release (Input.GetMouseButton(0)) outside MouseUp events and cancel/clear the drag + preview + related hover/ghost state; keep leaving/re-entering while holding working.
+S3 (editor ghost stale content): editor tag drag ghost does not update its content during drag (fields update only on release) unlike Work Control which rebuilds card content live; make editor/pawn previews rebuild from live state each frame (same source as the real row/card) so counts/state/color reflect changes; report remaining limitations.
+S4: include Work Panel and Scheduler in the drag standardization (WorkPanel highlight + priority/rules reorder panels + Split/Merge + Scheduler brush where applicable) with the shared drag model, body gap/line setting, lifted source and exact previews.
