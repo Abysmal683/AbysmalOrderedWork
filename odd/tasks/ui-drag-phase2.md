@@ -30,3 +30,21 @@ S3. Follow the midpoint rule to decide before/after: cursor in the first half of
 
 ## Tasks
 T6. Axis-agnostic destination ghost (line or body) + midpoint helper + config integration.
+
+## Drag audit (modules with ad-hoc drag)
+
+Already shared: WorkPanel lists (UiDragList), Equipment Editor (UiDragState/UiDragGhost), pawn Equipment tab, Dialog_WorkControlDetails.Focus (`UiDragList`), UiDragToggle/UiDragPriority.
+Ad-hoc to migrate:
+- Work Control lanes/cards: `WorkControlInteraction.cs:16-27`, `WorkControlRows.Render.cs:94-165`.
+- Palette: `WorkTypePaletteView.cs:63-278` (`DrawGhostSlot`).
+- Work Panel row highlight: `WorkPanel.WorkTypes.cs:76-102` (`DrawRowDragHighlight` using UiDragList state).
+- Rules/pins/order editor: `OrderedWorkMod.Helpers.cs:21-121` (`HandleReorderDrag`) used by `OrderedWorkMod.RulesTab.cs:91`, `WorkOrderRulesPanel.cs:90`, `OrderEditorPanel.cs:123`.
+- Split/Merge: `OrderedWorkMod.SplitMerge.Drag.cs:22-73`, `SplitMergePanel.Columns.cs:36-61`, `OrderedWorkMod.SplitMerge.Columns.cs`.
+- Scheduler brush: `ScheduleEditorView.cs:138-140`, `ScheduleBrush.cs` (paint drag, optional shared preview).
+- Work Control resize grip: `MainTabWindow_WorkControl.cs:203-209` (handle, not reorder).
+Out of scope by design: scrollbars (`WorkGridScrollView.cs`, `MainTabWindow_WorkControl.Search.cs`).
+
+## Round 12 — body gap refinement (body mode)
+
+S1. Body mode must open a real gap where the item will land (like Work Control lane ghost index): the following items shift along the axis by the slot size and the empty translucent slot (or dragged item body) is drawn in that gap; no insertion line in body mode; borders stay clean (no highlight bleed on the target item). Line mode keeps the insertion line.
+S2. Setting `equipmentApparelDragGap` chooses body gap (On) vs insertion line (Off), both axes, across editor local/global lists, editor inventory cells, pawn local/required lists.
