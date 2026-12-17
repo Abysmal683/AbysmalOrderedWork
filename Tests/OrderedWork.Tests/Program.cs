@@ -203,6 +203,10 @@ namespace OrderedWork.Tests
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Add-worktype row keeps the passion icon next to the skill level text", TestAddTypeRowLayout);
             Run("Add-worktype popup widens to fit measured labels and uses more available area", TestAddTypeWindowWidth);
+            Run("Work panel columns fit the body and stay aligned", TestWorkPanelColumnLayout);
+            Run("Work panel work types header keeps preset and action buttons inside the module",
+                TestWorkPanelWorkTypesHeader);
+            Run("Work panel metadata and giver sections contain their content", TestWorkPanelSectionHeights);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
             Run("Equipment global row and ghost sublabels keep position, alternatives and location",
                 TestEquipmentGlobalGroupSubLabel);
@@ -4970,6 +4974,90 @@ namespace OrderedWork.Tests
                 AddTypeRowLayout.WindowWidth(-50f, -20f));
             AssertEqualFloat(480f, AddTypeRowLayout.WindowWidth(400f, 80f, 460f, 760f));
             AssertEqualFloat(460f, AddTypeRowLayout.WindowWidth(100f, 80f, 460f, 400f));
+        }
+
+        private static void TestWorkPanelColumnLayout()
+        {
+            float[] widths = { 940f, 1100f, 1600f };
+            for (int i = 0; i < widths.Length; i++)
+            {
+                WorkPanelMetrics.ColumnWidths(widths[i], out float left, out float middle, out float metadata);
+                Assert(left >= WorkPanelMetrics.LeftColumnMin, "Left column respects its minimum");
+                Assert(middle >= WorkPanelMetrics.MiddleColumnMin, "Middle column respects its minimum");
+                Assert(metadata >= WorkPanelMetrics.MetadataColumnMin, "Metadata column respects its minimum");
+                AssertEqualFloat(widths[i], left + middle + metadata + WorkPanelMetrics.ModuleGap * 2f);
+            }
+            WorkPanelMetrics.ColumnWidths(1100f, out float l, out float m, out float meta);
+            AssertEqualFloat(352f, l);
+            AssertEqualFloat(363f, m);
+            AssertEqualFloat(369f, meta);
+            WorkPanelMetrics.ColumnWidths(10000f, out float cappedLeft, out float cappedMiddle, out float wideMeta);
+            AssertEqualFloat(WorkPanelMetrics.LeftColumnMax, cappedLeft);
+            AssertEqualFloat(WorkPanelMetrics.MiddleColumnMax, cappedMiddle);
+            Assert(wideMeta > WorkPanelMetrics.MetadataColumnMin, "Wide layouts give the surplus to metadata");
+            AssertEqualFloat(10000f, cappedLeft + cappedMiddle + wideMeta + WorkPanelMetrics.ModuleGap * 2f);
+        }
+
+        private static void TestWorkPanelWorkTypesHeader()
+        {
+            const float minContent = WorkPanelMetrics.LeftColumnMin - WorkPanelMetrics.ModulePadding * 2f;
+            AssertEqualFloat(308f, minContent);
+            WorkTypesHeaderSlots slots = WorkPanelMetrics.WorkTypesHeader(minContent);
+            Assert(slots.TitleWidth > 100f, "Module title keeps usable width beside the preset buttons");
+            Assert(slots.TitleWidth + WorkPanelMetrics.ModuleHeaderGap <= slots.LoadX,
+                "Title row does not overlap the Load button");
+            Assert(slots.LoadX + slots.PresetButtonWidth <= slots.SaveX,
+                "Load and Save buttons do not overlap");
+            Assert(slots.SaveX + slots.PresetButtonWidth <= minContent,
+                "Load/Save buttons stay inside the work types module content");
+            Assert(slots.RecommendX >= 0f, "Recommend button starts inside the content");
+            Assert(slots.RecommendX + slots.RecommendWidth <= slots.GiversX,
+                "Recommend button does not overlap Givers");
+            Assert(slots.GiversX + slots.GiversWidth <= slots.AddX,
+                "Givers button does not overlap Add");
+            Assert(slots.AddX + slots.AddWidth <= slots.ClipboardX,
+                "Add button does not overlap Clipboard");
+            Assert(slots.ClipboardX + slots.ClipboardWidth <= minContent,
+                "Clipboard button stays inside the work types module content");
+            AssertEqualFloat(WorkPanelMetrics.ClipboardButtonWidth, slots.ClipboardWidth);
+            AssertEqualFloat(WorkPanelMetrics.ModuleHeaderHeight, WorkPanelMetrics.WorkTypesTitleRowHeight);
+            AssertEqualFloat(WorkPanelMetrics.ModuleHeaderHeight, WorkPanelMetrics.WorkTypesToolbarHeight);
+            AssertEqualFloat(WorkPanelMetrics.WorkTypesHeaderHeight,
+                WorkPanelMetrics.WorkTypesTitleRowHeight + WorkPanelMetrics.ModuleHeaderGap
+                + WorkPanelMetrics.WorkTypesToolbarHeight);
+        }
+
+        private static void TestWorkPanelSectionHeights()
+        {
+            float contentHeight = 588f;
+            float skills = WorkPanelMetrics.SkillsSectionHeight(contentHeight);
+            float baseStats = WorkPanelMetrics.BaseStatsHeight(contentHeight);
+            Assert(skills >= WorkPanelMetrics.MinSkillsSectionHeight, "Skills section keeps a usable minimum");
+            Assert(baseStats > 0f, "Base stats keep the remaining room");
+            AssertEqualFloat(contentHeight, skills + baseStats + WorkPanelMetrics.MetadataSectionGap);
+
+            float smallHeight = 120f;
+            float smallSkills = WorkPanelMetrics.SkillsSectionHeight(smallHeight);
+            float smallBase = WorkPanelMetrics.BaseStatsHeight(smallHeight);
+            Assert(smallSkills <= smallHeight, "Skills section never exceeds the module content");
+            AssertEqualFloat(0f, smallBase);
+            AssertEqualFloat(smallHeight, smallSkills + smallBase + WorkPanelMetrics.MetadataSectionGap);
+
+            float bodyHeight = 500f;
+            float expandedStats = WorkPanelMetrics.ExpandedStatsHeight(bodyHeight);
+            float expandedList = WorkPanelMetrics.ExpandedListHeight(bodyHeight);
+            Assert(expandedStats >= WorkPanelMetrics.MinExpandedStatsHeight
+                && expandedStats <= WorkPanelMetrics.MaxExpandedStatsHeight,
+                "Expanded specialized stats stay within bounds");
+            Assert(expandedList > 0f, "Giver list keeps the remaining room");
+            AssertEqualFloat(bodyHeight, expandedStats + expandedList + WorkPanelMetrics.ModuleGap);
+
+            float tinyBody = 80f;
+            float tinyStats = WorkPanelMetrics.ExpandedStatsHeight(tinyBody);
+            float tinyList = WorkPanelMetrics.ExpandedListHeight(tinyBody);
+            Assert(tinyStats <= tinyBody, "Expanded stats never overflow the module content");
+            AssertEqualFloat(0f, tinyList);
+            AssertEqualFloat(tinyBody, tinyStats + tinyList + WorkPanelMetrics.ModuleGap);
         }
 
         private static void TestEquipmentGlobalPreviewResolution()

@@ -32,16 +32,23 @@
   <OrderedWork.Filter.Passion>Pasión</OrderedWork.Filter.Passion>
   <OrderedWork.Filter.Mods>Incluir mods</OrderedWork.Filter.Mods>
   <OrderedWork.Filter.Expertise>Especialidad (VSE)</OrderedWork.Filter.Expertise>
-  <OrderedWork.Work.Title>Trabajo</OrderedWork.Work.Title>
   <OrderedWork.Work.Types>Tipos de trabajo</OrderedWork.Work.Types>
+  <OrderedWork.Work.TypesTip>Ordena los tipos de trabajo que realiza este peón. Arrastra para reordenar, haz clic para seleccionar y clic derecho para quitar.</OrderedWork.Work.TypesTip>
   <OrderedWork.Work.Givers>Givers</OrderedWork.Work.Givers>
+  <OrderedWork.Work.GiversTitleTip>Orden de WorkGivers del tipo de trabajo seleccionado o señalado. Arrastra las filas para reordenar.</OrderedWork.Work.GiversTitleTip>
+  <OrderedWork.Work.LoadTip>Cargar un preajuste de trabajo con nombre y reemplazar la política de trabajo de este peón.</OrderedWork.Work.LoadTip>
+  <OrderedWork.Work.SaveTip>Guardar el orden de tipos de trabajo y WorkGivers de este peón como un preajuste con nombre.</OrderedWork.Work.SaveTip>
+  <OrderedWork.Work.CannotTip>Tipos de trabajo que este peón no puede realizar.</OrderedWork.Work.CannotTip>
   <OrderedWork.Work.Add>Agregar</OrderedWork.Work.Add>
   <OrderedWork.Work.Cannot>No puede</OrderedWork.Work.Cannot>
   <OrderedWork.Work.NoLimitations>Sin limitaciones</OrderedWork.Work.NoLimitations>
   <OrderedWork.Skills.Title>Habilidades</OrderedWork.Skills.Title>
+  <OrderedWork.Skills.TitleTip>Habilidades de este peón, ordenadas y filtrables para una vista general.</OrderedWork.Skills.TitleTip>
   <OrderedWork.Skills.Filter>Filtro</OrderedWork.Skills.Filter>
   <OrderedWork.Stats.Base>Stats base</OrderedWork.Stats.Base>
+  <OrderedWork.Stats.BaseTip>Estadísticas y capacidades base de trabajo de este peón.</OrderedWork.Stats.BaseTip>
   <OrderedWork.Stats.Specialized>Stats especializados</OrderedWork.Stats.Specialized>
+  <OrderedWork.Stats.SpecializedTip>Estadísticas que afectan al tipo de trabajo seleccionado o señalado.</OrderedWork.Stats.SpecializedTip>
   <OrderedWork.Stats.Deselect>Deseleccionar</OrderedWork.Stats.Deselect>
   <OrderedWork.Stats.DeselectTip>Limpia el tipo de trabajo seleccionado para que las stats sigan el cursor.</OrderedWork.Stats.DeselectTip>
   <OrderedWork.Work.Recommend>Recom.</OrderedWork.Work.Recommend>

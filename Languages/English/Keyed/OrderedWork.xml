@@ -32,16 +32,23 @@
   <OrderedWork.Filter.Passion>Passion</OrderedWork.Filter.Passion>
   <OrderedWork.Filter.Mods>Include mods</OrderedWork.Filter.Mods>
   <OrderedWork.Filter.Expertise>Expertise (VSE)</OrderedWork.Filter.Expertise>
-  <OrderedWork.Work.Title>Work</OrderedWork.Work.Title>
   <OrderedWork.Work.Types>Work types</OrderedWork.Work.Types>
+  <OrderedWork.Work.TypesTip>Order the WorkTypes this pawn performs. Drag to reorder, click to select, right-click to remove.</OrderedWork.Work.TypesTip>
   <OrderedWork.Work.Givers>Givers</OrderedWork.Work.Givers>
+  <OrderedWork.Work.GiversTitleTip>WorkGiver order for the selected or hovered WorkType. Drag rows to reorder.</OrderedWork.Work.GiversTitleTip>
+  <OrderedWork.Work.LoadTip>Load a named Work preset and replace this pawn's Work policy.</OrderedWork.Work.LoadTip>
+  <OrderedWork.Work.SaveTip>Save this pawn's WorkType and WorkGiver order as a named preset.</OrderedWork.Work.SaveTip>
+  <OrderedWork.Work.CannotTip>WorkTypes this pawn is incapable of performing.</OrderedWork.Work.CannotTip>
   <OrderedWork.Work.Add>Add</OrderedWork.Work.Add>
   <OrderedWork.Work.Cannot>Cannot</OrderedWork.Work.Cannot>
   <OrderedWork.Work.NoLimitations>No limitations</OrderedWork.Work.NoLimitations>
   <OrderedWork.Skills.Title>Skills</OrderedWork.Skills.Title>
+  <OrderedWork.Skills.TitleTip>This pawn's skills, sorted and filtered for overview.</OrderedWork.Skills.TitleTip>
   <OrderedWork.Skills.Filter>Filter</OrderedWork.Skills.Filter>
   <OrderedWork.Stats.Base>Base stats</OrderedWork.Stats.Base>
+  <OrderedWork.Stats.BaseTip>Base work-related stats and capacities for this pawn.</OrderedWork.Stats.BaseTip>
   <OrderedWork.Stats.Specialized>Specialized stats</OrderedWork.Stats.Specialized>
+  <OrderedWork.Stats.SpecializedTip>Stats that affect the selected or hovered WorkType.</OrderedWork.Stats.SpecializedTip>
   <OrderedWork.Stats.Deselect>Deselect</OrderedWork.Stats.Deselect>
   <OrderedWork.Stats.DeselectTip>Clear the selected WorkType so stats follow hover.</OrderedWork.Stats.DeselectTip>
   <OrderedWork.Work.Recommend>Recom.</OrderedWork.Work.Recommend>

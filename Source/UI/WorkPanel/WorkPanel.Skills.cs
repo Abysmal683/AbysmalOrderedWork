@@ -11,7 +11,9 @@ using Verse;
 namespace OrderedWork.UI
 {
     public sealed partial class WorkPanel
-    {        private void DrawTopSkills(Rect rect)
+    {        private const float SkillBarWidth = 56f;
+
+        private void DrawTopSkills(Rect rect)
         {
             int ticks = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             if (ticks - skillTooltipCacheTick >= 60)
@@ -22,19 +24,30 @@ namespace OrderedWork.UI
             List<SkillRow> skills = RankedSkills();
             if (skills.Count == 0)
             {
-                Widgets.Label(new Rect(rect.x, rect.y + 24f, rect.width, 40f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.None", "No skills."));
+                DrawRowText(RowSlice(new Rect(rect.x, rect.y, rect.width, UiSpacing.CompactRowHeight),
+                    rect.x + RowInset, Mathf.Max(0f, rect.width - RowInset * 2f)),
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.None", "No skills."));
                 return;
             }
-            Rect body = new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f));
-            UiScrollPane.Draw(body, ref skillsScroll, Mathf.Max(body.height, skills.Count * 22f), this, delegate(Rect view)
+            UiScrollPane.Draw(rect, ref skillsScroll,
+                Mathf.Max(rect.height, skills.Count * UiSpacing.CompactRowHeight), this, delegate(Rect view)
             {
+                float rowHeight = UiSpacing.CompactRowHeight;
                 for (int i = 0; i < skills.Count; i++)
                 {
                     SkillRow entry = skills[i];
-                    Rect row = new Rect(0f, i * 22f, view.width, 20f);
+                    Rect row = new Rect(0f, i * rowHeight, view.width, rowHeight);
                     UiZebra.Draw(row, i);
-                    Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Micro, row.y + UiSpacing.Micro, row.width - 132f, UiSpacing.XLarge), entry.Label);
-                    Rect icon = new Rect(row.xMax - 110f, row.y + UiSpacing.Pad, 16f, 16f);
+                    Rect bar = new Rect(row.xMax - RowInset - SkillBarWidth,
+                        row.y + Mathf.Max(0f, (rowHeight - UiSpacing.Small) * 0.5f),
+                        SkillBarWidth, UiSpacing.Small);
+                    Rect level = RowSlice(row, bar.x - UiSpacing.Pad - RowLevelWidth, RowLevelWidth);
+                    Rect icon = new Rect(level.x - UiSpacing.Pad - UiSpacing.IconSmall,
+                        row.y + Mathf.Max(0f, (rowHeight - UiSpacing.IconSmall) * 0.5f),
+                        UiSpacing.IconSmall, UiSpacing.IconSmall);
+                    float labelX = row.x + RowInset;
+                    Rect label = RowSlice(row, labelX, Mathf.Max(0f, icon.x - UiSpacing.Small - labelX));
+                    DrawRowText(label, entry.Label);
                     if (entry.IsExpertise)
                     {
                         DrawExpertiseStar(icon);
@@ -43,8 +56,8 @@ namespace OrderedWork.UI
                     {
                         WorkTypePaletteView.DrawPassionIcon(icon, entry.Passion);
                     }
-                    Widgets.Label(new Rect(row.xMax - 90f, row.y + UiSpacing.Micro, 24f, UiSpacing.XLarge), entry.Level.ToString());
-                    DrawSkillBar(new Rect(row.xMax - 62f, row.y + 7f, 58f, UiSpacing.Small), entry);
+                    DrawRowText(level, entry.Level.ToString());
+                    DrawSkillBar(bar, entry);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, SkillTooltip(entry));
                 }
             });

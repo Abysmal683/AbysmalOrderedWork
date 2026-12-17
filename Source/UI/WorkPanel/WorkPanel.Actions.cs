@@ -12,35 +12,14 @@ using Verse;
 namespace OrderedWork.UI
 {
     public sealed partial class WorkPanel
-    {        private void DrawHeader(Rect rect)
+    {        private void OpenLoadWorkPreset()
         {
-            Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(rect.x, rect.y, 152f, UiSpacing.RowHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Title", "Work"));
-            Text.Font = GameFont.Small;
+            Find.WindowStack.Add(new Dialog_WorkPreset(true, null, ApplyPreset));
+        }
 
-            // R18 S3: header controls use the standard ControlHeight and widths in
-            // multiples of 4, vertically centered in the 32px header band.
-            const float actionWidth = 64f;
-            const float clipboardWidth = 96f;
-            Rect save = new Rect(rect.xMax - actionWidth, rect.y + UiSpacing.Pad, actionWidth, UiSpacing.ControlHeight);
-            Rect load = new Rect(save.x - UiSpacing.Small - actionWidth, rect.y + UiSpacing.Pad, actionWidth, UiSpacing.ControlHeight);
-            Rect clipboard = new Rect(load.x - UiSpacing.Small - clipboardWidth, rect.y + UiSpacing.Pad, clipboardWidth, UiSpacing.ControlHeight);
-            if (UiButtonBar.ButtonEllipsis(clipboard,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
-                true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardTip",
-                    "Copy or paste WorkType order and giver order independently.")))
-            {
-                OpenClipboardMenu();
-            }
-            if (UiButtonBar.Button(load, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load"), true, "Load a named Work preset and replace this pawn's Work policy."))
-            {
-                Find.WindowStack.Add(new Dialog_WorkPreset(true, null, ApplyPreset));
-            }
-            if (UiButtonBar.Button(save, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save"), true, "Save this pawn's WorkType and WorkGiver order as a named preset."))
-            {
-                Find.WindowStack.Add(new Dialog_WorkPreset(false, CapturePreset, null, pawn.LabelShort));
-            }
+        private void OpenSaveWorkPreset()
+        {
+            Find.WindowStack.Add(new Dialog_WorkPreset(false, CapturePreset, null, pawn.LabelShort));
         }
 
         private void OpenClipboardMenu()

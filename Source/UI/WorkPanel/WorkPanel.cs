@@ -105,8 +105,6 @@ namespace OrderedWork.UI
             EnsureInitialized();
 
             WorkPanelRects layout = WorkPanelLayout.Build(area, giversExpanded);
-            if (Mouse.IsOver(layout.Header)) IsMouseOverModule = true;
-            DrawHeader(layout.Header);
             if (layout.Stacked)
             {
                 if (Mouse.IsOver(layout.WorkTypes)) IsMouseOverModule = true;
@@ -155,43 +153,82 @@ namespace OrderedWork.UI
 
         private void DrawMetadataColumn(Rect rect)
         {
-            Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
-            float innerHeight = Mathf.Max(0f, rect.height - UiSpacing.RowPadding * 2f);
-            float skillsHeight = Mathf.Clamp(innerHeight * 0.58f, 152f, 420f);
-            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth, skillsHeight);
-            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, innerWidth,
-                Mathf.Max(0f, innerHeight - skillsHeight - UiSpacing.RowPadding));
+            UiPanel.Draw(rect, UiColors.PanelBody, DrawMetadataContent);
+        }
+
+        private void DrawMetadataContent(Rect content)
+        {
+            float skillsSectionHeight = WorkPanelMetrics.SkillsSectionHeight(content.height);
+            Rect skillsSection = new Rect(content.x, content.y, content.width, skillsSectionHeight);
+            Rect statsSection = new Rect(content.x, skillsSection.yMax + WorkPanelMetrics.MetadataSectionGap,
+                content.width, WorkPanelMetrics.BaseStatsHeight(content.height));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
             string skillsTitle = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills");
-            Rect filter = new Rect(skills.xMax - FilterButtonWidth, skills.y, FilterButtonWidth, UiSpacing.CompactRowHeight);
-            Rect expertiseButton = new Rect(filter.x - UiSpacing.Pad - ExpertiseButtonWidth, skills.y,
-                ExpertiseButtonWidth, UiSpacing.CompactRowHeight);
+            string skillsTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.TitleTip",
+                "This pawn's skills, sorted and filtered for overview.");
+            Rect skillsHeader = new Rect(skillsSection.x, skillsSection.y, skillsSection.width,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect filter = new Rect(skillsHeader.xMax - FilterButtonWidth, skillsHeader.y, FilterButtonWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect expertiseButton = new Rect(filter.x - UiSpacing.Pad - ExpertiseButtonWidth, skillsHeader.y,
+                ExpertiseButtonWidth, WorkPanelMetrics.ModuleHeaderHeight);
             float titleRight = hasVse ? expertiseButton.x : filter.x;
-            Rect skillsTitleRect = new Rect(skills.x, skills.y,
-                Mathf.Max(0f, titleRight - skills.x - UiSpacing.Small), UiSpacing.CompactRowHeight);
-            DrawRowText(skillsTitleRect, skillsTitle);
-            if (Mouse.IsOver(skillsTitleRect)) TooltipHandler.TipRegion(skillsTitleRect, skillsTitle);
+            Rect skillsTitleRect = new Rect(skillsHeader.x, skillsHeader.y,
+                Mathf.Max(0f, titleRight - skillsHeader.x - UiSpacing.Small), skillsHeader.height);
+            DrawModuleTitle(skillsTitleRect, skillsTitle, skillsTip);
             if (hasVse)
             {
-                if (Widgets.ButtonText(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Expertise", "Expertise")))
+                if (UiButtonBar.Button(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Expertise", "Expertise"), true,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenExpertise", "Open the VSE expertise interface for this pawn.")))
                 {
                     VseExpertiseAdapter.OpenPanel(pawn);
                 }
-                TooltipHandler.TipRegion(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenExpertise", "Open the VSE expertise interface for this pawn."));
             }
-            if (Widgets.ButtonText(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Filter", "Filter")))
+            if (UiButtonBar.Button(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Filter", "Filter"), true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters.")))
             {
                 Find.WindowStack.Add(new Dialog_SkillFilter(
                     skillFilter.Level, skillFilter.Passion, skillFilter.Expertise, skillFilter.Mods,
                     hasVse, ApplySkillFilter));
             }
-            TooltipHandler.TipRegion(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters."));
-            DrawTopSkills(skills);
-            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.Micro, innerWidth, UiSpacing.Micro),
+            Rect skillsBody = new Rect(skillsSection.x, skillsHeader.yMax + WorkPanelMetrics.ModuleHeaderGap,
+                skillsSection.width,
+                Mathf.Max(0f, skillsSection.yMax - skillsHeader.yMax - WorkPanelMetrics.ModuleHeaderGap));
+            DrawTopSkills(skillsBody);
+            Widgets.DrawBoxSolid(new Rect(content.x, skillsSection.yMax + UiSpacing.Pad, content.width, UiSpacing.Micro),
                 UiColors.SectionSeparator);
-            DrawGenericStats(stats);
+            DrawGenericStats(statsSection);
+        }
+
+        internal static void DrawModuleTitle(Rect rect, string title, string tooltip)
+        {
+            DrawBoldRowText(rect, title);
+            if (Mouse.IsOver(rect) && !string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(rect, tooltip);
+            }
+        }
+
+        internal static void DrawBoldRowText(Rect row, string text)
+        {
+            TextAnchor previousAnchor = Text.Anchor;
+            bool previousWrap = Text.WordWrap;
+            GUIStyle style = Text.CurFontStyle;
+            FontStyle previousStyle = style.fontStyle;
+            try
+            {
+                style.fontStyle = FontStyle.Bold;
+                Text.Anchor = TextAnchor.MiddleLeft;
+                Text.WordWrap = false;
+                Widgets.LabelEllipses(row, text);
+            }
+            finally
+            {
+                style.fontStyle = previousStyle;
+                Text.WordWrap = previousWrap;
+                Text.Anchor = previousAnchor;
+            }
         }
 
         /// <summary>
@@ -244,12 +281,12 @@ namespace OrderedWork.UI
 
         private void DrawStacked(WorkPanelRects layout)
         {
-            // Section heights mirror WorkPanelLayout.Build so the stacked mouse-over
+            // Section heights come from WorkPanelLayout so the stacked mouse-over
             // rects and the scrolled content stay aligned.
-            const float workHeight = 330f;
-            const float giversHeight = 260f;
-            const float metadataHeight = 300f;
-            const float gap = UiSpacing.Small;
+            float workHeight = WorkPanelMetrics.StackedWorkHeight;
+            float giversHeight = WorkPanelMetrics.StackedGiversHeight;
+            float metadataHeight = WorkPanelMetrics.StackedMetadataHeight;
+            float gap = WorkPanelMetrics.ModuleGap;
             Rect viewport = layout.Body;
             float trackWidth = WorkGridScrollView.Thickness;
             Rect contentViewport = new Rect(viewport.x, viewport.y,
@@ -264,9 +301,7 @@ namespace OrderedWork.UI
                 Rect workRect = new Rect(0f, 0f, view.width, workHeight);
                 Rect giversRect = new Rect(0f, workHeight + gap, view.width, giversHeight);
                 DrawWorkTypesColumn(workRect, Mouse.IsOver(giversRect));
-                Widgets.DrawBoxSolid(new Rect(0f, workHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawGiversColumn(giversRect);
-                Widgets.DrawBoxSolid(new Rect(0f, workHeight + gap + giversHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawMetadataColumn(new Rect(0f, workHeight + gap + giversHeight + gap, view.width, metadataHeight));
             }
             finally

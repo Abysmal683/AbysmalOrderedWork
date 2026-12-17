@@ -15,21 +15,51 @@ namespace OrderedWork.UI
     public sealed partial class WorkPanel
     {        private void DrawWorkTypesColumn(Rect rect, bool keepHoverWhenEmpty)
         {
-            Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
-            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
-                UiSpacing.ControlHeight);
-            const float buttonWidth = 64f;
-            Rect addButton = new Rect(header.xMax - buttonWidth, header.y, buttonWidth, UiSpacing.ControlHeight);
-            Rect giversButton = new Rect(addButton.x - UiSpacing.Pad - buttonWidth, header.y, buttonWidth,
-                UiSpacing.ControlHeight);
-            Rect recommendButton = new Rect(giversButton.x - UiSpacing.Pad - buttonWidth, header.y, buttonWidth,
-                UiSpacing.ControlHeight);
+            UiPanel.Draw(rect, UiColors.PanelBody, delegate(Rect content)
+            {
+                DrawWorkTypesContent(content, keepHoverWhenEmpty);
+            });
+        }
+
+        private void DrawWorkTypesContent(Rect content, bool keepHoverWhenEmpty)
+        {
+            WorkTypesHeaderSlots slots = WorkPanelMetrics.WorkTypesHeader(content.width);
+            float titleY = content.y;
+            Rect titleRect = new Rect(content.x, titleY, slots.TitleWidth, WorkPanelMetrics.ModuleHeaderHeight);
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Types", "Work types");
-            Rect titleRect = new Rect(header.x, header.y,
-                Mathf.Max(0f, recommendButton.x - header.x - UiSpacing.Small), header.height);
-            DrawRowText(titleRect, title);
-            if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
+            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.TypesTip",
+                "Order the WorkTypes this pawn performs. Drag to reorder, click to select, right-click to remove.");
+            DrawModuleTitle(titleRect, title, titleTip);
+
+            Rect loadButton = new Rect(content.x + slots.LoadX, titleY, slots.PresetButtonWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect saveButton = new Rect(content.x + slots.SaveX, titleY, slots.PresetButtonWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            if (UiButtonBar.ButtonEllipsis(loadButton,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load"), true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.LoadTip",
+                    "Load a named Work preset and replace this pawn's Work policy.")))
+            {
+                OpenLoadWorkPreset();
+            }
+            if (UiButtonBar.ButtonEllipsis(saveButton,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save"), true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SaveTip",
+                    "Save this pawn's WorkType and WorkGiver order as a named preset.")))
+            {
+                OpenSaveWorkPreset();
+            }
+
+            float toolbarY = content.y + WorkPanelMetrics.WorkTypesTitleRowHeight + WorkPanelMetrics.ModuleHeaderGap;
+            Rect recommendButton = new Rect(content.x + slots.RecommendX, toolbarY, slots.RecommendWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect giversButton = new Rect(content.x + slots.GiversX, toolbarY, slots.GiversWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect addButton = new Rect(content.x + slots.AddX, toolbarY, slots.AddWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+            Rect clipboardButton = new Rect(content.x + slots.ClipboardX, toolbarY, slots.ClipboardWidth,
+                WorkPanelMetrics.ModuleHeaderHeight);
+
             if (UiButtonBar.Button(recommendButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Recommend", "Recom."), true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.RecommendTip", "Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.")))
             {
@@ -55,10 +85,18 @@ namespace OrderedWork.UI
             {
                 ShowAddWorkTypeMenu();
             }
+            if (UiButtonBar.ButtonEllipsis(clipboardButton,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
+                true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardTip",
+                    "Copy or paste WorkType order and giver order independently.")))
+            {
+                OpenClipboardMenu();
+            }
 
-            float bodyTop = header.yMax + UiSpacing.Pad;
-            Rect body = new Rect(rect.x + UiSpacing.RowPadding, bodyTop, innerWidth,
-                Mathf.Max(0f, rect.yMax - UiSpacing.RowPadding - bodyTop));
+            float bodyTop = toolbarY + WorkPanelMetrics.ModuleHeaderHeight + UiSpacing.Pad;
+            Rect body = new Rect(content.x, bodyTop, content.width,
+                Mathf.Max(0f, content.yMax - bodyTop));
             List<WorkTypeDef> unable = UnableWorkTypes();
             float unableHeight = unable.Count > 0 ? body.height * 0.30f : 0f;
             Rect active = new Rect(body.x, body.y, body.width, body.height - unableHeight - (unableHeight > 0f ? Gap : 0f));
@@ -215,14 +253,15 @@ namespace OrderedWork.UI
 
         private void DrawUnableWorkTypes(Rect rect, List<WorkTypeDef> unable)
         {
-            Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            Rect titleRect = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad,
-                Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f), UiSpacing.CompactRowHeight);
-            DrawRowText(titleRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"));
+            Rect titleRect = new Rect(rect.x + RowInset, rect.y + UiSpacing.Pad,
+                Mathf.Max(0f, rect.width - RowInset * 2f), WorkPanelMetrics.ModuleHeaderHeight);
+            DrawModuleTitle(titleRect,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.CannotTip",
+                    "WorkTypes this pawn is incapable of performing."));
             float listTop = titleRect.yMax + UiSpacing.Pad;
-            Rect list = new Rect(rect.x + UiSpacing.RowPadding, listTop,
-                Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f),
-                Mathf.Max(0f, rect.yMax - UiSpacing.Pad - listTop));
+            Rect list = new Rect(rect.x, listTop, rect.width,
+                Mathf.Max(0f, rect.yMax - listTop));
             if (unable.Count == 0)
             {
                 DrawRowText(RowSlice(new Rect(list.x, list.y, list.width, UiSpacing.CompactRowHeight),

@@ -14,8 +14,8 @@ namespace OrderedWork.UI
         {
             statTooltips.Tick();
             DrawStatsHeader(rect);
-            Rect body = new Rect(rect.x, rect.y + UiSpacing.ControlHeight, rect.width,
-                Mathf.Max(0f, rect.height - UiSpacing.ControlHeight));
+            Rect body = new Rect(rect.x, rect.y + WorkPanelMetrics.ModuleHeaderHeight + WorkPanelMetrics.ModuleHeaderGap,
+                rect.width, Mathf.Max(0f, rect.height - WorkPanelMetrics.ModuleHeaderHeight - WorkPanelMetrics.ModuleHeaderGap));
             WorkTypeDef? selected = MetadataWorkType();
             List<StatDef> selectedStats = selected != null ? StatIndex.GetFor(selected) : new List<StatDef>();
             int contentRows = selectedStats.Count + (selected != null && BestSkillDef(selected) != null ? 1 : 0);
@@ -68,12 +68,13 @@ namespace OrderedWork.UI
         private void DrawStatsHeader(Rect rect)
         {
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Specialized", "Specialized stats");
+            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.SpecializedTip",
+                "Stats that affect the selected or hovered WorkType.");
             const float buttonWidth = 80f;
-            Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, UiSpacing.CompactRowHeight);
+            Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, WorkPanelMetrics.ModuleHeaderHeight);
             Rect titleRect = new Rect(rect.x, rect.y, Mathf.Max(0f, deselect.x - rect.x - UiSpacing.Small),
-                UiSpacing.CompactRowHeight);
-            DrawRowText(titleRect, title);
-            if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
+                WorkPanelMetrics.ModuleHeaderHeight);
+            DrawModuleTitle(titleRect, title, titleTip);
             if (UiButtonBar.ButtonEllipsis(deselect,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Deselect", "Deselect"),
                 state.HasSelection,
@@ -94,10 +95,13 @@ namespace OrderedWork.UI
         private void DrawGenericStats(Rect rect)
         {
             statTooltips.Tick();
-            DrawRowText(new Rect(rect.x, rect.y, rect.width, UiSpacing.CompactRowHeight),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats"));
-            Rect body = new Rect(rect.x, rect.y + UiSpacing.ControlHeight, rect.width,
-                Mathf.Max(0f, rect.height - UiSpacing.ControlHeight));
+            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats");
+            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.BaseTip",
+                "Base work-related stats and capacities for this pawn.");
+            Rect titleRect = new Rect(rect.x, rect.y, rect.width, WorkPanelMetrics.ModuleHeaderHeight);
+            DrawModuleTitle(titleRect, title, titleTip);
+            Rect body = new Rect(rect.x, rect.y + WorkPanelMetrics.ModuleHeaderHeight + WorkPanelMetrics.ModuleHeaderGap,
+                rect.width, Mathf.Max(0f, rect.height - WorkPanelMetrics.ModuleHeaderHeight - WorkPanelMetrics.ModuleHeaderGap));
             UiScrollPane.Draw(body, ref genericStatsScroll, Mathf.Max(body.height, 140f), genericStatsScrollOwner, delegate(Rect view)
             {
                 float y = 0f;

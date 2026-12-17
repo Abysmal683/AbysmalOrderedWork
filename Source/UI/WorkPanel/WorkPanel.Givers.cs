@@ -15,34 +15,38 @@ namespace OrderedWork.UI
     public sealed partial class WorkPanel
     {        private void DrawGiversColumn(Rect rect)
         {
-            Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
+            UiPanel.Draw(rect, UiColors.PanelBody, delegate(Rect content)
+            {
+                DrawGiversContent(content);
+            });
+        }
+
+        private void DrawGiversContent(Rect content)
+        {
             if (!giversExpanded)
             {
-                DrawStats(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
-                    Mathf.Max(0f, rect.height - UiSpacing.RowPadding * 2f)),
-                    ref specializedStatsScroll);
+                DrawStats(content, ref specializedStatsScroll);
                 return;
             }
             // R19 S1: the giver list follows the same target as the stats
             // (selection, else the hovered work) so hovering a work while nothing
             // is selected shows and updates its giver rows.
             WorkTypeDef? workType = MetadataWorkType();
-            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
-                UiSpacing.ControlHeight);
+            Rect header = new Rect(content.x, content.y, content.width, WorkPanelMetrics.ModuleHeaderHeight);
             string title = workType != null
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
                 : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers");
+            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.GiversTitleTip",
+                "WorkGiver order for the selected or hovered WorkType. Drag rows to reorder.");
             const float resetWidth = 72f;
             const float resetAllWidth = 132f;
             Rect resetAllButton = new Rect(header.xMax - resetAllWidth, header.y, resetAllWidth,
-                UiSpacing.ControlHeight);
+                WorkPanelMetrics.ModuleHeaderHeight);
             Rect resetButton = new Rect(resetAllButton.x - UiSpacing.Pad - resetWidth, header.y, resetWidth,
-                UiSpacing.ControlHeight);
+                WorkPanelMetrics.ModuleHeaderHeight);
             Rect titleRect = new Rect(header.x, header.y,
                 Mathf.Max(0f, resetButton.x - header.x - UiSpacing.Small), header.height);
-            DrawRowText(titleRect, title);
-            if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
+            DrawModuleTitle(titleRect, title, titleTip);
             List<string>? draft = CurrentGiverDraft();
             List<string>? baseline = CurrentGiverBaseline();
             bool changed = draft != null && baseline != null && !SameOrder(draft, baseline);
@@ -87,11 +91,12 @@ namespace OrderedWork.UI
                 }
             }
 
-            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, innerWidth,
-                Mathf.Max(0f, rect.yMax - UiSpacing.RowPadding - (header.yMax + UiSpacing.Pad)));
-            float statsHeight = Mathf.Clamp(body.height * 0.30f, 96f, 180f);
-            Rect listRect = new Rect(body.x, body.y, body.width, Mathf.Max(0f, body.height - statsHeight - Gap));
-            Rect statsRect = new Rect(body.x, listRect.yMax + Gap, body.width, statsHeight);
+            Rect body = new Rect(content.x, header.yMax + WorkPanelMetrics.ModuleHeaderGap, content.width,
+                Mathf.Max(0f, content.yMax - header.yMax - WorkPanelMetrics.ModuleHeaderGap));
+            float statsHeight = WorkPanelMetrics.ExpandedStatsHeight(body.height);
+            float listHeight = WorkPanelMetrics.ExpandedListHeight(body.height);
+            Rect listRect = new Rect(body.x, body.y, body.width, listHeight);
+            Rect statsRect = new Rect(body.x, listRect.yMax + WorkPanelMetrics.ModuleGap, body.width, statsHeight);
             Widgets.DrawBoxSolid(new Rect(body.x, listRect.yMax + UiSpacing.Pad, body.width, UiSpacing.Micro), UiColors.SectionSeparator);
             if (workType == null || draft == null)
             {
