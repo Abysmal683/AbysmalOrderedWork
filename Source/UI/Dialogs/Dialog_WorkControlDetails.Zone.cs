@@ -15,6 +15,31 @@ namespace OrderedWork.UI
         private Area? detailZoneArea;
         private bool detailZoneInitialized;
         private bool detailZoneMissing;
+        private Vector2 detailZoneScroll;
+        private readonly object zoneScrollOwner = new object();
+
+        private void DrawZoneModule(Rect moduleRect)
+        {
+            UiPanel.Draw(moduleRect, UiColors.PanelBody, body =>
+            {
+                GUI.BeginGroup(body);
+                try
+                {
+                    const float contentHeight = 172f;
+                    UiScrollPane.Draw(new Rect(0f, 0f, body.width, body.height),
+                        ref detailZoneScroll, contentHeight, zoneScrollOwner,
+                        delegate(Rect view)
+                        {
+                            DrawZoneTab(new Rect(view.x, view.y, view.width, Mathf.Max(view.height, contentHeight)));
+                        });
+                }
+                finally
+                {
+                    GUI.EndGroup();
+                    Text.Font = GameFont.Small;
+                }
+            });
+        }
 
         private void DrawZoneTab(Rect content)
         {

@@ -42,6 +42,7 @@ namespace OrderedWork.Tests
             Run("HourFocusStack lists remaining works after the prioritized columns", TestFocusRemainingWorks);
             Run("HourFocusStack paints and erases priority slots", TestFocusPaintPriority);
             Run("HourFocusStack leaves base order unchanged", TestFocusBaseUnchanged);
+            Run("HourFocusStack moves and adds priority rows within the configured columns", TestFocusMoveAndAddPriority);
             Run("AtomicJsonRecordStore roundtrips and backs up", TestAtomicStoreRoundtrip);
             Run("AtomicJsonRecordStore rejects unsupported schema", TestAtomicStoreSchema);
             Run("Profile normalize drops null, empty and duplicate givers", TestProfileNormalize);
@@ -190,6 +191,8 @@ namespace OrderedWork.Tests
             Run("Schedule rules fall back to first available when Anything is null", TestScheduleSanitizeFirstAvailable);
             Run("Schedule rules sanitize a slot list with padding", TestScheduleSanitizeSlots);
             Run("Schedule rules normalize preset slots to 24 non-empty entries", TestSchedulePresetNormalization);
+            Run("Schedule hour gradient is night blue/violet at midnight and yellow at noon", TestScheduleHourGradient);
+            Run("Schedule hour gradient wraps and interpolates smoothly by hour", TestScheduleHourGradientWrapAndInterpolation);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -615,6 +618,25 @@ namespace OrderedWork.Tests
             List<string> baseOrder = new List<string> { "Hunter", "Doctor", "Cook" };
             HourFocusStack.BuildEffectiveOrder(baseOrder, new[] { "Cook" });
             AssertSequence(new[] { "Hunter", "Doctor", "Cook" }, baseOrder);
+        }
+
+        private static void TestFocusMoveAndAddPriority()
+        {
+            List<string> focus = new List<string> { "A", "B", "C" };
+            AssertSequence(new[] { "B", "C", "A" }, HourFocusStack.MovePriority(focus, 0, 2, 3));
+            AssertSequence(new[] { "C", "A", "B" }, HourFocusStack.MovePriority(focus, 2, 0, 3));
+            AssertSequence(new[] { "A", "B", "C" }, HourFocusStack.MovePriority(focus, -1, 2, 3));
+            AssertSequence(new[] { "A", "B", "C" }, HourFocusStack.MovePriority(focus, 3, 0, 3));
+            AssertSequence(new[] { "A", "B", "C" }, HourFocusStack.MovePriority(focus, 1, 1, 3));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.MovePriority(focus, 0, 2, 2));
+
+            List<string> partial = new List<string> { "A", "B" };
+            AssertSequence(new[] { "B", "A" }, HourFocusStack.MovePriority(partial, 0, 2, 3));
+            AssertSequence(new[] { "A", "B", "D" }, HourFocusStack.AddPriority(partial, "D", 3));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.AddPriority(partial, "D", 2));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.AddPriority(partial, "A", 3));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.AddPriority(partial, " ", 3));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.AddPriority(partial, null, 3));
         }
         private static ApparelSlotKey TorsoShell()
         {
@@ -5032,6 +5054,68 @@ namespace OrderedWork.Tests
             List<string> empty = ScheduleRules.NormalizePresetSlots(null, available, "Anything");
             AssertEqual(24, empty.Count);
             Assert(empty.All(slot => slot == "Anything"), "A missing slot list normalizes to 24 Anything hours");
+        }
+
+        private static void TestScheduleHourGradient()
+        {
+            ScheduleHourColor midnight = ScheduleRules.HourColor(0f);
+            Assert(midnight.B > midnight.R && midnight.B > midnight.G,
+                "Midnight is blue/violet (blue dominates red and green)");
+            Assert(midnight.B > 0.35f, "Midnight keeps a visible blue/violet channel");
+            ScheduleHourColor noon = ScheduleRules.HourColor(12f);
+            Assert(noon.R >= noon.G && noon.G > noon.B, "Noon is warm yellow/orange toward yellow");
+            Assert(noon.R > 0.8f && noon.G > 0.7f, "Noon is bright");
+            ScheduleHourColor morning = ScheduleRules.HourColor(7f);
+            Assert(morning.R > morning.G && morning.G > morning.B, "Morning is orange");
+            ScheduleHourColor evening = ScheduleRules.HourColor(19f);
+            Assert(evening.B > evening.G, "Evening transitions back toward blue/violet");
+            for (int hour = 0; hour < 24; hour++)
+            {
+                ScheduleHourColor color = ScheduleRules.HourColor(hour);
+                Assert(color.R >= 0f && color.R <= 1f, "Red stays in range at hour " + hour);
+                Assert(color.G >= 0f && color.G <= 1f, "Green stays in range at hour " + hour);
+                Assert(color.B >= 0f && color.B <= 1f, "Blue stays in range at hour " + hour);
+            }
+        }
+
+        private static void TestScheduleHourGradientWrapAndInterpolation()
+        {
+            ScheduleHourColor midnight = ScheduleRules.HourColor(0f);
+            ScheduleHourColor wrapped = ScheduleRules.HourColor(24f);
+            AssertEqualFloat(midnight.R, wrapped.R);
+            AssertEqualFloat(midnight.G, wrapped.G);
+            AssertEqualFloat(midnight.B, wrapped.B);
+            ScheduleHourColor before = ScheduleRules.HourColor(-1f);
+            ScheduleHourColor late = ScheduleRules.HourColor(23f);
+            AssertEqualFloat(before.R, late.R);
+            AssertEqualFloat(before.G, late.G);
+            AssertEqualFloat(before.B, late.B);
+            ScheduleHourColor overflow = ScheduleRules.HourColor(30f);
+            ScheduleHourColor six = ScheduleRules.HourColor(6f);
+            AssertEqualFloat(overflow.R, six.R);
+            AssertEqualFloat(overflow.G, six.G);
+            AssertEqualFloat(overflow.B, six.B);
+
+            ScheduleHourColor seven = ScheduleRules.HourColor(7f);
+            ScheduleHourColor half = ScheduleRules.HourColor(6.5f);
+            AssertBetween(half.R, six.R, seven.R);
+            AssertBetween(half.G, six.G, seven.G);
+            AssertBetween(half.B, six.B, seven.B);
+            AssertEqualFloat((six.R + seven.R) * 0.5f, half.R);
+            AssertEqualFloat((six.G + seven.G) * 0.5f, half.G);
+            AssertEqualFloat((six.B + seven.B) * 0.5f, half.B);
+            ScheduleHourColor nan = ScheduleRules.HourColor(float.NaN);
+            AssertEqualFloat(midnight.R, nan.R);
+            AssertEqualFloat(midnight.G, nan.G);
+            AssertEqualFloat(midnight.B, nan.B);
+        }
+
+        private static void AssertBetween(float value, float a, float b)
+        {
+            float low = a < b ? a : b;
+            float high = a > b ? a : b;
+            Assert(value >= low - 0.0001f && value <= high + 0.0001f,
+                "Expected " + value + " between " + low + " and " + high + ".");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

@@ -186,6 +186,7 @@
   <OrderedWork.WorkControl.WorkTypes>Tipos de trabajo: </OrderedWork.WorkControl.WorkTypes>
   <OrderedWork.WorkTypes.GiversLabel>Tareas:</OrderedWork.WorkTypes.GiversLabel>
   <OrderedWork.WorkTypes.SkillFallback>habilidad</OrderedWork.WorkTypes.SkillFallback>
+  <OrderedWork.WorkTypes.SearchTip>Buscar tipos de trabajo por nombre o habilidad.</OrderedWork.WorkTypes.SearchTip>
   <OrderedWork.WorkTypes.SkillsLabel>Habilidades:</OrderedWork.WorkTypes.SkillsLabel>
   <OrderedWork.Zone.ManageTip>Abre el gestor de áreas original. Allí puedes crear, eliminar, ampliar o reducir áreas; Ordered Work solo asigna áreas existentes.</OrderedWork.Zone.ManageTip>
   <OrderedWork.Presets.DeleteConfirm>¿Eliminar '</OrderedWork.Presets.DeleteConfirm>
@@ -419,7 +420,6 @@
   <OrderedWork.Tab.Equipment>Equipo</OrderedWork.Tab.Equipment>
   <OrderedWork.Common.DropdownArrow>  ▼</OrderedWork.Common.DropdownArrow>
   <OrderedWork.WorkControl.Any>Cualquiera</OrderedWork.WorkControl.Any>
-  <OrderedWork.ScheduleFocus.LevelShort>N{0}</OrderedWork.ScheduleFocus.LevelShort>
   <OrderedWork.Stats.PercentLine>{0}: {1}%</OrderedWork.Stats.PercentLine>
   <OrderedWork.Equipment.AssignHint>Clic derecho para asignar o quitar.</OrderedWork.Equipment.AssignHint>
   <OrderedWork.Equipment.WorkTypeHint>Conjunto global de WorkType.</OrderedWork.Equipment.WorkTypeHint>

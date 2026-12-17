@@ -186,6 +186,7 @@
   <OrderedWork.WorkControl.WorkTypes>Work types: </OrderedWork.WorkControl.WorkTypes>
   <OrderedWork.WorkTypes.GiversLabel>Givers:</OrderedWork.WorkTypes.GiversLabel>
   <OrderedWork.WorkTypes.SkillFallback>skill</OrderedWork.WorkTypes.SkillFallback>
+  <OrderedWork.WorkTypes.SearchTip>Search WorkTypes by name or skill.</OrderedWork.WorkTypes.SearchTip>
   <OrderedWork.WorkTypes.SkillsLabel>Skills:</OrderedWork.WorkTypes.SkillsLabel>
   <OrderedWork.Zone.ManageTip>Open the vanilla area manager. Create, delete, expand or reduce areas there; Ordered Work only assigns existing areas.</OrderedWork.Zone.ManageTip>
   <OrderedWork.Presets.DeleteConfirm>Delete '</OrderedWork.Presets.DeleteConfirm>
@@ -419,7 +420,6 @@
   <OrderedWork.Tab.Equipment>Equipment</OrderedWork.Tab.Equipment>
   <OrderedWork.Common.DropdownArrow>  ▼</OrderedWork.Common.DropdownArrow>
   <OrderedWork.WorkControl.Any>Any</OrderedWork.WorkControl.Any>
-  <OrderedWork.ScheduleFocus.LevelShort>N{0}</OrderedWork.ScheduleFocus.LevelShort>
   <OrderedWork.Stats.PercentLine>{0}: {1}%</OrderedWork.Stats.PercentLine>
   <OrderedWork.Equipment.AssignHint>Right-click to assign or remove.</OrderedWork.Equipment.AssignHint>
   <OrderedWork.Equipment.WorkTypeHint>Global WorkType set.</OrderedWork.Equipment.WorkTypeHint>

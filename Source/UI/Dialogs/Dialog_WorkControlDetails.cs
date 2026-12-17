@@ -20,7 +20,6 @@ namespace OrderedWork.UI
         {
             Work,
             Schedule,
-            Zone,
             Equipment
         }
 
@@ -133,8 +132,7 @@ namespace OrderedWork.UI
             List<DetailTab> tabs = new List<DetailTab>
             {
                 DetailTab.Work,
-                DetailTab.Schedule,
-                DetailTab.Zone
+                DetailTab.Schedule
             };
             if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
             {
@@ -148,7 +146,6 @@ namespace OrderedWork.UI
             {
                 DetailTab.Work => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Work", "Work"),
                 DetailTab.Schedule => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"),
-                DetailTab.Zone => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Title", "Zone"),
                 _ => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Equipment", "Equipment")
             }).ToArray();
             int selectedTabIndex = Mathf.Max(0, tabs.IndexOf(detailTab));
@@ -159,7 +156,9 @@ namespace OrderedWork.UI
                     detailTabScroll = Vector2.zero;
                 });
 
-            Rect content = new Rect(UiSpacing.MediumLarge, tabRow.y + UiSpacing.Small, inRect.width - 24f, inRect.height - tabRow.y - 48f);
+            Rect content = new Rect(UiSpacing.MediumLarge, tabRow.yMax + UiSpacing.Small,
+                inRect.width - UiSpacing.MediumLarge * 2f,
+                Mathf.Max(0f, inRect.yMax - tabRow.yMax - UiSpacing.Small - UiSpacing.MediumLarge));
 
             switch (detailTab)
             {
@@ -172,10 +171,7 @@ namespace OrderedWork.UI
                     break;
                 case DetailTab.Schedule:
                     windowDragPriority.BlockOver(content);
-                    DrawScrollableTab(content, DrawScheduleTab, 860f, 540f);
-                    break;
-                case DetailTab.Zone:
-                    DrawScrollableTab(content, DrawZoneTab, 500f, 300f);
+                    DrawScrollableTab(content, DrawScheduleTab, 860f, 560f);
                     break;
                 case DetailTab.Equipment:
                     DrawEquipmentTab(content);
@@ -267,6 +263,7 @@ namespace OrderedWork.UI
             detailZoneArea = null;
             detailZoneInitialized = false;
             detailZoneMissing = false;
+            detailZoneScroll = Vector2.zero;
             detailTabScroll = Vector2.zero;
             Find.Selector.ClearSelection();
             Find.Selector.Select(pawn, true, false);

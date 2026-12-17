@@ -4,14 +4,17 @@
   <OrderedWork.ScheduleFocus.Title>Foco</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.CopyHour>Copiar hora</OrderedWork.ScheduleFocus.CopyHour>
   <OrderedWork.ScheduleFocus.PasteHour>Pegar hora</OrderedWork.ScheduleFocus.PasteHour>
-  <OrderedWork.ScheduleFocus.PaintHint>Clic izquierdo: pintar prioridad · Clic derecho: quitar foco · Clic derecho en una celda de hora: limpiar hora</OrderedWork.ScheduleFocus.PaintHint>
+  <OrderedWork.ScheduleFocus.PaintHint>Clic izquierdo: pintar prioridad · Arrastrar filas: reordenar · Clic derecho: quitar foco · Clic derecho en una celda de hora: limpiar hora</OrderedWork.ScheduleFocus.PaintHint>
   <OrderedWork.ScheduleFocus.Remaining>Restantes después de los priorizados</OrderedWork.ScheduleFocus.Remaining>
   <OrderedWork.ScheduleFocus.Overflow>{0} entradas de foco guardadas más allá de las {1} columnas de prioridad se ignoran hasta que aumente el número de columnas.</OrderedWork.ScheduleFocus.Overflow>
   <OrderedWork.ScheduleFocus.OverflowTip>Guardadas pero ignoradas ({0} columnas): {1}</OrderedWork.ScheduleFocus.OverflowTip>
-  <OrderedWork.ScheduleFocus.BrushTip>Pincel de foco. Clic izquierdo o arrastra sobre una celda de prioridad para pintar este tipo de trabajo.</OrderedWork.ScheduleFocus.BrushTip>
+  <OrderedWork.ScheduleFocus.BrushTip>Pincel de foco. Clic izquierdo en una fila de prioridad para pintar este tipo de trabajo; arrastra las filas para reordenar.</OrderedWork.ScheduleFocus.BrushTip>
   <OrderedWork.ScheduleFocus.CellTip>Prioridad {0}: {1} · Clic izquierdo: pintar el pincel seleccionado aquí · Clic derecho: quitar</OrderedWork.ScheduleFocus.CellTip>
   <OrderedWork.ScheduleFocus.CellEmptyTip>Prioridad {0}: vacía · Clic izquierdo: pintar el pincel seleccionado aquí</OrderedWork.ScheduleFocus.CellEmptyTip>
-  <OrderedWork.ScheduleFocus.Visible>Visible: cómo se lee esta hora</OrderedWork.ScheduleFocus.Visible>
+  <OrderedWork.ScheduleFocus.Priorities>Prioridades</OrderedWork.ScheduleFocus.Priorities>
+  <OrderedWork.ScheduleFocus.AddTip>Añade un tipo de trabajo elegible al siguiente hueco de prioridad.</OrderedWork.ScheduleFocus.AddTip>
+  <OrderedWork.ScheduleFocus.PickWorkType>Añadir tipo de trabajo prioritario</OrderedWork.ScheduleFocus.PickWorkType>
+  <OrderedWork.ScheduleFocus.PriorityFull>Todos los huecos de prioridad están llenos. Quita uno o aumenta el número de columnas de prioridad en Ajustes.</OrderedWork.ScheduleFocus.PriorityFull>
   <OrderedWork.ScheduleFocus.Passion>Pasión</OrderedWork.ScheduleFocus.Passion>
   <OrderedWork.ScheduleFocus.Level>Nivel</OrderedWork.ScheduleFocus.Level>
   <OrderedWork.ScheduleFocus.NoCandidates>No hay tipos de trabajo elegibles en la lista de este peón.</OrderedWork.ScheduleFocus.NoCandidates>
@@ -28,6 +31,9 @@
   <OrderedWork.ScheduleFocus.LoadCancelled>Preset de foco no cargado: ninguna entrada es válida para este peón.</OrderedWork.ScheduleFocus.LoadCancelled>
   <OrderedWork.ScheduleFocus.CopyEmpty>No hay foco para copiar en esta hora.</OrderedWork.ScheduleFocus.CopyEmpty>
   <OrderedWork.ScheduleFocus.ClearAll>Limpiar todo</OrderedWork.ScheduleFocus.ClearAll>
+  <OrderedWork.ScheduleFocus.ConfirmClearAll>Confirmar limpiar todo</OrderedWork.ScheduleFocus.ConfirmClearAll>
+  <OrderedWork.ScheduleFocus.ClearAllTip>Elimina todos los overrides de foco de este peón. Requiere confirmación.</OrderedWork.ScheduleFocus.ClearAllTip>
+  <OrderedWork.ScheduleFocus.ConfirmClearAllTip>Haz clic de nuevo en 5 segundos para limpiar todos los overrides de foco.</OrderedWork.ScheduleFocus.ConfirmClearAllTip>
   <OrderedWork.ScheduleFocus.NothingToClear>No hay nada que limpiar en esta hora.</OrderedWork.ScheduleFocus.NothingToClear>
   <OrderedWork.ScheduleFocus.ClearedHour>Hora limpiada: </OrderedWork.ScheduleFocus.ClearedHour>
   <OrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </OrderedWork.ScheduleFocus.ClearedAll>

@@ -1,5 +1,5 @@
-using System;
 using UnityEngine;
+using OrderedWork.UI.Layout;
 using Verse;
 
 namespace OrderedWork.UI
@@ -15,10 +15,21 @@ namespace OrderedWork.UI
         {
             scheduleApply = scheduleApply ?? new ScheduleApplyController(scheduleState, pawn);
             scheduleView = scheduleView ?? new ScheduleEditorView(scheduleState, scheduleBrush, scheduleApply);
-            scheduleView?.Draw(content, pawn, delegate(Rect area, float y, float hourWidth)
-            {
-                DrawFocusSection(area, y, hourWidth);
-            });
+            EnsureFocusEditor();
+            EnsureZoneState();
+
+            float gap = UiSpacing.Small;
+            float scheduleHeight = ScheduleEditorView.ModuleHeight;
+            float focusHeight = FocusModuleHeight;
+            float zoneHeight = Mathf.Max(140f,
+                content.height - scheduleHeight - focusHeight - gap * 2f);
+            Rect scheduleRect = new Rect(0f, 0f, content.width, scheduleHeight);
+            Rect focusRect = new Rect(0f, scheduleRect.yMax + gap, content.width, focusHeight);
+            Rect zoneRect = new Rect(0f, focusRect.yMax + gap, content.width, zoneHeight);
+
+            scheduleView?.Draw(scheduleRect, pawn, DrawFocusHourRow);
+            DrawFocusModule(focusRect);
+            DrawZoneModule(zoneRect);
         }
 
         private void ResetScheduleEditor()

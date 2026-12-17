@@ -169,7 +169,7 @@ namespace OrderedWork.UI.Layout
                 Widgets.DrawBoxSolid(new Rect(x, rect.y + 4f, 16f, 16f), swatch.Value);
                 x += 20f;
             }
-            if (Widgets.ButtonText(new Rect(x, rect.y, Mathf.Max(0f, rect.xMax - x), rect.height), label)
+            if (UiButtonBar.ButtonEllipsis(new Rect(x, rect.y, Mathf.Max(0f, rect.xMax - x), rect.height), label, true)
                 && options != null && options.Count > 0 && onPick != null)
             {
                 List<FloatMenuOption> menu = new List<FloatMenuOption>(options.Count);

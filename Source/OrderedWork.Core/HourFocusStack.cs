@@ -165,6 +165,54 @@ namespace OrderedWork.Core
             return current;
         }
 
+        /// <summary>
+        /// Reorders the applied priority rows (first N stored entries). Moving into
+        /// an empty row beyond the current end places the entry last; invalid or
+        /// no-op moves return the normalized applied list unchanged.
+        /// </summary>
+        public static List<string> MovePriority(IReadOnlyList<string>? focus, int from, int to, int columns)
+        {
+            int count = ClampPriorityColumns(columns);
+            List<string> current = NormalizeFocus(Source(focus), count);
+            if (from < 0 || from >= current.Count || to < 0 || to >= count || from == to)
+            {
+                return current;
+            }
+            string moved = current[from];
+            current.RemoveAt(from);
+            int target = to > current.Count ? current.Count : to;
+            if (target < 0)
+            {
+                target = 0;
+            }
+            current.Insert(target, moved);
+            return NormalizeFocus(current, count);
+        }
+
+        /// <summary>
+        /// Appends a WorkType to the next free priority row within the configured
+        /// columns. Blank, duplicate and full-column requests return the normalized
+        /// applied list unchanged.
+        /// </summary>
+        public static List<string> AddPriority(IReadOnlyList<string>? focus, string? workType, int columns)
+        {
+            int count = ClampPriorityColumns(columns);
+            List<string> current = NormalizeFocus(Source(focus), count);
+            if (string.IsNullOrWhiteSpace(workType) || current.Count >= count)
+            {
+                return current;
+            }
+            foreach (string id in current)
+            {
+                if (string.Equals(id, workType, StringComparison.Ordinal))
+                {
+                    return current;
+                }
+            }
+            current.Add(workType!);
+            return current;
+        }
+
         public static List<string> BuildEffectiveOrder(
             IReadOnlyList<string> baseOrder,
             IReadOnlyList<string> focus,

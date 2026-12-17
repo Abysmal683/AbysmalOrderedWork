@@ -418,6 +418,7 @@ namespace OrderedWork.UI
         private readonly Func<WorkTypeDef, string> tooltip;
         private readonly Action<WorkTypeDef> onSelect;
         private Vector2 scroll;
+        private string search = "";
 
         internal WorkPanelAddTypeWindow(
             string title,
@@ -456,9 +457,10 @@ namespace OrderedWork.UI
             get
             {
                 // Window.Margin contracts the content rect by StandardMargin on each
-                // side; add it back so the header plus visible rows fit without a
-                // stray scrollbar.
-                float contentHeight = HeaderHeight + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
+                // side; add it back so the header, search field and visible rows fit
+                // without a stray scrollbar.
+                float contentHeight = HeaderHeight + UiSpacing.Pad + UiSpacing.ControlHeight
+                    + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
                 return new Vector2(UiSpacing.DropdownMaxWidth + 60f, contentHeight + StandardMargin * 2f);
             }
         }
@@ -474,12 +476,25 @@ namespace OrderedWork.UI
             }
             Rect viewport = new Rect(inRect.x, inRect.y + HeaderHeight + UiSpacing.Pad, inRect.width,
                 Mathf.Max(0f, inRect.height - HeaderHeight - UiSpacing.Pad));
-            UiScrollPane.Draw(viewport, ref scroll,
-                Mathf.Max(viewport.height, types.Count * RowHeight), this, delegate(Rect view)
+            Rect searchRect = new Rect(viewport.x, viewport.y, viewport.width, UiSpacing.ControlHeight);
+            search = UiSearchField.Draw(searchRect, search ?? "",
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SearchTip", "Search WorkTypes."));
+            Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.Pad, inRect.width,
+                Mathf.Max(0f, inRect.yMax - searchRect.yMax - UiSpacing.Pad));
+            List<WorkTypeDef> visible = FilteredTypes();
+            if (visible.Count == 0)
+            {
+                Widgets.Label(new Rect(listRect.x + RowInset, listRect.y,
+                    Mathf.Max(0f, listRect.width - RowInset * 2f), RowHeight),
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
+                return;
+            }
+            UiScrollPane.Draw(listRect, ref scroll,
+                Mathf.Max(listRect.height, visible.Count * RowHeight), this, delegate(Rect view)
                 {
-                    for (int i = 0; i < types.Count; i++)
+                    for (int i = 0; i < visible.Count; i++)
                     {
-                        WorkTypeDef type = types[i];
+                        WorkTypeDef type = visible[i];
                         Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight);
                         // R19 S2: zebra straight over the panel background; hover
                         // adds only the standard border, never another fill.
@@ -517,6 +532,38 @@ namespace OrderedWork.UI
                         }
                     }
                 });
+        }
+
+        private List<WorkTypeDef> FilteredTypes()
+        {
+            if (string.IsNullOrWhiteSpace(search))
+            {
+                return types;
+            }
+            string query = search.Trim();
+            List<WorkTypeDef> result = new List<WorkTypeDef>();
+            for (int i = 0; i < types.Count; i++)
+            {
+                WorkTypeDef type = types[i];
+                if (type == null)
+                {
+                    continue;
+                }
+                if (Matches(type.labelShort, query)
+                    || Matches(type.label, query)
+                    || Matches(type.defName, query)
+                    || Matches(label(type), query))
+                {
+                    result.Add(type);
+                }
+            }
+            return result;
+        }
+
+        private static bool Matches(string? value, string query)
+        {
+            return !string.IsNullOrEmpty(value)
+                && value!.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

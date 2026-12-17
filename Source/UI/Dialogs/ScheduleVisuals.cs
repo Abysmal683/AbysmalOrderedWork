@@ -1,5 +1,5 @@
 using System;
-using OrderedWork.Config;
+using OrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -56,19 +56,27 @@ namespace OrderedWork.UI
             return color;
         }
 
-        internal static void DrawCurrentHourHighlight(float top, float bottom, float hourWidth, int hour)
+        /// <summary>Current-hour color from the pure 24h blue/violet - orange/yellow gradient.</summary>
+        internal static Color CurrentHourColor(int hour)
         {
-            if (hour < 0 || hour >= SchedulePreset.SlotCount || bottom <= top)
+            ScheduleHourColor color = ScheduleRules.HourColor(hour);
+            return new Color(color.R, color.G, color.B, 1f);
+        }
+
+        /// <summary>
+        /// Renders the current hour as vertical gradient bars on the cell edges
+        /// instead of a translucent overlay covering the hour column.
+        /// </summary>
+        internal static void DrawCurrentHourBars(Rect cell, int hour, float thickness = 2f)
+        {
+            if (cell.width <= 0f || cell.height <= 0f)
             {
                 return;
             }
-            float x = 76f + hour * hourWidth;
-            Widgets.DrawBoxSolid(new Rect(x, top, hourWidth - 1f, bottom - top),
-                new Color(0.08f, 0.09f, 0.10f, 0.38f));
-            Widgets.DrawBoxSolid(new Rect(x, top, 2f, bottom - top),
-                new Color(0.38f, 0.40f, 0.43f, 0.45f));
-            Widgets.DrawBoxSolid(new Rect(x + hourWidth - 3f, top, 2f, bottom - top),
-                new Color(0.38f, 0.40f, 0.43f, 0.45f));
+            float bar = Mathf.Min(thickness, cell.width * 0.5f);
+            Color color = CurrentHourColor(hour);
+            Widgets.DrawBoxSolid(new Rect(cell.x, cell.y, bar, cell.height), color);
+            Widgets.DrawBoxSolid(new Rect(cell.xMax - bar, cell.y, bar, cell.height), color);
         }
     }
 }
