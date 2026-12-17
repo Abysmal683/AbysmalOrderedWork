@@ -214,7 +214,10 @@ active destination:
 - editor Added Global/Local, inventory cards and local rows, pawn Required/local
   rows and the assigned-set row re-resolve the dragged entry, group or set (and
   its `EquipmentTagState`) by `SourceKey` from the live list, so label, count,
-  priority, order and state color update during the drag;
+  priority, order and state color update during the drag; since round 17 the
+  Added Global row and ghost share `EquipmentGlobalPreviewResolution.Resolve`/
+  `OrderOf`, and the preview mirrors the group alternative badge and count or
+  the cell substitute/reserved badges of the live row;
 - Work Control rebuilds the lane card from the dragged pawn and the palette card
   from the hovered pawn each frame.
 
@@ -391,5 +394,13 @@ color on the full border); `UiDragGap` lift helpers. Suite: 155 tests. Task file
   Suite: 162 tests. Task file:
   [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md),
   [`odd/tasks/ui-drag-phase2.md`](../../odd/tasks/ui-drag-phase2.md).
+- Round 17 (`d51fb7e`): the editor Added Global drag ghost resolves the dragged
+  entry and its execution order live by key
+  (`EquipmentGlobalPreviewResolution.Resolve`/`OrderOf`) and mirrors the group
+  alternative badge/count and cell substitute/reserved badges, fixing the stale
+  Global preview; Work Panel hover/selected/pin selection with hover-following
+  specialized stats and `Pin`/`Unpin`/`Deselect` buttons, hover-only givers and
+  the restyled add-worktype dropdown. Suite: 168 tests. Task file:
+  [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.

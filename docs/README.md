@@ -36,6 +36,7 @@ Last reviewed: **2026-11-27**.
 | Current features and limitations | [features.md](reference/features.md) |
 | Architecture and dependency rules | [architecture.md](reference/architecture.md) |
 | Work Control behavior | [work-control.md](reference/work-control.md) |
+| Work Panel (Details Work tab) behavior | [work-panel.md](reference/work-panel.md) |
 | Equipment assignments and overrides | [equipment-assignments.md](reference/equipment-assignments.md) |
 | Equipment execution | [equipment-execution.md](reference/equipment-execution.md) |
 | Addable module | [addable.md](reference/addable.md) |

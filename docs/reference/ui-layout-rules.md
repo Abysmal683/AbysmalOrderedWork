@@ -69,7 +69,7 @@ Margin is outside the background. Padding is inside it.
 
 ## Migration status
 
-Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown and WorkPanel Skills/Stats/Unable. Schedule and Zone use external vertical and horizontal tracks when their content is compressed.
+Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. Schedule and Zone use external vertical and horizontal tracks when their content is compressed.
 
 Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Overrides/Equipment, the focus horizontal strip and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
 ## Mandatory layout rule

@@ -9,7 +9,7 @@ status: stale
 
 # How to use Work Control
 
-Last reviewed: **2026-12-16**.
+Last reviewed: **2026-12-17**.
 
 
 1. Open the **Work Control** tab below the vanilla Work tab.
@@ -17,7 +17,7 @@ Last reviewed: **2026-12-16**.
 3. Select one or more pawns in the colonist column.
 4. Drag WorkType cards to reorder them, or use `+` to add a capable WorkType.
 5. Right-click a card to remove it from that pawn's lane (double-click does not remove).
-6. Open **Details** for the first selected pawn to edit schedule, zone focus, overrides and equipment.
+6. Open **Details** for the first selected pawn to edit schedule, zone focus, overrides and equipment. Its **Work** tab is the Work Panel: click a WorkType to select/pin it (click again to deselect), right-click to remove it, and use `Pin`/`Unpin`/`Deselect` beside `Specialized stats` to control whether stats follow hover or stay fixed; see `docs/reference/work-panel.md`.
 7. Right-click a palette WorkType to assign, reassign, unassign, create or open its global equipment set.
 
 Dropping on a selected group applies the move to the whole selection; dropping outside it affects only the hovered row. Shift+wheel scrolls the lanes horizontally. The General setting `Show Work Control drag slot body` (default on) toggles the phantom slot on drag. With it on, the dragged card lifts out of its slot and the floating card mirrors the real lane card; with it off, an insertion line is drawn and the source card stays visible. Releasing the mouse outside the panel cancels the drag without dropping, instead of leaving the floating card stuck to the cursor; the floating card keeps updating from live pawn/skill data while you drag.

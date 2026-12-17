@@ -9,7 +9,7 @@ status: stale
 
 # Work Control reference
 
-Last reviewed: **2026-12-16**.
+Last reviewed: **2026-12-17**.
 
 ## UI components
 
@@ -31,7 +31,7 @@ Last reviewed: **2026-12-16**.
 - **Lane tooltip**: WorkType description, all `WorkGiverDef`s, and separate `Skill`, `Passion`, `Level` and `Priority` lines. `Passion` uses the VSE/Alpha Skills `PassionDef.LabelCap` when available and falls back to vanilla `minor`/`major`/`none`. Per-pawn WorkGiver order overrides are implemented through `WorkGiverOrderService`; the color registry still has no picker. **Palette tooltip**: description, global WorkGivers, compressed name and the WorkType's relevant skill names (no selected-pawn skill lookup).
 - **Drag targets**: dropping on an unselected row applies to that row only; with 2+ rows selected, dropping inside the selection applies to the whole selected group (same slot); dropping outside it affects only the hovered row. The original rules apply: existing moves/reorders, missing capable types are added, incapable pawns are skipped with one grouped message, and no duplicates.
 - **Selection is `Find.Selector`-driven.** Rows highlight the pawns currently selected in game. Single click selects; shift-click toggles; double-click selects, moves the camera and closes Work Control. Selection is shared with the vanilla tab.
-- The top-bar **Recommend** applies the skill recommendation to every selected pawn (disabled when nothing is selected). **Details** opens the read-only `Dialog_WorkControlDetails` for the first selected pawn.
+- The top-bar **Recommend** applies the skill recommendation to every selected pawn (disabled when nothing is selected). **Details** opens the read-only `Dialog_WorkControlDetails` for the first selected pawn; its **Work** tab is the Work Panel (see [work-panel.md](work-panel.md)).
 - **View: Numeric** (top right) switches to the vanilla Work tab; the vanilla Work tab gets a **View: Draw** button to return. Both use `Find.MainTabsRoot`.
 - **Auto recommend new colony** (Mod Settings, default on): on = new/default colonies and new pawns get the scored recommendation; off = they copy the current vanilla order instead.
 - Drag a lane card to reorder (left = highest). **Right-click** a card removes it (off, priority 0); double-click is not a remove gesture. The top hint and the lane tooltip say `right-click remove`. The `+` card opens the candidate picker.

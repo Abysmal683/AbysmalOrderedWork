@@ -76,3 +76,18 @@ S1. Work Panel work list: add hover and selected/pin state. Specialized stats me
 S2. Add-work dropdown: consistent colors, adjusted size, hover border only (no fill), passion icon instead of passion text, worktype tooltip.
 S3. Givers list: hover only (no selected state).
 S4. Editor tag Global drag ghost still shows stale content (does not update live during drag); fix so it mirrors live state like Local.
+
+### Round 17 status
+
+- S1 done (`d51fb7e`): `WorkEditorState` owns selection/pin and hover (`MetadataWorkTypeName` follows hover until pinned); work rows draw a hover border and selected state, clicking the selected row deselects, right-click removes it (non-selected removal keeps the selection, selected removal deselects), adding selects, and rows keep `UiDragList` body gap + floating preview. `Pin`/`Unpin` and `Deselect` sit beside the `Specialized stats` title; padding uses `UiSpacing` and long titles/rows are ellipsized with tooltips.
+- S2 done (`d51fb7e`): `WorkPanelAddTypeWindow` (panel colors, compact size capped at 10 rows, hover border only, passion icon, WorkType tooltip).
+- S3 done (`d51fb7e`): giver rows are hover-only.
+- S4 done (`d51fb7e`): editor Added Global row and drag ghost resolve live by key (`EquipmentGlobalPreviewResolution.Resolve`/`OrderOf`), and the ghost mirrors the group alternative badge/count and cell badges.
+- Suite: 168 tests. Docs synced in the round 17 documentation pass (no commit by the writer). Open: in-game visual verification of the Work Panel hover/pin states, stats header buttons and add-worktype dropdown.
+
+### Round 17 log
+
+- Implementation: `d51fb7e` (`feat(ui): Work Panel hover/pin selection, stats metadata, add popup styling, givers hover; live Global drag ghost`).
+- Tests: 6 new tests (`TestWorkEditorSelectionToggle`, `TestWorkEditorHoverFollow`, `TestWorkEditorPinToggle`, `TestWorkEditorRemoveSemantics`, `TestWorkEditorAddSelects`, `TestEquipmentGlobalPreviewResolution`); suite 168.
+- Keys: `OrderedWork.Stats.Pin`/`Unpin`/`PinTip`/`UnpinTip`/`Deselect`/`DeselectTip`.
+- Docs synced: `docs/reference/work-panel.md` (new), `docs/README.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-layout-rules.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (168/168), `odd/tasks/ui-visual-uniformity.md`.
