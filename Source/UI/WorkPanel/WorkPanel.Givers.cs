@@ -16,18 +16,22 @@ namespace OrderedWork.UI
     {        private void DrawGiversColumn(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
+            float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
             if (!giversExpanded)
             {
-                DrawStats(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge, rect.height - UiSpacing.MediumLarge),
+                DrawStats(new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
+                    Mathf.Max(0f, rect.height - UiSpacing.RowPadding * 2f)),
                     ref specializedStatsScroll);
                 return;
             }
             WorkTypeDef? workType = SelectedWorkType();
-            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.Pad, rect.width - UiSpacing.MediumLarge, 24f);
+            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth, 24f);
             string title = workType != null
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
                 : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers");
-            Widgets.Label(new Rect(header.x, header.y, header.width - 218f, 22f), title);
+            Rect titleRect = new Rect(header.x, header.y, Mathf.Max(0f, header.width - 218f), 22f);
+            Widgets.LabelEllipses(titleRect, title);
+            if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
             List<string>? draft = CurrentGiverDraft();
             List<string>? baseline = CurrentGiverBaseline();
             bool changed = draft != null && baseline != null && !SameOrder(draft, baseline);
@@ -70,7 +74,8 @@ namespace OrderedWork.UI
                 }
             }
 
-            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, rect.width - UiSpacing.MediumLarge, Mathf.Max(0f, rect.height - header.height - UiSpacing.MediumLarge));
+            Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, innerWidth,
+                Mathf.Max(0f, rect.yMax - UiSpacing.RowPadding - (header.yMax + UiSpacing.Pad)));
             if (workType == null || draft == null)
             {
                 Widgets.Label(body, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
@@ -91,9 +96,10 @@ namespace OrderedWork.UI
                         return;
                     }
                     string giverName = draft[index];
+                    bool hovered = Mouse.IsOver(row);
                     UiZebra.Draw(row, index);
-                    DrawGiverRowSurface(row, index, giverName, false);
-                    if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
+                    DrawGiverRowSurface(row, index, giverName, false, hovered);
+                    if (hovered) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
                 },
                 null,
                 null,
@@ -104,11 +110,16 @@ namespace OrderedWork.UI
             DrawStats(statsRect, ref specializedStatsScroll);
         }
 
-        private void DrawGiverRowSurface(Rect row, int index, string giverName, bool preview)
+        private void DrawGiverRowSurface(Rect row, int index, string giverName, bool preview, bool hovered)
         {
             if (preview)
             {
                 Widgets.DrawBoxSolid(row, UiColors.Card);
+            }
+            if (hovered && !preview)
+            {
+                // S3: giver rows are hover-only; they never carry a selected state.
+                UiBorder.Draw(row, UiBorderStyle.Standard, false, true);
             }
             Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
             Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
@@ -136,7 +147,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            DrawGiverRowSurface(card, index, draft[index], true);
+            DrawGiverRowSurface(card, index, draft[index], true, false);
         }
 
         private string GiverTooltip(string giverDefName)

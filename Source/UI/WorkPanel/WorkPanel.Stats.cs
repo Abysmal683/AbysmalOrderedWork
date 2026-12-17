@@ -13,9 +13,9 @@ namespace OrderedWork.UI
     {        private void DrawStats(Rect rect, ref Vector2 scroll)
         {
             statTooltips.Tick();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Specialized", "Specialized stats"));
+            DrawStatsHeader(rect);
             Rect body = new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f));
-            WorkTypeDef? selected = SelectedWorkType();
+            WorkTypeDef? selected = MetadataWorkType();
             List<StatDef> selectedStats = selected != null ? StatIndex.GetFor(selected) : new List<StatDef>();
             int contentRows = selectedStats.Count + (selected != null && BestSkillDef(selected) != null ? 1 : 0);
             UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + UiSpacing.Pad), statsScrollOwner, delegate(Rect view)
@@ -49,11 +49,55 @@ namespace OrderedWork.UI
                     if (skill != null && record != null)
                     {
                         UiZebra.Draw(new Rect(0f, y, view.width, 20f), stats.Count);
-                        Widgets.Label(new Rect(0f, y, view.width, 20f),
+                        Rect skillRow = new Rect(0f, y, view.width, 20f);
+                        Widgets.LabelEllipses(skillRow,
                             OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.SkillLabel", "Skill ") + skill.label + ": " + record.Level);
+                        if (Mouse.IsOver(skillRow)) TooltipHandler.TipRegion(skillRow, skill.label + ": " + record.Level);
                     }
                 }
             });
+        }
+
+        private void DrawStatsHeader(Rect rect)
+        {
+            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Specialized", "Specialized stats");
+            const float buttonWidth = 56f;
+            Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, 20f);
+            Rect pin = new Rect(deselect.x - buttonWidth - UiSpacing.Pad, rect.y, buttonWidth, 20f);
+            Rect titleRect = new Rect(rect.x, rect.y, Mathf.Max(0f, pin.x - rect.x - UiSpacing.Pad), 20f);
+            Widgets.LabelEllipses(titleRect, title);
+            if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
+            bool pinned = state.IsPinned;
+            bool hasTarget = MetadataWorkType() != null;
+            string pinLabel = pinned
+                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Unpin", "Unpin")
+                : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Pin", "Pin");
+            string pinTip = pinned
+                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.UnpinTip", "Release the pinned WorkType so stats follow hover again.")
+                : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PinTip", "Pin the hovered WorkType in the specialized stats panel.");
+            if (UiButtonBar.ButtonEllipsis(pin, pinLabel, hasTarget, pinTip))
+            {
+                state.TogglePin();
+                if (state.IsPinned)
+                {
+                    LoadSelectedGivers();
+                }
+            }
+            if (UiButtonBar.ButtonEllipsis(deselect,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Deselect", "Deselect"),
+                pinned,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.DeselectTip", "Clear the selected WorkType so stats follow hover.")))
+            {
+                state.Deselect();
+            }
+        }
+
+        private WorkTypeDef? MetadataWorkType()
+        {
+            string? name = state.MetadataWorkTypeName;
+            return string.IsNullOrEmpty(name)
+                ? null
+                : DefDatabase<WorkTypeDef>.GetNamedSilentFail(name);
         }
 
         private void DrawGenericStats(Rect rect)
@@ -79,7 +123,7 @@ namespace OrderedWork.UI
             UiZebra.Draw(row, index);
             string text = stat != null ? stat.label : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Stat", "Stat");
             string amount = percent ? (value * 100f).ToString("0") + "%" : value.ToString("0.##");
-            Widgets.Label(row, text + ": " + amount);
+            Widgets.LabelEllipses(row, text + ": " + amount);
             if (stat != null && Mouse.IsOver(row))
             {
                 TooltipHandler.TipRegion(row, statTooltips.Get(stat));
@@ -92,7 +136,7 @@ namespace OrderedWork.UI
             Rect row = new Rect(0f, y, width, 20f);
             UiZebra.Draw(row, index);
             string label = capacity != null ? capacity.LabelCap.ToString() : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Capacity", "Capacity");
-            Widgets.Label(row, string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PercentLine", "{0}: {1}%"),
+            Widgets.LabelEllipses(row, string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PercentLine", "{0}: {1}%"),
                 label, (value * 100f).ToString("0")));
             if (Mouse.IsOver(row))
             {

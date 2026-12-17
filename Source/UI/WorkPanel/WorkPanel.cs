@@ -25,13 +25,35 @@ namespace OrderedWork.UI
 
         private readonly Pawn pawn;
         private bool initialized;
-        private List<string> workDraft = new List<string>();
-        private string? selectedWorkType;
-        private bool giversExpanded = true;
-        private readonly Dictionary<string, List<string>> giverDrafts =
-            new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        private readonly Dictionary<string, List<string>> giverBaselines =
-            new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        private readonly WorkEditorState state = new WorkEditorState();
+
+        private List<string> workDraft
+        {
+            get { return state.WorkDraft; }
+            set { state.WorkDraft = value ?? new List<string>(); }
+        }
+
+        private string? selectedWorkType
+        {
+            get { return state.SelectedWorkType; }
+            set { state.SelectedWorkType = value; }
+        }
+
+        private bool giversExpanded
+        {
+            get { return state.GiversExpanded; }
+            set { state.GiversExpanded = value; }
+        }
+
+        private Dictionary<string, List<string>> giverDrafts
+        {
+            get { return state.GiverDrafts; }
+        }
+
+        private Dictionary<string, List<string>> giverBaselines
+        {
+            get { return state.GiverBaselines; }
+        }
 
         private Vector2 unableScroll;
         private Vector2 skillsScroll;
@@ -98,6 +120,7 @@ namespace OrderedWork.UI
             skillFilter.Load(OrderedWorkMod.Settings);
             workDraft = WorkOrderService.GetOrder(pawn) ?? new List<string>();
             selectedWorkType = workDraft.FirstOrDefault() ?? AddableWorkTypes().FirstOrDefault()?.defName;
+            state.SetHover(null);
             giverDrafts.Clear();
             giverBaselines.Clear();
             LoadAllGiverDrafts();
@@ -117,13 +140,18 @@ namespace OrderedWork.UI
         private void DrawMetadataColumn(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
-            float skillsHeight = Mathf.Clamp(rect.height * 0.58f, 150f, 420f);
-            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge, skillsHeight);
-            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, rect.width - UiSpacing.MediumLarge,
-                Mathf.Max(0f, rect.height - skillsHeight - UiSpacing.XLarge));
+            float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
+            float innerHeight = Mathf.Max(0f, rect.height - UiSpacing.RowPadding * 2f);
+            float skillsHeight = Mathf.Clamp(innerHeight * 0.58f, 150f, 420f);
+            Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth, skillsHeight);
+            Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, innerWidth,
+                Mathf.Max(0f, innerHeight - skillsHeight - UiSpacing.RowPadding));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
-            Widgets.Label(new Rect(skills.x, skills.y, skills.width - (hasVse ? 156f : 82f), 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills"));
+            string skillsTitle = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills");
+            Rect skillsTitleRect = new Rect(skills.x, skills.y, Mathf.Max(0f, skills.width - (hasVse ? 156f : 82f)), 20f);
+            Widgets.LabelEllipses(skillsTitleRect, skillsTitle);
+            if (Mouse.IsOver(skillsTitleRect)) TooltipHandler.TipRegion(skillsTitleRect, skillsTitle);
             if (hasVse)
             {
                 Rect expertiseButton = new Rect(skills.xMax - 146f, skills.y, 70f, 20f);
@@ -142,7 +170,7 @@ namespace OrderedWork.UI
             }
             TooltipHandler.TipRegion(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters."));
             DrawTopSkills(skills);
-            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.Micro, rect.width - UiSpacing.MediumLarge, UiSpacing.Micro),
+            Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.Micro, innerWidth, UiSpacing.Micro),
                 UiColors.SectionSeparator);
             DrawGenericStats(stats);
         }

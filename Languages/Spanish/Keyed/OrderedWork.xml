@@ -42,6 +42,12 @@
   <OrderedWork.Skills.Filter>Filtro</OrderedWork.Skills.Filter>
   <OrderedWork.Stats.Base>Stats base</OrderedWork.Stats.Base>
   <OrderedWork.Stats.Specialized>Stats especializados</OrderedWork.Stats.Specialized>
+  <OrderedWork.Stats.Pin>Fijar</OrderedWork.Stats.Pin>
+  <OrderedWork.Stats.Unpin>Soltar</OrderedWork.Stats.Unpin>
+  <OrderedWork.Stats.PinTip>Fija el tipo de trabajo bajo el cursor en el panel de stats especializados.</OrderedWork.Stats.PinTip>
+  <OrderedWork.Stats.UnpinTip>Libera el tipo de trabajo fijado para que las stats vuelvan a seguir el cursor.</OrderedWork.Stats.UnpinTip>
+  <OrderedWork.Stats.Deselect>Deseleccionar</OrderedWork.Stats.Deselect>
+  <OrderedWork.Stats.DeselectTip>Limpia el tipo de trabajo seleccionado para que las stats sigan el cursor.</OrderedWork.Stats.DeselectTip>
   <OrderedWork.Work.Recommend>Recom.</OrderedWork.Work.Recommend>
   <OrderedWork.Common.Changed>Modificado</OrderedWork.Common.Changed>
   <OrderedWork.Work.NoAddable>No hay tipos de trabajo disponibles para añadir.</OrderedWork.Work.NoAddable>

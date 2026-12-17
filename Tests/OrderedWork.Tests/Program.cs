@@ -5,6 +5,7 @@ using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Config;
 using OrderedWork.Jobs;
+using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 
 namespace OrderedWork.Tests
@@ -178,6 +179,12 @@ namespace OrderedWork.Tests
             Run("Split/Merge drop resolves add, remove and merge reorder", TestSplitMergeDragDropRules);
             Run("Split/Merge drop ignores invalid split reorder and clicks", TestSplitMergeDragDropRulesInvalid);
             Run("Schedule paint gesture accepts left paint and right erase only", TestDragPaintGesture);
+            Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
+            Run("Work editor stats follow hover until pinned", TestWorkEditorHoverFollow);
+            Run("Work editor pin toggle and deselect", TestWorkEditorPinToggle);
+            Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
+            Run("Work editor add work selects it once", TestWorkEditorAddSelects);
+            Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4616,6 +4623,110 @@ namespace OrderedWork.Tests
                 "The second press of a double-click does not start a drag");
             Assert(!UiDragCardGesture.IsDragStart(UiDragCardGesture.RightButton, 1),
                 "Right-click never starts a drag");
+        }
+
+        private static void TestWorkEditorSelectionToggle()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.WorkDraft.Add("B");
+            Assert(state.ToggleSelection("A"), "Clicking an unselected work selects it");
+            Assert(state.SelectedWorkType == "A", "A is the selected WorkType");
+            Assert(!state.ToggleSelection("A"), "Pressing the selected work again deselects it");
+            Assert(state.SelectedWorkType == null, "Repeated click clears the selection");
+            Assert(state.ToggleSelection("B"), "Clicking another work selects it");
+            Assert(state.SelectedWorkType == "B", "B is the selected WorkType");
+            Assert(!state.ToggleSelection(null), "Null click changes nothing");
+            Assert(state.SelectedWorkType == "B", "Null click keeps the selection");
+        }
+
+        private static void TestWorkEditorHoverFollow()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.WorkDraft.Add("B");
+            Assert(state.MetadataWorkTypeName == null, "No metadata target without selection or hover");
+            state.SetHover("B");
+            Assert(state.MetadataWorkTypeName == "B", "Stats follow the hovered work while unpinned");
+            state.ToggleSelection("A");
+            Assert(state.MetadataWorkTypeName == "A", "Pinned selection wins over hover");
+            state.SetHover("B");
+            Assert(state.MetadataWorkTypeName == "A", "Hover does not move pinned stats");
+            state.Deselect();
+            Assert(state.MetadataWorkTypeName == "B", "After deselect stats follow hover again");
+            state.SetHover(null);
+            Assert(state.MetadataWorkTypeName == null, "Clearing hover leaves no metadata target");
+        }
+
+        private static void TestWorkEditorPinToggle()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.SetHover("A");
+            Assert(!state.IsPinned, "Starts unpinned");
+            state.TogglePin();
+            Assert(state.IsPinned && state.SelectedWorkType == "A", "Pin locks the hovered work");
+            state.SetHover(null);
+            Assert(state.MetadataWorkTypeName == "A", "Pinned work stays fixed without hover");
+            state.TogglePin();
+            Assert(!state.IsPinned && state.SelectedWorkType == null, "Pin toggle releases the pinned work");
+            state.TogglePin();
+            Assert(!state.IsPinned, "Pin without hover does nothing");
+        }
+
+        private static void TestWorkEditorRemoveSemantics()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.WorkDraft.Add("B");
+            state.WorkDraft.Add("C");
+            state.ToggleSelection("B");
+            Assert(state.RemoveWorkType("A"), "Removing a non-selected work succeeds");
+            Assert(state.SelectedWorkType == "B", "Removing a non-selected work keeps the selection");
+            Assert(string.Join(",", state.WorkDraft) == "B,C", "Remaining work order is preserved");
+            state.SetHover("B");
+            Assert(state.RemoveWorkType("B"), "Removing the selected work succeeds");
+            Assert(state.SelectedWorkType == null, "Removing the selected work deselects it");
+            Assert(state.HoveredWorkType == null, "Removing the selected work clears its hover");
+            Assert(!state.RemoveWorkType("missing"), "Missing work is not removed");
+            Assert(string.Join(",", state.WorkDraft) == "C", "Unrelated work stays in the list");
+        }
+
+        private static void TestWorkEditorAddSelects()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            Assert(state.AddWorkType("B"), "Adding a worktype succeeds");
+            Assert(state.SelectedWorkType == "B", "Adding a work selects it");
+            Assert(string.Join(",", state.WorkDraft) == "A,B", "Added work appends at the end");
+            Assert(state.AddWorkType("A"), "Adding an existing work succeeds");
+            Assert(state.SelectedWorkType == "A", "Adding an existing work selects it");
+            AssertEqual(2, state.WorkDraft.Count);
+            Assert(!state.AddWorkType(null), "Null add is ignored");
+            Assert(state.SelectedWorkType == "A", "Null add keeps the selection");
+        }
+
+        private static void TestEquipmentGlobalPreviewResolution()
+        {
+            List<EquipmentEntry> entries = new List<EquipmentEntry>
+            {
+                new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "a" },
+                new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "b" }
+            };
+            EquipmentEntry? found = EquipmentGlobalPreviewResolution.Resolve(entries, "group:b");
+            Assert(found != null && found.GroupId == "b", "Preview entry resolves by key");
+            AssertEqual(2, EquipmentGlobalPreviewResolution.OrderOf(entries, "group:b"));
+            EquipmentEntry moved = entries[1];
+            entries.RemoveAt(1);
+            entries.Insert(0, moved);
+            EquipmentEntry? again = EquipmentGlobalPreviewResolution.Resolve(entries, "group:b");
+            Assert(ReferenceEquals(again, moved), "Preview follows the same live entry after reorder");
+            AssertEqual(1, EquipmentGlobalPreviewResolution.OrderOf(entries, "group:b"));
+            Assert(EquipmentGlobalPreviewResolution.Resolve(entries, "group:missing") == null,
+                "Unknown key resolves to no preview entry");
+            Assert(EquipmentGlobalPreviewResolution.Resolve(null, "group:b") == null,
+                "Null list resolves to no preview entry");
+            AssertEqual(0, EquipmentGlobalPreviewResolution.OrderOf(null, "group:b"));
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

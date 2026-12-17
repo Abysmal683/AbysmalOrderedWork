@@ -220,28 +220,7 @@ namespace OrderedWork.UI
                         }
                         if (entry.Kind == EquipmentEntryKind.ApparelCell)
                         {
-                            if (effectivePlan != null &&
-                                effectivePlan.Cells.TryGetValue(entry.Cell, out EquipmentCellState? cellState) &&
-                                cellState != null)
-                            {
-                                if (cellState.Kind == EquipmentCellStateKind.Alternative &&
-                                    effectivePlan.ByCell.TryGetValue(entry.Cell, out EquipmentSelection? chosen) &&
-                                    chosen != null)
-                                {
-                                    CellRule? ruleRow = set.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
-                                    CellAlternative? firstRow = ruleRow?.Alternatives
-                                        .OrderBy(value => value.Priority).FirstOrDefault();
-                                    if (firstRow != null &&
-                                        !string.Equals(chosen.DefName, firstRow.DefName, StringComparison.Ordinal))
-                                    {
-                                        DrawSubstituteBadge(row, chosen.DefName, targetHighlight ? 24f : UiSpacing.Pad);
-                                    }
-                                }
-                                else if (cellState.Kind == EquipmentCellStateKind.Interference)
-                                {
-                                    DrawReservedBadge(row, cellState.DefName, targetHighlight ? 24f : UiSpacing.Pad);
-                                }
-                            }
+                            DrawGlobalCellBadges(row, entry, targetHighlight ? 24f : UiSpacing.Pad);
                         }
 
                         if (targetHighlight)
@@ -266,9 +245,10 @@ namespace OrderedWork.UI
             if (addedGlobalDrag.Active && globalSourceEntry != null)
             {
                 string sourceKey = addedGlobalDrag.SourceKey ?? globalSourceEntry.Key;
-                int sourceOrder = set.ExecutionOrder.IndexOf(globalSourceEntry) + 1;
-                UiDragGhost.DrawFloating(EntryIcon(globalSourceEntry),
-                    EntryLabel(globalSourceEntry) + "\n" + EntrySubLabel(globalSourceEntry, sourceOrder),
+                EquipmentEntry liveSource = ResolveExecutionEntry(sourceKey) ?? globalSourceEntry;
+                int sourceOrder = EquipmentGlobalPreviewResolution.OrderOf(set?.ExecutionOrder, sourceKey);
+                UiDragGhost.DrawFloating(EntryIcon(liveSource),
+                    EntryLabel(liveSource) + "\n" + EntrySubLabel(liveSource, sourceOrder),
                     Event.current.mousePosition, new Vector2(0f, rowHeight),
                     delegate(Rect card) { DrawGlobalEntryPreview(card, sourceKey); });
             }
@@ -286,19 +266,15 @@ namespace OrderedWork.UI
 
         private void DrawGlobalEntryPreview(Rect card, string? entryKey)
         {
-            // R16: resolve the dragged entry by key from the live set each frame so
-            // label, order, count and state keep updating during the drag.
-            if (set?.ExecutionOrder == null || string.IsNullOrEmpty(entryKey))
-            {
-                return;
-            }
-            EquipmentEntry? entry = set.ExecutionOrder.FirstOrDefault(value => value != null
-                && string.Equals(value.Key, entryKey, StringComparison.Ordinal));
+            // R17 S4: resolve the dragged entry by key from the live set every frame
+            // so label, order, count, badges and state mirror the real Global row.
+            List<EquipmentEntry>? order = set?.ExecutionOrder;
+            EquipmentEntry? entry = EquipmentGlobalPreviewResolution.Resolve(order, entryKey);
             if (entry == null)
             {
                 return;
             }
-            int order = set.ExecutionOrder.IndexOf(entry) + 1;
+            int position = EquipmentGlobalPreviewResolution.OrderOf(order, entryKey);
             InventoryGroup? group = entry.Kind == EquipmentEntryKind.InventoryGroup
                 ? GroupOf(entry) : null;
             bool selected = entry.Kind == EquipmentEntryKind.ApparelCell
@@ -308,8 +284,44 @@ namespace OrderedWork.UI
                 ? (Color?)UiColors.PrimaryState
                 : (entry.Kind == EquipmentEntryKind.ApparelCell
                     ? CellStateColor(entry.Cell) : null);
-            UiCardPreview.Draw(card, EntryLabel(entry), EntrySubLabel(entry, order),
+            UiCardPreview.Draw(card, EntryLabel(entry), EntrySubLabel(entry, position),
                 EntryIcon(entry), state, selected);
+            if (group != null)
+            {
+                DrawGlobalAlternativeBadge(new Rect(card.xMax - 130f, card.y + 4f, 44f, 16f), group);
+                DrawGlobalCountText(new Rect(card.xMax - 58f, card.yMax - 23f, 30f, 18f), group);
+            }
+            else if (entry.Kind == EquipmentEntryKind.ApparelCell)
+            {
+                DrawGlobalCellBadges(card, entry, UiSpacing.Pad);
+            }
+        }
+
+        private void DrawGlobalCellBadges(Rect row, EquipmentEntry entry, float rightPadding)
+        {
+            if (effectivePlan == null ||
+                !effectivePlan.Cells.TryGetValue(entry.Cell, out EquipmentCellState? cellState) ||
+                cellState == null)
+            {
+                return;
+            }
+            if (cellState.Kind == EquipmentCellStateKind.Alternative &&
+                effectivePlan.ByCell.TryGetValue(entry.Cell, out EquipmentSelection? chosen) &&
+                chosen != null)
+            {
+                CellRule? ruleRow = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
+                CellAlternative? firstRow = ruleRow?.Alternatives
+                    .OrderBy(value => value.Priority).FirstOrDefault();
+                if (firstRow != null &&
+                    !string.Equals(chosen.DefName, firstRow.DefName, StringComparison.Ordinal))
+                {
+                    DrawSubstituteBadge(row, chosen.DefName, rightPadding);
+                }
+            }
+            else if (cellState.Kind == EquipmentCellStateKind.Interference)
+            {
+                DrawReservedBadge(row, cellState.DefName, rightPadding);
+            }
         }
 
         private InventoryGroup? GroupOf(EquipmentEntry entry)
@@ -425,14 +437,7 @@ namespace OrderedWork.UI
         {
             // N32: restore the visible per-group count in both Global and Local
             // lists (shared counter control).
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.MiddleCenter;
-            Color previous = GUI.color;
-            GUI.color = UiColors.WarningText;
-            Widgets.Label(value, CounterDisplayText(group.Count));
-            GUI.color = previous;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.Font = GameFont.Small;
+            DrawGlobalCountText(value, group);
             string tip = T("OrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
             string countTip = string.Format(T("OrderedWork.Equipment.CounterCountTip", "Count: {0}"),
@@ -452,6 +457,18 @@ namespace OrderedWork.UI
                 return true;
             }
             return false;
+        }
+
+        private static void DrawGlobalCountText(Rect value, InventoryGroup group)
+        {
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Color previous = GUI.color;
+            GUI.color = UiColors.WarningText;
+            Widgets.Label(value, CounterDisplayText(group.Count));
+            GUI.color = previous;
+            Text.Anchor = TextAnchor.UpperLeft;
+            Text.Font = GameFont.Small;
         }
 
         private Texture2D? EntryIcon(EquipmentEntry entry)
@@ -568,6 +585,50 @@ namespace OrderedWork.UI
             }
             OrderedWorkMod.DebugLog("[OrderedWork][RowDrag] global apply moved=" + moved
                 + " source=" + sourceEntry.Key + " target=" + targetEntry.Key, OrderedWorkLogCategory.Equipment);
+        }
+    }
+
+    /// <summary>
+    /// R17 S4: live resolution of the Added Global drag preview. The floating
+    /// ghost re-resolves the dragged entry and its execution order from the live
+    /// set by stable key every frame so label, order, count, badges and state
+    /// mirror the real row during the drag.
+    /// </summary>
+    public static class EquipmentGlobalPreviewResolution
+    {
+        public static EquipmentEntry? Resolve(List<EquipmentEntry>? entries, string? key)
+        {
+            if (entries == null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
+            for (int i = 0; i < entries.Count; i++)
+            {
+                EquipmentEntry? entry = entries[i];
+                if (entry != null && string.Equals(entry.Key, key, StringComparison.Ordinal))
+                {
+                    return entry;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>1-based execution order of the key, or 0 when missing.</summary>
+        public static int OrderOf(List<EquipmentEntry>? entries, string? key)
+        {
+            if (entries == null || string.IsNullOrEmpty(key))
+            {
+                return 0;
+            }
+            for (int i = 0; i < entries.Count; i++)
+            {
+                EquipmentEntry? entry = entries[i];
+                if (entry != null && string.Equals(entry.Key, key, StringComparison.Ordinal))
+                {
+                    return i + 1;
+                }
+            }
+            return 0;
         }
     }
 }

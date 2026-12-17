@@ -68,7 +68,7 @@ S4: include Work Panel and Scheduler in the drag standardization (WorkPanel high
 - S2 done (`70c1063`): `UiDragRelease.ShouldCancel` + `UiDragState.CancelIfReleased`/`CancelIfReleased(int button)` poll `Input.GetMouseButton` on the Repaint pass; wired into editor lists/inventory (`PollEditorDragReleased`), pawn lists, assigned sets, Work Control card/palette (`PollReleasedDrags`), `UiDragList`, Split/Merge and the scheduler brush. Test: `TestDragReleasePoll`.
 - S3 done (`70c1063`): editor/pawn previews resolve live state by key each frame (counts, priority, order, state color, assigned-set tag state). Remaining limitations: `UiDragList` and the settings reorder coordinator resolve source/preview by list index; WorkPanel, settings reorder and Split/Merge floating previews are label-only rows; editor/pawn/`UiDragList`/settings/Split-Merge previews are drawn only while the drag has an active destination (`drag.Active`), while Work Control keeps its held card visible for the whole drag.
 - S4 done (`9b4ce34`, `762d049`): WorkPanel rows via `UiDragList` (`DrawRowDragHighlight` removed), settings reorder panels via the shared coordinator (`HandleReorderDrag`/`DrawReorderRow` removed), Split/Merge via `UiDragState` + `SplitMergeDragRules`, scheduler brush via `UiDragState`/`UiDragPaintGesture` (no gap: painting edits cells in place). Only the Work Control resize grip (a handle) remains; scrollbars excluded by design.
-- Suite: 162 tests. Docs synced in the round 16 documentation pass (no commit by the writer).
+- Suite: 168 tests. Docs synced in the round 16 documentation pass (no commit by the writer).
 
 ## Round 17 — Work Panel (Work tab) interaction details + editor Global ghost fix
 
