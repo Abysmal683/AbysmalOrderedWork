@@ -91,3 +91,16 @@ S4. Editor tag Global drag ghost still shows stale content (does not update live
 - Tests: 6 new tests (`TestWorkEditorSelectionToggle`, `TestWorkEditorHoverFollow`, `TestWorkEditorPinToggle`, `TestWorkEditorRemoveSemantics`, `TestWorkEditorAddSelects`, `TestEquipmentGlobalPreviewResolution`); suite 168.
 - Keys: `OrderedWork.Stats.Pin`/`Unpin`/`PinTip`/`UnpinTip`/`Deselect`/`DeselectTip`.
 - Docs synced: `docs/reference/work-panel.md` (new), `docs/README.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-layout-rules.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (168/168), `odd/tasks/ui-visual-uniformity.md`.
+
+## Round 18 (Work Panel fixes + Editor Global inventory rows/ghost)
+
+S1. Work Panel stats actions: Deselect and Pin/Unpin are the same — remove Pin/Unpin entirely; keep only a Deselect button whose only job is deselecting the selected worktype.
+S2. Specialized stats must follow hover (and giver hover when expanded), and stay fixed when a worktype is selected. Currently hover tracking does not work.
+S3. Assigned worktype list labels: add internal padding and vertical centering; with hover/selected the text sticks to the bottom. Audit pixel sizes and use standard multiples of 4; check other surfaces with similar hover/selected text misposition or badly fixed sizes.
+S4. Add-worktype dropdown: remove the title and remove the panel background fill (keep hover); a small popup with big-panel background clashes visually. Rows hover-only clean.
+S5. Editor Added Global inventory rows:
+- Remove the "AN" (priority/alternatives badge) from the row.
+- Replace "Units" in the sublabel "#N · units · location" with AN (alternatives count): sublabel becomes #N · AN · location.
+- Quantities live only in the middle counter between − and +; also remove the quantity value from the floating ghost (ghost only).
+- Ghost: remove AN and Units; update priority #N live; fix overlapping labels and make ghost size match the real row better; give the ghost card ~10% extra width/space.
+- Inventory Global rows should look like Clothes Global rows.
