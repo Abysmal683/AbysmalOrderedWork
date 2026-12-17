@@ -140,3 +140,10 @@ S2. Add-worktype dropdown restore: bring back the shared panel background (same 
 - Keys: restored `OrderedWork.Work.AddType` in EN/ES/ES-LatAm.
 - Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-layout-rules.md`, `CHANGELOG.md`, `STATUS.md`, `odd/tasks/ui-visual-uniformity.md`.
 - Open: in-game visual verification of the giver list following hover, the restored add-worktype popup background/title and the passion icon beside the skill level.
+
+## Round 20 (AN standardization, inventory ghost sublabel, local view open, Work tab giver button)
+
+S1. Standardize the alternatives indicator as AN in Clothes/Editor tag Global rows like inventory: sublabel `#N · AN · location` (AN between position and location) for inventory AND clothing/cell global rows.
+S2. Inventory ghost: restore the alternatives indicator as AN between position and location; ghost keeps the original (static) #N plus alternatives (AN) and cell/location name (`#N · AN · location`), cleaned without overlaps; #N not required to change live in ghost.
+S3. Editor inventory: expanding/adding a new element to an inventory list (local rows) must open the Local view automatically (currently rows can expand without opening the local screen).
+S4. Work tab Giver button: stays always functional even with nothing selected (not blocked), allowing switching between Giver and Specialized stats views (use selection-or-hover work when available).
