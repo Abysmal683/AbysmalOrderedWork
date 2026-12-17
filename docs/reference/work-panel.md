@@ -87,10 +87,14 @@ way to fix the specialized stats.
 
 ## Add WorkType popup
 
-- `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel: a small
-  popup with the shared panel background (`UiColors.PanelBody` over the standard
-  window background, `doWindowBackground = true`, `drawShadow = true`) and a
-  title header (`OrderedWork.Work.AddType`).
+- `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel (and is also the
+  Focus priority picker): a small popup with the shared panel background (`UiColors.PanelBody`
+  over the standard window background, `doWindowBackground = true`, `drawShadow = true`) and a
+  title header (`OrderedWork.Work.AddType`; the Focus picker uses
+  `OrderedWork.ScheduleFocus.PickWorkType`).
+- A text search box (`UiSearchField`, tooltip `OrderedWork.WorkTypes.SearchTip`) filters the
+  list by label, short label, defName or the row label (which includes the skill). With no
+  matches it shows `OrderedWork.Common.NoMatches` (`No matches`) instead of the list.
 - Rows are capped at 10 visible rows with their own scroll pane (`UiScrollPane`).
   Each row is one `UiSpacing.ControlHeight` tall.
 - Rows draw zebra over the panel background plus a hover border only (no extra
@@ -105,7 +109,8 @@ way to fix the specialized stats.
 `OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`; round 19
 restored `OrderedWork.Work.AddType` (the add-worktype popup title) in
 EN/ES/ES-LatAm. Round 20 updated `OrderedWork.Work.GiversTip` in EN/ES/ES-LatAm
-to name the selected or hovered WorkType.
+to name the selected or hovered WorkType. Round 21 added
+`OrderedWork.WorkTypes.SearchTip` in EN/ES/ES-LatAm.
 
 Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
 `OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.

@@ -17,12 +17,12 @@ The pawn's stored work order is the source of truth. Hourly focus exists to chan
 ## Design decisions
 
 - **Base order is immutable during focus.** `PawnWorkOrder.order` is never rewritten by hourly focus.
-- **Focus is sparse.** Only changed hours are stored, with at most three ordered WorkTypes per hour.
+- **Focus is sparse.** Only changed hours are stored, with at most eight ordered WorkTypes per hour; the configured priority columns (default 3, range 1..8) decide how many apply.
 - **The effective order is derived.** Valid focus entries are prepended; base entries follow without duplicates.
 - **Invalid focus degrades gracefully.** An unavailable or removed WorkType is skipped, then the next focus is tried, then base #1.
 - **Application is delayed.** Focus applies at the next hour boundary, never mid-hour and never per tick.
 - **Jobs are not interrupted.** Priorities change; sleep, food and recreation continue. No `StopJob` call is made.
-- **Presets are templates.** A focus preset stores 24 × 3 defNames and has no live link to a pawn.
+- **Presets are templates.** A focus preset stores 24 × 8 defNames and has no live link to a pawn.
 - **Copy/paste is local.** It copies one hour's assignable focus in memory and validates against the target pawn at apply time.
 
 ## Consequences

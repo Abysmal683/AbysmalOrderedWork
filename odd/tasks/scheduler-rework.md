@@ -14,12 +14,20 @@ S4. Shared paint helper (paint/erase gesture + palette + cell painting) reusable
   - S4: `Source/UI/Layout/UiPaintBrush.cs` adds `UiPaintGesture` (paint/erase drag over `UiDragState`/`UiDragPaintGesture`, outside-release poll, cell-change paint) and `UiPaintPalette` (swatch + float-menu picker); scheduler hour grid (`ScheduleEditorView`/`ScheduleBrush`) and Focus priority cells both use them; left paints, right erases, release cleanup intact.
   - Tests: 6 new pure tests (column clamp, priority partition + overflow, remaining list, paint/erase priority, paint gesture, erase/ignore gesture) plus the focus normalize test split into storage cap vs column cap; 185/185 pass.
   - Evidence: build 0 warnings/0 errors; localization 0 errors/0 warnings; `pwsh scripts/verify.ps1` passes.
+- T3 | S5-S10 | Scheduler mosaic + priority module + hour gradient. Done (commit `8917264`).
+  - S5: Priority rows are drag-reorderable through `HourFocusStack.MovePriority`/`AddPriority`; the `Add` button opens the searchable `WorkPanelAddTypeWindow` picker (search text, tooltip, skill name+level, passion). The shared add-worktype popup also gained a text search box with a `No matches` state for the Work tab.
+  - S6: The remaining area rows are enriched with skill name+level, passion and WorkType color; the small preview-of-result (`Visible`) strip was removed.
+  - S7: Focus columns are priorities | remaining | actions; `Clear all` is two-phase confirm (`Confirm clear all` within 5 seconds).
+  - S8/S9: The Schedule tab is a mosaic of three `UiPanel` modules (Schedule hours, Priority/Focus, Zone) each with its own background, padding and scroll; the separate Zone tab is removed. Tabs are now Work / Schedule (/ Equipment). Zone remains a single module until the 2-panel unification (see `odd/tasks/zones-unification.md`).
+  - S10: The current hour is drawn from the pure 24h gradient (`ScheduleHourColor`/`ScheduleRules.HourColor`, night blue/violet → day orange/yellow → night blue/violet) as vertical bars on the timetable and Focus hour cells; the semi-transparent overlay and the `?` hint sign were removed; padding/margins audited. `DetailTab.Zone` wiring removed; keys `OrderedWork.ScheduleFocus.LevelShort` and `OrderedWork.ScheduleFocus.Visible` removed; picker/confirm keys added in `OrderedWork.ScheduleFocus.xml` plus `OrderedWork.WorkTypes.SearchTip` (EN/ES/ES-LatAm).
+  - Tests: 3 new pure tests (`TestFocusMoveAndAddPriority`, `TestScheduleHourGradient`, `TestScheduleHourGradientWrapAndInterpolation`); suite 188/188.
 
 ## Log
 L1. User: simplify scheduler organically — single edit row, instant apply both ways, no empty schedule, horizontal focus with N priority config, Anything fallback, reusable brush helper.
 L2. Decisions: N default 3 range 1..8; preset load replaces all 24 hours and applies instantly; paint helper for Scheduler+Focus.
 L3. T2 authorized surfaces extended to HourFocusStack/PolicyModels/PawnWorkOrder/HourFocusService/WorkFocusPreset + focus docs, so N is honored by storage (cap 8), normalization, runtime overlay and presets.
 L4. T2 done: horizontal N-column focus + remaining area, `focusPriorityColumns` setting (Scribe key `focusPriorityColumns`), shared `UiPaintGesture`/`UiPaintPalette`, removed dead focus keys (Empty/Add/Max/RightClick/Change/Pick/Removed/Modified/OrderChanged) and added EN/ES/ES-LatAm strings; tests 185/185, build 0/0, localization 0/0.
+L5. Round 21 done (commit `8917264`): Schedule tab mosaic (hours / Priority-Focus / Zone modules, Zone tab removed), drag-reorderable priority rows with searchable picker, enriched remaining rows and preview strip removed, two-phase Clear all, hour gradient vertical bars replacing the overlay and `?` sign, search box in the add-worktype popup; tests 188/188. Pending: Zone 2-panel unification.
 
 ## Round 21 (Scheduler UX mosaic + priority module + hour gradient)
 

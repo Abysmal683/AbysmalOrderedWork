@@ -31,7 +31,7 @@ It does not delete WorkTypes or WorkGivers.
 - Split WorkTypes copy work tags, skills, life-stage, mech and trait/backstory constraints.
 - Hidden WorkTypes remain configured but leave the Work tab and Work Control.
 - Work Control follows the colonist bar, uses `Find.Selector`, and persists per-pawn order in the save.
-- Schedule presets, hourly focus and zones follow the implemented policy slices.
+- Schedule presets, hourly focus and zones follow the implemented policy slices. The Schedule tab is a mosaic of Schedule hours, Priority/Focus and Zone modules; the separate Zone tab is removed and the two-panel zone unification is pending.
 - Equipment is an additional system controlled by `equipmentEnabled`.
 
 ## Equipment

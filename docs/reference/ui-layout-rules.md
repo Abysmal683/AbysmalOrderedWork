@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-17** (round 21).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -54,7 +54,18 @@ Margin is outside the background. Padding is inside it.
 - Clickable rows use hover feedback.
 - Long labels use `Widgets.LabelEllipses` with a full-text tooltip.
 - Dropdowns reserve scrollbar width and use a wider default.
-- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`) use the shared panel background (`UiColors.PanelBody` over the standard window background, with shadow) and a title header; rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) use the shared panel background (`UiColors.PanelBody` over the standard window background, with shadow) and a title header; rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text. Round 21 added a search field at the top and a `No matches` state.
+
+## Details Schedule mosaic
+
+- The Schedule tab (tabs: Work / Schedule / Equipment when enabled; no Zone tab) stacks three
+  `UiPanel` modules with `UiSpacing.Small` gaps: Schedule hours, Priority/Focus and Zone.
+- Each module owns its padding/background; the Focus remaining list and the Zone module use
+  `UiScrollPane` with distinct scroll owners, and Section/table columns use `UiTable`
+  (priorities | remaining | actions).
+- The current-hour indicator is drawn as vertical edge bars on the current-hour cell
+  (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
+  is no translucent overlay and no `?` hint sign.
 
 ## Window edges
 
@@ -70,9 +81,9 @@ Margin is outside the background. Padding is inside it.
 
 ## Migration status
 
-Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. Schedule and Zone use external vertical and horizontal tracks when their content is compressed.
+Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Zone module inside it and the Focus remaining list use `UiScrollPane` with their own owners.
 
-Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Schedule/Zone or Equipment, the focus horizontal strip and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
+Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Equipment, the Focus hour strip/priority drag list and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
 ## Mandatory layout rule
 
 Use the shared layout helpers before writing raw rectangles:
