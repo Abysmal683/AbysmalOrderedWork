@@ -5,8 +5,10 @@ using OrderedWork.Core;
 namespace OrderedWork.Config
 {
     /// <summary>
-    /// Portable, named hourly focus plan. Each of the 24 hours stores at most
-    /// three ordered WorkType defNames. It never contains pawn, map or timetable data.
+    /// Portable, named hourly focus plan. Each of the 24 hours stores up to
+    /// HourFocusStack.MaxFocus ordered WorkType defNames; the configured priority
+    /// columns decide how many of them are applied. Never contains pawn, map or
+    /// timetable data.
     /// </summary>
     public sealed class WorkFocusPreset
     {

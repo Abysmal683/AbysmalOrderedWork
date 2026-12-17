@@ -36,7 +36,11 @@ namespace OrderedWork.Tests
             Run("HourFocusStack falls back to next available focus", TestFocusFallback);
             Run("HourFocusStack keeps base when all focus is unavailable", TestFocusAllUnavailable);
             Run("HourFocusStack ignores focus outside base order", TestFocusOutsideBase);
-            Run("HourFocusStack normalizes max three and deduplicates", TestFocusNormalize);
+            Run("HourFocusStack normalizes to the storage cap and the requested column cap", TestFocusNormalize);
+            Run("HourFocusStack clamps priority columns to the 1..8 range", TestFocusClampPriorityColumns);
+            Run("HourFocusStack partitions priority columns and preserves overflow", TestFocusPriorityColumns);
+            Run("HourFocusStack lists remaining works after the prioritized columns", TestFocusRemainingWorks);
+            Run("HourFocusStack paints and erases priority slots", TestFocusPaintPriority);
             Run("HourFocusStack leaves base order unchanged", TestFocusBaseUnchanged);
             Run("AtomicJsonRecordStore roundtrips and backs up", TestAtomicStoreRoundtrip);
             Run("AtomicJsonRecordStore rejects unsupported schema", TestAtomicStoreSchema);
@@ -180,6 +184,8 @@ namespace OrderedWork.Tests
             Run("Split/Merge drop resolves add, remove and merge reorder", TestSplitMergeDragDropRules);
             Run("Split/Merge drop ignores invalid split reorder and clicks", TestSplitMergeDragDropRulesInvalid);
             Run("Schedule paint gesture accepts left paint and right erase only", TestDragPaintGesture);
+            Run("Paint gesture paints on press and continues across cells", TestPaintGesturePaintsCells);
+            Run("Paint gesture erases on right button and ignores other buttons", TestPaintGestureEraseAndIgnore);
             Run("Schedule rules sanitize empty and unknown slots to Anything", TestScheduleSanitizeToAnything);
             Run("Schedule rules fall back to first available when Anything is null", TestScheduleSanitizeFirstAvailable);
             Run("Schedule rules sanitize a slot list with padding", TestScheduleSanitizeSlots);
@@ -541,8 +547,67 @@ namespace OrderedWork.Tests
 
         private static void TestFocusNormalize()
         {
-            List<string> focus = HourFocusStack.NormalizeFocus(new[] { "Fish", "Cook", "Fish", "Doctor", "Mine" });
+            List<string> focus = HourFocusStack.NormalizeFocus(new[] { "Fish", "Cook", "Fish", "Doctor", "Mine" }, 3);
             AssertSequence(new[] { "Fish", "Cook", "Doctor" }, focus);
+            List<string> stored = HourFocusStack.NormalizeFocus(new[] { "Fish", "Cook", "Fish", "Doctor", "Mine" });
+            AssertSequence(new[] { "Fish", "Cook", "Doctor", "Mine" }, stored);
+        }
+
+        private static void TestFocusClampPriorityColumns()
+        {
+            AssertEqual(1, HourFocusStack.ClampPriorityColumns(0));
+            AssertEqual(1, HourFocusStack.ClampPriorityColumns(-4));
+            AssertEqual(1, HourFocusStack.ClampPriorityColumns(1));
+            AssertEqual(3, HourFocusStack.ClampPriorityColumns(HourFocusStack.DefaultPriorityColumns));
+            AssertEqual(8, HourFocusStack.ClampPriorityColumns(8));
+            AssertEqual(8, HourFocusStack.ClampPriorityColumns(9));
+            AssertEqual(8, HourFocusStack.MaxPriorityColumns);
+            AssertEqual(8, HourFocusStack.MaxFocus);
+        }
+
+        private static void TestFocusPriorityColumns()
+        {
+            List<string> stored = new List<string> { "Fish", "Cook", "Doctor", "Mine", "Hunt" };
+            AssertSequence(new[] { "Fish", "Cook", "Doctor" }, HourFocusStack.PriorityColumns(stored, 3));
+            AssertSequence(new[] { "Mine", "Hunt" }, HourFocusStack.OverflowFocus(stored, 3));
+            AssertSequence(new[] { "Fish", "", "" }, HourFocusStack.PriorityColumns(new[] { "Fish" }, 3));
+            AssertSequence(new[] { "Fish" }, HourFocusStack.PriorityColumns(stored, 0));
+
+            List<string> stored8 = new List<string> { "A", "B", "C", "D", "E", "F", "G", "H" };
+            AssertSequence(stored8, HourFocusStack.NormalizeFocus(stored8));
+            AssertSequence(new[] { "A", "B" }, HourFocusStack.PriorityColumns(stored8, 2));
+            AssertSequence(new[] { "C", "D", "E", "F", "G", "H" }, HourFocusStack.OverflowFocus(stored8, 2));
+            AssertEqual(8, HourFocusStack.PriorityColumns(stored8, 40).Count);
+        }
+
+        private static void TestFocusRemainingWorks()
+        {
+            List<string> baseOrder = new List<string> { "Hunter", "Doctor", "Cook", "Fish", "Mine" };
+            List<string> focus = new List<string> { "Fish", "Cook" };
+            AssertSequence(new[] { "Hunter", "Doctor", "Mine" },
+                HourFocusStack.RemainingWorks(baseOrder, focus, 3, null));
+            AssertSequence(new[] { "Hunter", "Mine" },
+                HourFocusStack.RemainingWorks(baseOrder, focus, 3, id => id != "Doctor"));
+            AssertSequence(new[] { "Hunter", "Doctor", "Cook", "Fish" },
+                HourFocusStack.RemainingWorks(baseOrder, new List<string> { "Mine", "Doctor", "Fish" }, 1, null));
+        }
+
+        private static void TestFocusPaintPriority()
+        {
+            AssertSequence(new[] { "Doctor", "Cook" },
+                HourFocusStack.PaintPriority(new List<string> { "Cook" }, 0, "Doctor", 3));
+            AssertSequence(new[] { "Fish", "Doctor", "Cook" },
+                HourFocusStack.PaintPriority(new List<string> { "Doctor", "Cook", "Fish" }, 0, "Fish", 3));
+            AssertSequence(new[] { "Doctor", "Cook" },
+                HourFocusStack.PaintPriority(new List<string> { "Doctor" }, 1, "Cook", 3));
+            AssertSequence(new[] { "Doctor", "Mine" },
+                HourFocusStack.PaintPriority(new List<string> { "Doctor", "Cook" }, 2, "Mine", 2));
+            AssertSequence(new[] { "Doctor" },
+                HourFocusStack.PaintPriority(new List<string> { "Doctor" }, 0, null, 3));
+            AssertSequence(new[] { "Doctor", "Fish" },
+                HourFocusStack.ErasePriority(new List<string> { "Doctor", "Cook", "Fish" }, 1, 3));
+            AssertSequence(new[] { "Doctor" },
+                HourFocusStack.ErasePriority(new List<string> { "Doctor" }, 2, 3));
         }
 
         private static void TestFocusBaseUnchanged()
@@ -4605,6 +4670,50 @@ namespace OrderedWork.Tests
                 hasMergeDropIndex: false);
             Assert(!sameColumn.AddToDraft && !sameColumn.RemoveFromDraft && !sameColumn.ReorderMergeDraft,
                 "Origin to origin leaves the draft unchanged");
+        }
+
+        private static void TestPaintGesturePaintsCells()
+        {
+            UiPaintGesture gesture = new UiPaintGesture("paint-test");
+            Assert(!gesture.Active, "a fresh paint gesture is idle");
+            Assert(gesture.TryDown(4, UiDragPaintGesture.LeftButton), "left press starts painting");
+            Assert(gesture.Active && !gesture.Erase && gesture.LastCell == 4,
+                "press records the cell and the paint mode");
+            Assert(!gesture.TryDown(5, UiDragPaintGesture.LeftButton),
+                "a second press does not restart the gesture");
+            Assert(!gesture.TryDrag(4, UiDragPaintGesture.LeftButton),
+                "dragging inside the same cell does not repaint it");
+            Assert(gesture.TryDrag(5, UiDragPaintGesture.LeftButton),
+                "dragging into a new cell paints it");
+            AssertEqual(5, gesture.LastCell);
+            Assert(gesture.End(), "release ends the active gesture");
+            Assert(!gesture.Active && !gesture.End(), "release cleanup is idempotent");
+            Assert(gesture.TryDown(0, UiDragPaintGesture.LeftButton),
+                "release cleanup allows reusing the helper on another surface");
+            Assert(gesture.TryDrag(1, UiDragPaintGesture.LeftButton),
+                "the reused gesture paints the next cell");
+            gesture.Reset();
+            Assert(!gesture.Active, "reset clears the gesture");
+        }
+
+        private static void TestPaintGestureEraseAndIgnore()
+        {
+            UiPaintGesture gesture = new UiPaintGesture("erase-test");
+            Assert(!gesture.TryDown(2, 2), "middle button never starts painting");
+            Assert(!gesture.Active, "an ignored button leaves the gesture idle");
+            Assert(gesture.TryDown(2, UiDragPaintGesture.RightButton), "right press starts erasing");
+            Assert(gesture.Active && gesture.Erase, "right press erases");
+            Assert(!gesture.TryDrag(3, UiDragPaintGesture.LeftButton),
+                "another button never continues the active gesture");
+            Assert(gesture.TryDrag(3, UiDragPaintGesture.RightButton),
+                "right drag continues erasing");
+            AssertEqual(UiDragPaintGesture.RightButton, gesture.Button);
+            Assert(!gesture.TryDown(1, UiDragPaintGesture.LeftButton),
+                "a new press is ignored while erasing");
+            gesture.End();
+            Assert(gesture.TryDown(1, UiDragPaintGesture.LeftButton),
+                "a fresh left press paints after cleanup");
+            Assert(!gesture.Erase, "left press is not an erase");
         }
 
         private static void TestDragPaintGesture()

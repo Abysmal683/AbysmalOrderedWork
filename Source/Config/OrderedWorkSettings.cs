@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OrderedWork.Core;
 using Verse;
 
 namespace OrderedWork
@@ -13,6 +14,7 @@ namespace OrderedWork
         public bool allowEmptyOrigin;
         public float workControlHeight;
         public bool workControlDragSlotBody = true;
+        public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
         public bool verboseLogging;
         public bool equipmentEnabled = true;
@@ -36,6 +38,20 @@ namespace OrderedWork
         public int passionDefaultsVersion;
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
 
+        /// <summary>
+        /// Configured focus priority column count (1..8). Runtime, policy and UI all
+        /// read the clamped value so reducing N ignores overflow without deleting it.
+        /// </summary>
+        public static int FocusPriorityColumns
+        {
+            get
+            {
+                OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+                return HourFocusStack.ClampPriorityColumns(
+                    settings != null ? settings.focusPriorityColumns : HourFocusStack.DefaultPriorityColumns);
+            }
+        }
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref autoRecommendNewColony, "autoRecommendNewColony", true);
@@ -44,6 +60,7 @@ namespace OrderedWork
             Scribe_Values.Look(ref allowEmptyOrigin, "allowEmptyOrigin", false);
             Scribe_Values.Look(ref workControlHeight, "workControlHeight", 0f);
             Scribe_Values.Look(ref workControlDragSlotBody, "workControlDragSlotBody", true);
+            Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
             Scribe_Values.Look(ref equipmentEnabled, "equipmentEnabled", true);
@@ -89,6 +106,7 @@ namespace OrderedWork
                 if (recommendationPins == null) recommendationPins = new List<string>();
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
+                focusPriorityColumns = HourFocusStack.ClampPriorityColumns(focusPriorityColumns);
             }
         }
     }

@@ -4,15 +4,16 @@
   <OrderedWork.ScheduleFocus.Title>Focus</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.CopyHour>Copy hour</OrderedWork.ScheduleFocus.CopyHour>
   <OrderedWork.ScheduleFocus.PasteHour>Paste hour</OrderedWork.ScheduleFocus.PasteHour>
-  <OrderedWork.ScheduleFocus.Empty>No focus for this hour.</OrderedWork.ScheduleFocus.Empty>
-  <OrderedWork.ScheduleFocus.Add>+ Add work</OrderedWork.ScheduleFocus.Add>
-  <OrderedWork.ScheduleFocus.Max>Maximum 3 focus WorkTypes.</OrderedWork.ScheduleFocus.Max>
-  <OrderedWork.ScheduleFocus.RightClick>Right click a row to remove its focus; right-click an hour cell to clear that hour.</OrderedWork.ScheduleFocus.RightClick>
+  <OrderedWork.ScheduleFocus.PaintHint>Left click: paint priority · Right click: remove focus · Right click an hour cell: clear hour</OrderedWork.ScheduleFocus.PaintHint>
+  <OrderedWork.ScheduleFocus.Remaining>Remaining after prioritized</OrderedWork.ScheduleFocus.Remaining>
+  <OrderedWork.ScheduleFocus.Overflow>{0} stored focus entries beyond the {1} priority columns are ignored until the column count grows.</OrderedWork.ScheduleFocus.Overflow>
+  <OrderedWork.ScheduleFocus.OverflowTip>Stored but ignored ({0} columns): {1}</OrderedWork.ScheduleFocus.OverflowTip>
+  <OrderedWork.ScheduleFocus.BrushTip>Focus brush. Left click or drag over a priority cell to paint this WorkType.</OrderedWork.ScheduleFocus.BrushTip>
+  <OrderedWork.ScheduleFocus.CellTip>Priority {0}: {1} · Left click: paint the selected brush here · Right click: remove</OrderedWork.ScheduleFocus.CellTip>
+  <OrderedWork.ScheduleFocus.CellEmptyTip>Priority {0}: empty · Left click: paint the selected brush here</OrderedWork.ScheduleFocus.CellEmptyTip>
   <OrderedWork.ScheduleFocus.Visible>Visible: how this hour reads</OrderedWork.ScheduleFocus.Visible>
   <OrderedWork.ScheduleFocus.Passion>Passion</OrderedWork.ScheduleFocus.Passion>
   <OrderedWork.ScheduleFocus.Level>Level</OrderedWork.ScheduleFocus.Level>
-  <OrderedWork.ScheduleFocus.Change>Change</OrderedWork.ScheduleFocus.Change>
-  <OrderedWork.ScheduleFocus.Pick>Choose a WorkType</OrderedWork.ScheduleFocus.Pick>
   <OrderedWork.ScheduleFocus.NoCandidates>No eligible WorkTypes in this pawn's work list.</OrderedWork.ScheduleFocus.NoCandidates>
   <OrderedWork.ScheduleFocus.Copied>Hour copied: </OrderedWork.ScheduleFocus.Copied>
   <OrderedWork.ScheduleFocus.ClipboardEmpty>No copied hour focus.</OrderedWork.ScheduleFocus.ClipboardEmpty>
@@ -26,11 +27,9 @@
   <OrderedWork.ScheduleFocus.PresetLoaded>Focus preset loaded: </OrderedWork.ScheduleFocus.PresetLoaded>
   <OrderedWork.ScheduleFocus.LoadCancelled>Focus preset not loaded: no entry is valid for this pawn.</OrderedWork.ScheduleFocus.LoadCancelled>
   <OrderedWork.ScheduleFocus.CopyEmpty>No focus to copy in this hour.</OrderedWork.ScheduleFocus.CopyEmpty>
-  <OrderedWork.ScheduleFocus.Removed>Focus removed: </OrderedWork.ScheduleFocus.Removed>
-  <OrderedWork.ScheduleFocus.Modified>Focus updated: </OrderedWork.ScheduleFocus.Modified>
-  <OrderedWork.ScheduleFocus.OrderChanged>Focus order updated: </OrderedWork.ScheduleFocus.OrderChanged>
   <OrderedWork.ScheduleFocus.ClearAll>Clear all</OrderedWork.ScheduleFocus.ClearAll>
   <OrderedWork.ScheduleFocus.NothingToClear>Nothing to clear in this hour.</OrderedWork.ScheduleFocus.NothingToClear>
   <OrderedWork.ScheduleFocus.ClearedHour>Hour cleared: </OrderedWork.ScheduleFocus.ClearedHour>
-  <OrderedWork.ScheduleFocus.ClearedAll>All focus cleared: </OrderedWork.ScheduleFocus.ClearedAll>  <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} hours, {1} entries</OrderedWork.ScheduleFocus.ClearedAllFormat>
+  <OrderedWork.ScheduleFocus.ClearedAll>All focus cleared: </OrderedWork.ScheduleFocus.ClearedAll>
+  <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} hours, {1} entries</OrderedWork.ScheduleFocus.ClearedAllFormat>
 </LanguageData>

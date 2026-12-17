@@ -462,6 +462,7 @@
   <OrderedWork.Config.General.EquipmentDragGapTip>On: show a phantom slot body at the drag destination. Off: show an insertion line only.</OrderedWork.Config.General.EquipmentDragGapTip>
   <OrderedWork.Config.General.WorkControlDragGap>Show Work Control drag slot body</OrderedWork.Config.General.WorkControlDragGap>
   <OrderedWork.Config.General.WorkControlDragGapTip>On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting.</OrderedWork.Config.General.WorkControlDragGapTip>
+  <OrderedWork.Config.General.FocusPriorityColumns>Focus priority columns: {0}</OrderedWork.Config.General.FocusPriorityColumns>
   <OrderedWork.Config.General.LockManualPrimary>Lock manually equipped primary</OrderedWork.Config.General.LockManualPrimary>
   <OrderedWork.Config.General.LockManualPrimaryTip>On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Anchor search margin: +{0}% (range {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>

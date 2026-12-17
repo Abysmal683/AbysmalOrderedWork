@@ -65,6 +65,12 @@ namespace OrderedWork
                     ref Settings.workControlDragSlotBody,
                     ConfigText("OrderedWork.Config.General.WorkControlDragGapTip",
                         "On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting."));
+                DrawSettingsSlider(list, ref Settings.focusPriorityColumns,
+                    HourFocusStack.MinPriorityColumns, HourFocusStack.MaxPriorityColumns,
+                    string.Format(ConfigText("OrderedWork.Config.General.FocusPriorityColumns",
+                        "Focus priority columns: {0}"),
+                        HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns)));
+                Settings.focusPriorityColumns = HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns);
             }
             list.Gap(UiSpacing.MediumLarge);
 

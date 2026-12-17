@@ -9,7 +9,8 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Draws the Schedule tab. The pawn's vanilla timetable is the live source of
-    /// truth; every paint writes through ScheduleAdapter immediately.
+    /// truth; every paint writes through ScheduleAdapter immediately. The paint
+    /// gesture is the shared <see cref="UiPaintGesture"/> used by Focus cells too.
     /// </summary>
     internal sealed class ScheduleEditorView
     {
@@ -19,9 +20,7 @@ namespace OrderedWork.UI
         // Shared drag gesture for brush painting: painting has no destination slot,
         // so it uses the shared press/release cleanup (including outside release)
         // without a UiDragGhost body gap or insertion line.
-        private readonly UiDragState paintDrag = new UiDragState("schedule-paint", slotIndex: true);
-        private bool paintErase;
-        private int paintButton = UiDragPaintGesture.LeftButton;
+        private readonly UiPaintGesture paint = new UiPaintGesture("schedule-paint");
 
         internal ScheduleEditorView(ScheduleEditorState state, ScheduleBrush brush, ScheduleApplyController controller)
         {
@@ -32,10 +31,10 @@ namespace OrderedWork.UI
 
         internal void Draw(Rect content, Pawn pawn, Action<Rect, float, float> drawFocus)
         {
-            PollPaintDrag();
+            paint.PollReleased();
             if (Event.current != null && Event.current.type == EventType.MouseUp)
             {
-                ResetPaintDrag();
+                paint.End();
             }
             state.Ensure(pawn);
             brush.Ensure();
@@ -113,52 +112,18 @@ namespace OrderedWork.UI
             }
         }
 
-        private void PollPaintDrag()
-        {
-            if (paintDrag.CancelIfReleased(paintButton))
-            {
-                paintErase = false;
-                paintButton = UiDragPaintGesture.LeftButton;
-            }
-        }
-
-        private void ResetPaintDrag()
-        {
-            paintDrag.Cancel();
-            paintErase = false;
-            paintButton = UiDragPaintGesture.LeftButton;
-        }
-
         private void DrawScheduleRow(float y, float hourWidth, string label, Pawn pawn)
         {
             Widgets.Label(new Rect(0f, y, 72f, 24f), label);
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
                 Rect cell = new Rect(76f + hour * hourWidth, y, hourWidth - 1f, 30f);
-                if (pawn != null && Mouse.IsOver(cell))
+                if (pawn != null)
                 {
-                    Event current = Event.current;
-                    if (current.type == EventType.MouseDown
-                        && UiDragPaintGesture.IsPaintButton(current.button))
+                    paint.HandleCell(cell, hour, delegate(int index, bool erase)
                     {
-                        paintDrag.Begin(hour, "hour|" + hour, current.mousePosition);
-                        paintButton = current.button;
-                        paintErase = UiDragPaintGesture.IsErase(current.button);
-                        brush.Paint(pawn, hour, paintErase);
-                        current.Use();
-                    }
-                    else if (current.type == EventType.MouseDrag
-                        && UiDragPaintGesture.IsPaintButton(current.button))
-                    {
-                        if (!paintDrag.IsAny)
-                        {
-                            paintDrag.Begin(hour, "hour|" + hour, current.mousePosition);
-                            paintButton = current.button;
-                            paintErase = UiDragPaintGesture.IsErase(current.button);
-                        }
-                        brush.Paint(pawn, hour, paintErase);
-                        current.Use();
-                    }
+                        brush.Paint(pawn, index, erase);
+                    });
                 }
                 TimeAssignmentDef? def = pawn != null && pawn.timetable != null
                     ? pawn.timetable.GetAssignment(hour)

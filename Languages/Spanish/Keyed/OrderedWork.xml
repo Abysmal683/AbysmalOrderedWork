@@ -462,6 +462,7 @@
   <OrderedWork.Config.General.EquipmentDragGapTip>Activado: muestra un cuerpo de ranura fantasma en el destino. Desactivado: muestra solo una línea de inserción.</OrderedWork.Config.General.EquipmentDragGapTip>
   <OrderedWork.Config.General.WorkControlDragGap>Mostrar cuerpo de ranura al arrastrar en Control de trabajo</OrderedWork.Config.General.WorkControlDragGap>
   <OrderedWork.Config.General.WorkControlDragGapTip>Activado: al arrastrar tarjetas en Control de trabajo se abre un hueco fantasma en el destino. Desactivado: muestra solo una línea de inserción. Independiente del ajuste de arrastre de ropa.</OrderedWork.Config.General.WorkControlDragGapTip>
+  <OrderedWork.Config.General.FocusPriorityColumns>Columnas de prioridad de foco: {0}</OrderedWork.Config.General.FocusPriorityColumns>
   <OrderedWork.Config.General.LockManualPrimary>Bloquear primaria equipada manualmente</OrderedWork.Config.General.LockManualPrimary>
   <OrderedWork.Config.General.LockManualPrimaryTip>Activado: equipar manualmente una primaria desde Addable o equipo directo bloquea esa arma contra cambios automáticos de primaria. Desactivado: el equipo manual no cambia el plan de primaria actual.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Margen de búsqueda de anclas: +{0}% (alcance {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>

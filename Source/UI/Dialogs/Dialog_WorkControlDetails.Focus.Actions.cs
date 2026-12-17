@@ -12,12 +12,61 @@ using Verse;
 namespace OrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
-    {        private void ClearFocusHour(int hour)
+    {
+        private List<WorkTypeDef> FocusCandidates()
+        {
+            List<WorkTypeDef> result = new List<WorkTypeDef>();
+            List<string> order = WorkOrderService.GetOrder(pawn) ?? new List<string>();
+            for (int i = 0; i < order.Count; i++)
+            {
+                WorkTypeDef type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(order[i]);
+                if (type != null && !WorkOrderService.IsIncapable(pawn, type))
+                {
+                    result.Add(type);
+                }
+            }
+            return result;
+        }
+
+        private void EnsureFocusBrush()
+        {
+            if (!string.IsNullOrEmpty(detailFocusBrush))
+            {
+                WorkTypeDef existing = DefDatabase<WorkTypeDef>.GetNamedSilentFail(detailFocusBrush);
+                if (existing != null && !WorkOrderService.IsIncapable(pawn, existing))
+                {
+                    return;
+                }
+            }
+            List<WorkTypeDef> candidates = FocusCandidates();
+            detailFocusBrush = candidates.Count > 0 ? candidates[0].defName : null;
+        }
+
+        /// <summary>
+        /// Paints or erases one priority cell of the selected hour. The change is
+        /// written straight to the pawn's hour focus override (no apply button) and
+        /// never touches the colonist's vanilla work list.
+        /// </summary>
+        private void PaintFocusPriority(int index, bool erase)
+        {
+            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            List<string> focus = GetFocus(detailFocusHour);
+            List<string> next = erase
+                ? HourFocusStack.ErasePriority(focus, index, columns)
+                : HourFocusStack.PaintPriority(focus, index, detailFocusBrush, columns);
+            if (next.SequenceEqual(focus, StringComparer.Ordinal))
+            {
+                return;
+            }
+            SetFocus(detailFocusHour, next);
+        }
+
+        private void ClearFocusHour(int hour)
         {
             List<string> focus = GetFocus(hour);
             if (focus.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.NothingToClear",
+                Messages.Message(T("OrderedWork.ScheduleFocus.NothingToClear",
                     "Nothing to clear in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -27,8 +76,7 @@ namespace OrderedWork.UI
                 return type != null ? WorkTypePaletteView.DisplayName(type) : id;
             }).ToList();
             SetFocus(hour, new List<string>());
-            detailFocusSelected = -1;
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.ClearedHour", "Hour cleared: ")
+            Messages.Message(T("OrderedWork.ScheduleFocus.ClearedHour", "Hour cleared: ")
                 + hour.ToString("00") + ":00 · " + names.Count + " · " + string.Join(", ", names),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -38,99 +86,21 @@ namespace OrderedWork.UI
             PawnWorkOrder? entry = DetailEntry();
             if (entry == null || entry.hourFocusOverrides.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.NothingToClear",
+                Messages.Message(T("OrderedWork.ScheduleFocus.NothingToClear",
                     "Nothing to clear in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             int hours = entry.hourFocusOverrides.Count;
             int entries = entry.hourFocusOverrides.Sum(v => v.workTypeDefNames != null ? v.workTypeDefNames.Count : 0);
             entry.hourFocusOverrides.Clear();
-            detailFocusSelected = -1;
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.ClearedAll", "All focus cleared: ")
-                + string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.ClearedAllFormat", "{0} hours, {1} entries"), hours, entries),
+            Messages.Message(T("OrderedWork.ScheduleFocus.ClearedAll", "All focus cleared: ")
+                + string.Format(T("OrderedWork.ScheduleFocus.ClearedAllFormat", "{0} hours, {1} entries"), hours, entries),
                 MessageTypeDefOf.TaskCompletion, false);
         }
+
         private void StepFocusHour(int delta)
         {
             detailFocusHour = (detailFocusHour + delta + SchedulePreset.SlotCount) % SchedulePreset.SlotCount;
-            detailFocusSelected = -1;
-        }
-
-        private void OpenFocusPicker(int replaceIndex)
-        {
-            List<string> focus = GetFocus(detailFocusHour);
-            List<WorkTypeDef> candidates = WorkOrderService.GetOrder(pawn)
-                .Select(id => DefDatabase<WorkTypeDef>.GetNamedSilentFail(id))
-                .Where(type => type != null && !WorkOrderService.IsIncapable(pawn, type))
-                .Where(type => replaceIndex >= 0
-                    ? !focus.Where((id, index) => index != replaceIndex).Contains(type.defName)
-                    : !focus.Contains(type.defName))
-                .ToList();
-            if (candidates.Count == 0)
-            {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.NoCandidates",
-                    "No eligible WorkTypes in this pawn's work list."), MessageTypeDefOf.RejectInput, false);
-                return;
-            }
-            Find.WindowStack.Add(new WorkTypeDropdownWindow(
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Pick", "Choose a WorkType"),
-                candidates,
-                replaceIndex >= 0 && replaceIndex < focus.Count
-                    ? DefDatabase<WorkTypeDef>.GetNamedSilentFail(focus[replaceIndex])
-                    : null,
-                delegate(WorkTypeDef selected)
-                {
-                    if (selected == null)
-                    {
-                        return;
-                    }
-                    List<string> next = new List<string>(focus);
-                    if (replaceIndex >= 0 && replaceIndex < next.Count)
-                    {
-                        next[replaceIndex] = selected.defName;
-                    }
-                    else if (next.Count < HourFocusStack.MaxFocus)
-                    {
-                        next.Add(selected.defName);
-                    }
-                    SetFocus(detailFocusHour, next);
-                    detailFocusSelected = replaceIndex >= 0 ? replaceIndex : Mathf.Min(next.Count - 1, HourFocusStack.MaxFocus - 1);
-                    Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Modified", "Focus updated: ")
-                        + detailFocusHour.ToString("00") + ":00 · " + WorkTypePaletteView.DisplayName(selected),
-                        MessageTypeDefOf.TaskCompletion, false);
-                }));
-        }
-
-        private void MoveFocusEntry(int from, int to)
-        {
-            List<string> focus = GetFocus(detailFocusHour);
-            if (from < 0 || to < 0 || from >= focus.Count || to >= focus.Count)
-            {
-                return;
-            }
-            string value = focus[from];
-            focus.RemoveAt(from);
-            focus.Insert(to, value);
-            SetFocus(detailFocusHour, focus);
-            detailFocusSelected = to;
-        }
-
-        private void RemoveFocusEntry(int index)
-        {
-            List<string> focus = GetFocus(detailFocusHour);
-            if (index < 0 || index >= focus.Count)
-            {
-                return;
-            }
-            string removedId = focus[index];
-            WorkTypeDef removedType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(removedId);
-            focus.RemoveAt(index);
-            SetFocus(detailFocusHour, focus);
-            detailFocusSelected = -1;
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Removed", "Focus removed: ")
-                + detailFocusHour.ToString("00") + ":00 · "
-                + (removedType != null ? WorkTypePaletteView.DisplayName(removedType) : removedId),
-                MessageTypeDefOf.TaskCompletion, false);
         }
 
         private void CopyFocusHour()
@@ -138,12 +108,12 @@ namespace OrderedWork.UI
             List<string> current = GetFocus(detailFocusHour);
             if (current.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.CopyEmpty",
+                Messages.Message(T("OrderedWork.ScheduleFocus.CopyEmpty",
                     "No focus to copy in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             detailFocusClipboard = new List<string>(current);
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Copied", "Hour copied: ")
+            Messages.Message(T("OrderedWork.ScheduleFocus.Copied", "Hour copied: ")
                 + detailFocusHour.ToString("00") + ":00", MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -151,7 +121,7 @@ namespace OrderedWork.UI
         {
             if (detailFocusClipboard == null || detailFocusClipboard.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.ClipboardEmpty",
+                Messages.Message(T("OrderedWork.ScheduleFocus.ClipboardEmpty",
                     "No copied hour focus."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -173,21 +143,22 @@ namespace OrderedWork.UI
 
             if (valid.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.PasteCancelled",
+                Messages.Message(T("OrderedWork.ScheduleFocus.PasteCancelled",
                     "Nothing pasted: no copied WorkType is valid for this pawn."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
 
             SetFocus(detailFocusHour, valid);
-            string message = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Pasted", "Hour pasted: ")
+            string message = T("OrderedWork.ScheduleFocus.Pasted", "Hour pasted: ")
                 + detailFocusHour.ToString("00") + ":00";
             if (omitted > 0)
             {
-                message += " · " + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
+                message += " · " + T("OrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
             }
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
         }
 
+        /// <summary>Stored focus for one hour, normalized to the storage cap (up to 8).</summary>
         private List<string> GetFocus(int hour)
         {
             PawnWorkOrder? entry = DetailEntry();

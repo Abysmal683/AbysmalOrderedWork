@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.Services;
+using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -11,6 +13,7 @@ namespace OrderedWork.UI
     /// <summary>
     /// Schedule brush selection and paint operation. Paint writes through the
     /// schedule adapter so the pawn timetable is always the live source of truth.
+    /// The palette control lives in the shared <see cref="UiPaintPalette"/>.
     /// </summary>
     internal sealed class ScheduleBrush
     {
@@ -50,20 +53,25 @@ namespace OrderedWork.UI
                 Widgets.Label(rect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.NoAssignment", "No assignment defs"));
                 return;
             }
-            Color color = ScheduleVisuals.AssignmentColor(Selected);
-            Widgets.DrawBoxSolid(new Rect(rect.x, rect.y + 4f, 16f, 16f), color);
-            if (Widgets.ButtonText(new Rect(rect.x + 20f, rect.y, rect.width - 20f, rect.height), ScheduleVisuals.ShortLabel(Selected)))
+            List<TimeAssignmentDef> defs = DefDatabase<TimeAssignmentDef>.AllDefsListForReading
+                .OrderBy(d => d.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            List<UiPaintSwatch> options = new List<UiPaintSwatch>(defs.Count);
+            for (int i = 0; i < defs.Count; i++)
             {
-                List<FloatMenuOption> options = new List<FloatMenuOption>();
-                foreach (TimeAssignmentDef def in DefDatabase<TimeAssignmentDef>.AllDefsListForReading
-                    .OrderBy(d => d.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase))
-                {
-                    TimeAssignmentDef captured = def;
-                    options.Add(new FloatMenuOption(captured.LabelCap.ToString(), delegate { Selected = captured; }));
-                }
-                Find.WindowStack.Add(new FloatMenu(options));
+                options.Add(new UiPaintSwatch(defs[i].LabelCap.ToString(), ScheduleVisuals.AssignmentColor(defs[i])));
             }
-            TooltipHandler.TipRegion(rect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip", "Active schedule brush. Click or drag over a cell to paint this assignment."));
+            UiPaintPalette.Draw(rect, ScheduleVisuals.AssignmentColor(Selected), ScheduleVisuals.ShortLabel(Selected),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip",
+                    "Active schedule brush. Click or drag over a cell to paint this assignment."),
+                options,
+                delegate(int index)
+                {
+                    if (index >= 0 && index < defs.Count)
+                    {
+                        Selected = defs[index];
+                    }
+                });
         }
     }
 }

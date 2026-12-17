@@ -51,7 +51,9 @@ namespace OrderedWork.UI
                     }
                     valid.Add(id);
                 }
-                valid = HourFocusStack.NormalizeFocus(valid);
+                List<string> normalized = HourFocusStack.NormalizeFocus(valid);
+                omitted += valid.Count - normalized.Count;
+                valid = normalized;
                 if (valid.Count > 0)
                 {
                     next.Add(new PawnHourFocusOverride
@@ -74,7 +76,6 @@ namespace OrderedWork.UI
             entry.hourFocusOverrides.Clear();
             entry.hourFocusOverrides.AddRange(next);
             entry.NormalizePolicy();
-            detailFocusSelected = -1;
             string message = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.PresetLoaded", "Focus preset loaded: ")
                 + preset.Name;
             if (omitted > 0)

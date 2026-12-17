@@ -116,7 +116,11 @@ namespace OrderedWork.Services
                 return new List<string>();
             }
             PawnHourFocusOverride value = entry.hourFocusOverrides.FirstOrDefault(v => v != null && v.hour == hour);
-            return value != null ? HourFocusStack.NormalizeFocus(value.workTypeDefNames) : new List<string>();
+            // Applied focus honors the configured priority columns: entries stored
+            // beyond N stay in the save but are ignored until N grows again.
+            return value != null
+                ? HourFocusStack.NormalizeFocus(value.workTypeDefNames, OrderedWorkSettings.FocusPriorityColumns)
+                : new List<string>();
         }
     }
 }

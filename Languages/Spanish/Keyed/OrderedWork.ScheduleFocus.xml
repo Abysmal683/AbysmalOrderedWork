@@ -4,15 +4,16 @@
   <OrderedWork.ScheduleFocus.Title>Foco</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.CopyHour>Copiar hora</OrderedWork.ScheduleFocus.CopyHour>
   <OrderedWork.ScheduleFocus.PasteHour>Pegar hora</OrderedWork.ScheduleFocus.PasteHour>
-  <OrderedWork.ScheduleFocus.Empty>Sin foco para esta hora.</OrderedWork.ScheduleFocus.Empty>
-  <OrderedWork.ScheduleFocus.Add>+ Agregar trabajo</OrderedWork.ScheduleFocus.Add>
-  <OrderedWork.ScheduleFocus.Max>Máximo 3 tipos de trabajo de foco.</OrderedWork.ScheduleFocus.Max>
-  <OrderedWork.ScheduleFocus.RightClick>Clic derecho en una fila para quitar su foco; clic derecho en una celda de hora para limpiar esa hora.</OrderedWork.ScheduleFocus.RightClick>
+  <OrderedWork.ScheduleFocus.PaintHint>Clic izquierdo: pintar prioridad · Clic derecho: quitar foco · Clic derecho en una celda de hora: limpiar hora</OrderedWork.ScheduleFocus.PaintHint>
+  <OrderedWork.ScheduleFocus.Remaining>Restantes después de los priorizados</OrderedWork.ScheduleFocus.Remaining>
+  <OrderedWork.ScheduleFocus.Overflow>{0} entradas de foco guardadas más allá de las {1} columnas de prioridad se ignoran hasta que aumente el número de columnas.</OrderedWork.ScheduleFocus.Overflow>
+  <OrderedWork.ScheduleFocus.OverflowTip>Guardadas pero ignoradas ({0} columnas): {1}</OrderedWork.ScheduleFocus.OverflowTip>
+  <OrderedWork.ScheduleFocus.BrushTip>Pincel de foco. Clic izquierdo o arrastra sobre una celda de prioridad para pintar este tipo de trabajo.</OrderedWork.ScheduleFocus.BrushTip>
+  <OrderedWork.ScheduleFocus.CellTip>Prioridad {0}: {1} · Clic izquierdo: pintar el pincel seleccionado aquí · Clic derecho: quitar</OrderedWork.ScheduleFocus.CellTip>
+  <OrderedWork.ScheduleFocus.CellEmptyTip>Prioridad {0}: vacía · Clic izquierdo: pintar el pincel seleccionado aquí</OrderedWork.ScheduleFocus.CellEmptyTip>
   <OrderedWork.ScheduleFocus.Visible>Visible: cómo se lee esta hora</OrderedWork.ScheduleFocus.Visible>
   <OrderedWork.ScheduleFocus.Passion>Pasión</OrderedWork.ScheduleFocus.Passion>
   <OrderedWork.ScheduleFocus.Level>Nivel</OrderedWork.ScheduleFocus.Level>
-  <OrderedWork.ScheduleFocus.Change>Cambiar</OrderedWork.ScheduleFocus.Change>
-  <OrderedWork.ScheduleFocus.Pick>Elegir un tipo de trabajo</OrderedWork.ScheduleFocus.Pick>
   <OrderedWork.ScheduleFocus.NoCandidates>No hay tipos de trabajo elegibles en la lista de este peón.</OrderedWork.ScheduleFocus.NoCandidates>
   <OrderedWork.ScheduleFocus.Copied>Hora copiada: </OrderedWork.ScheduleFocus.Copied>
   <OrderedWork.ScheduleFocus.ClipboardEmpty>No hay una hora copiada.</OrderedWork.ScheduleFocus.ClipboardEmpty>
@@ -26,11 +27,9 @@
   <OrderedWork.ScheduleFocus.PresetLoaded>Preset de foco cargado: </OrderedWork.ScheduleFocus.PresetLoaded>
   <OrderedWork.ScheduleFocus.LoadCancelled>Preset de foco no cargado: ninguna entrada es válida para este peón.</OrderedWork.ScheduleFocus.LoadCancelled>
   <OrderedWork.ScheduleFocus.CopyEmpty>No hay foco para copiar en esta hora.</OrderedWork.ScheduleFocus.CopyEmpty>
-  <OrderedWork.ScheduleFocus.Removed>Foco quitado: </OrderedWork.ScheduleFocus.Removed>
-  <OrderedWork.ScheduleFocus.Modified>Foco modificado: </OrderedWork.ScheduleFocus.Modified>
-  <OrderedWork.ScheduleFocus.OrderChanged>Orden de foco modificado: </OrderedWork.ScheduleFocus.OrderChanged>
   <OrderedWork.ScheduleFocus.ClearAll>Limpiar todo</OrderedWork.ScheduleFocus.ClearAll>
   <OrderedWork.ScheduleFocus.NothingToClear>No hay nada que limpiar en esta hora.</OrderedWork.ScheduleFocus.NothingToClear>
   <OrderedWork.ScheduleFocus.ClearedHour>Hora limpiada: </OrderedWork.ScheduleFocus.ClearedHour>
-  <OrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </OrderedWork.ScheduleFocus.ClearedAll>  <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} horas, {1} trabajos</OrderedWork.ScheduleFocus.ClearedAllFormat>
+  <OrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </OrderedWork.ScheduleFocus.ClearedAll>
+  <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} horas, {1} trabajos</OrderedWork.ScheduleFocus.ClearedAllFormat>
 </LanguageData>
