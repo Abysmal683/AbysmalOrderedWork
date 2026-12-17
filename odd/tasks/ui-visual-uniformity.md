@@ -121,3 +121,8 @@ S5. Editor Added Global inventory rows:
 - Keys: kept `OrderedWork.Stats.Deselect`/`DeselectTip`; removed `OrderedWork.Stats.Pin`/`Unpin`/`PinTip`/`UnpinTip`, `OrderedWork.Work.AddType` and `OrderedWork.Equipment.Editor.AlternativeBadgeTip`.
 - Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-gadgets.md`, `docs/reference/ui-layout-rules.md`, `docs/reference/equipment-assignments.md`, `docs/how-to/edit-equipment-sets.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (171/171), `odd/tasks/ui-visual-uniformity.md`.
 - Open: in-game visual verification of the hover/selected row centering, the borderless add-worktype popup and the Global inventory ghost width/sublabel.
+
+## Round 19 (Work Panel giver hover + add-worktype popup restore)
+
+S1. Givers list must follow hover like the stats: visible/updated on hovered worktype while nothing is selected; keeps fixed on the selected worktype; hovering a giver row when a worktype is selected keeps stats on the selection.
+S2. Add-worktype dropdown restore: bring back the shared panel background (same `PanelBody`/window background used by other panels) and the title; remove the extra per-row background that clashed with the zebra — keep only panel background + zebra; keep hover border, tooltip, passion icon, worktype + skill with skill level; place the skill passion icon NEXT TO the skill level text.
