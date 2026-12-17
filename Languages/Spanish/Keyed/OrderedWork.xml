@@ -647,7 +647,6 @@
   <OrderedWork.Equipment.Editor.InventoryLabel>Inventario</OrderedWork.Equipment.Editor.InventoryLabel>
   <OrderedWork.Equipment.TakeXTitle>Tomar {0} x {1}</OrderedWork.Equipment.TakeXTitle>
   <OrderedWork.Equipment.Editor.AlternativeBadge>A{0}</OrderedWork.Equipment.Editor.AlternativeBadge>
-  <OrderedWork.Equipment.Editor.AlternativeBadgeTip>Alternativas en este grupo: {0}</OrderedWork.Equipment.Editor.AlternativeBadgeTip>
   <OrderedWork.Equipment.Editor.Alternatives>Alternativas</OrderedWork.Equipment.Editor.Alternatives>
   <OrderedWork.Equipment.Editor.OpenGroupTip>Clic para abrir el grupo y editar sus alternativas.</OrderedWork.Equipment.Editor.OpenGroupTip>
   <OrderedWork.Equipment.Editor.GroupCellActions>Doble clic alterna primaria; clic derecho abre acciones.</OrderedWork.Equipment.Editor.GroupCellActions>

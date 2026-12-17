@@ -448,14 +448,6 @@ namespace OrderedWork.UI
                 : label + " · " + state;
         }
 
-        private string AlternativeBadgeTip(InventoryGroup group)
-        {
-            return string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadgeTip",
-                "Alternatives in this group: {0}"), Mathf.Max(0, group.Alternatives.Count))
-                + "\n" + T("OrderedWork.Equipment.Editor.OpenGroupTip",
-                    "Click to open the group and edit its alternatives.");
-        }
-
         private bool IsGroupSelected(InventoryGroup group)
         {
             return group != null && context.IsInventory

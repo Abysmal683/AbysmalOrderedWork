@@ -123,15 +123,16 @@ namespace OrderedWork.UI
                         Rect counterMinus = default(Rect);
                         Rect counterValue = default(Rect);
                         Rect counterPlus = default(Rect);
-                        Rect badgeRect = default(Rect);
                         bool overCounter = false;
                         if (group != null)
                         {
+                            // R18 S5: the alternatives badge moves into the sublabel
+                            // ("#N · AN · Inventory"); the quantity lives only in the
+                            // middle counter between - and +.
                             float controlsX = row.xMax - 82f;
                             counterMinus = new Rect(controlsX, row.yMax - 23f, 20f, 18f);
                             counterValue = new Rect(counterMinus.xMax + 4f, row.yMax - 23f, 30f, 18f);
                             counterPlus = new Rect(counterValue.xMax + 4f, row.yMax - 23f, 20f, 18f);
-                            badgeRect = new Rect(controlsX - 48f, row.y + 4f, 44f, 16f);
                             overCounter = Mouse.IsOver(counterMinus) || Mouse.IsOver(counterPlus);
                         }
 
@@ -190,7 +191,6 @@ namespace OrderedWork.UI
                                 EntryIcon(entry),
                                 hovered && !addedGlobalDrag.Active ? EntryTooltip(entry) : null,
                                 state, null, false);
-                            DrawGlobalAlternativeBadge(badgeRect, group);
                             bool changed = DrawGlobalGroupCounter(counterMinus, counterValue,
                                 counterPlus, group);
                             if (changed)
@@ -248,7 +248,7 @@ namespace OrderedWork.UI
                 EquipmentEntry liveSource = ResolveExecutionEntry(sourceKey) ?? globalSourceEntry;
                 int sourceOrder = EquipmentGlobalPreviewResolution.OrderOf(set?.ExecutionOrder, sourceKey);
                 UiDragGhost.DrawFloating(EntryIcon(liveSource),
-                    EntryLabel(liveSource) + "\n" + EntrySubLabel(liveSource, sourceOrder),
+                    EntryLabel(liveSource) + "\n" + GhostSubLabel(liveSource, sourceOrder),
                     Event.current.mousePosition, new Vector2(0f, rowHeight),
                     delegate(Rect card) { DrawGlobalEntryPreview(card, sourceKey); });
             }
@@ -266,8 +266,9 @@ namespace OrderedWork.UI
 
         private void DrawGlobalEntryPreview(Rect card, string? entryKey)
         {
-            // R17 S4: resolve the dragged entry by key from the live set every frame
-            // so label, order, count, badges and state mirror the real Global row.
+            // R17 S4 / R18 S5: resolve the dragged entry and its 1-based position by
+            // key from the live execution order every frame so the ghost priority (#N),
+            // alternatives count, label and state stay live during the drag.
             List<EquipmentEntry>? order = set?.ExecutionOrder;
             EquipmentEntry? entry = EquipmentGlobalPreviewResolution.Resolve(order, entryKey);
             if (entry == null)
@@ -284,17 +285,30 @@ namespace OrderedWork.UI
                 ? (Color?)UiColors.PrimaryState
                 : (entry.Kind == EquipmentEntryKind.ApparelCell
                     ? CellStateColor(entry.Cell) : null);
-            UiCardPreview.Draw(card, EntryLabel(entry), EntrySubLabel(entry, position),
+            UiCardPreview.Draw(card, EntryLabel(entry), GhostSubLabel(entry, position),
                 EntryIcon(entry), state, selected);
-            if (group != null)
-            {
-                DrawGlobalAlternativeBadge(new Rect(card.xMax - 130f, card.y + 4f, 44f, 16f), group);
-                DrawGlobalCountText(new Rect(card.xMax - 58f, card.yMax - 23f, 30f, 18f), group);
-            }
-            else if (entry.Kind == EquipmentEntryKind.ApparelCell)
+            // R18 S5: the floating ghost drops the alternatives badge (AN) and the
+            // quantity value (they overlapped the row labels); the sublabel shows the
+            // live priority only and the quantity lives in the real row counter.
+            if (entry.Kind == EquipmentEntryKind.ApparelCell)
             {
                 DrawGlobalCellBadges(card, entry, UiSpacing.Pad);
             }
+        }
+
+        /// <summary>
+        /// R18 S5: floating ghost sublabel. Inventory rows drop the AN badge and the
+        /// quantity value, keeping only the live execution position and the location
+        /// ("#N · Inventory"); Clothes rows keep their own sublabel unchanged.
+        /// </summary>
+        private string GhostSubLabel(EquipmentEntry entry, int order)
+        {
+            if (entry.Kind == EquipmentEntryKind.ApparelCell)
+            {
+                return EntrySubLabel(entry, order);
+            }
+            return EquipmentGlobalPreviewResolution.GroupGhostSubLabel(order,
+                T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
         private void DrawGlobalCellBadges(Rect row, EquipmentEntry entry, float rightPadding)
@@ -405,22 +419,13 @@ namespace OrderedWork.UI
                     + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
             }
             InventoryGroup? group = GroupOf(entry);
-            string count = group != null ? CounterDisplayText(group.Count) : "0";
-            return "#" + order + " · " + count + " · "
-                + T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
-        }
-
-        private void DrawGlobalAlternativeBadge(Rect rect, InventoryGroup group)
-        {
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.UpperRight;
-            Color previous = GUI.color;
-            GUI.color = UiColors.DisabledText;
-            Widgets.Label(rect, AlternativeBadgeText(group));
-            GUI.color = previous;
-            Text.Anchor = TextAnchor.UpperLeft;
-            Text.Font = GameFont.Small;
-            TooltipHandler.TipRegion(rect, AlternativeBadgeTip(group));
+            // R18 S5: the alternatives badge is text now ("#N · AN · Inventory"),
+            // mirroring the Clothes Global row aspect; quantities stay in the counter.
+            string alternatives = group != null
+                ? AlternativeBadgeText(group)
+                : string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"), 0);
+            return EquipmentGlobalPreviewResolution.GroupSubLabel(order, alternatives,
+                T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
         /// <summary>
@@ -629,6 +634,26 @@ namespace OrderedWork.UI
                 }
             }
             return 0;
+        }
+
+        /// <summary>
+        /// R18 S5: Global inventory row sublabel. Keeps the 1-based execution
+        /// position and the alternatives badge (AN) as text instead of a corner
+        /// badge, and never shows the quantity (that lives only in the counter).
+        /// </summary>
+        public static string GroupSubLabel(int order, string alternativesBadge, string location)
+        {
+            return "#" + order + " · " + alternativesBadge + " · " + location;
+        }
+
+        /// <summary>
+        /// R18 S5: floating ghost sublabel for Global inventory rows: no alternatives
+        /// badge (AN) and no quantity value, only the live execution position and the
+        /// location ("#N · Inventory").
+        /// </summary>
+        public static string GroupGhostSubLabel(int order, string location)
+        {
+            return "#" + order + " · " + location;
         }
     }
 }

@@ -134,6 +134,18 @@ namespace OrderedWork.UI.Layout
         public const float VerticalPadding = 4f;
         public const float MinHeight = 22f;
 
+        /// <summary>
+        /// R18 S5: every floating ghost card carries ~10% extra space so labels and
+        /// borders never sit flush against the text or the counter/badge area.
+        /// </summary>
+        public const float ExtraSpaceFactor = 1.1f;
+
+        /// <summary>Applies the shared ghost extra-space factor to a width.</summary>
+        public static float ExtraWidth(float width)
+        {
+            return width <= 0f ? 0f : width * ExtraSpaceFactor;
+        }
+
         /// <summary>Number of label lines; empty and null labels still take one line.</summary>
         public static int LineCount(string? label)
         {
@@ -168,16 +180,19 @@ namespace OrderedWork.UI.Layout
             return measuredWidth > max ? max : measuredWidth;
         }
 
-        /// <summary>Card width: padding + optional icon column + clamped label width.</summary>
+        /// <summary>
+        /// Card width: padding + optional icon column + clamped label width, then the
+        /// shared extra-space factor (R18 S5) applied on top.
+        /// </summary>
         public static float CardWidth(float measuredTextWidth, bool hasIcon)
         {
             float width = Padding * 2f + (hasIcon ? IconSize + IconGap : 0f)
                 + ClampTextWidth(measuredTextWidth, hasIcon);
             if (width < MinWidth)
             {
-                return MinWidth;
+                return ExtraWidth(MinWidth);
             }
-            return width > MaxWidth ? MaxWidth : width;
+            return ExtraWidth(width > MaxWidth ? MaxWidth : width);
         }
 
         /// <summary>Card height grows with the label line count.</summary>
@@ -432,7 +447,7 @@ namespace OrderedWork.UI.Layout
 
             float cardWidth = measureWidth
                 ? UiDragCardLayout.CardWidth(measured, hasIcon)
-                : preferredSize.x;
+                : UiDragCardLayout.ExtraWidth(preferredSize.x);
             float cardHeight = measureHeight
                 ? UiDragCardLayout.CardHeight(UiDragCardLayout.LineCount(text))
                 : preferredSize.y;

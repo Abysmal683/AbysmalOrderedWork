@@ -163,6 +163,7 @@ namespace OrderedWork.Tests
             Run("Drag ghost gap is idle without a drag or target", TestDragGhostGapIndex);
             Run("Drag card layout counts label lines", TestDragCardLayoutLineCount);
             Run("Drag card layout clamps text to min and max width", TestDragCardLayoutWidth);
+            Run("Drag card layout adds extra space to ghost cards", TestDragCardLayoutExtraSpace);
             Run("Drag card layout grows height for multi-line labels", TestDragCardLayoutHeight);
             Run("Drag lane ghost index hides the dragged card", TestDragLaneGhostIndex);
             Run("Drag lane keeps cards in place in line mode", TestDragLaneLineMode);
@@ -186,6 +187,8 @@ namespace OrderedWork.Tests
             Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
+            Run("Equipment global row and ghost sublabels keep position, alternatives and location",
+                TestEquipmentGlobalGroupSubLabel);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4378,17 +4381,36 @@ namespace OrderedWork.Tests
 
         private static void TestDragCardLayoutWidth()
         {
-            AssertEqualFloat(UiDragCardLayout.MinWidth, UiDragCardLayout.CardWidth(10f, false));
-            AssertEqualFloat(UiDragCardLayout.MinWidth, UiDragCardLayout.CardWidth(10f, true));
-            AssertEqualFloat(UiDragCardLayout.Padding * 2f + 100f,
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.MinWidth),
+                UiDragCardLayout.CardWidth(10f, false));
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.MinWidth),
+                UiDragCardLayout.CardWidth(10f, true));
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.Padding * 2f + 100f),
                 UiDragCardLayout.CardWidth(100f, false));
-            AssertEqualFloat(UiDragCardLayout.Padding * 2f + UiDragCardLayout.IconSize
-                + UiDragCardLayout.IconGap + 100f, UiDragCardLayout.CardWidth(100f, true));
-            AssertEqualFloat(UiDragCardLayout.MaxWidth, UiDragCardLayout.CardWidth(9999f, true));
-            AssertEqualFloat(UiDragCardLayout.MaxWidth, UiDragCardLayout.CardWidth(9999f, false));
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.Padding * 2f
+                + UiDragCardLayout.IconSize + UiDragCardLayout.IconGap + 100f),
+                UiDragCardLayout.CardWidth(100f, true));
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.MaxWidth),
+                UiDragCardLayout.CardWidth(9999f, true));
+            AssertEqualFloat(UiDragCardLayout.ExtraWidth(UiDragCardLayout.MaxWidth),
+                UiDragCardLayout.CardWidth(9999f, false));
             Assert(UiDragCardLayout.TextMaxWidth(true) < UiDragCardLayout.TextMaxWidth(false),
                 "An icon column narrows the available text width");
             AssertEqualFloat(0f, UiDragCardLayout.ClampTextWidth(-5f, false));
+        }
+
+        private static void TestDragCardLayoutExtraSpace()
+        {
+            AssertEqualFloat(1.1f, UiDragCardLayout.ExtraSpaceFactor);
+            AssertEqualFloat(110f, UiDragCardLayout.ExtraWidth(100f));
+            AssertEqualFloat(0f, UiDragCardLayout.ExtraWidth(0f));
+            AssertEqualFloat(0f, UiDragCardLayout.ExtraWidth(-4f));
+            Assert(UiDragCardLayout.CardWidth(100f, false)
+                    > UiDragCardLayout.Padding * 2f + 100f,
+                "Ghost card width carries the shared extra space");
+            Assert(UiDragCardLayout.CardWidth(10f, false)
+                    > UiDragCardLayout.MinWidth,
+                "Ghost minimum width carries the shared extra space");
         }
 
         private static void TestDragCardLayoutHeight()
@@ -4749,6 +4771,27 @@ namespace OrderedWork.Tests
             Assert(EquipmentGlobalPreviewResolution.Resolve(null, "group:b") == null,
                 "Null list resolves to no preview entry");
             AssertEqual(0, EquipmentGlobalPreviewResolution.OrderOf(null, "group:b"));
+        }
+
+        private static void TestEquipmentGlobalGroupSubLabel()
+        {
+            string sub = EquipmentGlobalPreviewResolution.GroupSubLabel(3, "A2", "Inventory");
+            Assert(string.Equals(sub, "#3 · A2 · Inventory", StringComparison.Ordinal),
+                "Expected #3 · A2 · Inventory but got " + sub);
+            Assert(sub.IndexOf("#3", StringComparison.Ordinal) == 0,
+                "Sublabel starts with the live execution position");
+            Assert(sub.IndexOf("A2", StringComparison.Ordinal) > 0,
+                "Sublabel carries the alternatives badge as text");
+            Assert(sub.IndexOf("Inventory", StringComparison.Ordinal) > 0,
+                "Sublabel keeps the location");
+            string ghost = EquipmentGlobalPreviewResolution.GroupGhostSubLabel(3, "Inventory");
+            Assert(string.Equals(ghost, "#3 · Inventory", StringComparison.Ordinal),
+                "Expected #3 · Inventory but got " + ghost);
+            Assert(ghost.IndexOf("A2", StringComparison.Ordinal) < 0,
+                "Ghost sublabel drops the AN alternatives badge");
+            Assert(ghost.IndexOf(" \u00b7 ", StringComparison.Ordinal)
+                    == ghost.LastIndexOf(" \u00b7 ", StringComparison.Ordinal),
+                "Ghost sublabel has no quantity slot between position and location");
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
