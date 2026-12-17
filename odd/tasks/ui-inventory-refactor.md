@@ -53,3 +53,5 @@ L5. T4 (R4) done: static Game/Graphic caches replaced with per-Game ConditionalW
 ## T5 (R5) — mechanical split + tidy of hot files
 
 S6. Split the largest UI/Core files by responsibility into partials with zero behavior change (body-line multiset identical per R1), build+tests+verify green, and tidy dead members/unused usings inside the split files (report them). Targets: Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Actions.cs (1271), Dialog_EquipmentEditor.Inventory.cs (1100), Dialog_EquipmentEditor.Added.Local.cs (834), Dialog_WorkControlDetails.Equipment.cs (721), EquipmentSetEditing.cs (752).
+
+L6. T5 (R5) done: mechanical split with body-line partition verified — Expected.Actions 1271→417 (+4 partials), EquipmentEditor.Inventory 1100→216 (+3), Added.Local 834→223 (+2), WorkControlDetails.Equipment 721→308 (+2, dead IsAssigned removed), EquipmentSetEditing 752→162 (+2 partials, class made partial); unused usings dropped; 175 tests.
