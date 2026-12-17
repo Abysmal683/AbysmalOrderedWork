@@ -104,3 +104,20 @@ S5. Editor Added Global inventory rows:
 - Quantities live only in the middle counter between − and +; also remove the quantity value from the floating ghost (ghost only).
 - Ghost: remove AN and Units; update priority #N live; fix overlapping labels and make ghost size match the real row better; give the ghost card ~10% extra width/space.
 - Inventory Global rows should look like Clothes Global rows.
+
+### Round 18 status
+
+- S1 done (`f54ecf0`): `Pin`/`Unpin` removed (`WorkEditorState.TogglePin`/`IsPinned` deleted; `HasSelection` added); only `Deselect` remains beside `Specialized stats`, enabled while a WorkType is selected. Keys `OrderedWork.Stats.Pin`/`Unpin`/`PinTip`/`UnpinTip` removed from EN/ES/ES-LatAm.
+- S2 done (`f54ecf0`): the work list publishes its hover target every frame (`state.SetHover(hoveredWorkType)` including `null`), hovering a giver row while the giver list is expanded keeps the stats on the selected work (`HoverSelectedGiver`), no auto-selection on open (`selectedWorkType = null`), and paste/preset clear the selection and hover (`Recom.` still selects the first recommended WorkType).
+- S3 done (`f54ecf0`): work and giver rows use an 8px inset (`RowInset = UiSpacing.Small`) with labels centered over the full row height (`WorkPanel.RowSlice`/`DrawRowText`/`DrawCellText`); fixed sizes audited to multiples of 4 (handle/index 20, level 24, `Changed` 60, header buttons 64/72/76, `UiCard.Measure` floors 40/32).
+- S4 done (`f54ecf0`): `WorkPanelAddTypeWindow` has no title header (`OrderedWork.Work.AddType` removed), no window background fill and no shadow (`doWindowBackground = false`, `drawShadow = false`); rows draw zebra plus hover border only.
+- S5 done (`41ed57a`): the `AN` badge is removed from Added Global inventory rows (`AlternativeBadgeTip` removed) and the sublabel reads `#N · AN · location` (`EquipmentGlobalPreviewResolution.GroupSubLabel`); quantities live only in the `−`/`+` counter; the inventory ghost uses `GroupGhostSubLabel` (`#N · location`, live `#N`) with no AN or quantity overlay; the shared floating ghost gets +10% width (`UiDragCardLayout.ExtraSpaceFactor` 1.1 / `ExtraWidth`).
+- Suite: 171 tests (`TestDragCardLayoutExtraSpace`, `TestEquipmentGlobalGroupSubLabel`; `TestDragCardLayoutWidth` updated; `TestWorkEditorPinToggle` replaced by `TestWorkEditorDeselect` and `TestWorkEditorGiverHover`).
+
+### Round 18 log
+
+- Implementation: `f54ecf0` (`feat(ui): Work Panel single Deselect, working hover stats, padded centered labels, borderless add popup`), `41ed57a` (`fix(ui): Global inventory rows use AN sublabel and no badge; cleaner live ghost, +10% ghost space`).
+- Tests: suite 171 (`TestWorkEditorSelectionToggle`, `TestWorkEditorHoverFollow`, `TestWorkEditorDeselect`, `TestWorkEditorGiverHover`, `TestWorkEditorRemoveSemantics`, `TestWorkEditorAddSelects`, `TestEquipmentGlobalPreviewResolution`, `TestEquipmentGlobalGroupSubLabel`, `TestDragCardLayoutWidth`, `TestDragCardLayoutExtraSpace`).
+- Keys: kept `OrderedWork.Stats.Deselect`/`DeselectTip`; removed `OrderedWork.Stats.Pin`/`Unpin`/`PinTip`/`UnpinTip`, `OrderedWork.Work.AddType` and `OrderedWork.Equipment.Editor.AlternativeBadgeTip`.
+- Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-gadgets.md`, `docs/reference/ui-layout-rules.md`, `docs/reference/equipment-assignments.md`, `docs/how-to/edit-equipment-sets.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (171/171), `odd/tasks/ui-visual-uniformity.md`.
+- Open: in-game visual verification of the hover/selected row centering, the borderless add-worktype popup and the Global inventory ghost width/sublabel.

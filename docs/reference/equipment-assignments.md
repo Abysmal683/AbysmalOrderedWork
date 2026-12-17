@@ -166,7 +166,7 @@ When inventory is selected, `Added → Local` lists inventory entries with `+` /
 
 The `Added` module has `Global` and `Local` modes and its own search.
 
-- `Global` lists ordered execution entries: apparel cells, the hand group (EquipInHand inventory group) and inventory groups. Each row shows its display name, `#N` and count. Inventory groups hold priority-ordered alternatives; a def belongs to one group per set; the hand group is homogeneous and unique.
+- `Global` lists ordered execution entries: apparel cells, the hand group (EquipInHand inventory group) and inventory groups. Each row shows its display name; inventory rows carry the sublabel `#N · AN · location` (`#N` = execution position, `AN` = alternatives count) and keep the quantity only in the `−`/`+` counter. Inventory groups hold priority-ordered alternatives; a def belongs to one group per set; the hand group is homogeneous and unique.
 - A single global click selects the entry and switches `Added` to Local; `Available` follows the selected context. Exactly one context (cell, weapon or inventory) is active; selecting another clears the previous one.
 - Candidate cards and local rows share `Dialog_EquipmentEditor.Rows.cs`; the local row keeps the name, order and drag handle, and callers draw quantity buttons or match markers.
 - Adding apparel with no cell selected selects the first footprint cell in layout order, switches to its tab and previews the footprint.

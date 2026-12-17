@@ -43,9 +43,9 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 - The `+` add tile draws a centered, larger `+` glyph than the card labels (tooltip `Create a new inventory group.`).
 - Card content (the left priority/alternative label and the right group count) sits inside a 6px inner padding, so the hover/selected border never covers it. The `−` / `+` steppers use the same padding at the bottom corners.
 - Empty groups follow the pawn Required rules (`EquipmentSetEditing.IsEmptyInventoryGroup` / `RemoveEmptyInventoryGroups`): an inventory group is deleted automatically when it is deselected or emptied (including emptying the count to 0). The empty group just created by `+` stays alive while it is the selected draft; clicking `+` again keeps that draft instead of stacking empty groups. Non-empty groups are never removed.
-- Count `+` / `-` live in the Added Global row (normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000); the row enumerates `#N · count · Inventory` with a 999+ cap.
+- Count `+` / `-` live in the Added Global row (normal x1, Shift x10, Ctrl x100, Ctrl+Shift x1000); the inventory row sublabel reads `#N · AN · Inventory` (`AN` = alternatives count, no `AN` corner badge) with a 999+ display cap in the counter.
 - The per-group count is shown again in the Added Global rows and in the Local group header, where it sits between `−` and `+`. Both use the same shared counter as the inventory cards (same step modifiers, `999+` display cap, step and count tooltips).
-- Drag destinations in the Added Global/Local lists and in the inventory cells use the shared destination preview: `Show apparel drag slot body` (`OrderedWorkSettings.equipmentApparelDragGap`, default on) opens a real phantom-slot gap at the drop position and lifts the dragged source row/card out of the list; off draws the insertion line only and keeps the source visible. Both axes are supported. The floating drag card mirrors the real row/card content (icon, label, count, priority/state badge) through the preview hook.
+- Drag destinations in the Added Global/Local lists and in the inventory cells use the shared destination preview: `Show apparel drag slot body` (`OrderedWorkSettings.equipmentApparelDragGap`, default on) opens a real phantom-slot gap at the drop position and lifts the dragged source row/card out of the list; off draws the insertion line only and keeps the source visible. Both axes are supported. The floating drag card mirrors the real row/card content through the preview hook (icon, label, live `#N`, state) and carries ~10% extra width (`UiDragCardLayout.ExtraSpaceFactor`); the Added Global inventory ghost shows `#N · Inventory` only (no `AN`, no quantity, live `#N`).
 - Double-click a group cell to make it primary (hand): border state gold `PrimaryState`, no icon; double-click it again to clear. Setting another primary clears the previous one. Non-hand-homogeneous groups show an alert.
 - Right-click a group cell: eligible groups show a float menu (Make/Remove primary, Delete); non-eligible groups go straight to delete confirmation. Delete always asks confirmation.
 - Drag a cell to reorder the shared `ExecutionOrder`; cells render in that order.
@@ -53,7 +53,7 @@ Closing or loading while dirty opens a modal window. The editor stays visible be
 
 ## Added scopes
 
-- `Global` is a list of every execution entry (apparel cells and inventory groups) in dressing order, with `#N` and count; inventory groups appear as normal rows (no add list there; adding belongs to the Inventory module).
+- `Global` is a list of every execution entry (apparel cells and inventory groups) in dressing order, with `#N` and inventory rows showing `#N · AN · location` (quantity only in the counter); inventory groups appear as normal rows (no add list there; adding belongs to the Inventory module).
 - `Local` lists the selected cell alternatives.
 - The search field filters the active scope.
 - A single global click selects the cell; double-click switches to local.

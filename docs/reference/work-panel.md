@@ -3,58 +3,81 @@ title: Work Panel reference
 owner: TBD
 sources:
   - Source/UI/WorkPanel/**
-verified: d51fb7e
+verified: 41ed57a
 status: current
 ---
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (round 17).
+Last reviewed: **2026-12-17** (round 18).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
-stats. Selection/pin and hover rules live in `WorkEditorState`, separate from
-layout and widgets.
+stats. Selection and hover rules live in `WorkEditorState`, separate from layout
+and widgets. There is no separate pin action: selecting a WorkType is the only
+way to fix the specialized stats.
 
 ## Work list
 
 - Rows draw zebra and a hover border only (`UiBorderStyle.Standard`, hover flag);
   hover is suppressed while the row is being dragged.
-- Clicking a row selects (pins) it, expands Givers and loads its giver draft;
-  pressing the selected row again deselects it.
+- Clicking a row selects it, expands Givers and loads its giver draft; pressing
+  the selected row again deselects it.
 - Right-click removes the WorkType from the assigned list: removing a
   non-selected row leaves the selection untouched; removing the selected row
   deselects it.
-- Adding a WorkType from the add dropdown selects it.
+- Adding a WorkType from the add popup selects it.
+- Opening the panel selects nothing, so the specialized stats follow hover from
+  the first frame instead of freezing on the first WorkType. Pasting a clipboard
+  order (`PasteClipboard`) or applying a preset (`ApplyPreset`) also clears the
+  selection and hover; `Recom.` selects the first recommended WorkType.
 - Rows reorder through the shared `UiDragList` drag model: body gap or insertion
   line per the apparel drag slot body setting (`equipmentApparelDragGap`) and a
   floating row preview.
-- Column padding and margins use `UiSpacing` (`RowPadding`, `Pad`); titles and
-  rows that can overflow use `Widgets.LabelEllipses` with tooltips.
+- Row layout: 8px horizontal inset (`RowInset = UiSpacing.Small`) and labels
+  centered over the whole row height through `WorkPanel.RowSlice`/`DrawRowText`/
+  `DrawCellText` (`TextAnchor.MiddleLeft`/`MiddleCenter` + `LabelEllipses`), so a
+  hover/selected border never pushes the text toward the bottom edge. Fixed
+  columns are multiples of 4 (`UiSpacing`: handle 20, index 20, level 24,
+  "Changed" 60, header/filter buttons 64/72/76); giver and unable rows use the
+  same layout.
+- `UiCard` measured row floors are multiples of 4 too (40 two-line, 32 one-line).
 
 ## Specialized stats
 
-- `WorkEditorState.MetadataWorkTypeName` returns the pinned selection while
-  pinned and otherwise the hovered WorkType, so the specialized stats panel
-  follows hover until a WorkType is pinned/selected and stays fixed while pinned.
-- The last hovered row is remembered, so `Pin` can lock it after the pointer
-  leaves the list.
-- `Pin`/`Unpin` and `Deselect` buttons sit beside the `Specialized stats` title:
-  `Pin` locks the hovered WorkType and loads its giver draft; `Unpin` and
-  `Deselect` clear the selection so stats follow hover again. `Pin` is disabled
-  without a hovered or pinned WorkType; `Deselect` is enabled only while pinned.
-- Stat and skill rows are ellipsized with tooltips.
+- `WorkEditorState.MetadataWorkTypeName` returns the selected WorkType when there
+  is a selection (`HasSelection`) and otherwise the hovered WorkType, so the
+  specialized stats follow hover and stay fixed once a WorkType is selected.
+- The work list publishes its hover target on every frame (`state.SetHover` with
+  `null` when the pointer leaves the rows), so the stats stop following a row the
+  pointer left instead of sticking to the last hovered WorkType.
+- While the giver list is expanded, hovering a giver row calls
+  `state.HoverSelectedGiver()`, which keeps the stats on the selected WorkType
+  instead of blanking them while the pointer is off the work rows. Without a
+  selection the giver hover leaves the hover target untouched.
+- A single `Deselect` button sits beside the `Specialized stats` title, enabled
+  only while a WorkType is selected; it clears the selection so the stats follow
+  hover again. There is no `Pin`/`Unpin` action.
+- Stat and skill rows use `UiSpacing.CompactRowHeight`, the same row text inset
+  and `LabelEllipses`, with tooltips on skill, stat and capacity rows.
 
 ## Givers list
 
 - Giver rows are hover-only: hover draws the standard border and there is no
-  selected state. The header title is ellipsized with a tooltip.
+  selected state. The header (`Givers · workType`) title is ellipsized with a
+  tooltip; `Reset` and `Reset all` use `UiSpacing.ControlHeight`.
+- Givers and stats share the expanded body: the header buttons and list use the
+  same padded, vertically centered row layout as the work rows, and the stats
+  panel still renders while the list is expanded and nothing is selected.
 
-## Add WorkType dropdown
+## Add WorkType popup
 
-- `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel: panel
-  colors (`UiColors.PanelBody`), compact dynamic size capped at 10 visible rows
-  with its own scroll pane.
+- `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel: a small
+  borderless popup with no title/header, no window background fill and no shadow
+  (`doWindowBackground = false`, `drawShadow = false`), so it does not clash with
+  the big panel behind it.
+- Rows are drawn over the panel underneath, capped at 10 visible rows with their
+  own scroll pane (`UiScrollPane`). Each row is one `UiSpacing.ControlHeight` tall.
 - Rows draw zebra and a hover border only (no hover fill), a passion icon instead
   of passion text (`WorkTypePaletteView.DrawPassionIcon`), and a
   `labelShort · skill level` label ellipsized to the row.
@@ -63,9 +86,11 @@ layout and widgets.
 
 ## Keys
 
-`OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`, `OrderedWork.Stats.PinTip`,
-`OrderedWork.Stats.UnpinTip`, `OrderedWork.Stats.Deselect`,
-`OrderedWork.Stats.DeselectTip`.
+`OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`.
+
+Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
+`OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip` and
+`OrderedWork.Work.AddType`.
 
 ## Related documents
 

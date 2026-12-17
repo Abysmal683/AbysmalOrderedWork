@@ -54,6 +54,7 @@ Margin is outside the background. Padding is inside it.
 - Clickable rows use hover feedback.
 - Long labels use `Widgets.LabelEllipses` with a full-text tooltip.
 - Dropdowns reserve scrollbar width and use a wider default.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`) draw no title/header, no window background fill and no shadow; rows are drawn over the panel underneath with zebra and a hover border only.
 
 ## Window edges
 

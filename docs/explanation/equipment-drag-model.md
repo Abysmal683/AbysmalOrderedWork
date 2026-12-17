@@ -107,8 +107,8 @@ No duplicated index calculations in UI.
 
 ## Visual projections
 
-- Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize, preview)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
-- Preview hook: `DrawFloating` takes an optional `Action<Rect> preview`. When supplied, the caller draws the mirror of the real card inside `card` and the default label/border are skipped. `UiCardPreview.Draw` is the non-interactive mirror (same fill, icon, labels and border state as `UiCard`, never resolving hover or consuming clicks). Editor Added Global/Local rows, inventory cards, assigned-set rows, pawn Required cards/local rows, Work Control lane cards (`WorkControlRows.DrawCardSurface`) and the palette all pass their real surface as preview, so the ghost shows icon, name, count, priority/state and badges exactly as the drop will.
+- Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize, preview)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. Every floating card carries ~10% extra width (`UiDragCardLayout.ExtraSpaceFactor` = 1.1 through `ExtraWidth(width)`): `CardWidth` applies it to the measured width and `DrawFloating` applies it to a caller `preferredSize` width, so text and borders never sit flush. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
+- Preview hook: `DrawFloating` takes an optional `Action<Rect> preview`. When supplied, the caller draws the mirror of the real card inside `card` and the default label/border are skipped. `UiCardPreview.Draw` is the non-interactive mirror (same fill, icon, labels and border state as `UiCard`, never resolving hover or consuming clicks). Editor Added Global/Local rows, inventory cards, assigned-set rows, pawn Required cards/local rows, Work Control lane cards (`WorkControlRows.DrawCardSurface`) and the palette all pass their real surface as preview, so the ghost shows icon, name, count, priority/state and badges exactly as the drop will. Exception since round 18: the editor Added Global inventory ghost drops the `AN` alternatives badge and the quantity overlay; it shows the icon, name and the `#N · location` sublabel of the live entry (cell entries keep their substitute/reserved badges).
 - Insertion line/gap/target card: represents `(target, before)`; lives at the
   destination and never follows the pointer.
 - Only one destination visual is active at a time.
@@ -217,7 +217,12 @@ active destination:
   priority, order and state color update during the drag; since round 17 the
   Added Global row and ghost share `EquipmentGlobalPreviewResolution.Resolve`/
   `OrderOf`, and the preview mirrors the group alternative badge and count or
-  the cell substitute/reserved badges of the live row;
+  the cell substitute/reserved badges of the live row. Since round 18 the
+  Added Global inventory row shows the alternatives badge inside the sublabel
+  (`EquipmentGlobalPreviewResolution.GroupSubLabel`: `#N · AN · location`, e.g.
+  `#3 · A2 · Inventory`) and keeps quantities only in the `−`/`+` counter, while
+  its ghost uses `GroupGhostSubLabel` (`#N · location`) with the live `#N` and
+  no `AN` or quantity overlay;
 - Work Control rebuilds the lane card from the dragged pawn and the palette card
   from the hovered pawn each frame.
 
@@ -402,5 +407,12 @@ color on the full border); `UiDragGap` lift helpers. Suite: 155 tests. Task file
   specialized stats and `Pin`/`Unpin`/`Deselect` buttons, hover-only givers and
   the restyled add-worktype dropdown. Suite: 168 tests. Task file:
   [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
+- Round 18 (`f54ecf0` Work Panel, `41ed57a` Global ghost and shared extra
+  space): every floating ghost card gets +10% width
+  (`UiDragCardLayout.ExtraSpaceFactor`/`ExtraWidth`); the editor Added Global
+  inventory ghost shows `#N · location` with a live `#N` and no `AN`/quantity
+  overlay while the real row moves the alternatives badge into its `#N · AN ·
+  location` sublabel and keeps quantities in the counter. Suite: 171 tests. Task
+  file: [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.
