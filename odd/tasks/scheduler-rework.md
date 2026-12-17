@@ -20,3 +20,12 @@ L1. User: simplify scheduler organically — single edit row, instant apply both
 L2. Decisions: N default 3 range 1..8; preset load replaces all 24 hours and applies instantly; paint helper for Scheduler+Focus.
 L3. T2 authorized surfaces extended to HourFocusStack/PolicyModels/PawnWorkOrder/HourFocusService/WorkFocusPreset + focus docs, so N is honored by storage (cap 8), normalization, runtime overlay and presets.
 L4. T2 done: horizontal N-column focus + remaining area, `focusPriorityColumns` setting (Scribe key `focusPriorityColumns`), shared `UiPaintGesture`/`UiPaintPalette`, removed dead focus keys (Empty/Add/Max/RightClick/Change/Pick/Removed/Modified/OrderChanged) and added EN/ES/ES-LatAm strings; tests 185/185, build 0/0, localization 0/0.
+
+## Round 21 (Scheduler UX mosaic + priority module + hour gradient)
+
+S5. Focus/priority module: worktypes listed as drag-reorderable rows (priority among themselves); button opens a comfortable worktype picker panel with text search + tooltips, skill name+level, passion (like Work tab add panel; also add text search to Work tab add-worktype popup).
+S6. Remaining area (right): enrich rows with skill level, passion and other data for easy reading with their colors; remove the small "preview of how it would look" module (wastes space).
+S7. Clear-all button is two-phase confirm (avoids accidental wipe). Reorganize modules into columns {priorities | remaining | action buttons} so lower space is free for the Zone module.
+S8. Mosaic layout: separate modules (Schedule hours, Priority/Focus, Zone) each with its own panel background + margin/padding (Work tab mosaic style), consistent Ui components and scroll.
+S9. Move Zone module inside the Schedule tab as the third mosaic module and remove the separate Zone tab (unification/2-panel rework comes in a following batch).
+S10. Current-hour indicator: 24h gradient blue/violet (night) -> orange/yellow (day) -> blue/violet (night) based on game hour (cheap, pure rule tests); remove the semi-transparent overlay ("mesh") above the pointer; show the hour color via vertical bars or box border; remove the "?" tooltip sign; audit padding/margins.
