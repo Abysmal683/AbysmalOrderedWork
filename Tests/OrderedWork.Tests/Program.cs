@@ -184,8 +184,10 @@ namespace OrderedWork.Tests
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
             Run("Work editor giver hover keeps stats on the selected work", TestWorkEditorGiverHover);
+            Run("Work editor givers follow hover and keep hover over the giver column", TestWorkEditorGiversFollowHover);
             Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
+            Run("Add-worktype row keeps the passion icon next to the skill level text", TestAddTypeRowLayout);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
             Run("Equipment global row and ghost sublabels keep position, alternatives and location",
                 TestEquipmentGlobalGroupSubLabel);
@@ -4718,6 +4720,28 @@ namespace OrderedWork.Tests
             Assert(state.MetadataWorkTypeName == "B", "Giver hover without a selection keeps following hover");
         }
 
+        private static void TestWorkEditorGiversFollowHover()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.WorkDraft.Add("B");
+            state.SetHover("B");
+            Assert(state.MetadataWorkTypeName == "B", "Givers follow the hovered work while unselected");
+            state.SetHover(null, true);
+            Assert(state.MetadataWorkTypeName == "B", "Entering the giver column keeps the hovered work visible");
+            state.HoverSelectedGiver();
+            Assert(state.MetadataWorkTypeName == "B", "Giver hover without a selection keeps the hovered work");
+            state.SetHover(null);
+            Assert(state.MetadataWorkTypeName == null, "Leaving the giver column clears the hovered work");
+            state.ToggleSelection("A");
+            state.SetHover("B", true);
+            Assert(state.MetadataWorkTypeName == "A", "A selected work keeps the givers fixed");
+            state.HoverSelectedGiver();
+            Assert(state.MetadataWorkTypeName == "A", "Giver hover keeps givers and stats on the selection");
+            state.Deselect();
+            Assert(state.MetadataWorkTypeName == "A", "Deselecting follows the last giver hover target");
+        }
+
         private static void TestWorkEditorRemoveSemantics()
         {
             WorkEditorState state = new WorkEditorState();
@@ -4748,6 +4772,22 @@ namespace OrderedWork.Tests
             AssertEqual(2, state.WorkDraft.Count);
             Assert(!state.AddWorkType(null), "Null add is ignored");
             Assert(state.SelectedWorkType == "A", "Null add keeps the selection");
+        }
+
+        private static void TestAddTypeRowLayout()
+        {
+            const float textX = 8f;
+            const float available = 200f;
+            const float iconSize = UiSpacing.IconSmall;
+            const float gap = UiSpacing.Pad;
+            AssertEqualFloat(80f, AddTypeRowLayout.TextWidth(available, 80f, iconSize, gap));
+            AssertEqualFloat(textX + 80f + gap, AddTypeRowLayout.IconX(textX, available, 80f, iconSize, gap));
+            AssertEqualFloat(available - iconSize - gap,
+                AddTypeRowLayout.TextWidth(available, 400f, iconSize, gap));
+            AssertEqualFloat(textX + available - iconSize,
+                AddTypeRowLayout.IconX(textX, available, 400f, iconSize, gap));
+            AssertEqualFloat(0f, AddTypeRowLayout.TextWidth(available, -10f, iconSize, gap));
+            AssertEqualFloat(textX + gap, AddTypeRowLayout.IconX(textX, available, -10f, iconSize, gap));
         }
 
         private static void TestEquipmentGlobalPreviewResolution()

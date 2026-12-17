@@ -14,6 +14,10 @@ namespace OrderedWork.UI
     /// - hovering a giver row while the giver list is expanded keeps the stats on
     ///   the selected work instead of blanking them while the pointer leaves the
     ///   work rows;
+    /// - the giver list reads the same target (selection, else hovered work), so
+    ///   while nothing is selected the giver list follows hover, and moving the
+    ///   pointer from a work row into the giver column keeps that hovered work
+    ///   visible so its giver rows stay usable;
     /// - adding a work selects it;
     /// - removing a non-selected work keeps the selection, removing the selected
     ///   work deselects it.
@@ -44,11 +48,22 @@ namespace OrderedWork.UI
         /// <summary>
         /// Hover pass of the assigned work list. Called on every frame while the
         /// list is drawn, so leaving the rows clears the hover target reliably
-        /// instead of keeping the last hovered work.
+        /// instead of keeping the last hovered work. <paramref name="keepWhenEmpty"/>
+        /// keeps the current hover target while the pointer sits in the giver
+        /// column, so a hovered work's giver rows stay visible and interactive
+        /// (R19 S1).
         /// </summary>
-        public void SetHover(string? workTypeName)
+        public void SetHover(string? workTypeName, bool keepWhenEmpty = false)
         {
-            HoveredWorkType = string.IsNullOrEmpty(workTypeName) ? null : workTypeName;
+            if (string.IsNullOrEmpty(workTypeName))
+            {
+                if (!keepWhenEmpty)
+                {
+                    HoveredWorkType = null;
+                }
+                return;
+            }
+            HoveredWorkType = workTypeName;
         }
 
         /// <summary>

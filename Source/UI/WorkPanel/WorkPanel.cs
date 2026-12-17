@@ -116,7 +116,10 @@ namespace OrderedWork.UI
             if (Mouse.IsOver(layout.WorkTypes)) IsMouseOverModule = true;
             if (Mouse.IsOver(layout.Givers)) IsMouseOverModule = true;
             if (Mouse.IsOver(layout.Metadata)) IsMouseOverModule = true;
-            DrawWorkTypesColumn(layout.WorkTypes);
+            // R19 S1: the givers column follows the same target as the stats, so
+            // hovering the work list must not clear the hover target while the
+            // pointer is over the givers column (its rows stay visible/usable).
+            DrawWorkTypesColumn(layout.WorkTypes, Mouse.IsOver(layout.Givers));
             DrawGiversColumn(layout.Givers);
             DrawMetadataColumn(layout.Metadata);
         }
@@ -258,9 +261,11 @@ namespace OrderedWork.UI
             Widgets.BeginScrollView(contentViewport, ref stackedScroll, view, false);
             try
             {
-                DrawWorkTypesColumn(new Rect(0f, 0f, view.width, workHeight));
+                Rect workRect = new Rect(0f, 0f, view.width, workHeight);
+                Rect giversRect = new Rect(0f, workHeight + gap, view.width, giversHeight);
+                DrawWorkTypesColumn(workRect, Mouse.IsOver(giversRect));
                 Widgets.DrawBoxSolid(new Rect(0f, workHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
-                DrawGiversColumn(new Rect(0f, workHeight + gap, view.width, giversHeight));
+                DrawGiversColumn(giversRect);
                 Widgets.DrawBoxSolid(new Rect(0f, workHeight + gap + giversHeight + UiSpacing.Pad, view.width, UiSpacing.Micro), UiColors.SectionSeparator);
                 DrawMetadataColumn(new Rect(0f, workHeight + gap + giversHeight + gap, view.width, metadataHeight));
             }

@@ -47,6 +47,7 @@
   <OrderedWork.Work.Recommend>Recom.</OrderedWork.Work.Recommend>
   <OrderedWork.Common.Changed>Modificado</OrderedWork.Common.Changed>
   <OrderedWork.Work.NoAddable>No hay tipos de trabajo disponibles para añadir.</OrderedWork.Work.NoAddable>
+  <OrderedWork.Work.AddType>Añadir tipo de trabajo</OrderedWork.Work.AddType>
   <OrderedWork.Skills.Expertise>Espec.</OrderedWork.Skills.Expertise>
   <OrderedWork.Skills.None>Sin habilidades.</OrderedWork.Skills.None>
   <OrderedWork.Common.Reset>Reiniciar</OrderedWork.Common.Reset>

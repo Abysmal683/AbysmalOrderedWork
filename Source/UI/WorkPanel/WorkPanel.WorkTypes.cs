@@ -13,7 +13,7 @@ using Verse;
 namespace OrderedWork.UI
 {
     public sealed partial class WorkPanel
-    {        private void DrawWorkTypesColumn(Rect rect)
+    {        private void DrawWorkTypesColumn(Rect rect, bool keepHoverWhenEmpty)
         {
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
@@ -60,7 +60,7 @@ namespace OrderedWork.UI
             List<WorkTypeDef> unable = UnableWorkTypes();
             float unableHeight = unable.Count > 0 ? body.height * 0.30f : 0f;
             Rect active = new Rect(body.x, body.y, body.width, body.height - unableHeight - (unableHeight > 0f ? Gap : 0f));
-            DrawActiveWorkTypes(active);
+            DrawActiveWorkTypes(active, keepHoverWhenEmpty);
 
             if (unableHeight > 0f)
             {
@@ -70,7 +70,7 @@ namespace OrderedWork.UI
             }
         }
 
-        private void DrawActiveWorkTypes(Rect rect)
+        private void DrawActiveWorkTypes(Rect rect, bool keepHoverWhenEmpty)
         {
             int removeIndex = -1;
             string? hoveredWorkType = null;
@@ -128,8 +128,10 @@ namespace OrderedWork.UI
                 DrawWorkTypeRowPreview);
             // R18 S2: publish the hover target on every frame, including null when
             // the pointer leaves the rows, so the stats follow hover reliably
-            // instead of sticking to the last hovered work.
-            state.SetHover(hoveredWorkType);
+            // instead of sticking to the last hovered work. R19 S1: while the
+            // pointer is over the giver column the hovered work is kept so the
+            // giver list stays visible for it.
+            state.SetHover(hoveredWorkType, keepHoverWhenEmpty);
 
             if (removeIndex >= 0 && removeIndex < workDraft.Count)
             {
@@ -249,6 +251,7 @@ namespace OrderedWork.UI
                 return;
             }
             Find.WindowStack.Add(new WorkPanelAddTypeWindow(
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.AddType", "Add WorkType"),
                 candidates,
                 AddWorkTypeRowLabel,
                 AddWorkTypePassion,
@@ -363,17 +366,50 @@ namespace OrderedWork.UI
     }
 
     /// <summary>
-    /// Work Panel add-worktype popup (R17 S2, R18 S4): a small borderless popup
-    /// (no title header, no window background fill, no shadow), hover border only
-    /// over rows drawn straight on the panel underneath, a passion icon and the
-    /// full WorkType tooltip. Rows are centered ControlHeight multiples of 4.
+    /// Pure layout rule for an add-worktype row (R19 S2): the worktype + skill
+    /// text keeps its measured width and the passion icon sits right next to the
+    /// skill level text, clamped to the row edge when the label is too long.
+    /// </summary>
+    public static class AddTypeRowLayout
+    {
+        public static float TextWidth(float availableWidth, float measuredTextWidth, float iconSize, float gap)
+        {
+            // Plain float math (no UnityEngine helpers) so the rule stays testable
+            // without the RimWorld/Unity runtime, matching UiDragCardLayout.
+            float maxText = availableWidth - iconSize - gap;
+            if (maxText < 0f)
+            {
+                maxText = 0f;
+            }
+            if (measuredTextWidth < 0f)
+            {
+                return 0f;
+            }
+            return measuredTextWidth > maxText ? maxText : measuredTextWidth;
+        }
+
+        public static float IconX(float textX, float availableWidth, float measuredTextWidth, float iconSize, float gap)
+        {
+            return textX + TextWidth(availableWidth, measuredTextWidth, iconSize, gap) + gap;
+        }
+    }
+
+    /// <summary>
+    /// Work Panel add-worktype dropdown (R17 S2, R19 S2): a small popup with the
+    /// shared panel background (UiColors.PanelBody over the standard window
+    /// background) and a title header. Rows keep only zebra over the panel
+    /// background plus a hover border (no extra per-row fill), with the passion
+    /// icon placed right next to the worktype + skill level text and the full
+    /// WorkType tooltip. Rows are centered ControlHeight multiples of 4.
     /// </summary>
     internal sealed class WorkPanelAddTypeWindow : Window
     {
         private const float RowHeight = UiSpacing.ControlHeight;
+        private const float HeaderHeight = UiSpacing.ControlHeight;
         private const int MaxVisibleRows = 10;
         private const float RowInset = UiSpacing.Small;
 
+        private readonly string title;
         private readonly List<WorkTypeDef> types;
         private readonly Func<WorkTypeDef, string> label;
         private readonly Func<WorkTypeDef, Passion> passion;
@@ -382,12 +418,14 @@ namespace OrderedWork.UI
         private Vector2 scroll;
 
         internal WorkPanelAddTypeWindow(
+            string title,
             IEnumerable<WorkTypeDef> types,
             Func<WorkTypeDef, string> label,
             Func<WorkTypeDef, Passion> passion,
             Func<WorkTypeDef, string> tooltip,
             Action<WorkTypeDef> onSelect)
         {
+            this.title = title ?? "";
             this.types = (types ?? Enumerable.Empty<WorkTypeDef>())
                 .Where(type => type != null)
                 .ToList();
@@ -401,10 +439,9 @@ namespace OrderedWork.UI
             absorbInputAroundWindow = true;
             resizeable = false;
             draggable = true;
-            // R18 S4: no title/header and no background fill; the popup draws only
-            // its rows so it does not clash with the big panel behind it.
-            doWindowBackground = false;
-            drawShadow = false;
+            // R19 S2: restore the shared window/panel background and shadow.
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
         private int VisibleRows
@@ -417,16 +454,24 @@ namespace OrderedWork.UI
             get
             {
                 // Window.Margin contracts the content rect by StandardMargin on each
-                // side; add it back so the visible rows fit without a stray scrollbar.
-                float height = RowInset * 2f + VisibleRows * RowHeight + StandardMargin * 2f;
-                return new Vector2(UiSpacing.DropdownMaxWidth + 60f, height);
+                // side; add it back so the header plus visible rows fit without a
+                // stray scrollbar.
+                float contentHeight = HeaderHeight + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
+                return new Vector2(UiSpacing.DropdownMaxWidth + 60f, contentHeight + StandardMargin * 2f);
             }
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            Rect viewport = new Rect(inRect.x, inRect.y + RowInset, inRect.width,
-                Mathf.Max(0f, inRect.height - RowInset * 2f));
+            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
+            Rect header = new Rect(0f, 0f, inRect.width, HeaderHeight);
+            WorkPanel.DrawRowText(header, title);
+            if (Mouse.IsOver(header))
+            {
+                TooltipHandler.TipRegion(header, title);
+            }
+            Rect viewport = new Rect(inRect.x, inRect.y + HeaderHeight + UiSpacing.Pad, inRect.width,
+                Mathf.Max(0f, inRect.height - HeaderHeight - UiSpacing.Pad));
             UiScrollPane.Draw(viewport, ref scroll,
                 Mathf.Max(viewport.height, types.Count * RowHeight), this, delegate(Rect view)
                 {
@@ -434,19 +479,30 @@ namespace OrderedWork.UI
                     {
                         WorkTypeDef type = types[i];
                         Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight);
+                        // R19 S2: zebra straight over the panel background; hover
+                        // adds only the standard border, never another fill.
                         UiZebra.Draw(row, i);
                         bool hovered = Mouse.IsOver(row);
                         if (hovered)
                         {
                             UiBorder.Draw(row, UiBorderStyle.Standard, false, true);
                         }
-                        Rect iconRect = new Rect(row.x + RowInset,
+                        string text = label(type);
+                        Rect textArea = WorkPanel.RowSlice(row, row.x + RowInset,
+                            Mathf.Max(0f, row.width - RowInset * 2f));
+                        GameFont previousFont = Text.Font;
+                        Text.Font = GameFont.Small;
+                        float measuredWidth = Text.CalcSize(text).x;
+                        Text.Font = previousFont;
+                        float textWidth = AddTypeRowLayout.TextWidth(textArea.width, measuredWidth,
+                            UiSpacing.IconSmall, UiSpacing.Pad);
+                        WorkPanel.DrawRowText(WorkPanel.RowSlice(row, textArea.x, textWidth), text);
+                        float iconX = AddTypeRowLayout.IconX(textArea.x, textArea.width, measuredWidth,
+                            UiSpacing.IconSmall, UiSpacing.Pad);
+                        Rect iconRect = new Rect(iconX,
                             row.y + Mathf.Max(0f, (row.height - UiSpacing.IconSmall) * 0.5f),
                             UiSpacing.IconSmall, UiSpacing.IconSmall);
                         WorkTypePaletteView.DrawPassionIcon(iconRect, passion(type));
-                        Rect textRect = WorkPanel.RowSlice(row, iconRect.xMax + UiSpacing.Pad,
-                            Mathf.Max(0f, row.xMax - iconRect.xMax - UiSpacing.Pad - RowInset));
-                        WorkPanel.DrawRowText(textRect, label(type));
                         if (hovered)
                         {
                             TooltipHandler.TipRegion(row, tooltip(type));

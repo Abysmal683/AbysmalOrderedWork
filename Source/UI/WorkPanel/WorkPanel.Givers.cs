@@ -24,7 +24,10 @@ namespace OrderedWork.UI
                     ref specializedStatsScroll);
                 return;
             }
-            WorkTypeDef? workType = SelectedWorkType();
+            // R19 S1: the giver list follows the same target as the stats
+            // (selection, else the hovered work) so hovering a work while nothing
+            // is selected shows and updates its giver rows.
+            WorkTypeDef? workType = MetadataWorkType();
             Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
                 UiSpacing.ControlHeight);
             string title = workType != null
@@ -73,7 +76,9 @@ namespace OrderedWork.UI
                     giverDrafts.Clear();
                     giverBaselines.Clear();
                     resetAllArmed = false;
-                    LoadSelectedGivers();
+                    // Reload every assigned work so a hovered (unselected) work
+                    // still has its giver draft after the reset.
+                    LoadAllGiverDrafts();
                 }
                 else
                 {
@@ -90,8 +95,8 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(new Rect(body.x, listRect.yMax + UiSpacing.Pad, body.width, UiSpacing.Micro), UiColors.SectionSeparator);
             if (workType == null || draft == null)
             {
-                // R18 S2: the stats panel still renders while the giver list is
-                // expanded and nothing is selected, so it follows the hovered work.
+                // R18 S2/R19 S1: the stats panel still renders while the giver list
+                // is expanded and nothing is selected/hovered, so it follows hover.
                 DrawRowText(new Rect(listRect.x + RowInset, listRect.y,
                     Mathf.Max(0f, listRect.width - RowInset * 2f), UiSpacing.CompactRowHeight),
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
@@ -265,9 +270,14 @@ namespace OrderedWork.UI
             return result;
         }
 
+        /// <summary>
+        /// WorkType whose giver rows are on screen: the selection, else the hovered
+        /// work (R19 S1). One owner for rendering, drag and commit so the rows a
+        /// user sees are always the rows they edit.
+        /// </summary>
         private List<string>? CurrentGiverDraft()
         {
-            WorkTypeDef? workType = SelectedWorkType();
+            WorkTypeDef? workType = MetadataWorkType();
             if (workType == null)
             {
                 return null;
@@ -278,7 +288,7 @@ namespace OrderedWork.UI
 
         private List<string>? CurrentGiverBaseline()
         {
-            WorkTypeDef? workType = SelectedWorkType();
+            WorkTypeDef? workType = MetadataWorkType();
             if (workType == null)
             {
                 return null;
@@ -310,7 +320,7 @@ namespace OrderedWork.UI
         private void CommitGivers()
         {
             InvalidateTooltips();
-            WorkTypeDef? workType = SelectedWorkType();
+            WorkTypeDef? workType = MetadataWorkType();
             if (workType == null)
             {
                 return;
