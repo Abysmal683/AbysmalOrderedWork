@@ -116,12 +116,12 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         public bool CancelIfReleased(int button)
         {
-            if (sourceIndex < 0 || Event.current == null)
+            Event? current = Event.current;
+            if (sourceIndex < 0 || current == null || current.type != EventType.Repaint)
             {
                 return false;
             }
-            bool repaintPass = Event.current.type == EventType.Repaint;
-            if (!UiDragRelease.ShouldCancel(true, Input.GetMouseButton(button), repaintPass))
+            if (!UiDragRelease.ShouldCancel(true, Input.GetMouseButton(button), true))
             {
                 return false;
             }

@@ -404,24 +404,38 @@ namespace OrderedWork.UI.Layout
             Text.Font = GameFont.Tiny;
             Text.WordWrap = false;
             string text = label ?? "";
-            string[] lines = text.Split('\n');
+            bool hasIcon = icon != null;
+            bool measureWidth = preferredSize.x <= 0f;
+            bool measureHeight = preferredSize.y <= 0f;
+            bool multiline = text.IndexOf('\n') >= 0;
+            string[]? lines = null;
             float measured = 0f;
-            for (int i = 0; i < lines.Length; i++)
+            if (measureWidth)
             {
-                float width = Text.CalcSize(lines[i]).x;
-                if (width > measured)
+                if (multiline)
                 {
-                    measured = width;
+                    lines = text.Split('\n');
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        float width = Text.CalcSize(lines[i]).x;
+                        if (width > measured)
+                        {
+                            measured = width;
+                        }
+                    }
+                }
+                else
+                {
+                    measured = Text.CalcSize(text).x;
                 }
             }
 
-            bool hasIcon = icon != null;
-            float cardWidth = preferredSize.x > 0f
-                ? preferredSize.x
-                : UiDragCardLayout.CardWidth(measured, hasIcon);
-            float cardHeight = preferredSize.y > 0f
-                ? preferredSize.y
-                : UiDragCardLayout.CardHeight(UiDragCardLayout.LineCount(text));
+            float cardWidth = measureWidth
+                ? UiDragCardLayout.CardWidth(measured, hasIcon)
+                : preferredSize.x;
+            float cardHeight = measureHeight
+                ? UiDragCardLayout.CardHeight(UiDragCardLayout.LineCount(text))
+                : preferredSize.y;
             Rect card = new Rect(mouse.x + 14f, mouse.y + 14f, cardWidth, cardHeight);
 
             GUI.color = new Color(1f, 1f, 1f, 0.82f);
@@ -459,18 +473,29 @@ namespace OrderedWork.UI.Layout
             {
                 Rect textRect = new Rect(contentX, card.y,
                     Mathf.Max(0f, card.xMax - UiDragCardLayout.Padding - contentX), card.height);
-                float blockHeight = lines.Length * UiDragCardLayout.LineHeight;
-                float blockY = card.y + Mathf.Max(0f, (card.height - blockHeight) * 0.5f);
                 Text.Anchor = TextAnchor.MiddleLeft;
-                for (int i = 0; i < lines.Length; i++)
+                if (!multiline)
                 {
-                    if (lines[i].Length == 0)
+                    float blockY = card.y
+                        + Mathf.Max(0f, (card.height - UiDragCardLayout.LineHeight) * 0.5f);
+                    Widgets.LabelEllipses(new Rect(textRect.x, blockY,
+                        textRect.width, UiDragCardLayout.LineHeight), text);
+                }
+                else
+                {
+                    string[] drawLines = lines ?? text.Split('\n');
+                    float blockHeight = drawLines.Length * UiDragCardLayout.LineHeight;
+                    float blockY = card.y + Mathf.Max(0f, (card.height - blockHeight) * 0.5f);
+                    for (int i = 0; i < drawLines.Length; i++)
                     {
-                        continue;
+                        if (drawLines[i].Length == 0)
+                        {
+                            continue;
+                        }
+                        Widgets.LabelEllipses(new Rect(textRect.x,
+                            blockY + i * UiDragCardLayout.LineHeight,
+                            textRect.width, UiDragCardLayout.LineHeight), drawLines[i]);
                     }
-                    Widgets.LabelEllipses(new Rect(textRect.x,
-                        blockY + i * UiDragCardLayout.LineHeight,
-                        textRect.width, UiDragCardLayout.LineHeight), lines[i]);
                 }
             }
 

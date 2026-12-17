@@ -3,17 +3,22 @@ namespace OrderedWork.Core
     /// <summary>Engine-free color value used by the pure WorkType tint scale.</summary>
     public struct TintColor
     {
-        public float R;
-        public float G;
-        public float B;
-        public float A;
+        private readonly float r;
+        private readonly float g;
+        private readonly float b;
+        private readonly float a;
+
+        public float R { get { return r; } }
+        public float G { get { return g; } }
+        public float B { get { return b; } }
+        public float A { get { return a; } }
 
         public TintColor(float r, float g, float b, float a)
         {
-            R = r;
-            G = g;
-            B = b;
-            A = a;
+            this.r = r;
+            this.g = g;
+            this.b = b;
+            this.a = a;
         }
     }
 
