@@ -12,7 +12,7 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Advanced per-pawn panel. Sections share the pawn header and expose schedule,
-    /// zone and equipment/override editing without replacing vanilla tabs.
+    /// zone and equipment editing without replacing vanilla tabs.
     /// </summary>
     public partial class Dialog_WorkControlDetails : Window
     {
@@ -21,7 +21,6 @@ namespace OrderedWork.UI
             Work,
             Schedule,
             Zone,
-            Overrides,
             Equipment
         }
 
@@ -135,8 +134,7 @@ namespace OrderedWork.UI
             {
                 DetailTab.Work,
                 DetailTab.Schedule,
-                DetailTab.Zone,
-                DetailTab.Overrides
+                DetailTab.Zone
             };
             if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
             {
@@ -151,7 +149,6 @@ namespace OrderedWork.UI
                 DetailTab.Work => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Work", "Work"),
                 DetailTab.Schedule => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"),
                 DetailTab.Zone => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Title", "Zone"),
-                DetailTab.Overrides => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Overrides", "Overrides"),
                 _ => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Equipment", "Equipment")
             }).ToArray();
             int selectedTabIndex = Mathf.Max(0, tabs.IndexOf(detailTab));
@@ -179,9 +176,6 @@ namespace OrderedWork.UI
                     break;
                 case DetailTab.Zone:
                     DrawScrollableTab(content, DrawZoneTab, 500f, 300f);
-                    break;
-                case DetailTab.Overrides:
-                    DrawOverridesTab(content);
                     break;
                 case DetailTab.Equipment:
                     DrawEquipmentTab(content);

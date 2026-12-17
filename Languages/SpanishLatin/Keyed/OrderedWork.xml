@@ -53,7 +53,6 @@
   <OrderedWork.Common.Reset>Reiniciar</OrderedWork.Common.Reset>
   <OrderedWork.Common.ResetAll>Reiniciar todo</OrderedWork.Common.ResetAll>
   <OrderedWork.Common.ConfirmReset>Confirmar</OrderedWork.Common.ConfirmReset>
-  <OrderedWork.Common.None>Ninguno.</OrderedWork.Common.None>
   <OrderedWork.Skills.OpenFilters>Abrir filtros de habilidades.</OrderedWork.Skills.OpenFilters>
   <OrderedWork.Skills.OpenExpertise>Abrir la interfaz de especialidades VSE para este peón.</OrderedWork.Skills.OpenExpertise>
   <OrderedWork.Work.RecommendTip>Aplicar inmediatamente al peón la recomendación de tipo de trabajo existente. Las anulaciones de WorkGiver no se modifican.</OrderedWork.Work.RecommendTip>
@@ -76,10 +75,6 @@
   <OrderedWork.Zone.Info>Asigna un área existente. Usa Gestionar zonas para crearla o editarla.</OrderedWork.Zone.Info>
   <OrderedWork.Zone.ManagerInfo>Las zonas no se crean aquí. El gestor original puede crear, eliminar, ampliar y reducir áreas.</OrderedWork.Zone.ManagerInfo>
   <OrderedWork.Zone.Warning>Advertencia: el área guardada ya no existe en este mapa. Se conserva la referencia.</OrderedWork.Zone.Warning>
-  <OrderedWork.Overrides.NoPolicy>No hay una política de Ordered Work guardada para este peón.</OrderedWork.Overrides.NoPolicy>
-  <OrderedWork.Overrides.Work>Anulaciones de trabajo</OrderedWork.Overrides.Work>
-  <OrderedWork.Overrides.Schedule>Anulaciones de horario</OrderedWork.Overrides.Schedule>
-  <OrderedWork.Overrides.Hourly>Anulaciones de trabajo por hora</OrderedWork.Overrides.Hourly>
   <OrderedWork.Main.PawnUnavailable>Peón no disponible.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Buscar</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Colono anterior</OrderedWork.Main.Previous>
@@ -97,12 +92,6 @@
   <OrderedWork.Givers.Emergency>Tarea de emergencia</OrderedWork.Givers.Emergency>
   <OrderedWork.Givers.Verb>Verbo: </OrderedWork.Givers.Verb>
   <OrderedWork.Overrides.ApparelPolicy> | política de ropa </OrderedWork.Overrides.ApparelPolicy>
-  <OrderedWork.Overrides.Disabled>desactivado</OrderedWork.Overrides.Disabled>
-  <OrderedWork.Overrides.Enabled>activado</OrderedWork.Overrides.Enabled>
-  <OrderedWork.Overrides.Hour>Hora </OrderedWork.Overrides.Hour>
-  <OrderedWork.Overrides.LockedSuffix>, bloqueado</OrderedWork.Overrides.LockedSuffix>
-  <OrderedWork.Overrides.Rank> | rango </OrderedWork.Overrides.Rank>
-  <OrderedWork.Overrides.WorkType>Tipo de trabajo </OrderedWork.Overrides.WorkType>
   <OrderedWork.Palette.CannotDo>Ordered Work: </OrderedWork.Palette.CannotDo>
   <OrderedWork.Palette.CannotDoSuffix> los peones seleccionados no pueden hacer </OrderedWork.Palette.CannotDoSuffix>
   <OrderedWork.Palette.IncapableSuffix> (Incapaz).</OrderedWork.Palette.IncapableSuffix>
@@ -147,7 +136,6 @@
   <OrderedWork.Status.Down>Derribado</OrderedWork.Status.Down>
   <OrderedWork.Status.Ok>OK</OrderedWork.Status.Ok>
   <OrderedWork.Tab.Clothing>Ropa</OrderedWork.Tab.Clothing>
-  <OrderedWork.Tab.Overrides>Anulaciones</OrderedWork.Tab.Overrides>
   <OrderedWork.Tab.Work>Trabajo</OrderedWork.Tab.Work>
   <OrderedWork.Work.SelectType>Selecciona un tipo de trabajo.</OrderedWork.Work.SelectType>
   <OrderedWork.WorkControl.Age>Edad: </OrderedWork.WorkControl.Age>
@@ -439,7 +427,6 @@
   <OrderedWork.Equipment.ClearOverrides>Limpiar overrides</OrderedWork.Equipment.ClearOverrides>
   <OrderedWork.Equipment.Overrides>Overrides</OrderedWork.Equipment.Overrides>
   <OrderedWork.Equipment.OverrideLine>{0} · {1}</OrderedWork.Equipment.OverrideLine>
-  <OrderedWork.Equipment.Forbidden>prohibido</OrderedWork.Equipment.Forbidden>
   <OrderedWork.Equipment.OverrideCell>{0} · {1}</OrderedWork.Equipment.OverrideCell>
   <OrderedWork.Equipment.Metadata.Section.Global>Global</OrderedWork.Equipment.Metadata.Section.Global>
   <OrderedWork.Equipment.Metadata.Section.Equipment>Equipo</OrderedWork.Equipment.Metadata.Section.Equipment>
@@ -511,7 +498,6 @@
   <OrderedWork.Palette.EquipmentMissing>No se encontró el conjunto de equipo.</OrderedWork.Palette.EquipmentMissing>
   <OrderedWork.Equipment.Editor.SaveFailed>No se pudo guardar el conjunto de equipo.</OrderedWork.Equipment.Editor.SaveFailed>
   <OrderedWork.Palette.EquipmentReassign>Reasignar conjunto de equipo...</OrderedWork.Palette.EquipmentReassign>
-  <OrderedWork.Overrides.Equipment>Overrides de equipo</OrderedWork.Overrides.Equipment>
   <OrderedWork.Equipment.OverrideRemoveHint>Clic derecho para quitar este override.</OrderedWork.Equipment.OverrideRemoveHint>
   <OrderedWork.Palette.EquipmentAssigned>Conjunto de equipo asignado.</OrderedWork.Palette.EquipmentAssigned>
   <OrderedWork.Palette.EquipmentUnassigned>Conjunto de equipo desasignado.</OrderedWork.Palette.EquipmentUnassigned>

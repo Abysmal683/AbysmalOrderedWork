@@ -53,7 +53,6 @@
   <OrderedWork.Common.Reset>Reset</OrderedWork.Common.Reset>
   <OrderedWork.Common.ResetAll>Reset all</OrderedWork.Common.ResetAll>
   <OrderedWork.Common.ConfirmReset>Confirm reset</OrderedWork.Common.ConfirmReset>
-  <OrderedWork.Common.None>None.</OrderedWork.Common.None>
   <OrderedWork.Skills.OpenFilters>Open skill filters.</OrderedWork.Skills.OpenFilters>
   <OrderedWork.Skills.OpenExpertise>Open the VSE expertise interface for this pawn.</OrderedWork.Skills.OpenExpertise>
   <OrderedWork.Work.RecommendTip>Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.</OrderedWork.Work.RecommendTip>
@@ -76,10 +75,6 @@
   <OrderedWork.Zone.Info>Assign an existing area. Use Manage zones to create or edit.</OrderedWork.Zone.Info>
   <OrderedWork.Zone.ManagerInfo>Zones are not created here. The vanilla manager can create, delete, expand and reduce areas.</OrderedWork.Zone.ManagerInfo>
   <OrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</OrderedWork.Zone.Warning>
-  <OrderedWork.Overrides.NoPolicy>No Ordered Work policy saved for this pawn.</OrderedWork.Overrides.NoPolicy>
-  <OrderedWork.Overrides.Work>Work overrides</OrderedWork.Overrides.Work>
-  <OrderedWork.Overrides.Schedule>Schedule overrides</OrderedWork.Overrides.Schedule>
-  <OrderedWork.Overrides.Hourly>Hourly work overrides</OrderedWork.Overrides.Hourly>
   <OrderedWork.Main.PawnUnavailable>Pawn unavailable.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Find</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Previous colonist</OrderedWork.Main.Previous>
@@ -97,12 +92,6 @@
   <OrderedWork.Givers.Emergency>Emergency giver</OrderedWork.Givers.Emergency>
   <OrderedWork.Givers.Verb>Verb: </OrderedWork.Givers.Verb>
   <OrderedWork.Overrides.ApparelPolicy> | apparel policy </OrderedWork.Overrides.ApparelPolicy>
-  <OrderedWork.Overrides.Disabled>disabled</OrderedWork.Overrides.Disabled>
-  <OrderedWork.Overrides.Enabled>enabled</OrderedWork.Overrides.Enabled>
-  <OrderedWork.Overrides.Hour>Hour </OrderedWork.Overrides.Hour>
-  <OrderedWork.Overrides.LockedSuffix>, locked</OrderedWork.Overrides.LockedSuffix>
-  <OrderedWork.Overrides.Rank> | rank </OrderedWork.Overrides.Rank>
-  <OrderedWork.Overrides.WorkType>WorkType </OrderedWork.Overrides.WorkType>
   <OrderedWork.Palette.CannotDo>Ordered Work: </OrderedWork.Palette.CannotDo>
   <OrderedWork.Palette.CannotDoSuffix> selected pawn(s) cannot do </OrderedWork.Palette.CannotDoSuffix>
   <OrderedWork.Palette.IncapableSuffix> (Incapable).</OrderedWork.Palette.IncapableSuffix>
@@ -147,7 +136,6 @@
   <OrderedWork.Status.Down>Down</OrderedWork.Status.Down>
   <OrderedWork.Status.Ok>OK</OrderedWork.Status.Ok>
   <OrderedWork.Tab.Clothing>Clothing</OrderedWork.Tab.Clothing>
-  <OrderedWork.Tab.Overrides>Overrides</OrderedWork.Tab.Overrides>
   <OrderedWork.Tab.Work>Work</OrderedWork.Tab.Work>
   <OrderedWork.Work.SelectType>Select a WorkType.</OrderedWork.Work.SelectType>
   <OrderedWork.WorkControl.Age>Age: </OrderedWork.WorkControl.Age>
@@ -439,7 +427,6 @@
   <OrderedWork.Equipment.ClearOverrides>Clear all overrides</OrderedWork.Equipment.ClearOverrides>
   <OrderedWork.Equipment.Overrides>Overrides</OrderedWork.Equipment.Overrides>
   <OrderedWork.Equipment.OverrideLine>{0} · {1}</OrderedWork.Equipment.OverrideLine>
-  <OrderedWork.Equipment.Forbidden>forbidden</OrderedWork.Equipment.Forbidden>
   <OrderedWork.Equipment.OverrideCell>{0} · {1}</OrderedWork.Equipment.OverrideCell>
   <OrderedWork.Equipment.Metadata.Section.Global>Global</OrderedWork.Equipment.Metadata.Section.Global>
   <OrderedWork.Equipment.Metadata.Section.Equipment>Equipment</OrderedWork.Equipment.Metadata.Section.Equipment>
@@ -511,7 +498,6 @@
   <OrderedWork.Palette.EquipmentMissing>Equipment set not found.</OrderedWork.Palette.EquipmentMissing>
   <OrderedWork.Equipment.Editor.SaveFailed>The equipment set could not be saved.</OrderedWork.Equipment.Editor.SaveFailed>
   <OrderedWork.Palette.EquipmentReassign>Reassign equipment set...</OrderedWork.Palette.EquipmentReassign>
-  <OrderedWork.Overrides.Equipment>Equipment overrides</OrderedWork.Overrides.Equipment>
   <OrderedWork.Equipment.OverrideRemoveHint>Right-click to remove this override.</OrderedWork.Equipment.OverrideRemoveHint>
   <OrderedWork.Palette.EquipmentAssigned>Equipment set assigned.</OrderedWork.Palette.EquipmentAssigned>
   <OrderedWork.Palette.EquipmentUnassigned>Equipment set unassigned.</OrderedWork.Palette.EquipmentUnassigned>
