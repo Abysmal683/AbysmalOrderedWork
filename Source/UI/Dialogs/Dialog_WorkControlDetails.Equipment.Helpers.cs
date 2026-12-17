@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrderedWork.Config;
+using OrderedWork.Core;
+using OrderedWork.Data;
+using OrderedWork.Localization;
+using OrderedWork.Services;
+using OrderedWork.UI.Layout;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace OrderedWork.UI
+{
+    public partial class Dialog_WorkControlDetails
+    {
+        private sealed class WorkTypeSetBinding
+        {
+            public EquipmentSet Set = null!;
+            public string WorkTypeDefName = "";
+            public bool Active;
+        }
+
+        private List<WorkTypeSetBinding> GetWorkTypeSetBindings(List<EquipmentSet> sets)
+        {
+            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
+            if (profile == null)
+            {
+                return new List<WorkTypeSetBinding>();
+            }
+
+            WorkTypeDef? active = ActiveWorkService.GetActiveWorkType(pawn);
+            List<WorkTypeSetBinding> result = new List<WorkTypeSetBinding>();
+            foreach (KeyValuePair<string, WorkTypeConfig> pair in profile.WorkTypes)
+            {
+                WorkTypeConfig? config = pair.Value;
+                if (config == null || string.IsNullOrWhiteSpace(config.EquipmentSetId))
+                {
+                    continue;
+                }
+                EquipmentSet? set = sets.FirstOrDefault(value =>
+                    string.Equals(value.Id, config.EquipmentSetId, StringComparison.Ordinal));
+                if (set == null)
+                {
+                    continue;
+                }
+                result.Add(new WorkTypeSetBinding
+                {
+                    Set = set,
+                    WorkTypeDefName = pair.Key,
+                    Active = active != null && string.Equals(active.defName, pair.Key, StringComparison.Ordinal)
+                });
+            }
+            return result
+                .OrderByDescending(binding => binding.Active)
+                .ThenBy(binding => DefLabel(binding.WorkTypeDefName), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private EquipmentEffectivePlan? GetPawnPlan(PawnWorkOrder? entry, EquipmentCatalogSnapshot catalog, List<EquipmentSet> sets)
+        {
+            if (entry == null)
+            {
+                return null;
+            }
+
+            int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
+            if (equipmentPawnPlanCache != null &&
+                equipmentPawnPlanPawn == pawn &&
+                equipmentPawnPlanOrderVersion == entry.orderVersion &&
+                equipmentPawnPlanTrackerVersion == EquipmentDressTracker.Version &&
+                tick - equipmentPawnPlanTick < 60)
+            {
+                return equipmentPawnPlanCache;
+            }
+
+            try
+            {
+                Func<string, bool> available = defName =>
+                    EquipmentStockService.IsApparelAvailable(pawn, defName, null, false);
+                EquipmentPlanBuild build = EquipmentPlanBuilder.Build(
+                    pawn, entry, catalog, sets, available);
+                equipmentPawnPlanCache = EquipmentEffectivePlan.FromResolvedPlan(
+                    build.Plan, build.ActiveSets, catalog, build.TagStates);
+                equipmentPawnPlanPawn = pawn;
+                equipmentPawnPlanOrderVersion = entry.orderVersion;
+                equipmentPawnPlanTrackerVersion = EquipmentDressTracker.Version;
+                equipmentPawnPlanTick = tick;
+                return equipmentPawnPlanCache;
+            }
+            catch (Exception exception)
+            {
+                Log.ErrorOnce("[Ordered Work] Pawn equipment plan failed: " + exception, 817238);
+                return null;
+            }
+        }
+
+
+        private void DrawEquipmentOverrides(Rect area, PawnWorkOrder? entry,
+            EquipmentEffectivePlan? plan)
+        {
+            DrawInventoryOverridesModule(area, entry, plan);
+        }
+        private static Texture2D? AssignedSetIcon(EquipmentSet set)
+        {
+            CellRule? rule = set.Cells?.FirstOrDefault(value => value != null
+                && value.Alternatives != null
+                && value.Alternatives.Any(alternative => alternative != null
+                    && !string.IsNullOrWhiteSpace(alternative.DefName)));
+            string? defName = rule?.Alternatives
+                .Where(value => value != null && !string.IsNullOrWhiteSpace(value.DefName))
+                .OrderBy(value => value.Priority)
+                .Select(value => value.DefName)
+                .FirstOrDefault();
+            return string.IsNullOrWhiteSpace(defName)
+                ? null : ApparelIconResolver.IconOf(defName);
+        }
+
+        private static List<string>? GetAssignedIds(PawnWorkOrder? entry, EquipmentSetRole role)
+        {
+            if (entry == null)
+            {
+                return null;
+            }
+            return role switch
+            {
+                EquipmentSetRole.Mandatory => entry.mandatoryEquipmentSetIds,
+                EquipmentSetRole.Emergency => entry.emergencyEquipmentSetIds,
+                EquipmentSetRole.Principal => entry.principalEquipmentSetIds,
+                _ => null
+            };
+        }
+
+        private static void MoveAssignedSet(PawnWorkOrder? entry, EquipmentSetRole role,
+            string? fromId, string? toId, bool before)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(fromId)
+                || string.IsNullOrWhiteSpace(toId))
+            {
+                return;
+            }
+            List<string>? list = GetAssignedIds(entry, role);
+            if (list == null)
+            {
+                return;
+            }
+            int from = list.IndexOf(fromId);
+            int to = list.IndexOf(toId);
+            if (from < 0 || to < 0 || from == to)
+            {
+                return;
+            }
+            string moved = list[from];
+            list.RemoveAt(from);
+            int insert = to + (before ? 0 : 1);
+            if (from < insert) insert--;
+            list.Insert(insert, moved);
+            entry.NormalizePolicy();
+            entry.orderVersion++;
+        }
+        private static void ToggleAssignment(PawnWorkOrder? entry, EquipmentSetRole role, string setId)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(setId) || role == EquipmentSetRole.WorkType)
+            {
+                return;
+            }
+
+            List<string>? list = role switch
+            {
+                EquipmentSetRole.Mandatory => entry.mandatoryEquipmentSetIds,
+                EquipmentSetRole.Emergency => entry.emergencyEquipmentSetIds,
+                EquipmentSetRole.Principal => entry.principalEquipmentSetIds,
+                _ => null
+            };
+            if (list == null)
+            {
+                return;
+            }
+            if (list.Contains(setId))
+            {
+                list.RemoveAll(value => string.Equals(value, setId, StringComparison.Ordinal));
+            }
+            else
+            {
+                list.Add(setId);
+            }
+            entry.NormalizePolicy();
+        }
+        private static EquipmentTagState PausedTagState(EquipmentSet set,
+            EquipmentEffectivePlan? plan)
+        {
+            bool hasPieces = set.Cells != null && set.Cells.Any(rule => rule != null
+                && rule.Alternatives != null
+                && rule.Alternatives.Any(value => value != null
+                    && !string.IsNullOrWhiteSpace(value.DefName)));
+            bool hasOpenCell = hasPieces && EquipmentTagAnalysis.HasFreeDesiredCell(
+                set, plan?.ResolvedPlan, plan?.ActiveSets);
+            return new EquipmentTagState
+            {
+                SetId = set.Id,
+                Name = set.Name,
+                Role = EquipmentSetRole.WorkType,
+                FunctionActive = false,
+                Coverage = hasOpenCell ? EquipmentTagCoverage.Pending : EquipmentTagCoverage.Inactive,
+                Status = hasOpenCell ? EquipmentTagStatus.Paused : EquipmentTagStatus.Inactive
+            };
+        }
+
+        private static string RoleLabel(EquipmentSetRole role)
+        {
+            switch (role)
+            {
+                case EquipmentSetRole.Mandatory:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Mandatory", "Mandatory");
+                case EquipmentSetRole.Emergency:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Emergency", "Emergency");
+                case EquipmentSetRole.WorkType:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Job", "Job");
+                default:
+                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Principal", "Default");
+            }
+        }
+    }
+}
