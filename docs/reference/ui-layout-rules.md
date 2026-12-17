@@ -54,7 +54,7 @@ Margin is outside the background. Padding is inside it.
 - Clickable rows use hover feedback.
 - Long labels use `Widgets.LabelEllipses` with a full-text tooltip.
 - Dropdowns reserve scrollbar width and use a wider default.
-- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`) draw no title/header, no window background fill and no shadow; rows are drawn over the panel underneath with zebra and a hover border only.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`) use the shared panel background (`UiColors.PanelBody` over the standard window background, with shadow) and a title header; rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text.
 
 ## Window edges
 

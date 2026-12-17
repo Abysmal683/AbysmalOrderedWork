@@ -126,3 +126,17 @@ S5. Editor Added Global inventory rows:
 
 S1. Givers list must follow hover like the stats: visible/updated on hovered worktype while nothing is selected; keeps fixed on the selected worktype; hovering a giver row when a worktype is selected keeps stats on the selection.
 S2. Add-worktype dropdown restore: bring back the shared panel background (same `PanelBody`/window background used by other panels) and the title; remove the extra per-row background that clashed with the zebra — keep only panel background + zebra; keep hover border, tooltip, passion icon, worktype + skill with skill level; place the skill passion icon NEXT TO the skill level text.
+
+### Round 19 status
+
+- S1 done (`046ea48`): `WorkEditorState.SetHover` takes `keepWhenEmpty`; the work list passes `Mouse.IsOver(layout.Givers)` so entering the giver column keeps the hovered WorkType while leaving clears it. The giver column reads `MetadataWorkType` (selection else hover), so giver rows show/update for the hovered work while nothing is selected and stay fixed on the selection; hovering a giver row keeps the selected stats (`HoverSelectedGiver`). `CurrentGiverDraft`/`CurrentGiverBaseline`, per-WorkType `Reset` and `CommitGivers` use the displayed work. Test: `TestWorkEditorGiversFollowHover`.
+- S2 done (`046ea48`): `WorkPanelAddTypeWindow` restores `doWindowBackground = true`, `drawShadow = true`, the `UiColors.PanelBody` background and the title header (`OrderedWork.Work.AddType` re-added in EN/ES/ES-LatAm). Rows draw zebra over the panel background plus a hover border only (no extra per-row fill), keep the full WorkType tooltip, and place the passion icon beside the WorkType + skill level text through the pure `AddTypeRowLayout` helper. Test: `TestAddTypeRowLayout`.
+- Suite: 173 tests (171 + 2 new).
+
+### Round 19 log
+
+- Implementation: `046ea48` (`fix(ui): giver list follows hover until selection; restore add-worktype panel background/title and move passion icon beside skill level`).
+- Tests: 2 new tests (`TestWorkEditorGiversFollowHover`, `TestAddTypeRowLayout`); suite 173.
+- Keys: restored `OrderedWork.Work.AddType` in EN/ES/ES-LatAm.
+- Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-layout-rules.md`, `CHANGELOG.md`, `STATUS.md`, `odd/tasks/ui-visual-uniformity.md`.
+- Open: in-game visual verification of the giver list following hover, the restored add-worktype popup background/title and the passion icon beside the skill level.

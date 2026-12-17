@@ -3,13 +3,13 @@ title: Work Panel reference
 owner: TBD
 sources:
   - Source/UI/WorkPanel/**
-verified: 41ed57a
+verified: 046ea48
 status: current
 ---
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (round 18).
+Last reviewed: **2026-12-17** (round 19).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
@@ -55,6 +55,11 @@ way to fix the specialized stats.
   `state.HoverSelectedGiver()`, which keeps the stats on the selected WorkType
   instead of blanking them while the pointer is off the work rows. Without a
   selection the giver hover leaves the hover target untouched.
+- The giver list reads the same selection-or-hover target as the stats, so
+  while nothing is selected its rows show and update for the hovered WorkType.
+  Moving the pointer into the giver column keeps that hovered WorkType (and its
+  giver rows) visible; leaving the column clears it. With a selection the giver
+  list stays fixed on the selected WorkType.
 - A single `Deselect` button sits beside the `Specialized stats` title, enabled
   only while a WorkType is selected; it clears the selection so the stats follow
   hover again. There is no `Pin`/`Unpin` action.
@@ -66,6 +71,10 @@ way to fix the specialized stats.
 - Giver rows are hover-only: hover draws the standard border and there is no
   selected state. The header (`Givers · workType`) title is ellipsized with a
   tooltip; `Reset` and `Reset all` use `UiSpacing.ControlHeight`.
+- The displayed WorkType is the selection when set, otherwise the hovered
+  WorkType (`MetadataWorkType`); giver draft, drag and commit plus the
+  per-WorkType `Reset` use that displayed work. `Reset all` clears every
+  override and reloads all drafts.
 - Givers and stats share the expanded body: the header buttons and list use the
   same padded, vertically centered row layout as the work rows, and the stats
   panel still renders while the list is expanded and nothing is selected.
@@ -73,24 +82,26 @@ way to fix the specialized stats.
 ## Add WorkType popup
 
 - `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel: a small
-  borderless popup with no title/header, no window background fill and no shadow
-  (`doWindowBackground = false`, `drawShadow = false`), so it does not clash with
-  the big panel behind it.
-- Rows are drawn over the panel underneath, capped at 10 visible rows with their
-  own scroll pane (`UiScrollPane`). Each row is one `UiSpacing.ControlHeight` tall.
-- Rows draw zebra and a hover border only (no hover fill), a passion icon instead
-  of passion text (`WorkTypePaletteView.DrawPassionIcon`), and a
-  `labelShort · skill level` label ellipsized to the row.
+  popup with the shared panel background (`UiColors.PanelBody` over the standard
+  window background, `doWindowBackground = true`, `drawShadow = true`) and a
+  title header (`OrderedWork.Work.AddType`).
+- Rows are capped at 10 visible rows with their own scroll pane (`UiScrollPane`).
+  Each row is one `UiSpacing.ControlHeight` tall.
+- Rows draw zebra over the panel background plus a hover border only (no extra
+  per-row fill). Each row shows the WorkType + skill level text and a passion
+  icon placed next to the skill level text by the pure `AddTypeRowLayout`
+  helper (the label is clamped to the row edge when too long).
 - Hovering a row shows the full WorkType tooltip (label, description, relevant
   skills and givers); selecting a row closes the window.
 
 ## Keys
 
-`OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`.
+`OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`; round 19
+restored `OrderedWork.Work.AddType` (the add-worktype popup title) in
+EN/ES/ES-LatAm.
 
 Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
-`OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip` and
-`OrderedWork.Work.AddType`.
+`OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.
 
 ## Related documents
 
