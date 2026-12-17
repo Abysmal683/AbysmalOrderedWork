@@ -163,3 +163,7 @@ S4. Work tab Giver button: stays always functional even with nothing selected (n
 - Keys: `OrderedWork.Work.GiversTip` wording updated in EN/ES/ES-LatAm (no key added or removed).
 - Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/how-to/edit-equipment-sets.md`, `docs/reference/equipment-assignments.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `odd/tasks/ui-visual-uniformity.md` (no commit by the writer).
 - Open: in-game visual verification of the Clothes/inventory Global `AN` sublabels, the inventory Global ghost sublabel and overlaps, automatic Local opening on inventory add/expand, and the always-enabled Givers toggle with nothing selected.
+
+## Round 23 — Work tab module titles/proportions + save/load placement
+
+S1. Work Panel (Work tab): module titles in bold + descriptive tooltip each; review proportions; remove the redundant top title ("Work"/"Trabajo") that only takes space; relocate save/load buttons (currently detached and awkwardly placed) into their respective module panels with their own backgrounds (bounds respected); general reaccommodation to keep modules aligned.
