@@ -69,3 +69,10 @@ S4: include Work Panel and Scheduler in the drag standardization (WorkPanel high
 - S3 done (`70c1063`): editor/pawn previews resolve live state by key each frame (counts, priority, order, state color, assigned-set tag state). Remaining limitations: `UiDragList` and the settings reorder coordinator resolve source/preview by list index; WorkPanel, settings reorder and Split/Merge floating previews are label-only rows; editor/pawn/`UiDragList`/settings/Split-Merge previews are drawn only while the drag has an active destination (`drag.Active`), while Work Control keeps its held card visible for the whole drag.
 - S4 done (`9b4ce34`, `762d049`): WorkPanel rows via `UiDragList` (`DrawRowDragHighlight` removed), settings reorder panels via the shared coordinator (`HandleReorderDrag`/`DrawReorderRow` removed), Split/Merge via `UiDragState` + `SplitMergeDragRules`, scheduler brush via `UiDragState`/`UiDragPaintGesture` (no gap: painting edits cells in place). Only the Work Control resize grip (a handle) remains; scrollbars excluded by design.
 - Suite: 162 tests. Docs synced in the round 16 documentation pass (no commit by the writer).
+
+## Round 17 — Work Panel (Work tab) interaction details + editor Global ghost fix
+
+S1. Work Panel work list: add hover and selected/pin state. Specialized stats metadata follows hover until a worktype is pinned/selected; pressing the selected worktype again deselects; right-click removes the work from the assigned list (if removing the selected one, deselect it; removing a non-selected one leaves selection untouched); adding a work selects it; drag keeps body ghost + floating preview; add a deselect button next to the specialized stats name; verify padding/margins inside the panel; truncated text gets "..." or tooltip.
+S2. Add-work dropdown: consistent colors, adjusted size, hover border only (no fill), passion icon instead of passion text, worktype tooltip.
+S3. Givers list: hover only (no selected state).
+S4. Editor tag Global drag ghost still shows stale content (does not update live during drag); fix so it mirrors live state like Local.
