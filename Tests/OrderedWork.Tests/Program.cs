@@ -185,12 +185,15 @@ namespace OrderedWork.Tests
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
             Run("Work editor giver hover keeps stats on the selected work", TestWorkEditorGiverHover);
             Run("Work editor givers follow hover and keep hover over the giver column", TestWorkEditorGiversFollowHover);
+            Run("Work editor givers toggle works without a selection", TestWorkEditorGiversToggleWithoutSelection);
             Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Add-worktype row keeps the passion icon next to the skill level text", TestAddTypeRowLayout);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
             Run("Equipment global row and ghost sublabels keep position, alternatives and location",
                 TestEquipmentGlobalGroupSubLabel);
+            Run("Equipment inventory local navigation opens Local when expanding or adding",
+                TestInventoryLocalNavigationRules);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -4742,6 +4745,33 @@ namespace OrderedWork.Tests
             Assert(state.MetadataWorkTypeName == "A", "Deselecting follows the last giver hover target");
         }
 
+        private static void TestWorkEditorGiversToggleWithoutSelection()
+        {
+            WorkEditorState state = new WorkEditorState();
+            bool initial = state.GiversExpanded;
+            state.SetHover("A");
+            Assert(!state.HasSelection, "No work is selected in this scenario");
+            Assert(state.MetadataWorkTypeName == "A", "Hover provides the displayed work without a selection");
+            state.ToggleGivers();
+            Assert(state.GiversExpanded == !initial, "Givers toggle works with nothing selected");
+            Assert(state.MetadataWorkTypeName == "A", "Givers toggle keeps the hovered work target");
+            state.ToggleGivers();
+            Assert(state.GiversExpanded == initial, "Givers toggle switches back with nothing selected");
+        }
+
+        private static void TestInventoryLocalNavigationRules()
+        {
+            const string groupKey = "group:a";
+            Assert(!EquipmentInventoryLocalNavigation.ShouldCollapseSelection(false, false, groupKey, groupKey),
+                "Non-inventory context never collapses to Global");
+            Assert(!EquipmentInventoryLocalNavigation.ShouldCollapseSelection(true, true, groupKey, groupKey),
+                "Clicking the selected group from Global opens Local instead of keeping Global");
+            Assert(!EquipmentInventoryLocalNavigation.ShouldCollapseSelection(true, false, "group:b", groupKey),
+                "Clicking another group opens its Local view");
+            Assert(EquipmentInventoryLocalNavigation.ShouldCollapseSelection(true, false, groupKey, groupKey),
+                "Clicking the selected group while on Local collapses to Global");
+        }
+
         private static void TestWorkEditorRemoveSemantics()
         {
             WorkEditorState state = new WorkEditorState();
@@ -4824,14 +4854,17 @@ namespace OrderedWork.Tests
                 "Sublabel carries the alternatives badge as text");
             Assert(sub.IndexOf("Inventory", StringComparison.Ordinal) > 0,
                 "Sublabel keeps the location");
-            string ghost = EquipmentGlobalPreviewResolution.GroupGhostSubLabel(3, "Inventory");
-            Assert(string.Equals(ghost, "#3 · Inventory", StringComparison.Ordinal),
-                "Expected #3 · Inventory but got " + ghost);
-            Assert(ghost.IndexOf("A2", StringComparison.Ordinal) < 0,
-                "Ghost sublabel drops the AN alternatives badge");
-            Assert(ghost.IndexOf(" \u00b7 ", StringComparison.Ordinal)
-                    == ghost.LastIndexOf(" \u00b7 ", StringComparison.Ordinal),
-                "Ghost sublabel has no quantity slot between position and location");
+            string ghost = EquipmentGlobalPreviewResolution.GroupGhostSubLabel(3, "A2", "Inventory");
+            Assert(string.Equals(ghost, "#3 · A2 · Inventory", StringComparison.Ordinal),
+                "Expected #3 · A2 · Inventory but got " + ghost);
+            Assert(ghost.IndexOf("A2", StringComparison.Ordinal) > 0,
+                "Ghost sublabel restores the AN alternatives badge between position and location");
+            AssertEqual(3, ghost.Split(new[] { " \u00b7 " }, StringSplitOptions.None).Length);
+            Assert(ghost.Split(new[] { " \u00b7 " }, StringSplitOptions.None)[1] == "A2",
+                "Ghost sublabel places the AN alternatives indicator between position and location");
+            string cell = EquipmentGlobalPreviewResolution.CellSubLabel(3, "A2", "Arm · Outer");
+            Assert(string.Equals(cell, "#3 · A2 · Arm · Outer", StringComparison.Ordinal),
+                "Expected #3 · A2 · Arm · Outer but got " + cell);
         }
 
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)

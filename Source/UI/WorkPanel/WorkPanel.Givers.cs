@@ -223,9 +223,13 @@ namespace OrderedWork.UI
             draft.Insert(to, value);
         }
 
+        /// <summary>
+        /// R20 S4: load the giver draft for the displayed WorkType (selection,
+        /// else hovered work) so expanding Givers works without a selection.
+        /// </summary>
         private void LoadSelectedGivers()
         {
-            WorkTypeDef? workType = SelectedWorkType();
+            WorkTypeDef? workType = MetadataWorkType() ?? SelectedWorkType();
             if (workType != null)
             {
                 LoadGiversFor(workType);

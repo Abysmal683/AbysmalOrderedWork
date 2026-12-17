@@ -57,7 +57,7 @@
   <OrderedWork.Skills.OpenFilters>Abrir filtros de habilidades.</OrderedWork.Skills.OpenFilters>
   <OrderedWork.Skills.OpenExpertise>Abrir la interfaz de especialidades VSE para este peón.</OrderedWork.Skills.OpenExpertise>
   <OrderedWork.Work.RecommendTip>Aplicar inmediatamente al peón la recomendación de tipo de trabajo existente. Las anulaciones de WorkGiver no se modifican.</OrderedWork.Work.RecommendTip>
-  <OrderedWork.Work.GiversTip>Mostrar u ocultar la columna de WorkGivers del tipo de trabajo seleccionado.</OrderedWork.Work.GiversTip>
+  <OrderedWork.Work.GiversTip>Mostrar u ocultar la columna de WorkGivers del tipo de trabajo seleccionado o señalado.</OrderedWork.Work.GiversTip>
   <OrderedWork.Work.AddTip>Añadir un tipo de trabajo que el peón pueda realizar y que aún no esté en su lista.</OrderedWork.Work.AddTip>
   <OrderedWork.Givers.ResetTip>Restablecer el orden de tareas de este tipo de trabajo al orden global guardado en JSON.</OrderedWork.Givers.ResetTip>
   <OrderedWork.Givers.ResetAllTip>Restablecer todas las anulaciones de WorkGiver de este peón. Requiere confirmación.</OrderedWork.Givers.ResetAllTip>

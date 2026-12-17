@@ -287,9 +287,9 @@ namespace OrderedWork.UI
                     ? CellStateColor(entry.Cell) : null);
             UiCardPreview.Draw(card, EntryLabel(entry), GhostSubLabel(entry, position),
                 EntryIcon(entry), state, selected);
-            // R18 S5: the floating ghost drops the alternatives badge (AN) and the
-            // quantity value (they overlapped the row labels); the sublabel shows the
-            // live priority only and the quantity lives in the real row counter.
+            // R20 S2: the floating ghost keeps the alternatives indicator (AN) in
+            // its sublabel ("#N · AN · location") and the quantity stays only in the
+            // real row counter.
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
             {
                 DrawGlobalCellBadges(card, entry, UiSpacing.Pad);
@@ -297,9 +297,9 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// R18 S5: floating ghost sublabel. Inventory rows drop the AN badge and the
-        /// quantity value, keeping only the live execution position and the location
-        /// ("#N · Inventory"); Clothes rows keep their own sublabel unchanged.
+        /// R20 S2: floating ghost sublabel. Inventory rows restore the alternatives
+        /// indicator as text ("#N · AN · location") without a quantity value (that
+        /// stays only in the real row counter); Clothes rows share their row sublabel.
         /// </summary>
         private string GhostSubLabel(EquipmentEntry entry, int order)
         {
@@ -307,7 +307,9 @@ namespace OrderedWork.UI
             {
                 return EntrySubLabel(entry, order);
             }
+            InventoryGroup? group = GroupOf(entry);
             return EquipmentGlobalPreviewResolution.GroupGhostSubLabel(order,
+                AlternativeBadgeText(group),
                 T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
@@ -415,16 +417,18 @@ namespace OrderedWork.UI
             if (entry.Kind == EquipmentEntryKind.ApparelCell)
             {
                 CellRule? rule = set?.Cells.FirstOrDefault(value => value.Cell == entry.Cell);
-                return "#" + order + " · " + (rule?.Alternatives.Count ?? 0) + " · "
-                    + RowLabel(entry.Cell.BodyPartGroupDefName) + " · " + LayerLabel(entry.Cell.ApparelLayerDefName);
+                // R20 S1: Clothes Global rows use the same AN alternatives
+                // indicator as inventory ("#N · AN · location").
+                string location = RowLabel(entry.Cell.BodyPartGroupDefName) + " · "
+                    + LayerLabel(entry.Cell.ApparelLayerDefName);
+                return EquipmentGlobalPreviewResolution.CellSubLabel(order,
+                    AlternativeBadgeText(rule?.Alternatives.Count ?? 0), location);
             }
             InventoryGroup? group = GroupOf(entry);
-            // R18 S5: the alternatives badge is text now ("#N · AN · Inventory"),
-            // mirroring the Clothes Global row aspect; quantities stay in the counter.
-            string alternatives = group != null
-                ? AlternativeBadgeText(group)
-                : string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"), 0);
-            return EquipmentGlobalPreviewResolution.GroupSubLabel(order, alternatives,
+            // R20 S1: both inventory and Clothes Global rows read
+            // "#N · AN · location"; quantities stay out of the sublabel.
+            return EquipmentGlobalPreviewResolution.GroupSubLabel(order,
+                AlternativeBadgeText(group),
                 T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
@@ -637,23 +641,37 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// R18 S5: Global inventory row sublabel. Keeps the 1-based execution
-        /// position and the alternatives badge (AN) as text instead of a corner
+        /// R20 S1: Global Clothes/cell row sublabel: 1-based execution position,
+        /// alternatives indicator (AN) and the cell location; no quantity value.
+        /// </summary>
+        public static string CellSubLabel(int order, string alternativesBadge, string location)
+        {
+            return FormatSubLabel(order, alternativesBadge, location);
+        }
+
+        /// <summary>
+        /// R20 S1: Global inventory row sublabel. Keeps the 1-based execution
+        /// position and the alternatives indicator (AN) as text instead of a corner
         /// badge, and never shows the quantity (that lives only in the counter).
         /// </summary>
         public static string GroupSubLabel(int order, string alternativesBadge, string location)
         {
-            return "#" + order + " · " + alternativesBadge + " · " + location;
+            return FormatSubLabel(order, alternativesBadge, location);
         }
 
         /// <summary>
-        /// R18 S5: floating ghost sublabel for Global inventory rows: no alternatives
-        /// badge (AN) and no quantity value, only the live execution position and the
-        /// location ("#N · Inventory").
+        /// R20 S2: floating ghost sublabel for Global inventory rows: restores the
+        /// alternatives indicator (AN) between position and location
+        /// ("#N · AN · Inventory") and keeps the quantity out of the ghost.
         /// </summary>
-        public static string GroupGhostSubLabel(int order, string location)
+        public static string GroupGhostSubLabel(int order, string alternativesBadge, string location)
         {
-            return "#" + order + " · " + location;
+            return FormatSubLabel(order, alternativesBadge, location);
+        }
+
+        private static string FormatSubLabel(int order, string alternativesBadge, string location)
+        {
+            return "#" + order + " · " + alternativesBadge + " · " + location;
         }
     }
 }

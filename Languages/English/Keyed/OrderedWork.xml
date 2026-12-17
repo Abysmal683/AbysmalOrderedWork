@@ -57,7 +57,7 @@
   <OrderedWork.Skills.OpenFilters>Open skill filters.</OrderedWork.Skills.OpenFilters>
   <OrderedWork.Skills.OpenExpertise>Open the VSE expertise interface for this pawn.</OrderedWork.Skills.OpenExpertise>
   <OrderedWork.Work.RecommendTip>Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.</OrderedWork.Work.RecommendTip>
-  <OrderedWork.Work.GiversTip>Show or hide the WorkGiver column for the selected WorkType.</OrderedWork.Work.GiversTip>
+  <OrderedWork.Work.GiversTip>Show or hide the WorkGiver column for the selected or hovered WorkType.</OrderedWork.Work.GiversTip>
   <OrderedWork.Work.AddTip>Add a capable WorkType that is not currently in this pawn's list.</OrderedWork.Work.AddTip>
   <OrderedWork.Givers.ResetTip>Reset this WorkType's giver order to the saved global JSON order.</OrderedWork.Givers.ResetTip>
   <OrderedWork.Givers.ResetAllTip>Reset every WorkGiver override for this pawn. Requires confirmation.</OrderedWork.Givers.ResetAllTip>

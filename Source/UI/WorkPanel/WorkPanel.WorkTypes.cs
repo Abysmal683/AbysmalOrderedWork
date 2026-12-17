@@ -38,11 +38,13 @@ namespace OrderedWork.UI
                 LoadSelectedGivers();
                 CommitWork();
             }
+            // R20 S4: the Givers toggle is always enabled, even with nothing
+            // selected, so the player can switch between the giver and stats views.
             if (UiButtonBar.Button(giversButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers"),
-                selectedWorkType != null, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.GiversTip", "Show or hide the WorkGiver column for the selected WorkType."),
+                true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.GiversTip", "Show or hide the WorkGiver column for the selected or hovered WorkType."),
                 giversExpanded ? new Color(0.48f, 0.68f, 0.42f, 1f) : (Color?)null))
             {
-                giversExpanded = !giversExpanded;
+                state.ToggleGivers();
                 if (giversExpanded)
                 {
                     LoadSelectedGivers();

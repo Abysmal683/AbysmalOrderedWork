@@ -79,6 +79,16 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
+        /// R20 S4: the Givers toggle stays functional with no selection so the
+        /// player can switch between the Giver and Specialized stats views; it
+        /// never depends on a selected WorkType.
+        /// </summary>
+        public void ToggleGivers()
+        {
+            GiversExpanded = !GiversExpanded;
+        }
+
+        /// <summary>
         /// Work row click: selects the clicked work, or deselects it when it is
         /// already the selection. Returns true when a work is now selected.
         /// </summary>

@@ -428,10 +428,15 @@ namespace OrderedWork.UI
             }
         }
 
-        private string AlternativeBadgeText(InventoryGroup group)
+        private string AlternativeBadgeText(InventoryGroup? group)
+        {
+            return AlternativeBadgeText(group?.Alternatives?.Count ?? 0);
+        }
+
+        private string AlternativeBadgeText(int count)
         {
             return string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"),
-                Mathf.Max(0, group.Alternatives.Count));
+                Mathf.Max(0, count));
         }
 
         /// <summary>
@@ -529,8 +534,10 @@ namespace OrderedWork.UI
         {
             metadataState.SelectedDefName = group.PrimaryDefName;
             EquipmentEntry entry = EquipmentSetEditing.EnsureExecutionEntry(set!, group.Id);
-            if (context.IsInventory
-                && string.Equals(context.GlobalEntryKey, entry.Key, StringComparison.Ordinal))
+            // R20 S3: clicking the selected group while on Global opens its Local
+            // view; only a click while already on Local collapses back to Global.
+            if (EquipmentInventoryLocalNavigation.ShouldCollapseSelection(context.IsInventory,
+                context.AddedGlobal, context.GlobalEntryKey, entry.Key))
             {
                 context.ClearSelection(true);
                 return;
@@ -680,6 +687,9 @@ namespace OrderedWork.UI
                 }
                 metadataState.SelectedDefName = defName;
                 dirty = true;
+                // R20 S3: adding an alternative to the selected inventory group
+                // always shows its Local row list, even if the user was on Global.
+                context.SetAddedGlobal(false);
                 return;
             }
             InventoryGroup? created = EquipmentSetEditing.AddInventoryGroup(set, defName);
@@ -689,6 +699,8 @@ namespace OrderedWork.UI
             }
             metadataState.SelectedDefName = defName;
             dirty = true;
+            // R20 S3: a newly created inventory group opens its Local view too.
+            EnterInventoryContext(EquipmentSetEditing.EnsureExecutionEntry(set, created.Id), defName);
         }
 
         private InventoryGroup? ResolveSelectedInventoryGroup()
@@ -1068,6 +1080,21 @@ namespace OrderedWork.UI
                 .Select(value => value.DefName)
                 .ToList();
             return EquipmentInventoryViewRules.BuildOwnedLocalRows(baseDefs, planStates, null);
+        }
+    }
+
+    /// <summary>
+    /// R20 S3: pure click rule for inventory group cards. A selected inventory
+    /// group only collapses back to Global when the Added panel is already on
+    /// Local; clicking it from Global opens its Local row list.
+    /// </summary>
+    public static class EquipmentInventoryLocalNavigation
+    {
+        public static bool ShouldCollapseSelection(bool isInventory, bool addedGlobal,
+            string? entryKey, string groupKey)
+        {
+            return isInventory && !addedGlobal
+                && string.Equals(entryKey, groupKey, StringComparison.Ordinal);
         }
     }
 }
