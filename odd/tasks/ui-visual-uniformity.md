@@ -147,3 +147,19 @@ S1. Standardize the alternatives indicator as AN in Clothes/Editor tag Global ro
 S2. Inventory ghost: restore the alternatives indicator as AN between position and location; ghost keeps the original (static) #N plus alternatives (AN) and cell/location name (`#N · AN · location`), cleaned without overlaps; #N not required to change live in ghost.
 S3. Editor inventory: expanding/adding a new element to an inventory list (local rows) must open the Local view automatically (currently rows can expand without opening the local screen).
 S4. Work tab Giver button: stays always functional even with nothing selected (not blocked), allowing switching between Giver and Specialized stats views (use selection-or-hover work when available).
+
+### Round 20 status
+
+- S1 done (`46b4337`): the alternatives indicator is `AN` between position and location for both inventory and Clothes/cell Global rows: `EquipmentGlobalPreviewResolution.CellSubLabel`/`GroupSubLabel` format `#N · AN · location` (`AlternativeBadgeText` produces `A{count}`; Clothes location is `body part · layer`, inventory location is `Inventory`) and quantities stay only in the counter. Test: `TestEquipmentGlobalGroupSubLabel`.
+- S2 done (`46b4337`): the inventory Global drag ghost uses `GroupGhostSubLabel` (`#N · AN · location` with the original/static `#N`, the alternatives indicator and `Inventory`), shows no quantity and draws clean labels without overlaps; `GhostSubLabel` passes the alternatives badge text for the group.
+- S3 done (`46b4337`): the pure click rule `EquipmentInventoryLocalNavigation.ShouldCollapseSelection` collapses a selected inventory group back to Global only when Added is already on Local; clicking the group from Global opens Local. `AssignInventory` switches Added to Local when adding an alternative to the selected group and a newly created group opens Local through `EnterInventoryContext`; `+` creation already opens Local. Double-click primary toggle and plain selection are unchanged. Test: `TestInventoryLocalNavigationRules`.
+- S4 done (`46b4337`): `WorkEditorState.ToggleGivers` toggles the Givers column; the Work Panel header button is always enabled (the `selectedWorkType != null` gate was removed), expanding loads the giver draft for the selection-or-hover WorkType (`MetadataWorkType() ?? SelectedWorkType()`), and `OrderedWork.Work.GiversTip` reads `Show or hide the WorkGiver column for the selected or hovered WorkType.` in EN/ES/ES-LatAm. Test: `TestWorkEditorGiversToggleWithoutSelection`.
+- Suite: 175 tests (173 + 2 new: `TestWorkEditorGiversToggleWithoutSelection`, `TestInventoryLocalNavigationRules`; `TestEquipmentGlobalGroupSubLabel` updated).
+
+### Round 20 log
+
+- Implementation: `46b4337` (`fix(ui): AN alternatives in clothes Global rows and inventory ghost, open Local on group add, always-enabled Givers toggle`).
+- Tests: suite 175; 2 new tests (`TestWorkEditorGiversToggleWithoutSelection`, `TestInventoryLocalNavigationRules`) and `TestEquipmentGlobalGroupSubLabel` updated for `CellSubLabel`/`GroupGhostSubLabel`.
+- Keys: `OrderedWork.Work.GiversTip` wording updated in EN/ES/ES-LatAm (no key added or removed).
+- Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/how-to/edit-equipment-sets.md`, `docs/reference/equipment-assignments.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `odd/tasks/ui-visual-uniformity.md` (no commit by the writer).
+- Open: in-game visual verification of the Clothes/inventory Global `AN` sublabels, the inventory Global ghost sublabel and overlaps, automatic Local opening on inventory add/expand, and the always-enabled Givers toggle with nothing selected.

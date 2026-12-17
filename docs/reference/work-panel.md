@@ -3,13 +3,13 @@ title: Work Panel reference
 owner: TBD
 sources:
   - Source/UI/WorkPanel/**
-verified: 046ea48
+verified: 46b4337
 status: current
 ---
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (round 19).
+Last reviewed: **2026-12-17** (round 20).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
@@ -60,6 +60,12 @@ way to fix the specialized stats.
   Moving the pointer into the giver column keeps that hovered WorkType (and its
   giver rows) visible; leaving the column clears it. With a selection the giver
   list stays fixed on the selected WorkType.
+- The header `Givers` toggle is always enabled, even with nothing selected
+  (`WorkEditorState.ToggleGivers`): it expands/collapses the giver column to
+  switch between the giver and Specialized stats views. Expanding loads the
+  giver draft for the selected-or-hovered WorkType (`MetadataWorkType ??
+  SelectedWorkType`). Its tooltip key `OrderedWork.Work.GiversTip` reads `Show or
+  hide the WorkGiver column for the selected or hovered WorkType.`
 - A single `Deselect` button sits beside the `Specialized stats` title, enabled
   only while a WorkType is selected; it clears the selection so the stats follow
   hover again. There is no `Pin`/`Unpin` action.
@@ -98,7 +104,8 @@ way to fix the specialized stats.
 
 `OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`; round 19
 restored `OrderedWork.Work.AddType` (the add-worktype popup title) in
-EN/ES/ES-LatAm.
+EN/ES/ES-LatAm. Round 20 updated `OrderedWork.Work.GiversTip` in EN/ES/ES-LatAm
+to name the selected or hovered WorkType.
 
 Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
 `OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.

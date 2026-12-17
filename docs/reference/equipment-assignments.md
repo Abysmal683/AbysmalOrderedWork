@@ -155,7 +155,7 @@ Related: `../explanation/clothing-equipment-design.md`, `../how-to/edit-equipmen
 - The inventory module gets a green frame while selected.
 - Weapon metadata opens the vanilla InfoCard when no Thing instance exists.
 - Inventory accepts any haulable non-corpse item, including reserve weapons.
-- Inventory cards render in `ExecutionOrder`; dragging a card or a `Local` row shows a ghost preview and commits the same execution-entry move on drop; a plain card click opens `Local`.
+- Inventory cards render in `ExecutionOrder`; dragging a card or a `Local` row shows a ghost preview and commits the same execution-entry move on drop. A plain card click selects the group and opens `Local`; clicking the selected group again collapses to Global only while Added is already on Local (`EquipmentInventoryLocalNavigation.ShouldCollapseSelection`), and double-click still toggles primary. Adding an alternative to the selected group or creating a new group opens `Local` automatically.
 - Set saves/deletes increment `EquipmentSetStore.Version`; the pawn tab invalidates its set and plan caches when it changes.
 - Selecting an inventory entry switches `Added` to Local and shows quantity controls there; drag reorders the inventory execution entries.
 
@@ -166,7 +166,7 @@ When inventory is selected, `Added → Local` lists inventory entries with `+` /
 
 The `Added` module has `Global` and `Local` modes and its own search.
 
-- `Global` lists ordered execution entries: apparel cells, the hand group (EquipInHand inventory group) and inventory groups. Each row shows its display name; inventory rows carry the sublabel `#N · AN · location` (`#N` = execution position, `AN` = alternatives count) and keep the quantity only in the `−`/`+` counter. Inventory groups hold priority-ordered alternatives; a def belongs to one group per set; the hand group is homogeneous and unique.
+- `Global` lists ordered execution entries: apparel cells, the hand group (EquipInHand inventory group) and inventory groups. Each row shows its display name; both apparel-cell and inventory rows carry the sublabel `#N · AN · location` (`#N` = execution position, `AN` = alternatives count, location = `body part · layer` for cells or `Inventory` for groups) and keep the quantity only in the `−`/`+` counter. The Global inventory drag ghost shows the same `#N · AN · location` sublabel with the original `#N` (no live change while dragging), the alternatives indicator and location, and no quantity, with clean labels and no overlaps. Inventory groups hold priority-ordered alternatives; a def belongs to one group per set; the hand group is homogeneous and unique.
 - A single global click selects the entry and switches `Added` to Local; `Available` follows the selected context. Exactly one context (cell, weapon or inventory) is active; selecting another clears the previous one.
 - Candidate cards and local rows share `Dialog_EquipmentEditor.Rows.cs`; the local row keeps the name, order and drag handle, and callers draw quantity buttons or match markers.
 - Adding apparel with no cell selected selects the first footprint cell in layout order, switches to its tab and previews the footprint.
