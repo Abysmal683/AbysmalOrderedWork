@@ -1,14 +1,11 @@
-using System;
-using System.Collections.Generic;
 using OrderedWork.Config;
 using OrderedWork.Services;
-using RimWorld;
 using Verse;
 
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Owns schedule draft transitions and persistence. The view never writes files.
+    /// Instant Schedule editor actions and preset persistence. The view never writes files.
     /// </summary>
     internal sealed class ScheduleApplyController
     {
@@ -21,55 +18,31 @@ namespace OrderedWork.UI
             this.pawn = pawn;
         }
 
-        internal bool HasChanges
-        {
-            get { return pawn != null && state.HasChanges(pawn); }
-        }
-
-        internal void New()
-        {
-            state.SetDraft(new SchedulePreset { Name = "" });
-            state.Name = "";
-        }
-
-        internal void CopyCurrent()
-        {
-            state.SetDraft(ScheduleAdapter.CaptureCurrent(pawn, ""));
-            state.Name = "";
-        }
-
         internal void OpenLoad()
         {
+            Pawn? target = pawn;
             Find.WindowStack.Add(new Dialog_SchedulePreset(true, null, delegate(SchedulePreset loaded)
             {
-                state.SetDraft(loaded);
+                if (loaded == null || target == null)
+                {
+                    return;
+                }
+                SchedulePolicyResolver.SanitizePreset(loaded);
+                state.SetPresetName(loaded.Name);
+                ScheduleAdapter.ApplyPreset(target, loaded);
             }));
         }
 
         internal void OpenSave()
         {
-            if (state.Draft == null || pawn == null)
+            Pawn? target = pawn;
+            if (target == null)
             {
                 return;
             }
-            string initialName = string.IsNullOrWhiteSpace(state.Name) ? pawn.LabelShort : state.Name;
+            string initialName = string.IsNullOrWhiteSpace(state.Name) ? target.LabelShort : state.Name;
             Find.WindowStack.Add(new Dialog_SchedulePreset(false,
-                delegate { return state.Draft!; }, null, initialName));
+                delegate { return ScheduleAdapter.CaptureCurrent(target, state.Name)!; }, null, initialName));
         }
-
-        internal bool Apply()
-        {
-            if (state.Draft == null || pawn == null)
-            {
-                return false;
-            }
-            ScheduleAdapter.ApplyDraft(pawn, state.Draft);
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.AppliedPrefix", "Schedule applied to ")
-                + pawn.LabelShort + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.AppliedSuffix", "."),
-                MessageTypeDefOf.TaskCompletion, false);
-            return true;
-        }
-
-
     }
 }

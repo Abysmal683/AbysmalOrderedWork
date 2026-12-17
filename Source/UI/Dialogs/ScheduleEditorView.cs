@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using OrderedWork.Config;
-using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -11,7 +8,8 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Draws the Schedule tab. State, brush and persistence are collaborators.
+    /// Draws the Schedule tab. The pawn's vanilla timetable is the live source of
+    /// truth; every paint writes through ScheduleAdapter immediately.
     /// </summary>
     internal sealed class ScheduleEditorView
     {
@@ -48,7 +46,7 @@ namespace OrderedWork.UI
             Rect infoRect = new Rect(104f, UiSpacing.Micro, UiSpacing.XLarge, 20f);
             Widgets.Label(infoRect, "?");
             TooltipHandler.TipRegion(infoRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Origin: current vanilla timetable, read-only. Edit: editable preset; the brush paints hours. Priority: reserved for WorkType overrides."));
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
 
             Rect panel = new Rect(0f, 28f, content.width, Mathf.Max(0f, content.height - 28f));
             GUI.BeginGroup(panel);
@@ -81,34 +79,16 @@ namespace OrderedWork.UI
             {
                 controller.OpenLoad();
             }
-            if (UiButtonBar.Button(new Rect(68f, y, 56f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.New", "New")))
-            {
-                controller.New();
-            }
-            if (UiButtonBar.Button(new Rect(128f, y, 100f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.CopyCurrent", "Copy current")))
-            {
-                controller.CopyCurrent();
-            }
-            if (UiButtonBar.Button(new Rect(232f, y, 64f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
+            if (UiButtonBar.Button(new Rect(68f, y, 64f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
             {
                 controller.OpenSave();
-            }
-            bool hasChanges = controller.HasChanges;
-            if (UiButtonBar.Button(new Rect(300f, y, 116f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ApplyToPawn", "Apply to pawn"), hasChanges))
-            {
-                controller.Apply();
-            }
-            if (Mouse.IsOver(new Rect(300f, y, 116f, line)) && !hasChanges)
-            {
-                TooltipHandler.TipRegion(new Rect(300f, y, 116f, line),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.ApplyTip", "Apply is enabled only when a non-empty hour differs from the current timetable."));
             }
             y += line + UiSpacing.Small;
 
             Rect brushRect = new Rect(0f, y, 210f, line);
             brush.Draw(brushRect);
             Widgets.LabelEllipses(new Rect(brushRect.xMax + UiSpacing.Small, y, content.width - brushRect.width - UiSpacing.Small, line),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.PaintHint", "Left click: paint · Right click: clear"));
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.PaintHint", "Left click: paint · Right click: Anything"));
             y += line + UiSpacing.Small;
 
             float hourWidth = Mathf.Max(22f, (content.width - 76f) / SchedulePreset.SlotCount);
@@ -122,9 +102,7 @@ namespace OrderedWork.UI
             }
             y += 20f;
             Widgets.DrawBoxSolid(new Rect(0f, y - UiSpacing.Micro, content.width, UiSpacing.Micro), UiColors.SectionSeparator);
-            DrawScheduleRow(content, y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Origin", "Origin"), pawn, false, true);
-            y += 42f;
-            DrawScheduleRow(content, y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit"), pawn, true, false);
+            DrawScheduleRow(y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit"), pawn);
             y += 42f;
             float focusTop = y;
             Widgets.DrawBoxSolid(new Rect(0f, y - UiSpacing.Pad, content.width, UiSpacing.Micro), UiColors.SectionSeparator);
@@ -151,17 +129,13 @@ namespace OrderedWork.UI
             paintButton = UiDragPaintGesture.LeftButton;
         }
 
-        private void DrawScheduleRow(Rect content, float y, float hourWidth, string label, Pawn pawn,
-            bool editable, bool origin)
+        private void DrawScheduleRow(float y, float hourWidth, string label, Pawn pawn)
         {
             Widgets.Label(new Rect(0f, y, 72f, 24f), label);
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
                 Rect cell = new Rect(76f + hour * hourWidth, y, hourWidth - 1f, 30f);
-                TimeAssignmentDef? def = origin
-                    ? (pawn != null && pawn.timetable != null ? pawn.timetable.GetAssignment(hour) : null)
-                    : (editable ? state.ResolveDraft(hour) : null);
-                if (editable && Mouse.IsOver(cell))
+                if (pawn != null && Mouse.IsOver(cell))
                 {
                     Event current = Event.current;
                     if (current.type == EventType.MouseDown
@@ -170,7 +144,7 @@ namespace OrderedWork.UI
                         paintDrag.Begin(hour, "hour|" + hour, current.mousePosition);
                         paintButton = current.button;
                         paintErase = UiDragPaintGesture.IsErase(current.button);
-                        brush.Paint(state.Draft!, hour, paintErase);
+                        brush.Paint(pawn, hour, paintErase);
                         current.Use();
                     }
                     else if (current.type == EventType.MouseDrag
@@ -182,18 +156,17 @@ namespace OrderedWork.UI
                             paintButton = current.button;
                             paintErase = UiDragPaintGesture.IsErase(current.button);
                         }
-                        brush.Paint(state.Draft!, hour, paintErase);
+                        brush.Paint(pawn, hour, paintErase);
                         current.Use();
                     }
                 }
+                TimeAssignmentDef? def = pawn != null && pawn.timetable != null
+                    ? pawn.timetable.GetAssignment(hour)
+                    : null;
                 Color color = def != null ? ScheduleVisuals.AssignmentColor(def) : new Color(0.18f, 0.18f, 0.20f, 1f);
                 if ((hour & 1) == 1)
                 {
                     color = new Color(color.r * 0.82f, color.g * 0.82f, color.b * 0.82f, color.a);
-                }
-                if (origin)
-                {
-                    color = new Color(color.r, color.g, color.b, 0.55f);
                 }
                 Widgets.DrawBoxSolid(cell, color);
                 if (def != null)
@@ -204,10 +177,8 @@ namespace OrderedWork.UI
                 }
                 TooltipHandler.TipRegion(cell, def != null
                     ? def.LabelCap + "\n" + def.defName
-                    : (editable
-                        ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.ClickPaint", "Click to paint ")
-                            + (brush.Selected != null ? brush.Selected.LabelCap.ToString() : "—")
-                        : "—"));
+                    : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.ClickPaint", "Click to paint ")
+                        + (brush.Selected != null ? brush.Selected.LabelCap.ToString() : "—"));
             }
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Core;
 
 namespace OrderedWork.Config
 {
@@ -10,7 +11,7 @@ namespace OrderedWork.Config
     public sealed class SchedulePreset
     {
         public const int CurrentSchemaVersion = 2;
-        public const int SlotCount = 24;
+        public const int SlotCount = ScheduleRules.SlotCount;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string Id { get; set; } = Guid.NewGuid().ToString("N");

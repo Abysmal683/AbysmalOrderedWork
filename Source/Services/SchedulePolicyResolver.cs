@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using RimWorld;
 using Verse;
@@ -18,7 +19,7 @@ namespace OrderedWork.Services
 
         public static List<string> Resolve(Pawn pawn, PawnWorkOrder entry)
         {
-            string[] slots = new string[Hours];
+            string?[] slots = new string?[Hours];
             SchedulePreset? preset = entry != null && !string.IsNullOrEmpty(entry.schedulePresetId)
                 ? SchedulePresetStore.TryLoadById(entry.schedulePresetId)
                 : null;
@@ -54,7 +55,7 @@ namespace OrderedWork.Services
                 }
             }
 
-            return new List<string>(slots);
+            return ScheduleRules.SanitizeSlots(slots, Hours, AvailableAssignmentDefNames(), FallbackAssignmentDefName());
         }
 
         public static TimeAssignmentDef? ResolveDef(string? defName)
@@ -62,6 +63,66 @@ namespace OrderedWork.Services
             return string.IsNullOrEmpty(defName)
                 ? null
                 : DefDatabase<TimeAssignmentDef>.GetNamedSilentFail(defName);
+        }
+
+        public static List<string> AvailableAssignmentDefNames()
+        {
+            List<string> names = new List<string>();
+            foreach (TimeAssignmentDef def in DefDatabase<TimeAssignmentDef>.AllDefsListForReading)
+            {
+                if (def != null && !string.IsNullOrEmpty(def.defName))
+                {
+                    names.Add(def.defName);
+                }
+            }
+            return names;
+        }
+
+        public static string FallbackAssignmentDefName()
+        {
+            TimeAssignmentDef anything = TimeAssignmentDefOf.Anything;
+            return anything != null && !string.IsNullOrEmpty(anything.defName) ? anything.defName : "";
+        }
+
+        public static string SanitizeSlotName(string? slotName)
+        {
+            return ScheduleRules.SanitizeSlot(slotName, AvailableAssignmentDefNames(), FallbackAssignmentDefName());
+        }
+
+        public static List<string> SanitizeSlotNames(IEnumerable<string?>? slots, int slotCount)
+        {
+            return ScheduleRules.SanitizeSlots(slots, slotCount, AvailableAssignmentDefNames(), FallbackAssignmentDefName());
+        }
+
+        public static void SanitizePreset(SchedulePreset preset)
+        {
+            if (preset == null)
+            {
+                return;
+            }
+            preset.Normalize();
+            preset.Slots = ScheduleRules.NormalizePresetSlots(preset.Slots, AvailableAssignmentDefNames(), FallbackAssignmentDefName());
+        }
+
+        public static TimeAssignmentDef? SanitizeAssignment(TimeAssignmentDef? def)
+        {
+            if (def != null && !string.IsNullOrEmpty(def.defName) && ResolveDef(def.defName) == def)
+            {
+                return def;
+            }
+            TimeAssignmentDef? fallback = ResolveDef(SanitizeSlotName(null));
+            if (fallback != null)
+            {
+                return fallback;
+            }
+            foreach (TimeAssignmentDef candidate in DefDatabase<TimeAssignmentDef>.AllDefsListForReading)
+            {
+                if (candidate != null && !string.IsNullOrEmpty(candidate.defName))
+                {
+                    return candidate;
+                }
+            }
+            return null;
         }
     }
 }

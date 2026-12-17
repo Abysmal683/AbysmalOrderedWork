@@ -180,6 +180,10 @@ namespace OrderedWork.Tests
             Run("Split/Merge drop resolves add, remove and merge reorder", TestSplitMergeDragDropRules);
             Run("Split/Merge drop ignores invalid split reorder and clicks", TestSplitMergeDragDropRulesInvalid);
             Run("Schedule paint gesture accepts left paint and right erase only", TestDragPaintGesture);
+            Run("Schedule rules sanitize empty and unknown slots to Anything", TestScheduleSanitizeToAnything);
+            Run("Schedule rules fall back to first available when Anything is null", TestScheduleSanitizeFirstAvailable);
+            Run("Schedule rules sanitize a slot list with padding", TestScheduleSanitizeSlots);
+            Run("Schedule rules normalize preset slots to 24 non-empty entries", TestSchedulePresetNormalization);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -4867,6 +4871,60 @@ namespace OrderedWork.Tests
                 "Expected #3 · A2 · Arm · Outer but got " + cell);
         }
 
+        private static void TestScheduleSanitizeToAnything()
+        {
+            List<string> available = new List<string> { "Anything", "Work", "Sleep" };
+            AssertEqual("Work", ScheduleRules.SanitizeSlot("Work", available, "Anything"));
+            AssertEqual("Anything", ScheduleRules.SanitizeSlot("", available, "Anything"));
+            AssertEqual("Anything", ScheduleRules.SanitizeSlot(null, available, "Anything"));
+            AssertEqual("Anything", ScheduleRules.SanitizeSlot("RemovedModAssignment", available, "Anything"));
+            AssertEqual("Anything", ScheduleRules.SanitizeSlot("work", available, "Anything"));
+        }
+
+        private static void TestScheduleSanitizeFirstAvailable()
+        {
+            List<string> available = new List<string> { "Work", "Sleep" };
+            AssertEqual("Work", ScheduleRules.SanitizeSlot("", available, null));
+            AssertEqual("Work", ScheduleRules.SanitizeSlot("RemovedModAssignment", available, ""));
+            AssertEqual("Work", ScheduleRules.SanitizeSlot(null, available, "Anything"));
+            AssertEqual("Sleep", ScheduleRules.SanitizeSlot("Sleep", available, "Work"));
+        }
+
+        private static void TestScheduleSanitizeSlots()
+        {
+            List<string> available = new List<string> { "Anything", "Work", "Sleep" };
+            List<string> slots = ScheduleRules.SanitizeSlots(
+                new List<string> { "", "RemovedModAssignment" }, 4, available, "Anything");
+            AssertEqual(4, slots.Count);
+            Assert(slots.All(slot => slot == "Anything"), "Every missing or unknown hour becomes Anything");
+            List<string> kept = ScheduleRules.SanitizeSlots(
+                new List<string> { "Work", "Sleep" }, 2, available, "Anything");
+            Assert(string.Join(",", kept) == "Work,Sleep", "Valid slots keep their assignment");
+        }
+
+        private static void TestSchedulePresetNormalization()
+        {
+            List<string> available = new List<string> { "Anything", "Work", "Sleep" };
+            List<string> normalized = ScheduleRules.NormalizePresetSlots(
+                new List<string> { "Work", "", "RemovedModAssignment", "Sleep" }, available, "Anything");
+            AssertEqual(24, normalized.Count);
+            AssertEqual("Work", normalized[0]);
+            AssertEqual("Anything", normalized[1]);
+            AssertEqual("Anything", normalized[2]);
+            AssertEqual("Sleep", normalized[3]);
+            AssertEqual("Anything", normalized[4]);
+            AssertEqual("Anything", normalized[23]);
+
+            List<string> truncated = ScheduleRules.NormalizePresetSlots(
+                Enumerable.Repeat("Sleep", 30).ToList(), available, "Anything");
+            AssertEqual(24, truncated.Count);
+            Assert(truncated.All(slot => slot == "Sleep"), "Extra slots are truncated while valid hours survive");
+
+            List<string> empty = ScheduleRules.NormalizePresetSlots(null, available, "Anything");
+            AssertEqual(24, empty.Count);
+            Assert(empty.All(slot => slot == "Anything"), "A missing slot list normalizes to 24 Anything hours");
+        }
+
         private static void AssertSequence(IEnumerable<string> expected, IEnumerable<string> actual)
         {
             string[] expectedArray = expected.ToArray();
@@ -4890,6 +4948,14 @@ namespace OrderedWork.Tests
             if (expected != actual)
             {
                 throw new Exception("Expected " + expected + " but got " + actual + ".");
+            }
+        }
+
+        private static void AssertEqual(string expected, string actual)
+        {
+            if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            {
+                throw new Exception("Expected '" + expected + "' but got '" + actual + "'.");
             }
         }
 

@@ -1,67 +1,37 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using OrderedWork.Config;
 using OrderedWork.Services;
-using RimWorld;
 using Verse;
 
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Draft state for the Schedule editor. No drawing, file IO or brush policy.
+    /// Live Schedule editor state. The pawn timetable is the source of truth; state
+    /// only tracks the save name and sanitizes the timetable once per pawn.
     /// </summary>
     internal sealed class ScheduleEditorState
     {
-        internal SchedulePreset? Draft;
         internal string Name = "";
+        private Pawn? sanitizedPawn;
 
         internal void Reset()
         {
-            Draft = null;
             Name = "";
+            sanitizedPawn = null;
         }
 
         internal void Ensure(Pawn pawn)
         {
-            if (Draft == null)
+            if (pawn == null || ReferenceEquals(sanitizedPawn, pawn))
             {
-                Draft = ScheduleAdapter.CaptureCurrent(pawn, Name) ?? new SchedulePreset { Name = "" };
+                return;
             }
+            sanitizedPawn = pawn;
+            ScheduleAdapter.SanitizeTimetable(pawn);
         }
 
-        internal bool HasChanges(Pawn pawn)
+        internal void SetPresetName(string? name)
         {
-            if (Draft == null || Draft.Slots == null || pawn == null || pawn.timetable == null)
-            {
-                return false;
-            }
-            for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
-            {
-                string draft = Draft.Slots[hour];
-                TimeAssignmentDef current = pawn.timetable.GetAssignment(hour);
-                string currentName = current != null ? current.defName : "";
-                if (!string.IsNullOrEmpty(draft) && draft != currentName)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        internal TimeAssignmentDef? ResolveDraft(int hour)
-        {
-            if (Draft == null || Draft.Slots == null || hour < 0 || hour >= Draft.Slots.Count)
-            {
-                return null;
-            }
-            return SchedulePolicyResolver.ResolveDef(Draft.Slots[hour]);
-        }
-
-        internal void SetDraft(SchedulePreset? preset)
-        {
-            Draft = preset;
-            Name = preset != null ? preset.Name ?? "" : "";
+            Name = name ?? "";
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using RimWorld;
 using Verse;
@@ -41,7 +42,7 @@ namespace OrderedWork.Services
 
         public static bool ApplyPreset(Pawn pawn, SchedulePreset preset)
         {
-            if (pawn == null || preset == null)
+            if (pawn == null || pawn.timetable == null || preset == null)
             {
                 return false;
             }
@@ -55,28 +56,12 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            entry.schedulePresetId = preset.Id;
-            return Apply(pawn, entry);
-        }
 
-        public static bool ApplyDraft(Pawn pawn, SchedulePreset preset)
-        {
-            if (pawn == null || preset == null || pawn.timetable == null)
-            {
-                return false;
-            }
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
-            PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
-            if (entry == null)
-            {
-                return false;
-            }
-            entry.schedulePresetId = "";
+            SchedulePolicyResolver.SanitizePreset(preset);
             int changed = 0;
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
-                string? slot = preset.Slots != null && hour < preset.Slots.Count ? preset.Slots[hour] : null;
-                TimeAssignmentDef? def = ResolveForApply(slot);
+                TimeAssignmentDef? def = ResolveForApply(preset.Slots[hour]);
                 if (def == null)
                 {
                     continue;
@@ -87,18 +72,66 @@ namespace OrderedWork.Services
                     changed++;
                 }
             }
-            OrderedWorkMod.DebugLog("Schedule draft applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", OrderedWorkLogCategory.Schedule);
+            entry.schedulePresetId = preset.Id;
+            OrderedWorkMod.DebugLog("Schedule preset applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", OrderedWorkLogCategory.Schedule);
             return true;
+        }
+
+        /// <summary>
+        /// Writes one hour to the pawn timetable immediately. Erasing (null) writes
+        /// the sanitized fallback (Anything) so no hour can stay empty. A manual edit
+        /// diverges from any linked preset and clears schedulePresetId.
+        /// </summary>
+        public static bool SetHour(Pawn pawn, int hour, TimeAssignmentDef? assignment)
+        {
+            if (pawn == null || pawn.timetable == null || hour < 0 || hour >= SchedulePreset.SlotCount)
+            {
+                return false;
+            }
+            TimeAssignmentDef? def = SchedulePolicyResolver.SanitizeAssignment(assignment);
+            if (def == null)
+            {
+                return false;
+            }
+            if (pawn.timetable.GetAssignment(hour) == def)
+            {
+                return true;
+            }
+            pawn.timetable.SetAssignment(hour, def);
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (entry != null && !string.IsNullOrEmpty(entry.schedulePresetId))
+            {
+                entry.schedulePresetId = "";
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Replaces every empty or unknown timetable assignment with the sanitized
+        /// fallback (Anything, else the first available assignment def).
+        /// </summary>
+        public static void SanitizeTimetable(Pawn pawn)
+        {
+            if (pawn == null || pawn.timetable == null)
+            {
+                return;
+            }
+            for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
+            {
+                TimeAssignmentDef current = pawn.timetable.GetAssignment(hour);
+                TimeAssignmentDef? resolved = SchedulePolicyResolver.SanitizeAssignment(current);
+                if (resolved != null && resolved != current)
+                {
+                    pawn.timetable.SetAssignment(hour, resolved);
+                }
+            }
         }
 
         private static TimeAssignmentDef? ResolveForApply(string? slotName)
         {
-            if (string.IsNullOrEmpty(slotName))
-            {
-                return null;
-            }
             TimeAssignmentDef? def = SchedulePolicyResolver.ResolveDef(slotName);
-            return def ?? TimeAssignmentDefOf.Anything;
+            return def ?? SchedulePolicyResolver.SanitizeAssignment(null);
         }
 
         private static int ModIndex(SchedulePreset? preset, TimeAssignmentDef? def)
@@ -131,15 +164,18 @@ namespace OrderedWork.Services
             {
                 return null;
             }
+            List<string> available = SchedulePolicyResolver.AvailableAssignmentDefNames();
+            string fallback = SchedulePolicyResolver.FallbackAssignmentDefName();
             SchedulePreset preset = new SchedulePreset
             {
-                Name = string.IsNullOrWhiteSpace(name) ? "captured schedule" : name
+                Name = string.IsNullOrWhiteSpace(name) ? "captured schedule" : name!
             };
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
-                TimeAssignmentDef def = pawn.timetable.GetAssignment(hour);
-                preset.Slots[hour] = def != null ? def.defName : "";
-                preset.SlotMods[hour] = ModIndex(preset, def);
+                TimeAssignmentDef? def = pawn.timetable.GetAssignment(hour);
+                string slot = ScheduleRules.SanitizeSlot(def != null ? def.defName : null, available, fallback);
+                preset.Slots[hour] = slot;
+                preset.SlotMods[hour] = ModIndex(preset, SchedulePolicyResolver.ResolveDef(slot));
             }
             return preset;
         }

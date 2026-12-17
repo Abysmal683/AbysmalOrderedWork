@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OrderedWork.Core;
+using OrderedWork.Services;
 using Verse;
 
 namespace OrderedWork.Config
@@ -18,7 +19,7 @@ namespace OrderedWork.Config
                 preset => preset.SchemaVersion,
                 1,
                 SchedulePreset.CurrentSchemaVersion,
-                preset => preset.Normalize(),
+                SchedulePolicyResolver.SanitizePreset,
                 preset =>
                 {
                     preset.SchemaVersion = SchedulePreset.CurrentSchemaVersion;

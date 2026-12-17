@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -10,8 +11,8 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Schedule preset list. Load only puts the preset into the editor; the
-    /// explicit Apply button is still required to touch the pawn timetable.
+    /// Schedule preset list. Load sanitizes the preset and applies all 24 hours to
+    /// the pawn timetable immediately; save captures the current live timetable.
     /// </summary>
     public sealed class Dialog_SchedulePreset : Window
     {
@@ -99,8 +100,9 @@ namespace OrderedWork.UI
             {
                 SchedulePreset toLoad = pendingLoad!;
                 pendingLoad = null;
+                SchedulePolicyResolver.SanitizePreset(toLoad);
                 onLoad?.Invoke(toLoad);
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.ScheduleLoadedPrefix", "Schedule preset loaded into the editor: ") + toLoad.Name,
+                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.ScheduleLoadedPrefix", "Schedule preset applied: ") + toLoad.Name,
                     MessageTypeDefOf.TaskCompletion, false);
                 Close();
                 return;
@@ -140,6 +142,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            SchedulePolicyResolver.SanitizePreset(preset);
             preset.Name = name.Trim();
             if (SchedulePresetStore.Save(preset))
             {

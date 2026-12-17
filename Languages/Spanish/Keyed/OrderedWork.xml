@@ -68,15 +68,10 @@
   <OrderedWork.Common.ManageZones>Gestionar zonas</OrderedWork.Common.ManageZones>
   <OrderedWork.Common.Unrestricted>Sin restricciones</OrderedWork.Common.Unrestricted>
   <OrderedWork.Schedule.Title>Horario</OrderedWork.Schedule.Title>
-  <OrderedWork.Schedule.Info>Origen: horario original actual, solo lectura. Editar: preajuste editable; el pincel pinta horas. Prioridad: reservada para anulaciones de tipo de trabajo.</OrderedWork.Schedule.Info>
-  <OrderedWork.Schedule.New>Nuevo</OrderedWork.Schedule.New>
-  <OrderedWork.Schedule.CopyCurrent>Copiar actual</OrderedWork.Schedule.CopyCurrent>
+  <OrderedWork.Schedule.Info>Horario en vivo: los cambios se aplican de inmediato. Clic izquierdo pinta; clic derecho restablece la hora a Cualquiera. Cargar un preajuste reemplaza las 24 horas.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hora</OrderedWork.Schedule.Hour>
-  <OrderedWork.Schedule.Origin>Origen</OrderedWork.Schedule.Origin>
   <OrderedWork.Schedule.Edit>Editar</OrderedWork.Schedule.Edit>
-  <OrderedWork.Schedule.Priority>Prioridad</OrderedWork.Schedule.Priority>
-  <OrderedWork.Schedule.PaintHint>Clic izquierdo: pintar · Clic derecho: borrar</OrderedWork.Schedule.PaintHint>
-  <OrderedWork.Schedule.ApplyTip>Aplicar solo está disponible cuando alguna hora no vacía difiere del horario actual.</OrderedWork.Schedule.ApplyTip>
+  <OrderedWork.Schedule.PaintHint>Clic izquierdo: pintar · Clic derecho: Cualquiera</OrderedWork.Schedule.PaintHint>
   <OrderedWork.Zone.Title>Zona</OrderedWork.Zone.Title>
   <OrderedWork.Zone.Info>Asigna un área existente. Usa Gestionar zonas para crearla o editarla.</OrderedWork.Zone.Info>
   <OrderedWork.Zone.ManagerInfo>Las zonas no se crean aquí. El gestor original puede crear, eliminar, ampliar y reducir áreas.</OrderedWork.Zone.ManagerInfo>
@@ -125,13 +120,11 @@
   <OrderedWork.Presets.LoadWork>Cargar preajuste de trabajo</OrderedWork.Presets.LoadWork>
   <OrderedWork.Presets.SaveSchedule>Guardar preajuste de horario</OrderedWork.Presets.SaveSchedule>
   <OrderedWork.Presets.SaveWork>Guardar preajuste de trabajo</OrderedWork.Presets.SaveWork>
-  <OrderedWork.Presets.ScheduleLoadedPrefix>Preajuste de horario cargado en el editor: </OrderedWork.Presets.ScheduleLoadedPrefix>
+  <OrderedWork.Presets.ScheduleLoadedPrefix>Preajuste de horario aplicado: </OrderedWork.Presets.ScheduleLoadedPrefix>
   <OrderedWork.Presets.ScheduleSavedPrefix>Preajuste de horario guardado: </OrderedWork.Presets.ScheduleSavedPrefix>
   <OrderedWork.Presets.WorkAppliedPrefix>Preajuste de trabajo aplicado: </OrderedWork.Presets.WorkAppliedPrefix>
   <OrderedWork.Presets.WorkSavedPrefix>Preajuste de trabajo guardado: </OrderedWork.Presets.WorkSavedPrefix>
-  <OrderedWork.Schedule.AppliedPrefix>Horario aplicado a </OrderedWork.Schedule.AppliedPrefix>
-  <OrderedWork.Schedule.AppliedSuffix>.</OrderedWork.Schedule.AppliedSuffix>
-  <OrderedWork.Schedule.BrushTip>Pincel de horario activo. Haz clic o arrastra sobre Modif para pintar esta asignación.</OrderedWork.Schedule.BrushTip>
+  <OrderedWork.Schedule.BrushTip>Pincel de horario activo. Haz clic o arrastra sobre una celda para pintar esta asignación.</OrderedWork.Schedule.BrushTip>
   <OrderedWork.Schedule.ClickPaint>Haz clic para pintar </OrderedWork.Schedule.ClickPaint>
   <OrderedWork.Schedule.NoAssignment>Sin definiciones de asignación</OrderedWork.Schedule.NoAssignment>
   <OrderedWork.Skills.ExpertiseLabel>Especialidad</OrderedWork.Skills.ExpertiseLabel>

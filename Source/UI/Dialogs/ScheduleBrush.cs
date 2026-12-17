@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
+using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -9,7 +9,8 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Schedule brush selection and paint operation. The view owns placement.
+    /// Schedule brush selection and paint operation. Paint writes through the
+    /// schedule adapter so the pawn timetable is always the live source of truth.
     /// </summary>
     internal sealed class ScheduleBrush
     {
@@ -24,24 +25,21 @@ namespace OrderedWork.UI
         {
             if (Selected == null)
             {
-                Selected = DefDatabase<TimeAssignmentDef>.AllDefsListForReading
-                    .OrderBy(d => d.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
-                    .FirstOrDefault();
+                Selected = SchedulePolicyResolver.SanitizeAssignment(null)
+                    ?? DefDatabase<TimeAssignmentDef>.AllDefsListForReading
+                        .OrderBy(d => d.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                        .FirstOrDefault();
             }
         }
 
         /// <summary>
-        /// Paints/erases one hour in place. The view routes the held-button paint
-        /// gesture through the shared UiDragState/release cleanup; painting has no
-        /// destination slot, so there is no body gap or insertion-line preview.
+        /// Paints/erases one hour immediately. Erasing falls back to the sanitized
+        /// non-empty assignment (Anything) because the schedule never has empty hours.
         /// </summary>
-        internal void Paint(SchedulePreset draft, int hour, bool erase)
+        internal bool Paint(Pawn pawn, int hour, bool erase)
         {
-            if (draft == null || draft.Slots == null || hour < 0 || hour >= draft.Slots.Count)
-            {
-                return;
-            }
-            draft.Slots[hour] = erase || Selected == null ? "" : Selected.defName;
+            TimeAssignmentDef? def = erase ? null : Selected;
+            return ScheduleAdapter.SetHour(pawn, hour, def);
         }
 
         internal void Draw(Rect rect)
@@ -65,7 +63,7 @@ namespace OrderedWork.UI
                 }
                 Find.WindowStack.Add(new FloatMenu(options));
             }
-            TooltipHandler.TipRegion(rect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip", "Active schedule brush. Click or drag over Modif to paint this assignment."));
+            TooltipHandler.TipRegion(rect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip", "Active schedule brush. Click or drag over a cell to paint this assignment."));
         }
     }
 }
