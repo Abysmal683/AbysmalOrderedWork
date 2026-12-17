@@ -49,3 +49,7 @@ S5. Clean the risky static mutable state in UI and consolidate repeated layout l
 ## Log (continued)
 
 L5. T4 (R4) done: static Game/Graphic caches replaced with per-Game ConditionalWeakTable weak-key caches (WorkControlRows lane cache, EquipmentMannequinPreview graphics); WorkTypePaletteView tooltip suppress frame moved to MainTabWindow instance state (ref); repeated layout literals consolidated into UiSpacing/EquipmentUiMetrics (CompactRowHeight 20, SectionBodyOffset 22, ControlHeight 24, ControlWidthWide 120, QuantityButtonWidth 20, CompactEmptyState); no unlocalized strings. 131 tests.
+
+## T5 (R5) — mechanical split + tidy of hot files
+
+S6. Split the largest UI/Core files by responsibility into partials with zero behavior change (body-line multiset identical per R1), build+tests+verify green, and tidy dead members/unused usings inside the split files (report them). Targets: Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Actions.cs (1271), Dialog_EquipmentEditor.Inventory.cs (1100), Dialog_EquipmentEditor.Added.Local.cs (834), Dialog_WorkControlDetails.Equipment.cs (721), EquipmentSetEditing.cs (752).
