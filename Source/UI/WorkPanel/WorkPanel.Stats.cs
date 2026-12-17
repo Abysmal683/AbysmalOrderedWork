@@ -14,16 +14,18 @@ namespace OrderedWork.UI
         {
             statTooltips.Tick();
             DrawStatsHeader(rect);
-            Rect body = new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f));
+            Rect body = new Rect(rect.x, rect.y + UiSpacing.ControlHeight, rect.width,
+                Mathf.Max(0f, rect.height - UiSpacing.ControlHeight));
             WorkTypeDef? selected = MetadataWorkType();
             List<StatDef> selectedStats = selected != null ? StatIndex.GetFor(selected) : new List<StatDef>();
             int contentRows = selectedStats.Count + (selected != null && BestSkillDef(selected) != null ? 1 : 0);
-            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * 20f + UiSpacing.Pad), statsScrollOwner, delegate(Rect view)
+            UiScrollPane.Draw(body, ref scroll, Mathf.Max(body.height, contentRows * UiSpacing.CompactRowHeight + UiSpacing.Pad), statsScrollOwner, delegate(Rect view)
             {
                 float y = 0f;
                 if (selected == null)
                 {
-                    Widgets.Label(new Rect(0f, y + UiSpacing.RowPadding, view.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
+                    DrawRowText(RowSlice(new Rect(0f, y, view.width, UiSpacing.CompactRowHeight), RowInset,
+                        view.width - RowInset * 2f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
                 }
                 else
                 {
@@ -48,9 +50,9 @@ namespace OrderedWork.UI
                     SkillRecord? record = skill != null && pawn.skills != null ? pawn.skills.GetSkill(skill) : null;
                     if (skill != null && record != null)
                     {
-                        UiZebra.Draw(new Rect(0f, y, view.width, 20f), stats.Count);
-                        Rect skillRow = new Rect(0f, y, view.width, 20f);
-                        Widgets.LabelEllipses(skillRow,
+                        Rect skillRow = new Rect(0f, y, view.width, UiSpacing.CompactRowHeight);
+                        UiZebra.Draw(skillRow, stats.Count);
+                        DrawRowText(RowSlice(skillRow, RowInset, skillRow.width - RowInset * 2f),
                             OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.SkillLabel", "Skill ") + skill.label + ": " + record.Level);
                         if (Mouse.IsOver(skillRow)) TooltipHandler.TipRegion(skillRow, skill.label + ": " + record.Level);
                     }
@@ -58,34 +60,23 @@ namespace OrderedWork.UI
             });
         }
 
+        /// <summary>
+        /// Specialized stats heading with the single Deselect action (R18 S1).
+        /// Selecting a work is the only way to fix the stats, so there is no
+        /// separate Pin/Unpin action.
+        /// </summary>
         private void DrawStatsHeader(Rect rect)
         {
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Specialized", "Specialized stats");
-            const float buttonWidth = 56f;
-            Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, 20f);
-            Rect pin = new Rect(deselect.x - buttonWidth - UiSpacing.Pad, rect.y, buttonWidth, 20f);
-            Rect titleRect = new Rect(rect.x, rect.y, Mathf.Max(0f, pin.x - rect.x - UiSpacing.Pad), 20f);
-            Widgets.LabelEllipses(titleRect, title);
+            const float buttonWidth = 80f;
+            Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, UiSpacing.CompactRowHeight);
+            Rect titleRect = new Rect(rect.x, rect.y, Mathf.Max(0f, deselect.x - rect.x - UiSpacing.Small),
+                UiSpacing.CompactRowHeight);
+            DrawRowText(titleRect, title);
             if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
-            bool pinned = state.IsPinned;
-            bool hasTarget = MetadataWorkType() != null;
-            string pinLabel = pinned
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Unpin", "Unpin")
-                : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Pin", "Pin");
-            string pinTip = pinned
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.UnpinTip", "Release the pinned WorkType so stats follow hover again.")
-                : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PinTip", "Pin the hovered WorkType in the specialized stats panel.");
-            if (UiButtonBar.ButtonEllipsis(pin, pinLabel, hasTarget, pinTip))
-            {
-                state.TogglePin();
-                if (state.IsPinned)
-                {
-                    LoadSelectedGivers();
-                }
-            }
             if (UiButtonBar.ButtonEllipsis(deselect,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Deselect", "Deselect"),
-                pinned,
+                state.HasSelection,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.DeselectTip", "Clear the selected WorkType so stats follow hover.")))
             {
                 state.Deselect();
@@ -103,8 +94,10 @@ namespace OrderedWork.UI
         private void DrawGenericStats(Rect rect)
         {
             statTooltips.Tick();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats"));
-            Rect body = new Rect(rect.x, rect.y + 24f, rect.width, Mathf.Max(0f, rect.height - 24f));
+            DrawRowText(new Rect(rect.x, rect.y, rect.width, UiSpacing.CompactRowHeight),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats"));
+            Rect body = new Rect(rect.x, rect.y + UiSpacing.ControlHeight, rect.width,
+                Mathf.Max(0f, rect.height - UiSpacing.ControlHeight));
             UiScrollPane.Draw(body, ref genericStatsScroll, Mathf.Max(body.height, 140f), genericStatsScrollOwner, delegate(Rect view)
             {
                 float y = 0f;
@@ -119,30 +112,31 @@ namespace OrderedWork.UI
 
         private void DrawStatLine(float width, ref float y, StatDef stat, float value, bool percent, int index)
         {
-            Rect row = new Rect(0f, y, width, 20f);
+            Rect row = new Rect(0f, y, width, UiSpacing.CompactRowHeight);
             UiZebra.Draw(row, index);
             string text = stat != null ? stat.label : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Stat", "Stat");
             string amount = percent ? (value * 100f).ToString("0") + "%" : value.ToString("0.##");
-            Widgets.LabelEllipses(row, text + ": " + amount);
+            DrawRowText(RowSlice(row, RowInset, row.width - RowInset * 2f), text + ": " + amount);
             if (stat != null && Mouse.IsOver(row))
             {
                 TooltipHandler.TipRegion(row, statTooltips.Get(stat));
             }
-            y += 20f;
+            y += UiSpacing.CompactRowHeight;
         }
 
         private static void DrawCapacityLine(float width, ref float y, PawnCapacityDef capacity, float value, int index)
         {
-            Rect row = new Rect(0f, y, width, 20f);
+            Rect row = new Rect(0f, y, width, UiSpacing.CompactRowHeight);
             UiZebra.Draw(row, index);
             string label = capacity != null ? capacity.LabelCap.ToString() : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Capacity", "Capacity");
-            Widgets.LabelEllipses(row, string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PercentLine", "{0}: {1}%"),
+            DrawRowText(RowSlice(row, RowInset, row.width - RowInset * 2f),
+                string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PercentLine", "{0}: {1}%"),
                 label, (value * 100f).ToString("0")));
             if (Mouse.IsOver(row))
             {
                 TooltipHandler.TipRegion(row, CapacityTooltip(capacity));
             }
-            y += 20f;
+            y += UiSpacing.CompactRowHeight;
         }
 
         private float SafeStat(StatDef stat)

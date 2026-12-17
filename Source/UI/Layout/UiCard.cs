@@ -15,7 +15,8 @@ namespace OrderedWork.UI.Layout
         {
             Text.Font = GameFont.Small;
             float lines = hasSubLabel ? 2f : 1f;
-            return Mathf.Max(hasSubLabel ? 40f : 30f, Text.LineHeight * lines + 14f);
+            // R18 S3: floor heights are multiples of 4 (40 two-line, 32 one-line).
+            return Mathf.Max(hasSubLabel ? 40f : 32f, Text.LineHeight * lines + 14f);
         }
         public static bool Draw(
             Rect rect,

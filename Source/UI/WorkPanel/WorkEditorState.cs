@@ -5,11 +5,15 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Mutable per-pawn Work editor state, separate from layout and widgets.
-    /// Owns the selection/pin and hover rules so the Work list and the stats
-    /// panel read one source of truth (R17):
+    /// Owns the selection and hover rules so the Work list, the giver list and
+    /// the stats panel read one source of truth (R17/R18):
     /// - clicking a work selects it; clicking the selected work again deselects it;
-    /// - while unpinned, the specialized stats follow the hovered work;
-    /// - once pinned, the stats stay fixed on the selected work;
+    /// - the specialized stats follow the hovered work while nothing is selected;
+    /// - once a work is selected the stats stay fixed on it (there is no separate
+    ///   pin action: selecting is the only way to fix the stats);
+    /// - hovering a giver row while the giver list is expanded keeps the stats on
+    ///   the selected work instead of blanking them while the pointer leaves the
+    ///   work rows;
     /// - adding a work selects it;
     /// - removing a non-selected work keeps the selection, removing the selected
     ///   work deselects it.
@@ -25,7 +29,8 @@ namespace OrderedWork.UI
         public readonly Dictionary<string, List<string>> GiverBaselines =
             new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        public bool IsPinned
+        /// <summary>True while a WorkType is selected and the stats stay fixed on it.</summary>
+        public bool HasSelection
         {
             get { return !string.IsNullOrEmpty(SelectedWorkType); }
         }
@@ -33,17 +38,34 @@ namespace OrderedWork.UI
         /// <summary>WorkType shown by the specialized stats panel.</summary>
         public string? MetadataWorkTypeName
         {
-            get { return IsPinned ? SelectedWorkType : HoveredWorkType; }
+            get { return HasSelection ? SelectedWorkType : HoveredWorkType; }
         }
 
+        /// <summary>
+        /// Hover pass of the assigned work list. Called on every frame while the
+        /// list is drawn, so leaving the rows clears the hover target reliably
+        /// instead of keeping the last hovered work.
+        /// </summary>
         public void SetHover(string? workTypeName)
         {
             HoveredWorkType = string.IsNullOrEmpty(workTypeName) ? null : workTypeName;
         }
 
         /// <summary>
+        /// Giver list hover pass: the giver rows belong to the selected WorkType,
+        /// so hovering one keeps the stats on that work.
+        /// </summary>
+        public void HoverSelectedGiver()
+        {
+            if (HasSelection)
+            {
+                HoveredWorkType = SelectedWorkType;
+            }
+        }
+
+        /// <summary>
         /// Work row click: selects the clicked work, or deselects it when it is
-        /// already the pinned selection. Returns true when a work is now pinned.
+        /// already the selection. Returns true when a work is now selected.
         /// </summary>
         public bool ToggleSelection(string? workTypeName)
         {
@@ -60,12 +82,10 @@ namespace OrderedWork.UI
             return true;
         }
 
-        /// <summary>Pin button: pins the hovered work, or releases the pinned one.</summary>
-        public void TogglePin()
-        {
-            SelectedWorkType = IsPinned ? null : HoveredWorkType;
-        }
-
+        /// <summary>
+        /// Deselect button: clears the selection so the stats follow hover again.
+        /// The only stats-header action (R18 S1).
+        /// </summary>
         public void Deselect()
         {
             SelectedWorkType = null;

@@ -180,8 +180,9 @@ namespace OrderedWork.Tests
             Run("Split/Merge drop ignores invalid split reorder and clicks", TestSplitMergeDragDropRulesInvalid);
             Run("Schedule paint gesture accepts left paint and right erase only", TestDragPaintGesture);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
-            Run("Work editor stats follow hover until pinned", TestWorkEditorHoverFollow);
-            Run("Work editor pin toggle and deselect", TestWorkEditorPinToggle);
+            Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
+            Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
+            Run("Work editor giver hover keeps stats on the selected work", TestWorkEditorGiverHover);
             Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
@@ -4647,31 +4648,52 @@ namespace OrderedWork.Tests
             state.WorkDraft.Add("B");
             Assert(state.MetadataWorkTypeName == null, "No metadata target without selection or hover");
             state.SetHover("B");
-            Assert(state.MetadataWorkTypeName == "B", "Stats follow the hovered work while unpinned");
+            Assert(state.MetadataWorkTypeName == "B", "Stats follow the hovered work while unselected");
             state.ToggleSelection("A");
-            Assert(state.MetadataWorkTypeName == "A", "Pinned selection wins over hover");
+            Assert(state.MetadataWorkTypeName == "A", "Selected work wins over hover");
             state.SetHover("B");
-            Assert(state.MetadataWorkTypeName == "A", "Hover does not move pinned stats");
+            Assert(state.MetadataWorkTypeName == "A", "Hover does not move fixed stats");
             state.Deselect();
             Assert(state.MetadataWorkTypeName == "B", "After deselect stats follow hover again");
             state.SetHover(null);
             Assert(state.MetadataWorkTypeName == null, "Clearing hover leaves no metadata target");
+            state.SetHover("A");
+            state.SetHover(null);
+            Assert(state.MetadataWorkTypeName == null, "Leaving the work rows clears the hover target");
         }
 
-        private static void TestWorkEditorPinToggle()
+        private static void TestWorkEditorDeselect()
         {
             WorkEditorState state = new WorkEditorState();
             state.WorkDraft.Add("A");
-            state.SetHover("A");
-            Assert(!state.IsPinned, "Starts unpinned");
-            state.TogglePin();
-            Assert(state.IsPinned && state.SelectedWorkType == "A", "Pin locks the hovered work");
+            Assert(!state.HasSelection, "Starts without a selection");
+            state.ToggleSelection("A");
+            Assert(state.HasSelection && state.SelectedWorkType == "A", "Clicking selects the work");
             state.SetHover(null);
-            Assert(state.MetadataWorkTypeName == "A", "Pinned work stays fixed without hover");
-            state.TogglePin();
-            Assert(!state.IsPinned && state.SelectedWorkType == null, "Pin toggle releases the pinned work");
-            state.TogglePin();
-            Assert(!state.IsPinned, "Pin without hover does nothing");
+            Assert(state.MetadataWorkTypeName == "A", "Selected work stays fixed without hover");
+            state.Deselect();
+            Assert(!state.HasSelection && state.SelectedWorkType == null, "Deselect clears the selection");
+            Assert(state.MetadataWorkTypeName == null, "Deselect without hover leaves no stats target");
+            state.Deselect();
+            Assert(!state.HasSelection, "Deselect without a selection changes nothing");
+            Assert(state.SelectedWorkType == null, "Deselect without a selection keeps it empty");
+        }
+
+        private static void TestWorkEditorGiverHover()
+        {
+            WorkEditorState state = new WorkEditorState();
+            state.WorkDraft.Add("A");
+            state.WorkDraft.Add("B");
+            state.ToggleSelection("A");
+            state.SetHover("B");
+            state.HoverSelectedGiver();
+            Assert(state.HoveredWorkType == "A", "Hovering a giver row targets the selected work");
+            Assert(state.MetadataWorkTypeName == "A", "Giver hover keeps the stats on the selected work");
+            state.Deselect();
+            state.SetHover("B");
+            state.HoverSelectedGiver();
+            Assert(state.HoveredWorkType == "B", "Giver hover without a selection leaves hover untouched");
+            Assert(state.MetadataWorkTypeName == "B", "Giver hover without a selection keeps following hover");
         }
 
         private static void TestWorkEditorRemoveSemantics()

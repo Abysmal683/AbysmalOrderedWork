@@ -25,17 +25,25 @@ namespace OrderedWork.UI
                 return;
             }
             WorkTypeDef? workType = SelectedWorkType();
-            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth, 24f);
+            Rect header = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth,
+                UiSpacing.ControlHeight);
             string title = workType != null
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
                 : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers");
-            Rect titleRect = new Rect(header.x, header.y, Mathf.Max(0f, header.width - 218f), 22f);
-            Widgets.LabelEllipses(titleRect, title);
+            const float resetWidth = 72f;
+            const float resetAllWidth = 132f;
+            Rect resetAllButton = new Rect(header.xMax - resetAllWidth, header.y, resetAllWidth,
+                UiSpacing.ControlHeight);
+            Rect resetButton = new Rect(resetAllButton.x - UiSpacing.Pad - resetWidth, header.y, resetWidth,
+                UiSpacing.ControlHeight);
+            Rect titleRect = new Rect(header.x, header.y,
+                Mathf.Max(0f, resetButton.x - header.x - UiSpacing.Small), header.height);
+            DrawRowText(titleRect, title);
             if (Mouse.IsOver(titleRect)) TooltipHandler.TipRegion(titleRect, title);
             List<string>? draft = CurrentGiverDraft();
             List<string>? baseline = CurrentGiverBaseline();
             bool changed = draft != null && baseline != null && !SameOrder(draft, baseline);
-            if (UiButtonBar.Button(new Rect(header.xMax - 212f, header.y, 70f, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Reset", "Reset"), changed && workType != null,
+            if (UiButtonBar.Button(resetButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Reset", "Reset"), changed && workType != null,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ResetTip", "Reset this WorkType's giver order to the saved global JSON order.")))
             {
                 if (workType != null)
@@ -53,7 +61,7 @@ namespace OrderedWork.UI
                 && !SameOrder(pair.Value, baseline));
             string resetAllLabel = resetAllArmed ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ConfirmReset", "Confirm reset") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ResetAll", "Reset all");
             Color? resetTint = resetAllArmed ? new Color(0.86f, 0.30f, 0.26f, 1f) : (Color?)null;
-            if (UiButtonBar.Button(new Rect(header.xMax - 138f, header.y, 132f, 22f), resetAllLabel,
+            if (UiButtonBar.Button(resetAllButton, resetAllLabel,
                 hasOverrides || resetAllArmed,
                 resetAllArmed ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ConfirmResetTip", "Click again within 5 seconds to reset every WorkGiver override.")
                     : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ResetAllTip", "Reset every WorkGiver override for this pawn. Requires confirmation."),
@@ -76,16 +84,21 @@ namespace OrderedWork.UI
 
             Rect body = new Rect(rect.x + UiSpacing.RowPadding, header.yMax + UiSpacing.Pad, innerWidth,
                 Mathf.Max(0f, rect.yMax - UiSpacing.RowPadding - (header.yMax + UiSpacing.Pad)));
-            if (workType == null || draft == null)
-            {
-                Widgets.Label(body, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
-                return;
-            }
-
             float statsHeight = Mathf.Clamp(body.height * 0.30f, 96f, 180f);
             Rect listRect = new Rect(body.x, body.y, body.width, Mathf.Max(0f, body.height - statsHeight - Gap));
             Rect statsRect = new Rect(body.x, listRect.yMax + Gap, body.width, statsHeight);
             Widgets.DrawBoxSolid(new Rect(body.x, listRect.yMax + UiSpacing.Pad, body.width, UiSpacing.Micro), UiColors.SectionSeparator);
+            if (workType == null || draft == null)
+            {
+                // R18 S2: the stats panel still renders while the giver list is
+                // expanded and nothing is selected, so it follows the hovered work.
+                DrawRowText(new Rect(listRect.x + RowInset, listRect.y,
+                    Mathf.Max(0f, listRect.width - RowInset * 2f), UiSpacing.CompactRowHeight),
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
+                DrawStats(statsRect, ref specializedStatsScroll);
+                return;
+            }
+
             giverList.Draw(
                 listRect,
                 draft.Count,
@@ -99,7 +112,13 @@ namespace OrderedWork.UI
                     bool hovered = Mouse.IsOver(row);
                     UiZebra.Draw(row, index);
                     DrawGiverRowSurface(row, index, giverName, false, hovered);
-                    if (hovered) TooltipHandler.TipRegion(row, GiverTooltip(giverName));
+                    if (hovered)
+                    {
+                        // R18 S2: hovering a giver row keeps the stats on the
+                        // selected WorkType while the pointer is off the work rows.
+                        state.HoverSelectedGiver();
+                        TooltipHandler.TipRegion(row, GiverTooltip(giverName));
+                    }
                 },
                 null,
                 null,
@@ -121,13 +140,19 @@ namespace OrderedWork.UI
                 // S3: giver rows are hover-only; they never carry a selected state.
                 UiBorder.Draw(row, UiBorderStyle.Standard, false, true);
             }
-            Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Pad, 22f, UiSpacing.XLarge), (index + 1).ToString());
-            Widgets.LabelEllipses(new Rect(row.x + 26f, row.y + UiSpacing.Pad, Mathf.Max(50f, row.width - 104f), UiSpacing.XLarge), giverName);
+            // R18 S3: same padded, vertically centered row layout as the work rows.
+            Rect handle = RowHandleRect(row);
+            Rect changed = RowSlice(row, handle.x - UiSpacing.Pad - RowActionWidth, RowActionWidth);
+            Rect indexRect = RowSlice(row, row.x + RowInset, RowIndexWidth);
+            float nameX = indexRect.xMax + UiSpacing.Pad;
+            Rect nameRect = RowSlice(row, nameX, Mathf.Max(0f, changed.x - UiSpacing.Small - nameX));
+            DrawRowText(indexRect, (index + 1).ToString());
+            DrawRowText(nameRect, giverName);
             if (GiverChanged(giverName, index))
             {
-                Widgets.Label(new Rect(row.xMax - 82f, row.y + UiSpacing.Pad, 58f, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                DrawRowText(changed, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
             }
-            Widgets.Label(new Rect(row.xMax - 20f, row.y + UiSpacing.Pad, UiSpacing.XLarge, UiSpacing.XLarge), "≡");
+            DrawCellText(handle, "≡", TextAnchor.MiddleCenter);
         }
 
         private string GiverRowLabel(int index)

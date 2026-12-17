@@ -23,6 +23,17 @@ namespace OrderedWork.UI
         private const float HeaderHeight = 32f;
         private const float Gap = UiSpacing.Small;
 
+        // R18 S3 row metrics: every fixed size is a multiple of 4 (UiSpacing).
+        // Labels are centered over the whole row height so hover/selected borders
+        // can never push the text toward the bottom edge.
+        private const float RowInset = UiSpacing.Small;              // 8: horizontal row padding
+        private const float RowHandleSize = UiSpacing.IconMedium;    // 20: drag handle glyph box
+        private const float RowIndexWidth = UiSpacing.CompactRowHeight; // 20: row number column
+        private const float RowLevelWidth = UiSpacing.ControlHeight; // 24: skill level column
+        private const float RowActionWidth = 60f;                    // "Changed" tag column
+        private const float FilterButtonWidth = 76f;
+        private const float ExpertiseButtonWidth = 72f;
+
         private readonly Pawn pawn;
         private bool initialized;
         private readonly WorkEditorState state = new WorkEditorState();
@@ -119,7 +130,9 @@ namespace OrderedWork.UI
             initialized = true;
             skillFilter.Load(OrderedWorkMod.Settings);
             workDraft = WorkOrderService.GetOrder(pawn) ?? new List<string>();
-            selectedWorkType = workDraft.FirstOrDefault() ?? AddableWorkTypes().FirstOrDefault()?.defName;
+            // R18 S2: no auto-selection on open, so the specialized stats follow
+            // hover from the first frame instead of freezing on the first work.
+            selectedWorkType = null;
             state.SetHover(null);
             giverDrafts.Clear();
             giverBaselines.Clear();
@@ -142,26 +155,29 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             float innerWidth = Mathf.Max(0f, rect.width - UiSpacing.RowPadding * 2f);
             float innerHeight = Mathf.Max(0f, rect.height - UiSpacing.RowPadding * 2f);
-            float skillsHeight = Mathf.Clamp(innerHeight * 0.58f, 150f, 420f);
+            float skillsHeight = Mathf.Clamp(innerHeight * 0.58f, 152f, 420f);
             Rect skills = new Rect(rect.x + UiSpacing.RowPadding, rect.y + UiSpacing.RowPadding, innerWidth, skillsHeight);
             Rect stats = new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.RowPadding, innerWidth,
                 Mathf.Max(0f, innerHeight - skillsHeight - UiSpacing.RowPadding));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
             string skillsTitle = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills");
-            Rect skillsTitleRect = new Rect(skills.x, skills.y, Mathf.Max(0f, skills.width - (hasVse ? 156f : 82f)), 20f);
-            Widgets.LabelEllipses(skillsTitleRect, skillsTitle);
+            Rect filter = new Rect(skills.xMax - FilterButtonWidth, skills.y, FilterButtonWidth, UiSpacing.CompactRowHeight);
+            Rect expertiseButton = new Rect(filter.x - UiSpacing.Pad - ExpertiseButtonWidth, skills.y,
+                ExpertiseButtonWidth, UiSpacing.CompactRowHeight);
+            float titleRight = hasVse ? expertiseButton.x : filter.x;
+            Rect skillsTitleRect = new Rect(skills.x, skills.y,
+                Mathf.Max(0f, titleRight - skills.x - UiSpacing.Small), UiSpacing.CompactRowHeight);
+            DrawRowText(skillsTitleRect, skillsTitle);
             if (Mouse.IsOver(skillsTitleRect)) TooltipHandler.TipRegion(skillsTitleRect, skillsTitle);
             if (hasVse)
             {
-                Rect expertiseButton = new Rect(skills.xMax - 146f, skills.y, 70f, 20f);
                 if (Widgets.ButtonText(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Expertise", "Expertise")))
                 {
                     VseExpertiseAdapter.OpenPanel(pawn);
                 }
                 TooltipHandler.TipRegion(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenExpertise", "Open the VSE expertise interface for this pawn."));
             }
-            Rect filter = new Rect(skills.xMax - 74f, skills.y, 74f, 20f);
             if (Widgets.ButtonText(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Filter", "Filter")))
             {
                 Find.WindowStack.Add(new Dialog_SkillFilter(
@@ -173,6 +189,39 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(new Rect(rect.x + UiSpacing.RowPadding, skills.yMax + UiSpacing.Micro, innerWidth, UiSpacing.Micro),
                 UiColors.SectionSeparator);
             DrawGenericStats(stats);
+        }
+
+        /// <summary>
+        /// Full row height slice for a centered row label: horizontal padding is
+        /// owned by the caller, vertical centering comes from MiddleLeft anchoring
+        /// over the whole row height (R18 S3).
+        /// </summary>
+        internal static Rect RowSlice(Rect row, float x, float width)
+        {
+            return new Rect(x, row.y, Mathf.Max(0f, width), row.height);
+        }
+
+        internal static void DrawRowText(Rect row, string text)
+        {
+            DrawCellText(row, text, TextAnchor.MiddleLeft);
+        }
+
+        internal static void DrawCellText(Rect cell, string text, TextAnchor anchor)
+        {
+            TextAnchor previousAnchor = Text.Anchor;
+            bool previousWrap = Text.WordWrap;
+            Text.Anchor = anchor;
+            Text.WordWrap = false;
+            Widgets.LabelEllipses(cell, text);
+            Text.WordWrap = previousWrap;
+            Text.Anchor = previousAnchor;
+        }
+
+        private static Rect RowHandleRect(Rect row)
+        {
+            return new Rect(row.xMax - RowInset - RowHandleSize,
+                row.y + Mathf.Max(0f, (row.height - RowHandleSize) * 0.5f),
+                RowHandleSize, RowHandleSize);
         }
 
 
@@ -192,6 +241,8 @@ namespace OrderedWork.UI
 
         private void DrawStacked(WorkPanelRects layout)
         {
+            // Section heights mirror WorkPanelLayout.Build so the stacked mouse-over
+            // rects and the scrolled content stay aligned.
             const float workHeight = 330f;
             const float giversHeight = 260f;
             const float metadataHeight = 300f;

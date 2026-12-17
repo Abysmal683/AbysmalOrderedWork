@@ -42,16 +42,11 @@
   <OrderedWork.Skills.Filter>Filter</OrderedWork.Skills.Filter>
   <OrderedWork.Stats.Base>Base stats</OrderedWork.Stats.Base>
   <OrderedWork.Stats.Specialized>Specialized stats</OrderedWork.Stats.Specialized>
-  <OrderedWork.Stats.Pin>Pin</OrderedWork.Stats.Pin>
-  <OrderedWork.Stats.Unpin>Unpin</OrderedWork.Stats.Unpin>
-  <OrderedWork.Stats.PinTip>Pin the hovered WorkType in the specialized stats panel.</OrderedWork.Stats.PinTip>
-  <OrderedWork.Stats.UnpinTip>Release the pinned WorkType so stats follow hover again.</OrderedWork.Stats.UnpinTip>
   <OrderedWork.Stats.Deselect>Deselect</OrderedWork.Stats.Deselect>
   <OrderedWork.Stats.DeselectTip>Clear the selected WorkType so stats follow hover.</OrderedWork.Stats.DeselectTip>
   <OrderedWork.Work.Recommend>Recom.</OrderedWork.Work.Recommend>
   <OrderedWork.Common.Changed>Changed</OrderedWork.Common.Changed>
   <OrderedWork.Work.NoAddable>No capable WorkTypes to add.</OrderedWork.Work.NoAddable>
-  <OrderedWork.Work.AddType>Add WorkType</OrderedWork.Work.AddType>
   <OrderedWork.Skills.Expertise>Expertise</OrderedWork.Skills.Expertise>
   <OrderedWork.Skills.None>No skills.</OrderedWork.Skills.None>
   <OrderedWork.Common.Reset>Reset</OrderedWork.Common.Reset>

@@ -15,12 +15,16 @@ namespace OrderedWork.UI
     {        private void DrawHeader(Rect rect)
         {
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(rect.x, rect.y, 150f, 26f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Title", "Work"));
+            Widgets.Label(new Rect(rect.x, rect.y, 152f, UiSpacing.RowHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Title", "Work"));
             Text.Font = GameFont.Small;
 
-            Rect load = new Rect(rect.xMax - 136f, rect.y + UiSpacing.Micro, 64f, 24f);
-            Rect save = new Rect(rect.xMax - 68f, rect.y + UiSpacing.Micro, 64f, 24f);
-            Rect clipboard = new Rect(rect.xMax - 234f, rect.y + UiSpacing.Micro, 92f, 24f);
+            // R18 S3: header controls use the standard ControlHeight and widths in
+            // multiples of 4, vertically centered in the 32px header band.
+            const float actionWidth = 64f;
+            const float clipboardWidth = 96f;
+            Rect save = new Rect(rect.xMax - actionWidth, rect.y + UiSpacing.Pad, actionWidth, UiSpacing.ControlHeight);
+            Rect load = new Rect(save.x - UiSpacing.Small - actionWidth, rect.y + UiSpacing.Pad, actionWidth, UiSpacing.ControlHeight);
+            Rect clipboard = new Rect(load.x - UiSpacing.Small - clipboardWidth, rect.y + UiSpacing.Pad, clipboardWidth, UiSpacing.ControlHeight);
             if (UiButtonBar.ButtonEllipsis(clipboard,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
                 true,
@@ -116,7 +120,10 @@ namespace OrderedWork.UI
                 }
             }
             workDraft = WorkOrderService.GetOrder(pawn) ?? new List<string>();
-            selectedWorkType = workDraft.FirstOrDefault();
+            // R18 S2: a bulk load is not a click selection, so the stats keep
+            // following hover instead of freezing on the first pasted work.
+            selectedWorkType = null;
+            state.SetHover(null);
             giverDrafts.Clear();
             giverBaselines.Clear();
             LoadAllGiverDrafts();
@@ -220,7 +227,8 @@ namespace OrderedWork.UI
                 }
             }
             workDraft = WorkOrderService.GetOrder(pawn) ?? order;
-            selectedWorkType = workDraft.FirstOrDefault();
+            selectedWorkType = null;
+            state.SetHover(null);
             giverDrafts.Clear();
             giverBaselines.Clear();
             LoadAllGiverDrafts();
