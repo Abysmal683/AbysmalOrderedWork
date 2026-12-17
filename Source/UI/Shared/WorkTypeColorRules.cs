@@ -13,6 +13,37 @@ namespace OrderedWork.UI
     /// </summary>
     internal static class WorkTypeColorRules
     {
+        /// <summary>R22 S13: shared translucent WorkType fill alpha for cards and rows.</summary>
+        internal const float CardFillAlpha = 0.28f;
+        internal const float LiftedFillAlpha = 0.55f;
+
+        /// <summary>
+        /// R22 S13: translucent WorkType color fill painted across the whole card or
+        /// row (over the panel/card background) instead of a left accent strip.
+        /// </summary>
+        internal static Color CardFill(WorkTypeDef? workType, bool lifted = false)
+        {
+            if (workType == null)
+            {
+                return UiColors.Card;
+            }
+            Color color = WorkTypeColorRegistry.GetColor(workType);
+            return new Color(color.r, color.g, color.b, lifted ? LiftedFillAlpha : CardFillAlpha);
+        }
+
+        internal static Color CardFill(string? defName, bool lifted = false)
+        {
+            if (string.IsNullOrEmpty(defName))
+            {
+                return UiColors.Card;
+            }
+            WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName);
+            Color color = type != null
+                ? WorkTypeColorRegistry.GetColor(type)
+                : WorkTypeColorRegistry.HashColor(defName!);
+            return new Color(color.r, color.g, color.b, lifted ? LiftedFillAlpha : CardFillAlpha);
+        }
+
         /// <summary>
         /// R16: gradient reference cap = min(20, SkillRecord.MaxLevel). Lower when a
         /// mod lowers the max level; raised or unlimited mod caps still top out at 20

@@ -112,12 +112,7 @@ namespace OrderedWork.UI
                         ChipWidth,
                         ChipHeight);
 
-                    Color typeColor = WorkTypeColorRegistry.GetColor(type);
-                    Widgets.DrawBoxSolid(
-                        chip,
-                        type == draggingType
-                            ? new Color(typeColor.r, typeColor.g, typeColor.b, 0.55f)
-                            : new Color(typeColor.r, typeColor.g, typeColor.b, 0.30f));
+                    Widgets.DrawBoxSolid(chip, WorkTypeColorRules.CardFill(type, type == draggingType));
                     UiBorder.Draw(chip, WorkTypeColorRules.CardStyle(selectedPawn, type),
                         false, Mouse.IsOver(chip));
 

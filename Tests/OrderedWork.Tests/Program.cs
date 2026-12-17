@@ -202,6 +202,7 @@ namespace OrderedWork.Tests
             Run("Work editor right-click remove keeps or clears selection", TestWorkEditorRemoveSemantics);
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Add-worktype row keeps the passion icon next to the skill level text", TestAddTypeRowLayout);
+            Run("Add-worktype popup widens to fit measured labels and uses more available area", TestAddTypeWindowWidth);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
             Run("Equipment global row and ghost sublabels keep position, alternatives and location",
                 TestEquipmentGlobalGroupSubLabel);
@@ -4953,6 +4954,22 @@ namespace OrderedWork.Tests
                 AddTypeRowLayout.IconX(textX, available, 400f, iconSize, gap));
             AssertEqualFloat(0f, AddTypeRowLayout.TextWidth(available, -10f, iconSize, gap));
             AssertEqualFloat(textX + gap, AddTypeRowLayout.IconX(textX, available, -10f, iconSize, gap));
+        }
+
+        private static void TestAddTypeWindowWidth()
+        {
+            const float chrome = 120f;
+            AssertEqualFloat(AddTypeRowLayout.MinWindowWidth,
+                AddTypeRowLayout.WindowWidth(80f, chrome));
+            AssertEqualFloat(AddTypeRowLayout.MinWindowWidth,
+                AddTypeRowLayout.WindowWidth(200f, chrome));
+            AssertEqualFloat(520f, AddTypeRowLayout.WindowWidth(400f, chrome));
+            AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
+                AddTypeRowLayout.WindowWidth(900f, chrome));
+            AssertEqualFloat(AddTypeRowLayout.MinWindowWidth,
+                AddTypeRowLayout.WindowWidth(-50f, -20f));
+            AssertEqualFloat(480f, AddTypeRowLayout.WindowWidth(400f, 80f, 460f, 760f));
+            AssertEqualFloat(460f, AddTypeRowLayout.WindowWidth(100f, 80f, 460f, 400f));
         }
 
         private static void TestEquipmentGlobalPreviewResolution()

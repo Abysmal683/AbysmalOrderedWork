@@ -255,8 +255,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Color typeColor = WorkTypeColorRegistry.GetColor(workType);
-            Widgets.DrawBoxSolid(cardRect, new Color(typeColor.r, typeColor.g, typeColor.b, 0.28f));
+            Widgets.DrawBoxSolid(cardRect, WorkTypeColorRules.CardFill(workType));
             UiBorderStyle style = WorkTypeColorRules.CardStyle(pawn, workType);
             UiBorder.Draw(cardRect, style, false, hovered);
             if (active)

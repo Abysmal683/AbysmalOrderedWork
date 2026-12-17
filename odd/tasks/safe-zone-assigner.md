@@ -9,3 +9,5 @@ Extra in Zone module inspired by mods like AAAA: assigner of safe zones configur
 ## Tasks
 - T1 | Research RimWorld APIs (AreaManager/Area/safe area checks, threat/danger, temperature/environment, distance) and comparable mods; write design proposal (data model, personal/global/both override, 5-zone list, weights/draft rule, safety evaluation, API surface).
 - T2 | Implement after design approval.
+
+L1. User clarified: "web" = research similar cases on the internet; if reviewing other mods, read their licenses to avoid detrimental licenses for development — explicitly open licenses are fine. Do not copy code from closed/unclear-license mods; design independently from API docs + open-license references.

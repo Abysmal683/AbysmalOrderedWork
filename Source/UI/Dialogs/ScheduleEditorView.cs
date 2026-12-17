@@ -16,7 +16,7 @@ namespace OrderedWork.UI
     internal sealed class ScheduleEditorView
     {
         /// <summary>Panel height used by the Schedule tab mosaic for the hours module.</summary>
-        internal const float ModuleHeight = 160f;
+        internal const float ModuleHeight = 164f;
 
         private readonly ScheduleEditorState state;
         private readonly ScheduleBrush brush;
@@ -33,7 +33,7 @@ namespace OrderedWork.UI
             this.controller = controller;
         }
 
-        internal void Draw(Rect moduleRect, Pawn pawn, Action<Rect, float, float> drawFocusRow)
+        internal void Draw(Rect moduleRect, Pawn pawn, Action<Rect, float, float, float> drawFocusRow)
         {
             paint.PollReleased();
             if (Event.current != null && Event.current.type == EventType.MouseUp)
@@ -58,7 +58,7 @@ namespace OrderedWork.UI
             });
         }
 
-        private void DrawPanel(Rect content, Pawn pawn, Action<Rect, float, float> drawFocusRow)
+        private void DrawPanel(Rect content, Pawn pawn, Action<Rect, float, float, float> drawFocusRow)
         {
             const float line = UiSpacing.ControlHeight;
             float width = content.width;
@@ -66,12 +66,15 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Medium;
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule");
-            Rect titleRect = new Rect(0f, 0f, Mathf.Min(120f, width), 22f);
-            Widgets.Label(titleRect, title);
-            Text.Font = GameFont.Small;
+            // R22 S12: flexible title row: measure the actual font height and use
+            // the full available width with ellipsis instead of a fixed 120x22 box.
+            float titleHeight = Mathf.Max(UiSpacing.ControlHeight, Mathf.Ceil(Text.CalcSize(title).y));
+            Rect titleRect = new Rect(0f, 0f, width, titleHeight);
+            WorkPanel.DrawRowText(titleRect, title);
             TooltipHandler.TipRegion(titleRect,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
-            y += 26f;
+            Text.Font = GameFont.Small;
+            y += titleHeight + UiSpacing.Pad;
 
             if (UiButtonBar.Button(new Rect(0f, y, 64f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load")))
             {
@@ -91,33 +94,55 @@ namespace OrderedWork.UI
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.PaintHint", "Left click: paint · Right click: Anything"));
             y += line + UiSpacing.Pad;
 
-            float hourWidth = Mathf.Max(22f, (width - 76f) / SchedulePreset.SlotCount);
-            Widgets.Label(new Rect(0f, y, 72f, UiSpacing.CompactRowHeight),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour"));
+            // R22 S12: measure the row labels once instead of a fixed 76px gutter,
+            // and let the hour cells shrink proportionally when compressed.
+            string hourLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour");
+            string editLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit");
+            string focusLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Row", "Focus");
+            float labelColumn = MeasureLabelColumn(hourLabel, editLabel, focusLabel);
+            float hourWidth = Mathf.Max(1f, (width - labelColumn) / SchedulePreset.SlotCount);
+            WorkPanel.DrawRowText(new Rect(0f, y, Mathf.Max(0f, labelColumn - UiSpacing.Pad), UiSpacing.CompactRowHeight), hourLabel);
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
-                Text.Anchor = TextAnchor.MiddleCenter;
-                Widgets.Label(new Rect(76f + hour * hourWidth, y, hourWidth, UiSpacing.CompactRowHeight),
-                    hour.ToString("00"));
-                Text.Anchor = TextAnchor.UpperLeft;
+                Rect hourRect = new Rect(labelColumn + hour * hourWidth, y, Mathf.Max(1f, hourWidth - 1f), UiSpacing.CompactRowHeight);
+                WorkPanel.DrawCellText(hourRect, hour.ToString("00"), TextAnchor.MiddleCenter);
             }
             y += UiSpacing.CompactRowHeight;
             Widgets.DrawBoxSolid(new Rect(0f, y, width, UiSpacing.Micro), UiColors.SectionSeparator);
             y += UiSpacing.Micro;
-            DrawScheduleRow(y, hourWidth, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit"), pawn);
+            DrawScheduleRow(y, labelColumn, hourWidth, editLabel, pawn);
             y += 30f;
             Widgets.DrawBoxSolid(new Rect(0f, y + UiSpacing.Pad, width, UiSpacing.Micro), UiColors.SectionSeparator);
             y += UiSpacing.Pad + UiSpacing.Micro;
-            drawFocusRow?.Invoke(content, y, hourWidth);
+            drawFocusRow?.Invoke(content, y, labelColumn, hourWidth);
         }
 
-        private void DrawScheduleRow(float y, float hourWidth, string label, Pawn pawn)
+        private static float MeasureLabelColumn(string first, string second, string third)
+        {
+            GameFont previousFont = Text.Font;
+            bool previousWrap = Text.WordWrap;
+            Text.Font = GameFont.Small;
+            Text.WordWrap = false;
+            try
+            {
+                float measured = Mathf.Max(Text.CalcSize(first).x,
+                    Mathf.Max(Text.CalcSize(second).x, Text.CalcSize(third).x));
+                return Mathf.Clamp(measured + UiSpacing.Small, 40f, 80f);
+            }
+            finally
+            {
+                Text.WordWrap = previousWrap;
+                Text.Font = previousFont;
+            }
+        }
+
+        private void DrawScheduleRow(float y, float labelColumn, float hourWidth, string label, Pawn pawn)
         {
             int currentHour = pawn != null && pawn.Map != null ? GenLocalDate.HourOfDay(pawn.Map) : -1;
-            Widgets.Label(new Rect(0f, y, 72f, 24f), label);
+            WorkPanel.DrawRowText(new Rect(0f, y, Mathf.Max(0f, labelColumn - UiSpacing.Pad), 24f), label);
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
-                Rect cell = new Rect(76f + hour * hourWidth, y, hourWidth - 1f, 30f);
+                Rect cell = new Rect(labelColumn + hour * hourWidth, y, Mathf.Max(1f, hourWidth - 1f), 30f);
                 if (pawn != null)
                 {
                     paint.HandleCell(cell, hour, delegate(int index, bool erase)

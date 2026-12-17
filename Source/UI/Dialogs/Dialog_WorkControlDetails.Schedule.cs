@@ -27,8 +27,12 @@ namespace OrderedWork.UI
             Rect focusRect = new Rect(0f, scheduleRect.yMax + gap, content.width, focusHeight);
             Rect zoneRect = new Rect(0f, focusRect.yMax + gap, content.width, zoneHeight);
 
+            // R22 S12: each module owns its own panel background. Horario on top;
+            // Priorities and Remaining are separate bottom modules (no wrapping fill).
+            Rect[] bottomModules = UiFlex.Columns(focusRect, gap, 1.35f, 1f);
             scheduleView?.Draw(scheduleRect, pawn, DrawFocusHourRow);
-            DrawFocusModule(focusRect);
+            DrawFocusPrioritiesModule(bottomModules[0]);
+            DrawFocusRemainingModule(bottomModules[1]);
             DrawZoneModule(zoneRect);
         }
 

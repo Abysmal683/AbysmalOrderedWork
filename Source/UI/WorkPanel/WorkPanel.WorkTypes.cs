@@ -150,10 +150,8 @@ namespace OrderedWork.UI
 
         private void DrawWorkTypeRowSurface(Rect row, int index, WorkTypeDef workType, bool preview, bool hovered)
         {
-            if (preview)
-            {
-                Widgets.DrawBoxSolid(row, UiColors.Card);
-            }
+            // R22 S13: tint the whole row with the shared translucent WorkType fill.
+            Widgets.DrawBoxSolid(row, WorkTypeColorRules.CardFill(workType));
             bool selected = selectedWorkType == workType.defName && workList.DraggingIndex != index;
             bool active = ActiveWorkService.IsActive(pawn, workType);
             if (active)
@@ -374,6 +372,43 @@ namespace OrderedWork.UI
     /// </summary>
     public static class AddTypeRowLayout
     {
+        public const float MinWindowWidth = 460f;
+        public const float MaxWindowWidth = 760f;
+
+        /// <summary>
+        /// Window width for the add-worktype popup (R22 S11): grow with the widest
+        /// measured row label plus its chrome so labels are never clipped by a narrow
+        /// fixed popup, and keep a generous minimum so the list uses the available area.
+        /// </summary>
+        public static float WindowWidth(float maxLabelWidth, float chromeWidth)
+        {
+            return WindowWidth(maxLabelWidth, chromeWidth, MinWindowWidth, MaxWindowWidth);
+        }
+
+        public static float WindowWidth(float maxLabelWidth, float chromeWidth, float minWidth, float maxWidth)
+        {
+            if (minWidth < 0f)
+            {
+                minWidth = 0f;
+            }
+            if (maxWidth < minWidth)
+            {
+                maxWidth = minWidth;
+            }
+            float label = maxLabelWidth > 0f ? maxLabelWidth : 0f;
+            float chrome = chromeWidth > 0f ? chromeWidth : 0f;
+            float width = label + chrome;
+            if (width < minWidth)
+            {
+                width = minWidth;
+            }
+            if (width > maxWidth)
+            {
+                width = maxWidth;
+            }
+            return width;
+        }
+
         public static float TextWidth(float availableWidth, float measuredTextWidth, float iconSize, float gap)
         {
             // Plain float math (no UnityEngine helpers) so the rule stays testable
@@ -397,18 +432,19 @@ namespace OrderedWork.UI
     }
 
     /// <summary>
-    /// Work Panel add-worktype dropdown (R17 S2, R19 S2): a small popup with the
-    /// shared panel background (UiColors.PanelBody over the standard window
-    /// background) and a title header. Rows keep only zebra over the panel
-    /// background plus a hover border (no extra per-row fill), with the passion
-    /// icon placed right next to the worktype + skill level text and the full
-    /// WorkType tooltip. Rows are centered ControlHeight multiples of 4.
+    /// Work Panel add-worktype dropdown (R17 S2, R19 S2, R22 S11): a popup with
+    /// the shared gray panel background below the normal window title bar (so the
+    /// vanilla close X is never covered by the fill). Its width is measured from
+    /// the widest row label so labels fit comfortably, with a generous minimum.
+    /// Rows keep only zebra over the panel background plus a hover border (no
+    /// extra per-row fill), with the passion icon placed right next to the
+    /// worktype + skill level text and the full WorkType tooltip.
     /// </summary>
     internal sealed class WorkPanelAddTypeWindow : Window
     {
-        private const float RowHeight = UiSpacing.ControlHeight;
-        private const float HeaderHeight = UiSpacing.ControlHeight;
-        private const int MaxVisibleRows = 10;
+        private const float RowHeight = UiSpacing.RowHeight;
+        private const float HeaderHeight = UiSpacing.RowHeight;
+        private const int MaxVisibleRows = 12;
         private const float RowInset = UiSpacing.Small;
 
         private readonly string title;
@@ -419,6 +455,8 @@ namespace OrderedWork.UI
         private readonly Action<WorkTypeDef> onSelect;
         private Vector2 scroll;
         private string search = "";
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         internal WorkPanelAddTypeWindow(
             string title,
@@ -456,82 +494,141 @@ namespace OrderedWork.UI
         {
             get
             {
-                // Window.Margin contracts the content rect by StandardMargin on each
-                // side; add it back so the header, search field and visible rows fit
-                // without a stray scrollbar.
-                float contentHeight = HeaderHeight + UiSpacing.Pad + UiSpacing.ControlHeight
-                    + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
-                return new Vector2(UiSpacing.DropdownMaxWidth + 60f, contentHeight + StandardMargin * 2f);
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    computedInitialSize = ComputeInitialSize();
+                }
+                return computedInitialSize;
             }
+        }
+
+        private Vector2 ComputeInitialSize()
+        {
+            // Measure every row label once with the same font the rows draw in.
+            GameFont previousFont = Text.Font;
+            bool previousWrap = Text.WordWrap;
+            Text.Font = GameFont.Small;
+            Text.WordWrap = false;
+            float maxLabelWidth = 0f;
+            try
+            {
+                for (int i = 0; i < types.Count; i++)
+                {
+                    string text = label != null ? label(types[i]) : "";
+                    if (string.IsNullOrEmpty(text))
+                    {
+                        continue;
+                    }
+                    float labelWidth = Text.CalcSize(text).x;
+                    if (labelWidth > maxLabelWidth)
+                    {
+                        maxLabelWidth = labelWidth;
+                    }
+                }
+            }
+            finally
+            {
+                Text.Font = previousFont;
+                Text.WordWrap = previousWrap;
+            }
+
+            // Chrome: window margins, row insets, passion icon + gap, scrollbar
+            // gutter (track + gap) so a vertical bar never clips the label.
+            float chrome = StandardMargin * 2f + RowInset * 2f + UiSpacing.IconSmall
+                + UiSpacing.Pad + WorkGridScrollView.Thickness + 4f + UiSpacing.Small;
+            float width = AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome);
+            float contentHeight = HeaderHeight + UiSpacing.Pad + UiSpacing.ControlHeight
+                + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
+            return new Vector2(width, contentHeight + StandardMargin * 2f);
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
-            Rect header = new Rect(0f, 0f, inRect.width, HeaderHeight);
-            WorkPanel.DrawRowText(header, title);
-            if (Mouse.IsOver(header))
+            // R22 S11: keep the title bar on the normal window background so the
+            // vanilla close X is never covered; the gray panel fill starts below it.
+            Rect header = new Rect(0f, 0f, Mathf.Max(0f, inRect.width - UiSpacing.CloseButtonSize - UiSpacing.Small), HeaderHeight);
+            Rect body = new Rect(inRect.x, inRect.y + HeaderHeight, inRect.width,
+                Mathf.Max(0f, inRect.height - HeaderHeight));
+            Widgets.DrawBoxSolid(body, UiColors.PanelBody);
+            GameFont previousFont = Text.Font;
+            try
             {
-                TooltipHandler.TipRegion(header, title);
-            }
-            Rect viewport = new Rect(inRect.x, inRect.y + HeaderHeight + UiSpacing.Pad, inRect.width,
-                Mathf.Max(0f, inRect.height - HeaderHeight - UiSpacing.Pad));
-            Rect searchRect = new Rect(viewport.x, viewport.y, viewport.width, UiSpacing.ControlHeight);
-            search = UiSearchField.Draw(searchRect, search ?? "",
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SearchTip", "Search WorkTypes."));
-            Rect listRect = new Rect(inRect.x, searchRect.yMax + UiSpacing.Pad, inRect.width,
-                Mathf.Max(0f, inRect.yMax - searchRect.yMax - UiSpacing.Pad));
-            List<WorkTypeDef> visible = FilteredTypes();
-            if (visible.Count == 0)
-            {
-                Widgets.Label(new Rect(listRect.x + RowInset, listRect.y,
-                    Mathf.Max(0f, listRect.width - RowInset * 2f), RowHeight),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
-                return;
-            }
-            UiScrollPane.Draw(listRect, ref scroll,
-                Mathf.Max(listRect.height, visible.Count * RowHeight), this, delegate(Rect view)
+                Text.Font = GameFont.Medium;
+                WorkPanel.DrawRowText(header, title);
+                if (Mouse.IsOver(header))
                 {
-                    for (int i = 0; i < visible.Count; i++)
+                    TooltipHandler.TipRegion(header, title);
+                }
+                Text.Font = GameFont.Small;
+                Rect searchRect = new Rect(body.x + RowInset, body.y + UiSpacing.Pad,
+                    Mathf.Max(0f, body.width - RowInset * 2f), UiSpacing.ControlHeight);
+                search = UiSearchField.Draw(searchRect, search ?? "",
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SearchTip", "Search WorkTypes."));
+                Rect listRect = new Rect(body.x, searchRect.yMax + UiSpacing.Pad, body.width,
+                    Mathf.Max(0f, body.yMax - searchRect.yMax - UiSpacing.Pad));
+                List<WorkTypeDef> visible = FilteredTypes();
+                if (visible.Count == 0)
+                {
+                    Widgets.Label(new Rect(listRect.x + RowInset, listRect.y,
+                        Mathf.Max(0f, listRect.width - RowInset * 2f), RowHeight),
+                        OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
+                    return;
+                }
+                UiScrollPane.Draw(listRect, ref scroll,
+                    Mathf.Max(listRect.height, visible.Count * RowHeight), this, delegate(Rect view)
                     {
-                        WorkTypeDef type = visible[i];
-                        Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight);
-                        // R19 S2: zebra straight over the panel background; hover
-                        // adds only the standard border, never another fill.
-                        UiZebra.Draw(row, i);
-                        bool hovered = Mouse.IsOver(row);
-                        if (hovered)
+                        bool previousWrap = Text.WordWrap;
+                        Text.WordWrap = false;
+                        try
                         {
-                            UiBorder.Draw(row, UiBorderStyle.Standard, false, true);
+                            for (int i = 0; i < visible.Count; i++)
+                            {
+                                WorkTypeDef type = visible[i];
+                                Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight);
+                                // R19 S2: zebra straight over the panel background; hover
+                                // adds only the standard border, never another fill.
+                                UiZebra.Draw(row, i);
+                                bool hovered = Mouse.IsOver(row);
+                                if (hovered)
+                                {
+                                    UiBorder.Draw(row, UiBorderStyle.Standard, false, true);
+                                }
+                                string text = label(type);
+                                Rect textArea = WorkPanel.RowSlice(row, row.x + RowInset,
+                                    Mathf.Max(0f, row.width - RowInset * 2f));
+                                float measuredWidth = Text.CalcSize(text).x;
+                                float textWidth = AddTypeRowLayout.TextWidth(textArea.width, measuredWidth,
+                                    UiSpacing.IconSmall, UiSpacing.Pad);
+                                WorkPanel.DrawRowText(WorkPanel.RowSlice(row, textArea.x, textWidth), text);
+                                float iconX = AddTypeRowLayout.IconX(textArea.x, textArea.width, measuredWidth,
+                                    UiSpacing.IconSmall, UiSpacing.Pad);
+                                Rect iconRect = new Rect(iconX,
+                                    row.y + Mathf.Max(0f, (row.height - UiSpacing.IconSmall) * 0.5f),
+                                    UiSpacing.IconSmall, UiSpacing.IconSmall);
+                                WorkTypePaletteView.DrawPassionIcon(iconRect, passion(type));
+                                if (hovered)
+                                {
+                                    TooltipHandler.TipRegion(row, tooltip(type));
+                                }
+                                if (Widgets.ButtonInvisible(row))
+                                {
+                                    onSelect?.Invoke(type);
+                                    Close(true);
+                                    return;
+                                }
+                            }
                         }
-                        string text = label(type);
-                        Rect textArea = WorkPanel.RowSlice(row, row.x + RowInset,
-                            Mathf.Max(0f, row.width - RowInset * 2f));
-                        GameFont previousFont = Text.Font;
-                        Text.Font = GameFont.Small;
-                        float measuredWidth = Text.CalcSize(text).x;
-                        Text.Font = previousFont;
-                        float textWidth = AddTypeRowLayout.TextWidth(textArea.width, measuredWidth,
-                            UiSpacing.IconSmall, UiSpacing.Pad);
-                        WorkPanel.DrawRowText(WorkPanel.RowSlice(row, textArea.x, textWidth), text);
-                        float iconX = AddTypeRowLayout.IconX(textArea.x, textArea.width, measuredWidth,
-                            UiSpacing.IconSmall, UiSpacing.Pad);
-                        Rect iconRect = new Rect(iconX,
-                            row.y + Mathf.Max(0f, (row.height - UiSpacing.IconSmall) * 0.5f),
-                            UiSpacing.IconSmall, UiSpacing.IconSmall);
-                        WorkTypePaletteView.DrawPassionIcon(iconRect, passion(type));
-                        if (hovered)
+                        finally
                         {
-                            TooltipHandler.TipRegion(row, tooltip(type));
+                            Text.WordWrap = previousWrap;
                         }
-                        if (Widgets.ButtonInvisible(row))
-                        {
-                            onSelect?.Invoke(type);
-                            Close(true);
-                            return;
-                        }
-                    }
-                });
+                    });
+            }
+            finally
+            {
+                Text.Font = previousFont;
+            }
         }
 
         private List<WorkTypeDef> FilteredTypes()
