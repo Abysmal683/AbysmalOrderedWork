@@ -167,3 +167,16 @@ S4. Work tab Giver button: stays always functional even with nothing selected (n
 ## Round 23 — Work tab module titles/proportions + save/load placement
 
 S1. Work Panel (Work tab): module titles in bold + descriptive tooltip each; review proportions; remove the redundant top title ("Work"/"Trabajo") that only takes space; relocate save/load buttons (currently detached and awkwardly placed) into their respective module panels with their own backgrounds (bounds respected); general reaccommodation to keep modules aligned.
+
+### Round 23 status
+
+- S1 done (`9077a1b`): the redundant top `Work`/`Trabajo` title band is removed (`WorkPanelRects.Header` deleted; content starts at the panel body). Each module draws through `UiPanel.Draw` with the standard background/padding: Work types, Givers/Specialized stats and Skills/Base stats; the `Cannot` sub-list no longer paints its own fill. Module titles are bold (`WorkPanel.DrawBoldRowText`) with descriptive tooltips (`WorkPanel.DrawModuleTitle`): `Work.TypesTip`, `Work.GiversTitleTip`, `Work.CannotTip`, `Skills.TitleTip`, `Stats.BaseTip`, `Stats.SpecializedTip`. `Load`/`Save` (64 px each) moved onto the Work types title row and `Clipboard` (96 px) into its action toolbar next to Recom./Givers/Add, all inside the module bounds through `WorkPanelMetrics.WorkTypesHeader(contentWidth)`/`WorkTypesHeaderSlots`; `WorkPanel.Actions` now exposes `OpenLoadWorkPreset`/`OpenSaveWorkPreset` with `Work.LoadTip`/`Work.SaveTip`.
+- Pure layout rules in `WorkPanelMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`): module padding/header metrics, column widths (left 0.32 clamp 320..420, middle 0.33 clamp 300..440, metadata min 260 and surplus), two-row Work types header (28 px title row + gap + 28 px toolbar), stacked heights 392/304/372, skills 58% clamp 160..440, expanded stats 30% clamp 96..180; skills rows also use the shared row slices/bar width.
+- Keys: removed `OrderedWork.Work.Title`; added `OrderedWork.Work.TypesTip`, `GiversTitleTip`, `LoadTip`, `SaveTip`, `CannotTip`, `OrderedWork.Skills.TitleTip`, `OrderedWork.Stats.BaseTip`, `OrderedWork.Stats.SpecializedTip` (EN/ES/ES-LatAm).
+- Tests: 3 new pure tests (`TestWorkPanelColumnLayout`, `TestWorkPanelWorkTypesHeader`, `TestWorkPanelSectionHeights`); suite 192/192. Earlier round 22 added `TestAddTypeWindowWidth` (suite 189).
+
+### Round 23 log
+
+- Implementation: `9077a1b` (`feat(ui): Work tab module headers/tooltips, remove redundant title, relocate save/load into module`).
+- Docs synced: `docs/reference/work-panel.md`, `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/ui-layout-rules.md`, `docs/reference/ui-gadgets.md`, `docs/explanation/equipment-drag-model.md`, `CHANGELOG.md`, `STATUS.md`, `README.md` (192/192), `odd/tasks/ui-visual-uniformity.md`.
+- Open: in-game visual verification of the module frames, bold titles/tooltips and the relocated Load/Save/Clipboard controls.

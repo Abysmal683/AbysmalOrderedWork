@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-17** (round 21).
+Last reviewed: **2026-12-17** (rounds 22-23).
 
 
 ## Runtime fields
@@ -84,9 +84,9 @@ valid focus entries in focus order (first N stored entries)
 | `ScheduleEditorState` | name and one-shot timetable sanitize per pawn |
 | `ScheduleBrush` | assignment brush palette and paint/erase |
 | `ScheduleApplyController` | load and save presets |
-| `ScheduleEditorView` | Schedule hours module (`UiPanel`) inside the Schedule tab mosaic; timetable drawing and current-hour bars |
+| `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; measured/flexible title, measured 40-80 px label gutter, flexible hour width, timetable drawing and current-hour bars |
 | `ScheduleVisuals` | assignment labels and colors, current-hour bars from `ScheduleRules.HourColor` |
-| `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours, Focus and Zone modules each in their own `UiPanel` with gaps |
+| `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours in its own `UiPanel` on top; Priorities and Remaining split below as two separate `UiPanel` modules (`UiFlex.Columns` 1.35:1); Zone in its own panel |
 | `Dialog_WorkControlDetails.Zone.cs` | Zone module inside the Schedule mosaic with its own scroll owner |
 | `UiPaintGesture` (`Source/UI/Layout/UiPaintBrush.cs`) | shared paint/erase drag gesture over `UiDragState`/`UiDragPaintGesture` |
 | `UiPaintPalette` (`Source/UI/Layout/UiPaintBrush.cs`) | shared brush swatch + float-menu picker |
@@ -98,18 +98,23 @@ outside-release cleanup through `UiDragState.CancelIfReleased`) and `UiPaintPale
 
 ## UI controls
 
-The Focus module sits in the Schedule tab mosaic and is laid out in three columns:
-**priorities | remaining | actions**.
+The Schedule tab mosaic is four `UiPanel` modules: **Schedule hours** on top,
+**Priorities** and **Remaining** as separate panels below (1.35:1), then
+**Zone**. The Priorities panel holds the focused rows plus an actions column
+(**priorities | actions**).
 
 | Control | Effect |
 |---|---|
-| Focus hour row | Left click selects the hour; right click clears that hour's focus; the current hour shows the gradient bars |
+| Focus header | Title `Focus` (tooltip `OrderedWork.ScheduleFocus.Info`), hour arrows with the `HH:00` label between them, then the short description (`InfoShort`, same `Info` tooltip); hidden when the header is too narrow |
+| Focus hour row | Left click selects the hour; right click clears that hour's focus; the current hour shows the gradient bars; the `Focus` label has the `Info` tooltip |
 | Hour arrows (`<` / `>`) | Step the selected hour by one |
 | Focus brush palette | Picks the WorkType painted by the next click/drag |
-| Priority rows (1..N) | Left click paints the selected brush into that priority; right click removes it; drag the row handle to reorder priorities |
+| Priority rows | Only filled rows are drawn; left click paints the selected brush into that priority; right click removes it; drag the row handle to reorder priorities |
+| Priorities counter | Small `used/columns` counter beside the `Priorities` title with tooltip `OrderedWork.ScheduleFocus.PrioritySlotsTip` (`Priority slots: {0} of {1} used · {2} available`) |
 | `Add` button | Opens the searchable WorkType picker panel (search text, tooltips, skill name+level, passion) for the next priority slot |
-| Remaining area | Read-only list of the works done after the prioritized N, enriched with skill name+level, passion and WorkType color |
+| Remaining area | Read-only list of the works done after the prioritized N: passion icon, skill level, skill name and WorkType name, filled with `WorkTypeColorRules.CardFill`; hovering shows the WorkType tooltip with description, level, passion and WorkGivers |
 | Overflow notice | Shown when stored focus exceeds N; tooltip lists the ignored entries |
+| `Clear hour` | Clears all focus for the selected hour (same as right-clicking its hour cell); enabled only while the hour has focus; tooltip `OrderedWork.ScheduleFocus.ClearHourTip` |
 | `Clear all` | Remove all per-pawn focus overrides; requires a second click (`Confirm clear all`) within 5 seconds |
 | `Copy hour` | Copy the selected hour's focus into local memory |
 | `Paste hour` | Validate and replace the selected hour's focus |
@@ -120,6 +125,15 @@ The small preview-of-result ("Visible") strip was removed. Editing needs no appl
 paint/erase/add/reorder writes the hour override immediately, and the runtime applies the
 new focus at the next hour boundary.
 
+Round 22 removed the empty priority placeholders and their `CellEmptyTip` key (priorities
+show only filled rows plus the `used/columns` counter) and added the Focus `Clear hour`
+action, the `Info`/`InfoShort` descriptions and the `PrioritySlotsTip` tooltip. The Focus
+picker is the shared `WorkPanelAddTypeWindow`, so it uses the measured width
+(`AddTypeRowLayout.WindowWidth`, 460..760), 28 px rows, 12 visible rows and the title-safe
+background (panel fill starts below the title bar). The Schedule hours module title is
+measured with a flexible height, the row label gutter is measured and clamped to 40-80 px
+(`MeasureLabelColumn`), and the 24 hour cells share the remaining width proportionally.
+
 ## Files
 
 | Path | Role |
@@ -129,7 +143,7 @@ new focus at the next hour boundary.
 | `Source/Config/WorkFocusPreset.cs` | Portable 24-hour preset model (storage cap 8) |
 | `Source/Config/WorkFocusPresetStore.cs` | Atomic JSON store |
 | `Source/Services/HourFocusService.cs` | Hour-boundary runtime overlay clamped to the configured N |
-| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.cs` | Focus module drawing: hour row, priorities/remaining/actions columns |
+| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.cs` | Focus drawing: hour row, header with arrows/description, separate Priorities and Remaining `UiPanel` modules, actions |
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Actions.cs` | Paint/erase, `MovePriority`/`AddPriority`, searchable picker, brush candidates, copy/paste, two-phase clear |
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Presets.cs` | Preset capture/apply |
 | `Source/UI/Layout/UiPaintBrush.cs` | Shared paint gesture and brush palette |

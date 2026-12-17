@@ -108,7 +108,7 @@ No duplicated index calculations in UI.
 ## Visual projections
 
 - Floating card: follows `Event.current.mousePosition`; represents the source. `UiDragGhost.DrawFloating(icon, label, mouse, preferredSize, preview)` shapes the card like the dragged element with the text inside it: width from the measured label between `UiDragCardLayout` min/max, height from the label line count, optional icon column, multi-line labels stacked. Every floating card carries ~10% extra width (`UiDragCardLayout.ExtraSpaceFactor` = 1.1 through `ExtraWidth(width)`): `CardWidth` applies it to the measured width and `DrawFloating` applies it to a caller `preferredSize` width, so text and borders never sit flush. A positive `preferredSize` overrides the measured shape; Work Control lanes and the palette pass the lane card size (`WorkControlMetrics.CardWidth`/`CardHeight`) so the pre-drop preview matches the lane card. Editor, pawn lists, Work Control and the palette all use this card.
-- Preview hook: `DrawFloating` takes an optional `Action<Rect> preview`. When supplied, the caller draws the mirror of the real card inside `card` and the default label/border are skipped. `UiCardPreview.Draw` is the non-interactive mirror (same fill, icon, labels and border state as `UiCard`, never resolving hover or consuming clicks). Editor Added Global/Local rows, inventory cards, assigned-set rows, pawn Required cards/local rows, Work Control lane cards (`WorkControlRows.DrawCardSurface`) and the palette all pass their real surface as preview, so the ghost shows icon, name, count, priority/state and badges exactly as the drop will. Since round 20 the editor Added Global inventory ghost shows the icon, name and the `#N · AN · location` sublabel (`GroupGhostSubLabel`: original execution `#N`, alternatives indicator, `Inventory`) with the original `#N` kept during the drag and no quantity overlay; clothing/cell entries share the `#N · AN · location` format and keep their substitute/reserved badges.
+- Preview hook: `DrawFloating` takes an optional `Action<Rect> preview`. When supplied, the caller draws the mirror of the real card inside `card` and the default label/border are skipped. `UiCardPreview.Draw` is the non-interactive mirror (same fill, icon, labels and border state as `UiCard`, never resolving hover or consuming clicks). Editor Added Global/Local rows, inventory cards, assigned-set rows, pawn Required cards/local rows, Work Control lane cards (`WorkControlRows.DrawCardSurface`) and the palette all pass their real surface as preview, so the ghost shows icon, name, count, priority/state and badges exactly as the drop will. Since round 22 the Work Control lane card and palette surfaces paint the translucent WorkType fill through `WorkTypeColorRules.CardFill` (alpha 0.28, 0.55 while lifted), which the drag previews inherit. Since round 20 the editor Added Global inventory ghost shows the icon, name and the `#N · AN · location` sublabel (`GroupGhostSubLabel`: original execution `#N`, alternatives indicator, `Inventory`) with the original `#N` kept during the drag and no quantity overlay; clothing/cell entries share the `#N · AN · location` format and keep their substitute/reserved badges.
 - Insertion line/gap/target card: represents `(target, before)`; lives at the
   destination and never follows the pointer.
 - Only one destination visual is active at a time.
@@ -315,7 +315,7 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 |---|---|
 | Drag state | `Source/UI/Layout/UiDragState.cs` |
 | Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `UiCardPreview`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
-| Card border tint | `Source/OrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` |
+| WorkType tint and fill | `Source/OrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` (`CardStyle` border, `CardFill` translucent fill) |
 | Scroll modifier | `Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `Source/UI/WorkPanel/WorkGridScrollView.cs` |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
@@ -424,6 +424,10 @@ color on the full border); `UiDragGap` lift helpers. Suite: 155 tests. Task file
   (`EquipmentInventoryLocalNavigation`); the Work tab `Givers` toggle stays
   enabled with nothing selected (`WorkEditorState.ToggleGivers`). Suite: 175
   tests. Task file:
+  [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
+- Round 22 (`71e3bc1`): WorkType card/row fill via `WorkTypeColorRules.CardFill` on Work Control cards, palette chips, Work Panel rows and Focus rows replaces the left accent strip; Focus mosaic splits into separate Priorities and Remaining panels and the add-worktype/Focus picker measures its width with `AddTypeRowLayout.WindowWidth`. Suite: 189 tests. Task file:
+  [`odd/tasks/scheduler-rework.md`](../../odd/tasks/scheduler-rework.md).
+- Round 23 (`9077a1b`): Work tab drops the redundant top title band; modules use `UiPanel` frames, bold titles with tooltips, and `WorkPanelMetrics` layout rules with Load/Save/Clipboard inside the Work types module. Suite: 192 tests. Task file:
   [`odd/tasks/ui-visual-uniformity.md`](../../odd/tasks/ui-visual-uniformity.md).
 - `feat/equipment-v1`: historical branch with all attempts.
 - `feat/equipment-drag-reset`: clean branch from `07b5fd0` for the rewrite.

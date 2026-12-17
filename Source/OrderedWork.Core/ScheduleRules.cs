@@ -6,15 +6,19 @@ namespace OrderedWork.Core
     /// <summary>Pure RGB value for the 24h current-hour gradient (0..1 channels).</summary>
     public readonly struct ScheduleHourColor
     {
-        public readonly float R;
-        public readonly float G;
-        public readonly float B;
+        private readonly float r;
+        private readonly float g;
+        private readonly float b;
+
+        public float R => r;
+        public float G => g;
+        public float B => b;
 
         public ScheduleHourColor(float r, float g, float b)
         {
-            R = r;
-            G = g;
-            B = b;
+            this.r = r;
+            this.g = g;
+            this.b = b;
         }
     }
 

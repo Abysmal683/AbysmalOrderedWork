@@ -9,12 +9,12 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (round 21).
+Last reviewed: **2026-12-17** (rounds 22-23).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
 The pawn detail tabs are **Work**, **Schedule** (and **Equipment** when the equipment system is enabled).
-The **Schedule** tab is a mosaic of three modules: **Schedule hours**, **Priority/Focus** and **Zone**.
+The **Schedule** tab is a mosaic of four panel modules: **Schedule hours** on top, **Priorities** and **Remaining** as two separate panels below, and **Zone** at the bottom.
 
 ## Set the number of priority columns
 
@@ -42,14 +42,21 @@ effective order at the next hour boundary.
 
 ## Read the layout
 
-The Focus module uses three columns: **priorities | remaining | actions**.
+The Focus area is split into a **Priorities** panel (focus rows + actions column) and a
+separate **Remaining** panel.
 
-- The **1..N priority rows** are drag-reorderable.
+- The **Focus header** shows the hour arrows with the `HH:00` label between them, plus a
+  short description (`InfoShort`) whose tooltip (also on the `Focus` title and label) explains
+  that focus prioritizes work for the selected hour only and never edits vanilla priorities.
+- Only filled **priority rows** are drawn and are drag-reorderable; the small `used/columns`
+  counter beside the **Priorities** title has a tooltip with the used and available slots.
 - The **Remaining after prioritized** area lists the works done after the prioritized
-  N (works not in the priority columns, in the pawn's base work order). Rows show the
-  WorkType name, skill name+level, passion and WorkType color.
-- The **Schedule hours** module shows the current hour with vertical edge bars colored by
-  the pure 24h gradient (blue/violet night → orange/yellow day → blue/violet night).
+  N (works not in the priority columns, in the pawn's base work order). Each row shows the
+  passion icon, skill level, skill name and WorkType name over the WorkType color fill;
+  hovering shows the WorkType tooltip with its WorkGivers.
+- The **Schedule hours** module uses a measured label gutter and flexible hour columns, and
+  shows the current hour with vertical edge bars colored by the pure 24h gradient
+  (blue/violet night → orange/yellow day → blue/violet night).
 
 An unavailable WorkType is skipped; the next focus is used, then the base order's first entry.
 
@@ -57,6 +64,8 @@ An unavailable WorkType is skipped; the next focus is used, then the base order'
 
 - Right click a priority row to remove that entry.
 - Right click an hour cell to clear the whole hour; the message lists the removed entries.
+- `Clear hour` in the actions column clears the selected hour's focus (same as right-clicking
+  its hour cell); it is enabled only while the hour has focus.
 - `Clear all` removes every focus override for the pawn. It is two-phase: the first click arms
   `Confirm clear all` for 5 seconds, the second click clears.
 

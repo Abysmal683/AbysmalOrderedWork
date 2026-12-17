@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (round 21).
+Last reviewed: **2026-12-17** (rounds 22-23).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -54,18 +54,37 @@ Margin is outside the background. Padding is inside it.
 - Clickable rows use hover feedback.
 - Long labels use `Widgets.LabelEllipses` with a full-text tooltip.
 - Dropdowns reserve scrollbar width and use a wider default.
-- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) use the shared panel background (`UiColors.PanelBody` over the standard window background, with shadow) and a title header; rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text. Round 21 added a search field at the top and a `No matches` state.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) keep the title bar on the normal window background and start the gray `UiColors.PanelBody` fill below it, so the vanilla close X is never covered. Round 22 measures the width from the widest row label in the small font through `AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome)` (min 460, max 760), with 28 px (`UiSpacing.RowHeight`) rows and 12 visible rows. Rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text; round 21 added the search field and `No matches` state.
 
 ## Details Schedule mosaic
 
-- The Schedule tab (tabs: Work / Schedule / Equipment when enabled; no Zone tab) stacks three
-  `UiPanel` modules with `UiSpacing.Small` gaps: Schedule hours, Priority/Focus and Zone.
-- Each module owns its padding/background; the Focus remaining list and the Zone module use
-  `UiScrollPane` with distinct scroll owners, and Section/table columns use `UiTable`
-  (priorities | remaining | actions).
+- The Schedule tab (tabs: Work / Schedule / Equipment when enabled; no Zone tab) stacks
+  `UiPanel` modules with `UiSpacing.Small` gaps: Schedule hours on top, then Priorities and
+  Remaining as two separate bottom panels (`UiFlex.Columns` 1.35:1, each with its own
+  background), then Zone. Prioritized and remaining content never share one wrapping
+  background.
+- Each module owns its padding/background; the Remaining list and the Zone module use
+  `UiScrollPane` with distinct scroll owners, and the Priorities panel uses `UiTable`
+  (priority rows | actions).
+- The Schedule hours title is measured with a flexible height, the row label gutter is
+  measured and clamped to 40-80 px (`MeasureLabelColumn` over Hour/Edit/Focus labels), and
+  the 24 hour cells share the remaining width (`(width - labelColumn) / 24`).
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
+
+## Work Panel modules
+
+- The Work Panel has no top title band; its three columns are `UiPanel` modules whose
+  padding/background come from `UiPanel.Draw`. Pure math lives in `WorkPanelMetrics`
+  (`Source/UI/Layout/WorkPanelLayout.cs`): left column 0.32 clamped 320..420, middle 0.33
+  clamped 300..440, metadata min 260 and takes the surplus, stacked heights 392/304/372,
+  module header height `UiSpacing.ControlHeight` + `UiSpacing.Pad` gap, skills section 58%
+  clamped 160..440, expanded stats 30% clamped 96..180.
+- The Work types module uses a two-row header (`WorkPanelMetrics.WorkTypesHeader`): the
+  title row holds the bold title and Load/Save (64 px each), the toolbar row holds
+  Recom. / Givers / Add (64 px) and Clipboard (96 px); `WorkTypesHeaderSlots` keeps the
+  buttons inside the module content width.
 
 ## Window edges
 

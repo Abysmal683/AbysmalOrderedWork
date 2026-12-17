@@ -3,19 +3,44 @@ title: Work Panel reference
 owner: TBD
 sources:
   - Source/UI/WorkPanel/**
-verified: 46b4337
+verified: 9077a1b
 status: current
 ---
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (round 20).
+Last reviewed: **2026-12-17** (rounds 22-23).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
 stats. Selection and hover rules live in `WorkEditorState`, separate from layout
 and widgets. There is no separate pin action: selecting a WorkType is the only
 way to fix the specialized stats.
+
+## Module frames and layout
+
+- Round 23 removed the redundant top **Work** title band (`WorkPanelRects.Header`
+  is gone; modules start at the panel content area). The three columns are
+  `UiPanel` modules with the standard background/padding: **Work types**,
+  **Givers / Specialized stats** and **Skills / Base stats**.
+- Pure layout metrics live in `WorkPanelMetrics` and `WorkTypesHeaderSlots`
+  (`Source/UI/Layout/WorkPanelLayout.cs`), so the column widths, header slots
+  and section heights are covered by tests: left column 0.32 clamped 320..420,
+  middle column 0.33 clamped 300..440, metadata min 260 and takes the surplus;
+  stacked heights 392/304/372; skills section 58% clamped 160..440; expanded
+  stats 30% clamped 96..180.
+- Module titles are bold (`WorkPanel.DrawBoldRowText`) with descriptive
+  tooltips (`WorkPanel.DrawModuleTitle`): `OrderedWork.Work.TypesTip`,
+  `OrderedWork.Work.GiversTitleTip`, `OrderedWork.Work.CannotTip`,
+  `OrderedWork.Skills.TitleTip`, `OrderedWork.Stats.BaseTip` and
+  `OrderedWork.Stats.SpecializedTip`. The removed top title key was
+  `OrderedWork.Work.Title`.
+- **Load / Save / Clipboard** live inside the Work types module
+  (`WorkPanelMetrics.WorkTypesHeader(contentWidth)`): Load and Save (64 px
+  each) sit on the title row right edge, and the second toolbar row holds
+  Recom. / Givers / Add / Clipboard. Tooltips are `OrderedWork.Work.LoadTip`
+  and `OrderedWork.Work.SaveTip`. The `Cannot` sub-list no longer paints its
+  own panel fill; it sits inside the Work types content.
 
 ## Work list
 
@@ -34,6 +59,9 @@ way to fix the specialized stats.
 - Rows reorder through the shared `UiDragList` drag model: body gap or insertion
   line per the apparel drag slot body setting (`equipmentApparelDragGap`) and a
   floating row preview.
+- Round 22: every row (including the drag preview) is filled with the shared
+  translucent WorkType color `WorkTypeColorRules.CardFill(workType)` instead of
+  a flat card background or left accent strip.
 - Row layout: 8px horizontal inset (`RowInset = UiSpacing.Small`) and labels
   centered over the whole row height through `WorkPanel.RowSlice`/`DrawRowText`/
   `DrawCellText` (`TextAnchor.MiddleLeft`/`MiddleCenter` + `LabelEllipses`), so a
@@ -95,8 +123,14 @@ way to fix the specialized stats.
 - A text search box (`UiSearchField`, tooltip `OrderedWork.WorkTypes.SearchTip`) filters the
   list by label, short label, defName or the row label (which includes the skill). With no
   matches it shows `OrderedWork.Common.NoMatches` (`No matches`) instead of the list.
-- Rows are capped at 10 visible rows with their own scroll pane (`UiScrollPane`).
-  Each row is one `UiSpacing.ControlHeight` tall.
+- Round 22 proportions: the popup width is measured once from the widest row
+  label in the small font (`ComputeInitialSize`) and clamped by
+  `AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome)` (min 460, max 760); rows
+  are `UiSpacing.RowHeight` (28 px) and up to 12 are visible. The same window is
+  the Focus priority picker, so both pickers share these proportions.
+- Round 22 title-safe background: the gray panel fill (`UiColors.PanelBody`)
+  starts below the title bar; the title sits on the normal window background
+  and is drawn with `GameFont.Medium`, so the vanilla close X is never covered.
 - Rows draw zebra over the panel background plus a hover border only (no extra
   per-row fill). Each row shows the WorkType + skill level text and a passion
   icon placed next to the skill level text by the pure `AddTypeRowLayout`
@@ -110,10 +144,18 @@ way to fix the specialized stats.
 restored `OrderedWork.Work.AddType` (the add-worktype popup title) in
 EN/ES/ES-LatAm. Round 20 updated `OrderedWork.Work.GiversTip` in EN/ES/ES-LatAm
 to name the selected or hovered WorkType. Round 21 added
-`OrderedWork.WorkTypes.SearchTip` in EN/ES/ES-LatAm.
+`OrderedWork.WorkTypes.SearchTip` in EN/ES/ES-LatAm. Round 23 added the module
+and action tips `Work.TypesTip`, `Work.GiversTitleTip`, `Work.LoadTip`,
+`Work.SaveTip`, `Work.CannotTip`, `Skills.TitleTip`, `Stats.BaseTip` and
+`Stats.SpecializedTip`, and removed `OrderedWork.Work.Title`.
 
 Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
 `OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.
+
+Round 21 added the search box (`WorkTypes.SearchTip`), round 22 added
+`TestAddTypeWindowWidth` (suite 189), and round 23 added
+`TestWorkPanelColumnLayout`, `TestWorkPanelWorkTypesHeader` and
+`TestWorkPanelSectionHeights` (suite 192).
 
 ## Related documents
 
