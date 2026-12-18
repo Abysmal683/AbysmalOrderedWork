@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Localization;
@@ -19,16 +20,16 @@ namespace OrderedWork.UI
     /// </summary>
     public sealed class Dialog_ZoneManager : Window
     {
-        private const float RowHeight = 19f;
-        private const float RowGap = UiSpacing.Pad;
-        private const float SwatchSize = 14f;
-        private const float InlineButtonWidth = 58f;
-        private const float SafeZoneHeaderHeight = 18f;
-        private const float SafeZoneRowHeight = 18f;
-        private const float SafeZoneRowGap = 1f;
-        private const float SafeZoneAddHeight = 20f;
-        private const float SafeZoneSectionHeight = 148f;
-        private const float SafeZoneRowButtonWidth = 20f;
+        private const float RowHeight = ZoneManagerMetrics.RowHeight;
+        private const float RowGap = ZoneManagerMetrics.RowGap;
+        private const float SwatchSize = ZoneManagerMetrics.SwatchSize;
+        private const float InlineButtonWidth = ZoneManagerMetrics.InlineButtonWidth;
+        private const float SafeZoneHeaderHeight = ZoneManagerMetrics.SafeZoneHeaderHeight;
+        private const float SafeZoneRowHeight = ZoneManagerMetrics.SafeZoneRowHeight;
+        private const float SafeZoneRowGap = ZoneManagerMetrics.SafeZoneRowGap;
+        private const float SafeZoneAddHeight = ZoneManagerMetrics.SafeZoneAddHeight;
+        private const float SafeZoneSectionHeight = ZoneManagerMetrics.SafeZoneSectionHeight;
+        private const float SafeZoneRowButtonWidth = ZoneManagerMetrics.SafeZoneRowButtonWidth;
 
         private Map? selectedMap;
         private string search = "";
@@ -37,42 +38,106 @@ namespace OrderedWork.UI
         private string inlineRenameText = "";
         private Vector2 listScroll;
         private readonly object listScrollOwner = new object();
+        private bool minimized;
+        private Rect minimizedRestoreRect;
+        private Designator? minimizedDesignator;
+        private string minimizedLabel = "";
+        private bool resizerConfigured;
+        private Vector2 lastWindowSize;
 
         public Dialog_ZoneManager(Map? map = null)
         {
             selectedMap = map ?? Find.CurrentMap;
             doCloseX = true;
             doCloseButton = false;
-            resizeable = false;
+            resizeable = true;
             draggable = true;
-            absorbInputAroundWindow = true;
+            absorbInputAroundWindow = false;
             closeOnClickedOutside = false;
             closeOnCancel = true;
+            forcePause = false;
+            preventCameraMotion = false;
+            focusWhenOpened = false;
             doWindowBackground = true;
             drawShadow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(660f, 640f);
+        public override Vector2 InitialSize => new Vector2(
+            ZoneManagerMetrics.DefaultWindowWidth, ZoneManagerMetrics.DefaultWindowHeight);
+
+        public override void PreOpen()
+        {
+            base.PreOpen();
+            GUI.FocusControl(null);
+            ConfigureResizer();
+        }
+
+        public override void OnCancelKeyPressed()
+        {
+            if (minimized)
+            {
+                return;
+            }
+            base.OnCancelKeyPressed();
+        }
+
+        private void ConfigureResizer()
+        {
+            if (resizerConfigured)
+            {
+                return;
+            }
+            FieldInfo? field = typeof(Window).GetField("resizer",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            WindowResizer? resizer = field != null ? field.GetValue(this) as WindowResizer : null;
+            if (resizer != null)
+            {
+                resizer.minWindowSize = new Vector2(
+                    ZoneManagerMetrics.MinWindowWidth, ZoneManagerMetrics.MinWindowHeight);
+                resizerConfigured = true;
+            }
+        }
+
+        private void EnforceMinimumWindowSize()
+        {
+            ConfigureResizer();
+            if (!resizerConfigured)
+            {
+                if (windowRect.width < ZoneManagerMetrics.MinWindowWidth)
+                {
+                    windowRect.width = ZoneManagerMetrics.MinWindowWidth;
+                }
+                if (windowRect.height < ZoneManagerMetrics.MinWindowHeight)
+                {
+                    windowRect.height = ZoneManagerMetrics.MinWindowHeight;
+                }
+            }
+            if (lastWindowSize != windowRect.size)
+            {
+                Widgets.mouseOverScrollViewStack.Clear();
+                lastWindowSize = windowRect.size;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
+            if (minimized)
+            {
+                if (IsMinimizedDesignatorFinished())
+                {
+                    RestoreWindowFromMinimize();
+                    return;
+                }
+                DrawMinimizedContents(inRect);
+                return;
+            }
+            EnforceMinimumWindowSize();
             Text.Font = GameFont.Small;
             string title = T("OrderedWork.Zone.Manager.Title", "Zone Manager");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
 
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            if (!string.IsNullOrEmpty(selectedKey)
-                && ZonePolicyRules.FindDefinition(definitions, selectedKey) == null)
-            {
-                selectedKey = null;
-            }
-            if (!string.IsNullOrEmpty(inlineRenameKey)
-                && ZonePolicyRules.FindDefinition(definitions, inlineRenameKey) == null)
-            {
-                inlineRenameKey = null;
-            }
-            ZoneDefinition? selected = ZonePolicyRules.FindDefinition(definitions, selectedKey);
-            UiRows rows = new UiRows(content, UiSpacing.ControlHeight, UiSpacing.Pad);
+            UiRows rows = new UiRows(content, UiSpacing.ControlHeight, RowGap);
 
             Rect mapRow = rows.Next();
             string mapLabel = T("OrderedWork.Common.Map", "Map");
@@ -106,52 +171,64 @@ namespace OrderedWork.UI
             {
                 CreateZone();
                 definitions = ZoneDefinitionStore.LoadCached();
-                selected = ZonePolicyRules.FindDefinition(definitions, selectedKey);
             }
 
-            float bottomHeight = UiSpacing.ControlHeight * 2f + UiSpacing.Pad;
-            Rect actionsTop = new Rect(content.x, content.yMax - bottomHeight, content.width,
-                UiSpacing.ControlHeight);
-            Rect actionsBottom = new Rect(content.x, content.yMax - UiSpacing.ControlHeight,
-                content.width, UiSpacing.ControlHeight);
+            if (!string.IsNullOrEmpty(inlineRenameKey)
+                && ZonePolicyRules.FindDefinition(definitions, inlineRenameKey) == null)
+            {
+                inlineRenameKey = null;
+            }
+            List<ZoneAreaInfo> areas = ZoneAssignmentService.DescribeMapAreas(selectedMap);
+            List<ZoneListEntry> entries = ZonePolicyRules.MergeZoneList(definitions, areas);
+            if (!string.IsNullOrEmpty(selectedKey)
+                && ZonePolicyRules.FindListEntry(entries, selectedKey) == null)
+            {
+                selectedKey = null;
+            }
+            ZoneListEntry? selected = ZonePolicyRules.FindListEntry(entries, selectedKey);
+            ZoneDefinition? selectedDefinition = selected != null && selected.HasDefinition
+                ? ZonePolicyRules.FindDefinition(definitions, selected.Key)
+                : null;
+            Area? selectedArea = ZoneAssignmentService.ResolveEntryArea(selectedMap, selected);
+
+            float actionsHeight = ZoneManagerMetrics.ActionsHeight(content.width);
+            Rect actionsRect = new Rect(content.x, content.yMax - actionsHeight, content.width,
+                actionsHeight);
             Rect safeZoneRect = new Rect(content.x,
-                actionsTop.y - UiSpacing.Pad - SafeZoneSectionHeight, content.width,
+                actionsRect.y - RowGap - SafeZoneSectionHeight, content.width,
                 SafeZoneSectionHeight);
-            Rect listRect = new Rect(content.x, searchRow.yMax + UiSpacing.Pad, content.width,
-                Mathf.Max(0f, safeZoneRect.y - UiSpacing.Pad - searchRow.yMax - UiSpacing.Pad));
-            DrawZoneList(listRect, definitions, selectedMap, selected);
+            Rect listRect = new Rect(content.x, searchRow.yMax + RowGap, content.width,
+                Mathf.Max(0f, safeZoneRect.y - RowGap - searchRow.yMax - RowGap));
+            DrawZoneList(listRect, entries, definitions, selectedMap, selected);
             DrawSafeZoneSection(safeZoneRect, definitions);
-            DrawActionRow(actionsTop, selected, definitions);
-            DrawTransformRow(actionsBottom, selected);
+            DrawActionButtons(actionsRect, selected, selectedDefinition, selectedArea);
         }
 
-        private void DrawZoneList(Rect listRect, List<ZoneDefinition> definitions, Map? map,
-            ZoneDefinition? selected)
+        private void DrawZoneList(Rect listRect, List<ZoneListEntry> entries,
+            List<ZoneDefinition> definitions, Map? map, ZoneListEntry? selected)
         {
             if (listRect.height <= 0f)
             {
                 return;
             }
             string query = (search ?? "").Trim();
-            List<ZoneDefinition> filtered = definitions
-                .Where(definition => definition != null)
-                .Where(definition => query.Length == 0
-                    || (definition.Label ?? "").IndexOf(query,
+            List<ZoneListEntry> filtered = entries
+                .Where(entry => entry != null)
+                .Where(entry => query.Length == 0
+                    || (entry.Label ?? "").IndexOf(query,
                         StringComparison.OrdinalIgnoreCase) >= 0
-                    || (definition.Key ?? "").IndexOf(query,
+                    || (entry.Key ?? "").IndexOf(query,
                         StringComparison.OrdinalIgnoreCase) >= 0)
                 .ToList();
             List<ZonePawnUsage> usages = ZoneAssignmentService.BuildUsages(map);
-            float contentHeight = filtered.Count > 0
-                ? filtered.Count * RowHeight + (filtered.Count - 1) * RowGap
-                : RowHeight;
+            float contentHeight = ZoneManagerMetrics.ListContentHeight(filtered.Count);
             UiScrollPane.Draw(listRect, ref listScroll, contentHeight, listScrollOwner,
                 delegate(Rect view)
                 {
                     if (filtered.Count == 0)
                     {
                         WorkPanel.DrawRowText(new Rect(0f, 0f, view.width, RowHeight),
-                            definitions.Count == 0
+                            definitions.Count == 0 && entries.Count == 0
                                 ? T("OrderedWork.Zone.Manager.Empty",
                                     "No zones yet. Type a name and press New.")
                                 : T("OrderedWork.Common.NoMatches", "No matches"));
@@ -160,63 +237,89 @@ namespace OrderedWork.UI
                     for (int i = 0; i < filtered.Count; i++)
                     {
                         Rect row = new Rect(0f, i * (RowHeight + RowGap), view.width, RowHeight);
-                        DrawZoneRow(row, filtered[i], map, usages, selected);
+                        DrawZoneRow(row, filtered[i], definitions, map, usages, selected);
                     }
                 });
         }
 
-        private void DrawZoneRow(Rect row, ZoneDefinition definition, Map? map,
-            List<ZonePawnUsage> usages, ZoneDefinition? selectedDefinition)
+        private void DrawZoneRow(Rect row, ZoneListEntry entry,
+            List<ZoneDefinition> definitions, Map? map, List<ZonePawnUsage> usages,
+            ZoneListEntry? selectedEntry)
         {
-            bool selected = selectedDefinition != null
-                && string.Equals(selectedDefinition.Key, definition.Key, StringComparison.OrdinalIgnoreCase);
+            bool selected = selectedEntry != null
+                && string.Equals(selectedEntry.Key, entry.Key, StringComparison.OrdinalIgnoreCase);
             bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
+            bool hasArea = entry.HasArea;
             Widgets.DrawBoxSolid(row, UiColors.Card);
-            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered);
+            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered,
+                hasArea ? (Color?)null : UiColors.ConfirmDanger);
 
-            Rect swatch = new Rect(row.x + UiSpacing.Pad,
+            Rect swatch = new Rect(row.x + UiSpacing.RowPadding,
                 row.y + Mathf.Max(0f, (row.height - SwatchSize) * 0.5f), SwatchSize, SwatchSize);
-            Widgets.DrawBoxSolid(swatch, ToColor(definition.ColorHex));
+            Widgets.DrawBoxSolid(swatch, ZoneColorUi.FromHex(entry.ColorHex));
             UiBorder.Draw(swatch);
-
-            Rect inner = UiInset.All(row, UiSpacing.Pad);
-            float left = swatch.xMax + UiSpacing.Pad;
-            bool renaming = !string.IsNullOrEmpty(inlineRenameKey)
-                && string.Equals(inlineRenameKey, definition.Key, StringComparison.OrdinalIgnoreCase);
-            if (renaming)
+            bool canChangeColor = entry.HasDefinition || entry.AreaIsAllowed;
+            if (canChangeColor && Widgets.ButtonInvisible(swatch))
             {
-                DrawInlineRename(row, left, definition);
+                OpenColorPicker(entry);
                 return;
             }
 
-            Area_Allowed? area = ZoneAssignmentService.ResolveZoneArea(map, definition);
+            Rect inner = UiInset.All(row, UiSpacing.RowPadding);
+            float left = swatch.xMax + UiSpacing.Pad;
+            bool renaming = entry.HasDefinition && !string.IsNullOrEmpty(inlineRenameKey)
+                && string.Equals(inlineRenameKey, entry.Key, StringComparison.OrdinalIgnoreCase);
+            if (renaming)
+            {
+                ZoneDefinition? definition = ZonePolicyRules.FindDefinition(definitions, entry.Key);
+                if (definition == null)
+                {
+                    inlineRenameKey = null;
+                }
+                else
+                {
+                    DrawInlineRename(row, left, definition);
+                    return;
+                }
+            }
+
             int used = map != null
-                ? ZonePolicyRules.UsedByCount(usages, map.uniqueID, TargetFor(definition, area))
+                ? ZonePolicyRules.UsedByCount(usages, map.uniqueID, TargetFor(entry))
                 : 0;
             string countText = used.ToString();
             float countWidth = Mathf.Max(UiSpacing.CompactRowHeight,
                 UiSpacing.FitLabelWidth(Text.CalcSize(countText).x, Mathf.Max(0f, row.width * 0.2f)));
-            Rect countRect = new Rect(row.xMax - countWidth - UiSpacing.Pad, row.y,
+            Rect countRect = new Rect(row.xMax - countWidth - UiSpacing.RowPadding, row.y,
                 countWidth, row.height);
             WorkPanel.DrawCellText(countRect, countText, TextAnchor.MiddleRight);
             float labelLeft = Mathf.Max(inner.x, left);
             Rect labelRect = new Rect(labelLeft, row.y,
                 Mathf.Max(0f, countRect.x - UiSpacing.Pad - labelLeft), row.height);
-            WorkPanel.DrawRowText(labelRect, definition.Label ?? "");
-            string tooltip = definition.Label ?? "";
+            WorkPanel.DrawRowText(labelRect, entry.Label ?? "");
+            string tooltip = entry.Label ?? "";
             tooltip += "\n" + string.Format(T("OrderedWork.Zone.UsedByTip", "Used by {0} pawn(s)"),
                 used);
-            if (area == null)
+            if (hasArea)
+            {
+                tooltip += "\n" + string.Format(T("OrderedWork.Zone.Manager.AreaSizeTip",
+                    "Area size on this map: {0} cell(s)"), entry.CellCount);
+            }
+            else
             {
                 tooltip += "\n" + T("OrderedWork.Zone.Manager.MissingArea",
-                    "No allowed area with this name exists on this map.");
+                    "No area exists on this map for this zone.");
+            }
+            if (canChangeColor)
+            {
+                tooltip += "\n" + T("OrderedWork.Zone.Manager.ColorSwatchTip",
+                    "Click the color swatch to choose a color.");
             }
             tooltip += "\n" + T("OrderedWork.Zone.Manager.SelectTip",
                 "Click a zone to select it; selecting never assigns it to a pawn.");
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {
-                selectedKey = definition.Key;
+                selectedKey = entry.Key;
                 inlineRenameKey = null;
             }
         }
@@ -239,12 +342,15 @@ namespace OrderedWork.UI
                     return;
                 }
             }
-            float cancelX = row.xMax - InlineButtonWidth - 1f;
-            Rect cancelRect = new Rect(cancelX, row.y + 1f, InlineButtonWidth, row.height - 2f);
-            Rect saveRect = new Rect(cancelX - UiSpacing.Pad - InlineButtonWidth, row.y + 1f,
-                InlineButtonWidth, row.height - 2f);
-            Rect fieldRect = new Rect(textLeft, row.y + 1f,
-                Mathf.Max(0f, saveRect.x - UiSpacing.Pad - textLeft), row.height - 2f);
+            float fieldHeight = Mathf.Min(UiSpacing.ControlHeight,
+                Mathf.Max(0f, row.height - UiSpacing.Pad));
+            float fieldY = row.y + Mathf.Max(0f, (row.height - fieldHeight) * 0.5f);
+            float cancelX = row.xMax - InlineButtonWidth - UiSpacing.RowPadding;
+            Rect cancelRect = new Rect(cancelX, fieldY, InlineButtonWidth, fieldHeight);
+            Rect saveRect = new Rect(cancelX - UiSpacing.Pad - InlineButtonWidth, fieldY,
+                InlineButtonWidth, fieldHeight);
+            Rect fieldRect = new Rect(textLeft, fieldY,
+                Mathf.Max(0f, saveRect.x - UiSpacing.Pad - textLeft), fieldHeight);
             inlineRenameText = Widgets.TextField(fieldRect, inlineRenameText);
             if (UiButtonBar.ButtonEllipsis(saveRect,
                 T("OrderedWork.Common.Save", "Save"), true, null))
@@ -259,115 +365,212 @@ namespace OrderedWork.UI
             }
         }
 
-        private void DrawActionRow(Rect row, ZoneDefinition? selected, List<ZoneDefinition> definitions)
+        private void DrawActionButtons(Rect row, ZoneListEntry? selected,
+            ZoneDefinition? definition, Area? area)
         {
-            Rect[] columns = UiFlex.Columns(row, UiSpacing.Pad, 1f, 1f, 1f);
+            Rect[] slots = BuildActionSlots(row);
+            bool hasSelection = selected != null;
+            bool hasDefinition = definition != null;
             string renameLabel = T("OrderedWork.Zone.Rename", "Rename");
             string colorLabel = T("OrderedWork.Zone.Manager.Color", "Color");
             string deleteLabel = T("OrderedWork.Common.Delete", "Delete");
-            bool hasSelection = selected != null;
-            if (UiButtonBar.ButtonEllipsis(columns[0], renameLabel, hasSelection,
-                hasSelection
+            if (UiButtonBar.ButtonEllipsis(slots[0], renameLabel, hasDefinition,
+                hasDefinition
                     ? T("OrderedWork.Zone.RenameTip", "Rename the selected zone.")
-                    : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
+                    : hasSelection
+                        ? T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                            "This action is not available for the selected zone.")
+                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
             {
-                inlineRenameKey = selected?.Key;
-                inlineRenameText = selected?.Label ?? "";
+                inlineRenameKey = definition?.Key;
+                inlineRenameText = definition?.Label ?? "";
                 GUI.FocusControl(null);
             }
-            if (UiButtonBar.ButtonEllipsis(columns[1], colorLabel, hasSelection,
-                hasSelection
-                    ? T("OrderedWork.Zone.Manager.ColorTip", "Choose the color of the selected zone.")
-                    : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
+
+            bool canChangeColor = selected != null
+                && (selected.HasDefinition || selected.AreaIsAllowed);
+            if (UiButtonBar.ButtonEllipsis(slots[1], colorLabel, canChangeColor,
+                canChangeColor
+                    ? T("OrderedWork.Zone.Manager.ColorTip",
+                        "Choose the color of the selected zone.")
+                    : hasSelection
+                        ? T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                            "This action is not available for the selected zone.")
+                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
             {
-                ShowColorMenu(selected);
+                if (selected != null)
+                {
+                    OpenColorPicker(selected);
+                }
             }
-            Map? map = selectedMap;
-            Area_Allowed? area = selected != null
-                ? ZoneAssignmentService.ResolveZoneArea(map, selected)
-                : null;
-            bool canDelete = hasSelection
-                && (area != null || !ZoneAssignmentService.IsZoneDefinitionUsedOnAnyMap(selected));
-            if (UiButtonBar.ButtonEllipsis(columns[2], deleteLabel, canDelete,
+
+            bool canDelete = hasDefinition
+                && (area is Area_Allowed
+                    || !ZoneAssignmentService.IsZoneDefinitionUsedOnAnyMap(definition));
+            if (UiButtonBar.ButtonEllipsis(slots[2], deleteLabel, canDelete,
                 canDelete
                     ? T("OrderedWork.Zone.DeleteTip",
                         "Delete the selected zone after reassigning affected pawns.")
                     : T("OrderedWork.Zone.OnlyAllowedTip",
-                        "Only zones on this map can be deleted here."),
+                        "Only zones with a global definition can be deleted here."),
                 canDelete ? UiColors.ConfirmDanger : (Color?)null))
             {
-                OpenDeleteDialog(selected);
+                OpenDeleteDialog(definition, area);
             }
-        }
 
-        private void DrawTransformRow(Rect row, ZoneDefinition? selected)
-        {
-            Rect[] columns = UiFlex.Columns(row, UiSpacing.Pad, 1f, 1f, 1f);
             Map? map = selectedMap;
-            Area_Allowed? area = selected != null
-                ? ZoneAssignmentService.ResolveZoneArea(map, selected)
-                : null;
             bool onCurrentMap = map != null && map == Find.CurrentMap;
-            bool canUseArea = area != null && onCurrentMap;
+            bool canUseArea = area is Area_Allowed && onCurrentMap;
             string disabledTip = DisabledAreaActionTip(selected, area, onCurrentMap);
-            if (UiButtonBar.ButtonEllipsis(columns[0],
+            if (UiButtonBar.ButtonEllipsis(slots[3],
                 T("OrderedWork.Zone.Manager.Expand", "Expand"), canUseArea,
                 canUseArea
                     ? T("OrderedWork.Zone.Manager.ExpandTip",
-                        "Close the window and activate the vanilla expand-area designator for this zone.")
+                        "Minimize the window while the vanilla expand-area designator is active; it returns automatically when the action ends.")
                     : disabledTip))
             {
                 ActivateDesignator(selected, area, true);
             }
-            if (UiButtonBar.ButtonEllipsis(columns[1],
+            if (UiButtonBar.ButtonEllipsis(slots[4],
                 T("OrderedWork.Zone.Manager.Reduce", "Reduce"), canUseArea,
                 canUseArea
                     ? T("OrderedWork.Zone.Manager.ReduceTip",
-                        "Close the window and activate the vanilla remove-from-area designator for this zone.")
+                        "Minimize the window while the vanilla remove-from-area designator is active; it returns automatically when the action ends.")
                     : disabledTip))
             {
                 ActivateDesignator(selected, area, false);
             }
-            if (UiButtonBar.ButtonEllipsis(columns[2],
+            if (UiButtonBar.ButtonEllipsis(slots[5],
                 T("OrderedWork.Zone.Manager.Invert", "Invert"), canUseArea,
                 canUseArea
                     ? T("OrderedWork.Zone.Manager.InvertTip",
-                        "Close the window and invert this allowed area. Vanilla has no invert designator, so the area is inverted directly.")
+                        "Invert this allowed area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.")
                     : disabledTip))
             {
-                if (area != null && ZoneAssignmentService.TryInvertArea(area))
-                {
-                    Close();
-                }
-                else
+                if (area == null || !ZoneAssignmentService.TryInvertArea(area))
                 {
                     ShowTransientWarning(disabledTip);
                 }
             }
         }
 
-        private void ActivateDesignator(ZoneDefinition? selected, Area_Allowed? area, bool expand)
+        private static Rect[] BuildActionSlots(Rect row)
+        {
+            if (ZoneManagerMetrics.ActionRowCount(row.width) == 1)
+            {
+                return UiFlex.Columns(row, ZoneManagerMetrics.ActionGap,
+                    1f, 1f, 1f, 1f, 1f, 1f);
+            }
+            Rect[] slots = new Rect[ZoneManagerMetrics.ActionCount];
+            float height = UiSpacing.ControlHeight;
+            Rect[] top = UiFlex.Columns(new Rect(row.x, row.y, row.width, height),
+                ZoneManagerMetrics.ActionGap, 1f, 1f, 1f);
+            Rect[] bottom = UiFlex.Columns(
+                new Rect(row.x, row.y + height + ZoneManagerMetrics.ActionGap,
+                    row.width, height), ZoneManagerMetrics.ActionGap, 1f, 1f, 1f);
+            for (int i = 0; i < 3; i++)
+            {
+                slots[i] = top[i];
+                slots[i + 3] = bottom[i];
+            }
+            return slots;
+        }
+
+        private void ActivateDesignator(ZoneListEntry? selected, Area? area, bool expand)
         {
             bool onCurrentMap = selectedMap != null && selectedMap == Find.CurrentMap;
-            if (area != null && ZoneAssignmentService.TryActivateAreaDesignator(area, expand))
+            if (area != null && ZoneAssignmentService.TryActivateAreaDesignator(area, expand,
+                    out Designator? designator))
             {
-                Close();
+                BeginMinimize(selected, designator);
                 return;
             }
             ShowTransientWarning(DisabledAreaActionTip(selected, area, onCurrentMap));
         }
 
-        private static string DisabledAreaActionTip(ZoneDefinition? zoneSelected, Area_Allowed? area,
+        private void BeginMinimize(ZoneListEntry? selected, Designator? designator)
+        {
+            minimizedDesignator = designator;
+            minimizedLabel = selected?.Label ?? "";
+            if (minimized)
+            {
+                return;
+            }
+            minimized = true;
+            minimizedRestoreRect = windowRect;
+            resizeable = false;
+            float width = ZoneManagerMetrics.MinimizedWidth;
+            float height = ZoneManagerMetrics.MinimizedHeight;
+            float x = Mathf.Clamp(minimizedRestoreRect.x, 0f,
+                Mathf.Max(0f, Verse.UI.screenWidth - width));
+            float y = Mathf.Clamp(minimizedRestoreRect.y, 0f,
+                Mathf.Max(0f, Verse.UI.screenHeight - height));
+            windowRect = new Rect(x, y, width, height);
+        }
+
+        private bool IsMinimizedDesignatorFinished()
+        {
+            if (minimizedDesignator == null || Find.DesignatorManager == null)
+            {
+                return true;
+            }
+            Designator? current = Find.DesignatorManager.SelectedDesignator;
+            return !object.ReferenceEquals(current, minimizedDesignator);
+        }
+
+        private void RestoreWindowFromMinimize()
+        {
+            minimized = false;
+            minimizedDesignator = null;
+            minimizedLabel = "";
+            resizeable = true;
+            if (minimizedRestoreRect.width > 0f && minimizedRestoreRect.height > 0f)
+            {
+                windowRect = new Rect(minimizedRestoreRect.x, minimizedRestoreRect.y,
+                    Mathf.Max(minimizedRestoreRect.width, ZoneManagerMetrics.MinWindowWidth),
+                    Mathf.Max(minimizedRestoreRect.height, ZoneManagerMetrics.MinWindowHeight));
+            }
+            resizerConfigured = false;
+            EnforceMinimumWindowSize();
+        }
+
+        private void DrawMinimizedContents(Rect inRect)
+        {
+            Text.Font = GameFont.Small;
+            string status = string.Format(T("OrderedWork.Zone.Manager.Minimized",
+                "\"{0}\": right-click or Esc to finish; the window returns automatically."),
+                string.IsNullOrEmpty(minimizedLabel) ? "—" : minimizedLabel);
+            Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
+            UiBorder.Draw(inRect);
+            bool previousWrap = Text.WordWrap;
+            Text.WordWrap = true;
+            try
+            {
+                Widgets.Label(UiInset.All(inRect, UiSpacing.RowPadding), status);
+            }
+            finally
+            {
+                Text.WordWrap = previousWrap;
+            }
+            TooltipHandler.TipRegion(inRect, status);
+        }
+
+        private static string DisabledAreaActionTip(ZoneListEntry? selected, Area? area,
             bool onCurrentMap)
         {
-            if (zoneSelected == null)
+            if (selected == null)
             {
                 return T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.");
             }
-            if (area == null)
+            if (!selected.HasArea || area == null)
             {
                 return T("OrderedWork.Zone.Manager.MissingArea",
-                    "No allowed area with this name exists on this map.");
+                    "No area exists on this map for this zone.");
+            }
+            if (!(area is Area_Allowed))
+            {
+                return T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                    "This action is not available for the selected zone.");
             }
             if (!onCurrentMap)
             {
@@ -378,27 +581,32 @@ namespace OrderedWork.UI
                 "This action is not available for the selected zone.");
         }
 
-        private void ShowColorMenu(ZoneDefinition? definition)
+        private void OpenColorPicker(ZoneListEntry entry)
         {
-            if (definition == null)
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            ZoneDefinition? definition = entry.HasDefinition
+                ? ZonePolicyRules.FindDefinition(definitions, entry.Key)
+                : null;
+            Area? area = definition == null
+                ? ZoneAssignmentService.ResolveEntryArea(selectedMap, entry)
+                : null;
+            Color initial = ZoneColorUi.FromHex(entry.ColorHex);
+            Find.WindowStack.Add(new Dialog_ZoneColorPicker(initial, delegate(Color color)
             {
-                return;
-            }
-            List<FloatMenuOption> options = new List<FloatMenuOption>();
-            foreach (string hex in ZonePolicyRules.ColorPalette)
-            {
-                string color = hex;
-                string label = color + (string.Equals(definition.ColorHex, color,
-                    StringComparison.OrdinalIgnoreCase) ? " ✓" : "");
-                options.Add(new FloatMenuOption(label, delegate
+                string hex = ZoneColorUi.ToHex(color);
+                if (definition != null)
                 {
-                    if (ZoneAssignmentService.SetZoneColor(definition, color))
+                    if (ZoneAssignmentService.SetZoneColor(definition, hex))
                     {
                         selectedKey = definition.Key;
                     }
-                }));
-            }
-            Find.WindowStack.Add(new FloatMenu(options));
+                    return;
+                }
+                if (ZoneAssignmentService.SetAreaColor(area, hex))
+                {
+                    selectedKey = entry.Key;
+                }
+            }));
         }
 
         private void CreateZone()
@@ -441,14 +649,13 @@ namespace OrderedWork.UI
             selectedKey = definition.Key;
         }
 
-        private void OpenDeleteDialog(ZoneDefinition? definition)
+        private void OpenDeleteDialog(ZoneDefinition? definition, Area? area)
         {
             if (definition == null)
             {
                 return;
             }
             Map? map = selectedMap;
-            Area? area = ZoneAssignmentService.ResolveZoneArea(map, definition);
             List<string> affected = map != null && area != null
                 ? ZoneAssignmentService.AffectedPawnLabels(map, area)
                 : new List<string>();
@@ -787,24 +994,15 @@ namespace OrderedWork.UI
             Messages.Message(message, MessageTypeDefOf.RejectInput, false);
         }
 
-        private static ZoneTarget TargetFor(ZoneDefinition definition, Area_Allowed? area)
+        private static ZoneTarget TargetFor(ZoneListEntry entry)
         {
-            if (area != null)
+            string zoneKey = entry.HasDefinition ? entry.Key : "";
+            if (entry.HasArea)
             {
-                return ZoneTarget.ForArea(area.ID, area.GetUniqueLoadID(), area.Label,
-                    definition.Key);
+                return ZoneTarget.ForArea(entry.AreaId, entry.AreaUniqueId,
+                    entry.Label, zoneKey);
             }
-            return ZoneTarget.ForArea(0, "", definition.Label, definition.Key);
-        }
-
-        private static Color ToColor(string? colorHex)
-        {
-            if (ZonePolicyRules.TryParseZoneColor(colorHex, out int red, out int green,
-                out int blue))
-            {
-                return new Color(red / 255f, green / 255f, blue / 255f, 1f);
-            }
-            return new Color(0.65f, 0.65f, 0.65f, 0.18f);
+            return ZoneTarget.ForArea(0, "", entry.Label, zoneKey);
         }
 
         private static string MapLabel(Map? map)
@@ -815,6 +1013,69 @@ namespace OrderedWork.UI
         private static string T(string key, string fallback)
         {
             return OrderedWorkText.T(key, fallback);
+        }
+    }
+
+    /// <summary>Unity color conversions shared by the zone list and color picker.</summary>
+    internal static class ZoneColorUi
+    {
+        internal static readonly List<Color> PaletteColors = BuildPaletteColors();
+
+        internal static Color FromHex(string? colorHex)
+        {
+            if (ZonePolicyRules.TryParseZoneColor(colorHex, out int red, out int green,
+                out int blue))
+            {
+                return new Color(red / 255f, green / 255f, blue / 255f, 1f);
+            }
+            return new Color(0.65f, 0.65f, 0.65f, 0.18f);
+        }
+
+        internal static string ToHex(Color color)
+        {
+            return ZonePolicyRules.FormatColorHex(
+                Mathf.RoundToInt(Mathf.Clamp01(color.r) * 255f),
+                Mathf.RoundToInt(Mathf.Clamp01(color.g) * 255f),
+                Mathf.RoundToInt(Mathf.Clamp01(color.b) * 255f));
+        }
+
+        private static List<Color> BuildPaletteColors()
+        {
+            List<Color> colors = new List<Color>();
+            foreach (string hex in ZonePolicyRules.ColorPalette)
+            {
+                colors.Add(FromHex(hex));
+            }
+            return colors;
+        }
+    }
+
+    /// <summary>
+    /// Vanilla RimWorld color picker (HSV wheel + palette) for zone colors. Uses the
+    /// game's Dialog_ColorPickerBase UI and saves the chosen color through the callback.
+    /// </summary>
+    internal sealed class Dialog_ZoneColorPicker : Dialog_ColorPickerBase
+    {
+        private readonly Action<Color> onSave;
+
+        public Dialog_ZoneColorPicker(Color initial, Action<Color> onSave)
+            : base(Widgets.ColorComponents.None, Widgets.ColorComponents.None)
+        {
+            Color opaque = new Color(initial.r, initial.g, initial.b, 1f);
+            color = opaque;
+            oldColor = opaque;
+            this.onSave = onSave;
+        }
+
+        protected override Color DefaultColor => oldColor;
+        protected override bool ShowDarklight => false;
+        protected override List<Color> PickableColors => ZoneColorUi.PaletteColors;
+        protected override float ForcedColorValue => -1f;
+        protected override bool ShowColorTemperatureBar => false;
+
+        protected override void SaveColor(Color saved)
+        {
+            onSave?.Invoke(new Color(saved.r, saved.g, saved.b, 1f));
         }
     }
 

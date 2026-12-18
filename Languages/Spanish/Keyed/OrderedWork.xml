@@ -86,7 +86,7 @@
   <OrderedWork.Zone.Rename>Renombrar</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Renombrar la zona seleccionada.</OrderedWork.Zone.RenameTip>
   <OrderedWork.Zone.DeleteTip>Eliminar la zona seleccionada tras reasignar los peones afectados.</OrderedWork.Zone.DeleteTip>
-  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas de este mapa se pueden eliminar aquí.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas con definición global se pueden eliminar aquí.</OrderedWork.Zone.OnlyAllowedTip>
   <OrderedWork.Zone.DeleteTitle>Eliminar zona</OrderedWork.Zone.DeleteTitle>
   <OrderedWork.Zone.DeleteConfirm>¿Eliminar la zona "{0}"?</OrderedWork.Zone.DeleteConfirm>
   <OrderedWork.Zone.AffectedPawns>Peones afectados ({0})</OrderedWork.Zone.AffectedPawns>
@@ -105,15 +105,18 @@
   <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Escribe un nombre y pulsa Nueva.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
-  <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe un área permitida con este nombre.</OrderedWork.Zone.Manager.MissingArea>
+  <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe ningún área para esta zona.</OrderedWork.Zone.Manager.MissingArea>
+  <OrderedWork.Zone.Manager.AreaSizeTip>Tamaño del área en este mapa: {0} celda(s)</OrderedWork.Zone.Manager.AreaSizeTip>
+  <OrderedWork.Zone.Manager.ColorSwatchTip>Haz clic en la muestra de color para elegir un color.</OrderedWork.Zone.Manager.ColorSwatchTip>
+  <OrderedWork.Zone.Manager.Minimized>"{0}": clic derecho o Esc para terminar; la ventana vuelve automáticamente.</OrderedWork.Zone.Manager.Minimized>
   <OrderedWork.Zone.Manager.Color>Color</OrderedWork.Zone.Manager.Color>
   <OrderedWork.Zone.Manager.ColorTip>Elige el color de la zona seleccionada.</OrderedWork.Zone.Manager.ColorTip>
   <OrderedWork.Zone.Manager.Expand>Ampliar</OrderedWork.Zone.Manager.Expand>
-  <OrderedWork.Zone.Manager.ExpandTip>Cierra la ventana y activa el designador vanilla de ampliar área para esta zona.</OrderedWork.Zone.Manager.ExpandTip>
+  <OrderedWork.Zone.Manager.ExpandTip>Minimiza la ventana mientras el designador vanilla de ampliar área está activo; vuelve automáticamente cuando termina la acción.</OrderedWork.Zone.Manager.ExpandTip>
   <OrderedWork.Zone.Manager.Reduce>Reducir</OrderedWork.Zone.Manager.Reduce>
-  <OrderedWork.Zone.Manager.ReduceTip>Cierra la ventana y activa el designador vanilla de quitar del área para esta zona.</OrderedWork.Zone.Manager.ReduceTip>
+  <OrderedWork.Zone.Manager.ReduceTip>Minimiza la ventana mientras el designador vanilla de quitar del área está activo; vuelve automáticamente cuando termina la acción.</OrderedWork.Zone.Manager.ReduceTip>
   <OrderedWork.Zone.Manager.Invert>Invertir</OrderedWork.Zone.Manager.Invert>
-  <OrderedWork.Zone.Manager.InvertTip>Cierra la ventana e invierte esta área permitida. Vanilla no tiene designador de inversión, así que el área se invierte directamente.</OrderedWork.Zone.Manager.InvertTip>
+  <OrderedWork.Zone.Manager.InvertTip>Invierte esta área permitida y actualiza sus datos. Vanilla no tiene designador de inversión, así que el área se invierte directamente.</OrderedWork.Zone.Manager.InvertTip>
   <OrderedWork.Zone.Manager.NotCurrentMapTip>Cambia a este mapa antes de usar ampliar, reducir o invertir.</OrderedWork.Zone.Manager.NotCurrentMapTip>
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>Esta acción no está disponible para la zona seleccionada.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No hay ningún mapa disponible.</OrderedWork.Zone.Manager.NoMapTip>

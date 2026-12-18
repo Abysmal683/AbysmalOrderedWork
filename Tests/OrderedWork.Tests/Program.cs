@@ -203,6 +203,9 @@ namespace OrderedWork.Tests
             Run("Zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
             Run("Zone definition lookup resolves by key then label", TestZoneDefinitionResolution);
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
+            Run("Zone list merges every map area with definitions without duplicates", TestZoneListMerge);
+            Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
+            Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -5996,6 +5999,132 @@ namespace OrderedWork.Tests
                 new List<ZoneBinding> { binding }, 1, false, 0, "");
             Assert(saved.ZoneKey == "docs" && saved.AreaId == 99,
                 "Effective target exposes the saved logical key");
+        }
+
+        private static void TestZoneListMerge()
+        {
+            List<ZoneDefinition> definitions = new List<ZoneDefinition>
+            {
+                new ZoneDefinition { Key = "docs", Label = "Docs", ColorHex = "#112233" },
+                new ZoneDefinition { Key = "farm", Label = "Farm", ColorHex = "#445566" }
+            };
+            ZoneAreaInfo docsArea = new ZoneAreaInfo
+            {
+                AreaId = 10,
+                AreaUniqueId = "A10",
+                Label = " docs ",
+                ColorHex = "#AABBCC",
+                CellCount = 42,
+                AreaIsAllowed = true
+            };
+            ZoneAreaInfo homeArea = new ZoneAreaInfo
+            {
+                AreaId = 11,
+                AreaUniqueId = "A11",
+                Label = "Home",
+                ColorHex = "#00AA00",
+                CellCount = 7,
+                AreaIsAllowed = false
+            };
+            ZoneAreaInfo roofArea = new ZoneAreaInfo
+            {
+                AreaId = 12,
+                AreaUniqueId = "A12",
+                Label = "Build roof",
+                ColorHex = "#0000AA",
+                CellCount = 0,
+                AreaIsAllowed = false
+            };
+            List<ZoneAreaInfo> areas = new List<ZoneAreaInfo> { docsArea, homeArea, roofArea };
+
+            List<ZoneListEntry> merged = ZonePolicyRules.MergeZoneList(definitions, areas);
+            AssertEqual(4, merged.Count);
+            ZoneListEntry docs = merged[0];
+            Assert(docs.HasDefinition && docs.HasArea && !docs.IsAreaOnly,
+                "Definition matches its map area instead of duplicating it");
+            AssertEqual("docs", docs.Key);
+            AssertEqual("Docs", docs.Label);
+            AssertEqual("#112233", docs.ColorHex);
+            AssertEqual(10, docs.AreaId);
+            AssertEqual("A10", docs.AreaUniqueId);
+            AssertEqual(42, docs.CellCount);
+            Assert(docs.AreaIsAllowed, "Matched allowed area is reported");
+
+            ZoneListEntry farm = merged[1];
+            Assert(farm.HasDefinition && !farm.HasArea && farm.CellCount == 0,
+                "Definition without an area on the map is missing, not hidden");
+            AssertEqual("farm", farm.Key);
+
+            ZoneListEntry roof = merged[2];
+            Assert(roof.IsAreaOnly && roof.HasArea && !roof.HasDefinition,
+                "Unmatched map area is listed as area-only");
+            AssertEqual("area:A12", roof.Key);
+            AssertEqual("Build roof", roof.Label);
+            AssertEqual(0, roof.CellCount);
+            Assert(!roof.AreaIsAllowed, "Default zone area is not allowed");
+
+            ZoneListEntry home = merged[3];
+            AssertEqual("Home", home.Label);
+            AssertEqual(7, home.CellCount);
+            AssertEqual("area:A11", home.Key);
+            Assert(ZonePolicyRules.FindListEntry(merged, "DOCS") == docs,
+                "Entry lookup resolves by key ignoring case");
+            Assert(ZonePolicyRules.FindListEntry(merged, "missing") == null,
+                "Unknown entry key has no row");
+
+            List<ZoneListEntry> allAreas = ZonePolicyRules.MergeZoneList(null, areas);
+            AssertEqual(3, allAreas.Count);
+            Assert(allAreas.TrueForAll(entry => entry.IsAreaOnly),
+                "Without definitions every map area is still listed");
+            List<ZoneListEntry> noAreas = ZonePolicyRules.MergeZoneList(definitions, null);
+            AssertEqual(2, noAreas.Count);
+            Assert(noAreas.TrueForAll(entry => entry.HasDefinition && !entry.HasArea),
+                "Definitions remain listed when the map has no areas");
+            AssertEqual(0, ZonePolicyRules.MergeZoneList(null, null).Count);
+        }
+
+        private static void TestZoneColorFormat()
+        {
+            AssertEqual("#4FA3FF", ZonePolicyRules.FormatColorHex(0x4F, 0xA3, 0xFF));
+            AssertEqual("#0A0B0C", ZonePolicyRules.FormatColorHex(10, 11, 12));
+            AssertEqual("#000000", ZonePolicyRules.FormatColorHex(-5, 0, 0));
+            AssertEqual("#FFFFFF", ZonePolicyRules.FormatColorHex(255, 300, 999));
+            foreach (string hex in ZonePolicyRules.ColorPalette)
+            {
+                Assert(ZonePolicyRules.TryParseZoneColor(hex,
+                    out int red, out int green, out int blue), "Palette color parses");
+                AssertEqual(ZonePolicyRules.NormalizeColorHex(hex),
+                    ZonePolicyRules.FormatColorHex(red, green, blue));
+            }
+        }
+
+        private static void TestZoneManagerMetrics()
+        {
+            Assert(ZoneManagerMetrics.DefaultWindowWidth < 660f
+                && ZoneManagerMetrics.DefaultWindowHeight < 640f,
+                "Base window is smaller than the previous 660x640 size");
+            Assert(ZoneManagerMetrics.DefaultWindowWidth >= ZoneManagerMetrics.MinWindowWidth
+                && ZoneManagerMetrics.DefaultWindowHeight >= ZoneManagerMetrics.MinWindowHeight,
+                "Default window fits its minimum size");
+            Assert(ZoneManagerMetrics.RowHeight >= 24f && ZoneManagerMetrics.RowGap >= 6f,
+                "Zone list rows have breathing room");
+            Assert(ZoneManagerMetrics.SafeZoneSectionHeight
+                    >= ZoneManagerMetrics.SafeZoneHeaderHeight
+                        + SafeZoneRules.MaxZones
+                            * (ZoneManagerMetrics.SafeZoneRowHeight
+                                + ZoneManagerMetrics.SafeZoneRowGap)
+                        + ZoneManagerMetrics.SafeZoneAddHeight,
+                "Safe-zone section fits all rows and the add button");
+            AssertEqualFloat(ZoneManagerMetrics.RowHeight * 3f
+                + ZoneManagerMetrics.RowGap * 2f,
+                ZoneManagerMetrics.ListContentHeight(3));
+            AssertEqual(1, ZoneManagerMetrics.ActionRowCount(500f));
+            AssertEqual(2, ZoneManagerMetrics.ActionRowCount(300f));
+            AssertEqualFloat(UiSpacing.ControlHeight,
+                ZoneManagerMetrics.ActionsHeight(500f));
+            AssertEqualFloat(UiSpacing.ControlHeight * 2f
+                + ZoneManagerMetrics.ActionGap,
+                ZoneManagerMetrics.ActionsHeight(300f));
         }
 
         private static void TestSafeZoneWeights()

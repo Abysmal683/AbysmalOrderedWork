@@ -232,6 +232,70 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
+    /// Pure layout metrics (px) for the Zone Manager window (R29 S5/S6/S9): reduced
+    /// base size, roomier list rows and inline rename, six actions in one row when
+    /// there is width and two rows of three when narrow, plus the collapsed bar size
+    /// used while the vanilla area designator is active.
+    /// </summary>
+    public static class ZoneManagerMetrics
+    {
+        public const float DefaultWindowWidth = 560f;
+        public const float DefaultWindowHeight = 540f;
+        public const float MinWindowWidth = 460f;
+        public const float MinWindowHeight = 420f;
+
+        public const float RowHeight = 28f;
+        public const float RowGap = 6f;
+        public const float SwatchSize = 18f;
+        public const float InlineButtonWidth = 64f;
+
+        public const int SafeZoneRows = 5;
+        public const float SafeZoneHeaderHeight = 18f;
+        public const float SafeZoneRowHeight = 20f;
+        public const float SafeZoneRowGap = 1f;
+        public const float SafeZoneAddHeight = 20f;
+        public const float SafeZoneRowButtonWidth = 20f;
+        public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
+            + SafeZoneHeaderHeight + UiSpacing.Micro
+            + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap)
+            + UiSpacing.Micro + SafeZoneAddHeight;
+
+        public const int ActionCount = 6;
+        public const int ActionsPerRow = 3;
+        public const float ActionButtonMinWidth = 78f;
+        public const float ActionGap = UiSpacing.Pad;
+
+        public const float MinimizedWidth = 440f;
+        public const float MinimizedHeight = 96f;
+
+        public static float ListContentHeight(int count)
+        {
+            if (count <= 0)
+            {
+                return RowHeight;
+            }
+            return count * RowHeight + (count - 1) * RowGap;
+        }
+
+        public static int ActionRowCount(float contentWidth)
+        {
+            if (contentWidth <= 0f)
+            {
+                return 2;
+            }
+            float oneRow = ActionButtonMinWidth * ActionCount
+                + ActionGap * (ActionCount - 1);
+            return contentWidth >= oneRow ? 1 : 2;
+        }
+
+        public static float ActionsHeight(float contentWidth)
+        {
+            int rows = ActionRowCount(contentWidth);
+            return rows * UiSpacing.ControlHeight + (rows - 1) * ActionGap;
+        }
+    }
+
+    /// <summary>
     /// Pure layout metrics (px) for the Schedule tab mosaic: Schedule hours on top,
     /// the Focus module (priorities + actions column) below and the Zone module at
     /// the bottom (R24 S18). The numbers are chosen so the whole tab fits the

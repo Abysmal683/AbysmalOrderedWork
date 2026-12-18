@@ -66,6 +66,84 @@ namespace OrderedWork.Services
             return result;
         }
 
+        /// <summary>
+        /// Describes every area of a map for the zone manager list: allowed areas,
+        /// Home and the default map zones, with label, color and current cell count.
+        /// </summary>
+        public static List<ZoneAreaInfo> DescribeMapAreas(Map? map)
+        {
+            List<ZoneAreaInfo> result = new List<ZoneAreaInfo>();
+            foreach (Area area in CollectMapAreas(map))
+            {
+                result.Add(new ZoneAreaInfo
+                {
+                    AreaId = area.ID,
+                    AreaUniqueId = area.GetUniqueLoadID() ?? "",
+                    Label = area.Label ?? area.InspectLabel ?? "",
+                    ColorHex = ToColorHex(area.Color),
+                    CellCount = area.TrueCount,
+                    AreaIsAllowed = area is Area_Allowed
+                });
+            }
+            return result;
+        }
+
+        public static List<Area> CollectMapAreas(Map? map)
+        {
+            List<Area> result = new List<Area>();
+            AreaManager? manager = map?.areaManager;
+            if (manager == null)
+            {
+                return result;
+            }
+            HashSet<Area> seen = new HashSet<Area>();
+            if (manager.AllAreas != null)
+            {
+                foreach (Area area in manager.AllAreas)
+                {
+                    AddArea(result, seen, area);
+                }
+            }
+            AddArea(result, seen, manager.Home);
+            AddArea(result, seen, manager.BuildRoof);
+            AddArea(result, seen, manager.NoRoof);
+            AddArea(result, seen, manager.SnowOrSandClear);
+            AddArea(result, seen, manager.PollutionClear);
+            return result;
+        }
+
+        /// <summary>Finds the concrete map area behind a merged zone manager row.</summary>
+        public static Area? ResolveEntryArea(Map? map, ZoneListEntry? entry)
+        {
+            if (entry == null || !entry.HasArea)
+            {
+                return null;
+            }
+            Area? byId = null;
+            foreach (Area area in CollectMapAreas(map))
+            {
+                if (entry.AreaId != 0 && area.ID == entry.AreaId)
+                {
+                    byId = area;
+                }
+                if (!string.IsNullOrEmpty(entry.AreaUniqueId)
+                    && string.Equals(area.GetUniqueLoadID(), entry.AreaUniqueId,
+                        StringComparison.Ordinal))
+                {
+                    return area;
+                }
+            }
+            return byId;
+        }
+
+        private static void AddArea(List<Area> areas, HashSet<Area> seen, Area? area)
+        {
+            if (area != null && seen.Add(area))
+            {
+                areas.Add(area);
+            }
+        }
+
         public static bool TryCreateAllowedArea(Map? map, string? label, out Area_Allowed? created)
         {
             created = null;
@@ -318,6 +396,27 @@ namespace OrderedWork.Services
             area.SetColor(new Color(red / 255f, green / 255f, blue / 255f, 1f));
         }
 
+        public static bool SetAreaColor(Area? area, string? colorHex)
+        {
+            if (!(area is Area_Allowed allowed)
+                || !ZonePolicyRules.TryParseZoneColor(colorHex, out int red,
+                    out int green, out int blue))
+            {
+                return false;
+            }
+            allowed.SetColor(new Color(red / 255f, green / 255f, blue / 255f, 1f));
+            allowed.MarkForDraw();
+            return true;
+        }
+
+        public static string ToColorHex(Color color)
+        {
+            return ZonePolicyRules.FormatColorHex(
+                Mathf.RoundToInt(Mathf.Clamp01(color.r) * 255f),
+                Mathf.RoundToInt(Mathf.Clamp01(color.g) * 255f),
+                Mathf.RoundToInt(Mathf.Clamp01(color.b) * 255f));
+        }
+
         /// <summary>
         /// Starts the vanilla allowed-area expand/shrink designator for one area.
         /// Vanilla keeps the active area in the private static Designator_AreaAllowed.selectedArea
@@ -325,6 +424,13 @@ namespace OrderedWork.Services
         /// </summary>
         public static bool TryActivateAreaDesignator(Area? area, bool expand)
         {
+            return TryActivateAreaDesignator(area, expand, out _);
+        }
+
+        public static bool TryActivateAreaDesignator(Area? area, bool expand,
+            out Designator? designator)
+        {
+            designator = null;
             if (!(area is Area_Allowed) || area.Map == null || Find.CurrentMap != area.Map
                 || Find.DesignatorManager == null)
             {
@@ -342,15 +448,17 @@ namespace OrderedWork.Services
                 {
                     return false;
                 }
-                Designator designator = expand
+                Designator created = expand
                     ? (Designator)new Designator_AreaAllowedExpand()
                     : new Designator_AreaAllowedClear();
                 selectedAreaField.SetValue(null, area);
-                Find.DesignatorManager.Select(designator);
+                Find.DesignatorManager.Select(created);
+                designator = created;
                 return true;
             }
             catch (Exception)
             {
+                designator = null;
                 return false;
             }
         }

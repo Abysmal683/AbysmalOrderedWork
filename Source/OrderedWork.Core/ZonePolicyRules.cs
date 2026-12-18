@@ -31,6 +31,35 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>Pure description of one area of a map for the zone manager list.</summary>
+    public sealed class ZoneAreaInfo
+    {
+        public int AreaId { get; init; }
+        public string AreaUniqueId { get; init; } = "";
+        public string Label { get; init; } = "";
+        public string ColorHex { get; init; } = ZonePolicyRules.DefaultZoneColorHex;
+        public int CellCount { get; init; }
+        public bool AreaIsAllowed { get; init; }
+    }
+
+    /// <summary>
+    /// One row of the zone manager list: a global definition and/or the map area that
+    /// matches it by label. Area-only rows represent every other map area.
+    /// </summary>
+    public sealed class ZoneListEntry
+    {
+        public string Key { get; init; } = "";
+        public string Label { get; init; } = "";
+        public string ColorHex { get; init; } = ZonePolicyRules.DefaultZoneColorHex;
+        public bool HasDefinition { get; init; }
+        public bool HasArea { get; init; }
+        public bool AreaIsAllowed { get; init; }
+        public int AreaId { get; init; }
+        public string AreaUniqueId { get; init; } = "";
+        public int CellCount { get; init; }
+        public bool IsAreaOnly => !HasDefinition && HasArea;
+    }
+
     /// <summary>
     /// Pure target of a per-map zone assignment: either Unrestricted or one map area.
     /// Areas match by numeric id or by unique load id so a reloaded/rebuilt area still
@@ -237,6 +266,174 @@ namespace OrderedWork.Core
             return TryCanonicalHex(value, out string canonical)
                 ? canonical
                 : DefaultZoneColorHex;
+        }
+
+        public static string FormatColorHex(int red, int green, int blue)
+        {
+            return "#" + ClampColor(red).ToString("X2",
+                System.Globalization.CultureInfo.InvariantCulture)
+                + ClampColor(green).ToString("X2",
+                    System.Globalization.CultureInfo.InvariantCulture)
+                + ClampColor(blue).ToString("X2",
+                    System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static int ClampColor(int value)
+        {
+            if (value < 0)
+            {
+                return 0;
+            }
+            return value > 255 ? 255 : value;
+        }
+
+        /// <summary>
+        /// Merges global definitions with every area of a map without duplicating the
+        /// area that matches a definition label. Definitions keep their store order;
+        /// unmatched map areas are appended sorted by label, unique id and area id.
+        /// </summary>
+        public static List<ZoneListEntry> MergeZoneList(
+            IEnumerable<ZoneDefinition>? definitions, IEnumerable<ZoneAreaInfo>? areas)
+        {
+            List<ZoneAreaInfo> areaList = new List<ZoneAreaInfo>();
+            if (areas != null)
+            {
+                foreach (ZoneAreaInfo? area in areas)
+                {
+                    if (area != null)
+                    {
+                        areaList.Add(area);
+                    }
+                }
+            }
+            bool[] usedAreas = new bool[areaList.Count];
+            List<ZoneListEntry> result = new List<ZoneListEntry>();
+            HashSet<string> takenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (definitions != null)
+            {
+                foreach (ZoneDefinition? definition in definitions)
+                {
+                    if (definition == null)
+                    {
+                        continue;
+                    }
+                    string label = (definition.Label ?? "").Trim();
+                    int matchIndex = FindMatchingArea(areaList, usedAreas, label);
+                    ZoneAreaInfo? area = matchIndex >= 0 ? areaList[matchIndex] : null;
+                    if (matchIndex >= 0)
+                    {
+                        usedAreas[matchIndex] = true;
+                    }
+                    string key = string.IsNullOrWhiteSpace(definition.Key)
+                        ? NormalizeKey(label)
+                        : definition.Key!.Trim();
+                    takenKeys.Add(key);
+                    result.Add(new ZoneListEntry
+                    {
+                        Key = key,
+                        Label = definition.Label ?? "",
+                        ColorHex = NormalizeColorHex(definition.ColorHex),
+                        HasDefinition = true,
+                        HasArea = area != null,
+                        AreaIsAllowed = area != null && area.AreaIsAllowed,
+                        AreaId = area?.AreaId ?? 0,
+                        AreaUniqueId = area?.AreaUniqueId ?? "",
+                        CellCount = area != null ? Math.Max(0, area.CellCount) : 0
+                    });
+                }
+            }
+
+            List<ZoneAreaInfo> unmatched = new List<ZoneAreaInfo>();
+            for (int i = 0; i < areaList.Count; i++)
+            {
+                if (!usedAreas[i])
+                {
+                    unmatched.Add(areaList[i]);
+                }
+            }
+            unmatched.Sort(delegate(ZoneAreaInfo left, ZoneAreaInfo right)
+            {
+                int byLabel = string.Compare(left.Label ?? "", right.Label ?? "",
+                    StringComparison.OrdinalIgnoreCase);
+                if (byLabel != 0)
+                {
+                    return byLabel;
+                }
+                int byId = string.Compare(left.AreaUniqueId ?? "", right.AreaUniqueId ?? "",
+                    StringComparison.Ordinal);
+                return byId != 0 ? byId : left.AreaId.CompareTo(right.AreaId);
+            });
+            foreach (ZoneAreaInfo area in unmatched)
+            {
+                string key = AreaEntryKey(area);
+                while (!takenKeys.Add(key))
+                {
+                    key += "#";
+                }
+                result.Add(new ZoneListEntry
+                {
+                    Key = key,
+                    Label = (area.Label ?? "").Trim(),
+                    ColorHex = NormalizeColorHex(area.ColorHex),
+                    HasDefinition = false,
+                    HasArea = true,
+                    AreaIsAllowed = area.AreaIsAllowed,
+                    AreaId = area.AreaId,
+                    AreaUniqueId = area.AreaUniqueId ?? "",
+                    CellCount = Math.Max(0, area.CellCount)
+                });
+            }
+            return result;
+        }
+
+        private static int FindMatchingArea(List<ZoneAreaInfo> areas, bool[] used,
+            string definitionLabel)
+        {
+            if (definitionLabel.Length == 0)
+            {
+                return -1;
+            }
+            for (int i = 0; i < areas.Count; i++)
+            {
+                if (!used[i]
+                    && string.Equals((areas[i].Label ?? "").Trim(), definitionLabel,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        public static string AreaEntryKey(ZoneAreaInfo? area)
+        {
+            if (area == null)
+            {
+                return "area:";
+            }
+            string id = !string.IsNullOrEmpty(area.AreaUniqueId)
+                ? area.AreaUniqueId
+                : area.AreaId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return "area:" + id;
+        }
+
+        public static ZoneListEntry? FindListEntry(IEnumerable<ZoneListEntry>? entries,
+            string? key)
+        {
+            if (entries == null || string.IsNullOrWhiteSpace(key))
+            {
+                return null;
+            }
+            string trimmed = key!.Trim();
+            foreach (ZoneListEntry? entry in entries)
+            {
+                if (entry != null && string.Equals(entry.Key ?? "", trimmed,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry;
+                }
+            }
+            return null;
         }
 
         public static bool TryParseZoneColor(string? value, out int red, out int green, out int blue)
