@@ -32,3 +32,10 @@ Decisions: Phase 2 (after zones unification Phase 1); list scope = global defaul
 - Trigger kinds: draft/undraft, threat/raid/manhunter/hostile change, map change/spawn/load, periodic (~250 ticks).
 - API surface in Services: `SafeZoneTriggers.Notify(SafeZoneTrigger kind, Map? map = null)` callable by other modules/harmony patches; `SafeZoneApi.RegisterEvaluator(...)` optional extra rule hook; `SafeZoneApi.Evaluate(pawn, force)`; `SafeZoneApi.ApplySafeZone(pawn)`; event/callback `SafeZoneChanged`. Others can hook without touching internals.
 - Comparable mod (research): AAAA (Allowed Area Automatic Adapter) auto-switches allowed area on threats (raiders, manhunter packs, predators, hostile pods, mech clusters, insect hives) and restores when clear; no code copied (license unknown/closed) — design independent.
+
+## Round 28 — Fase 2 implementation
+
+S1. Global safe-zone list (up to 5 zone keys from ZoneDefinition) stored in config; per-pawn override in PawnWorkOrder (mode inherit/own list, max 5, additive scribe/normalize).
+S2. Core SafeZoneRules pure evaluator: candidate context scoring (danger/enemies, temperature, environment, distance), normalized scores + weights from OrderedWorkSettings (danger 40, temperature 25, environment 15, distance 20, clamped), selection with list order tie-break/fallback, draft skip, free-colonist/map guards.
+S3. Services SafeZoneService + triggers/API comfy: SafeZoneTriggers.Notify(SafeZoneTrigger kind, Map? map), SafeZoneApi (Evaluate/ApplySafeZone/RegisterRule/event SafeZoneChanged), periodic ~250 ticks via OrderedWorkGameComponent (cached, no per-frame work), apply allowed area for undrafted free colonists on map changes/threat changes/draft changes.
+S4. UI: Zone Manager global safe-zone list section (add zone key, reorder, enable, remove, max 5); Details Zone tab per-pawn override (Inherit global vs Own list); General settings sliders for weights.
