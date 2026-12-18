@@ -20,7 +20,8 @@ Per-pawn work priorities, WorkType/WorkGiver ordering, schedule presets, hourly 
 - **Split/merge** (`OrderedWorkMod.SplitMerge`) — edit WorkTypes and WorkGivers.
 - **Work Control tab** (`MainTabWindow_WorkControl`, `WorkPanel`) — selection, filters, drag/drop, recommendations.
 - **Schedule presets** (`ScheduleAdapter`, `HourFocusService`) — presets and hourly focus overlays.
-- **Zones** (`PawnZoneBinding`, zone policy) — per-pawn zone bindings.
+- **Zones** (`PawnZoneBinding`, `ZoneDefinitionStore`, `ZoneAssignmentService`, `Dialog_ZoneManager`) — global zone definitions (key/label/color) resolved per map to allowed areas, pawn-only Details Zone module, safe delete with reassignment, expand/reduce/invert designators.
+- **Safe zone assigner** (`SafeZoneRules`, `SafeZoneStore`, `SafeZoneService`, `SafeZoneApi`, `SafeZoneTriggers`) — global safe-zone list (max 5), per-pawn `Inherit`/`Own` override, weighted danger/temperature/environment/distance scoring, cached threat snapshots, triggers (draft, threat, map, spawn, load, 250-tick periodic) and the `SafeZoneChanged` event.
 
 ## External dependencies
 

@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-11-24**. Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -20,7 +20,9 @@ Last reviewed: **2026-11-24**. Historical speculative model: [archive/policy-dat
 | Schedule presets | `Config/OrderedWork/schedules` | Named 24-slot timetable presets |
 | Focus presets | `Config/OrderedWork/focus` | Named hourly focus presets |
 | Equipment sets | `Config/OrderedWork/EquipmentSets` | Global equipment sets |
-| Pawn policy | Colony save via `OrderedWorkGameComponent` | Per-pawn order, overrides, schedule, zones and equipment |
+| Zone definitions | `Config/OrderedWork/zones/<key>.json` | Global `ZoneDefinition` (key, label, color) |
+| Safe zones | `Config/OrderedWork/safe-zones.json` | Global ordered `SafeZoneEntry` list, max 5 |
+| Pawn policy | Colony save via `OrderedWorkGameComponent` | Per-pawn order, overrides, schedule, zones, safe-zone override and equipment |
 
 ## Global profile
 
@@ -65,7 +67,9 @@ PawnWorkOrder
   schedulePresetId
   scheduleOverrides[]
   hourFocusOverrides[]
-  zones[]
+  zones[]                    PawnZoneBinding (mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, source, zoneKey)
+  safeZoneMode               Inherit | Own (default Inherit)
+  safeZoneKeys[]             max 5 normalized zone keys (used when Own)
   mandatoryEquipmentSetIds[]
   emergencyEquipmentSetIds[]
   principalEquipmentSetIds[]
@@ -81,6 +85,27 @@ Rules:
 - Equipment roles are pawn-scoped. WorkType equipment is global profile state.
 - `equipmentOverrides` supports `forced_apparel`, `primary_equipment` and `inventory` (signed delta; retention is always Fixed, legacy Dynamic fields are ignored).
 - `inventoryOrder[]` is the persisted per-pawn Required-inventory order. It contains unique Def names and survives save/load.
+- `zones[]` is one `PawnZoneBinding` per map: `areaId`/`areaUniqueId`/`areaLabel` for the legacy resolution path plus the additive `zoneKey` (empty on legacy saves); resolution tries the saved binding by area id, unique load id, zone key and label fallback.
+- `safeZoneMode`/`safeZoneKeys` are additive safe-zone override fields (invalid modes reset to `Inherit`; keys trimmed, deduped and capped at 5 by `PolicyValidation.NormalizeSafeZoneKeys`).
+
+## Zones and safe zones
+
+```text
+ZoneDefinition
+  SchemaVersion (1)
+  Key            logical key derived from the label
+  Label
+  ColorHex       one of the 8 palette colors
+  ModifiedUtc
+
+SafeZoneEntry
+  Key            ZoneDefinition key
+  Enabled
+```
+
+- Zone definitions are global; each map resolves them to an `Area_Allowed` by label (`ZoneAssignmentService.ResolveZoneArea`).
+- The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20, clamped 0..100), not in the zone files.
+- Safe-zone evaluation is pure (`SafeZoneRules`); runtime triggers and the 250-tick tick live in `SafeZoneService`, with the public hooks in `SafeZoneApi`/`SafeZoneTriggers`.
 
 ## Equipment sets
 

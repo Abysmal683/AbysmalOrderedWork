@@ -12,7 +12,7 @@ status: stale
 > Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (nightmare123487).
 
 Start with the need, not the file list.
-Last reviewed: **2026-11-27**.
+Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B).
 
 ## How-to
 
@@ -47,7 +47,7 @@ Last reviewed: **2026-11-27**.
 | Mod Settings behavior | [mod-settings.md](reference/mod-settings.md) |
 | Policy data model | [policy-data.md](reference/policy-data.md) |
 | Save and config layout | [save-and-config.md](reference/save-and-config.md) |
-| Hourly focus fields and storage | [schedule-focus.md](reference/schedule-focus.md) |
+| Hourly focus, zones and safe zones reference | [schedule-focus.md](reference/schedule-focus.md) |
 | UI layout constraints | [ui-layout-rules.md](reference/ui-layout-rules.md) |
 | UI gadgets | [ui-gadgets.md](reference/ui-gadgets.md) |
 | Build verification | [verification.md](reference/verification.md) |

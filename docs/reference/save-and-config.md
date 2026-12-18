@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B).
 
 ## Preset JSON stores
 
@@ -25,6 +25,21 @@ Schedule, hourly focus and Work presets use the shared `AtomicJsonRecordStore<T>
 - load normalization and explicit id/filename policy.
 
 The store owns file mechanics; each preset type owns its schema, normalization, id policy and sort order.
+
+Zone data added in `e71c2cb`/`e666693`:
+
+- Global zone definitions: `ZoneDefinitionStore` uses one `AtomicJsonRecordStore<ZoneDefinition>`
+  record per definition under `Config/OrderedWork/zones/<key>.json` (schema 1, fields `Key`,
+  `Label`, `ColorHex`, `ModifiedUtc`); `LoadCached` caches for 250 game ticks and
+  `Save`/`Delete` invalidate the cache.
+- Global safe-zone list: `SafeZoneStore` writes `Config/OrderedWork/safe-zones.json`
+  (`{ "schemaVersion": 1, "entries": [ { "key", "enabled" } ] }`, written to `.tmp` then
+  `File.Replace`), normalizes to at most 5 entries on load and save and keeps an in-memory
+  cache (`LoadCached`/`CopyCached`/`InvalidateCache`). Unsupported schemas are warned and
+  ignored.
+- Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
+  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]`).
+
 ## Work configuration services
 
 | Service | Responsibility |
@@ -50,6 +65,9 @@ Config/OrderedWork/
     <name>.pending.json
   reference.json          captured vanilla/original state
   active-profile.txt      selected profile name
+  zones/
+    <key>.json            global ZoneDefinition (key, label, color)
+  safe-zones.json         global safe-zone list (max 5 zone keys)
   backups/
 ```
 
@@ -66,6 +84,9 @@ PawnWorkOrder
     { giverDefName, targetWorkTypeDefName }
   ]
   thingIdNumberFallback
+  zones[]: { mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, zoneKey }
+  safeZoneMode: Inherit | Own
+  safeZoneKeys: [zoneKey...]   max 5, normalized
 ```
 
 `Pawn` uses `Scribe_References.Look`, which is the unique save-scoped identity and survives resurrection. `ThingIDNumber` is diagnostic/failure fallback only; names are never identities.
@@ -231,6 +252,10 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   passionWeights
   prioritizeLowSkillPassion
   verboseDiagnostics
+  safeZoneDangerWeight        40 by default (0..100)
+  safeZoneTemperatureWeight   25 by default (0..100)
+  safeZoneEnvironmentWeight   15 by default (0..100)
+  safeZoneDistanceWeight      20 by default (0..100)
   UI preferences (height, colors, auto settings)
 ```
 

@@ -18,6 +18,7 @@ It does not delete WorkTypes or WorkGivers.
 | Create and edit equipment sets | [How to edit equipment sets](docs/how-to/edit-equipment-sets.md) |
 | Configure work rules and split/merge | [How to configure work rules](docs/how-to/configure-work-rules.md) |
 | Configure hourly focus | [How to configure hourly focus](docs/how-to/schedule-focus.md) |
+| Manage zones and safe zones | [Use the Work Control tab](docs/how-to/use-work-control.md) · [Zones and safe zones](docs/how-to/schedule-focus.md#manage-global-zones-zone-manager) |
 | Build, test or install a dev build | [How to build and test](docs/how-to/develop.md) |
 | Prepare a feature or extension | [How to prepare a change](docs/how-to/prepare-change.md) |
 | Before touching a module | [Change safety checklist](docs/how-to/change-safety.md) |

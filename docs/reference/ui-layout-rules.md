@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-26, preset widening and zone phase 1).
+Last reviewed: **2026-12-17** (rounds 22-26, preset widening, Zone Manager Phase A and safe zone assigner Phase B).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -69,9 +69,9 @@ Margin is outside the background. Padding is inside it.
   Remaining as two separate bottom panels (`UiFlex.Columns` 1.35:1, each with its own
   background), then Zone. Prioritized and remaining content never share one wrapping
   background.
-- Each module owns its padding/background; the Remaining list and the Zone Map zones list use
-  `UiScrollPane` with distinct scroll owners (the safe-delete affected-pawn list has its own
-  owner too), and the Priorities panel uses `UiTable` (priority rows | actions).
+- Each module owns its padding/background; the Remaining list uses `UiScrollPane` with its
+  own scroll owner, and the Priorities panel uses `UiTable` (priority rows | actions). The
+  Zone module has no scroll list (its two columns are fixed rows).
 - Panel sizes are pixel constants in `ScheduleTabMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`):
   hours 136, Focus 212, Zone minimum 160 with 148 content, module gap 8
   (`UiSpacing.Small`), minimum content 860x524 (`MinContentHeight`). The default window is
@@ -105,13 +105,16 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module is split into two aligned `UiPanel` sub-panels (`Map zones` on the left,
-  `Assignment` on the right, a 50/50 split with `UiSpacing.Small` gap). The left list uses
-  `UiScrollPane` with its own owner (`ZoneListRowHeight` 24, `UiSpacing.Pad` row gap) and the
-  module reserves `ZoneContentHeight` 148 px so it needs no scrollbar at `ZoneMinHeight`
-  (160); the Assignment column stacks its controls with `UiRows`. The safe-delete modal
-  (`Dialog_ZoneDeleteConfirm`) uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and its own
-  `UiScrollPane` owner for the affected-pawn list.
+- The Zone module (`e71c2cb`) is pawn-only and split into two `UiFlex.Columns` columns
+  (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title with the Zone Manager
+  tooltip, map selector on the title row, selector row with a 16 px swatch + zone button,
+  `Apply to all pawns in map`, optional warning row) stacked with `UiRows`; right **Safe
+  zones** (bold title, `Inherit global` / `Own list` buttons at 1:1, up to 5 rows of 18 px
+  with 1 px gaps and 16 px row buttons, `Add (n/5)` row). There is no zone list, search or
+  delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
+  (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
+- Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
+  `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab.
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
@@ -140,6 +143,25 @@ Margin is outside the background. Padding is inside it.
   that state color (`UiBorderPrecedence` `state+selected`), hover 3 px still winning. The
   former left green strip is gone, and the number/level columns are measured with
   `UiSpacing.FitLabelWidth` so two-digit values are not elided.
+
+## Zone Manager window
+
+- `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`, `InitialSize` 660x640,
+  `resizeable = false`, Esc closes) draws its title with `UiPresetDialog.DrawFrame` so the
+  close X is never covered, then stacks `UiRows` (`UiSpacing.ControlHeight`, `UiSpacing.Pad` gap): map row
+  (measured `Map` label + map button), search row (search field with a right `New` button
+  measured from its label), the zone list, a fixed 148 px **Safe zones** section, and two
+  bottom action rows (`Rename`/`Color`/`Delete` and `Expand`/`Reduce`/`Invert`).
+- Zone list rows are 19 px with a 4 px gap, a 14 px swatch, ellipsized label and used-by
+  count; the list uses `UiScrollPane` with its own owner token. Inline rename replaces the
+  label inside the row with a field and Save/Cancel buttons that reach the row edges; there
+  is no separate name label.
+- The Safe zones section has a bold header (`SafeZoneHeaderHeight` 18), rows of 18 px with
+  1 px gaps drawn as `UiColors.Card` + `UiBorder.Draw` with a 16 px checkbox at the left and
+  three 20 px per-row buttons (up, down, remove), and a 20 px `Add` row; the whole section is
+  `SafeZoneSectionHeight` 148 px.
+- `Dialog_ZoneDeleteConfirm` (same file) uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and
+  its own `UiScrollPane` owner for the affected-pawn list.
 
 ## Preset dialogs
 
@@ -183,7 +205,7 @@ Margin is outside the background. Padding is inside it.
 
 ## Migration status
 
-Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Zone Map zones list (plus the safe-delete affected-pawn list) and the Focus remaining list use `UiScrollPane` with their own owners.
+Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Focus remaining list and the Zone Manager zone list (plus the safe-delete affected-pawn list) use `UiScrollPane` with their own owners.
 
 Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Equipment, the Focus hour strip/priority drag list and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
 ## Mandatory layout rule

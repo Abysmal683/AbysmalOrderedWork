@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-16** (round 16 drag standardization).
+Last reviewed: **2026-12-17** (round 16 drag standardization; Zone Manager Phase A and safe zone weight settings Phase B).
 
 ## Settings layout
 
@@ -21,7 +21,8 @@ non-persisted set on the mod instance). Integer sliders share
 
 - **General** tab: `General` (restart notice, mod version, `Auto recommend new
   colony`, `Keep orders for destroyed pawns`), `Work Control` (`Auto-hide
-  scrollbars`, `Show Work Control drag slot body`), `Equipment system`
+  scrollbars`, `Show Work Control drag slot body`), `Safe zones` (the four
+  safe-zone weight sliders), `Equipment system`
   (equipment toggles, radius/margin/anchors sliders, apparel drag slot body),
   `Profiles`, `Diagnostics` (log categories and the dense-rank spike), `Danger
   zone` (`Reset config mod all` with two-step confirmation).
@@ -31,6 +32,25 @@ non-persisted set on the mod instance). Integer sliders share
 
 The section header keys `OrderedWork.Config.General.GeneralSection` (`General`)
 and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are new.
+
+## Safe zones
+
+Mod Settings → General → **Safe zones** (`general-safezones`,
+`OrderedWork.Config.General.SafeZoneSection`) contains an info label
+(`OrderedWork.Config.General.SafeZoneWeightsInfo`: weights are normalized into a 0..1
+safety score, 0..100 each) and four slider rows drawn with
+`OrderedWorkMod.DrawSafeZoneWeightSlider` (label `…Weight: {0}` and a row tooltip):
+
+| Setting | Scribe key | Default | Range | Tooltip (EN) |
+|---|---|---:|---|---|
+| Danger weight | `safeZoneDangerWeight` | 40 | 0..100 | Weight of enemies, manhunters and fire near or inside the zone. |
+| Temperature weight | `safeZoneTemperatureWeight` | 25 | 0..100 | Weight of the zone temperature compared with the pawn's comfort range. |
+| Environment weight | `safeZoneEnvironmentWeight` | 15 | 0..100 | Weight of roof cover, light and walkable terrain in the zone. |
+| Distance weight | `safeZoneDistanceWeight` | 20 | 0..100 | Weight of the distance between the pawn and the zone. |
+
+Values are clamped on load and on draw (`SafeZoneWeights.Clamp`, 0..100) and read by the
+safe-zone assigner through `OrderedWorkSettings.CurrentSafeZoneWeights`. The weight total
+is used to normalize the weighted sum into a 0..1 safety score.
 
 ## Enable/disable
 

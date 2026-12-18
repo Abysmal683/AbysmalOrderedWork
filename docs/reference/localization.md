@@ -9,7 +9,7 @@ status: stale
 
 # Localization boundaries
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B).
 
 
 User-facing UI text is keyed. Technical identifiers and support data stay fixed.
@@ -44,6 +44,7 @@ All keyed XML files must be UTF-8 and declare `encoding="utf-8"`. A UTF-16 decla
 ## Key namespace
 
 - Equipment keys use `OrderedWork.Equipment.*`.
+- Zone Manager, Details Zone module and safe-zone keys use `OrderedWork.Zone.*` (including `OrderedWork.Zone.Manager.*` and `OrderedWork.Zone.SafeZones.*`); the safe-zone weight settings use `OrderedWork.Config.General.SafeZone*`.
 - Legacy `OrderedWork.Clothing.*` keys were removed with the clothing code.
 - Do not reintroduce clothing keys for equipment copy.
 
