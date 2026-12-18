@@ -13,44 +13,84 @@ namespace OrderedWork.UI
     /// <summary>Searchable set picker used when assigning a role from a pawn tab.</summary>
     public sealed class Dialog_EquipmentSetPicker : Window
     {
+        private static readonly PresetRowAction[] RowActions =
+        {
+            PresetRowAction.Assign
+        };
+
         private readonly List<EquipmentSet> sets;
         private readonly Action<EquipmentSet> onPick;
         private readonly Func<EquipmentSet?>? create;
         private readonly string title;
         private string search = "";
+        private int selectedIndex = -1;
+        private string lastSearch = "";
         private Vector2 scroll;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_EquipmentSetPicker(string title, IEnumerable<EquipmentSet> sets,
             Action<EquipmentSet> onPick, Func<EquipmentSet?>? create = null)
         {
             this.create = create;
-            this.title = title;
+            this.title = title ?? "";
             this.sets = sets?.Where(value => value != null).ToList() ?? new List<EquipmentSet>();
             this.onPick = onPick;
             doCloseX = true;
             doCloseButton = false;
-            resizeable = true;
+            resizeable = false;
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(560f, 460f);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                        sets.Count,
+                        Math.Max(UiPresetDialog.MeasureTextWidth(title),
+                            UiPresetDialog.MeasureMaxLabelWidth(sets.Select(set => set.Name))),
+                        false,
+                        RowActions,
+                        UiSpacing.ControlHeight + PresetDialogMetrics.Gap,
+                        StandardMargin,
+                        Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
-            Rect content = UiInset.All(inRect, UiSpacing.Medium);
-            UiRows rows = new UiRows(content, 24f, UiSpacing.RowPadding);
-            Text.Font = GameFont.Medium;
-            Widgets.Label(rows.Next(28f), title);
-            Text.Font = GameFont.Small;
+            List<EquipmentSet> filtered = FilteredSets();
+            if (UiPresetDialog.TryConsumeConfirm())
+            {
+                PickSelected(filtered);
+                return;
+            }
 
-            search = UiSearchField.Draw(rows.Next(24f), search,
-                OrderedWorkText.T("OrderedWork.Equipment.SearchSets", "Search saved sets."));
+            Text.Font = GameFont.Small;
+            UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
+            UiPresetDialog.HandleListKeys(filtered.Count, ref selectedIndex);
+
+            Rect searchRow = new Rect(content.x, content.y, content.width, UiSpacing.ControlHeight);
+            string searchHint = OrderedWorkText.T("OrderedWork.Equipment.SearchSets",
+                "Search saved sets.");
             if (create != null)
             {
-                Rect createRect = rows.Next(24f);
-                if (UiButtonBar.Button(createRect,
+                UiTable table = new UiTable(searchRow, PresetDialogMetrics.Gap);
+                table.Flex().Add(104f);
+                search = UiSearchField.Draw(table.Column(0), search, searchHint);
+                if (UiButtonBar.ButtonEllipsis(table.Column(1),
                     OrderedWorkText.T("OrderedWork.Equipment.NewSet", "New set"), true,
                     OrderedWorkText.T("OrderedWork.Equipment.NewSetHint",
                         "Create and assign a new set here.")))
@@ -64,40 +104,86 @@ namespace OrderedWork.UI
                     }
                 }
             }
+            else
+            {
+                search = UiSearchField.Draw(searchRow, search, searchHint);
+            }
 
             string term = (search ?? "").Trim();
-            List<EquipmentSet> filtered = sets
-                .Where(set => string.IsNullOrEmpty(term)
-                    || set.Name.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                .OrderBy(set => set.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            Rect list = rows.Remaining;
+            if (!string.Equals(term, lastSearch, StringComparison.Ordinal))
+            {
+                lastSearch = term;
+                selectedIndex = -1;
+                filtered = FilteredSets();
+            }
+
+            Rect listRect = new Rect(content.x, searchRow.yMax + PresetDialogMetrics.Gap,
+                content.width,
+                Mathf.Max(0f, content.yMax - searchRow.yMax - PresetDialogMetrics.Gap));
             if (filtered.Count == 0)
             {
-                Widgets.Label(list, OrderedWorkText.T("OrderedWork.Equipment.NoSets",
-                    "No saved sets match."));
+                UiPresetDialog.DrawEmptyState(listRect,
+                    OrderedWorkText.T("OrderedWork.Equipment.NoSets", "No saved sets match."));
                 return;
             }
 
-            float rowHeight = UiCard.RowHeight(false);
-            UiScrollPane.Draw(list, ref scroll,
-                Mathf.Max(list.height, filtered.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), this,
-                delegate(Rect view)
+            selectedIndex = selectedIndex < 0 || selectedIndex >= filtered.Count
+                ? -1
+                : selectedIndex;
+            List<EquipmentSet> current = filtered;
+            UiScrollPane.Draw(listRect, ref scroll,
+                Mathf.Max(listRect.height, PresetDialogMetrics.ListContentHeight(current.Count)),
+                this, delegate(Rect view)
                 {
-                    UiRows listRows = new UiRows(view, rowHeight, UiSpacing.Pad);
-                    foreach (EquipmentSet set in filtered)
+                    for (int i = 0; i < current.Count; i++)
                     {
-                        Rect row = listRows.Next();
-                        if (UiCard.Draw(row, set.Name, null, false, null,
-                            OrderedWorkText.T("OrderedWork.Equipment.AssignSetHint",
-                                "Assign this set to the role.")))
+                        EquipmentSet set = current[i];
+                        Rect row = new Rect(0f,
+                            i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
+                            view.width, PresetDialogMetrics.RowHeight);
+                        string hint = OrderedWorkText.T("OrderedWork.Equipment.AssignSetHint",
+                            "Double-click or Assign to assign this set to the role.");
+                        string tooltip = set.Name + "\n" + hint;
+                        PresetRowButton[] buttons =
+                        {
+                            UiPresetDialog.RowButton(PresetRowAction.Assign,
+                                OrderedWorkText.T("OrderedWork.Equipment.Assign", "Assign"), hint)
+                        };
+                        PresetRowHit hit = UiPresetDialog.DrawRow(row, set.Name, null,
+                            i == selectedIndex, tooltip, buttons);
+                        if (hit.Action == PresetRowAction.Assign
+                            || hit.Kind == PresetRowHitKind.Activate)
                         {
                             onPick?.Invoke(set);
                             Close();
                             return;
                         }
+                        if (hit.Kind == PresetRowHitKind.Select)
+                        {
+                            selectedIndex = i;
+                        }
                     }
                 });
+        }
+
+        private void PickSelected(List<EquipmentSet> filtered)
+        {
+            if (selectedIndex < 0 || selectedIndex >= filtered.Count)
+            {
+                return;
+            }
+            onPick?.Invoke(filtered[selectedIndex]);
+            Close();
+        }
+
+        private List<EquipmentSet> FilteredSets()
+        {
+            string term = (search ?? "").Trim();
+            return sets
+                .Where(set => string.IsNullOrEmpty(term)
+                    || set.Name.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+                .OrderBy(set => set.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
     }
 }

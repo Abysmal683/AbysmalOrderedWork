@@ -16,90 +16,214 @@ namespace OrderedWork.UI
     /// </summary>
     public sealed class Dialog_EquipmentSetLoad : Window
     {
+        private static readonly PresetRowAction[] RowActions =
+        {
+            PresetRowAction.Load,
+            PresetRowAction.Delete
+        };
+
         private readonly Action<EquipmentSet> onLoad;
         private readonly Action<string>? onDeleted;
         private List<EquipmentSet> sets;
         private EquipmentSet? pendingDelete;
+        private int selectedIndex = -1;
+        private string newSetName = "";
         private Vector2 scroll;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_EquipmentSetLoad(Action<EquipmentSet> onLoad, Action<string>? onDeleted = null)
         {
             this.onLoad = onLoad;
             this.onDeleted = onDeleted;
             sets = EquipmentSetStore.LoadAll();
+            newSetName = UniqueNewSetName();
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
         public override Vector2 InitialSize
         {
             get
             {
-                int count = sets?.Count ?? 0;
-                return new Vector2(640f, Mathf.Clamp(170f + count * 38f, 280f, 600f));
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                        sets.Count,
+                        UiPresetDialog.MeasureMaxLabelWidth(sets.Select(set => set.Name)),
+                        true,
+                        RowActions,
+                        0f,
+                        StandardMargin,
+                        Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
             }
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiRows rows = new UiRows(UiInset.All(inRect, UiSpacing.Medium), 28f, UiSpacing.Small);
-            Rect titleRect = rows.Next();
-            Text.Font = GameFont.Medium;
-            Widgets.Label(titleRect, OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle", "Equipment sets"));
-            Text.Font = GameFont.Small;
-
-            if (UiButtonBar.Button(rows.Next(26f), OrderedWorkText.T("OrderedWork.Equipment.Editor.New", "New")))
+            if (pendingDelete == null && UiPresetDialog.TryConsumeConfirm())
             {
                 OpenNameDialog();
+                return;
+            }
+
+            Text.Font = GameFont.Small;
+            string title = OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle", "Equipment sets");
+            UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
+            UiPresetDialog.HandleListKeys(sets.Count, ref selectedIndex);
+
+            float footerHeight = pendingDelete != null
+                ? PresetDialogMetrics.ConfirmBarHeight + PresetDialogMetrics.Gap
+                : PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap;
+            Rect listRect = new Rect(content.x, content.y, content.width,
+                Mathf.Max(0f, content.height - footerHeight));
+
+            EquipmentSet? toLoad = null;
+            EquipmentSet? toDelete = null;
+            if (sets.Count == 0)
+            {
+                UiPresetDialog.DrawEmptyState(listRect,
+                    OrderedWorkText.T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
+            }
+            else
+            {
+                List<EquipmentSet> current = sets;
+                UiScrollPane.Draw(listRect, ref scroll,
+                    Mathf.Max(listRect.height, PresetDialogMetrics.ListContentHeight(current.Count)),
+                    this, delegate(Rect view)
+                    {
+                        for (int i = 0; i < current.Count; i++)
+                        {
+                            EquipmentSet item = current[i];
+                            Rect row = new Rect(0f,
+                                i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
+                                view.width, PresetDialogMetrics.RowHeight);
+                            string hint = OrderedWorkText.T("OrderedWork.Equipment.Editor.SelectSetHint",
+                                "Click to select; double-click or Load to open.");
+                            string tooltip = item.Name + "\n" + hint;
+                            PresetRowButton[] buttons =
+                            {
+                                UiPresetDialog.RowButton(PresetRowAction.Load,
+                                    OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                UiPresetDialog.RowButton(PresetRowAction.Delete,
+                                    OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                            };
+                            PresetRowHit hit = UiPresetDialog.DrawRow(row, item.Name, null,
+                                i == selectedIndex, tooltip, buttons);
+                            if (hit.Action == PresetRowAction.Load)
+                            {
+                                toLoad = item;
+                            }
+                            else if (hit.Action == PresetRowAction.Delete)
+                            {
+                                toDelete = item;
+                            }
+                            else if (hit.Kind == PresetRowHitKind.Select)
+                            {
+                                selectedIndex = i;
+                            }
+                            else if (hit.Kind == PresetRowHitKind.Activate)
+                            {
+                                toLoad = item;
+                            }
+                            if (toLoad != null || toDelete != null)
+                            {
+                                break;
+                            }
+                        }
+                    });
+            }
+
+            if (toLoad != null)
+            {
+                Load(toLoad);
+                return;
+            }
+            if (toDelete != null)
+            {
+                pendingDelete = toDelete;
+                selectedIndex = -1;
+                return;
             }
 
             if (pendingDelete != null)
             {
-                DrawDeleteConfirmation(rows.Remaining);
+                Rect confirmRect = new Rect(content.x,
+                    content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
+                    PresetDialogMetrics.ConfirmBarHeight);
+                UiPresetDialog.DrawConfirmBar(confirmRect,
+                    OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm", "Delete this set?"),
+                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    out bool confirmed, out bool cancelled);
+                if (confirmed)
+                {
+                    EquipmentSet? deleting = pendingDelete;
+                    if (deleting != null)
+                    {
+                        OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
+                        if (host != null)
+                        {
+                            host.DeleteEquipmentSet(deleting.Id);
+                        }
+                        else
+                        {
+                            EquipmentSetStore.Delete(deleting.Id);
+                        }
+                        onDeleted?.Invoke(deleting.Id);
+                    }
+                    pendingDelete = null;
+                    selectedIndex = -1;
+                    sets = EquipmentSetStore.LoadAll();
+                }
+                else if (cancelled)
+                {
+                    pendingDelete = null;
+                }
                 return;
             }
 
-            Rect listRect = rows.Remaining;
-            List<EquipmentSet> currentSets = sets ?? new List<EquipmentSet>();
-            UiScrollPane.Draw(listRect, ref scroll, Mathf.Max(listRect.height, currentSets.Count * 38f + UiSpacing.Pad), this, delegate(Rect view)
+            Rect saveRect = new Rect(content.x,
+                content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
+                PresetDialogMetrics.SaveRowHeight);
+            bool clickedNew = UiPresetDialog.DrawSaveRow(saveRect, ref newSetName,
+                OrderedWorkText.T("OrderedWork.Equipment.Editor.NameLabel", "Name"),
+                PresetDialogMetrics.LabelColumnWidth,
+                OrderedWorkText.T("OrderedWork.Equipment.Editor.NewSetNameTip",
+                    "Name for the new equipment set."),
+                UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Equipment.Editor.New", "New"),
+                    OrderedWorkText.T("OrderedWork.Equipment.NewSetHint",
+                        "Create and assign a new set here.")));
+            if (clickedNew)
             {
-                UiRows listRows = new UiRows(view, 34f, UiSpacing.Pad);
-                for (int i = 0; i < currentSets.Count; i++)
-                {
-                    EquipmentSet item = currentSets[i];
-                    Rect row = listRows.Next();
-                    UiTable columns = new UiTable(row, UiSpacing.RowPadding);
-                    columns.Flex().Add(78f).Add(88f);
-                    if (UiCard.Draw(columns.Column(0), item.Name, null, false, null,
-                        OrderedWorkText.T("OrderedWork.Equipment.Editor.SelectSetHint", "Select this set.")))
-                    {
-                        Load(item);
-                        return;
-                    }
-                    if (UiButtonBar.Button(columns.Column(1), OrderedWorkText.T("OrderedWork.Common.Load", "Load")))
-                    {
-                        Load(item);
-                        return;
-                    }
-                    if (UiButtonBar.Button(columns.Column(2), OrderedWorkText.T("OrderedWork.Common.Delete", "Delete")))
-                    {
-                        pendingDelete = item;
-                        return;
-                    }
-                }
-            });
+                OpenNameDialog();
+            }
+        }
+
+        private string UniqueNewSetName()
+        {
+            string baseName = OrderedWorkText.T("OrderedWork.Equipment.Editor.NewDefaultName",
+                "New equipment");
+            return EquipmentSetNaming.UniqueName(
+                baseName, EquipmentSetStore.LoadAll().Select(item => item.Name));
         }
 
         private void OpenNameDialog()
         {
-            string baseName = OrderedWorkText.T("OrderedWork.Equipment.Editor.NewDefaultName", "New equipment");
-            string initialName = EquipmentSetNaming.UniqueName(
-                baseName,
-                EquipmentSetStore.LoadAll().Select(item => item.Name));
+            string initialName = string.IsNullOrWhiteSpace(newSetName)
+                ? UniqueNewSetName()
+                : newSetName.Trim();
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 OrderedWorkText.T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set"),
                 initialName,
@@ -119,37 +243,6 @@ namespace OrderedWork.UI
         {
             onLoad(item);
             Close();
-        }
-
-        private void DrawDeleteConfirmation(Rect area)
-        {
-            UiRows rows = new UiRows(area, 24f, UiSpacing.RowPadding);
-            Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm", "Delete this set?"));
-            Rect buttons = rows.Next(28f);
-            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.Small, 1f, 1f);
-            if (UiButtonBar.Button(cells[0], OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"), true, null, UiColors.ConfirmDanger))
-            {
-                EquipmentSet? deleting = pendingDelete;
-                if (deleting != null)
-                {
-                    OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
-                    if (host != null)
-                    {
-                        host.DeleteEquipmentSet(deleting.Id);
-                    }
-                    else
-                    {
-                        EquipmentSetStore.Delete(deleting.Id);
-                    }
-                    onDeleted?.Invoke(deleting.Id);
-                }
-                pendingDelete = null;
-                sets = EquipmentSetStore.LoadAll();
-            }
-            if (UiButtonBar.Button(cells[1], OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel")))
-            {
-                pendingDelete = null;
-            }
         }
 
         private bool IsUniqueName(string name)

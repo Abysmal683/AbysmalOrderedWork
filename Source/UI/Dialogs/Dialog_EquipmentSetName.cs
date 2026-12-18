@@ -16,10 +16,13 @@ namespace OrderedWork.UI
         private readonly Func<string, bool> isUnique;
         private string name;
         private string error = "";
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
-        public Dialog_EquipmentSetName(string title, string initialName, Action<string> onAccept, Func<string, bool> isUnique)
+        public Dialog_EquipmentSetName(string title, string initialName, Action<string> onAccept,
+            Func<string, bool> isUnique)
         {
-            this.title = title;
+            this.title = title ?? "";
             this.onAccept = onAccept;
             this.isUnique = isUnique;
             name = initialName ?? "";
@@ -29,46 +32,105 @@ namespace OrderedWork.UI
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(440f, 180f);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    string errorText = OrderedWorkText.T("OrderedWork.Equipment.Editor.NameExists",
+                        "That name already exists.");
+                    float maxText = Math.Max(
+                        UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
+                        UiPresetDialog.MeasureTextWidth(errorText));
+                    float contentHeight = PresetDialogMetrics.SaveRowHeight
+                        + PresetDialogMetrics.Gap + PresetDialogMetrics.ErrorRowHeight
+                        + PresetDialogMetrics.Gap + PresetDialogMetrics.ActionRowHeight;
+                    PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
+                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiRows rows = new UiRows(UiInset.All(inRect, UiSpacing.Medium), 28f, UiSpacing.Small);
-            Rect titleRect = rows.Next();
-            Text.Font = GameFont.Medium;
-            Widgets.Label(titleRect, title);
-            Text.Font = GameFont.Small;
+            if (UiPresetDialog.TryConsumeConfirm())
+            {
+                Submit();
+                return;
+            }
 
+            Text.Font = GameFont.Small;
+            UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
+
+            Rect fieldRow = new Rect(content.x, content.y, content.width,
+                PresetDialogMetrics.SaveRowHeight);
             string previousName = name;
-            name = UiFieldRow.Text(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Editor.NameLabel", "Name"), name, 70f);
+            UiPresetDialog.DrawNameField(fieldRow, ref name,
+                OrderedWorkText.T("OrderedWork.Equipment.Editor.NameLabel", "Name"),
+                PresetDialogMetrics.LabelColumnWidth);
             if (!string.Equals(previousName, name, StringComparison.Ordinal))
             {
                 error = "";
             }
+
+            Rect errorRow = new Rect(content.x,
+                fieldRow.yMax + PresetDialogMetrics.Gap, content.width,
+                PresetDialogMetrics.ErrorRowHeight);
             if (!string.IsNullOrEmpty(error))
             {
-                Widgets.Label(rows.Next(20f), error);
+                Color previousColor = GUI.color;
+                GUI.color = UiColors.WarningText;
+                WorkPanel.DrawRowText(errorRow, error);
+                TooltipHandler.TipRegion(errorRow, error);
+                GUI.color = previousColor;
             }
 
-            Rect buttons = rows.Next(28f);
-            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.Small, 1f, 1f);
-            if (UiButtonBar.Button(cells[0], OrderedWorkText.T("OrderedWork.Common.Save", "Save"), !string.IsNullOrWhiteSpace(name)))
+            Rect buttons = new Rect(content.x,
+                content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
+                PresetDialogMetrics.ActionRowHeight);
+            int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
-                string trimmed = name.Trim();
-                if (!isUnique(trimmed))
-                {
-                    error = OrderedWorkText.T("OrderedWork.Equipment.Editor.NameExists", "That name already exists.");
-                    return;
-                }
-                onAccept(trimmed);
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    null, true, null, PresetDialogMetrics.FooterButtonWidth),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    null, !string.IsNullOrWhiteSpace(name), null, PresetDialogMetrics.FooterButtonWidth)
+            });
+            if (clicked == 0)
+            {
                 Close();
             }
-            if (UiButtonBar.Button(cells[1], OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel")))
+            else if (clicked == 1)
             {
-                Close();
+                Submit();
             }
+        }
+
+        private void Submit()
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            string trimmed = name.Trim();
+            if (!isUnique(trimmed))
+            {
+                error = OrderedWorkText.T("OrderedWork.Equipment.Editor.NameExists",
+                    "That name already exists.");
+                return;
+            }
+            onAccept(trimmed);
+            Close();
         }
     }
 }

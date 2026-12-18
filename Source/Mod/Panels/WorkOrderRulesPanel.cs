@@ -147,39 +147,46 @@ namespace OrderedWork
             }
 
             list.Gap(UiSpacing.Pad);
-            Rect buttons = list.GetRect(28f);
-            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f, 1f);
+            Rect buttons = list.GetRect(PresetDialogMetrics.ActionRowHeight);
             bool changedOrder = !draft.SequenceEqual(baseline);
-            if (UiButtonBar.Button(cells[0],
-                OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order"), changedOrder,
-                changedOrder
-                    ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrderTip", "Apply the reordered WorkTypes.")
-                    : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrderNoChanges", "No work order changes to apply.")))
+            int action = UiPresetDialog.DrawActionRow(buttons, new[]
+            {
+                UiPresetDialog.Button(
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order"),
+                    changedOrder
+                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrderTip", "Apply the reordered WorkTypes.")
+                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrderNoChanges", "No work order changes to apply."),
+                    changedOrder, null, 140f),
+                UiPresetDialog.Button(
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrder", "Cancel work order"),
+                    changedOrder
+                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrderTip", "Discard the work order draft.")
+                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrderNoChanges", "No work order changes to cancel."),
+                    changedOrder, null, 140f),
+                UiPresetDialog.Button(
+                    restorePending
+                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrder", "Confirm restore")
+                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrder", "Restore reference order"),
+                    canRestore
+                        ? (restorePending
+                            ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip", "Click again to restore the order from reference.json.")
+                            : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderTip", "Restore WorkType order from reference.json."))
+                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order already matches reference.json."),
+                    canRestore,
+                    restorePending ? UiColors.ConfirmDanger : (Color?)null, 170f)
+            });
+            if (action == 0)
             {
                 Apply(host, activeProfile);
                 restorePending = false;
             }
-            if (UiButtonBar.Button(cells[1],
-                OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrder", "Cancel work order"), changedOrder,
-                changedOrder
-                    ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrderTip", "Discard the work order draft.")
-                    : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.CancelWorkOrderNoChanges", "No work order changes to cancel.")))
+            else if (action == 1)
             {
                 draft.Clear();
                 draft.AddRange(baseline);
                 restorePending = false;
             }
-            if (UiButtonBar.Button(cells[2],
-                restorePending
-                    ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrder", "Confirm restore")
-                    : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrder", "Restore reference order"),
-                canRestore,
-                canRestore
-                    ? (restorePending
-                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip", "Click again to restore the order from reference.json.")
-                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderTip", "Restore WorkType order from reference.json."))
-                    : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order already matches reference.json."),
-                restorePending ? UiColors.ConfirmDanger : (Color?)null))
+            else if (action == 2)
             {
                 if (restorePending)
                 {

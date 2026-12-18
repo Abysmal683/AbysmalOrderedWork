@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Localization;
 using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -16,15 +17,29 @@ namespace OrderedWork.UI
     /// </summary>
     public sealed class Dialog_SchedulePreset : Window
     {
+        private static readonly PresetRowAction[] LoadActions =
+        {
+            PresetRowAction.Load,
+            PresetRowAction.Delete
+        };
+
+        private static readonly PresetRowAction[] SaveActions =
+        {
+            PresetRowAction.Overwrite,
+            PresetRowAction.Delete
+        };
+
         private readonly bool loadMode;
         private readonly Func<SchedulePreset>? capture;
         private readonly Action<SchedulePreset>? onLoad;
         private List<SchedulePreset> presets;
         private string presetName = "";
         private SchedulePreset? pendingDelete;
-        private SchedulePreset? pendingLoad;
+        private int selectedIndex = -1;
         private bool closeAfterSave;
         private Vector2 scroll;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_SchedulePreset(bool loadMode, Func<SchedulePreset>? capture,
             Action<SchedulePreset>? onLoad, string? initialName = null)
@@ -40,95 +55,237 @@ namespace OrderedWork.UI
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
         public override Vector2 InitialSize
         {
             get
             {
-                int count = presets != null ? presets.Count : 0;
-                return new Vector2(620f, Mathf.Clamp(150f + count * 38f, 260f, 560f));
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                        presets.Count,
+                        UiPresetDialog.MeasureMaxLabelWidth(presets.Select(preset => preset.Name)),
+                        !loadMode,
+                        loadMode ? LoadActions : SaveActions,
+                        0f,
+                        StandardMargin,
+                        Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
             }
         }
 
         public override void DoWindowContents(Rect inRect)
         {
-            Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(0f, 0f, inRect.width, 28f),
-                loadMode ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.LoadSchedule", "Load schedule preset") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.SaveSchedule", "Save schedule preset"));
-            Text.Font = GameFont.Small;
-
-            float listHeight = Mathf.Min(inRect.height - (loadMode ? 90f : 150f),
-                Mathf.Max(70f, presets.Count * 38f + UiSpacing.RowPadding));
-            Rect listRect = new Rect(0f, 36f, inRect.width, listHeight);
-            UiScrollPane.Draw(listRect, ref scroll, Mathf.Max(listRect.height, presets.Count * 38f), this, delegate(Rect view)
-            {
-            for (int i = 0; i < presets.Count; i++)
-            {
-                SchedulePreset preset = presets[i];
-                Rect row = new Rect(0f, i * 38f, view.width, 35f);
-                UiTable columns = new UiTable(row, UiSpacing.RowPadding);
-                columns.Flex().Add(158f).Add(86f).Add(92f);
-                if (Widgets.ButtonText(columns.Column(0, 28f), preset.Name))
-                {
-                    presetName = preset.Name;
-                    if (loadMode)
-                    {
-                        pendingLoad = preset;
-                        break;
-                    }
-                }
-                Widgets.Label(columns.Column(1, 28f),
-                    string.IsNullOrWhiteSpace(preset.ModifiedUtc) ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown") : preset.ModifiedUtc);
-                if (Widgets.ButtonText(columns.Column(2, 28f), loadMode ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite")))
-                {
-                    if (loadMode)
-                    {
-                        pendingLoad = preset;
-                        break;
-                    }
-                    SaveAs(preset.Name);
-                }
-                if (Widgets.ButtonText(columns.Column(3, 28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Delete", "Delete")))
-                {
-                    pendingDelete = preset;
-                }
-            }
-            });
-
-            if (pendingLoad != null)
-            {
-                SchedulePreset toLoad = pendingLoad!;
-                pendingLoad = null;
-                SchedulePolicyResolver.SanitizePreset(toLoad);
-                onLoad?.Invoke(toLoad);
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.ScheduleLoadedPrefix", "Schedule preset applied: ") + toLoad.Name,
-                    MessageTypeDefOf.TaskCompletion, false);
-                Close();
-                return;
-            }
             if (closeAfterSave)
             {
                 Close();
                 return;
             }
+            if (pendingDelete == null && UiPresetDialog.TryConsumeConfirm())
+            {
+                if (loadMode)
+                {
+                    LoadSelected();
+                }
+                else
+                {
+                    SaveAs(presetName);
+                }
+                return;
+            }
+
+            Text.Font = GameFont.Small;
+            string title = loadMode
+                ? OrderedWorkText.T("OrderedWork.Presets.LoadSchedule", "Load schedule preset")
+                : OrderedWorkText.T("OrderedWork.Presets.SaveSchedule", "Save schedule preset");
+            UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
+            if (loadMode)
+            {
+                UiPresetDialog.HandleListKeys(presets.Count, ref selectedIndex);
+            }
+
+            float footerHeight = pendingDelete != null
+                ? PresetDialogMetrics.ConfirmBarHeight + PresetDialogMetrics.Gap
+                : (!loadMode ? PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap : 0f);
+            Rect listRect = new Rect(content.x, content.y, content.width,
+                Mathf.Max(0f, content.height - footerHeight));
+
+            SchedulePreset? toLoad = null;
+            string? toOverwrite = null;
+            SchedulePreset? toDelete = null;
+            if (presets.Count == 0)
+            {
+                UiPresetDialog.DrawEmptyState(listRect,
+                    OrderedWorkText.T("OrderedWork.Presets.Empty", "No saved presets."));
+            }
+            else
+            {
+                List<SchedulePreset> current = presets;
+                UiScrollPane.Draw(listRect, ref scroll,
+                    Mathf.Max(listRect.height, PresetDialogMetrics.ListContentHeight(current.Count)),
+                    this, delegate(Rect view)
+                    {
+                        for (int i = 0; i < current.Count; i++)
+                        {
+                            SchedulePreset preset = current[i];
+                            Rect row = new Rect(0f,
+                                i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
+                                view.width, PresetDialogMetrics.RowHeight);
+                            string detail = string.IsNullOrWhiteSpace(preset.ModifiedUtc)
+                                ? OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown")
+                                : preset.ModifiedUtc;
+                            bool selected = loadMode
+                                ? i == selectedIndex
+                                : string.Equals(preset.Name, (presetName ?? "").Trim(),
+                                    StringComparison.OrdinalIgnoreCase);
+                            string hint = loadMode
+                                ? OrderedWorkText.T("OrderedWork.Presets.LoadRowHint",
+                                    "Click to select; double-click or Load to apply.")
+                                : OrderedWorkText.T("OrderedWork.Presets.SaveRowHint",
+                                    "Click to use this name; double-click or Overwrite to replace it.");
+                            string tooltip = preset.Name + "\n" + detail + "\n" + hint;
+                            PresetRowButton[] buttons = loadMode
+                                ? new[]
+                                {
+                                    UiPresetDialog.RowButton(PresetRowAction.Load,
+                                        OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                    UiPresetDialog.RowButton(PresetRowAction.Delete,
+                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                }
+                                : new[]
+                                {
+                                    UiPresetDialog.RowButton(PresetRowAction.Overwrite,
+                                        OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite"), hint),
+                                    UiPresetDialog.RowButton(PresetRowAction.Delete,
+                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                };
+                            PresetRowHit hit = UiPresetDialog.DrawRow(row, preset.Name, detail,
+                                selected, tooltip, buttons);
+                            if (hit.Action == PresetRowAction.Load)
+                            {
+                                toLoad = preset;
+                            }
+                            else if (hit.Action == PresetRowAction.Overwrite)
+                            {
+                                toOverwrite = preset.Name;
+                            }
+                            else if (hit.Action == PresetRowAction.Delete)
+                            {
+                                toDelete = preset;
+                            }
+                            else if (hit.Kind == PresetRowHitKind.Select)
+                            {
+                                selectedIndex = i;
+                                if (!loadMode)
+                                {
+                                    presetName = preset.Name;
+                                }
+                            }
+                            else if (hit.Kind == PresetRowHitKind.Activate)
+                            {
+                                if (loadMode)
+                                {
+                                    toLoad = preset;
+                                }
+                                else
+                                {
+                                    toOverwrite = preset.Name;
+                                }
+                            }
+                            if (toLoad != null || toOverwrite != null || toDelete != null)
+                            {
+                                break;
+                            }
+                        }
+                    });
+            }
+
+            if (toLoad != null)
+            {
+                Load(toLoad);
+                return;
+            }
+            if (toOverwrite != null)
+            {
+                SaveAs(toOverwrite);
+                return;
+            }
+            if (toDelete != null)
+            {
+                pendingDelete = toDelete;
+                selectedIndex = -1;
+                return;
+            }
+
             if (pendingDelete != null)
             {
-                DrawDeleteConfirmation(inRect);
+                Rect confirmRect = new Rect(content.x,
+                    content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
+                    PresetDialogMetrics.ConfirmBarHeight);
+                string message = string.Format(
+                    OrderedWorkText.T("OrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
+                    pendingDelete.Name);
+                UiPresetDialog.DrawConfirmBar(confirmRect, message,
+                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    out bool confirmed, out bool cancelled);
+                if (confirmed)
+                {
+                    SchedulePreset deleting = pendingDelete;
+                    if (OrderedWorkMod.SafeUiAction(
+                        delegate { SchedulePresetStore.Delete(deleting.Id); }, "Delete schedule preset"))
+                    {
+                        pendingDelete = null;
+                        selectedIndex = -1;
+                        presets = SchedulePresetStore.LoadAll();
+                    }
+                }
+                else if (cancelled)
+                {
+                    pendingDelete = null;
+                }
                 return;
             }
 
             if (!loadMode)
             {
-                Rect nameRect = new Rect(0f, inRect.yMax - 40f, inRect.width - 100f, 28f);
-                presetName = Widgets.TextField(nameRect, presetName ?? "");
+                Rect saveRect = new Rect(content.x,
+                    content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
+                    PresetDialogMetrics.SaveRowHeight);
                 bool canSave = !string.IsNullOrWhiteSpace(presetName);
-                if (Widgets.ButtonText(new Rect(nameRect.xMax + UiSpacing.Small, nameRect.y, 90f, 28f),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save"), true, true, canSave))
+                bool clicked = UiPresetDialog.DrawSaveRow(saveRect, ref presetName, null, 0f, null,
+                    UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                        null, canSave));
+                if (clicked)
                 {
                     SaveAs(presetName);
                 }
             }
+        }
+
+        private void LoadSelected()
+        {
+            if (selectedIndex >= 0 && selectedIndex < presets.Count)
+            {
+                Load(presets[selectedIndex]);
+            }
+        }
+
+        private void Load(SchedulePreset preset)
+        {
+            SchedulePolicyResolver.SanitizePreset(preset);
+            onLoad?.Invoke(preset);
+            Messages.Message(
+                OrderedWorkText.T("OrderedWork.Presets.ScheduleLoadedPrefix", "Schedule preset applied: ")
+                    + preset.Name, MessageTypeDefOf.TaskCompletion, false);
+            Close();
         }
 
         private void SaveAs(string name)
@@ -146,32 +303,11 @@ namespace OrderedWork.UI
             preset.Name = name.Trim();
             if (SchedulePresetStore.Save(preset))
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.ScheduleSavedPrefix", "Schedule preset saved: ") + preset.Name,
-                    MessageTypeDefOf.TaskCompletion, false);
+                Messages.Message(
+                    OrderedWorkText.T("OrderedWork.Presets.ScheduleSavedPrefix", "Schedule preset saved: ")
+                        + preset.Name, MessageTypeDefOf.TaskCompletion, false);
                 presets = SchedulePresetStore.LoadAll();
                 closeAfterSave = true;
-            }
-        }
-
-        private void DrawDeleteConfirmation(Rect inRect)
-        {
-            Rect footer = new Rect(0f, inRect.yMax - 60f, inRect.width, 60f);
-            Widgets.DrawBoxSolid(footer, new Color(0.12f, 0.12f, 0.14f, 1f));
-            UiRows rows = new UiRows(UiInset.All(footer, UiSpacing.RowPadding), UiSpacing.XLarge, UiSpacing.Pad);
-            Widgets.Label(rows.Next(), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Presets.DeleteConfirm", "Delete '") + pendingDelete!.Name + "'?");
-            Rect buttons = rows.Next(26f);
-            Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);
-            if (UiButtonBar.Button(cells[0], OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"), true, null, UiColors.ConfirmDanger))
-            {
-                if (OrderedWorkMod.SafeUiAction(delegate { SchedulePresetStore.Delete(pendingDelete!.Id); }, "Delete schedule preset"))
-                {
-                    pendingDelete = null;
-                    presets = SchedulePresetStore.LoadAll();
-                }
-            }
-            if (UiButtonBar.Button(cells[1], OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel")))
-            {
-                pendingDelete = null;
             }
         }
     }

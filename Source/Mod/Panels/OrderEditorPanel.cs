@@ -171,16 +171,22 @@ namespace OrderedWork
             scroll = Mathf.Clamp(scrollVector.y, 0f, maxScroll);
             WorkGridScrollView.DrawVertical(track, viewport, content, ref scrollVector);
 
-            Rect buttons = list.GetRect(30f);
-            float half = (buttons.width - UiSpacing.Small) * 0.5f;
+            Rect buttons = list.GetRect(PresetDialogMetrics.ActionRowHeight);
             bool changed = !draft.SequenceEqual(initial);
-            if (UiButtonBar.Button(new Rect(buttons.x, buttons.y, half, 28f),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Apply", "Apply giver order"), changed))
+            int action = UiPresetDialog.DrawActionRow(buttons, new[]
+            {
+                UiPresetDialog.Button(
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Apply", "Apply giver order"),
+                    null, changed, null, 138f),
+                UiPresetDialog.Button(
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Cancel", "Cancel giver order"),
+                    null, changed, null, 138f)
+            });
+            if (action == 0)
             {
                 Apply(host, active.Profile, selected, setStatus);
             }
-            if (UiButtonBar.Button(new Rect(buttons.x + half + UiSpacing.Small, buttons.y, half, 28f),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Cancel", "Cancel giver order"), changed))
+            else if (action == 1)
             {
                 draft = new List<string>(initial);
                 initialized = true;

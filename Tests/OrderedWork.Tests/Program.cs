@@ -211,6 +211,12 @@ namespace OrderedWork.Tests
             Run("Schedule tab metrics fit every module at the default window size", TestScheduleTabMetrics);
             Run("Schedule hours title row keeps its buttons beside the title without overlap",
                 TestScheduleHoursTitleRow);
+            Run("Preset dialogs use a compact measured window size", TestPresetDialogWindowMetrics);
+            Run("Preset dialog rows right-align compact actions and keep the label space",
+                TestPresetDialogRowLayout);
+            Run("Preset dialog action bars fit and right-align their buttons", TestPresetDialogActionRow);
+            Run("Preset dialog selection clamps movement and detects activation",
+                TestPresetDialogSelection);
             Run("Border precedence keeps the state color at selected thickness", TestUiBorderStateSelection);
             Run("Work panel columns fit the body and stay aligned", TestWorkPanelColumnLayout);
             Run("Work panel work types header keeps preset and action buttons inside the module",
@@ -5115,6 +5121,165 @@ namespace OrderedWork.Tests
             AssertEqualFloat(0f, empty.LoadWidth);
             ScheduleHoursTitleSlots negative = ScheduleTabMetrics.HoursTitleRow(-40f, 60f);
             AssertEqualFloat(0f, negative.TitleWidth);
+        }
+
+        private static void TestPresetDialogWindowMetrics()
+        {
+            AssertEqual(0, PresetDialogMetrics.VisibleRows(0));
+            AssertEqual(0, PresetDialogMetrics.VisibleRows(-3));
+            AssertEqual(3, PresetDialogMetrics.VisibleRows(3));
+            AssertEqual(PresetDialogMetrics.MaxVisibleRows, PresetDialogMetrics.VisibleRows(40));
+            AssertEqual(4, PresetDialogMetrics.VisibleRows(40, 4));
+
+            AssertEqualFloat(0f, PresetDialogMetrics.ListContentHeight(0));
+            float threeRows = 3f * PresetDialogMetrics.RowHeight + 2f * PresetDialogMetrics.RowGap;
+            AssertEqualFloat(threeRows, PresetDialogMetrics.ListContentHeight(3));
+            AssertEqualFloat(PresetDialogMetrics.EmptyStateHeight, PresetDialogMetrics.ListBodyHeight(0));
+            AssertEqualFloat(threeRows, PresetDialogMetrics.ListBodyHeight(3));
+            float cappedRows = PresetDialogMetrics.MaxVisibleRows * PresetDialogMetrics.RowHeight
+                + (PresetDialogMetrics.MaxVisibleRows - 1) * PresetDialogMetrics.RowGap;
+            AssertEqualFloat(cappedRows, PresetDialogMetrics.ListBodyHeight(40));
+
+            PresetRowAction[] actions = { PresetRowAction.Load, PresetRowAction.Delete };
+            float actionsWidth = PresetDialogMetrics.WideActionWidth
+                + PresetDialogMetrics.CompactActionWidth + PresetDialogMetrics.Gap;
+            AssertEqualFloat(actionsWidth, PresetDialogMetrics.ActionsWidth(actions, PresetDialogMetrics.Gap));
+
+            // Compact: three preset rows plus the save row fit well below the old 560 px cap.
+            const float labelWidth = 200f;
+            const float margin = PresetDialogMetrics.WindowMargin;
+            PresetDialogSize save = PresetDialogMetrics.ListWindowSize(
+                3, labelWidth, true, actions, 0f, margin, 1920f);
+            PresetDialogSize load = PresetDialogMetrics.ListWindowSize(
+                3, labelWidth, false, actions, 0f, margin, 1920f);
+            float baseHeight = PresetDialogMetrics.HeaderHeight
+                + PresetDialogMetrics.BodyPadding * 2f + threeRows + margin * 2f;
+            AssertEqualFloat(baseHeight, load.Height);
+            AssertEqualFloat(baseHeight + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap,
+                save.Height);
+            Assert(save.Height < 400f, "Preset save window is compact");
+            float neededWidth = labelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                + PresetDialogMetrics.CardInset * 2f + PresetDialogMetrics.Gap + actionsWidth
+                + PresetDialogMetrics.BodyPadding * 2f + margin * 2f;
+            AssertEqualFloat(neededWidth, save.Width);
+            Assert(save.Width >= PresetDialogMetrics.MinWindowWidth
+                    && save.Width <= PresetDialogMetrics.MaxWindowWidth,
+                "Preset width stays inside its bounds");
+
+            // Long names and many rows cap the window and only reserve the scrollbar gutter on overflow.
+            PresetDialogSize capped = PresetDialogMetrics.ListWindowSize(
+                40, 900f, true, actions, 0f, margin, 1920f);
+            AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth, capped.Width);
+            AssertEqualFloat(PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                + cappedRows + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap
+                + margin * 2f, capped.Height);
+            PresetDialogSize shortList = PresetDialogMetrics.ListWindowSize(
+                2, 20f, false, actions, 0f, margin, 1920f);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowWidth, shortList.Width);
+
+            AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth,
+                PresetDialogMetrics.MaxWindowWidthForScreen(0f, PresetDialogMetrics.MaxWindowWidth));
+            AssertEqualFloat(500f - PresetDialogMetrics.ScreenMargin * 2f,
+                PresetDialogMetrics.MaxWindowWidthForScreen(500f, PresetDialogMetrics.MaxWindowWidth));
+
+            PresetDialogSize prompt = PresetDialogMetrics.PromptWindowSize(40f, 80f, margin, 1920f);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowWidth, prompt.Width);
+            AssertEqualFloat(PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                + 80f + margin * 2f, prompt.Height);
+            PresetDialogSize shortPrompt = PresetDialogMetrics.PromptWindowSize(40f, 20f, margin, 1920f);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowHeight, shortPrompt.Height);
+            PresetDialogSize widePrompt = PresetDialogMetrics.PromptWindowSize(400f, 80f, margin, 1920f);
+            AssertEqualFloat(400f + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                + PresetDialogMetrics.BodyPadding * 2f + margin * 2f, widePrompt.Width);
+
+            PresetDialogSize empty = PresetDialogMetrics.ListWindowSize(
+                0, 0f, false, actions, 0f, margin, 1920f);
+            Assert(empty.Height >= PresetDialogMetrics.MinWindowHeight,
+                "An empty list keeps a usable window height");
+        }
+
+        private static void TestPresetDialogRowLayout()
+        {
+            AssertEqualFloat(PresetDialogMetrics.WideActionWidth,
+                PresetDialogMetrics.ActionWidth(PresetRowAction.Load));
+            AssertEqualFloat(PresetDialogMetrics.WideActionWidth,
+                PresetDialogMetrics.ActionWidth(PresetRowAction.Overwrite));
+            AssertEqualFloat(PresetDialogMetrics.WideActionWidth,
+                PresetDialogMetrics.ActionWidth(PresetRowAction.Assign));
+            AssertEqualFloat(PresetDialogMetrics.CompactActionWidth,
+                PresetDialogMetrics.ActionWidth(PresetRowAction.Delete));
+            AssertEqualFloat(PresetDialogMetrics.CompactActionWidth,
+                PresetDialogMetrics.ActionWidth(PresetRowAction.Rename));
+            AssertEqualFloat(0f, PresetDialogMetrics.ActionWidth(PresetRowAction.None));
+
+            PresetRowAction[] actions = { PresetRowAction.Load, PresetRowAction.Delete };
+            float actionsWidth = PresetDialogMetrics.ActionsWidth(actions, PresetDialogMetrics.Gap);
+            PresetRowSlots slots = PresetDialogMetrics.RowSlots(400f, actionsWidth, PresetDialogMetrics.Gap);
+            AssertEqualFloat(0f, slots.LabelX);
+            AssertEqualFloat(400f - actionsWidth - PresetDialogMetrics.Gap, slots.LabelWidth);
+            AssertEqualFloat(slots.LabelWidth + PresetDialogMetrics.Gap, slots.ActionsX);
+            AssertEqualFloat(actionsWidth, slots.ActionsWidth);
+            AssertEqualFloat(400f, slots.ActionsX + slots.ActionsWidth);
+
+            PresetRowSlots noActions = PresetDialogMetrics.RowSlots(300f, 0f, PresetDialogMetrics.Gap);
+            AssertEqualFloat(300f, noActions.LabelWidth);
+            AssertEqualFloat(300f, noActions.ActionsX);
+            PresetRowSlots tiny = PresetDialogMetrics.RowSlots(80f, actionsWidth, PresetDialogMetrics.Gap);
+            AssertEqualFloat(0f, tiny.LabelWidth);
+            Assert(tiny.ActionsX >= 0f && tiny.ActionsX + tiny.ActionsWidth <= 80f + 0.001f,
+                "Tiny rows keep their action buttons inside the row");
+            PresetRowSlots negative = PresetDialogMetrics.RowSlots(-10f, actionsWidth, PresetDialogMetrics.Gap);
+            AssertEqualFloat(0f, negative.LabelWidth);
+            AssertEqualFloat(0f, negative.ActionsWidth);
+
+            // The row card yields exactly the action width plus the gap so actions stay flush right.
+            AssertEqualFloat(slots.ActionsX, slots.LabelWidth + PresetDialogMetrics.Gap);
+            AssertEqualFloat(actionsWidth,
+                PresetDialogMetrics.ActionWidth(actions[0]) + PresetDialogMetrics.Gap
+                    + PresetDialogMetrics.ActionWidth(actions[1]));
+        }
+
+        private static void TestPresetDialogActionRow()
+        {
+            float[] widths = { 92f, 92f, 92f };
+            AssertEqualFloat(92f * 3f + 4f * 2f, PresetDialogMetrics.ActionRowWidth(widths, 4f));
+            AssertEqualFloat(300f - (92f * 3f + 8f),
+                PresetDialogMetrics.ActionRowStart(300f, widths, 4f));
+            AssertEqualFloat(0f, PresetDialogMetrics.ActionRowStart(200f, widths, 4f));
+
+            float[] fitted = PresetDialogMetrics.FitActionWidths(widths, 200f, 4f);
+            AssertEqual(3, fitted.Length);
+            for (int i = 0; i < fitted.Length; i++)
+            {
+                Assert(fitted[i] > 0f && fitted[i] < 92f, "Each button shrinks but stays usable");
+            }
+            Assert(PresetDialogMetrics.ActionRowWidth(fitted, 4f) <= 200f + 0.001f,
+                "Fitted action buttons stay inside the row");
+            AssertEqualFloat(fitted[0], fitted[2]);
+            float[] same = PresetDialogMetrics.FitActionWidths(widths, 800f, 4f);
+            AssertEqualFloat(92f, same[0]);
+            AssertEqual(0, PresetDialogMetrics.FitActionWidths(new float[0], 300f, 4f).Length);
+            AssertEqual(0, PresetDialogMetrics.FitActionWidths(null, 300f, 4f).Length);
+        }
+
+        private static void TestPresetDialogSelection()
+        {
+            AssertEqual(-1, PresetDialogSelection.Clamp(0, 0));
+            AssertEqual(0, PresetDialogSelection.Clamp(-2, 3));
+            AssertEqual(2, PresetDialogSelection.Clamp(9, 3));
+            AssertEqual(1, PresetDialogSelection.Clamp(1, 3));
+            AssertEqual(-1, PresetDialogSelection.Move(0, 0, 1));
+            AssertEqual(0, PresetDialogSelection.Move(-1, 3, 1));
+            AssertEqual(2, PresetDialogSelection.Move(-1, 3, -1));
+            AssertEqual(1, PresetDialogSelection.Move(0, 3, 1));
+            AssertEqual(0, PresetDialogSelection.Move(0, 3, -1));
+            AssertEqual(2, PresetDialogSelection.Move(2, 3, 1));
+            AssertEqual(1, PresetDialogSelection.Move(1, 3, 0));
+            AssertEqual(-1, PresetDialogSelection.Move(-1, 3, 0));
+            Assert(!PresetDialogSelection.IsActivation(0), "Zero clicks do not activate");
+            Assert(!PresetDialogSelection.IsActivation(1), "A single click selects instead of activating");
+            Assert(PresetDialogSelection.IsActivation(2), "A double click activates the row");
+            Assert(PresetDialogSelection.IsActivation(3), "Extra clicks still activate the row");
         }
 
         private static void TestUiBorderStateSelection()

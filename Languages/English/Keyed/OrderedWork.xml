@@ -119,6 +119,12 @@
   <OrderedWork.Presets.ScheduleSavedPrefix>Schedule preset saved: </OrderedWork.Presets.ScheduleSavedPrefix>
   <OrderedWork.Presets.WorkAppliedPrefix>Work preset applied: </OrderedWork.Presets.WorkAppliedPrefix>
   <OrderedWork.Presets.WorkSavedPrefix>Work preset saved: </OrderedWork.Presets.WorkSavedPrefix>
+  <OrderedWork.Presets.LoadRowHint>Click to select; double-click or Load to apply.</OrderedWork.Presets.LoadRowHint>
+  <OrderedWork.Presets.SaveRowHint>Click to use this name; double-click or Overwrite to replace it.</OrderedWork.Presets.SaveRowHint>
+  <OrderedWork.Presets.DeleteConfirmName>Delete '{0}'?</OrderedWork.Presets.DeleteConfirmName>
+  <OrderedWork.Presets.Empty>No saved presets.</OrderedWork.Presets.Empty>
+  <OrderedWork.Profiles.Empty>No saved profiles.</OrderedWork.Profiles.Empty>
+  <OrderedWork.Profiles.Active>Active profile: {0}</OrderedWork.Profiles.Active>
   <OrderedWork.Schedule.BrushTip>Active schedule brush. Click or drag over a cell to paint this assignment.</OrderedWork.Schedule.BrushTip>
   <OrderedWork.Schedule.ClickPaint>Click to paint </OrderedWork.Schedule.ClickPaint>
   <OrderedWork.Schedule.NoAssignment>No assignment defs</OrderedWork.Schedule.NoAssignment>
@@ -195,7 +201,6 @@
   <OrderedWork.WorkTypes.SearchTip>Search WorkTypes by name or skill.</OrderedWork.WorkTypes.SearchTip>
   <OrderedWork.WorkTypes.SkillsLabel>Skills:</OrderedWork.WorkTypes.SkillsLabel>
   <OrderedWork.Zone.ManageTip>Open the vanilla area manager. Create, delete, expand or reduce areas there; Ordered Work only assigns existing areas.</OrderedWork.Zone.ManageTip>
-  <OrderedWork.Presets.DeleteConfirm>Delete '</OrderedWork.Presets.DeleteConfirm>
   <OrderedWork.SkillFilter.ExpertiseUnavailable>Expertise will be enabled when the VSE adapter is active.</OrderedWork.SkillFilter.ExpertiseUnavailable>
   <OrderedWork.WorkControl.Match> match</OrderedWork.WorkControl.Match>
   <OrderedWork.WorkControl.Matches> matches</OrderedWork.WorkControl.Matches>
@@ -230,7 +235,8 @@
   <OrderedWork.Equipment.Editor.DeleteConfirm>Delete this set?</OrderedWork.Equipment.Editor.DeleteConfirm>
   <OrderedWork.Equipment.Editor.NameExists>That name already exists.</OrderedWork.Equipment.Editor.NameExists>
   <OrderedWork.Equipment.Editor.NewTitle>New equipment set</OrderedWork.Equipment.Editor.NewTitle>
-  <OrderedWork.Equipment.Editor.SelectSetHint>Select this set.</OrderedWork.Equipment.Editor.SelectSetHint>
+  <OrderedWork.Equipment.Editor.SelectSetHint>Click to select; double-click or Load to open.</OrderedWork.Equipment.Editor.SelectSetHint>
+  <OrderedWork.Equipment.Editor.NewSetNameTip>Name for the new equipment set.</OrderedWork.Equipment.Editor.NewSetNameTip>
   <OrderedWork.Equipment.Editor.NameLabel>Name</OrderedWork.Equipment.Editor.NameLabel>
   <OrderedWork.Equipment.Editor.SearchTip>Search apparel.</OrderedWork.Equipment.Editor.SearchTip>
   <OrderedWork.Equipment.Editor.Equip>equip</OrderedWork.Equipment.Editor.Equip>
@@ -318,7 +324,8 @@
   <OrderedWork.Equipment.NewSet>New set</OrderedWork.Equipment.NewSet>
   <OrderedWork.Equipment.NewSetHint>Create and assign a new set here.</OrderedWork.Equipment.NewSetHint>
   <OrderedWork.Equipment.AssignSetTitle>Assign a set</OrderedWork.Equipment.AssignSetTitle>
-  <OrderedWork.Equipment.AssignSetHint>Assign this set to the role.</OrderedWork.Equipment.AssignSetHint>
+  <OrderedWork.Equipment.AssignSetHint>Double-click or Assign to assign this set to the role.</OrderedWork.Equipment.AssignSetHint>
+  <OrderedWork.Equipment.Assign>Assign</OrderedWork.Equipment.Assign>
   <OrderedWork.Equipment.SearchSets>Search saved sets.</OrderedWork.Equipment.SearchSets>
   <OrderedWork.Equipment.NoSets>No saved sets match.</OrderedWork.Equipment.NoSets>
   <OrderedWork.Equipment.AllItems>All items</OrderedWork.Equipment.AllItems>
