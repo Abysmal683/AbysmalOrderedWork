@@ -42,3 +42,9 @@ S3. Services SafeZoneService + triggers/API comfy: SafeZoneTriggers.Notify(SafeZ
 S4. UI: Zone Manager global safe-zone list section (add zone key, reorder, enable, remove, max 5); Details Zone tab per-pawn override (Inherit global vs Own list); General settings sliders for weights.
 
 Status: S1-S4 done in `e666693` (suite 222). Implementation: `SafeZoneRules` keeps a safe current zone, otherwise picks the best weighted score with list-order tie-break and configurable fallback (`BestScore` default / `KeepCurrent`); `SafeZoneService` refreshes cached threat snapshots on threat/periodic/load/spawn/map triggers, detects draft and map-signature changes from the 250-tick tick, and raises `SafeZoneChanged`; per-pawn `safeZoneMode` defaults to `Inherit` and invalid modes reset on normalize.
+
+## Round 29 — Safe-zone section refinement + bug
+
+S5. Zone Manager safe-zone editor expands dynamically up to 5 entries; entry dialog/controls sit next to the name; no checkbox; left drag reorders, right-click removes; hover (no selected state) + state + tooltip: state colors red = zone missing/no area or no space, blue = in order; tooltip explains. Data keyed by map name (evaluate/implement storage per map name so behavior in other maps is explicit), show what is stored.
+S6. Bug: pawns enter safe zones without any reason (experimental behavior); assignments must only occur on real triggers (danger/threat/draft/periodic check with safety need), not random/without cause; verify safe selection and restore logic.
+S7. Colors: state blue = resolved area exists and list OK; red = missing zone/no area.

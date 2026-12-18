@@ -43,3 +43,11 @@ S3. Details Zone tab keeps ONLY pawn-specific data: per-pawn map zone selector (
 S4. All module titles in Schedule tab and Equipment tab in bold for consistency (like Work tab).
 
 Status: S1-S4 done in `e71c2cb` (suite 213). Safe zone assignment Phase B was implemented in `e666693` and is tracked in `odd/tasks/safe-zone-assigner.md` (Round 28).
+
+## Round 29 — Zone Manager UX refinement + show all map areas
+
+S5. Reduce base window size, rearrange buttons, more internal row spacing/padding (less cramped; rename gets breathing room).
+S6. Window is resizable and non-modal/non-focus: keep game interactive (movement + time keys as minimum available: camera pan/zoom and pause/speed controls), remember/resize like other panels, no forced focus steal.
+S7. List EVERY area of the current map, not only newly created: existing allowed areas, default zones, Home, etc. Show selected zone's current area existence/size (cell count) with explicit tooltip; state red if the zone/key has no area in this map (tooltip explains), normal otherwise.
+S8. Color change: find and use RimWorld color picker UI API (e.g. Widgets.ColorSelector/color picker circle) connected to zone color; activate via both the color button and clicking the color swatch.
+S9. Expand/Reduce: do NOT close the window; minimize/collapse it while the vanilla designator works and restore when the action ends; camera zoom in/out must remain available. Invert: does not close/hide; refresh area data.
