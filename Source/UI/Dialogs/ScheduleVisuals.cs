@@ -1,4 +1,3 @@
-using System;
 using OrderedWork.Core;
 using RimWorld;
 using UnityEngine;
@@ -8,11 +7,6 @@ namespace OrderedWork.UI
 {
     internal static class ScheduleVisuals
     {
-        internal static string ShortLabel(TimeAssignmentDef def)
-        {
-            return ShortLabel(def, 999f);
-        }
-
         internal static string ShortLabel(TimeAssignmentDef def, float width)
         {
             if (def == null)

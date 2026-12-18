@@ -16,6 +16,8 @@
   <OrderedWork.ScheduleFocus.CellTip>Priority {0}: {1} · Drag to reorder · Right click: remove</OrderedWork.ScheduleFocus.CellTip>
   <OrderedWork.ScheduleFocus.Priorities>Priorities</OrderedWork.ScheduleFocus.Priorities>
   <OrderedWork.ScheduleFocus.PrioritySlotsTip>Priority slots: {0} of {1} used · {2} available</OrderedWork.ScheduleFocus.PrioritySlotsTip>
+  <OrderedWork.ScheduleFocus.AvailableSlots>{0} available slots</OrderedWork.ScheduleFocus.AvailableSlots>
+  <OrderedWork.ScheduleFocus.AddWork>Add work</OrderedWork.ScheduleFocus.AddWork>
   <OrderedWork.ScheduleFocus.AddTip>Add an eligible WorkType to the next priority slot.</OrderedWork.ScheduleFocus.AddTip>
   <OrderedWork.ScheduleFocus.PickWorkType>Add priority WorkType</OrderedWork.ScheduleFocus.PickWorkType>
   <OrderedWork.ScheduleFocus.PriorityFull>All priority slots are full. Remove one or raise the priority column count in Settings.</OrderedWork.ScheduleFocus.PriorityFull>

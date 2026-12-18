@@ -4985,12 +4985,17 @@ namespace OrderedWork.Tests
                 AddTypeRowLayout.MaxWindowWidthForScreen(-10f));
             AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
                 AddTypeRowLayout.MaxWindowWidthForScreen(1920f));
-            AssertEqualFloat(700f - AddTypeRowLayout.ScreenMargin * 2f,
-                AddTypeRowLayout.MaxWindowWidthForScreen(700f));
+            AssertEqualFloat(600f - AddTypeRowLayout.ScreenMargin * 2f,
+                AddTypeRowLayout.MaxWindowWidthForScreen(600f));
             AssertEqualFloat(AddTypeRowLayout.MinWindowWidth,
                 AddTypeRowLayout.MaxWindowWidthForScreen(AddTypeRowLayout.MinWindowWidth + 8f));
-            Assert(AddTypeRowLayout.MaxWindowWidth >= 900f,
-                "The popup can grow past the old 760 px cap for long localized rows");
+            // R25 S20: the picker max width is about 30% narrower than the old 900 px cap.
+            AssertEqualFloat(630f, AddTypeRowLayout.MaxWindowWidth);
+            Assert(AddTypeRowLayout.MinWindowWidth >= 300f
+                    && AddTypeRowLayout.MinWindowWidth < 460f,
+                "The picker keeps a sensible minimum below the old width");
+            AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(700f));
         }
 
         private static void TestEllipsisSlackFitting()
@@ -5032,11 +5037,11 @@ namespace OrderedWork.Tests
             Assert(ScheduleTabMetrics.ZoneMinHeight
                     >= ScheduleTabMetrics.ZoneContentHeight + UiPanel.Padding * 2f,
                 "The Zone module holds its content without a scrollbar");
-            Assert(ScheduleTabMetrics.FocusModuleHeight >= ScheduleTabMetrics.FocusContentHeight(6, 5),
-                "The Focus module fits six priority rows and five action buttons");
-            Assert(ScheduleTabMetrics.FocusModuleHeight < ScheduleTabMetrics.FocusContentHeight(8, 5),
+            Assert(ScheduleTabMetrics.FocusModuleHeight >= ScheduleTabMetrics.FocusContentHeight(6, 6),
+                "The Focus module fits six priority rows and six action buttons");
+            Assert(ScheduleTabMetrics.FocusModuleHeight < ScheduleTabMetrics.FocusContentHeight(8, 6),
                 "More than six priority rows scroll inside the list");
-            Assert(ScheduleTabMetrics.FocusContentHeight(3, 5) > 0f,
+            Assert(ScheduleTabMetrics.FocusContentHeight(3, 6) > 0f,
                 "The Focus requirement is positive");
         }
 

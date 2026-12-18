@@ -16,6 +16,8 @@
   <OrderedWork.ScheduleFocus.CellTip>Prioridad {0}: {1} · Arrastra para reordenar · Clic derecho: quitar</OrderedWork.ScheduleFocus.CellTip>
   <OrderedWork.ScheduleFocus.Priorities>Prioridades</OrderedWork.ScheduleFocus.Priorities>
   <OrderedWork.ScheduleFocus.PrioritySlotsTip>Espacios de prioridad: {0} de {1} usados · {2} disponibles</OrderedWork.ScheduleFocus.PrioritySlotsTip>
+  <OrderedWork.ScheduleFocus.AvailableSlots>{0} espacios disponibles</OrderedWork.ScheduleFocus.AvailableSlots>
+  <OrderedWork.ScheduleFocus.AddWork>Agregar trabajo</OrderedWork.ScheduleFocus.AddWork>
   <OrderedWork.ScheduleFocus.AddTip>Agrega un tipo de trabajo elegible al siguiente espacio de prioridad.</OrderedWork.ScheduleFocus.AddTip>
   <OrderedWork.ScheduleFocus.PickWorkType>Agregar tipo de trabajo prioritario</OrderedWork.ScheduleFocus.PickWorkType>
   <OrderedWork.ScheduleFocus.PriorityFull>Todos los espacios de prioridad están llenos. Quita uno o aumenta el número de columnas de prioridad en Ajustes.</OrderedWork.ScheduleFocus.PriorityFull>
