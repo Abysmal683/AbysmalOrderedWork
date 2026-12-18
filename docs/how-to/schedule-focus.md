@@ -9,7 +9,7 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (rounds 22-23).
+Last reviewed: **2026-12-17** (rounds 22-24).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
@@ -25,38 +25,43 @@ The **Schedule** tab is a mosaic of four panel modules: **Schedule hours** on to
 Reducing the number never deletes stored focus: entries beyond the new column count are ignored (the
 editor shows a notice listing how many) and become active again if the column count grows.
 
-## Paint focus into an hour
+## Focus an hour
 
 1. Open the pawn detail panel and select **Schedule**.
 2. Click the target hour in the **Focus** hour row (right click clears that hour).
-3. Pick a WorkType in the **Focus brush** palette, or click **Add** to open the searchable
-   WorkType picker panel (search text, tooltips, skill name+level, passion) and add to the next priority slot.
-4. Left click or drag over a priority row: the brush is written to that priority
-   (1 = highest). Painting a WorkType that is already prioritized moves it to the painted column.
-5. Drag priority rows to reorder them among themselves.
-6. Right click a priority row to remove its focus.
+3. Click **Add** to open the searchable WorkType picker panel (search text, tooltips,
+   skill name+level, passion) and add a WorkType to the next priority slot.
+4. Drag priority rows to reorder them (the first row is highest); the list is numbered 1..N.
+5. Right click a priority row to remove its focus.
 
-Every paint/erase/add/reorder writes the hour override immediately; there is no apply button and the
-colonist's vanilla work list is never touched. The runtime overlay applies the new
-effective order at the next hour boundary.
+There is no Focus brush button and no left-click paint: priorities are added from the picker,
+reordered by drag and removed by right click. Every add/reorder/erase writes the hour override
+immediately; there is no apply button and the colonist's vanilla work list is never touched.
+The runtime overlay applies the new effective order at the next hour boundary.
 
 ## Read the layout
 
 The Focus area is split into a **Priorities** panel (focus rows + actions column) and a
 separate **Remaining** panel.
 
-- The **Focus header** shows the hour arrows with the `HH:00` label between them, plus a
-  short description (`InfoShort`) whose tooltip (also on the `Focus` title and label) explains
-  that focus prioritizes work for the selected hour only and never edits vanilla priorities.
-- Only filled **priority rows** are drawn and are drag-reorderable; the small `used/columns`
-  counter beside the **Priorities** title has a tooltip with the used and available slots.
+- The **Focus header** shows the hour arrows with the `HH:00` label between them and the
+  `used/columns` priority-slots counter (tooltip lists used and available slots). The
+  explanatory text is a tooltip on the **Focus** title and on the `Focus` label of the hour
+  row: focus prioritizes work for the selected hour only and never edits vanilla priorities.
+- Only filled **priority rows** are drawn, numbered 1..N like the Work tab list, and are
+  drag-reorderable; the **Priorities** title tooltip explains drag reorder and right-click
+  removal. Right click removes a row.
 - The **Remaining after prioritized** area lists the works done after the prioritized
-  N (works not in the priority columns, in the pawn's base work order). Each row shows the
-  passion icon, skill level, skill name and WorkType name over the WorkType color fill;
-  hovering shows the WorkType tooltip with its WorkGivers.
-- The **Schedule hours** module uses a measured label gutter and flexible hour columns, and
-  shows the current hour with vertical edge bars colored by the pure 24h gradient
-  (blue/violet night → orange/yellow day → blue/violet night).
+  N (works not in the priority columns, in the pawn's base work order) and keeps counting
+  from there (the first remaining row is the configured priority column count + 1). Each row shows the number,
+  the WorkType name over the full row width, the passion icon and only the skill level over
+  the WorkType color fill; hovering shows the WorkType tooltip with description, level and
+  skill name, passion, all relevant skills and WorkGivers.
+- The **Schedule hours** module uses a measured label gutter (40-120 px, sized with the
+  ellipsis slack so labels are never cut) and flexible hour columns, and shows the current
+  hour with vertical edge bars colored by the pure 24h gradient (blue/violet night →
+  orange/yellow day → blue/violet night). Its paint hint is a tooltip on the **Schedule**
+  title; there is no inline hint label.
 
 An unavailable WorkType is skipped; the next focus is used, then the base order's first entry.
 
@@ -79,9 +84,9 @@ Assign an existing area to the selected pawn or open the vanilla area manager fr
 ## Copy one hour
 
 1. Select the source hour.
-2. Click `Copy hour`.
+2. Click `Clipboard` and choose `Copy hour`.
 3. Select another hour or pawn.
-4. Click `Paste hour` and confirm the message.
+4. Click `Clipboard` and choose `Paste hour`; the result is reported in a message.
 
 Paste replaces the target hour's focus. Entries not in the target's work list or not capable are omitted. If none are valid, the previous focus is preserved.
 

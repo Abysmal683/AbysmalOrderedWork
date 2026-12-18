@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-23).
+Last reviewed: **2026-12-17** (rounds 22-24).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -53,8 +53,14 @@ Margin is outside the background. Padding is inside it.
 - Every list, column and dropdown row uses zebra.
 - Clickable rows use hover feedback.
 - Long labels use `Widgets.LabelEllipses` with a full-text tooltip.
+- RimWorld's `Text.ClampTextWithEllipsis` (behind `Widgets.LabelEllipses`) keeps a label
+  whole only when the rect is at least 13 px wider than `Text.CalcSize`. Any rect sized from
+  a measured label (module titles, index/level columns, row label gutters) adds
+  `UiSpacing.EllipsisSlack` (13) + `UiSpacing.EllipsisPadding` (1) and is clamped by
+  `UiSpacing.FitLabelWidth(measuredWidth, maxWidth)`, so labels elide only when they
+  genuinely run out of space.
 - Dropdowns reserve scrollbar width and use a wider default.
-- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) keep the title bar on the normal window background and start the gray `UiColors.PanelBody` fill below it, so the vanilla close X is never covered. Round 22 measures the width from the widest row label in the small font through `AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome)` (min 460, max 760), with 28 px (`UiSpacing.RowHeight`) rows and 12 visible rows. Rows draw zebra over that panel background plus a hover border only (no extra row fill), with the label clamped by `AddTypeRowLayout` so the passion icon sits beside the skill level text; round 21 added the search field and `No matches` state.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) keep the title bar on the normal window background and start the gray `UiColors.PanelBody` fill below it, so the vanilla close X is never covered. Round 24 measures the real content row in the small font (`AddTypeRowLayout.ContentWidth`: widest label + ellipsis slack + padding + passion icon + gap) and clamps the width through `AddTypeRowLayout.WindowWidth(rowWidth, chrome, min, max)` with min 460 and max `AddTypeRowLayout.MaxWindowWidthForScreen(screenWidth)` (900, capped to the screen minus a 16 px margin), using 28 px (`UiSpacing.RowHeight`) rows and up to 12 visible rows; the height fits only the visible rows, so a short list has no forced vertical scrollbar. Rows draw zebra over that panel background plus a hover border only (no extra row fill); `AddTypeRowLayout.TextWidth` gives the label the whole text area left of the icon and `IconX` puts the icon after the measured text clamped to the row edge, so labels elide only when they truly run out of space; round 21 added the search field and `No matches` state.
 
 ## Details Schedule mosaic
 
@@ -66,9 +72,25 @@ Margin is outside the background. Padding is inside it.
 - Each module owns its padding/background; the Remaining list and the Zone module use
   `UiScrollPane` with distinct scroll owners, and the Priorities panel uses `UiTable`
   (priority rows | actions).
+- Panel sizes are pixel constants in `ScheduleTabMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`):
+  hours 164, Focus 212, Zone minimum 160 with 148 content, module gap 8
+  (`UiSpacing.Small`), minimum content 860x552. At the default 1100x720 window the tab
+  receives 572 px (`DefaultContentHeight`), leaving a 552 px viewport with the 20 px
+  scroll gutter, so the whole mosaic fits without scrolling; it scrolls only when the
+  viewport drops below `MinContentHeight`.
 - The Schedule hours title is measured with a flexible height, the row label gutter is
-  measured and clamped to 40-80 px (`MeasureLabelColumn` over Hour/Edit/Focus labels), and
-  the 24 hour cells share the remaining width (`(width - labelColumn) / 24`).
+  measured with `UiSpacing.EllipsisSlack` and clamped to 40-120 px (`MeasureLabelColumn`
+  over Hour/Edit/Focus labels), and the 24 hour cells share the remaining width
+  (`(width - labelColumn) / 24`). The inline paint hint label is gone; `Schedule.Info` is
+  the title tooltip.
+- The Focus header holds the measured `Focus` title, the `<` / `HH:00` / `>` arrows spaced
+  by `UiSpacing.Pad` and the `used/columns` priority-slots counter (normal row text size) in
+  the space the removed `InfoShort` description occupied; the arrow/hour/counter block is
+  skipped when the header is too narrow (`ScheduleTabMetrics.FocusHeaderHeight` 24).
+  Priorities and Remaining rows are numbered `1..N` and continuing after N
+  (`FocusRowNumbers.Priority`/`Remaining`).
+- The Zone module reserves `ZoneContentHeight` 148 px inside its `UiScrollPane`, so it needs
+  no scrollbar when it gets `ZoneMinHeight` (160).
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
@@ -85,6 +107,12 @@ Margin is outside the background. Padding is inside it.
   title row holds the bold title and Load/Save (64 px each), the toolbar row holds
   Recom. / Givers / Add (64 px) and Clipboard (96 px); `WorkTypesHeaderSlots` keeps the
   buttons inside the module content width.
+- Work list rows always draw the WorkType-tinted border (`WorkTypeColorRules.CardStyle`) over
+  the `CardFill` background; the active WorkType state is the border state layer
+  (`UiColors.ActiveState`) and selection raises the thickness from 1 to 2 px while keeping
+  that state color (`UiBorderPrecedence` `state+selected`), hover 3 px still winning. The
+  former left green strip is gone, and the number/level columns are measured with
+  `UiSpacing.FitLabelWidth` so two-digit values are not elided.
 
 ## Window edges
 

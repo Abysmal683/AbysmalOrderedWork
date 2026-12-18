@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-17** (rounds 22-23).
+Last reviewed: **2026-12-17** (rounds 22-24).
 
 
 ## Runtime fields
@@ -34,7 +34,7 @@ The applied priority count is `OrderedWorkSettings.FocusPriorityColumns`
 | `PriorityColumns(focus, N)` | One slot per configured priority column; missing columns are empty |
 | `OverflowFocus(focus, N)` | Stored entries beyond N; kept in the save, ignored until N grows |
 | `RemainingWorks(base, focus, N)` | Base order entries not in the prioritized N, in base order |
-| `PaintPriority(focus, i, work, N)` | Paints priority i+1; an already focused work moves there; clamped to N |
+| `PaintPriority(focus, i, work, N)` | Core rule for painting priority i+1 (an already focused work moves there; clamped to N); the round 24 Focus UI no longer exposes a brush, so the editor only adds, drag-reorders and right-click erases |
 | `ErasePriority(focus, i, N)` | Removes priority i+1; later priorities shift up |
 | `MovePriority(focus, from, to, N)` | Drag-reorders the applied priority rows; moving into an empty row past the end places the entry last; invalid or no-op moves return the normalized applied list untouched |
 | `AddPriority(focus, work, N)` | Appends a WorkType to the next free priority row within N; blank, duplicate or full-column requests return the list untouched |
@@ -84,17 +84,19 @@ valid focus entries in focus order (first N stored entries)
 | `ScheduleEditorState` | name and one-shot timetable sanitize per pawn |
 | `ScheduleBrush` | assignment brush palette and paint/erase |
 | `ScheduleApplyController` | load and save presets |
-| `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; measured/flexible title, measured 40-80 px label gutter, flexible hour width, timetable drawing and current-hour bars |
+| `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; measured/flexible title, measured 40-120 px label gutter (labels + `UiSpacing.EllipsisSlack`), flexible hour width, brush swatch up to 240 px wide, timetable drawing and current-hour bars; the inline paint hint label is gone (`OrderedWork.Schedule.Info` stays on the title tooltip) |
 | `ScheduleVisuals` | assignment labels and colors, current-hour bars from `ScheduleRules.HourColor` |
 | `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours in its own `UiPanel` on top; Priorities and Remaining split below as two separate `UiPanel` modules (`UiFlex.Columns` 1.35:1); Zone in its own panel |
 | `Dialog_WorkControlDetails.Zone.cs` | Zone module inside the Schedule mosaic with its own scroll owner |
 | `UiPaintGesture` (`Source/UI/Layout/UiPaintBrush.cs`) | shared paint/erase drag gesture over `UiDragState`/`UiDragPaintGesture` |
 | `UiPaintPalette` (`Source/UI/Layout/UiPaintBrush.cs`) | shared brush swatch + float-menu picker |
 
-The scheduler hour grid and the Focus priority cells both use `UiPaintGesture`
-(left button paints, right button erases, cell change per drag step, `MouseUp` plus
-outside-release cleanup through `UiDragState.CancelIfReleased`) and `UiPaintPalette`
-(assignments for the schedule, eligible WorkTypes for focus).
+The scheduler hour grid is the only `UiPaintGesture`/`UiPaintPalette` owner since round 24:
+the assignment brush still paints with the left button, resets to Anything with the right
+button, paints per drag step and cleans up on `MouseUp` plus outside release through
+`UiDragState.CancelIfReleased`. The Focus WorkType brush button and its paint path were
+removed; Focus priorities are edited with the `Add` picker, row drag reorder and
+right-click erase.
 
 ## UI controls
 
@@ -105,34 +107,47 @@ The Schedule tab mosaic is four `UiPanel` modules: **Schedule hours** on top,
 
 | Control | Effect |
 |---|---|
-| Focus header | Title `Focus` (tooltip `OrderedWork.ScheduleFocus.Info`), hour arrows with the `HH:00` label between them, then the short description (`InfoShort`, same `Info` tooltip); hidden when the header is too narrow |
+| Focus header | Title `Focus` (tooltip `OrderedWork.ScheduleFocus.Info`; the explanatory text exists only as a tooltip), hour arrows with the `HH:00` label between them spaced by `UiSpacing.Pad`, then the priority-slots counter; every rect is measured with `UiSpacing.FitLabelWidth` and the arrow/hour/counter block is hidden when it no longer fits |
 | Focus hour row | Left click selects the hour; right click clears that hour's focus; the current hour shows the gradient bars; the `Focus` label has the `Info` tooltip |
 | Hour arrows (`<` / `>`) | Step the selected hour by one |
-| Focus brush palette | Picks the WorkType painted by the next click/drag |
-| Priority rows | Only filled rows are drawn; left click paints the selected brush into that priority; right click removes it; drag the row handle to reorder priorities |
-| Priorities counter | Small `used/columns` counter beside the `Priorities` title with tooltip `OrderedWork.ScheduleFocus.PrioritySlotsTip` (`Priority slots: {0} of {1} used · {2} available`) |
+| Priority rows | Only filled rows are drawn, numbered `1..N` (`FocusRowNumbers.Priority`, Work tab style) with drag handle, WorkType name, skill level and passion icon over `WorkTypeColorRules.CardFill`; drag a row to reorder priorities; right click removes that entry; hover tooltip `OrderedWork.ScheduleFocus.CellTip` (`Priority {0}: {1} · Drag to reorder · Right click: remove`) plus passion and level |
+| `Priorities` title | Tooltip `OrderedWork.ScheduleFocus.PrioritiesTip` (`Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour`) |
+| Priority-slots counter | `used/columns` counter in the freed space of the Focus header, drawn at the normal row text size (no longer `Tiny` beside the `Priorities` title) with tooltip `OrderedWork.ScheduleFocus.PrioritySlotsTip` (`Priority slots: {0} of {1} used · {2} available`) |
 | `Add` button | Opens the searchable WorkType picker panel (search text, tooltips, skill name+level, passion) for the next priority slot |
-| Remaining area | Read-only list of the works done after the prioritized N: passion icon, skill level, skill name and WorkType name, filled with `WorkTypeColorRules.CardFill`; hovering shows the WorkType tooltip with description, level, passion and WorkGivers |
+| Remaining area | Read-only list of the works done after the prioritized N, numbered continuing the priority list (`FocusRowNumbers.Remaining`: numbering starts at the configured priority column count plus one): number, WorkType name taking the full remaining width, passion icon and skill level only (no skill name), filled with `WorkTypeColorRules.CardFill`; hover tooltip lists position and WorkType name, description, `Level: <n> (<skill label>)`, `Passion`, every relevant skill when the type has more than one, and WorkGivers |
 | Overflow notice | Shown when stored focus exceeds N; tooltip lists the ignored entries |
 | `Clear hour` | Clears all focus for the selected hour (same as right-clicking its hour cell); enabled only while the hour has focus; tooltip `OrderedWork.ScheduleFocus.ClearHourTip` |
 | `Clear all` | Remove all per-pawn focus overrides; requires a second click (`Confirm clear all`) within 5 seconds |
-| `Copy hour` | Copy the selected hour's focus into local memory |
-| `Paste hour` | Validate and replace the selected hour's focus |
+| `Clipboard` | Single button (tooltip `OrderedWork.ScheduleFocus.ClipboardTip`) opening a FloatMenu with `Copy hour` (copy the selected hour's focus into local memory; rejected when empty) and `Paste hour` (validate against the pawn's work list and replace the selected hour's focus) |
 | `Save preset` | Save 24 hours × up to 8 focus entries to JSON |
 | `Load preset` | Load a preset, validating against the current pawn |
 
 The small preview-of-result ("Visible") strip was removed. Editing needs no apply button:
-paint/erase/add/reorder writes the hour override immediately, and the runtime applies the
-new focus at the next hour boundary.
+erase/add/reorder in the Focus editor (and the scheduler's paint/erase) writes the hour
+override or timetable immediately, and the runtime applies the new focus at the next hour
+boundary.
 
 Round 22 removed the empty priority placeholders and their `CellEmptyTip` key (priorities
-show only filled rows plus the `used/columns` counter) and added the Focus `Clear hour`
-action, the `Info`/`InfoShort` descriptions and the `PrioritySlotsTip` tooltip. The Focus
-picker is the shared `WorkPanelAddTypeWindow`, so it uses the measured width
-(`AddTypeRowLayout.WindowWidth`, 460..760), 28 px rows, 12 visible rows and the title-safe
-background (panel fill starts below the title bar). The Schedule hours module title is
-measured with a flexible height, the row label gutter is measured and clamped to 40-80 px
-(`MeasureLabelColumn`), and the 24 hour cells share the remaining width proportionally.
+show only filled rows) and added the Focus `Clear hour` action and the `PrioritySlotsTip`
+tooltip. Round 24 removed the Focus WorkType brush button, its paint path and the inline
+hint texts: the keys `OrderedWork.Schedule.PaintHint`, `OrderedWork.ScheduleFocus.PaintHint`,
+`OrderedWork.ScheduleFocus.InfoShort` and `OrderedWork.ScheduleFocus.BrushTip` are gone,
+`PrioritiesTip`, `Clipboard` and `ClipboardTip` were added, and `CellTip` was reworded
+(there is no left-click paint). `OrderedWork.Schedule.BrushTip` remains for the scheduler
+assignment brush. The explanatory `Info` text lives only in tooltips now (Focus title,
+Focus hour-row label); the priority-slots counter moved from the `Priorities` header into
+the freed Focus header space at normal row text size.
+
+The Focus picker is the shared `WorkPanelAddTypeWindow`: it measures the real content row
+and clamps its width to 460..900 (`AddTypeRowLayout.WindowWidth`), additionally capped by
+the available screen width (`MaxWindowWidthForScreen`), fits its height to the visible 28 px
+rows (no forced vertical scrollbar) and keeps the title-safe background (panel fill starts
+below the title bar). The Schedule tab panel sizes are pixel constants in
+`ScheduleTabMetrics`: hours 164, Focus 212, Zone minimum 160 with 148 content, gaps 8
+(`UiSpacing.Small`), minimum content 860x552, which the default 1100x720 window satisfies
+without scrolling. The Schedule hours module title is measured with a flexible height, the
+row label gutter is measured and clamped to 40-120 px (`MeasureLabelColumn`, including the
+13 px ellipsis slack), and the 24 hour cells share the remaining width proportionally.
 
 ## Files
 
@@ -143,10 +158,10 @@ measured with a flexible height, the row label gutter is measured and clamped to
 | `Source/Config/WorkFocusPreset.cs` | Portable 24-hour preset model (storage cap 8) |
 | `Source/Config/WorkFocusPresetStore.cs` | Atomic JSON store |
 | `Source/Services/HourFocusService.cs` | Hour-boundary runtime overlay clamped to the configured N |
-| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.cs` | Focus drawing: hour row, header with arrows/description, separate Priorities and Remaining `UiPanel` modules, actions |
-| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Actions.cs` | Paint/erase, `MovePriority`/`AddPriority`, searchable picker, brush candidates, copy/paste, two-phase clear |
+| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.cs` | Focus drawing: hour row, Focus header (measured title, hour arrows, `HH:00`, priority-slots counter), separate Priorities and Remaining `UiPanel` modules, actions |
+| `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Actions.cs` | Right-click erase (`EraseFocusPriority`), `MovePriority`/`AddPriority`, searchable picker over the pawn's work list, copy/paste hour for the Clipboard menu, two-phase clear |
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Presets.cs` | Preset capture/apply |
-| `Source/UI/Layout/UiPaintBrush.cs` | Shared paint gesture and brush palette |
+| `Source/UI/Layout/UiPaintBrush.cs` | Shared paint gesture and brush palette (round 24: only the scheduler assignment brush uses them) |
 | `Source/UI/Dialogs/Dialog_FocusPreset.cs` | Preset list dialog |
 | `Languages/<locale>/Keyed/OrderedWork.ScheduleFocus.xml` | UI strings |
 

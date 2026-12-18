@@ -9,7 +9,7 @@ status: current
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (rounds 22-23).
+Last reviewed: **2026-12-17** (rounds 22-24).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
@@ -44,8 +44,12 @@ way to fix the specialized stats.
 
 ## Work list
 
-- Rows draw zebra and a hover border only (`UiBorderStyle.Standard`, hover flag);
-  hover is suppressed while the row is being dragged.
+- Rows draw zebra plus the translucent WorkType fill; since round 24 the
+  WorkType-tinted border is always drawn over the fill (`WorkTypeColorRules.CardStyle`
+  through `UiBorder.Draw`, hover flag; hover is suppressed while the row is being dragged).
+  The active WorkType state rides that border color (`UiColors.ActiveState`, 1 px) instead
+  of a left green strip, and selection raises the border to 2 px while keeping the state
+  color (`state+selected` precedence; hover at 3 px still wins).
 - Clicking a row selects it, expands Givers and loads its giver draft; pressing
   the selected row again deselects it.
 - Right-click removes the WorkType from the assigned list: removing a
@@ -62,6 +66,9 @@ way to fix the specialized stats.
 - Round 22: every row (including the drag preview) is filled with the shared
   translucent WorkType color `WorkTypeColorRules.CardFill(workType)` instead of
   a flat card background or left accent strip.
+- Round 24: the row number and skill level columns are measured with
+  `UiSpacing.FitLabelWidth` (measured text + 13 px ellipsis slack + 1 px, bounded), so
+  two-digit numbers and levels are not elided while they fit.
 - Row layout: 8px horizontal inset (`RowInset = UiSpacing.Small`) and labels
   centered over the whole row height through `WorkPanel.RowSlice`/`DrawRowText`/
   `DrawCellText` (`TextAnchor.MiddleLeft`/`MiddleCenter` + `LabelEllipses`), so a
@@ -123,18 +130,25 @@ way to fix the specialized stats.
 - A text search box (`UiSearchField`, tooltip `OrderedWork.WorkTypes.SearchTip`) filters the
   list by label, short label, defName or the row label (which includes the skill). With no
   matches it shows `OrderedWork.Common.NoMatches` (`No matches`) instead of the list.
-- Round 22 proportions: the popup width is measured once from the widest row
-  label in the small font (`ComputeInitialSize`) and clamped by
-  `AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome)` (min 460, max 760); rows
-  are `UiSpacing.RowHeight` (28 px) and up to 12 are visible. The same window is
-  the Focus priority picker, so both pickers share these proportions.
+- Round 24 proportions: the popup measures its real content row once in the small
+  font (`ComputeInitialSize`): the widest label plus `UiSpacing.EllipsisSlack`/
+  `EllipsisPadding`, the passion icon and their gap (`AddTypeRowLayout.ContentWidth`),
+  then adds the chrome and clamps through `AddTypeRowLayout.WindowWidth(rowWidth, chrome,
+  min, max)` with `min 460` and `max = AddTypeRowLayout.MaxWindowWidthForScreen(Verse.UI.screenWidth)`
+  (`MaxWindowWidth` 900, additionally capped to the screen width minus a 16 px
+  `ScreenMargin`; a non-positive screen width falls back to 900). The height is exactly
+  the visible rows (`HeaderHeight` + search row + `VisibleRows * RowHeight`, up to 12 rows
+  of `UiSpacing.RowHeight` 28 px), so a short list gets no forced vertical scrollbar. The
+  same window is the Focus priority picker, so both pickers share these proportions.
 - Round 22 title-safe background: the gray panel fill (`UiColors.PanelBody`)
   starts below the title bar; the title sits on the normal window background
   and is drawn with `GameFont.Medium`, so the vanilla close X is never covered.
 - Rows draw zebra over the panel background plus a hover border only (no extra
-  per-row fill). Each row shows the WorkType + skill level text and a passion
-  icon placed next to the skill level text by the pure `AddTypeRowLayout`
-  helper (the label is clamped to the row edge when too long).
+  per-row fill). Each row shows the WorkType + skill level text and a passion icon:
+  `AddTypeRowLayout.TextWidth` gives the label the whole text area left of the icon and
+  `IconX` places the icon right after the measured text (clamped to the row edge), so a
+  label elides only when it truly runs out of space instead of being truncated while the
+  row still has room.
 - Hovering a row shows the full WorkType tooltip (label, description, relevant
   skills and givers); selecting a row closes the window.
 
@@ -153,9 +167,11 @@ Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
 `OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.
 
 Round 21 added the search box (`WorkTypes.SearchTip`), round 22 added
-`TestAddTypeWindowWidth` (suite 189), and round 23 added
+`TestAddTypeWindowWidth` (suite 189), round 23 added
 `TestWorkPanelColumnLayout`, `TestWorkPanelWorkTypesHeader` and
-`TestWorkPanelSectionHeights` (suite 192).
+`TestWorkPanelSectionHeights` (suite 192), and round 24 added
+`TestAddTypeWindowContentRow`, `TestEllipsisSlackFitting` and `TestUiBorderStateSelection`
+(suite 197). Round 24 changed no Work Panel keys.
 
 ## Related documents
 

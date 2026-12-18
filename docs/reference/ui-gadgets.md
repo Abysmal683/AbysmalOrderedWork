@@ -9,7 +9,7 @@ status: stale
 
 # UI gadgets — reference
 
-Last reviewed: **2026-12-17** (rounds 22-23).
+Last reviewed: **2026-12-17** (rounds 22-24).
 
 
 These gadgets are shared by the equipment editor and future Equipment-tab views. Use them instead of ad-hoc rectangles, colors or card loops.
@@ -70,6 +70,7 @@ search = UiSearchField.Draw(rect, search, tooltip);
 - Every scroll pane needs a distinct owner token; sharing `this` between sibling panes lets one scrollbar drag the other.
 - Use `UiZebra` for long rows.
 - Use `UiColors`; do not add literal colors in screens.
+- `UiSpacing.EllipsisSlack` (13) / `UiSpacing.EllipsisPadding` (1) / `UiSpacing.FitLabelWidth(measuredWidth, maxWidth)` (`Source/UI/Layout/UiSpacing.cs`) — size a label rect from its measured text: RimWorld's `Text.ClampTextWithEllipsis` keeps a label whole only when the rect is at least 13 px wider than the measured text, so a fitted rect is `measured + EllipsisSlack + EllipsisPadding` clamped to `maxWidth` (0 when either input is non-positive). Use it for measured titles, headers, index/level/number columns and label gutters instead of `Text.CalcSize` alone.
 - New repeated visual behavior must become a documented gadget instead of being copied.
 
 Related: `ui-layout-rules.md`.
@@ -109,9 +110,11 @@ Safety rules:
 - `WorkTypeColorRules.CardStyle(pawn, workType)` — WorkType card border style for the shared `UiBorder` precedence. The default color is the skill/passion tint from the pure `OrderedWork.Core.WorkTypeTint` gradient (near-black worst → dark red → orange → gold best, 75% skill position up to the reference cap `min(20, SkillRecord.MaxLevel)` + 25% passion over `Passion.Major`), or `UiColors.BorderDefault` when no pawn is shown; levels above the reference cap return `UiColors.Overcap` (bright cyan `0.45, 0.88, 1.0`, pure `WorkTypeTint.Overcap`/`ReferenceCap`/`IsOvercap`); hover/selected keep `UiColors.AvailableHighlight`/`UiColors.SelectionGreen`.
 - `WorkPanel.RowSlice(row, x, width)` / `WorkPanel.DrawRowText(row, text)` / `WorkPanel.DrawCellText(cell, text, anchor)` (`Source/UI/WorkPanel/WorkPanel.cs`) — full-row-height slice plus `Widgets.LabelEllipses` with a fixed anchor, used for the padded, vertically centered Work Panel rows and headers.
 - `WorkPanel.DrawBoldRowText(row, text)` / `WorkPanel.DrawModuleTitle(row, title, tooltip)` — bold ellipsized module title with a hover tooltip, used for every Work Panel module header (round 23).
-- `AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome)` (`Source/UI/WorkPanel/WorkPanel.WorkTypes.cs`) — pure measured width for the add-worktype/Focus picker: `min 460` / `max 760` (`MinWindowWidth`/`MaxWindowWidth`), clamped label+chrome; `WorkPanelAddTypeWindow` also uses 28 px rows (`UiSpacing.RowHeight`), 12 visible rows and a title-safe panel fill below the title bar.
+- `AddTypeRowLayout` (`Source/UI/WorkPanel/WorkPanel.WorkTypes.cs`) — pure measurement rules for the add-worktype/Focus picker: `WindowWidth(maxLabelWidth, chrome)` / `WindowWidth(..., min, max)` clamps to `MinWindowWidth` 460 / `MaxWindowWidth` 900, `MaxWindowWidthForScreen(screenWidth)` caps the maximum to the screen minus `ScreenMargin` 16 (non-positive screen width falls back to 900), `ContentWidth(maxLabelWidth, iconSize, gap)` is the real row content (label + ellipsis slack + padding + icon + gap), `TextWidth` returns the whole text area left of the icon and `IconX` places the icon after the measured text clamped to the row edge. `WorkPanelAddTypeWindow` also uses 28 px rows (`UiSpacing.RowHeight`), up to 12 visible rows, a height that fits only the visible rows (no forced scrollbar) and a title-safe panel fill below the title bar.
 - `WorkPanelMetrics` / `WorkTypesHeaderSlots` (`Source/UI/Layout/WorkPanelLayout.cs`) — pure Work Panel layout rules (module padding/header metrics, column ratios and bounds, work types header/toolbar slots, stacked heights, skills/base-stats and expanded giver/stats splits).
-- `UiBorder` — border-only visual language with precedence: hover (3px, top, bright green) > state+selected (2px, state color) > selected (2px, soft green) > state (1px, state color: forced red + gold lock, compare blue) > default (1px base gray). Colors come from a caller `UiBorderStyle` (not hardcoded); background never changes by state. Module styles: `UiBorderStyle.Standard` and `WorkTypeColorRules.CardStyle`; editor left state strips were removed in favour of this full-rect border.
+- `ScheduleTabMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`) — pure pixel metrics for the Schedule tab mosaic: `ModuleGap` 8, `HoursModuleHeight` 164, `FocusModuleHeight` 212, `ZoneMinHeight` 160 with `ZoneContentHeight` 148, `FocusHeaderHeight` 24, `FocusColumnHeaderHeight` 20, `FocusRowHeight` 24, `FocusActionRowHeight` 24, `MinContentWidth` 860, `MinContentHeight` 552, `ScrollGutter` 20, `DefaultContentHeight` 572 for the default 1100x720 window plus `ZoneModuleHeight(contentHeight)` and `FocusContentHeight(priorityRows, actionButtons)`.
+- `FocusRowNumbers` (`Source/UI/Layout/WorkPanelLayout.cs`) — pure Focus row numbering: `Priority(index)` returns `index + 1` (clamped at 1), `Remaining(priorityColumns, index)` returns `priorityColumns + index + 1` (continuing the list after the configured priority column count), so both Focus lists read like the Work tab row numbers.
+- `UiBorder` — border-only visual language with precedence: hover (3px, top, bright green) > state+selected (2px, state color) > selected (2px, soft green) > state (1px, state color: forced red + gold lock, compare blue) > default (1px base gray). Colors come from a caller `UiBorderStyle` (not hardcoded); background never changes by state. Module styles: `UiBorderStyle.Standard` and `WorkTypeColorRules.CardStyle`; editor left state strips were removed in favour of this full-rect border. `UiColors.ActiveState` (`0.55, 0.88, 0.42, 0.95`) is the state color for the active WorkType on Work tab rows, which always draw the `CardStyle` border over `CardFill` (selection keeps the state color at 2 px through `state+selected`).
 
 ## Mod settings helpers
 
