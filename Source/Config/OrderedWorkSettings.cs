@@ -37,6 +37,10 @@ namespace OrderedWork
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
         public int passionDefaultsVersion;
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
+        public int safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;
+        public int safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;
+        public int safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;
+        public int safeZoneDistanceWeight = SafeZoneWeights.DefaultDistance;
 
         /// <summary>
         /// Configured focus priority column count (1..8). Runtime, policy and UI all
@@ -49,6 +53,24 @@ namespace OrderedWork
                 OrderedWorkSettings? settings = OrderedWorkMod.Settings;
                 return HourFocusStack.ClampPriorityColumns(
                     settings != null ? settings.focusPriorityColumns : HourFocusStack.DefaultPriorityColumns);
+            }
+        }
+
+        /// <summary>Clamped safe-zone weights from the current mod settings.</summary>
+        public static SafeZoneWeights CurrentSafeZoneWeights
+        {
+            get
+            {
+                OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+                if (settings == null)
+                {
+                    return SafeZoneWeights.Default;
+                }
+                return SafeZoneWeights.Clamped(
+                    settings.safeZoneDangerWeight,
+                    settings.safeZoneTemperatureWeight,
+                    settings.safeZoneEnvironmentWeight,
+                    settings.safeZoneDistanceWeight);
             }
         }
 
@@ -96,6 +118,10 @@ namespace OrderedWork
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
             Scribe_Values.Look(ref passionDefaultsVersion, "passionDefaultsVersion", 0);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
+            Scribe_Values.Look(ref safeZoneDangerWeight, "safeZoneDangerWeight", SafeZoneWeights.DefaultDanger);
+            Scribe_Values.Look(ref safeZoneTemperatureWeight, "safeZoneTemperatureWeight", SafeZoneWeights.DefaultTemperature);
+            Scribe_Values.Look(ref safeZoneEnvironmentWeight, "safeZoneEnvironmentWeight", SafeZoneWeights.DefaultEnvironment);
+            Scribe_Values.Look(ref safeZoneDistanceWeight, "safeZoneDistanceWeight", SafeZoneWeights.DefaultDistance);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
@@ -107,6 +133,10 @@ namespace OrderedWork
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
                 focusPriorityColumns = HourFocusStack.ClampPriorityColumns(focusPriorityColumns);
+                safeZoneDangerWeight = SafeZoneWeights.Clamp(safeZoneDangerWeight);
+                safeZoneTemperatureWeight = SafeZoneWeights.Clamp(safeZoneTemperatureWeight);
+                safeZoneEnvironmentWeight = SafeZoneWeights.Clamp(safeZoneEnvironmentWeight);
+                safeZoneDistanceWeight = SafeZoneWeights.Clamp(safeZoneDistanceWeight);
             }
         }
     }

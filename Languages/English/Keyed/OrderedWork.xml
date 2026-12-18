@@ -789,4 +789,44 @@
   <OrderedWork.Equipment.PersonalState.LockedNotEquipped>Locked but not equipped</OrderedWork.Equipment.PersonalState.LockedNotEquipped>
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
+  <OrderedWork.Zone.Manager.SafeZones>Safe zones</OrderedWork.Zone.Manager.SafeZones>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Global automatic safe-zone order (up to 5). When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add a zone to the global safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
+  <OrderedWork.Zone.Manager.SafeZoneNoDefinitions>Create a zone first.</OrderedWork.Zone.Manager.SafeZoneNoDefinitions>
+  <OrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone is already in the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
+  <OrderedWork.Zone.Manager.SafeZoneEnabledTip>Enable or disable this safe zone.</OrderedWork.Zone.Manager.SafeZoneEnabledTip>
+  <OrderedWork.Zone.Manager.SafeZoneMoveUpTip>Move this safe zone earlier (higher priority on ties).</OrderedWork.Zone.Manager.SafeZoneMoveUpTip>
+  <OrderedWork.Zone.Manager.SafeZoneMoveDownTip>Move this safe zone later.</OrderedWork.Zone.Manager.SafeZoneMoveDownTip>
+  <OrderedWork.Zone.Manager.SafeZoneRemoveTip>Remove this safe zone from the global list.</OrderedWork.Zone.Manager.SafeZoneRemoveTip>
+  <OrderedWork.Zone.Manager.SafeZoneMissing>Missing zone ({0})</OrderedWork.Zone.Manager.SafeZoneMissing>
+  <OrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
+  <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses the global list; Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>
+  <OrderedWork.Zone.SafeZones.Own>Own list</OrderedWork.Zone.SafeZones.Own>
+  <OrderedWork.Zone.SafeZones.InheritTip>Use the global safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
+  <OrderedWork.Zone.SafeZones.OwnTip>Use this pawn's own safe-zone list.</OrderedWork.Zone.SafeZones.OwnTip>
+  <OrderedWork.Zone.SafeZones.Empty>No safe zones.</OrderedWork.Zone.SafeZones.Empty>
+  <OrderedWork.Zone.SafeZones.Add>Add</OrderedWork.Zone.SafeZones.Add>
+  <OrderedWork.Zone.SafeZones.AddTip>Add a zone to this pawn's safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
+  <OrderedWork.Zone.SafeZones.Max>Maximum 5 safe zones.</OrderedWork.Zone.SafeZones.Max>
+  <OrderedWork.Zone.SafeZones.Missing>Missing zone ({0})</OrderedWork.Zone.SafeZones.Missing>
+  <OrderedWork.Zone.SafeZones.UpTip>Move this safe zone earlier (higher priority on ties).</OrderedWork.Zone.SafeZones.UpTip>
+  <OrderedWork.Zone.SafeZones.DownTip>Move this safe zone later.</OrderedWork.Zone.SafeZones.DownTip>
+  <OrderedWork.Zone.SafeZones.RemoveTip>Remove this safe zone from this pawn's list.</OrderedWork.Zone.SafeZones.RemoveTip>
+  <OrderedWork.Zone.SafeZones.OwnFirstTip>Switch to Own list to edit this pawn's safe zones.</OrderedWork.Zone.SafeZones.OwnFirstTip>
+  <OrderedWork.Zone.SafeZones.NoDefinitions>Create a zone in the Zone Manager first.</OrderedWork.Zone.SafeZones.NoDefinitions>
+  <OrderedWork.Zone.SafeZones.AllAdded>Every zone is already in this pawn's list.</OrderedWork.Zone.SafeZones.AllAdded>
+  <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
+  <OrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</OrderedWork.Config.General.SafeZoneWeightsInfo>
+  <OrderedWork.Config.General.SafeZoneDangerWeight>Danger weight: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
+  <OrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of enemies, manhunters and fire near or inside the zone.</OrderedWork.Config.General.SafeZoneDangerWeightTip>
+  <OrderedWork.Config.General.SafeZoneTemperatureWeight>Temperature weight: {0}</OrderedWork.Config.General.SafeZoneTemperatureWeight>
+  <OrderedWork.Config.General.SafeZoneTemperatureWeightTip>Weight of the zone temperature compared with the pawn's comfort range.</OrderedWork.Config.General.SafeZoneTemperatureWeightTip>
+  <OrderedWork.Config.General.SafeZoneEnvironmentWeight>Environment weight: {0}</OrderedWork.Config.General.SafeZoneEnvironmentWeight>
+  <OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>Weight of roof cover, light and walkable terrain in the zone.</OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>
+  <OrderedWork.Config.General.SafeZoneDistanceWeight>Distance weight: {0}</OrderedWork.Config.General.SafeZoneDistanceWeight>
+  <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
 </LanguageData>

@@ -23,6 +23,7 @@ namespace OrderedWork.Data
             HourFocusService.Reset();
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
+            SafeZoneService.Reset();
         }
 
         public override void LoadedGame()
@@ -30,14 +31,18 @@ namespace OrderedWork.Data
             base.LoadedGame();
             EquipmentCatalogBuilder.Invalidate();
             DressingAnchorService.Reconcile(this);
+            SafeZoneService.Reset();
             RevalidateHiddenLayer();
+            SafeZoneTriggers.Notify(SafeZoneTrigger.Load, null);
         }
 
         public override void StartedNewGame()
         {
             base.StartedNewGame();
             EquipmentCatalogBuilder.Invalidate();
+            SafeZoneService.Reset();
             RevalidateHiddenLayer();
+            SafeZoneTriggers.Notify(SafeZoneTrigger.Spawn, null);
         }
 
         private static void RevalidateHiddenLayer()
@@ -95,6 +100,10 @@ namespace OrderedWork.Data
             {
                 HourFocusService.OnHourBoundary();
                 DressingAnchorService.PruneMissingMaps();
+            }
+            if (Find.TickManager != null && Find.TickManager.TicksGame % 250 == 0)
+            {
+                SafeZoneService.Tick();
             }
             EquipmentTransferTracker.Tick();
         }

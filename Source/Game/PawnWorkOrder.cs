@@ -29,6 +29,9 @@ namespace OrderedWork.Data
         public List<PawnHourFocusOverride> hourFocusOverrides = new List<PawnHourFocusOverride>();
 
         public List<PawnZoneBinding> zones = new List<PawnZoneBinding>();
+        // Safe-zone assigner override: inherit the global list or use this pawn's own keys.
+        public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
+        public List<string> safeZoneKeys = new List<string>();
 
         // Equipment assignments are pawn-scoped; WorkType assignment lives in WorkTypeConfig.
         public List<string> mandatoryEquipmentSetIds = new List<string>();
@@ -73,6 +76,8 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref scheduleOverrides, "scheduleOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref hourFocusOverrides, "hourFocusOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref zones, "zones", LookMode.Deep);
+            Scribe_Values.Look(ref safeZoneMode, "safeZoneMode", SafeZoneMode.Inherit);
+            Scribe_Collections.Look(ref safeZoneKeys, "safeZoneKeys", LookMode.Value);
             Scribe_Collections.Look(ref mandatoryEquipmentSetIds, "mandatoryEquipmentSetIds", LookMode.Value);
             Scribe_Collections.Look(ref emergencyEquipmentSetIds, "emergencyEquipmentSetIds", LookMode.Value);
             Scribe_Collections.Look(ref principalEquipmentSetIds, "principalEquipmentSetIds", LookMode.Value);
@@ -87,6 +92,7 @@ namespace OrderedWork.Data
                 if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
                 if (scheduleOverrides == null) scheduleOverrides = new List<PawnScheduleOverride>();
                 if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
+                if (safeZoneKeys == null) safeZoneKeys = new List<string>();
                 if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
                 if (emergencyEquipmentSetIds == null) emergencyEquipmentSetIds = new List<string>();
                 if (principalEquipmentSetIds == null) principalEquipmentSetIds = new List<string>();
@@ -116,6 +122,11 @@ namespace OrderedWork.Data
             if (scheduleOverrides == null) scheduleOverrides = new List<PawnScheduleOverride>();
             if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
             if (zones == null) zones = new List<PawnZoneBinding>();
+            if (safeZoneKeys == null) safeZoneKeys = new List<string>();
+            if (safeZoneMode != SafeZoneMode.Inherit && safeZoneMode != SafeZoneMode.Own)
+            {
+                safeZoneMode = SafeZoneMode.Inherit;
+            }
             if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
             if (emergencyEquipmentSetIds == null) emergencyEquipmentSetIds = new List<string>();
             if (principalEquipmentSetIds == null) principalEquipmentSetIds = new List<string>();
@@ -128,6 +139,7 @@ namespace OrderedWork.Data
             PolicyValidation.Normalize(scheduleOverrides);
             PolicyValidation.NormalizeHourFocus(hourFocusOverrides);
             PolicyValidation.Normalize(zones);
+            PolicyValidation.NormalizeSafeZoneKeys(safeZoneKeys);
             PolicyValidation.NormalizeEquipmentSetIds(mandatoryEquipmentSetIds);
             PolicyValidation.NormalizeEquipmentSetIds(emergencyEquipmentSetIds);
             PolicyValidation.NormalizeEquipmentSetIds(principalEquipmentSetIds);

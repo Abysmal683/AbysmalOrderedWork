@@ -29,6 +29,17 @@ namespace OrderedWork
             }
         }
 
+        private static void DrawSafeZoneWeightSlider(Listing_Standard list, ref int value,
+            string label, string tooltip)
+        {
+            value = SafeZoneWeights.Clamp(value);
+            Rect row = list.GetRect(UiSpacing.ControlHeight);
+            TooltipHandler.TipRegion(row, tooltip);
+            value = Mathf.RoundToInt(Widgets.HorizontalSlider(row, value,
+                SafeZoneWeights.MinWeight, SafeZoneWeights.MaxWeight, true, label));
+            value = SafeZoneWeights.Clamp(value);
+        }
+
         private void DrawGeneralTab(Listing_Standard list)
         {
             if (DrawSettingsSection(list, "general-core",
@@ -71,6 +82,34 @@ namespace OrderedWork
                         "Focus priority columns: {0}"),
                         HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns)));
                 Settings.focusPriorityColumns = HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, "general-safezones",
+                ConfigText("OrderedWork.Config.General.SafeZoneSection", "Safe zones")))
+            {
+                list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",
+                    "Weights are normalized into a 0..1 safety score (0..100 each)."));
+                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDangerWeight,
+                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDangerWeight",
+                        "Danger weight: {0}"), Settings.safeZoneDangerWeight),
+                    ConfigText("OrderedWork.Config.General.SafeZoneDangerWeightTip",
+                        "Weight of enemies, manhunters and fire near or inside the zone."));
+                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneTemperatureWeight,
+                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeight",
+                        "Temperature weight: {0}"), Settings.safeZoneTemperatureWeight),
+                    ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeightTip",
+                        "Weight of the zone temperature compared with the pawn's comfort range."));
+                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneEnvironmentWeight,
+                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeight",
+                        "Environment weight: {0}"), Settings.safeZoneEnvironmentWeight),
+                    ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeightTip",
+                        "Weight of roof cover, light and walkable terrain in the zone."));
+                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDistanceWeight,
+                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeight",
+                        "Distance weight: {0}"), Settings.safeZoneDistanceWeight),
+                    ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeightTip",
+                        "Weight of the distance between the pawn and the zone."));
             }
             list.Gap(UiSpacing.MediumLarge);
 

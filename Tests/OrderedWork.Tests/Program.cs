@@ -203,6 +203,15 @@ namespace OrderedWork.Tests
             Run("Zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
             Run("Zone definition lookup resolves by key then label", TestZoneDefinitionResolution);
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
+            Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
+            Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
+            Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
+            Run("Safe zone selection keeps a safe current zone", TestSafeZoneSelectionKeepsSafeCurrent);
+            Run("Safe zone selection picks the best candidate with list-order tie break", TestSafeZoneSelectionBestAndTieBreak);
+            Run("Safe zone selection falls back to the safest candidate and honors keep-current", TestSafeZoneSelectionFallback);
+            Run("Safe zone guards skip drafted prisoners mental and unspawned pawns", TestSafeZoneGuards);
+            Run("Safe zone effective list uses own override or enabled global entries", TestSafeZoneEffectiveList);
+            Run("Safe zone keys normalize trims dedupes and caps at five", TestSafeZoneKeyNormalization);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -5987,6 +5996,208 @@ namespace OrderedWork.Tests
                 new List<ZoneBinding> { binding }, 1, false, 0, "");
             Assert(saved.ZoneKey == "docs" && saved.AreaId == 99,
                 "Effective target exposes the saved logical key");
+        }
+
+        private static void TestSafeZoneWeights()
+        {
+            SafeZoneWeights defaults = SafeZoneWeights.Default;
+            AssertEqual(40, defaults.Danger);
+            AssertEqual(25, defaults.Temperature);
+            AssertEqual(15, defaults.Environment);
+            AssertEqual(20, defaults.Distance);
+            SafeZoneWeights clamped = SafeZoneWeights.Clamped(-10, 140, 25, 99);
+            AssertEqual(0, clamped.Danger);
+            AssertEqual(100, clamped.Temperature);
+            AssertEqual(25, clamped.Environment);
+            AssertEqual(99, clamped.Distance);
+            AssertEqual(100, SafeZoneWeights.Clamp(100));
+            AssertEqual(0, SafeZoneWeights.Clamp(-1));
+        }
+
+        private static void TestSafeZoneWeightedScore()
+        {
+            SafeZoneWeights weights = SafeZoneWeights.Default;
+            AssertEqualFloat(1f, SafeZoneRules.WeightedScore(1f, 1f, 1f, 1f, weights));
+            AssertEqualFloat(0.4f, SafeZoneRules.WeightedScore(1f, 0f, 0f, 0f, weights));
+            AssertEqualFloat(0.6f, SafeZoneRules.WeightedScore(0f, 1f, 1f, 1f, weights));
+            AssertEqualFloat(1f, SafeZoneRules.WeightedScore(2f, 2f, 2f, 2f, weights));
+            AssertEqualFloat(0f, SafeZoneRules.WeightedScore(-1f, -1f, -1f, -1f, weights));
+            SafeZoneWeights zero = new SafeZoneWeights { Danger = 0, Temperature = 0, Environment = 0, Distance = 0 };
+            AssertEqualFloat(0f, SafeZoneRules.WeightedScore(1f, 1f, 1f, 1f, zero));
+            SafeZoneCandidate candidate = new SafeZoneCandidate
+            {
+                Key = "docs",
+                Danger = 1f,
+                Temperature = 0f,
+                Environment = 0f,
+                Distance = 0f,
+                ExternalBonus = 0.2f
+            };
+            AssertEqualFloat(0.6f, SafeZoneRules.WeightedScore(candidate, weights));
+        }
+
+        private static void TestSafeZoneScoreHelpers()
+        {
+            AssertEqualFloat(1f, SafeZoneRules.DangerScore(0f));
+            AssertEqualFloat(0.5f, SafeZoneRules.DangerScore(SafeZoneRules.DefaultDangerCapacity * 0.5f));
+            AssertEqualFloat(0f, SafeZoneRules.DangerScore(SafeZoneRules.DefaultDangerCapacity));
+            AssertEqualFloat(0f, SafeZoneRules.DangerScore(float.NaN));
+            AssertEqualFloat(1f, SafeZoneRules.TemperatureScore(20f, 16f, 26f));
+            AssertEqualFloat(0.5f, SafeZoneRules.TemperatureScore(33.5f, 16f, 26f));
+            AssertEqualFloat(0f, SafeZoneRules.TemperatureScore(41f, 16f, 26f));
+            AssertEqualFloat(1f, SafeZoneRules.DistanceScore(0f));
+            AssertEqualFloat(0.5f, SafeZoneRules.DistanceScore(30f));
+            AssertEqualFloat(0f, SafeZoneRules.DistanceScore(60f));
+            AssertEqualFloat(0f, SafeZoneRules.DistanceScore(60.1f));
+            AssertEqualFloat(1f, SafeZoneRules.DistanceScore(0f, 10f));
+            AssertEqualFloat(0f, SafeZoneRules.DistanceScore(10f, 10f));
+            AssertEqualFloat(1f, SafeZoneRules.EnvironmentScore(1f, 1f, 1f));
+            AssertEqualFloat(0.4f, SafeZoneRules.EnvironmentScore(1f, 0f, 0f));
+        }
+
+        private static SafeZoneCandidate SafeCandidate(string key, float danger, float temperature,
+            float environment, float distance)
+        {
+            return new SafeZoneCandidate
+            {
+                Key = key,
+                Danger = danger,
+                Temperature = temperature,
+                Environment = environment,
+                Distance = distance
+            };
+        }
+
+        private static void TestSafeZoneSelectionKeepsSafeCurrent()
+        {
+            List<SafeZoneCandidate> candidates = new List<SafeZoneCandidate>
+            {
+                SafeCandidate("home", 1f, 1f, 1f, 1f),
+                SafeCandidate("other", 1f, 1f, 1f, 1f)
+            };
+            SafeZoneDecision decision = SafeZoneRules.Select("HOME", candidates, SafeZoneWeights.Default);
+            Assert(decision.HasSelection, "Current safe zone is selected");
+            AssertEqual("home", decision.Key);
+            Assert(!decision.Changed, "Keeping the current zone is not a change");
+            Assert(decision.Safe, "Current zone reports safe");
+            Assert(!decision.Fallback, "Safe current zone is not a fallback");
+        }
+
+        private static void TestSafeZoneSelectionBestAndTieBreak()
+        {
+            List<SafeZoneCandidate> candidates = new List<SafeZoneCandidate>
+            {
+                SafeCandidate("first", 1f, 0f, 0f, 1f),
+                SafeCandidate("second", 1f, 0f, 0f, 1f),
+                SafeCandidate("weak", 0f, 0f, 0f, 0f)
+            };
+            SafeZoneDecision tie = SafeZoneRules.Select(null, candidates, SafeZoneWeights.Default);
+            Assert(tie.HasSelection && tie.Key == "first",
+                "Equal scores keep the earlier list entry");
+            Assert(tie.Changed && tie.Safe && !tie.Fallback,
+                "First safe candidate is chosen without fallback");
+
+            List<SafeZoneCandidate> unsafeCurrent = new List<SafeZoneCandidate>
+            {
+                SafeCandidate("home", 0f, 0f, 0f, 0f),
+                SafeCandidate("better", 1f, 1f, 1f, 1f),
+                SafeCandidate("second", 1f, 1f, 1f, 1f)
+            };
+            SafeZoneDecision changed = SafeZoneRules.Select("home", unsafeCurrent,
+                SafeZoneWeights.Default);
+            AssertEqual("better", changed.Key);
+            Assert(changed.Changed && changed.Safe && !changed.Fallback,
+                "Unsafe current zone is replaced by the best safe candidate");
+        }
+
+        private static void TestSafeZoneSelectionFallback()
+        {
+            List<SafeZoneCandidate> allUnsafe = new List<SafeZoneCandidate>
+            {
+                SafeCandidate("low", 0f, 0f, 0f, 0f),
+                SafeCandidate("medium", 0f, 1f, 1f, 0f),
+                SafeCandidate("same", 0f, 1f, 1f, 0f)
+            };
+            SafeZoneDecision best = SafeZoneRules.Select(null, allUnsafe, SafeZoneWeights.Default);
+            AssertEqual("medium", best.Key);
+            Assert(best.HasSelection && best.Fallback && !best.Safe,
+                "No safe candidate falls back to the highest score");
+
+            SafeZoneDecision keep = SafeZoneRules.Select("low", allUnsafe, SafeZoneWeights.Default,
+                SafeZoneRules.DefaultSafeThreshold, SafeZoneFallbackPolicy.KeepCurrent);
+            AssertEqual("low", keep.Key);
+            Assert(keep.Fallback && !keep.Safe && !keep.Changed,
+                "Keep-current fallback keeps the current zone when none is safe");
+
+            SafeZoneDecision empty = SafeZoneRules.Select("home", new List<SafeZoneCandidate>(),
+                SafeZoneWeights.Default);
+            Assert(!empty.HasSelection, "An empty candidate list selects nothing");
+        }
+
+        private static void TestSafeZoneGuards()
+        {
+            Assert(SafeZoneRules.ShouldSkipDraft(true), "Drafted pawn is skipped");
+            Assert(!SafeZoneRules.ShouldSkipDraft(false), "Undrafted pawn is evaluated");
+            Assert(SafeZoneRules.CanAutoAssign(true, false, false, false, true, true, false),
+                "Undrafted free colonist spawned on a map is eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(true, false, true, false, true, true, false),
+                "Drafted pawn is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(false, true, false, false, true, true, false),
+                "Prisoner is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(true, false, false, true, true, true, false),
+                "Mental break is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(true, false, false, false, false, true, false),
+                "Unspawned pawn is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(true, false, false, false, true, false, false),
+                "Pawn without a map is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(true, false, false, false, true, true, true),
+                "World or caravan pawn is not eligible");
+            Assert(!SafeZoneRules.CanAutoAssign(false, false, false, false, true, true, false),
+                "Non-colonist is not eligible");
+        }
+
+        private static void TestSafeZoneEffectiveList()
+        {
+            List<SafeZoneEntry> global = new List<SafeZoneEntry>
+            {
+                new SafeZoneEntry { Key = " docs ", Enabled = true },
+                new SafeZoneEntry { Key = "farm", Enabled = false },
+                new SafeZoneEntry { Key = "log", Enabled = true },
+                new SafeZoneEntry { Key = "DOCS", Enabled = true }
+            };
+            AssertSequence(new[] { "docs", "log" },
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit,
+                    new[] { "own" }, global));
+            AssertSequence(new[] { "own", "den" },
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own,
+                    new[] { "own", " OWN ", "den" }, global));
+            AssertSequence(Array.Empty<string>(),
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own, null, global));
+        }
+
+        private static void TestSafeZoneKeyNormalization()
+        {
+            List<string> keys = SafeZoneRules.NormalizeKeys(new[]
+            {
+                " a ", "A", "", null, "b", "c", "d", "e", "f", "g"
+            });
+            AssertSequence(new[] { "a", "b", "c", "d", "e" }, keys);
+            AssertEqual(SafeZoneRules.MaxZones, keys.Count);
+            List<SafeZoneEntry> entries = SafeZoneRules.NormalizeEntries(new[]
+            {
+                new SafeZoneEntry { Key = " a ", Enabled = false },
+                new SafeZoneEntry { Key = "A", Enabled = true },
+                new SafeZoneEntry { Key = "", Enabled = true },
+                new SafeZoneEntry { Key = "b", Enabled = true },
+                new SafeZoneEntry { Key = "c", Enabled = true },
+                new SafeZoneEntry { Key = "d", Enabled = true },
+                new SafeZoneEntry { Key = "e", Enabled = true },
+                new SafeZoneEntry { Key = "f", Enabled = true }
+            });
+            AssertEqual(5, entries.Count);
+            AssertEqual("a", entries[0].Key);
+            Assert(!entries[0].Enabled, "Normalization preserves the first entry's enabled state");
+            AssertEqual("e", entries[4].Key);
         }
 
         private static void AssertBetween(float value, float a, float b)

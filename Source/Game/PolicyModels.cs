@@ -294,6 +294,17 @@ namespace OrderedWork.Data
             values.AddRange(unique.Values);
         }
 
+        public static void NormalizeSafeZoneKeys(List<string> values)
+        {
+            if (values == null)
+            {
+                return;
+            }
+            List<string> normalized = SafeZoneRules.NormalizeKeys(values);
+            values.Clear();
+            values.AddRange(normalized);
+        }
+
         public static void NormalizeHourFocus(List<PawnHourFocusOverride> values)
         {
             if (values == null)
