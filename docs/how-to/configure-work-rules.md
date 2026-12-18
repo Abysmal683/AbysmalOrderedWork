@@ -9,7 +9,7 @@ status: stale
 
 # How to configure work rules
 
-Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone weight settings Phase B).
+Last reviewed: **2026-12-18** (Zone Manager Phase A, safe zone weight settings Phase B and the round 30 Work Control zone column setting).
 
 
 ## Use
@@ -23,5 +23,5 @@ Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone weight setting
 7. Order mode: pick a WorkType and drag its Giver list. `Apply giver order` saves the sequence; `Cancel giver order` restores the editor draft.
 8. Order candidates are listed below the editor. Select a row to review it, or use `Revert` with confirmation to restore the reference order.
 9. Candidate lists and Order columns show 10 rows at a time. Use the scrollbar or `Ctrl+wheel` over that area; a plain wheel scrolls the settings page.
-10. Settings are grouped into collapsible sections (all expanded by default; click a section header to collapse it). The **General** tab sections are `General` (`Auto recommend new colony`, `Keep orders for destroyed pawns`), `Work Control` (`Auto-hide scrollbars`, `Show Work Control drag slot body`, default on; off shows the insertion line on Work Control drags and keeps the source card visible), `Safe zones` (the four safe-zone weights — danger 40, temperature 25, environment 15, distance 20 by default, 0..100 each — normalized into a 0..1 safety score used by the automatic safe-zone assigner), `Equipment system`, `Profiles`, `Diagnostics` (log categories, dense-rank spike) and `Danger zone` (`Reset config mod all`, two-step confirmation; pawn priorities are untouched). The **Rules** tab sections are `Work types and order`, `Recommendation pins` (with `Prioritize low-level passion over work without skill`), `Recommendation passion weights` and `Split / Merge / Order`.
+10. Settings are grouped into collapsible sections (all expanded by default; click a section header to collapse it). The **General** tab sections are `General` (`Auto recommend new colony`, `Keep orders for destroyed pawns`), `Work Control` (`Auto-hide scrollbars`, `Show Work Control drag slot body`, default on; off shows the insertion line on Work Control drags and keeps the source card visible, and `Show Work Control zone column`, default off, which adds the per-pawn zone column with its `Apply to all` header and mirrors the top-bar `Zone column` toggle), `Safe zones` (the four safe-zone weights — danger 40, temperature 25, environment 15, distance 20 by default, 0..100 each — normalized into a 0..1 safety score used by the automatic safe-zone assigner), `Equipment system`, `Profiles`, `Diagnostics` (log categories, dense-rank spike) and `Danger zone` (`Reset config mod all`, two-step confirmation; pawn priorities are untouched). The **Rules** tab sections are `Work types and order`, `Recommendation pins` (with `Prioritize low-level passion over work without skill`), `Recommendation passion weights` and `Split / Merge / Order`.
 11. Restart RimWorld as a safe boundary. Saved actions also apply through the startup pipeline immediately where possible.

@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-26, preset widening, Zone Manager Phase A and safe zone assigner Phase B).
+Last reviewed: **2026-12-18** (rounds 22-30, preset widening, Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -146,22 +146,65 @@ Margin is outside the background. Padding is inside it.
 
 ## Zone Manager window
 
-- `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`, `InitialSize` 660x640,
-  `resizeable = false`, Esc closes) draws its title with `UiPresetDialog.DrawFrame` so the
-  close X is never covered, then stacks `UiRows` (`UiSpacing.ControlHeight`, `UiSpacing.Pad` gap): map row
-  (measured `Map` label + map button), search row (search field with a right `New` button
-  measured from its label), the zone list, a fixed 148 px **Safe zones** section, and two
-  bottom action rows (`Rename`/`Color`/`Delete` and `Expand`/`Reduce`/`Invert`).
-- Zone list rows are 19 px with a 4 px gap, a 14 px swatch, ellipsized label and used-by
-  count; the list uses `UiScrollPane` with its own owner token. Inline rename replaces the
-  label inside the row with a field and Save/Cancel buttons that reach the row edges; there
-  is no separate name label.
-- The Safe zones section has a bold header (`SafeZoneHeaderHeight` 18), rows of 18 px with
-  1 px gaps drawn as `UiColors.Card` + `UiBorder.Draw` with a 16 px checkbox at the left and
-  three 20 px per-row buttons (up, down, remove), and a 20 px `Add` row; the whole section is
-  `SafeZoneSectionHeight` 148 px.
+- `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`, round 29 `814a511`) draws
+  its title with `UiPresetDialog.DrawFrame` so the close X is never covered. `ZoneManagerMetrics`
+  (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers: `DefaultWindowWidth` 560,
+  `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
+  `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 18,
+  `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `SafeZoneAddHeight` 20,
+  `SafeZoneRowButtonWidth` 20, `ActionCount` 6, `ActionsPerRow` 3, `ActionButtonMinWidth` 78,
+  `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
+  `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
+  `ActionsHeight(contentWidth)` and `SafeZoneSectionHeightFor(entryCount)` (padding + header +
+  micro + rows × 21 + micro + add 20, capped at 5 rows).
+- The window is **resizable and draggable** (`resizeable = true`, `draggable = true`) and
+  non-modal: `absorbInputAroundWindow`, `forcePause`, `preventCameraMotion` and
+  `focusWhenOpened` are `false`, so game camera and time keys stay active. `PreOpen` clears
+  `GUI.FocusControl(null)` and assigns the vanilla `Window.resizer.minWindowSize` through
+  reflection (with a rect clamp fallback when the private field is missing); Esc is ignored
+  while the window is minimized.
+- Vertical order: map row (measured `Map` label + map button), search row (search field with
+  a right `New` button measured from its label), the zone list, the **Safe zones** section,
+  then the six actions. The action block sits at the bottom and wraps: one row of six when
+  the content is at least `ActionButtonMinWidth * 6 + ActionGap * 5` (488 px) wide, otherwise
+  two rows of three (`Rename`/`Color`/`Delete` above `Expand`/`Reduce`/`Invert`).
+- Zone list rows are 28 px with a 6 px gap, an 18 px swatch (clickable to open the color
+  picker), ellipsized label and used-by count; the list uses `UiScrollPane` with its own
+  owner token. Rows whose entry has no area on the map draw a red `UiColors.ConfirmDanger`
+  border. Inline rename replaces the label inside the row with a 24 px field and Save/Cancel
+  buttons that reach the row edges; there is no separate name label.
+- The Safe zones section grows with its entry count (`SafeZoneSectionHeightFor`, 0..5 rows),
+  has a bold header (`SafeZoneHeaderHeight` 18, title `Safe zones — {map}`), hover-only rows of
+  20 px with 1 px gaps drawn as `UiColors.Card` + a blue (`UiColors.SafeZoneOk`) or red
+  (`UiColors.SafeZoneInvalid`) `UiBorderStyle`, a `▾` picker button next to the measured label
+  and one 20 px remove button, then a 20 px `Add (n/5)` row. There is no checkbox and no
+  selected state; left-drag reorders through `UiDragState("safe-zone")` and right-click
+  removes.
+- Minimized state: `Expand`/`Reduce` keep the window open but shrink it to the 440x96 bar
+  (`MinimizedWidth`/`MinimizedHeight`) clamped to the screen, drawing the
+  `OrderedWork.Zone.Manager.Minimized` status text over `UiColors.PanelBody`; the saved
+  `windowRect` returns automatically when the pooled designator is no longer
+  `Find.DesignatorManager.SelectedDesignator`.
 - `Dialog_ZoneDeleteConfirm` (same file) uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and
   its own `UiScrollPane` owner for the affected-pawn list.
+
+## Work Control zone column
+
+- `WorkControlZoneColumnMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`, round 30 `faa9b88`)
+  holds the pure metrics: `ColumnWidth` 128, `CellInset` 2, `CellHeight` 30, `CellPadding` 4,
+  `SwatchSize` 16, `SwatchGap` 4, `HeaderInset` 2, plus `ColumnExtent(visible)` (0 while
+  hidden), `LaneX(leftWidth, visible)`, `CellY(rowIndex, scrollY, rowHeight)`,
+  `RowVisible(...)`, `LabelWidth(columnWidth)` and `CellAt(...)` (returns -1 in the inset/gap
+  or outside the rows so gap clicks never assign a zone).
+- The column is hidden by default (`workControlZoneColumn` false): the lane viewport, the
+  horizontal track and the zone column all start at `leftWidth + ColumnExtent(visible)`, so a
+  hidden column leaves every metric unchanged. When visible, a 104 px top-bar toggle
+  (`ZoneColumnToggleWidth`) flips the setting, the column header is an `Apply to all`
+  button, and the per-pawn body draws in its own `GUI.BeginGroup` (swatch, ellipsized label,
+  hover border, `ZoneCellTip`) so clicks never conflict with row select or card drag.
+- The Work Control tab keeps its title, palette, search row and top-bar actions with zero
+  colonists; only the colonist-list viewport shows the empty message (`No free colonists`, or
+  `No pawns match` when a filter hides every colonist).
 
 ## Preset dialogs
 

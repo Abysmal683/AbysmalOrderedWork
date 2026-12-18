@@ -9,7 +9,7 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (rounds 22-26, zone phase 1, preset widening, Zone Manager Phase A and safe zone assigner Phase B).
+Last reviewed: **2026-12-18** (rounds 22-30, zone phase 1, preset widening, Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
@@ -85,27 +85,29 @@ Clearing focus never changes `PawnWorkOrder.workTypeOrder`.
 ## Manage global zones (Zone Manager)
 
 1. Click **Zones** (`OrderedWork.Zone.Open`) next to **Equipment** in the Work Control top bar, or the **Zones** button in the pawn Details **Equipment** tab (which preselects the pawn's map).
-2. Pick the map in the top row. The list shows every global zone definition with its color swatch, name and used-by pawn count on that map.
+2. Pick the map in the top row. The list shows every global zone definition plus every other area of that map (Home, the default zones, plain allowed areas) with its color swatch, name and used-by pawn count on that map. Hovering a row shows the area size in cells, or that no area exists on this map (rows without an area draw a red border).
 3. Type a name in the search box and click **New** to create a zone; `New` is enabled only when the text is a valid, unused name (a global definition plus an allowed area on the selected map).
-4. Select a zone and use **Rename** (inline edit in the row, Save/Cancel), **Color** (8-color palette menu), **Delete**, **Expand**, **Reduce** or **Invert**. Selecting a zone only marks it; it never assigns the pawn.
-5. **Expand**/**Reduce** close the window and activate the vanilla area designators for that zone on the current map; **Invert** inverts the allowed area directly (vanilla has no invert designator).
-6. **Delete** opens a confirmation listing affected pawns; reassign them to `Unrestricted` or another zone, then delete. The global zone definition is removed when no map uses it.
+4. Select a zone and use **Rename** (inline edit in the row, Save/Cancel), **Color**, **Delete**, **Expand**, **Reduce** or **Invert**. Selecting a zone only marks it; it never assigns the pawn. Area-only rows (no global definition) cannot be renamed or deleted here but an allowed area can still be recolored.
+5. **Color** opens the game color picker (HSV wheel plus the 8-color palette); clicking the row swatch opens the same picker. Saving recolors the global definition and every matching map area, or just the area for an area-only row.
+6. **Expand**/**Reduce** do not close the window: it shrinks to a small status bar while the vanilla area designator is active and returns to its previous size automatically when the designator ends (right-click or Esc cancels the designator). **Invert** inverts the allowed area directly and keeps the window open with refreshed data.
+7. **Delete** opens a confirmation listing affected pawns; reassign them to `Unrestricted` or another zone, then delete. The global zone definition is removed when no map uses it.
 
-Zone definitions are global logical keys (`Config/OrderedWork/zones/*.json`, key/label/color) resolved to each map's allowed area by name.
+The window is resizable and draggable and stays non-modal, so the camera and time keys keep working while it is open. Zone definitions are global logical keys (`Config/OrderedWork/zones/*.json`, key/label/color) resolved to each map's allowed area by name.
 
 ## Assign a zone to a pawn
 
 The **Zone** module inside the **Schedule** tab (there is no separate Zone tab) is pawn-only now; global zone management lives in the Zone Manager.
 
 - Left column: choose the map, then use the zone selector to assign an allowed area to the selected pawn. **Right-click** the selector (or use `Clear restriction` in its menu) to clear the restriction; there is no separate `Unrestricted` button. `Apply to all pawns in map` assigns the selected pawn's current zone to every pawn on that map. If the saved area is missing, a warning keeps the saved reference.
-- Right column **Safe zones**: choose `Inherit global` to follow the global safe-zone list or `Own list` to use this pawn's own list (add, move up/down, remove, maximum 5).
+- Right column **Safe zones**: choose `Inherit global` to follow the list stored for this map name or `Own list` to use this pawn's own list (add, move up/down, remove, maximum 5).
 
 ## Configure safe zones
 
-1. In the **Zone Manager** use the **Safe zones** section to build the global order: `Add` (up to 5 zones), enable toggle per row, up/down to reorder, remove. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone; ties keep this order.
-2. Optional per pawn: open **Details → Schedule → Zone → Safe zones** and switch to `Own list`, add zones and reorder them.
-3. Tune the safety weights in **Mod settings → General → Safe zones** (danger 40, temperature 25, environment 15, distance 20 by default; 0..100 each).
-4. Drafted pawns, prisoners, pawns in a mental state and world/caravan pawns are never moved automatically.
+1. In the **Zone Manager** select the map and use the **Safe zones — {map}** section to build that map name's order: `Add (n/5)` (up to 5 zones), pick another zone with the `▾` button next to the name, left-drag a row to reorder and right-click to remove. Rows are blue when the zone resolves to an area with cells on this map and red when the zone definition, the area or its space is missing; hovering explains the state and shows the stored key and map name.
+2. Lists are stored per map name, so another map keeps its own order; the same map name shares one list. A legacy global list migrates to the current map only.
+3. Optional per pawn: open **Details → Schedule → Zone → Safe zones** and switch to `Own list`, add zones and reorder them.
+4. Tune the safety weights in **Mod settings → General → Safe zones** (danger 40, temperature 25, environment 15, distance 20 by default; 0..100 each).
+5. Drafted pawns, prisoners, pawns in a mental state and world/caravan pawns are never moved automatically. Assignments only happen with a cause: a safe current zone is left alone, an unsafe current zone falls back to the best safe zone, and a pawn outside its safe-zone list only moves when a real threat is present (a calm periodic check does nothing).
 
 ## Copy one hour
 

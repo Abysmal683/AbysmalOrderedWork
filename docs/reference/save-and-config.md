@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B).
+Last reviewed: **2026-12-18** (Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
 
 ## Preset JSON stores
 
@@ -32,11 +32,16 @@ Zone data added in `e71c2cb`/`e666693`:
   record per definition under `Config/OrderedWork/zones/<key>.json` (schema 1, fields `Key`,
   `Label`, `ColorHex`, `ModifiedUtc`); `LoadCached` caches for 250 game ticks and
   `Save`/`Delete` invalidate the cache.
-- Global safe-zone list: `SafeZoneStore` writes `Config/OrderedWork/safe-zones.json`
-  (`{ "schemaVersion": 1, "entries": [ { "key", "enabled" } ] }`, written to `.tmp` then
-  `File.Replace`), normalizes to at most 5 entries on load and save and keeps an in-memory
-  cache (`LoadCached`/`CopyCached`/`InvalidateCache`). Unsupported schemas are warned and
-  ignored.
+- Per-map-name safe-zone lists (round 29 `bc9dcd4`): `SafeZoneStore` writes
+  `Config/OrderedWork/safe-zones.json` with schema 2,
+  `{ "schemaVersion": 2, "maps": [ { "mapName", "entries": [ { "key", "enabled" } ] } ] }`
+  (written to `.tmp` then `File.Replace`). Each map name owns at most 5 normalized entries
+  (trimmed, deduped, `enabled` forced true); map names are trimmed and compared
+  case-insensitively, other map names never inherit an entry and equal names share one list.
+  A legacy schema-1 `entries` list migrates only to `Find.CurrentMap`'s name and is dropped
+  when no concrete map name is available; unsupported schemas are warned and ignored. The
+  store keeps an in-memory cache (`LoadCached`/`CopyCached`/`InvalidateCache`) plus the
+  map-scoped helpers `CopyEntriesForMap(mapName)` and `SaveMapEntries(mapName, entries)`.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
   `zoneKey`, `safeZoneMode`, `safeZoneKeys[]`).
 
@@ -67,7 +72,7 @@ Config/OrderedWork/
   active-profile.txt      selected profile name
   zones/
     <key>.json            global ZoneDefinition (key, label, color)
-  safe-zones.json         global safe-zone list (max 5 zone keys)
+  safe-zones.json         safe-zone lists per map name (schema 2, max 5 zone keys each)
   backups/
 ```
 
@@ -256,6 +261,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   safeZoneTemperatureWeight   25 by default (0..100)
   safeZoneEnvironmentWeight   15 by default (0..100)
   safeZoneDistanceWeight      20 by default (0..100)
+  workControlZoneColumn       false by default (round 30 quick zone column)
   UI preferences (height, colors, auto settings)
 ```
 

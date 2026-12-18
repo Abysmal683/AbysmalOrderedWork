@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-17** (round 16 drag standardization; Zone Manager Phase A and safe zone weight settings Phase B).
+Last reviewed: **2026-12-18** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B and the round 30 Work Control zone column setting).
 
 ## Settings layout
 
@@ -21,7 +21,8 @@ non-persisted set on the mod instance). Integer sliders share
 
 - **General** tab: `General` (restart notice, mod version, `Auto recommend new
   colony`, `Keep orders for destroyed pawns`), `Work Control` (`Auto-hide
-  scrollbars`, `Show Work Control drag slot body`), `Safe zones` (the four
+  scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone
+  column`), `Safe zones` (the four
   safe-zone weight sliders), `Equipment system`
   (equipment toggles, radius/margin/anchors sliders, apparel drag slot body),
   `Profiles`, `Diagnostics` (log categories and the dense-rank spike), `Danger
@@ -110,6 +111,22 @@ settings as `Show Work Control drag slot body`.
 Work Control scoped and independent from `equipmentApparelDragGap`; read through
 `UiDragGhost.WorkControlDestinationBodyEnabled`. See
 `docs/explanation/equipment-drag-model.md`.
+
+## Work Control zone column
+
+`OrderedWorkSettings.workControlZoneColumn` (scribed key `workControlZoneColumn`, default
+`false`), shown in General settings -> Work Control as `Show Work Control zone column`
+(`OrderedWork.Config.General.WorkControlZoneColumn` and its `Tip` key).
+
+- On: Work Control shows a 128 px per-pawn zone column between the pawn names and the work
+  lanes, with a zone picker per pawn (Unrestricted plus every assignable area of the current
+  map) and an `Apply to all` column header that assigns the chosen zone to every colonist of
+  the current map.
+- Off: the default layout without the zone column; every Work Control metric stays unchanged.
+
+The same setting is toggled from the Work Control top-bar `Zone column` button
+(`OrderedWork.WorkControl.ZoneColumn` and its `Tip` key, highlighted while on). It applies
+immediately, persists with the mod settings and is unrelated to the Equipment system.
 
 ## Pre-work dressing
 
