@@ -42,6 +42,23 @@ namespace OrderedWork.UI
                 TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Global zones for every map"));
             }
 
+            Rect zoneColumnRect = new Rect(zonesRect.x - UiSpacing.Gap - ZoneColumnToggleWidth,
+                zonesRect.y, ZoneColumnToggleWidth, zonesRect.height);
+            bool zoneColumn = OrderedWorkMod.Settings != null
+                && OrderedWorkMod.Settings.workControlZoneColumn;
+            if (UiButtonBar.ButtonEllipsis(zoneColumnRect,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumn", "Zone column"),
+                true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumnTip",
+                    "Show or hide the per-pawn zone column in Work Control."),
+                zoneColumn ? UiColors.AvailableHighlight : (Color?)null))
+            {
+                if (OrderedWorkMod.Settings != null)
+                {
+                    OrderedWorkMod.Settings.workControlZoneColumn = !zoneColumn;
+                }
+            }
+
             if (UiButtonBar.Button(recommendRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Recommend", "Recommend"), hasSelection))
             {
                 for (int i = 0; i < selected.Count; i++)

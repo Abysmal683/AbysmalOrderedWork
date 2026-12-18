@@ -14,6 +14,7 @@ namespace OrderedWork
         public bool allowEmptyOrigin;
         public float workControlHeight;
         public bool workControlDragSlotBody = true;
+        public bool workControlZoneColumn;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
         public bool verboseLogging;
@@ -82,6 +83,7 @@ namespace OrderedWork
             Scribe_Values.Look(ref allowEmptyOrigin, "allowEmptyOrigin", false);
             Scribe_Values.Look(ref workControlHeight, "workControlHeight", 0f);
             Scribe_Values.Look(ref workControlDragSlotBody, "workControlDragSlotBody", true);
+            Scribe_Values.Look(ref workControlZoneColumn, "workControlZoneColumn", false);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);

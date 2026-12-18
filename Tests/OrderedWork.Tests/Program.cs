@@ -206,6 +206,10 @@ namespace OrderedWork.Tests
             Run("Zone list merges every map area with definitions without duplicates", TestZoneListMerge);
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
+            Run("Work Control zone column metrics stay hidden by default and align with rows",
+                TestWorkControlZoneColumnMetrics);
+            Run("Zone column cells resolve Unrestricted, definition and area targets",
+                TestZoneColumnCell);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -6139,6 +6143,108 @@ namespace OrderedWork.Tests
             AssertEqualFloat(UiSpacing.ControlHeight * 2f
                 + ZoneManagerMetrics.ActionGap,
                 ZoneManagerMetrics.ActionsHeight(300f));
+        }
+
+        private static void TestWorkControlZoneColumnMetrics()
+        {
+            const float leftWidth = 180f;
+            const float rowHeight = 42f;
+            AssertEqualFloat(0f, WorkControlZoneColumnMetrics.ColumnExtent(false));
+            AssertEqualFloat(leftWidth,
+                WorkControlZoneColumnMetrics.LaneX(leftWidth, false));
+            Assert(WorkControlZoneColumnMetrics.ColumnWidth > 0f,
+                "The zone column has a width");
+            Assert(WorkControlZoneColumnMetrics.ColumnWidth <= 160f,
+                "The zone column stays compact");
+            AssertEqualFloat(WorkControlZoneColumnMetrics.ColumnWidth,
+                WorkControlZoneColumnMetrics.ColumnExtent(true));
+            AssertEqualFloat(leftWidth + WorkControlZoneColumnMetrics.ColumnWidth,
+                WorkControlZoneColumnMetrics.LaneX(leftWidth, true));
+
+            Assert(WorkControlZoneColumnMetrics.LabelWidth(
+                    WorkControlZoneColumnMetrics.ColumnWidth) > 0f,
+                "The label keeps room beside the swatch");
+            AssertEqualFloat(0f, WorkControlZoneColumnMetrics.LabelWidth(8f));
+
+            AssertEqualFloat(
+                (rowHeight - WorkControlZoneColumnMetrics.CellHeight) * 0.5f,
+                WorkControlZoneColumnMetrics.CellY(0, 0f, rowHeight));
+            AssertEqualFloat(
+                rowHeight + (rowHeight - WorkControlZoneColumnMetrics.CellHeight) * 0.5f,
+                WorkControlZoneColumnMetrics.CellY(2, rowHeight, rowHeight));
+
+            Assert(WorkControlZoneColumnMetrics.RowVisible(0, 0f, 200f, rowHeight),
+                "First row is visible at the top");
+            Assert(!WorkControlZoneColumnMetrics.RowVisible(10, 0f, 200f, rowHeight),
+                "Rows below the viewport are skipped");
+            Assert(!WorkControlZoneColumnMetrics.RowVisible(0, rowHeight, 200f, rowHeight),
+                "Scrolled-out rows are skipped");
+
+            float cellMidY = WorkControlZoneColumnMetrics.CellY(1, 0f, rowHeight)
+                + WorkControlZoneColumnMetrics.CellHeight * 0.5f;
+            AssertEqual(1, WorkControlZoneColumnMetrics.CellAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, cellMidY,
+                0f, 200f, rowHeight, 4));
+            float gapY = rowHeight
+                + (rowHeight - WorkControlZoneColumnMetrics.CellHeight) * 0.25f;
+            AssertEqual(-1, WorkControlZoneColumnMetrics.CellAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, gapY,
+                0f, 200f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.CellAt(
+                0f, cellMidY, 0f, 200f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.CellAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, rowHeight * 5f,
+                0f, 400f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.CellAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, cellMidY,
+                0f, 200f, rowHeight, 0));
+        }
+
+        private static void TestZoneColumnCell()
+        {
+            List<ZoneDefinition> definitions = new List<ZoneDefinition>
+            {
+                new ZoneDefinition { Key = "barn", Label = "Barn", ColorHex = "#5FD068" }
+            };
+
+            ZoneColumnCell none = ZonePolicyRules.ColumnCell(null, definitions);
+            Assert(none.Unrestricted, "No area resolves to Unrestricted");
+            AssertEqual("", none.Label);
+            AssertEqual("", none.ColorHex);
+
+            ZoneAreaInfo defined = new ZoneAreaInfo
+            {
+                AreaId = 4,
+                AreaUniqueId = "Area_4",
+                Label = "barn",
+                ColorHex = "#4FA3FF",
+                AreaIsAllowed = true
+            };
+            ZoneColumnCell definitionCell = ZonePolicyRules.ColumnCell(defined, definitions);
+            Assert(!definitionCell.Unrestricted, "A matched area is not unrestricted");
+            AssertEqual("Barn", definitionCell.Label);
+            AssertEqual("#5FD068", definitionCell.ColorHex);
+            AssertEqual("barn", definitionCell.ZoneKey);
+            AssertEqual(4, definitionCell.AreaId);
+            AssertEqual("Area_4", definitionCell.AreaUniqueId);
+
+            ZoneAreaInfo areaOnly = new ZoneAreaInfo
+            {
+                AreaId = 7,
+                AreaUniqueId = "Area_7",
+                Label = "Yard",
+                ColorHex = "#abc",
+                AreaIsAllowed = true
+            };
+            ZoneColumnCell areaCell = ZonePolicyRules.ColumnCell(areaOnly, definitions);
+            AssertEqual("Yard", areaCell.Label);
+            AssertEqual("#AABBCC", areaCell.ColorHex);
+            AssertEqual("", areaCell.ZoneKey);
+            AssertEqual(7, areaCell.AreaId);
+
+            ZoneColumnCell noDefinitions = ZonePolicyRules.ColumnCell(areaOnly, null);
+            AssertEqual("Yard", noDefinitions.Label);
+            AssertEqual("#AABBCC", noDefinitions.ColorHex);
         }
 
         private static void TestSafeZoneWeights()

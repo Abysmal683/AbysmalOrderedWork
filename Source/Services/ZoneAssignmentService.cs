@@ -75,17 +75,31 @@ namespace OrderedWork.Services
             List<ZoneAreaInfo> result = new List<ZoneAreaInfo>();
             foreach (Area area in CollectMapAreas(map))
             {
-                result.Add(new ZoneAreaInfo
+                ZoneAreaInfo? info = DescribeArea(area);
+                if (info != null)
                 {
-                    AreaId = area.ID,
-                    AreaUniqueId = area.GetUniqueLoadID() ?? "",
-                    Label = area.Label ?? area.InspectLabel ?? "",
-                    ColorHex = ToColorHex(area.Color),
-                    CellCount = area.TrueCount,
-                    AreaIsAllowed = area is Area_Allowed
-                });
+                    result.Add(info);
+                }
             }
             return result;
+        }
+
+        /// <summary>Describes one map area with its label, color and cell count.</summary>
+        public static ZoneAreaInfo? DescribeArea(Area? area)
+        {
+            if (area == null)
+            {
+                return null;
+            }
+            return new ZoneAreaInfo
+            {
+                AreaId = area.ID,
+                AreaUniqueId = area.GetUniqueLoadID() ?? "",
+                Label = area.Label ?? area.InspectLabel ?? "",
+                ColorHex = ToColorHex(area.Color),
+                CellCount = area.TrueCount,
+                AreaIsAllowed = area is Area_Allowed
+            };
         }
 
         public static List<Area> CollectMapAreas(Map? map)

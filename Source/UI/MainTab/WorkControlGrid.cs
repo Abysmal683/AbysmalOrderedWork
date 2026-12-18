@@ -15,6 +15,8 @@ namespace OrderedWork.UI
         internal static void Draw(
             Rect bodyRect,
             Rect namesViewport,
+            Rect zoneViewport,
+            float zoneColumnWidth,
             Rect laneViewport,
             Rect vTrack,
             Rect hTrack,
@@ -88,6 +90,11 @@ namespace OrderedWork.UI
             }
 
             WorkControlRows.DrawPawnColumn(colonists, namesViewport, leftWidth, gridScroll.y, interaction);
+            if (zoneColumnWidth > 0f)
+            {
+                WorkControlRows.DrawZoneColumn(colonists, zoneViewport, zoneColumnWidth,
+                    gridScroll.y, interaction);
+            }
 
             if (showVerticalScrollbar)
             {

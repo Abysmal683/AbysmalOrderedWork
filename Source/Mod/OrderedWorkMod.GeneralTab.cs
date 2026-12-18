@@ -76,6 +76,12 @@ namespace OrderedWork
                     ref Settings.workControlDragSlotBody,
                     ConfigText("OrderedWork.Config.General.WorkControlDragGapTip",
                         "On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting."));
+                list.CheckboxLabeled(
+                    ConfigText("OrderedWork.Config.General.WorkControlZoneColumn",
+                        "Show Work Control zone column"),
+                    ref Settings.workControlZoneColumn,
+                    ConfigText("OrderedWork.Config.General.WorkControlZoneColumnTip",
+                        "On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column."));
                 DrawSettingsSlider(list, ref Settings.focusPriorityColumns,
                     HourFocusStack.MinPriorityColumns, HourFocusStack.MaxPriorityColumns,
                     string.Format(ConfigText("OrderedWork.Config.General.FocusPriorityColumns",

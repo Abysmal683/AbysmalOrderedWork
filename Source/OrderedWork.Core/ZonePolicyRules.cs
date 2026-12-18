@@ -191,6 +191,31 @@ namespace OrderedWork.Core
     /// Pure zone policy rules: one binding per map, target resolution, bulk assignment,
     /// used-by counts and safe-delete reassignment/cleanup. No RimWorld or Unity types.
     /// </summary>
+    /// <summary>
+    /// Display target of one Work Control quick zone column cell (R30 S10-S12): the
+    /// pawn's current zone on the map, or Unrestricted when none.
+    /// </summary>
+    public readonly struct ZoneColumnCell
+    {
+        public bool Unrestricted { get; }
+        public string Label { get; }
+        public string ColorHex { get; }
+        public string ZoneKey { get; }
+        public int AreaId { get; }
+        public string AreaUniqueId { get; }
+
+        public ZoneColumnCell(bool unrestricted, string? label, string? colorHex,
+            string? zoneKey, int areaId, string? areaUniqueId)
+        {
+            Unrestricted = unrestricted;
+            Label = label ?? "";
+            ColorHex = colorHex ?? "";
+            ZoneKey = zoneKey ?? "";
+            AreaId = areaId;
+            AreaUniqueId = areaUniqueId ?? "";
+        }
+    }
+
     public static class ZonePolicyRules
     {
         public const string DefaultZoneColorHex = "#4FA3FF";
@@ -715,6 +740,47 @@ namespace OrderedWork.Core
                 }
             }
             return result;
+        }
+
+        /// <summary>Unrestricted cell for a pawn with no zone on the map.</summary>
+        public static ZoneColumnCell UnrestrictedCell()
+        {
+            return new ZoneColumnCell(true, "", "", "", 0, "");
+        }
+
+        /// <summary>
+        /// Quick zone column cell for one map area: no area is Unrestricted; a matching
+        /// global definition supplies the label and color (like the Zone Manager list),
+        /// otherwise the area label and normalized area color are used.
+        /// </summary>
+        public static ZoneColumnCell ColumnCell(ZoneAreaInfo? area,
+            IEnumerable<ZoneDefinition>? definitions)
+        {
+            return area == null
+                ? UnrestrictedCell()
+                : ColumnCellForArea(area.Label, area.ColorHex, area.AreaId,
+                    area.AreaUniqueId, definitions);
+        }
+
+        /// <summary>
+        /// Quick zone column cell from raw area fields, so the draw path needs no
+        /// intermediate area snapshot.
+        /// </summary>
+        public static ZoneColumnCell ColumnCellForArea(string? areaLabel,
+            string? areaColorHex, int areaId, string? areaUniqueId,
+            IEnumerable<ZoneDefinition>? definitions)
+        {
+            string label = (areaLabel ?? "").Trim();
+            string zoneKey = KeyForAreaLabel(definitions, label);
+            ZoneDefinition? definition = FindDefinition(definitions, zoneKey);
+            string displayLabel = definition != null && !string.IsNullOrWhiteSpace(definition.Label)
+                ? definition.Label!.Trim()
+                : label;
+            return new ZoneColumnCell(false, displayLabel,
+                definition != null
+                    ? NormalizeColorHex(definition.ColorHex)
+                    : NormalizeColorHex(areaColorHex),
+                zoneKey, areaId, areaUniqueId);
         }
 
         /// <summary>

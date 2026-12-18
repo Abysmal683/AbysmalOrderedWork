@@ -25,6 +25,7 @@ namespace OrderedWork.UI
         private const float HeaderHeight = UiSpacing.XLarge;
         private const float MinPanelHeight = 360f; // top UI + 4 pawn rows
         private const float DefaultPanelHeightFactor = 0.5f;
+        private const float ZoneColumnToggleWidth = 104f;
 
         private Vector2 gridScroll;
         private Vector2 paletteScroll;
@@ -66,6 +67,16 @@ namespace OrderedWork.UI
         private string? cachedFilterSignature;
         private int cachedFilterTick = -1;
 
+        /// <summary>Quick zone column visibility (R30 S10): settings toggle, off by default.</summary>
+        private static bool ShowZoneColumn
+        {
+            get
+            {
+                return OrderedWorkMod.Settings != null
+                    && OrderedWorkMod.Settings.workControlZoneColumn;
+            }
+        }
+
         public override void DoWindowContents(Rect inRect)
         {
             // MainTabWindow normally updates its own bottom-anchored rectangle each frame.
@@ -92,14 +103,22 @@ namespace OrderedWork.UI
             float bodyTop = headerY + HeaderHeight  + UiSpacing.Gap;
             float bodyHeight = Mathf.Max(UiSpacing.MinBodyHeight, inRect.yMax - UiSpacing.Pad - bodyTop);
             Rect bodyRect = new Rect(UiSpacing.Pad, bodyTop, inRect.width - UiSpacing.Pad * UiSpacing.Micro, bodyHeight);
+            bool showZoneColumn = ShowZoneColumn;
+            float zoneColumnWidth = WorkControlZoneColumnMetrics.ColumnExtent(showZoneColumn);
             Widgets.DrawBoxSolid(
                 new Rect(bodyRect.x + leftWidth - 1f, headerY, UiSpacing.Micro, bodyRect.yMax - headerY),
                 new Color(0.32f, 0.36f, 0.40f, 1f));
+            if (showZoneColumn)
+            {
+                Widgets.DrawBoxSolid(
+                    new Rect(bodyRect.x + leftWidth + zoneColumnWidth - 1f, headerY, UiSpacing.Micro, bodyRect.yMax - headerY),
+                    new Color(0.32f, 0.36f, 0.40f, 1f));
+            }
             Rect paletteRect = new Rect(UiSpacing.Pad, paletteY, inRect.width - UiSpacing.Pad * UiSpacing.Micro, PaletteHeight);
 
             // Title + top controls.
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 400f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
+            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 600f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
             Text.Font = GameFont.Small;
 
             Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - UiSpacing.ControlWidthWide, titleY  + UiSpacing.Gap, UiSpacing.ControlWidthWide, UiSpacing.ControlHeight);
@@ -150,7 +169,25 @@ namespace OrderedWork.UI
 
             // Column header.
             Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - 6f, HeaderHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
-            Widgets.Label(new Rect(bodyRect.x + leftWidth + UiSpacing.Pad, headerY, bodyRect.width - leftWidth - UiSpacing.Pad, HeaderHeight),
+            float zoneHeaderWidth = Mathf.Min(zoneColumnWidth, Mathf.Max(0f, bodyRect.width - leftWidth));
+            if (showZoneColumn && zoneHeaderWidth > 0f)
+            {
+                Rect zoneHeaderRect = new Rect(
+                    bodyRect.x + leftWidth + WorkControlZoneColumnMetrics.HeaderInset, headerY,
+                    Mathf.Max(0f, zoneHeaderWidth - WorkControlZoneColumnMetrics.HeaderInset * 2f),
+                    HeaderHeight);
+                if (UiButtonBar.ButtonEllipsis(zoneHeaderRect,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneApplyAll", "Apply to all"),
+                    Find.CurrentMap != null,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneApplyAllTip",
+                        "Assign the chosen zone to every colonist of the current map.")))
+                {
+                    WorkControlInteraction.OpenApplyAllZoneMenu(Find.CurrentMap);
+                }
+            }
+            Widgets.Label(new Rect(
+                    bodyRect.x + leftWidth + zoneHeaderWidth + UiSpacing.Pad, headerY,
+                    Mathf.Max(0f, bodyRect.width - leftWidth - zoneHeaderWidth - UiSpacing.Pad), HeaderHeight),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Hint", "Work (left = highest). Drag to reorder, right-click remove, + add."));
 
             if (colonists.Count == 0)
@@ -178,23 +215,26 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, bodyRect.width - vThickness),
                 bodyRect.height);
             Rect namesViewport = new Rect(bodyRect.x, bodyRect.y, leftWidth, bodyRect.height);
+            float visibleZoneWidth = Mathf.Min(zoneColumnWidth, Mathf.Max(0f, gridViewport.width - leftWidth));
+            Rect zoneViewport = new Rect(bodyRect.x + leftWidth, bodyRect.y,
+                visibleZoneWidth, bodyRect.height);
             Rect laneViewport = new Rect(
-                bodyRect.x + leftWidth,
+                bodyRect.x + leftWidth + visibleZoneWidth,
                 bodyRect.y,
-                Mathf.Max(0f, gridViewport.width - leftWidth),
+                Mathf.Max(0f, gridViewport.width - leftWidth - visibleZoneWidth),
                 bodyRect.height);
             Rect vTrack = new Rect(bodyRect.xMax - vThickness, bodyRect.y, vThickness, bodyRect.height);
             Rect hTrack = new Rect(
-                bodyRect.x + leftWidth,
+                bodyRect.x + leftWidth + visibleZoneWidth,
                 hScrollY,
-                Mathf.Max(0f, gridViewport.width - leftWidth),
+                Mathf.Max(0f, gridViewport.width - leftWidth - visibleZoneWidth),
                 HScrollHeight);
 
             float laneContentWidth = Mathf.Max(laneViewport.width, (maxLane + 1) * (WorkControlMetrics.CardWidth + WorkControlMetrics.CardGap) + WorkControlMetrics.CardGap);
             float rowsHeight = colonists.Count * WorkControlMetrics.RowHeight;
             float contentHeight = Mathf.Max(bodyRect.height, rowsHeight);
 
-            WorkControlGrid.Draw(bodyRect, namesViewport, laneViewport, vTrack, hTrack,
+            WorkControlGrid.Draw(bodyRect, namesViewport, zoneViewport, visibleZoneWidth, laneViewport, vTrack, hTrack,
                 leftWidth, laneContentWidth, contentHeight, colonists, available, autoHide,
                 ref gridScroll, interaction);
         }

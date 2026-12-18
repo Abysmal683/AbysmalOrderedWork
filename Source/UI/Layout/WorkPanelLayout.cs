@@ -498,4 +498,82 @@ namespace OrderedWork.UI.Layout
             return (priorityColumns < 0 ? 0 : priorityColumns) + (index < 0 ? 0 : index) + 1;
         }
     }
+
+    /// <summary>
+    /// Pure layout metrics (px) for the Work Control quick zone column (R30 S10-S12):
+    /// a compact per-pawn column placed between the pawn names and the work lanes.
+    /// Hidden by default, so its extent is 0 and every existing metric is unchanged.
+    /// </summary>
+    public static class WorkControlZoneColumnMetrics
+    {
+        public const float ColumnWidth = 128f;
+        public const float CellInset = 2f;
+        public const float CellHeight = 30f;
+        public const float CellPadding = 4f;
+        public const float SwatchSize = 16f;
+        public const float SwatchGap = 4f;
+        public const float HeaderInset = 2f;
+
+        /// <summary>Width the column takes from the lane area: 0 while hidden.</summary>
+        public static float ColumnExtent(bool visible)
+        {
+            return visible ? ColumnWidth : 0f;
+        }
+
+        /// <summary>Lane content origin x inside the body for the toggle state.</summary>
+        public static float LaneX(float leftWidth, bool visible)
+        {
+            return leftWidth + ColumnExtent(visible);
+        }
+
+        /// <summary>Cell rect y in column-local coordinates for one row.</summary>
+        public static float CellY(int rowIndex, float scrollY, float rowHeight)
+        {
+            return rowIndex * rowHeight - scrollY + (rowHeight - CellHeight) * 0.5f;
+        }
+
+        /// <summary>True when the row still overlaps the column viewport.</summary>
+        public static bool RowVisible(int rowIndex, float scrollY, float viewHeight, float rowHeight)
+        {
+            float rowY = rowIndex * rowHeight - scrollY;
+            return rowY + rowHeight > 0f && rowY < viewHeight;
+        }
+
+        /// <summary>Width left for the zone label after swatch, paddings and insets.</summary>
+        public static float LabelWidth(float columnWidth)
+        {
+            float width = columnWidth - CellInset * 2f - CellPadding * 2f
+                - SwatchSize - SwatchGap;
+            return width > 0f ? width : 0f;
+        }
+
+        /// <summary>
+        /// Row whose zone cell contains the point in column-local coordinates, or -1
+        /// when the point lies in the inset/gap or outside the rows, so clicks on a gap
+        /// never assign a zone.
+        /// </summary>
+        public static int CellAt(float localX, float localY, float scrollY,
+            float viewHeight, float rowHeight, int rowCount)
+        {
+            if (rowCount <= 0 || viewHeight <= 0f || rowHeight <= 0f)
+            {
+                return -1;
+            }
+            if (localX < CellInset || localX > ColumnWidth - CellInset)
+            {
+                return -1;
+            }
+            if (localY < 0f || localY > viewHeight)
+            {
+                return -1;
+            }
+            int row = (int)System.Math.Floor((localY + scrollY) / rowHeight);
+            if (row < 0 || row >= rowCount)
+            {
+                return -1;
+            }
+            float cellY = CellY(row, scrollY, rowHeight);
+            return localY >= cellY && localY <= cellY + CellHeight ? row : -1;
+        }
+    }
 }

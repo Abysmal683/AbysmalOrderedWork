@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
 using RimWorld;
@@ -148,6 +150,117 @@ namespace OrderedWork.UI
                 GUI.EndGroup();
             }
         }
+        /// <summary>
+        /// Draws the quick zone column (R30 S10-S12): one cell per pawn row aligned
+        /// with the pawn names and work lanes. Uses its own clipped group, so cell
+        /// clicks never conflict with row select or card drag.
+        /// </summary>
+        internal static void DrawZoneColumn(List<Pawn> colonists, Rect viewport,
+            float columnWidth, float scrollY, WorkControlInteraction interaction)
+        {
+            if (columnWidth <= 0f || viewport.width <= 0f || viewport.height <= 0f)
+            {
+                return;
+            }
+            GUI.BeginGroup(viewport);
+            try
+            {
+                Map? map = Find.CurrentMap;
+                List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+                for (int i = 0; i < colonists.Count; i++)
+                {
+                    if (!WorkControlZoneColumnMetrics.RowVisible(i, scrollY,
+                        viewport.height, WorkControlMetrics.RowHeight))
+                    {
+                        continue;
+                    }
+                    Pawn pawn = colonists[i];
+                    float rowY = i * WorkControlMetrics.RowHeight - scrollY;
+                    Rect rowRect = new Rect(0f, rowY, columnWidth, WorkControlMetrics.RowHeight);
+                    Widgets.DrawBoxSolid(rowRect, UiColors.PanelBody);
+                    if (i % 2 == 1)
+                    {
+                        Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
+                    }
+                    DrawRowState(rowRect, pawn);
+
+                    Rect cellRect = new Rect(
+                        WorkControlZoneColumnMetrics.CellInset,
+                        WorkControlZoneColumnMetrics.CellY(i, scrollY,
+                            WorkControlMetrics.RowHeight),
+                        Mathf.Max(0f, columnWidth - WorkControlZoneColumnMetrics.CellInset * 2f),
+                        WorkControlZoneColumnMetrics.CellHeight);
+                    DrawZoneCell(pawn, map, definitions, cellRect, interaction);
+                }
+            }
+            finally
+            {
+                GUI.EndGroup();
+                Text.Font = GameFont.Small;
+            }
+        }
+
+        private static void DrawZoneCell(Pawn pawn, Map? map,
+            List<ZoneDefinition> definitions, Rect cellRect, WorkControlInteraction interaction)
+        {
+            if (pawn == null || map == null)
+            {
+                return;
+            }
+            Area? area = ResolvePawnZoneArea(pawn, map, definitions);
+            ZoneColumnCell cell = area == null
+                ? ZonePolicyRules.UnrestrictedCell()
+                : ZonePolicyRules.ColumnCellForArea(area.Label,
+                    ZoneAssignmentService.ToColorHex(area.Color), area.ID,
+                    area.GetUniqueLoadID(), definitions);
+            string label = cell.Unrestricted
+                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted")
+                : cell.Label;
+            bool active = !interaction.IsAnyDragging;
+            bool hovered = active && Mouse.IsOver(cellRect);
+
+            Widgets.DrawBoxSolid(cellRect, UiColors.Card);
+            UiBorder.Draw(cellRect, UiBorderStyle.Standard, false, hovered);
+
+            float swatchSize = WorkControlZoneColumnMetrics.SwatchSize;
+            Rect swatchRect = new Rect(
+                cellRect.x + WorkControlZoneColumnMetrics.CellPadding,
+                cellRect.y + Mathf.Max(0f, (cellRect.height - swatchSize) * 0.5f),
+                swatchSize, swatchSize);
+            Widgets.DrawBoxSolid(swatchRect, cell.Unrestricted
+                ? new Color(0.65f, 0.65f, 0.65f, 0.18f)
+                : ZoneColorUi.FromHex(cell.ColorHex));
+            UiBorder.Draw(swatchRect);
+
+            float labelX = swatchRect.xMax + WorkControlZoneColumnMetrics.SwatchGap;
+            Rect labelRect = new Rect(labelX, cellRect.y,
+                Mathf.Max(0f, cellRect.xMax - WorkControlZoneColumnMetrics.CellPadding - labelX),
+                cellRect.height);
+            TextAnchor previousAnchor = Text.Anchor;
+            bool previousWrap = Text.WordWrap;
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Text.WordWrap = false;
+            Widgets.LabelEllipses(labelRect, label);
+            Text.WordWrap = previousWrap;
+            Text.Anchor = previousAnchor;
+
+            if (active && Mouse.IsOver(cellRect))
+            {
+                TooltipHandler.TipRegion(cellRect, string.Format(
+                    OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.WorkControl.ZoneCellTip",
+                        "{0} — click to choose this pawn's zone on the current map."),
+                    label));
+            }
+            if (active && Event.current.type == EventType.MouseDown
+                && Event.current.button == 0
+                && cellRect.Contains(Event.current.mousePosition))
+            {
+                interaction.OpenZoneMenu(pawn, map);
+                Event.current.Use();
+            }
+        }
+
         internal static void DrawRowLane(Pawn pawn, float rowY, List<WorkTypeDef> available,
             WorkControlInteraction interaction)
         {

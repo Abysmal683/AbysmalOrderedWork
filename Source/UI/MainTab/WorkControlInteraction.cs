@@ -163,8 +163,13 @@ namespace OrderedWork.UI
             paletteHoverPawn = null;
             int dropIndex = 0;
             string targetKey = "";
+            float zoneExtent = OrderedWorkMod.Settings != null
+                && OrderedWorkMod.Settings.workControlZoneColumn
+                ? WorkControlZoneColumnMetrics.ColumnExtent(true)
+                : 0f;
+            float laneLeft = bodyRect.x + leftWidth + zoneExtent;
 
-            if (bodyRect.Contains(mouse))
+            if (bodyRect.Contains(mouse) && (zoneExtent <= 0f || mouse.x >= laneLeft))
             {
                 float contentY = mouse.y - bodyRect.y + gridScroll.y;
                 int row = Mathf.FloorToInt(contentY / WorkControlMetrics.RowHeight);
@@ -173,7 +178,7 @@ namespace OrderedWork.UI
                     Pawn hoverPawn = colonists[row];
                     paletteHoverPawn = hoverPawn;
                     int laneCount = WorkControlRows.BuildLane(hoverPawn).types.Count;
-                    float contentX = mouse.x - (bodyRect.x + leftWidth) + gridScroll.x;
+                    float contentX = mouse.x - laneLeft + gridScroll.x;
                     dropIndex = WorkControlMetrics.SlotAtX(contentX, laneCount);
                     targetKey = hoverPawn.ThingID ?? "";
                 }
@@ -269,6 +274,78 @@ namespace OrderedWork.UI
             return Find.Selector.SelectedPawns
                 .Where(p => p != null && !p.Destroyed && p.IsFreeColonist)
                 .ToList();
+        }
+
+        /// <summary>
+        /// Zone picker for one pawn cell (R30 S11): Unrestricted plus every
+        /// assignable area of the pawn's current map, written through the shared
+        /// zone assignment service so bindings and live restrictions stay in sync.
+        /// </summary>
+        internal void OpenZoneMenu(Pawn pawn, Map? map)
+        {
+            if (pawn == null || map == null)
+            {
+                return;
+            }
+            List<FloatMenuOption> options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(UnrestrictedLabel(), delegate
+                {
+                    AssignZoneToPawn(pawn, map, null);
+                })
+            };
+            foreach (Area area in ZoneAssignmentService.AssignableAreas(map))
+            {
+                Area captured = area;
+                options.Add(new FloatMenuOption(captured.Label ?? "", delegate
+                {
+                    AssignZoneToPawn(pawn, map, captured);
+                }));
+            }
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        /// <summary>
+        /// Header zone picker (R30 S12): Unrestricted plus the current map areas,
+        /// applied to every colonist of the map through the existing bulk semantics.
+        /// </summary>
+        internal static void OpenApplyAllZoneMenu(Map? map)
+        {
+            if (map == null)
+            {
+                return;
+            }
+            List<FloatMenuOption> options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(UnrestrictedLabel(), delegate
+                {
+                    ZoneAssignmentService.ApplyToAllPawnsInMap(map, null);
+                })
+            };
+            foreach (Area area in ZoneAssignmentService.AssignableAreas(map))
+            {
+                Area captured = area;
+                options.Add(new FloatMenuOption(captured.Label ?? "", delegate
+                {
+                    ZoneAssignmentService.ApplyToAllPawnsInMap(map, captured);
+                }));
+            }
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private void AssignZoneToPawn(Pawn pawn, Map map, Area? area)
+        {
+            if (paletteDrag.IsAny)
+            {
+                CancelPaletteDrag();
+            }
+            ZoneAssignmentService.AssignPawn(pawn, map, area);
+        }
+
+        private static string UnrestrictedLabel()
+        {
+            return OrderedWork.Localization.OrderedWorkText.T(
+                "OrderedWork.Common.Unrestricted", "Unrestricted");
         }
 
         internal static void OpenAddMenu(Pawn pawn, List<string> currentOrder, List<WorkTypeDef> available)

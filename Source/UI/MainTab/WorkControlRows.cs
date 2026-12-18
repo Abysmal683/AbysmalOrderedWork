@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
 using RimWorld;
@@ -95,6 +96,51 @@ namespace OrderedWork.UI
             {
                 UiBorder.Draw(rowRect, selected: true);
             }
+        }
+
+        /// <summary>
+        /// Zone currently in force for a pawn on a map (R30 S11): the saved binding
+        /// resolves first, like the details Zone module; without a usable binding the
+        /// live map restriction is used.
+        /// </summary>
+        internal static Area? ResolvePawnZoneArea(Pawn pawn, Map map,
+            List<ZoneDefinition> definitions)
+        {
+            if (pawn == null || map == null)
+            {
+                return null;
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnZoneBinding? binding = null;
+            if (entry?.zones != null)
+            {
+                for (int i = 0; i < entry.zones.Count; i++)
+                {
+                    PawnZoneBinding? candidate = entry.zones[i];
+                    if (candidate != null && candidate.mapUniqueId == map.uniqueID)
+                    {
+                        binding = candidate;
+                        break;
+                    }
+                }
+            }
+            if (binding != null)
+            {
+                if (binding.unrestricted)
+                {
+                    return null;
+                }
+                Area? resolved = ZoneAssignmentService.ResolveArea(map, binding, definitions);
+                if (resolved != null)
+                {
+                    return resolved;
+                }
+            }
+            if (pawn.Map == map && pawn.playerSettings != null)
+            {
+                return pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+            }
+            return null;
         }
     }
 }
