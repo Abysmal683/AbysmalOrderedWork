@@ -9,7 +9,7 @@ status: current
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (rounds 22-24).
+Last reviewed: **2026-12-17** (rounds 22-25).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
@@ -122,24 +122,28 @@ way to fix the specialized stats.
 
 ## Add WorkType popup
 
-- `WorkPanelAddTypeWindow` replaces the generic dropdown for this panel (and is also the
-  Focus priority picker): a small popup with the shared panel background (`UiColors.PanelBody`
+- `WorkPanelAddTypeWindow` (`WorkPanel.WorkTypes.Picker.cs` since round 25; `AddTypeRowLayout`
+  lives in `WorkPanel.WorkTypes.Layout.cs`) replaces the generic dropdown for this panel (and is
+  also the Focus priority picker): a small popup with the shared panel background (`UiColors.PanelBody`
   over the standard window background, `doWindowBackground = true`, `drawShadow = true`) and a
   title header (`OrderedWork.Work.AddType`; the Focus picker uses
   `OrderedWork.ScheduleFocus.PickWorkType`).
 - A text search box (`UiSearchField`, tooltip `OrderedWork.WorkTypes.SearchTip`) filters the
   list by label, short label, defName or the row label (which includes the skill). With no
   matches it shows `OrderedWork.Common.NoMatches` (`No matches`) instead of the list.
-- Round 24 proportions: the popup measures its real content row once in the small
+- Round 24/25 proportions: the popup measures its real content row once in the small
   font (`ComputeInitialSize`): the widest label plus `UiSpacing.EllipsisSlack`/
   `EllipsisPadding`, the passion icon and their gap (`AddTypeRowLayout.ContentWidth`),
   then adds the chrome and clamps through `AddTypeRowLayout.WindowWidth(rowWidth, chrome,
-  min, max)` with `min 460` and `max = AddTypeRowLayout.MaxWindowWidthForScreen(Verse.UI.screenWidth)`
-  (`MaxWindowWidth` 900, additionally capped to the screen width minus a 16 px
-  `ScreenMargin`; a non-positive screen width falls back to 900). The height is exactly
-  the visible rows (`HeaderHeight` + search row + `VisibleRows * RowHeight`, up to 12 rows
-  of `UiSpacing.RowHeight` 28 px), so a short list gets no forced vertical scrollbar. The
-  same window is the Focus priority picker, so both pickers share these proportions.
+  min, max)` with `min 340` and `max = AddTypeRowLayout.MaxWindowWidthForScreen(Verse.UI.screenWidth)`
+  (`MaxWindowWidth` 630, about 30% narrower than round 24's 900; additionally capped to the
+  screen width minus `ScreenMargin` 16 px on each side, and a non-positive screen width
+  falls back to 630). The chrome reserves the scrollbar gutter (`WorkGridScrollView.Thickness`)
+  only when `types.Count > MaxVisibleRows` (more than 12 rows), so a short list gets no forced
+  vertical scrollbar and no wasted gutter. The height is exactly the visible rows
+  (`HeaderHeight` + search row + `VisibleRows * RowHeight`, up to 12 rows of
+  `UiSpacing.RowHeight` 28 px). The same window is the Focus priority picker, so both pickers
+  share these proportions, and labels still elide only at the width cap (`TextWidth`/`IconX`).
 - Round 22 title-safe background: the gray panel fill (`UiColors.PanelBody`)
   starts below the title bar; the title sits on the normal window background
   and is drawn with `GameFont.Medium`, so the vanilla close X is never covered.
@@ -171,7 +175,9 @@ Round 21 added the search box (`WorkTypes.SearchTip`), round 22 added
 `TestWorkPanelColumnLayout`, `TestWorkPanelWorkTypesHeader` and
 `TestWorkPanelSectionHeights` (suite 192), and round 24 added
 `TestAddTypeWindowContentRow`, `TestEllipsisSlackFitting` and `TestUiBorderStateSelection`
-(suite 197). Round 24 changed no Work Panel keys.
+(suite 197). Round 24 changed no Work Panel keys. Round 25 split the popup partials and
+updated the picker width assertions in `TestAddTypeWindowWidth` to min 340 / max 630; the
+suite remains 197 tests.
 
 ## Related documents
 

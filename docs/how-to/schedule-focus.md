@@ -9,7 +9,7 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (rounds 22-24).
+Last reviewed: **2026-12-17** (rounds 22-25).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
@@ -29,8 +29,8 @@ editor shows a notice listing how many) and become active again if the column co
 
 1. Open the pawn detail panel and select **Schedule**.
 2. Click the target hour in the **Focus** hour row (right click clears that hour).
-3. Click **Add** to open the searchable WorkType picker panel (search text, tooltips,
-   skill name+level, passion) and add a WorkType to the next priority slot.
+3. Click **Add work** (the first action button) to open the searchable WorkType picker panel
+   (search text, tooltips, skill name+level, passion) and add a WorkType to the next priority slot.
 4. Drag priority rows to reorder them (the first row is highest); the list is numbered 1..N.
 5. Right click a priority row to remove its focus.
 
@@ -45,9 +45,12 @@ The Focus area is split into a **Priorities** panel (focus rows + actions column
 separate **Remaining** panel.
 
 - The **Focus header** shows the hour arrows with the `HH:00` label between them and the
-  `used/columns` priority-slots counter (tooltip lists used and available slots). The
+  `used/columns · N available slots` priority-slots counter (localized `ScheduleFocus.AvailableSlots`;
+  tooltip lists used and available slots). The
   explanatory text is a tooltip on the **Focus** title and on the `Focus` label of the hour
   row: focus prioritizes work for the selected hour only and never edits vanilla priorities.
+- The actions column stacks six buttons with **Add work** first, followed by `Clear hour`,
+  `Save preset`, `Load preset`, `Clipboard` and `Clear all`.
 - Only filled **priority rows** are drawn, numbered 1..N like the Work tab list, and are
   drag-reorderable; the **Priorities** title tooltip explains drag reorder and right-click
   removal. Right click removes a row.

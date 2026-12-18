@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-24).
+Last reviewed: **2026-12-17** (rounds 22-25).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -60,7 +60,7 @@ Margin is outside the background. Padding is inside it.
   `UiSpacing.FitLabelWidth(measuredWidth, maxWidth)`, so labels elide only when they
   genuinely run out of space.
 - Dropdowns reserve scrollbar width and use a wider default.
-- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow`, also used as the Focus priority picker) keep the title bar on the normal window background and start the gray `UiColors.PanelBody` fill below it, so the vanilla close X is never covered. Round 24 measures the real content row in the small font (`AddTypeRowLayout.ContentWidth`: widest label + ellipsis slack + padding + passion icon + gap) and clamps the width through `AddTypeRowLayout.WindowWidth(rowWidth, chrome, min, max)` with min 460 and max `AddTypeRowLayout.MaxWindowWidthForScreen(screenWidth)` (900, capped to the screen minus a 16 px margin), using 28 px (`UiSpacing.RowHeight`) rows and up to 12 visible rows; the height fits only the visible rows, so a short list has no forced vertical scrollbar. Rows draw zebra over that panel background plus a hover border only (no extra row fill); `AddTypeRowLayout.TextWidth` gives the label the whole text area left of the icon and `IconX` puts the icon after the measured text clamped to the row edge, so labels elide only when they truly run out of space; round 21 added the search field and `No matches` state.
+- Small popups that open over a panel (the Work Panel add-worktype popup, `WorkPanelAddTypeWindow` in `Source/UI/WorkPanel/WorkPanel.WorkTypes.Picker.cs`, also used as the Focus priority picker) keep the title bar on the normal window background and start the gray `UiColors.PanelBody` fill below it, so the vanilla close X is never covered. Round 24 measures the real content row in the small font (`AddTypeRowLayout.ContentWidth`: widest label + ellipsis slack + padding + passion icon + gap) and clamps the width through `AddTypeRowLayout.WindowWidth(rowWidth, chrome, min, max)`; round 25 narrows the shared picker to min 340 / max 630 (`AddTypeRowLayout.MinWindowWidth`/`MaxWindowWidth` in `Source/UI/WorkPanel/WorkPanel.WorkTypes.Layout.cs`, ~30% narrower), with the max from `AddTypeRowLayout.MaxWindowWidthForScreen(screenWidth)` (630, or the screen minus `ScreenMargin` 16 px on each side; a non-positive screen width falls back to 630). It uses 28 px (`UiSpacing.RowHeight`) rows and up to 12 visible rows; the height fits only the visible rows, so a short list has no forced vertical scrollbar, and the chrome reserves the scrollbar gutter (`WorkGridScrollView.Thickness`) only when the list can actually overflow (`types.Count > MaxVisibleRows`). Rows draw zebra over that panel background plus a hover border only (no extra row fill); `AddTypeRowLayout.TextWidth` gives the label the whole text area left of the icon and `IconX` puts the icon after the measured text clamped to the row edge, so labels elide only when they truly run out of space (at the width cap); round 21 added the search field and `No matches` state.
 
 ## Details Schedule mosaic
 
@@ -84,11 +84,16 @@ Margin is outside the background. Padding is inside it.
   (`(width - labelColumn) / 24`). The inline paint hint label is gone; `Schedule.Info` is
   the title tooltip.
 - The Focus header holds the measured `Focus` title, the `<` / `HH:00` / `>` arrows spaced
-  by `UiSpacing.Pad` and the `used/columns` priority-slots counter (normal row text size) in
-  the space the removed `InfoShort` description occupied; the arrow/hour/counter block is
-  skipped when the header is too narrow (`ScheduleTabMetrics.FocusHeaderHeight` 24).
-  Priorities and Remaining rows are numbered `1..N` and continuing after N
-  (`FocusRowNumbers.Priority`/`Remaining`).
+  by `UiSpacing.Pad` and the `used/columns · N available slots` priority-slots counter
+  (`ScheduleFocus.AvailableSlots`, normal row text size) in the space the removed `InfoShort`
+  description occupied; the arrow/hour/counter block is skipped when the header is too narrow
+  (`ScheduleTabMetrics.FocusHeaderHeight` 24). Priorities and Remaining rows are numbered
+  `1..N` and continuing after N (`FocusRowNumbers.Priority`/`Remaining`).
+- The Priorities actions column is 156 px wide and stacks six full-width
+  `UiSpacing.ControlHeight` buttons (`Add work` first, then `Clear hour`, `Save preset`,
+  `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
+  `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
+  its own and uses the full width for its title/tooltip.
 - The Zone module reserves `ZoneContentHeight` 148 px inside its `UiScrollPane`, so it needs
   no scrollbar when it gets `ZoneMinHeight` (160).
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
