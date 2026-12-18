@@ -136,7 +136,8 @@ namespace OrderedWork.UI
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
             List<string> ownKeys = SafeZoneRules.NormalizeKeys(entry?.safeZoneKeys);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> global = SafeZoneStore.LoadCached();
+            List<SafeZoneEntry> global = SafeZoneStore.CopyEntriesForMap(
+                SafeZoneService.MapNameFor(detailZoneMap ?? pawn?.Map));
             float y = area.y;
             Rect header = new Rect(area.x, y, area.width, SafeZoneHeaderHeight);
             WorkPanel.DrawBoldRowText(header,

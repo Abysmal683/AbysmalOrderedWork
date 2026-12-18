@@ -24,6 +24,22 @@ namespace OrderedWork.Core
         public bool Enabled { get; set; } = true;
     }
 
+    /// <summary>Safe-zone list stored for one map name.</summary>
+    public sealed class SafeZoneMapList
+    {
+        public string MapName { get; set; } = "";
+        public List<SafeZoneEntry> Entries { get; set; } = new List<SafeZoneEntry>();
+    }
+
+    /// <summary>Resolved state of one stored safe-zone entry on a concrete map.</summary>
+    public enum SafeZoneEntryState
+    {
+        Ok = 0,
+        MissingZone = 1,
+        MissingArea = 2,
+        NoSpace = 3
+    }
+
     /// <summary>Normalized global safe-zone weights (0..100 each).</summary>
     public sealed class SafeZoneWeights
     {
@@ -96,6 +112,8 @@ namespace OrderedWork.Core
         public bool Changed { get; set; }
         public bool Safe { get; set; }
         public bool Fallback { get; set; }
+        public bool CurrentMatched { get; set; }
+        public bool CurrentSafe { get; set; }
     }
 
     /// <summary>
@@ -192,6 +210,173 @@ namespace OrderedWork.Core
             return keys;
         }
 
+        public static string NormalizeMapName(string? mapName)
+        {
+            return (mapName ?? "").Trim();
+        }
+
+        public static List<SafeZoneMapList> NormalizeMapLists(
+            IEnumerable<SafeZoneMapList>? maps)
+        {
+            List<SafeZoneMapList> result = new List<SafeZoneMapList>();
+            if (maps == null)
+            {
+                return result;
+            }
+            Dictionary<string, int> indexByName = new Dictionary<string, int>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (SafeZoneMapList? map in maps)
+            {
+                if (map == null)
+                {
+                    continue;
+                }
+                string name = NormalizeMapName(map.MapName);
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+                if (!indexByName.TryGetValue(name, out int index))
+                {
+                    index = result.Count;
+                    indexByName[name] = index;
+                    result.Add(new SafeZoneMapList { MapName = name, Entries = new List<SafeZoneEntry>() });
+                }
+                List<SafeZoneEntry> combined = new List<SafeZoneEntry>(result[index].Entries);
+                if (map.Entries != null)
+                {
+                    combined.AddRange(map.Entries);
+                }
+                List<SafeZoneEntry> normalizedEntries = NormalizeEntries(combined);
+                // Map-scoped entries have no enable toggle: every stored slot is active.
+                for (int e = 0; e < normalizedEntries.Count; e++)
+                {
+                    normalizedEntries[e].Enabled = true;
+                }
+                result[index].Entries = normalizedEntries;
+            }
+            for (int i = result.Count - 1; i >= 0; i--)
+            {
+                if (result[i].Entries.Count == 0)
+                {
+                    result.RemoveAt(i);
+                }
+            }
+            return result;
+        }
+
+        public static List<SafeZoneEntry> EntriesForMap(
+            IEnumerable<SafeZoneMapList>? maps, string? mapName)
+        {
+            string name = NormalizeMapName(mapName);
+            if (name.Length == 0)
+            {
+                return new List<SafeZoneEntry>();
+            }
+            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
+            for (int i = 0; i < normalized.Count; i++)
+            {
+                if (string.Equals(normalized[i].MapName, name,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return NormalizeEntries(normalized[i].Entries);
+                }
+            }
+            return new List<SafeZoneEntry>();
+        }
+
+        public static List<SafeZoneMapList> WithMapEntries(
+            IEnumerable<SafeZoneMapList>? maps, string? mapName,
+            IEnumerable<SafeZoneEntry>? entries)
+        {
+            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
+            string name = NormalizeMapName(mapName);
+            if (name.Length == 0)
+            {
+                return normalized;
+            }
+            List<SafeZoneEntry> normalizedEntries = NormalizeEntries(entries);
+            for (int e = 0; e < normalizedEntries.Count; e++)
+            {
+                normalizedEntries[e].Enabled = true;
+            }
+            int existing = -1;
+            for (int i = 0; i < normalized.Count; i++)
+            {
+                if (string.Equals(normalized[i].MapName, name,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = i;
+                    break;
+                }
+            }
+            if (normalizedEntries.Count == 0)
+            {
+                if (existing >= 0)
+                {
+                    normalized.RemoveAt(existing);
+                }
+                return normalized;
+            }
+            if (existing >= 0)
+            {
+                normalized[existing].MapName = name;
+                normalized[existing].Entries = normalizedEntries;
+                return normalized;
+            }
+            normalized.Add(new SafeZoneMapList { MapName = name, Entries = normalizedEntries });
+            return normalized;
+        }
+
+        public static List<string> EffectiveKeys(SafeZoneMode mode,
+            IEnumerable<string>? ownKeys, IEnumerable<SafeZoneMapList>? maps,
+            string? mapName)
+        {
+            if (mode == SafeZoneMode.Own)
+            {
+                return NormalizeKeys(ownKeys);
+            }
+            return EffectiveKeys(mode, ownKeys, EntriesForMap(maps, mapName));
+        }
+
+        public static SafeZoneEntryState ResolveEntryState(bool hasDefinition,
+            bool hasArea, int cellCount)
+        {
+            if (!hasDefinition)
+            {
+                return SafeZoneEntryState.MissingZone;
+            }
+            if (!hasArea)
+            {
+                return SafeZoneEntryState.MissingArea;
+            }
+            if (cellCount <= 0)
+            {
+                return SafeZoneEntryState.NoSpace;
+            }
+            return SafeZoneEntryState.Ok;
+        }
+
+        /// <summary>
+        /// Assignment rule: a missing candidate list never applies; a matched safe
+        /// current zone is always a no-op; a matched unsafe current zone falls back;
+        /// and a pawn with no current safe-zone match only enters a safe zone when a
+        /// real threat need exists (never on a calm periodic check).
+        /// </summary>
+        public static bool ShouldAssign(bool hasSelection, bool currentMatched,
+            bool currentSafe, bool hasThreatNeed)
+        {
+            if (!hasSelection)
+            {
+                return false;
+            }
+            if (currentMatched)
+            {
+                return !currentSafe;
+            }
+            return hasThreatNeed;
+        }
+
         public static float Clamp01(float value)
         {
             if (float.IsNaN(value))
@@ -260,6 +445,8 @@ namespace OrderedWork.Core
                 Changed = false,
                 Safe = false,
                 Fallback = false,
+                CurrentMatched = false,
+                CurrentSafe = false,
                 Score = 0f
             };
             if (candidates == null || candidates.Count == 0)
@@ -296,6 +483,8 @@ namespace OrderedWork.Core
                     bestSafe = safe;
                 }
             }
+            decision.CurrentMatched = currentIndex >= 0;
+            decision.CurrentSafe = currentIndex >= 0 && currentSafe;
             if (currentIndex >= 0 && currentSafe)
             {
                 decision.Key = candidates[currentIndex]!.Key ?? "";

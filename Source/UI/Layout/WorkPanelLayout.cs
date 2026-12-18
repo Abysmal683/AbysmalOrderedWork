@@ -260,6 +260,15 @@ namespace OrderedWork.UI.Layout
             + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap)
             + UiSpacing.Micro + SafeZoneAddHeight;
 
+        public static float SafeZoneSectionHeightFor(int entryCount)
+        {
+            int rows = entryCount < 0 ? 0 : (entryCount > SafeZoneRows ? SafeZoneRows : entryCount);
+            return UiSpacing.Pad * 2f
+                + SafeZoneHeaderHeight + UiSpacing.Micro
+                + rows * (SafeZoneRowHeight + SafeZoneRowGap)
+                + UiSpacing.Micro + SafeZoneAddHeight;
+        }
+
         public const int ActionCount = 6;
         public const int ActionsPerRow = 3;
         public const float ActionButtonMinWidth = 78f;

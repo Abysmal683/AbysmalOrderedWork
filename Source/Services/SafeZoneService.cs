@@ -89,6 +89,7 @@ namespace OrderedWork.Services
             public SafeZoneEvaluation Public = new SafeZoneEvaluation();
             public Area? CurrentArea;
             public Area? SelectedArea;
+            public bool ThreatPresent;
         }
 
         private static ConditionalWeakTable<Map, MapThreatSnapshot> threatSnapshots =
@@ -186,14 +187,11 @@ namespace OrderedWork.Services
         public static bool ApplySafeZone(Pawn? pawn)
         {
             InternalResult? result = EvaluateInternal(pawn, false);
-            if (result == null || !result.Public.Eligible
-                || !result.Public.Decision.HasSelection || result.SelectedArea == null)
+            if (result == null || !ShouldApply(result, true))
             {
                 return false;
             }
-            bool changed = ApplyResult(pawn!, result);
-            result.Public.Applied = true;
-            return changed || SameArea(result.CurrentArea, result.SelectedArea);
+            return ApplyResult(pawn!, result);
         }
 
         public static List<string> EffectiveKeys(Pawn? pawn)
@@ -205,7 +203,36 @@ namespace OrderedWork.Services
             PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
             return SafeZoneRules.EffectiveKeys(mode, entry?.safeZoneKeys,
-                SafeZoneStore.LoadCached());
+                SafeZoneStore.LoadCached(), MapNameFor(pawn.Map));
+        }
+
+        /// <summary>Map label used as the safe-zone storage key.</summary>
+        public static string MapNameFor(Map? map)
+        {
+            if (map == null)
+            {
+                return "";
+            }
+            try
+            {
+                return SafeZoneRules.NormalizeMapName(map.ToString());
+            }
+            catch (Exception)
+            {
+                return "";
+            }
+        }
+
+        private static bool ShouldApply(InternalResult result, bool explicitApply)
+        {
+            SafeZoneDecision decision = result.Public.Decision;
+            if (!result.Public.Eligible || !decision.HasSelection
+                || result.SelectedArea == null)
+            {
+                return false;
+            }
+            return SafeZoneRules.ShouldAssign(decision.HasSelection, decision.CurrentMatched,
+                decision.CurrentSafe, result.ThreatPresent || explicitApply);
         }
 
         private static void ProcessMap(Map map, bool forceThreatRefresh)
@@ -221,7 +248,8 @@ namespace OrderedWork.Services
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.LoadCached();
+            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEntriesForMap(
+                MapNameFor(map));
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             for (int i = 0; i < pawns.Count; i++)
             {
@@ -232,8 +260,7 @@ namespace OrderedWork.Services
                 }
                 InternalResult? result = EvaluateForMap(pawn, map, snapshot,
                     definitions, globalEntries, component);
-                if (result == null || !result.Public.Eligible
-                    || !result.Public.Decision.HasSelection || result.SelectedArea == null)
+                if (result == null || !ShouldApply(result, false))
                 {
                     continue;
                 }
@@ -266,7 +293,8 @@ namespace OrderedWork.Services
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, force);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.LoadCached();
+            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEntriesForMap(
+                MapNameFor(map));
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             InternalResult? evaluated = EvaluateForMap(pawn, map, snapshot, definitions,
                 globalEntries, component, result);
@@ -282,6 +310,7 @@ namespace OrderedWork.Services
             result.Public.MapUniqueId = map.uniqueID;
             result.Public.Eligible = IsEligiblePawn(pawn, map);
             result.Public.SkippedDraft = pawn.Drafted;
+            result.ThreatPresent = snapshot.Points.Count > 0;
             if (!result.Public.Eligible)
             {
                 return result;

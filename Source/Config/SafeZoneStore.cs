@@ -8,13 +8,14 @@ using Verse;
 namespace OrderedWork.Config
 {
     /// <summary>
-    /// Global safe-zone order stored in the shared OrderedWork config folder.
-    /// The list holds up to five ZoneDefinition keys and is normalized on load
-    /// and save; the cache avoids per-frame disk reads.
+    /// Safe-zone orders stored per map name in the shared OrderedWork config folder.
+    /// Each map name owns up to five ZoneDefinition keys; other map names never
+    /// inherit an entry, and maps with the same name share the stored list. The cache
+    /// avoids per-frame disk reads.
     /// </summary>
     public static class SafeZoneStore
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
         private const string FileName = "safe-zones.json";
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
@@ -23,11 +24,13 @@ namespace OrderedWork.Config
             PropertyNameCaseInsensitive = true
         };
 
-        private static List<SafeZoneEntry>? cached;
+        private static List<SafeZoneMapList>? cached;
 
         public sealed class SafeZoneConfig
         {
             public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+            public List<SafeZoneMapList> Maps { get; set; } = new List<SafeZoneMapList>();
+            // Legacy schema 1 global list. Read only for migration; never reused per map.
             public List<SafeZoneEntry> Entries { get; set; } = new List<SafeZoneEntry>();
         }
 
@@ -38,14 +41,14 @@ namespace OrderedWork.Config
             get { return Path.Combine(WorkConfigStore.RootDirectory, FileName); }
         }
 
-        public static List<SafeZoneEntry> LoadAll()
+        public static List<SafeZoneMapList> LoadAll()
         {
             try
             {
                 string path = ConfigPath;
                 if (!File.Exists(path))
                 {
-                    return new List<SafeZoneEntry>();
+                    return new List<SafeZoneMapList>();
                 }
                 SafeZoneConfig? config = JsonSerializer.Deserialize<SafeZoneConfig>(
                     File.ReadAllText(path), JsonOptions);
@@ -54,24 +57,56 @@ namespace OrderedWork.Config
                 {
                     Log.Warning("[Ordered Work] Ignoring safe-zone config with unsupported schema: "
                         + path);
-                    return new List<SafeZoneEntry>();
+                    return new List<SafeZoneMapList>();
                 }
-                return SafeZoneRules.NormalizeEntries(config.Entries);
+                if (config.SchemaVersion < 2)
+                {
+                    return MigrateLegacy(config.Entries);
+                }
+                return SafeZoneRules.NormalizeMapLists(config.Maps);
             }
             catch (Exception exception)
             {
                 Log.Warning("[Ordered Work] Could not read safe-zone config: "
                     + exception.Message);
-                return new List<SafeZoneEntry>();
+                return new List<SafeZoneMapList>();
             }
         }
 
-        public static List<SafeZoneEntry> Load()
+        private static List<SafeZoneMapList> MigrateLegacy(List<SafeZoneEntry>? legacyEntries)
+        {
+            List<SafeZoneEntry> entries = SafeZoneRules.NormalizeEntries(legacyEntries);
+            if (entries.Count == 0)
+            {
+                return new List<SafeZoneMapList>();
+            }
+            string mapName = "";
+            try
+            {
+                mapName = SafeZoneRules.NormalizeMapName(Find.CurrentMap?.ToString());
+            }
+            catch (Exception)
+            {
+                mapName = "";
+            }
+            if (mapName.Length == 0)
+            {
+                // No concrete map name is available: keep the old list unmapped
+                // instead of leaking it into every map.
+                return new List<SafeZoneMapList>();
+            }
+            return SafeZoneRules.NormalizeMapLists(new[]
+            {
+                new SafeZoneMapList { MapName = mapName, Entries = entries }
+            });
+        }
+
+        public static List<SafeZoneMapList> Load()
         {
             return LoadAll();
         }
 
-        public static List<SafeZoneEntry> LoadCached()
+        public static List<SafeZoneMapList> LoadCached()
         {
             if (cached != null)
             {
@@ -81,9 +116,14 @@ namespace OrderedWork.Config
             return cached;
         }
 
-        public static List<SafeZoneEntry> CopyCached()
+        public static List<SafeZoneMapList> CopyCached()
         {
-            return SafeZoneRules.NormalizeEntries(LoadCached());
+            return SafeZoneRules.NormalizeMapLists(LoadCached());
+        }
+
+        public static List<SafeZoneEntry> CopyEntriesForMap(string? mapName)
+        {
+            return SafeZoneRules.EntriesForMap(LoadCached(), mapName);
         }
 
         public static void InvalidateCache()
@@ -91,12 +131,13 @@ namespace OrderedWork.Config
             cached = null;
         }
 
-        public static bool SaveAll(IEnumerable<SafeZoneEntry>? entries)
+        public static bool SaveAll(IEnumerable<SafeZoneMapList>? maps)
         {
             SafeZoneConfig config = new SafeZoneConfig
             {
                 SchemaVersion = CurrentSchemaVersion,
-                Entries = SafeZoneRules.NormalizeEntries(entries)
+                Maps = SafeZoneRules.NormalizeMapLists(maps),
+                Entries = new List<SafeZoneEntry>()
             };
             try
             {
@@ -116,7 +157,7 @@ namespace OrderedWork.Config
                 {
                     File.Move(temp, path);
                 }
-                cached = SafeZoneRules.NormalizeEntries(config.Entries);
+                cached = SafeZoneRules.NormalizeMapLists(config.Maps);
                 Version++;
                 return true;
             }
@@ -127,9 +168,21 @@ namespace OrderedWork.Config
             }
         }
 
-        public static bool Save(IEnumerable<SafeZoneEntry>? entries)
+        public static bool SaveMapEntries(string? mapName, IEnumerable<SafeZoneEntry>? entries)
         {
-            return SaveAll(entries);
+            string name = SafeZoneRules.NormalizeMapName(mapName);
+            if (name.Length == 0)
+            {
+                return false;
+            }
+            List<SafeZoneMapList> maps = SafeZoneRules.WithMapEntries(CopyCached(), name,
+                entries);
+            return SaveAll(maps);
+        }
+
+        public static bool Save(IEnumerable<SafeZoneMapList>? maps)
+        {
+            return SaveAll(maps);
         }
     }
 }

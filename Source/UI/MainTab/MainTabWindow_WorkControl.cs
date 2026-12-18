@@ -81,12 +81,6 @@ namespace OrderedWork.UI
             }
 
             List<Pawn> allColonists = ApplySort(GetColonistsInDisplayOrder());
-            if (allColonists.Count == 0)
-            {
-                DrawCentered(inRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists"));
-                return;
-            }
-
             WorkOrderService.EnsureColonyInitialized();
 
             float leftWidth = Mathf.Clamp(inRect.width * UiSpacing.LeftColumnRatio, UiSpacing.LeftColumnMin, UiSpacing.LeftColumnMax);
@@ -162,7 +156,12 @@ namespace OrderedWork.UI
             if (colonists.Count == 0)
             {
                 interaction.CancelPaletteDrag();
-                DrawCentered(bodyRect, filtering ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoMatch", "No pawns match") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists"));
+                string emptyMessage = allColonists.Count == 0
+                    ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists")
+                    : filtering
+                        ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoMatch", "No pawns match")
+                        : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists");
+                DrawCentered(bodyRect, emptyMessage);
                 return;
             }
 

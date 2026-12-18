@@ -215,6 +215,10 @@ namespace OrderedWork.Tests
             Run("Safe zone guards skip drafted prisoners mental and unspawned pawns", TestSafeZoneGuards);
             Run("Safe zone effective list uses own override or enabled global entries", TestSafeZoneEffectiveList);
             Run("Safe zone keys normalize trims dedupes and caps at five", TestSafeZoneKeyNormalization);
+            Run("Safe zone map storage isolates different map names and shares equal names", TestSafeZoneMapStorage);
+            Run("Safe zone entry state reports ok missing zone missing area and no space", TestSafeZoneEntryState);
+            Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
+            Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -6115,6 +6119,16 @@ namespace OrderedWork.Tests
                                 + ZoneManagerMetrics.SafeZoneRowGap)
                         + ZoneManagerMetrics.SafeZoneAddHeight,
                 "Safe-zone section fits all rows and the add button");
+            AssertEqualFloat(ZoneManagerMetrics.SafeZoneSectionHeight,
+                ZoneManagerMetrics.SafeZoneSectionHeightFor(SafeZoneRules.MaxZones));
+            Assert(ZoneManagerMetrics.SafeZoneSectionHeightFor(0)
+                    < ZoneManagerMetrics.SafeZoneSectionHeightFor(3),
+                "Safe-zone section grows with its entries");
+            AssertEqualFloat(
+                ZoneManagerMetrics.SafeZoneSectionHeightFor(2)
+                    + ZoneManagerMetrics.SafeZoneRowHeight
+                    + ZoneManagerMetrics.SafeZoneRowGap,
+                ZoneManagerMetrics.SafeZoneSectionHeightFor(3));
             AssertEqualFloat(ZoneManagerMetrics.RowHeight * 3f
                 + ZoneManagerMetrics.RowGap * 2f,
                 ZoneManagerMetrics.ListContentHeight(3));
@@ -6327,6 +6341,110 @@ namespace OrderedWork.Tests
             AssertEqual("a", entries[0].Key);
             Assert(!entries[0].Enabled, "Normalization preserves the first entry's enabled state");
             AssertEqual("e", entries[4].Key);
+        }
+
+        private static void TestSafeZoneMapStorage()
+        {
+            List<SafeZoneMapList> maps = SafeZoneRules.NormalizeMapLists(new[]
+            {
+                new SafeZoneMapList
+                {
+                    MapName = " Colony ",
+                    Entries = new List<SafeZoneEntry>
+                    {
+                        new SafeZoneEntry { Key = "home", Enabled = true },
+                        new SafeZoneEntry { Key = "docs", Enabled = false }
+                    }
+                },
+                new SafeZoneMapList { MapName = "", Entries = new List<SafeZoneEntry> { new SafeZoneEntry { Key = "x" } } },
+                new SafeZoneMapList { MapName = "colony", Entries = new List<SafeZoneEntry> { new SafeZoneEntry { Key = "farm" } } },
+                new SafeZoneMapList { MapName = "Outpost", Entries = new List<SafeZoneEntry>() }
+            });
+            AssertEqual(1, maps.Count);
+            AssertEqual("Colony", maps[0].MapName);
+            Assert(maps[0].Entries.All(entry => entry.Enabled),
+                "Map-scoped entries have no disabled state");
+            AssertSequence(new[] { "home", "docs", "farm" },
+                SafeZoneRules.EntriesForMap(maps, "COLONY").Select(entry => entry.Key));
+            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "Outpost").Count);
+            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "Other").Count);
+            AssertEqual(0, SafeZoneRules.EntriesForMap(null, "Colony").Count);
+            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "").Count);
+
+            List<SafeZoneMapList> withOutpost = SafeZoneRules.WithMapEntries(maps, "Outpost",
+                new[] { new SafeZoneEntry { Key = "barn" } });
+            AssertSequence(new[] { "barn" },
+                SafeZoneRules.EntriesForMap(withOutpost, "Outpost").Select(entry => entry.Key));
+            AssertSequence(new[] { "home", "docs", "farm" },
+                SafeZoneRules.EntriesForMap(withOutpost, "Colony").Select(entry => entry.Key));
+            List<SafeZoneMapList> emptied = SafeZoneRules.WithMapEntries(withOutpost, "Outpost",
+                new List<SafeZoneEntry>());
+            Assert(!SafeZoneRules.NormalizeMapLists(emptied)
+                    .Any(list => string.Equals(list.MapName, "Outpost", StringComparison.OrdinalIgnoreCase)),
+                "Empty map lists are removed");
+
+            AssertSequence(new[] { "home", "docs", "farm" },
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, maps, "Colony"));
+            AssertEqual(0,
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, maps, "Outpost").Count);
+            AssertSequence(new[] { "own" },
+                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own, new[] { "own" }, maps, "Outpost"));
+        }
+
+        private static void TestSafeZoneEntryState()
+        {
+            Assert(SafeZoneRules.ResolveEntryState(true, true, 4) == SafeZoneEntryState.Ok,
+                "Resolved zone with cells is OK");
+            Assert(SafeZoneRules.ResolveEntryState(false, false, 0)
+                    == SafeZoneEntryState.MissingZone,
+                "Missing definition reports section red");
+            Assert(SafeZoneRules.ResolveEntryState(true, false, 0)
+                    == SafeZoneEntryState.MissingArea,
+                "Missing area on this map reports section red");
+            Assert(SafeZoneRules.ResolveEntryState(true, true, 0)
+                    == SafeZoneEntryState.NoSpace,
+                "Empty area reports section red");
+        }
+
+        private static void TestSafeZoneAssignmentDecision()
+        {
+            Assert(!SafeZoneRules.ShouldAssign(false, false, false, true),
+                "No selected candidate never assigns");
+            Assert(!SafeZoneRules.ShouldAssign(true, true, true, false),
+                "A safe current zone is a no-op without a threat");
+            Assert(!SafeZoneRules.ShouldAssign(true, true, true, true),
+                "A still-safe current zone is kept even during a threat");
+            Assert(SafeZoneRules.ShouldAssign(true, true, false, false),
+                "An unsafe current safe zone falls back without needing a hostile");
+            Assert(!SafeZoneRules.ShouldAssign(true, false, false, false),
+                "No current safe zone is not assigned without a threat need");
+            Assert(SafeZoneRules.ShouldAssign(true, false, false, true),
+                "No current safe zone is assigned when a threat need exists");
+        }
+
+        private static void TestSafeZoneSelectionStableAfterSwitch()
+        {
+            List<SafeZoneCandidate> candidates = new List<SafeZoneCandidate>
+            {
+                SafeCandidate("home", 0f, 0f, 0f, 0f),
+                SafeCandidate("barn", 1f, 1f, 1f, 1f)
+            };
+            SafeZoneDecision moved = SafeZoneRules.Select("home", candidates,
+                SafeZoneWeights.Default);
+            AssertEqual("barn", moved.Key);
+            Assert(moved.Changed && moved.Safe && !moved.Fallback,
+                "Unsafe current zone moves to the safe candidate");
+            Assert(moved.CurrentMatched && !moved.CurrentSafe,
+                "Decision reports the unsafe current zone");
+            SafeZoneDecision restored = SafeZoneRules.Select("barn", candidates,
+                SafeZoneWeights.Default);
+            AssertEqual("barn", restored.Key);
+            Assert(!restored.Changed && restored.Safe && restored.CurrentMatched
+                && restored.CurrentSafe,
+                "A safe current zone stays stable on the next evaluation");
+            Assert(!SafeZoneRules.ShouldAssign(restored.HasSelection, restored.CurrentMatched,
+                    restored.CurrentSafe, false),
+                "Stable safe selection is a no-op");
         }
 
         private static void AssertBetween(float value, float a, float b)

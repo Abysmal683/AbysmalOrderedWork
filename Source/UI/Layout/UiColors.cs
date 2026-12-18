@@ -29,6 +29,8 @@ namespace OrderedWork.UI.Layout
         public static readonly Color SelectionGreen = new Color(0.40f, 0.90f, 0.45f, 1f);
         public static readonly Color CompareBlue = new Color(0.38f, 0.70f, 1f, 1f);
         public static readonly Color CompareBlueFill = new Color(0.38f, 0.70f, 1f, 0.35f);
+        public static readonly Color SafeZoneOk = new Color(0.38f, 0.70f, 1f, 1f);
+        public static readonly Color SafeZoneInvalid = new Color(0.86f, 0.30f, 0.26f, 1f);
         public static readonly Color PreviewFill = new Color(0.38f, 0.85f, 0.42f, 0.22f);
         public static readonly Color PreviewWarningFill = new Color(1f, 0.75f, 0.35f, 0.22f);
         public static readonly Color RowZebra = new Color(1f, 1f, 1f, 0.035f);
