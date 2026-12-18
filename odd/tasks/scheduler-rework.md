@@ -89,3 +89,10 @@ S23. Clean/tidy code + split the recently grown scheduler/work-panel files into 
 - S23 done (`4fbd89b`): `WorkPanel.WorkTypes.cs` split into `WorkPanel.WorkTypes.Layout.cs` (`AddTypeRowLayout`) and `WorkPanel.WorkTypes.Picker.cs` (`WorkPanelAddTypeWindow`); `Dialog_WorkControlDetails.Focus.cs` split into `Dialog_WorkControlDetails.Focus.Rows.cs` (priority/remaining rows and tooltips); removed the single-argument `ScheduleVisuals.ShortLabel(TimeAssignmentDef)` overload and unused usings across the touched files; `HourFocusStack.PaintPriority` is kept because the pure tests use it.
 - Keys: added `ScheduleFocus.AddWork` and `ScheduleFocus.AvailableSlots` (EN/ES/ES-LatAm parity).
 - Tests: no new test count; `TestAddTypeWindowWidth` now expects min 340 / max 630 and `TestScheduleTabMetrics` expects six action buttons; suite 197/197.
+
+## Round 26 — minor polish
+
+S24. Priority slots counter: remove the separate personal counter; keep only "N/M available slots" text.
+S25. Move the schedule module buttons next to the title label.
+S26. Work type tab "Incapacities" section grows dynamically up to 5 rows; beyond 5 rows it scrolls.
+S27. Review parent panel measurements and simplify default dimensions.
