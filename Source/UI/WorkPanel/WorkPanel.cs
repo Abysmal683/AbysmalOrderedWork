@@ -19,8 +19,6 @@ namespace OrderedWork.UI
     /// </summary>
     public sealed partial class WorkPanel
     {
-        private const float RowHeight = 24f;
-        private const float HeaderHeight = 32f;
         private const float Gap = UiSpacing.Small;
 
         // R18 S3 row metrics: every fixed size is a multiple of 4 (UiSpacing).

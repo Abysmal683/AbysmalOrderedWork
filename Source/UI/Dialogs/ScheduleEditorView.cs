@@ -63,10 +63,12 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Medium;
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule");
-            // R22 S12: flexible title row: measure the actual font height and use
-            // the full available width with ellipsis instead of a fixed 120x22 box.
-            float titleHeight = Mathf.Max(UiSpacing.ControlHeight, Mathf.Ceil(Text.CalcSize(title).y));
-            Rect titleRect = new Rect(0f, 0f, width, titleHeight);
+            // R22 S12: flexible title row: measure the actual font height instead of a
+            // fixed 120x22 box. R26 S25: Load/Save and the brush share the title row.
+            Vector2 size = Text.CalcSize(title);
+            float titleHeight = Mathf.Max(line, Mathf.Ceil(size.y));
+            ScheduleHoursTitleSlots slots = ScheduleTabMetrics.HoursTitleRow(width, size.x);
+            Rect titleRect = new Rect(0f, 0f, slots.TitleWidth, titleHeight);
             WorkPanel.DrawRowText(titleRect, title);
             // R24 S15/S18: the explanatory paint hint moved into the module title
             // tooltip (the inline label was clipped by the schedule area).
@@ -74,21 +76,24 @@ namespace OrderedWork.UI
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info",
                     "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
             Text.Font = GameFont.Small;
-            y += titleHeight + UiSpacing.Pad;
-
-            if (UiButtonBar.Button(new Rect(0f, y, 64f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load")))
+            float controlsY = Mathf.Max(0f, (titleHeight - line) * 0.5f);
+            if (slots.LoadWidth > 0f && UiButtonBar.Button(
+                new Rect(slots.LoadX, controlsY, slots.LoadWidth, line),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load")))
             {
                 controller.OpenLoad();
             }
-            if (UiButtonBar.Button(new Rect(68f, y, 64f, line), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
+            if (slots.SaveWidth > 0f && UiButtonBar.Button(
+                new Rect(slots.SaveX, controlsY, slots.SaveWidth, line),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
             {
                 controller.OpenSave();
             }
-            float brushX = 140f;
-            float brushWidth = Mathf.Min(240f, Mathf.Max(0f, width - brushX));
-            Rect brushRect = new Rect(brushX, y, brushWidth, line);
-            brush.Draw(brushRect);
-            y += line + UiSpacing.Pad;
+            if (slots.BrushWidth > 0f)
+            {
+                brush.Draw(new Rect(slots.BrushX, controlsY, slots.BrushWidth, line));
+            }
+            y += titleHeight + UiSpacing.Pad;
 
             // R22 S12: measure the row labels once instead of a fixed 76px gutter,
             // and let the hour cells shrink proportionally when compressed.

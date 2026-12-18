@@ -57,7 +57,8 @@ namespace OrderedWork.UI
         }
 
 
-        public override Vector2 InitialSize => new Vector2(1100f, 720f);
+        public override Vector2 InitialSize => new Vector2(
+            ScheduleTabMetrics.DefaultWindowWidth, ScheduleTabMetrics.DefaultWindowHeight);
 
         private bool resizerConfigured;
 
@@ -71,7 +72,8 @@ namespace OrderedWork.UI
             WindowResizer? resizer = field != null ? field.GetValue(this) as WindowResizer : null;
             if (resizer != null)
             {
-                resizer.minWindowSize = new Vector2(500f, 700f);
+                resizer.minWindowSize = new Vector2(
+                    ScheduleTabMetrics.MinWindowWidth, ScheduleTabMetrics.MinWindowHeight);
                 resizerConfigured = true;
             }
         }
@@ -83,8 +85,8 @@ namespace OrderedWork.UI
             ConfigureResizer();
             if (!resizerConfigured)
             {
-                if (windowRect.width < 500f) windowRect.width = 500f;
-                if (windowRect.height < 700f) windowRect.height = 700f;
+                if (windowRect.width < ScheduleTabMetrics.MinWindowWidth) windowRect.width = ScheduleTabMetrics.MinWindowWidth;
+                if (windowRect.height < ScheduleTabMetrics.MinWindowHeight) windowRect.height = ScheduleTabMetrics.MinWindowHeight;
             }
             if (lastWindowSize != windowRect.size)
             {

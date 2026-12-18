@@ -209,11 +209,15 @@ namespace OrderedWork.Tests
                 TestEllipsisSlackFitting);
             Run("Focus remaining rows continue the priority numbering", TestFocusRowNumbers);
             Run("Schedule tab metrics fit every module at the default window size", TestScheduleTabMetrics);
+            Run("Schedule hours title row keeps its buttons beside the title without overlap",
+                TestScheduleHoursTitleRow);
             Run("Border precedence keeps the state color at selected thickness", TestUiBorderStateSelection);
             Run("Work panel columns fit the body and stay aligned", TestWorkPanelColumnLayout);
             Run("Work panel work types header keeps preset and action buttons inside the module",
                 TestWorkPanelWorkTypesHeader);
             Run("Work panel metadata and giver sections contain their content", TestWorkPanelSectionHeights);
+            Run("Work panel Cannot section grows up to five rows and scrolls beyond",
+                TestWorkPanelUnableSectionHeight);
             Run("Equipment global preview resolves live entry by key", TestEquipmentGlobalPreviewResolution);
             Run("Equipment global row and ghost sublabels keep position, alternatives and location",
                 TestEquipmentGlobalGroupSubLabel);
@@ -5030,6 +5034,13 @@ namespace OrderedWork.Tests
                 ScheduleTabMetrics.MinContentHeight);
             Assert(ScheduleTabMetrics.DefaultViewportHeight >= ScheduleTabMetrics.MinContentHeight,
                 "The default window fits the whole Schedule tab without scrolling");
+            // R26 S25/S27: the hours module lost its separate button row and the
+            // default window is derived from the content minimum.
+            AssertEqualFloat(136f, ScheduleTabMetrics.HoursModuleHeight);
+            AssertEqualFloat(ScheduleTabMetrics.MinContentHeight + ScheduleTabMetrics.ScrollGutter,
+                ScheduleTabMetrics.DefaultContentHeight);
+            AssertEqualFloat(ScheduleTabMetrics.MinContentHeight,
+                ScheduleTabMetrics.DefaultViewportHeight);
             AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
                 ScheduleTabMetrics.ZoneModuleHeight(ScheduleTabMetrics.DefaultViewportHeight));
             AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
@@ -5043,6 +5054,67 @@ namespace OrderedWork.Tests
                 "More than six priority rows scroll inside the list");
             Assert(ScheduleTabMetrics.FocusContentHeight(3, 6) > 0f,
                 "The Focus requirement is positive");
+
+            AssertEqualFloat(ScheduleTabMetrics.DefaultContentHeight + ScheduleTabMetrics.WindowChromeHeight,
+                ScheduleTabMetrics.DefaultWindowHeight);
+            AssertEqualFloat(ScheduleTabMetrics.DefaultContentHeight,
+                ScheduleTabMetrics.WindowContentHeight(ScheduleTabMetrics.DefaultWindowHeight));
+            AssertEqualFloat(ScheduleTabMetrics.DefaultViewportHeight,
+                ScheduleTabMetrics.WindowViewportHeight(ScheduleTabMetrics.DefaultWindowHeight));
+            AssertEqualFloat(ScheduleTabMetrics.MinContentWidth + ScheduleTabMetrics.ScrollGutter
+                    + ScheduleTabMetrics.WindowChromeWidth,
+                ScheduleTabMetrics.MinWindowWidth);
+            Assert(ScheduleTabMetrics.WindowViewportWidth(ScheduleTabMetrics.MinWindowWidth)
+                    >= ScheduleTabMetrics.MinContentWidth,
+                "The minimum window width fits the Schedule tab without horizontal scrolling");
+            Assert(ScheduleTabMetrics.WindowViewportWidth(ScheduleTabMetrics.DefaultWindowWidth)
+                    >= ScheduleTabMetrics.MinContentWidth,
+                "The default window width fits the Schedule tab without horizontal scrolling");
+            Assert(ScheduleTabMetrics.DefaultWindowWidth > ScheduleTabMetrics.MinWindowWidth,
+                "The panel stays resizable horizontally");
+            Assert(ScheduleTabMetrics.DefaultWindowHeight > ScheduleTabMetrics.MinWindowHeight,
+                "The panel stays resizable vertically");
+            Assert(ScheduleTabMetrics.WindowViewportHeight(ScheduleTabMetrics.MinWindowHeight)
+                    < ScheduleTabMetrics.MinContentHeight,
+                "Shorter windows scroll the Schedule tab instead of forcing a taller minimum");
+        }
+
+        private static void TestScheduleHoursTitleRow()
+        {
+            ScheduleHoursTitleSlots row = ScheduleTabMetrics.HoursTitleRow(860f, 60f);
+            Assert(row.TitleWidth >= 60f + UiSpacing.EllipsisSlack,
+                "The title keeps its measured width with the ellipsis slack");
+            AssertEqualFloat(ScheduleTabMetrics.HoursButtonWidth, row.LoadWidth);
+            AssertEqualFloat(ScheduleTabMetrics.HoursButtonWidth, row.SaveWidth);
+            Assert(row.LoadX >= row.TitleWidth, "Load starts beside the title");
+            Assert(row.LoadX + row.LoadWidth <= row.SaveX, "Load and Save do not overlap");
+            Assert(row.SaveX + row.SaveWidth <= row.BrushX, "The brush starts after Save");
+            Assert(row.BrushWidth >= ScheduleTabMetrics.HoursBrushMinWidth
+                    && row.BrushWidth <= ScheduleTabMetrics.HoursBrushMaxWidth,
+                "The brush keeps a usable width and caps at its maximum");
+            Assert(row.BrushX + row.BrushWidth <= 860f, "The title row stays inside the module");
+            AssertEqualFloat(ScheduleTabMetrics.HoursBrushMaxWidth,
+                ScheduleTabMetrics.HoursTitleRow(2000f, 60f).BrushWidth);
+
+            ScheduleHoursTitleSlots narrow = ScheduleTabMetrics.HoursTitleRow(230f, 60f);
+            Assert(narrow.LoadWidth > 0f && narrow.SaveWidth > 0f,
+                "Buttons stay available when the row narrows");
+            Assert(narrow.LoadX + narrow.LoadWidth <= narrow.SaveX,
+                "Narrow row keeps Load and Save apart");
+            Assert(narrow.SaveX + narrow.SaveWidth <= 230f,
+                "Narrow row keeps Save inside the module");
+            AssertEqualFloat(0f, narrow.BrushWidth);
+
+            ScheduleHoursTitleSlots tiny = ScheduleTabMetrics.HoursTitleRow(120f, 60f);
+            AssertEqualFloat(0f, tiny.LoadWidth);
+            AssertEqualFloat(0f, tiny.SaveWidth);
+            Assert(tiny.TitleWidth <= 120f, "Tiny row keeps the title inside the module");
+
+            ScheduleHoursTitleSlots empty = ScheduleTabMetrics.HoursTitleRow(0f, 60f);
+            AssertEqualFloat(0f, empty.TitleWidth);
+            AssertEqualFloat(0f, empty.LoadWidth);
+            ScheduleHoursTitleSlots negative = ScheduleTabMetrics.HoursTitleRow(-40f, 60f);
+            AssertEqualFloat(0f, negative.TitleWidth);
         }
 
         private static void TestUiBorderStateSelection()
@@ -5164,6 +5236,24 @@ namespace OrderedWork.Tests
             Assert(tinyStats <= tinyBody, "Expanded stats never overflow the module content");
             AssertEqualFloat(0f, tinyList);
             AssertEqualFloat(tinyBody, tinyStats + tinyList + WorkPanelMetrics.ModuleGap);
+        }
+
+        private static void TestWorkPanelUnableSectionHeight()
+        {
+            AssertEqualFloat(0f, WorkPanelMetrics.UnableSectionHeight(0));
+            AssertEqualFloat(0f, WorkPanelMetrics.UnableSectionHeight(-3));
+            float header = UiSpacing.Pad + WorkPanelMetrics.ModuleHeaderHeight + UiSpacing.Pad;
+            AssertEqualFloat(header + WorkPanelMetrics.UnableRowHeight,
+                WorkPanelMetrics.UnableSectionHeight(1));
+            AssertEqualFloat(header + WorkPanelMetrics.UnableRowHeight * 3f,
+                WorkPanelMetrics.UnableSectionHeight(3));
+            AssertEqualFloat(header + WorkPanelMetrics.UnableRowHeight * 5f,
+                WorkPanelMetrics.UnableSectionHeight(5));
+            AssertEqualFloat(WorkPanelMetrics.UnableSectionHeight(5),
+                WorkPanelMetrics.UnableSectionHeight(6));
+            AssertEqualFloat(WorkPanelMetrics.UnableSectionHeight(5),
+                WorkPanelMetrics.UnableSectionHeight(50));
+            AssertEqual(5, WorkPanelMetrics.MaxUnableVisibleRows);
         }
 
         private static void TestEquipmentGlobalPreviewResolution()

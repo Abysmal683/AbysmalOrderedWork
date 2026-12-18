@@ -95,8 +95,13 @@ namespace OrderedWork.UI
             Rect body = new Rect(content.x, bodyTop, content.width,
                 Mathf.Max(0f, content.yMax - bodyTop));
             List<WorkTypeDef> unable = UnableWorkTypes();
-            float unableHeight = unable.Count > 0 ? body.height * 0.30f : 0f;
-            Rect active = new Rect(body.x, body.y, body.width, body.height - unableHeight - (unableHeight > 0f ? Gap : 0f));
+            // R26 S26: the Cannot section grows with its rows up to five and scrolls
+            // beyond that instead of taking a fixed share of the body.
+            float unableHeight = unable.Count > 0
+                ? Mathf.Min(WorkPanelMetrics.UnableSectionHeight(unable.Count), Mathf.Max(0f, body.height - Gap))
+                : 0f;
+            Rect active = new Rect(body.x, body.y, body.width,
+                Mathf.Max(0f, body.height - unableHeight - (unableHeight > 0f ? Gap : 0f)));
             DrawActiveWorkTypes(active, keepHoverWhenEmpty);
 
             if (unableHeight > 0f)
@@ -272,11 +277,11 @@ namespace OrderedWork.UI
                     OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.NoLimitations", "No limitations"));
                 return;
             }
-            UiScrollPane.Draw(list, ref unableScroll, Mathf.Max(list.height, unable.Count * RowHeight), this, delegate(Rect view)
+            UiScrollPane.Draw(list, ref unableScroll, Mathf.Max(list.height, unable.Count * WorkPanelMetrics.UnableRowHeight), this, delegate(Rect view)
             {
                 for (int i = 0; i < unable.Count; i++)
                 {
-                    Rect row = new Rect(0f, i * RowHeight, view.width, RowHeight);
+                    Rect row = new Rect(0f, i * WorkPanelMetrics.UnableRowHeight, view.width, WorkPanelMetrics.UnableRowHeight);
                     UiZebra.Draw(row, i);
                     DrawRowText(RowSlice(row, RowInset, row.width - RowInset * 2f), unable[i].labelShort);
                     if (Mouse.IsOver(row)) TooltipHandler.TipRegion(row, WorkTypeTooltip(unable[i], -1));

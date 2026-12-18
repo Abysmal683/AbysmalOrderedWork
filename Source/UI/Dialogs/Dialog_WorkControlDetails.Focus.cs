@@ -216,10 +216,10 @@ namespace OrderedWork.UI
                 return;
             }
             Rect counterRect = new Rect(counterX, header.y, counterWidth, header.height);
-            // R25 S22: add the localized "available slots" wording next to the
-            // numeric used/columns indicator instead of relying on the tooltip only.
-            string slots = used + "/" + columns + " · " + string.Format(
-                T("OrderedWork.ScheduleFocus.AvailableSlots", "{0} available slots"), available);
+            // R26 S24: one priority-slots label only; the separate used/columns
+            // counter is gone (the label shows available/total slots).
+            string slots = string.Format(
+                T("OrderedWork.ScheduleFocus.AvailableSlots", "{0}/{1} available slots"), available, columns);
             WorkPanel.DrawRowText(counterRect, slots);
             TooltipHandler.TipRegion(counterRect, string.Format(
                 T("OrderedWork.ScheduleFocus.PrioritySlotsTip",

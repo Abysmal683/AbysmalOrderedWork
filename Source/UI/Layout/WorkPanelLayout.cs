@@ -80,6 +80,25 @@ namespace OrderedWork.UI.Layout
         public const float StackedGiversHeight = 304f;
         public const float StackedMetadataHeight = 372f;
 
+        // Cannot (incapacities) section: grows with the list up to 5 rows, then scrolls.
+        public const int MaxUnableVisibleRows = 5;
+        public const float UnableRowHeight = 24f;
+
+        /// <summary>
+        /// Height of the Cannot section (title band plus rows) for the given list size:
+        /// grows dynamically up to <see cref="MaxUnableVisibleRows"/> rows and stays capped
+        /// beyond that so the shared scroll pane handles the overflow.
+        /// </summary>
+        public static float UnableSectionHeight(int count)
+        {
+            if (count <= 0)
+            {
+                return 0f;
+            }
+            int rows = count > MaxUnableVisibleRows ? MaxUnableVisibleRows : count;
+            return UiSpacing.Pad + ModuleHeaderHeight + UiSpacing.Pad + rows * UnableRowHeight;
+        }
+
         public static void ColumnWidths(float bodyWidth, out float left, out float middle, out float metadata)
         {
             if (bodyWidth < 0f)
@@ -220,23 +239,58 @@ namespace OrderedWork.UI.Layout
     /// the tab scrolls only when the viewport drops below <see cref="MinContentHeight"/>.
     /// No Unity types, so it stays testable in the plain test runner.
     /// </summary>
+    /// <summary>
+    /// Pure slots for the Schedule hours title row (R26 S25): the title shares one row
+    /// with the Load/Save buttons and the assignment brush, measured so nothing overlaps
+    /// or squeezes. Relative to the module content origin.
+    /// </summary>
+    public sealed class ScheduleHoursTitleSlots
+    {
+        public float TitleWidth;
+        public float LoadX;
+        public float LoadWidth;
+        public float SaveX;
+        public float SaveWidth;
+        public float BrushX;
+        public float BrushWidth;
+    }
+
     public static class ScheduleTabMetrics
     {
         /// <summary>Scrollbar track (16) plus the gap (4) reserved around the tab view.</summary>
         public const float ScrollGutter = 20f;
         public const float ModuleGap = UiSpacing.Small;
-        public const float HoursModuleHeight = 164f;
+        /// <summary>Title row (title + Load/Save + brush) over the hour grid (R26 S25).</summary>
+        public const float HoursModuleHeight = 136f;
         public const float FocusModuleHeight = 212f;
         public const float ZoneMinHeight = 160f;
         /// <summary>Zone content: title band, info, map, area, manage zones and the warning row.</summary>
         public const float ZoneContentHeight = 148f;
         public const float MinContentWidth = 860f;
-        /// <summary>Content height the Schedule tab receives at the default window (1100x720).</summary>
-        public const float DefaultContentHeight = 572f;
+        /// <summary>
+        /// Content height the Schedule tab receives at the default window: the minimum
+        /// content plus the scroll gutter, so the tab fits without scrolling (R26 S27).
+        /// </summary>
+        public const float DefaultContentHeight = MinContentHeight + ScrollGutter;
         /// <summary>View height after the scroll gutter at the default window size.</summary>
         public const float DefaultViewportHeight = DefaultContentHeight - ScrollGutter;
         public const float MinContentHeight =
             HoursModuleHeight + FocusModuleHeight + ZoneMinHeight + ModuleGap * 2f;
+
+        // Parent detail window metrics (R26 S27): the window frame keeps the vanilla
+        // 18 px margin per side plus the header/tab rows (64 + 28), top gap (8), side
+        // insets (12 per side) and bottom inset (12).
+        public const float WindowMargin = 18f;
+        public const float HeaderChrome = 64f + 28f;
+        public const float WindowChromeWidth = WindowMargin * 2f + UiSpacing.MediumLarge * 2f;
+        public const float WindowChromeHeight = WindowMargin * 2f + HeaderChrome
+            + UiSpacing.Small + UiSpacing.MediumLarge;
+        public const float DefaultWindowWidth = 1100f;
+        public const float DefaultWindowHeight = DefaultContentHeight + WindowChromeHeight;
+        /// <summary>Minimum width that fits the Schedule tab viewport without horizontal scrolling.</summary>
+        public const float MinWindowWidth = MinContentWidth + ScrollGutter + WindowChromeWidth;
+        /// <summary>Minimum height keeps vertical resize room; shorter content scrolls.</summary>
+        public const float MinWindowHeight = 560f;
 
         public const float FocusHeaderHeight = 24f;
         public const float FocusColumnHeaderHeight = 20f;
@@ -244,6 +298,93 @@ namespace OrderedWork.UI.Layout
         public const float FocusRowHeight = 24f;
         public const float FocusActionRowHeight = UiSpacing.ControlHeight;
 
+        // Schedule hours title row controls (R26 S25).
+        public const float HoursButtonWidth = 64f;
+        public const float HoursBrushMinWidth = 96f;
+        public const float HoursBrushMaxWidth = 240f;
+
+        /// <summary>Window width available to the tab content (after the window margin and side insets).</summary>
+        public static float WindowContentWidth(float windowWidth)
+        {
+            float width = windowWidth - WindowChromeWidth;
+            return width > 0f ? width : 0f;
+        }
+
+        /// <summary>Window height available to the tab content (after margin, header/tab rows and insets).</summary>
+        public static float WindowContentHeight(float windowHeight)
+        {
+            float height = windowHeight - WindowChromeHeight;
+            return height > 0f ? height : 0f;
+        }
+
+        /// <summary>Viewport width inside the Schedule tab scroller for the given window width.</summary>
+        public static float WindowViewportWidth(float windowWidth)
+        {
+            float width = WindowContentWidth(windowWidth) - ScrollGutter;
+            return width > 0f ? width : 0f;
+        }
+
+        /// <summary>Viewport height inside the Schedule tab scroller for the given window height.</summary>
+        public static float WindowViewportHeight(float windowHeight)
+        {
+            float height = WindowContentHeight(windowHeight) - ScrollGutter;
+            return height > 0f ? height : 0f;
+        }
+
+        /// <summary>
+        /// Measures the Schedule hours title row: the title sits left with the Load/Save
+        /// buttons and the brush beside it. The title keeps its measured width plus the
+        /// ellipsis slack while there is room; otherwise it yields width (eliding) so the
+        /// controls never overlap, and the brush is dropped before the buttons.
+        /// </summary>
+        public static ScheduleHoursTitleSlots HoursTitleRow(float contentWidth, float measuredTitleWidth)
+        {
+            ScheduleHoursTitleSlots slots = new ScheduleHoursTitleSlots();
+            if (contentWidth <= 0f)
+            {
+                return slots;
+            }
+            float titleGap = UiSpacing.Small;
+            float buttonsWidth = HoursButtonWidth * 2f + UiSpacing.Pad;
+            float titleMax = contentWidth - (titleGap + buttonsWidth + titleGap + HoursBrushMinWidth);
+            if (titleMax <= 0f)
+            {
+                // Not enough room for title + buttons + brush: drop the brush first.
+                titleMax = contentWidth - (titleGap + buttonsWidth);
+                if (titleMax <= 0f)
+                {
+                    // Not even title + buttons fit: keep only the fitted title.
+                    slots.TitleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, contentWidth);
+                    return slots;
+                }
+            }
+            float titleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, titleMax);
+            slots.TitleWidth = titleWidth;
+            float x = titleWidth > 0f ? titleWidth + titleGap : 0f;
+            if (x + buttonsWidth > contentWidth)
+            {
+                // A long title yields width instead of pushing the buttons out.
+                titleWidth = contentWidth - titleGap - buttonsWidth;
+                if (titleWidth < 0f)
+                {
+                    titleWidth = 0f;
+                }
+                slots.TitleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, titleWidth);
+                x = slots.TitleWidth > 0f ? slots.TitleWidth + titleGap : 0f;
+            }
+            slots.LoadX = x;
+            slots.LoadWidth = HoursButtonWidth;
+            slots.SaveX = x + HoursButtonWidth + UiSpacing.Pad;
+            slots.SaveWidth = HoursButtonWidth;
+            float brushX = slots.SaveX + HoursButtonWidth + titleGap;
+            float brushSpace = contentWidth - brushX;
+            if (brushSpace >= HoursBrushMinWidth)
+            {
+                slots.BrushX = brushX;
+                slots.BrushWidth = brushSpace < HoursBrushMaxWidth ? brushSpace : HoursBrushMaxWidth;
+            }
+            return slots;
+        }
         /// <summary>Height left for the Zone module once hours and Focus are placed.</summary>
         public static float ZoneModuleHeight(float contentHeight)
         {
