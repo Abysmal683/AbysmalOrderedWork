@@ -72,3 +72,10 @@ S19. Work tab worktype rows: include the colored background+border look (as stat
 - S19 done (`1cd8bf8`): Work tab work rows always draw the WorkType-tinted border (`WorkTypeColorRules.CardStyle`) over `CardFill`; the active WorkType state rides the border color (`UiColors.ActiveState`) instead of the removed left green strip, and selection raises the thickness to 2 px while keeping the state color (`state+selected`, hover 3 px still wins).
 - Keys: added `ScheduleFocus.Clipboard`/`ClipboardTip`/`PrioritiesTip`; removed `OrderedWork.Schedule.PaintHint`, `OrderedWork.ScheduleFocus.PaintHint`, `OrderedWork.ScheduleFocus.InfoShort` and `OrderedWork.ScheduleFocus.BrushTip` (EN/ES/ES-LatAm parity; `OrderedWork.Schedule.BrushTip` stays for the scheduler assignment brush). `ScheduleFocus.CellTip` was reworded (no left-click paint).
 - Tests: 5 new pure tests (`TestAddTypeWindowContentRow`, `TestEllipsisSlackFitting`, `TestFocusRowNumbers`, `TestScheduleTabMetrics`, `TestUiBorderStateSelection`); suite 197/197.
+
+## Round 25 — picker width, add-priority button order, slots text, tidy + split
+
+S20. Work tab picker and priority worktype picker are too wide: reduce width up to ~30% (shared AddTypeRowLayout max width and related content sizing); keep no premature ellipsis.
+S21. Add-priority button: move to first position in the buttons list, adjust size/label text to an "Add work" wording (localized).
+S22. The priority slots counter adds the text "available slots" (localized) next to the indicator.
+S23. Clean/tidy code + split the recently grown scheduler/work-panel files into partials by responsibility with zero behavior change (like R5); remove dead code/unused keys/usings (e.g., unused Core focus paint helper if unreferenced) after verifying references.
