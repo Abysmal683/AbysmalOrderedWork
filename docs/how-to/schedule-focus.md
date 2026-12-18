@@ -9,12 +9,12 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (rounds 22-26).
+Last reviewed: **2026-12-17** (rounds 22-26, zone phase 1 and preset widening).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
 The pawn detail tabs are **Work**, **Schedule** (and **Equipment** when the equipment system is enabled).
-The **Schedule** tab is a mosaic of four panel modules: **Schedule hours** on top, **Priorities** and **Remaining** as two separate panels below, and **Zone** at the bottom.
+The **Schedule** tab is a mosaic of four panel modules: **Schedule hours** on top, **Priorities** and **Remaining** as two separate panels below, and **Zone** at the bottom (the Zone module is itself split into aligned **Map zones** and **Assignment** panels).
 
 ## Set the number of priority columns
 
@@ -84,8 +84,12 @@ Clearing focus never changes `PawnWorkOrder.workTypeOrder`.
 
 ## Assign a zone
 
-The **Zone** module is the third module inside the **Schedule** tab; there is no separate Zone tab.
-Assign an existing area to the selected pawn or open the vanilla area manager from it.
+The **Zone** module is the third module inside the **Schedule** tab (there is no separate Zone tab) and uses two aligned panels:
+
+- **Map zones** (left): pick the map, search zones, and create, rename or delete allowed zones. Each row shows a color swatch, the ellipsized name with a tooltip, and how many pawns use the zone (saved bindings plus live map restrictions). Clicking a row assigns that zone to the selected pawn.
+- **Assignment** (right): shows the selected pawn's current zone on this map; use the zone selector to change it or `Unrestricted` to clear it. `Apply to all pawns in map` is one-shot bulk assignment of the selected pawn's current zone to every pawn on the map. If the saved area is missing, a warning keeps the saved reference.
+
+`Rename` and `Delete` apply only to allowed zones. `New` creates an allowed area through the map's area manager (with a unique name; disabled at the allowed-zone limit). Deleting opens a confirmation that lists affected pawns and lets you reassign them to `Unrestricted` or another zone before the area is removed, so no saved binding points at a deleted area.
 
 ## Copy one hour
 

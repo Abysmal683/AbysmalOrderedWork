@@ -1,16 +1,17 @@
 # Safe zone assigner (research + design first)
 
 ## Status
-Research/design requested — do not implement before the design proposal is reviewed.
+Research/design requested — do not implement before the design proposal is reviewed. The design proposal is below; implementation is Phase 2 (after zones unification Phase 1, done in `a61f614`) and has not started.
 
 ## User request (verbatim summary)
 Extra in Zone module inspired by mods like AAAA: assigner of safe zones configurable with simple API connectable to other elements. Configure up to 5 safe zones per pawn (default personal or global or both like tag editor). When a safe zone loses "safety", pawn falls back to the next. Safety detected via RimWorld API (+ possibly web/mod ideas). Evaluate with weights (distance, danger [enemies, temperature, environment]) instead of pure priority order. Draft mode: should not influence (avoid "elements outside safe zone" issues) — undrafted pawns only. Evaluate comparable mods to improve the design.
 
 ## Tasks
-- T1 | Research RimWorld APIs (AreaManager/Area/safe area checks, threat/danger, temperature/environment, distance) and comparable mods; write design proposal (data model, personal/global/both override, 5-zone list, weights/draft rule, safety evaluation, API surface).
+- T1 | Research RimWorld APIs (AreaManager/Area/safe area checks, threat/danger, temperature/environment, distance) and comparable mods; write design proposal (data model, personal/global/both override, 5-zone list, weights/draft rule, safety evaluation, API surface). Done (design proposal below).
 - T2 | Implement after design approval.
 
 L1. User clarified: "web" = research similar cases on the internet; if reviewing other mods, read their licenses to avoid detrimental licenses for development — explicitly open licenses are fine. Do not copy code from closed/unclear-license mods; design independently from API docs + open-license references.
+L2. Design proposal recorded (Phase 2 after zones unification Phase 1, done in `a61f614`): global default + per-pawn inherit/own override, up to 5 safe zones per pawn, configurable global weights (danger/enemies 40, temperature 25, environment 15, distance 20), event + periodic ~250-tick cached triggers, draft skip, comparable AAAA threat/restore behavior designed independently with no code copied. Implementation remains pending design approval.
 
 ## Design proposal (decisions L2)
 

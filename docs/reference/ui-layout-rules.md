@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-26).
+Last reviewed: **2026-12-17** (rounds 22-26, preset widening and zone phase 1).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -69,9 +69,9 @@ Margin is outside the background. Padding is inside it.
   Remaining as two separate bottom panels (`UiFlex.Columns` 1.35:1, each with its own
   background), then Zone. Prioritized and remaining content never share one wrapping
   background.
-- Each module owns its padding/background; the Remaining list and the Zone module use
-  `UiScrollPane` with distinct scroll owners, and the Priorities panel uses `UiTable`
-  (priority rows | actions).
+- Each module owns its padding/background; the Remaining list and the Zone Map zones list use
+  `UiScrollPane` with distinct scroll owners (the safe-delete affected-pawn list has its own
+  owner too), and the Priorities panel uses `UiTable` (priority rows | actions).
 - Panel sizes are pixel constants in `ScheduleTabMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`):
   hours 136, Focus 212, Zone minimum 160 with 148 content, module gap 8
   (`UiSpacing.Small`), minimum content 860x524 (`MinContentHeight`). The default window is
@@ -105,8 +105,13 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module reserves `ZoneContentHeight` 148 px inside its `UiScrollPane`, so it needs
-  no scrollbar when it gets `ZoneMinHeight` (160).
+- The Zone module is split into two aligned `UiPanel` sub-panels (`Map zones` on the left,
+  `Assignment` on the right, a 50/50 split with `UiSpacing.Small` gap). The left list uses
+  `UiScrollPane` with its own owner (`ZoneListRowHeight` 24, `UiSpacing.Pad` row gap) and the
+  module reserves `ZoneContentHeight` 148 px so it needs no scrollbar at `ZoneMinHeight`
+  (160); the Assignment column stacks its controls with `UiRows`. The safe-delete modal
+  (`Dialog_ZoneDeleteConfirm`) uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and its own
+  `UiScrollPane` owner for the affected-pawn list.
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
@@ -139,13 +144,16 @@ Margin is outside the background. Padding is inside it.
 ## Preset dialogs
 
 - Every save/load preset dialog and prompt shares `UiPresetDialog`
-  (`Source/UI/Layout/UiPresetDialog.cs`) and the pure `PresetDialogMetrics`: compact
-  measured window (`MinWindowWidth` 360, `MaxWindowWidth` 620 capped by the screen minus
-  `ScreenMargin` 16 per side, `MinWindowHeight` 150, `WindowMargin` 18), title on the plain
-  window background with the gray `UiColors.PanelBody` body starting below
+  (`Source/UI/Layout/UiPresetDialog.cs`) and the pure `PresetDialogMetrics`: compact measured
+  window widened ~15% (`f13adff`: `MinWindowWidth` 414, `MaxWindowWidth` 720 capped by the
+  screen minus `ScreenMargin` 16 per side, `MinWindowHeight` 150, `WindowMargin` 18), title
+  on the plain window background with the gray `UiColors.PanelBody` body starting below
   `HeaderHeight` 28 so the vanilla close X is never covered, `RowHeight` 32 with `RowGap` 4
   (`UiSpacing.Pad`), `BodyPadding` 10 (`UiSpacing.Medium`), up to `MaxVisibleRows` 10 rows
-  (`UiSpacing.MaxVisibleRows`) before a scrollbar (`ScrollbarGutter` 20).
+  (`UiSpacing.MaxVisibleRows`) before a scrollbar (`ScrollbarGutter` 20), `LabelColumnWidth`
+  96 and `LabelRightPadding` 8: row and prompt width math includes `LabelRightPadding`
+  with the ellipsis slack, leaving a right label margin before the ellipsis, and
+  `PromptWindowSize` clamps prompts to 600 px by default (capped by the screen width).
 - List rows are a `UiCard` label area (hover/selected border, ellipsis + tooltip) plus
   right-aligned compact action buttons (`WideActionWidth` 78 for Load/Overwrite/Assign,
   `CompactActionWidth` 62 for Rename/Delete, gaps 4); single click selects, double-click
@@ -175,7 +183,7 @@ Margin is outside the background. Padding is inside it.
 
 ## Migration status
 
-Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Zone module inside it and the Focus remaining list use `UiScrollPane` with their own owners.
+Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Zone Map zones list (plus the safe-delete affected-pawn list) and the Focus remaining list use `UiScrollPane` with their own owners.
 
 Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Equipment, the Focus hour strip/priority drag list and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
 ## Mandatory layout rule

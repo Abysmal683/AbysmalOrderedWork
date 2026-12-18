@@ -10,17 +10,22 @@ namespace OrderedWork.Core
     /// </summary>
     public readonly struct ZoneTarget
     {
-        public readonly int AreaId;
-        public readonly string AreaUniqueId;
-        public readonly string AreaLabel;
-        public readonly bool Unrestricted;
+        private readonly int _areaId;
+        private readonly string _areaUniqueId;
+        private readonly string _areaLabel;
+        private readonly bool _unrestricted;
+
+        public int AreaId => _areaId;
+        public string AreaUniqueId => _areaUniqueId;
+        public string AreaLabel => _areaLabel;
+        public bool Unrestricted => _unrestricted;
 
         private ZoneTarget(bool unrestricted, int areaId, string areaUniqueId, string areaLabel)
         {
-            Unrestricted = unrestricted;
-            AreaId = areaId;
-            AreaUniqueId = areaUniqueId ?? "";
-            AreaLabel = areaLabel ?? "";
+            _unrestricted = unrestricted;
+            _areaId = areaId;
+            _areaUniqueId = areaUniqueId ?? "";
+            _areaLabel = areaLabel ?? "";
         }
 
         public static ZoneTarget UnrestrictedTarget => new ZoneTarget(true, 0, "", "");
@@ -48,11 +53,11 @@ namespace OrderedWork.Core
     /// <summary>Core zone binding data (no RimWorld types).</summary>
     public sealed class ZoneBinding
     {
-        public int MapUniqueId;
-        public int AreaId;
-        public string AreaUniqueId = "";
-        public string AreaLabel = "";
-        public bool Unrestricted;
+        public int MapUniqueId { get; init; }
+        public int AreaId { get; init; }
+        public string AreaUniqueId { get; init; } = "";
+        public string AreaLabel { get; init; } = "";
+        public bool Unrestricted { get; init; }
 
         public ZoneTarget Target => Unrestricted
             ? ZoneTarget.UnrestrictedTarget
@@ -78,8 +83,8 @@ namespace OrderedWork.Core
     /// <summary>All saved zone bindings of one pawn, used by the bulk assignment rule.</summary>
     public sealed class ZonePawnBindings
     {
-        public string PawnId = "";
-        public List<ZoneBinding> Bindings = new List<ZoneBinding>();
+        public string PawnId { get; init; } = "";
+        public List<ZoneBinding> Bindings { get; init; } = new List<ZoneBinding>();
     }
 
     /// <summary>
@@ -88,11 +93,11 @@ namespace OrderedWork.Core
     /// </summary>
     public sealed class ZonePawnUsage
     {
-        public string PawnId = "";
-        public List<ZoneBinding> Bindings = new List<ZoneBinding>();
-        public bool LiveHasArea;
-        public int LiveAreaId;
-        public string LiveAreaUniqueId = "";
+        public string PawnId { get; init; } = "";
+        public List<ZoneBinding> Bindings { get; init; } = new List<ZoneBinding>();
+        public bool LiveHasArea { get; set; }
+        public int LiveAreaId { get; set; }
+        public string LiveAreaUniqueId { get; set; } = "";
     }
 
     /// <summary>

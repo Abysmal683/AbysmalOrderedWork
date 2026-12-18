@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-17** (rounds 22-26).
+Last reviewed: **2026-12-17** (rounds 22-26, zone phase 1 and preset widening).
 
 
 ## Runtime fields
@@ -87,7 +87,7 @@ valid focus entries in focus order (first N stored entries)
 | `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; title, `Load`/`Save` and the assignment brush share one title row through `ScheduleTabMetrics.HoursTitleRow` (`ScheduleHoursTitleSlots`), measured 40-120 px label gutter (labels + `UiSpacing.EllipsisSlack`), flexible hour width, brush swatch 96..240 px wide, timetable drawing and current-hour bars; the inline paint hint label is gone (`OrderedWork.Schedule.Info` stays on the title tooltip) |
 | `ScheduleVisuals` | assignment labels and colors, current-hour bars from `ScheduleRules.HourColor`; width-aware `ShortLabel(TimeAssignmentDef, float)` only (round 25 removed the single-argument `ShortLabel(TimeAssignmentDef)` overload) |
 | `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours in its own `UiPanel` on top; Priorities and Remaining split below as two separate `UiPanel` modules (`UiFlex.Columns` 1.35:1); Zone in its own panel |
-| `Dialog_WorkControlDetails.Zone.cs` | Zone module inside the Schedule mosaic with its own scroll owner |
+| `Dialog_WorkControlDetails.Zone.cs` | Zone module inside the Schedule mosaic: two aligned `UiPanel` panels (`Map zones` left with list scroll owner, `Assignment` right) plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
 | `UiPaintGesture` (`Source/UI/Layout/UiPaintBrush.cs`) | shared paint/erase drag gesture over `UiDragState`/`UiDragPaintGesture` |
 | `UiPaintPalette` (`Source/UI/Layout/UiPaintBrush.cs`) | shared brush swatch + float-menu picker |
 
@@ -102,7 +102,7 @@ right-click erase.
 
 The Schedule tab mosaic is four `UiPanel` modules: **Schedule hours** on top,
 **Priorities** and **Remaining** as separate panels below (1.35:1), then
-**Zone**. The Priorities panel holds the focused rows plus an actions column
+**Zone** (itself two aligned `Map zones` | `Assignment` sub-panels). The Priorities panel holds the focused rows plus an actions column
 (**priorities | actions**). The actions column is 156 px wide and stacks six full-width
 `UiSpacing.ControlHeight` buttons (`Add work`, `Clear hour`, `Save preset`, `Load preset`,
 `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 (`FocusContentHeight(6, 6)`).
@@ -179,6 +179,32 @@ then the brush drops, then the buttons when the row is too narrow); the row labe
 measured and clamped to 40-120 px (`MeasureLabelColumn`, including the 13 px ellipsis slack),
 and the 24 hour cells share the remaining width proportionally.
 
+## Zone module
+
+- The Zone module lives inside the Schedule mosaic (no separate Zone tab) and is split from
+  commit `a61f614` into two aligned `UiPanel` panels: LEFT **Map zones** and RIGHT
+  **Assignment**.
+- **Map zones**: map selector, search field, `New` (create an allowed area through
+  `AreaManager.TryMakeNewAllowed`/`CanMakeNewAllowed` with a unique label and
+  `Area_Allowed.SetLabel`), `Rename` (allowed zones only, unique label) and safe `Delete`
+  (allowed zones only). Rows draw a color swatch, ellipsized label with tooltip, used-by
+  count (distinct pawns whose saved binding or live map restriction matches the area) and
+  hover/selected border; clicking a row assigns that zone to the selected pawn.
+- **Assignment**: selected pawn's current zone selector for the map, `Unrestricted`, the
+  one-shot `Apply to all pawns in map` bulk button, and the missing-area warning that keeps
+  the saved reference when the area is gone.
+- **Safe delete**: `Dialog_ZoneDeleteConfirm` lists affected pawns (saved bindings plus live
+  users), lets the player choose `Unrestricted` or another zone, and `ZoneAssignmentService`
+  reassigns/clears every affected binding and live restriction before calling `Area.Delete`,
+  leaving no dangling bindings; renames/deletes/deletion targets use `Area_Allowed` only.
+- New pure rules live in `Source/OrderedWork.Core/ZonePolicyRules.cs` (`ZoneTarget`,
+  `ZoneBinding`, upsert/effective target/bulk assignment/used-by/affected pawns/safe-delete
+  reassignment); the RimWorld adapter is `Source/Services/ZoneAssignmentService.cs`
+  (assignable areas, create/rename, assign/bulk apply, usages/labels, `DeleteAreaSafe`).
+- Phase 2 automatic safe-zone assignment remains design-only in
+  `odd/tasks/safe-zone-assigner.md` (global default + per-pawn inherit/own override, up to 5
+  zones, configurable weights, event + periodic cached triggers, draft skip).
+
 ## Files
 
 | Path | Role |
@@ -193,12 +219,16 @@ and the 24 hour cells share the remaining width proportionally.
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Actions.cs` | Right-click erase (`EraseFocusPriority`), `MovePriority`/`AddPriority`, searchable picker over the pawn's work list, copy/paste hour for the Clipboard menu, two-phase clear |
 | `Source/UI/Dialogs/ScheduleVisuals.cs` | Assignment labels/colors and current-hour bars; width-aware `ShortLabel(TimeAssignmentDef, float)` only (single-argument overload removed in round 25) |
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Presets.cs` | Preset capture/apply |
+| `Source/UI/Dialogs/Dialog_WorkControlDetails.Zone.cs` | Zone module inside the Schedule mosaic: two aligned `Map zones`/`Assignment` panels plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
 | `Source/UI/Layout/UiPaintBrush.cs` | Shared paint gesture and brush palette (round 24: only the scheduler assignment brush uses them) |
 | `Source/UI/Dialogs/Dialog_FocusPreset.cs` | Preset load/save dialog on the shared `UiPresetDialog` (measured compact size, title-safe frame, row hints, double-click/Enter/Esc, delete confirm bar, empty state) |
+| `Source/OrderedWork.Core/ZonePolicyRules.cs` | Pure zone target/binding rules: area id/unique id matching, binding upsert, effective target, bulk assign, used-by count, affected pawns and safe-delete reassignment |
+| `Source/Services/ZoneAssignmentService.cs` | RimWorld zone adapter: assignable areas, create/rename allowed zones, assign/bulk apply, usages/labels and safe delete via `areaManager`/`Area.Delete` |
 | `Languages/<locale>/Keyed/OrderedWork.ScheduleFocus.xml` | UI strings |
 
 ## Storage
 
+- Zone bindings: per-pawn `PawnWorkOrder.zones` in the colony save (one `PawnZoneBinding` per map; no separate zone file).
 - Focus presets: one JSON file per preset under `Config/OrderedWork/focus`.
 - Save path: temp file, then `File.Replace`; existing files get `.bak`.
 - Schema and normalization run on load and save.

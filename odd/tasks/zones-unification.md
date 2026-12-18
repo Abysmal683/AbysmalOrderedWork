@@ -12,19 +12,20 @@ S4. Preserve zone data model: per-pawn PawnZoneBinding (mapUniqueId/areaId/areaU
 - Safe delete: confirmation dialog listing affected pawns with reassign (Unrestricted or another zone) before delete.
 
 ## Tasks
-- T1 | S1-S4 | UI unification + zone management actions + bulk apply + safe delete + tests. Pending.
+- T1 | S1-S4 | UI unification + zone management actions + bulk apply + safe delete + tests. Done (commit `a61f614`); Phase 2 safe zone assignment remains a separate design proposal in `odd/tasks/safe-zone-assigner.md`.
 
 ## Log
 L1. User: unify zones to save space; aligned look, not two separate screens; each map zone has its own config and safe delete; manage zones and assign directly; evaluate changing zone for all pawns equally in a map.
 L2. Decisions: single tab with 2 aligned panels; bulk = apply-to-all button; safe delete = confirm with reassign.
 L3. Zone now lives inside the Schedule tab mosaic as its third module (Schedule hours, Priority/Focus, Zone; separate Zone tab removed in commit 8917264). The 2-panel unification (management left, assignment right) and T1 remain pending.
+L4. Phase 1 done (commit `a61f614`, suite 210): Zone module inside the Schedule tab is two aligned panels — LEFT `Map zones` (map selector, search, swatch/label ellipsis/tooltip/used-by count rows, hover/selected; `New` allowed-zone creation with unique label, `Rename`, safe `Delete`) and RIGHT `Assignment` (selected pawn current zone selector, `Unrestricted`, one-shot `Apply to all pawns in map`, missing-area warning). Safe-delete modal (`Dialog_ZoneDeleteConfirm`) lists affected pawns and reassigns them to `Unrestricted` or another zone before `Area.Delete`; bindings/live restrictions are cleared or reassigned with no dangling references. New `Source/OrderedWork.Core/ZonePolicyRules.cs` and `Source/Services/ZoneAssignmentService.cs` (`TryMakeNewAllowed`/`CanMakeNewAllowed`/`SetLabel`, `Area.Delete` only after reassign); old Manage zones keys/tooltip removed; 7 new pure Zone tests (`TestZoneTargetMatching`, `TestZoneBindingUpsert`, `TestZoneBindingResolution`, `TestZoneBulkAssignment`, `TestZoneUsageCounts`, `TestZoneAffectedPawns`, `TestZoneDeleteReassignment`) bring the suite to 210. Phase 2 safe zone assigner remains design-only in `odd/tasks/safe-zone-assigner.md`.
 
 ## Design (decisions L4)
 
-### Current state (research)
+### Current state before Phase 1 (research, historical)
 - Zone module lives inside Schedule mosaic (`Dialog_WorkControlDetails.Zone.cs`, 232 lines). Per-pawn only: `PawnWorkOrder.zones` -> `PawnZoneBinding {mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, source}` (PolicyModels.cs:68, normalized :271). Resolve by `area.ID` / `GetUniqueLoadID()`; only `Area_Allowed || Area_Home` listed; `Manage zones` opens vanilla `Dialog_ManageAreas`; missing area warning keeps binding; assignment writes `pawn.playerSettings.AreaRestrictionInPawnCurrentMap` only when selected pawn is on that map; no bulk path; no background resolver applying stored bindings on map change.
 
-### Phase 1 design (this task)
+### Phase 1 design (implemented in `a61f614`)
 - Inside Zone mosaic module: two aligned compact panels.
   - LEFT «Map zones»: map selector + search box + zone list rows (swatch, label, ellipsis/tooltip, used-by count) with hover/selected; actions: create zone (allowed area), rename, safe delete; uses map.areaManager where possible, fallback to vanilla manager if an API is unavailable.
   - RIGHT «Assignment»: selected pawn current zone for the map; assign zone directly (click row/zone picker), Unrestricted; button "Apply to all pawns in map" (bulk one-shot); missing-area warning preserved.

@@ -9,7 +9,7 @@ status: stale
 
 # Features and limitations
 
-Last reviewed: **2026-11-26**. Version: `0.3.0-alpha.338`.
+Last reviewed: **2026-12-17**. Version: `0.3.0-alpha.339`.
 
 ## What it does
 
@@ -31,7 +31,7 @@ It does not delete WorkTypes or WorkGivers.
 - Split WorkTypes copy work tags, skills, life-stage, mech and trait/backstory constraints.
 - Hidden WorkTypes remain configured but leave the Work tab and Work Control.
 - Work Control follows the colonist bar, uses `Find.Selector`, and persists per-pawn order in the save.
-- Schedule presets, hourly focus and zones follow the implemented policy slices. The Schedule tab is a mosaic of Schedule hours, Priority/Focus and Zone modules; the separate Zone tab is removed and the two-panel zone unification is pending.
+- Schedule presets, hourly focus and zones follow the implemented policy slices. The Schedule tab is a mosaic of Schedule hours, Priority/Focus and Zone modules (no separate Zone tab); the Zone module is now two aligned panels — **Map zones** (search, create/rename allowed zones, used-by counts, safe delete with affected-pawn reassignment) and **Assignment** (per-pawn zone, Unrestricted, `Apply to all pawns in map`, missing-area warning). Automatic safe-zone assignment is a Phase 2 design proposal only (`odd/tasks/safe-zone-assigner.md`).
 - Equipment is an additional system controlled by `equipmentEnabled`.
 
 ## Equipment
@@ -53,7 +53,7 @@ It does not delete WorkTypes or WorkGivers.
 - Runtime verification is still required for Harmony, pre-work, cancellation, gizmo, palette menus and `TakeInventory`.
 - The Work tab column order is applied from the profile at generation time; per-frame hooks are removed. Alternate Work-tab replacements still need compatibility checks.
 - Equipment search starts at the current worktable when one exists; otherwise at the pawn. Remote work has no workstation/home anchor yet.
-- Doctor non-urgent work, Growing cooldown, bulk zone, multi-pawn editing and assigned-workbench priority remain deferred.
+- Doctor non-urgent work, Growing cooldown, multi-pawn editing, assigned-workbench priority and automatic safe-zone assignment remain deferred.
 - Custom equipment reservations and advanced layout are not implemented.
 - The pawn Equipment workspace is three-column: Cells/Weapons, Addable/Summary, Sets. It uses actual worn gear for Summary and distinguishes planned items with `P`.
 - The color registry has no picker.
@@ -63,7 +63,7 @@ It does not delete WorkTypes or WorkGivers.
 ## Non-goals
 
 - No runtime `WorkGiverDef` cloning.
-- No zone creation; only existing allowed areas.
+- No parallel zone system: the Zone module creates, renames and safely deletes vanilla allowed areas through `map.areaManager` (deletion reassigns affected pawns first); automatic safe-zone assignment is not implemented yet.
 - No parallel schedule/apparel/area systems.
 - No full compatibility while replacing the vanilla Work tab.
 
