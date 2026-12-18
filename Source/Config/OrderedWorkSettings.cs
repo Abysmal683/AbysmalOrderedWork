@@ -14,7 +14,8 @@ namespace OrderedWork
         public bool allowEmptyOrigin;
         public float workControlHeight;
         public bool workControlDragSlotBody = true;
-        public bool workControlZoneColumn;
+        public bool workControlZoneColumn = ZonePolicyRules.DefaultWorkControlZoneColumn;
+        public int workControlZoneColumnVersion;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
         public bool verboseLogging;
@@ -83,7 +84,9 @@ namespace OrderedWork
             Scribe_Values.Look(ref allowEmptyOrigin, "allowEmptyOrigin", false);
             Scribe_Values.Look(ref workControlHeight, "workControlHeight", 0f);
             Scribe_Values.Look(ref workControlDragSlotBody, "workControlDragSlotBody", true);
-            Scribe_Values.Look(ref workControlZoneColumn, "workControlZoneColumn", false);
+            Scribe_Values.Look(ref workControlZoneColumn, "workControlZoneColumn",
+                ZonePolicyRules.DefaultWorkControlZoneColumn);
+            Scribe_Values.Look(ref workControlZoneColumnVersion, "workControlZoneColumnVersion", 0);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
@@ -135,6 +138,8 @@ namespace OrderedWork
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
                 focusPriorityColumns = HourFocusStack.ClampPriorityColumns(focusPriorityColumns);
+                workControlZoneColumn = ZonePolicyRules.ResolveWorkControlZoneColumn(
+                    workControlZoneColumn, ref workControlZoneColumnVersion);
                 safeZoneDangerWeight = SafeZoneWeights.Clamp(safeZoneDangerWeight);
                 safeZoneTemperatureWeight = SafeZoneWeights.Clamp(safeZoneTemperatureWeight);
                 safeZoneEnvironmentWeight = SafeZoneWeights.Clamp(safeZoneEnvironmentWeight);

@@ -42,23 +42,6 @@ namespace OrderedWork.Config
         private static List<ZoneDefinition>? cached;
         private static int cachedTick = -1;
 
-        public static int Version { get; private set; }
-
-        public static string DirectoryPath
-        {
-            get { return Store.DirectoryPath; }
-        }
-
-        public static string PathFor(string key)
-        {
-            return Store.PathFor(key);
-        }
-
-        public static List<ZoneDefinition> LoadAll()
-        {
-            return Store.LoadAll();
-        }
-
         public static List<ZoneDefinition> LoadCached()
         {
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
@@ -77,11 +60,6 @@ namespace OrderedWork.Config
             cachedTick = -1;
         }
 
-        public static ZoneDefinition? TryLoadByKey(string key)
-        {
-            return Store.TryLoadById(key);
-        }
-
         public static bool Save(ZoneDefinition? definition)
         {
             if (definition == null)
@@ -92,7 +70,6 @@ namespace OrderedWork.Config
             if (saved)
             {
                 InvalidateCache();
-                Version++;
             }
             return saved;
         }
@@ -103,7 +80,6 @@ namespace OrderedWork.Config
             if (deleted)
             {
                 InvalidateCache();
-                Version++;
             }
             return deleted;
         }

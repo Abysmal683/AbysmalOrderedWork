@@ -248,7 +248,7 @@ namespace OrderedWork.Services
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEntriesForMap(
+            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEffectiveEntriesForMap(
                 MapNameFor(map));
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             for (int i = 0; i < pawns.Count; i++)
@@ -293,7 +293,7 @@ namespace OrderedWork.Services
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, force);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEntriesForMap(
+            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEffectiveEntriesForMap(
                 MapNameFor(map));
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             InternalResult? evaluated = EvaluateForMap(pawn, map, snapshot, definitions,
@@ -388,6 +388,14 @@ namespace OrderedWork.Services
                 string key = keys[i];
                 if (string.IsNullOrEmpty(key) || !seen.Add(key))
                 {
+                    continue;
+                }
+                if (SafeZoneRules.IsHomeKey(key))
+                {
+                    if (map.areaManager?.Home is Area_Home home)
+                    {
+                        result.Add(new CandidateArea { Key = SafeZoneRules.HomeKey, Area = home });
+                    }
                     continue;
                 }
                 ZoneDefinition? definition = ZonePolicyRules.FindDefinition(definitions, key);

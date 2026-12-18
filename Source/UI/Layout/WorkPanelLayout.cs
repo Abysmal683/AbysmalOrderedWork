@@ -254,7 +254,6 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = 20f;
-        public const float SafeZoneRowButtonWidth = 20f;
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
             + SafeZoneHeaderHeight + UiSpacing.Micro
             + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap)

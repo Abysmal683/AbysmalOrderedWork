@@ -101,11 +101,6 @@ namespace OrderedWork.Config
             });
         }
 
-        public static List<SafeZoneMapList> Load()
-        {
-            return LoadAll();
-        }
-
         public static List<SafeZoneMapList> LoadCached()
         {
             if (cached != null)
@@ -121,14 +116,13 @@ namespace OrderedWork.Config
             return SafeZoneRules.NormalizeMapLists(LoadCached());
         }
 
-        public static List<SafeZoneEntry> CopyEntriesForMap(string? mapName)
+        /// <summary>
+        /// Effective list for a map: the stored entries when the map owns a list
+        /// (including an explicit empty list), otherwise the default Home entry.
+        /// </summary>
+        public static List<SafeZoneEntry> CopyEffectiveEntriesForMap(string? mapName)
         {
-            return SafeZoneRules.EntriesForMap(LoadCached(), mapName);
-        }
-
-        public static void InvalidateCache()
-        {
-            cached = null;
+            return SafeZoneRules.EffectiveMapEntries(LoadCached(), mapName);
         }
 
         public static bool SaveAll(IEnumerable<SafeZoneMapList>? maps)
@@ -180,9 +174,5 @@ namespace OrderedWork.Config
             return SaveAll(maps);
         }
 
-        public static bool Save(IEnumerable<SafeZoneMapList>? maps)
-        {
-            return SaveAll(maps);
-        }
     }
 }

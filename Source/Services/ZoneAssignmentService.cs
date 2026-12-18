@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
@@ -39,22 +38,24 @@ namespace OrderedWork.Services
 
     public static class ZoneAssignmentService
     {
-        private static FieldInfo? selectedAreaField;
-        private static bool selectedAreaFieldResolved;
-
         public static bool IsAssignableArea(Area? area)
         {
             return area is Area_Allowed || area is Area_Home;
         }
 
+        public static ZoneAreaKind KindOf(Area? area)
+        {
+            if (area is Area_Home)
+            {
+                return ZoneAreaKind.Home;
+            }
+            return area is Area_Allowed ? ZoneAreaKind.Allowed : ZoneAreaKind.Technical;
+        }
+
         public static List<Area> AssignableAreas(Map? map)
         {
             List<Area> result = new List<Area>();
-            if (map?.areaManager?.AllAreas == null)
-            {
-                return result;
-            }
-            foreach (Area area in map.areaManager.AllAreas)
+            foreach (Area area in CollectMapAreas(map))
             {
                 if (area != null && IsAssignableArea(area))
                 {
@@ -98,7 +99,8 @@ namespace OrderedWork.Services
                 Label = area.Label ?? area.InspectLabel ?? "",
                 ColorHex = ToColorHex(area.Color),
                 CellCount = area.TrueCount,
-                AreaIsAllowed = area is Area_Allowed
+                AreaIsAllowed = area is Area_Allowed,
+                Kind = KindOf(area)
             };
         }
 
@@ -115,14 +117,16 @@ namespace OrderedWork.Services
             {
                 foreach (Area area in manager.AllAreas)
                 {
-                    AddArea(result, seen, area);
+                    if (IsAssignableArea(area))
+                    {
+                        AddArea(result, seen, area);
+                    }
                 }
             }
-            AddArea(result, seen, manager.Home);
-            AddArea(result, seen, manager.BuildRoof);
-            AddArea(result, seen, manager.NoRoof);
-            AddArea(result, seen, manager.SnowOrSandClear);
-            AddArea(result, seen, manager.PollutionClear);
+            if (manager.Home is Area_Home)
+            {
+                AddArea(result, seen, manager.Home);
+            }
             return result;
         }
 
@@ -134,6 +138,8 @@ namespace OrderedWork.Services
                 return null;
             }
             Area? byId = null;
+            Area? byLabel = null;
+            string label = (entry.Label ?? "").Trim();
             foreach (Area area in CollectMapAreas(map))
             {
                 if (entry.AreaId != 0 && area.ID == entry.AreaId)
@@ -146,8 +152,14 @@ namespace OrderedWork.Services
                 {
                     return area;
                 }
+                if (byLabel == null && label.Length > 0
+                    && string.Equals((area.Label ?? "").Trim(), label,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    byLabel = area;
+                }
             }
-            return byId;
+            return byId ?? byLabel;
         }
 
         private static void AddArea(List<Area> areas, HashSet<Area> seen, Area? area)
@@ -240,13 +252,6 @@ namespace OrderedWork.Services
             return false;
         }
 
-        public static string DefaultZoneColorForNewDefinition()
-        {
-            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            int index = definitions.Count % ZonePolicyRules.ColorPalette.Length;
-            return ZonePolicyRules.ColorPalette[index];
-        }
-
         /// <summary>
         /// Creates the global ZoneDefinition and its Area_Allowed on the selected map.
         /// Fails without mutating either store when the label is invalid/duplicated,
@@ -291,8 +296,11 @@ namespace OrderedWork.Services
             }
             string color = ZonePolicyRules.ColorPalette[
                 definitions.Count % ZonePolicyRules.ColorPalette.Length];
-            string key = ZonePolicyRules.UniqueKey(trimmed,
-                definitions.Select(value => value?.Key ?? ""));
+            List<string> existingKeys = definitions
+                .Select(value => value?.Key ?? "")
+                .ToList();
+            existingKeys.Add(SafeZoneRules.HomeKey);
+            string key = ZonePolicyRules.UniqueKey(trimmed, existingKeys);
             ZoneDefinition created = new ZoneDefinition
             {
                 Key = key,
@@ -441,37 +449,48 @@ namespace OrderedWork.Services
             return TryActivateAreaDesignator(area, expand, out _);
         }
 
+        /// <summary>
+        /// True when the area can use the vanilla expand/reduce actions: an allowed
+        /// area of the map the player is currently viewing.
+        /// </summary>
+        public static bool CanUseAreaActions(Area? area)
+        {
+            if (!(area is Area_Allowed) || area.Map == null || Find.CurrentMap == null)
+            {
+                return false;
+            }
+            return area.Map == Find.CurrentMap
+                || area.Map.uniqueID == Find.CurrentMap.uniqueID;
+        }
+
         public static bool TryActivateAreaDesignator(Area? area, bool expand,
             out Designator? designator)
         {
             designator = null;
-            if (!(area is Area_Allowed) || area.Map == null || Find.CurrentMap != area.Map
-                || Find.DesignatorManager == null)
+            if (!CanUseAreaActions(area) || Find.DesignatorManager == null)
             {
                 return false;
             }
             try
             {
-                if (!selectedAreaFieldResolved)
-                {
-                    selectedAreaField = typeof(Designator_AreaAllowed).GetField("selectedArea",
-                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    selectedAreaFieldResolved = true;
-                }
-                if (selectedAreaField == null)
-                {
-                    return false;
-                }
+                // Vanilla keeps the active area in the public static field; assign it
+                // before constructing and selecting the designator so the Gizmo reads it.
+                Designator_AreaAllowed.selectedArea = area;
                 Designator created = expand
                     ? (Designator)new Designator_AreaAllowedExpand()
                     : new Designator_AreaAllowedClear();
-                selectedAreaField.SetValue(null, area);
                 Find.DesignatorManager.Select(created);
+                if (!object.ReferenceEquals(Find.DesignatorManager.SelectedDesignator, created))
+                {
+                    designator = null;
+                    return false;
+                }
                 designator = created;
                 return true;
             }
             catch (Exception)
             {
+                Designator_AreaAllowed.selectedArea = null;
                 designator = null;
                 return false;
             }
@@ -484,7 +503,7 @@ namespace OrderedWork.Services
         public static bool TryInvertArea(Area? area)
         {
             if (!(area is Area_Allowed allowed) || area.Map == null
-                || Find.CurrentMap != area.Map)
+                || Find.CurrentMap == null || area.Map.uniqueID != Find.CurrentMap.uniqueID)
             {
                 return false;
             }
@@ -551,6 +570,14 @@ namespace OrderedWork.Services
             {
                 return true;
             }
+            Area? home = map.areaManager.Home;
+            if (home != null && home != ignore
+                && (string.Equals(home.Label ?? "", trimmed, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmed, "Home", StringComparison.OrdinalIgnoreCase)
+                    || SafeZoneRules.IsHomeKey(trimmed)))
+            {
+                return false;
+            }
             foreach (Area area in map.areaManager.AllAreas)
             {
                 if (area == null || area == ignore)
@@ -565,21 +592,155 @@ namespace OrderedWork.Services
             return true;
         }
 
-        public static string SuggestZoneName(Map? map, string pattern)
+        /// <summary>
+        /// Resolves a safe-zone entry key to its area on a map: the reserved Home key
+        /// maps to Area_Home, every other key resolves through its ZoneDefinition to
+        /// an allowed area. Technical vanilla areas are never returned.
+        /// </summary>
+        public static Area? ResolveSafeZoneArea(Map? map, string? key,
+            ZoneDefinition? definition)
         {
-            if (string.IsNullOrEmpty(pattern))
+            if (SafeZoneRules.IsHomeKey(key))
             {
-                pattern = "Zone {0}";
+                return map?.areaManager?.Home;
             }
-            for (int index = 1; index < 10000; index++)
+            return ResolveZoneArea(map, definition);
+        }
+
+        /// <summary>
+        /// Makes sure an allowed area has a global definition so it can be renamed,
+        /// recolored, keyed and added to safe zones like any other player zone.
+        /// </summary>
+        public static ZoneDefinition? EnsureDefinitionForArea(Area? area)
+        {
+            if (!(area is Area_Allowed allowed))
             {
-                string candidate = string.Format(pattern, index);
-                if (IsAreaLabelAvailable(map, candidate, null))
+                return null;
+            }
+            string label = (allowed.Label ?? "").Trim();
+            if (label.Length == 0
+                || string.Equals(label, "Home", StringComparison.OrdinalIgnoreCase)
+                || SafeZoneRules.IsHomeKey(label))
+            {
+                return null;
+            }
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            ZoneDefinition? existing = ZonePolicyRules.FindDefinitionByLabel(definitions, label);
+            if (existing != null)
+            {
+                return existing;
+            }
+            HashSet<string> reservedKeys = new HashSet<string>(
+                definitions.Select(item => item?.Key ?? ""), StringComparer.OrdinalIgnoreCase)
+            {
+                SafeZoneRules.HomeKey
+            };
+            string key = ZonePolicyRules.UniqueKey(label, reservedKeys);
+            ZoneDefinition created = new ZoneDefinition
+            {
+                Key = key,
+                Label = label,
+                ColorHex = ToColorHex(allowed.Color)
+            };
+            created.Normalize();
+            return ZoneDefinitionStore.Save(created) ? created : null;
+        }
+
+        /// <summary>One option of the safe-zone add menu: Home, a definition or an allowed area to promote.</summary>
+        public sealed class SafeZoneCandidate
+        {
+            public string Key { get; init; } = "";
+            public string Label { get; init; } = "";
+            public Area? Area { get; init; }
+        }
+
+        /// <summary>
+        /// Safe-zone add candidates for a map: Home when missing, every definition
+        /// not yet present and every allowed area without a definition (promoted on
+        /// selection). Technical vanilla areas are never offered.
+        /// </summary>
+        public static List<SafeZoneCandidate> SafeZoneCandidates(Map? map,
+            IReadOnlyList<ZoneDefinition>? definitions, IEnumerable<string>? presentKeys)
+        {
+            List<SafeZoneCandidate> result = new List<SafeZoneCandidate>();
+            HashSet<string> present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (presentKeys != null)
+            {
+                foreach (string? key in presentKeys)
                 {
-                    return candidate;
+                    if (!string.IsNullOrWhiteSpace(key))
+                    {
+                        present.Add(key.Trim());
+                    }
                 }
             }
-            return string.Format(pattern, 1);
+            Area_Home? home = map?.areaManager?.Home as Area_Home;
+            if (home != null && !present.Contains(SafeZoneRules.HomeKey))
+            {
+                string homeLabel = (home.Label ?? "").Trim();
+                result.Add(new SafeZoneCandidate
+                {
+                    Key = SafeZoneRules.HomeKey,
+                    Label = homeLabel.Length > 0 ? homeLabel : "Home"
+                });
+            }
+            if (definitions != null)
+            {
+                foreach (ZoneDefinition? definition in definitions)
+                {
+                    if (definition == null)
+                    {
+                        continue;
+                    }
+                    string key = (definition.Key ?? "").Trim();
+                    if (key.Length == 0 || present.Contains(key)
+                        || SafeZoneRules.IsHomeKey(key))
+                    {
+                        continue;
+                    }
+                    result.Add(new SafeZoneCandidate
+                    {
+                        Key = key,
+                        Label = definition.Label ?? key
+                    });
+                }
+            }
+            if (map != null)
+            {
+                foreach (Area area in AssignableAreas(map))
+                {
+                    if (!(area is Area_Allowed allowed))
+                    {
+                        continue;
+                    }
+                    string areaLabel = (allowed.Label ?? "").Trim();
+                    if (areaLabel.Length == 0
+                        || ZonePolicyRules.FindDefinitionByLabel(definitions, areaLabel) != null)
+                    {
+                        continue;
+                    }
+                    bool duplicateLabel = false;
+                    for (int i = 0; i < result.Count; i++)
+                    {
+                        if (result[i].Area != null && string.Equals(result[i].Label, areaLabel,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            duplicateLabel = true;
+                            break;
+                        }
+                    }
+                    if (duplicateLabel)
+                    {
+                        continue;
+                    }
+                    result.Add(new SafeZoneCandidate
+                    {
+                        Label = areaLabel,
+                        Area = allowed
+                    });
+                }
+            }
+            return result;
         }
 
         /// <summary>

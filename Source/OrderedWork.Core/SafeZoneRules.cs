@@ -124,6 +124,65 @@ namespace OrderedWork.Core
     public static class SafeZoneRules
     {
         public const int MaxZones = 5;
+        public const string HomeKey = "home";
+
+        public static bool IsHomeKey(string? key)
+        {
+            return string.Equals((key ?? "").Trim(), HomeKey,
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static List<SafeZoneEntry> DefaultMapEntries()
+        {
+            return new List<SafeZoneEntry>
+            {
+                new SafeZoneEntry { Key = HomeKey, Enabled = true }
+            };
+        }
+
+        /// <summary>True when the map name owns a stored list, even an empty one.</summary>
+        public static bool HasStoredMapList(IEnumerable<SafeZoneMapList>? maps, string? mapName)
+        {
+            string name = NormalizeMapName(mapName);
+            if (name.Length == 0)
+            {
+                return false;
+            }
+            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
+            for (int i = 0; i < normalized.Count; i++)
+            {
+                if (string.Equals(normalized[i].MapName, name,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Effective safe-zone list for a map: the stored list when the map owns one
+        /// (including an explicit empty list), otherwise the default Home entry.
+        /// </summary>
+        public static List<SafeZoneEntry> EffectiveMapEntries(
+            IEnumerable<SafeZoneMapList>? maps, string? mapName)
+        {
+            string name = NormalizeMapName(mapName);
+            if (name.Length == 0)
+            {
+                return new List<SafeZoneEntry>();
+            }
+            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
+            for (int i = 0; i < normalized.Count; i++)
+            {
+                if (string.Equals(normalized[i].MapName, name,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return NormalizeEntries(normalized[i].Entries);
+                }
+            }
+            return DefaultMapEntries();
+        }
         public const float DefaultSafeThreshold = 0.5f;
         public const float DefaultDangerThreshold = 0.5f;
         public const float DefaultDangerCapacity = 3f;
@@ -255,13 +314,6 @@ namespace OrderedWork.Core
                 }
                 result[index].Entries = normalizedEntries;
             }
-            for (int i = result.Count - 1; i >= 0; i--)
-            {
-                if (result[i].Entries.Count == 0)
-                {
-                    result.RemoveAt(i);
-                }
-            }
             return result;
         }
 
@@ -312,10 +364,18 @@ namespace OrderedWork.Core
             }
             if (normalizedEntries.Count == 0)
             {
+                // Keep an explicit empty list so the default Home entry is not re-applied.
                 if (existing >= 0)
                 {
-                    normalized.RemoveAt(existing);
+                    normalized[existing].MapName = name;
+                    normalized[existing].Entries = new List<SafeZoneEntry>();
+                    return normalized;
                 }
+                normalized.Add(new SafeZoneMapList
+                {
+                    MapName = name,
+                    Entries = new List<SafeZoneEntry>()
+                });
                 return normalized;
             }
             if (existing >= 0)
@@ -336,7 +396,7 @@ namespace OrderedWork.Core
             {
                 return NormalizeKeys(ownKeys);
             }
-            return EffectiveKeys(mode, ownKeys, EntriesForMap(maps, mapName));
+            return EffectiveKeys(mode, ownKeys, EffectiveMapEntries(maps, mapName));
         }
 
         public static SafeZoneEntryState ResolveEntryState(bool hasDefinition,

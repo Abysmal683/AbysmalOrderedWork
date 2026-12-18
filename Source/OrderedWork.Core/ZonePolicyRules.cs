@@ -31,6 +31,14 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>Kind of map area shown by the zone manager list.</summary>
+    public enum ZoneAreaKind
+    {
+        Allowed = 0,
+        Home = 1,
+        Technical = 2
+    }
+
     /// <summary>Pure description of one area of a map for the zone manager list.</summary>
     public sealed class ZoneAreaInfo
     {
@@ -40,6 +48,7 @@ namespace OrderedWork.Core
         public string ColorHex { get; init; } = ZonePolicyRules.DefaultZoneColorHex;
         public int CellCount { get; init; }
         public bool AreaIsAllowed { get; init; }
+        public ZoneAreaKind Kind { get; init; } = ZoneAreaKind.Allowed;
     }
 
     /// <summary>
@@ -219,6 +228,28 @@ namespace OrderedWork.Core
     public static class ZonePolicyRules
     {
         public const string DefaultZoneColorHex = "#4FA3FF";
+        public const bool DefaultWorkControlZoneColumn = true;
+        public const int WorkControlZoneColumnSettingsVersion = 1;
+
+        /// <summary>True for Home and player-created allowed areas only.</summary>
+        public static bool IsImportantArea(ZoneAreaKind kind)
+        {
+            return kind == ZoneAreaKind.Allowed || kind == ZoneAreaKind.Home;
+        }
+
+        /// <summary>
+        /// Resolves the Work Control zone column toggle, migrating older configs
+        /// that predate the version stamp to the new default.
+        /// </summary>
+        public static bool ResolveWorkControlZoneColumn(bool storedValue, ref int version)
+        {
+            if (version < WorkControlZoneColumnSettingsVersion)
+            {
+                version = WorkControlZoneColumnSettingsVersion;
+                return DefaultWorkControlZoneColumn;
+            }
+            return storedValue;
+        }
 
         public static readonly string[] ColorPalette =
         {
@@ -325,7 +356,7 @@ namespace OrderedWork.Core
             {
                 foreach (ZoneAreaInfo? area in areas)
                 {
-                    if (area != null)
+                    if (area != null && IsImportantArea(area.Kind))
                     {
                         areaList.Add(area);
                     }

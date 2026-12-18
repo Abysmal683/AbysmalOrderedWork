@@ -17,7 +17,8 @@ namespace OrderedWork.UI
         private const float SafeZoneHeaderHeight = 16f;
         private const float SafeZoneRowHeight = 18f;
         private const float SafeZoneGap = 1f;
-        private const float SafeZoneRowButtonWidth = 16f;
+        private readonly UiDragState pawnSafeZoneDrag = new UiDragState("pawn-safe-zone");
+        private Pawn? pawnSafeZoneDragPawn;
 
         private Map? detailZoneMap;
         private Area? detailZoneArea;
@@ -132,11 +133,16 @@ namespace OrderedWork.UI
 
         private void DrawPawnSafeZoneSection(Rect area, float availableHeight)
         {
+            if (!ReferenceEquals(pawnSafeZoneDragPawn, pawn))
+            {
+                pawnSafeZoneDrag.Cancel();
+                pawnSafeZoneDragPawn = pawn;
+            }
             PawnWorkOrder? entry = PawnSafeZoneEntry();
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
             List<string> ownKeys = SafeZoneRules.NormalizeKeys(entry?.safeZoneKeys);
             List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> global = SafeZoneStore.CopyEntriesForMap(
+            List<SafeZoneEntry> global = SafeZoneStore.CopyEffectiveEntriesForMap(
                 SafeZoneService.MapNameFor(detailZoneMap ?? pawn?.Map));
             float y = area.y;
             Rect header = new Rect(area.x, y, area.width, SafeZoneHeaderHeight);
@@ -185,7 +191,8 @@ namespace OrderedWork.UI
                         Rect row = new Rect(area.x, y + i * SafeZoneRowHeight,
                             area.width, SafeZoneRowHeight);
                         WorkPanel.DrawRowText(UiInset.All(row, UiSpacing.Micro),
-                            SafeZoneLabelFor(globalKeys[i], definitions));
+                            SafeZoneLabelFor(globalKeys[i], definitions,
+                                detailZoneMap ?? pawn?.Map));
                     }
                 }
             }
@@ -199,12 +206,29 @@ namespace OrderedWork.UI
                 }
                 else
                 {
+                    float ownRowsTop = y;
+                    int removeAt = -1;
                     for (int i = 0; i < rowSlots && i < ownKeys.Count; i++)
                     {
-                        Rect row = new Rect(area.x, y + i * SafeZoneRowHeight,
+                        Rect row = new Rect(area.x, ownRowsTop + i * SafeZoneRowHeight,
                             area.width, SafeZoneRowHeight);
-                        DrawPawnSafeZoneRow(row, entry, ownKeys, i, definitions);
+                        if (DrawPawnSafeZoneRow(row, entry, ownKeys, i, definitions,
+                            detailZoneMap ?? pawn?.Map))
+                        {
+                            removeAt = i;
+                            break;
+                        }
                     }
+                    if (removeAt >= 0 && entry != null)
+                    {
+                        List<string> updated = new List<string>(ownKeys);
+                        updated.RemoveAt(removeAt);
+                        entry.safeZoneKeys = SafeZoneRules.NormalizeKeys(updated);
+                        pawnSafeZoneDrag.Cancel();
+                        NotifyPawnSafeZoneChanged();
+                        return;
+                    }
+                    HandlePawnSafeZoneDrag(entry, ownKeys, ownRowsTop);
                 }
             }
             Rect addRect = new Rect(area.x,
@@ -214,73 +238,56 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            bool hasDefinition = HasAvailableSafeZoneDefinition(ownKeys, definitions);
+            Map? safeZoneMap = detailZoneMap ?? pawn?.Map;
+            List<ZoneAssignmentService.SafeZoneCandidate> candidates = safeZoneMap != null
+                ? ZoneAssignmentService.SafeZoneCandidates(safeZoneMap, definitions, ownKeys)
+                : new List<ZoneAssignmentService.SafeZoneCandidate>();
             bool canAdd = entry != null && mode == SafeZoneMode.Own
-                && ownKeys.Count < SafeZoneRules.MaxZones && hasDefinition;
+                && ownKeys.Count < SafeZoneRules.MaxZones && candidates.Count > 0;
             string addTip = mode == SafeZoneMode.Inherit
                 ? T("OrderedWork.Zone.SafeZones.OwnFirstTip",
                     "Switch to Own list to edit this pawn's safe zones.")
                 : ownKeys.Count >= SafeZoneRules.MaxZones
                     ? T("OrderedWork.Zone.SafeZones.Max", "Maximum 5 safe zones.")
-                    : definitions.Count == 0
-                        ? T("OrderedWork.Zone.SafeZones.NoDefinitions",
-                            "Create a zone in the Zone Manager first.")
-                        : !hasDefinition
-                            ? T("OrderedWork.Zone.SafeZones.AllAdded",
-                                "Every zone is already in this pawn's list.")
-                            : T("OrderedWork.Zone.SafeZones.AddTip",
-                                "Add a zone to this pawn's safe-zone list.");
+                    : candidates.Count == 0
+                        ? T("OrderedWork.Zone.SafeZones.AllAdded",
+                            "Every zone is already in this pawn's list.")
+                        : T("OrderedWork.Zone.SafeZones.AddTip",
+                            "Add a zone to this pawn's safe-zone list.");
             string addLabel = T("OrderedWork.Zone.SafeZones.Add", "Add") + " ("
                 + ownKeys.Count + "/" + SafeZoneRules.MaxZones + ")";
             if (UiButtonBar.ButtonEllipsis(addRect, addLabel, canAdd, addTip))
             {
-                ShowOwnSafeZoneMenu(entry!, ownKeys, definitions);
+                ShowOwnSafeZoneMenu(entry!, ownKeys, definitions, safeZoneMap);
             }
         }
 
-        private void DrawPawnSafeZoneRow(Rect row, PawnWorkOrder? entry,
-            List<string> ownKeys, int index, List<ZoneDefinition> definitions)
+        private bool DrawPawnSafeZoneRow(Rect row, PawnWorkOrder? entry,
+            List<string> ownKeys, int index, List<ZoneDefinition> definitions, Map? map)
         {
             Widgets.DrawBoxSolid(row, UiColors.Card);
             UiBorder.Draw(row);
-            float buttonsWidth = SafeZoneRowButtonWidth * 3f + UiSpacing.Micro * 2f;
             Rect labelRect = new Rect(row.x + UiSpacing.Micro, row.y,
-                Mathf.Max(0f, row.width - buttonsWidth - UiSpacing.Pad), row.height);
+                Mathf.Max(0f, row.width - UiSpacing.Micro * 2f), row.height);
             WorkPanel.DrawRowText(labelRect,
-                SafeZoneLabelFor(ownKeys[index], definitions));
-            float buttonX = row.xMax - buttonsWidth - UiSpacing.Micro;
-            Rect upRect = new Rect(buttonX, row.y + 1f, SafeZoneRowButtonWidth,
-                row.height - 2f);
-            Rect downRect = new Rect(buttonX + SafeZoneRowButtonWidth + UiSpacing.Micro,
-                row.y + 1f, SafeZoneRowButtonWidth, row.height - 2f);
-            Rect removeRect = new Rect(
-                buttonX + (SafeZoneRowButtonWidth + UiSpacing.Micro) * 2f, row.y + 1f,
-                SafeZoneRowButtonWidth, row.height - 2f);
-            if (UiButtonBar.Button(upRect, "↑", index > 0,
-                T("OrderedWork.Zone.SafeZones.UpTip",
-                    "Move this safe zone earlier (higher priority on ties).")))
+                SafeZoneLabelFor(ownKeys[index], definitions, map));
+            TooltipHandler.TipRegion(row, T("OrderedWork.Zone.SafeZones.DragTip",
+                "Left-drag to reorder; right-click to remove."));
+            if (!pawnSafeZoneDrag.IsAny && Event.current.type == EventType.MouseDown
+                && row.Contains(Event.current.mousePosition))
             {
-                MovePawnSafeZone(entry, ownKeys, index, -1);
-                return;
-            }
-            if (UiButtonBar.Button(downRect, "↓", index < ownKeys.Count - 1,
-                T("OrderedWork.Zone.SafeZones.DownTip", "Move this safe zone later.")))
-            {
-                MovePawnSafeZone(entry, ownKeys, index, 1);
-                return;
-            }
-            if (UiButtonBar.Button(removeRect, "×", true,
-                T("OrderedWork.Zone.SafeZones.RemoveTip",
-                    "Remove this safe zone from this pawn's list.")))
-            {
-                if (entry != null)
+                if (Event.current.button == 1)
                 {
-                    List<string> updated = new List<string>(ownKeys);
-                    updated.RemoveAt(index);
-                    entry.safeZoneKeys = SafeZoneRules.NormalizeKeys(updated);
-                    NotifyPawnSafeZoneChanged();
+                    Event.current.Use();
+                    return true;
+                }
+                if (Event.current.button == 0)
+                {
+                    pawnSafeZoneDrag.Begin(index, ownKeys[index] ?? index.ToString(),
+                        Event.current.mousePosition);
                 }
             }
+            return false;
         }
 
         private PawnWorkOrder? PawnSafeZoneEntry()
@@ -299,52 +306,106 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            pawnSafeZoneDrag.Cancel();
             entry.safeZoneMode = mode;
             entry.safeZoneKeys = SafeZoneRules.NormalizeKeys(entry.safeZoneKeys);
             NotifyPawnSafeZoneChanged();
         }
 
-        private void MovePawnSafeZone(PawnWorkOrder? entry, List<string> ownKeys, int index,
-            int delta)
+        private void HandlePawnSafeZoneDrag(PawnWorkOrder? entry, List<string> ownKeys,
+            float rowsTop)
         {
-            if (entry == null || index < 0 || index >= ownKeys.Count)
+            if (pawnSafeZoneDrag.CancelIfReleased())
             {
                 return;
             }
-            int target = index + delta;
-            if (target < 0 || target >= ownKeys.Count)
+            if (!pawnSafeZoneDrag.IsAny)
+            {
+                return;
+            }
+            Vector2 mouse = Event.current.mousePosition;
+            if (Event.current.type == EventType.MouseDrag)
+            {
+                if (!pawnSafeZoneDrag.UpdateMoved(mouse, 4f))
+                {
+                    return;
+                }
+                int target = Mathf.FloorToInt((mouse.y - rowsTop) / SafeZoneRowHeight);
+                if (target < 0 || target >= ownKeys.Count)
+                {
+                    pawnSafeZoneDrag.ClearTarget();
+                }
+                else
+                {
+                    pawnSafeZoneDrag.Hover(new UiDragTarget(target,
+                        ownKeys[target] ?? target.ToString(), false), mouse);
+                }
+                Event.current.Use();
+            }
+            else if (Event.current.type == EventType.MouseUp)
+            {
+                bool completed = pawnSafeZoneDrag.TryComplete(out UiDragResult result);
+                if (completed)
+                {
+                    MovePawnSafeZoneTo(entry, ownKeys, result.SourceIndex, result.TargetIndex);
+                }
+                pawnSafeZoneDrag.Cancel();
+                Event.current.Use();
+            }
+        }
+
+        private void MovePawnSafeZoneTo(PawnWorkOrder? entry, List<string> ownKeys,
+            int source, int target)
+        {
+            if (entry == null || source < 0 || source >= ownKeys.Count
+                || target < 0 || target >= ownKeys.Count || source == target)
             {
                 return;
             }
             List<string> updated = new List<string>(ownKeys);
-            string key = updated[index];
-            updated.RemoveAt(index);
-            updated.Insert(target, key);
+            string key = updated[source];
+            updated.RemoveAt(source);
+            updated.Insert(Mathf.Clamp(target, 0, updated.Count), key);
             entry.safeZoneKeys = SafeZoneRules.NormalizeKeys(updated);
             NotifyPawnSafeZoneChanged();
         }
 
         private void ShowOwnSafeZoneMenu(PawnWorkOrder entry, List<string> ownKeys,
-            List<ZoneDefinition> definitions)
+            List<ZoneDefinition> definitions, Map? map)
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            foreach (ZoneDefinition? definition in definitions)
+            List<ZoneAssignmentService.SafeZoneCandidate> candidates =
+                ZoneAssignmentService.SafeZoneCandidates(map, definitions, ownKeys);
+            foreach (ZoneAssignmentService.SafeZoneCandidate candidate in candidates)
             {
-                if (definition == null)
-                {
-                    continue;
-                }
-                bool present = ownKeys.Any(key => string.Equals(key, definition.Key,
-                    StringComparison.OrdinalIgnoreCase));
-                if (present)
-                {
-                    continue;
-                }
-                ZoneDefinition captured = definition;
-                options.Add(new FloatMenuOption(captured.Label ?? captured.Key,
+                ZoneAssignmentService.SafeZoneCandidate captured = candidate;
+                options.Add(new FloatMenuOption(captured.Label,
                     delegate
                     {
-                        List<string> updated = new List<string>(ownKeys) { captured.Key };
+                        string key = captured.Key;
+                        if (captured.Area != null)
+                        {
+                            ZoneDefinition? created =
+                                ZoneAssignmentService.EnsureDefinitionForArea(captured.Area);
+                            if (created == null)
+                            {
+                                Messages.Message(T("OrderedWork.Zone.Manager.CreateFailedTip",
+                                    "The zone could not be created."),
+                                    MessageTypeDefOf.RejectInput, false);
+                                return;
+                            }
+                            key = created.Key;
+                        }
+                        if (string.IsNullOrEmpty(key))
+                        {
+                            return;
+                        }
+                        List<string> updated = new List<string>(ownKeys);
+                        if (!updated.Any(existing => string.Equals(existing, key,
+                            StringComparison.OrdinalIgnoreCase)))
+                        {
+                            updated.Add(key);
+                        }
                         entry.safeZoneKeys = SafeZoneRules.NormalizeKeys(updated);
                         NotifyPawnSafeZoneChanged();
                     }));
@@ -356,27 +417,16 @@ namespace OrderedWork.UI
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
-        private static bool HasAvailableSafeZoneDefinition(List<string> keys,
-            List<ZoneDefinition> definitions)
+        private static string SafeZoneLabelFor(string key, List<ZoneDefinition> definitions,
+            Map? map = null)
         {
-            for (int i = 0; i < definitions.Count; i++)
+            if (SafeZoneRules.IsHomeKey(key))
             {
-                ZoneDefinition? definition = definitions[i];
-                if (definition == null)
-                {
-                    continue;
-                }
-                if (!keys.Any(key => string.Equals(key, definition.Key,
-                    StringComparison.OrdinalIgnoreCase)))
-                {
-                    return true;
-                }
+                string home = map?.areaManager?.Home?.Label ?? "";
+                return home.Length > 0
+                    ? home
+                    : T("OrderedWork.Zone.SafeZones.Home", "Home");
             }
-            return false;
-        }
-
-        private static string SafeZoneLabelFor(string key, List<ZoneDefinition> definitions)
-        {
             ZoneDefinition? definition = ZonePolicyRules.FindDefinition(definitions, key);
             if (definition != null)
             {
@@ -454,6 +504,7 @@ namespace OrderedWork.UI
 
         private void SetZoneMap(Map map)
         {
+            pawnSafeZoneDrag.Cancel();
             detailZoneMap = map;
             RefreshZoneAssignmentForMap();
         }

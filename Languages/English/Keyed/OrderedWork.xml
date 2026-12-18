@@ -25,7 +25,6 @@
   <OrderedWork.Common.Delete>Delete</OrderedWork.Common.Delete>
   <OrderedWork.Common.Cancel>Cancel</OrderedWork.Common.Cancel>
   <OrderedWork.Common.ConfirmDelete>Confirm delete</OrderedWork.Common.ConfirmDelete>
-  <OrderedWork.Common.ApplyToPawn>Apply to pawn</OrderedWork.Common.ApplyToPawn>
   <OrderedWork.Common.SearchColonist>Search colonist</OrderedWork.Common.SearchColonist>
   <OrderedWork.Filter.Title>Skill filters</OrderedWork.Filter.Title>
   <OrderedWork.Filter.Level>Level</OrderedWork.Filter.Level>
@@ -129,18 +128,12 @@
   <OrderedWork.Main.Previous>Previous colonist</OrderedWork.Main.Previous>
   <OrderedWork.Main.Next>Next colonist</OrderedWork.Main.Next>
   <OrderedWork.Main.SearchTip>Search another colonist without closing details</OrderedWork.Main.SearchTip>
-  <OrderedWork.Main.PanelLocked>Panel movement is locked in this tab.</OrderedWork.Main.PanelLocked>
-  <OrderedWork.Common.Active>Active</OrderedWork.Common.Active>
   <OrderedWork.Common.Any>Any</OrderedWork.Common.Any>
   <OrderedWork.Common.Clear>Clear</OrderedWork.Common.Clear>
   <OrderedWork.Common.NoMatches>No matches</OrderedWork.Common.NoMatches>
   <OrderedWork.Common.Incapable>Incapable</OrderedWork.Common.Incapable>
-  <OrderedWork.Common.LegacySnapshot>legacy snapshot</OrderedWork.Common.LegacySnapshot>
-  <OrderedWork.Common.NotConfigured>not configured</OrderedWork.Common.NotConfigured>
-  <OrderedWork.Common.Off>Off</OrderedWork.Common.Off>
   <OrderedWork.Givers.Emergency>Emergency giver</OrderedWork.Givers.Emergency>
   <OrderedWork.Givers.Verb>Verb: </OrderedWork.Givers.Verb>
-  <OrderedWork.Overrides.ApparelPolicy> | apparel policy </OrderedWork.Overrides.ApparelPolicy>
   <OrderedWork.Palette.CannotDo>Ordered Work: </OrderedWork.Palette.CannotDo>
   <OrderedWork.Palette.CannotDoSuffix> selected pawn(s) cannot do </OrderedWork.Palette.CannotDoSuffix>
   <OrderedWork.Palette.IncapableSuffix> (Incapable).</OrderedWork.Palette.IncapableSuffix>
@@ -190,7 +183,6 @@
   <OrderedWork.Status.Dead>Dead</OrderedWork.Status.Dead>
   <OrderedWork.Status.Down>Down</OrderedWork.Status.Down>
   <OrderedWork.Status.Ok>OK</OrderedWork.Status.Ok>
-  <OrderedWork.Tab.Clothing>Clothing</OrderedWork.Tab.Clothing>
   <OrderedWork.Tab.Work>Work</OrderedWork.Tab.Work>
   <OrderedWork.Work.SelectType>Select a WorkType.</OrderedWork.Work.SelectType>
   <OrderedWork.WorkControl.Age>Age: </OrderedWork.WorkControl.Age>
@@ -210,9 +202,7 @@
   <OrderedWork.WorkControl.InvertTip>Invert the Work filter where it applies</OrderedWork.WorkControl.InvertTip>
   <OrderedWork.WorkControl.Level>Level: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Load a colony</OrderedWork.WorkControl.LoadColony>
-  <OrderedWork.WorkControl.CopyWork>Copy work assignments</OrderedWork.WorkControl.CopyWork>
   <OrderedWork.WorkControl.WorkCopied>Work clipboard copied from {0}.</OrderedWork.WorkControl.WorkCopied>
-  <OrderedWork.WorkControl.PasteWork>Paste work assignments from {0}</OrderedWork.WorkControl.PasteWork>
   <OrderedWork.WorkControl.PasteClipboard>Paste clipboard from {0} to {1}</OrderedWork.WorkControl.PasteClipboard>
   <OrderedWork.WorkControl.PasteGivers>Paste givers from {0} to {1}</OrderedWork.WorkControl.PasteGivers>
   <OrderedWork.WorkControl.PasteBoth>Paste WorkTypes + givers from {0} to {1}</OrderedWork.WorkControl.PasteBoth>
@@ -221,7 +211,6 @@
   <OrderedWork.WorkControl.WorkPasted>Pasted work clipboard from {0} to {1}.</OrderedWork.WorkControl.WorkPasted>
   <OrderedWork.WorkControl.NoColonists>No free colonists</OrderedWork.WorkControl.NoColonists>
   <OrderedWork.WorkControl.NoMatch>No pawns match</OrderedWork.WorkControl.NoMatch>
-  <OrderedWork.WorkControl.Not>Not</OrderedWork.WorkControl.Not>
   <OrderedWork.WorkControl.NothingAdd>Nothing available to add</OrderedWork.WorkControl.NothingAdd>
   <OrderedWork.WorkControl.Off>Off</OrderedWork.WorkControl.Off>
   <OrderedWork.WorkControl.Passion>Passion: </OrderedWork.WorkControl.Passion>
@@ -273,10 +262,6 @@
   <OrderedWork.Equipment.Tabs.Other>Other</OrderedWork.Equipment.Tabs.Other>
   <OrderedWork.Equipment.Editor.SaveAs>Save As...</OrderedWork.Equipment.Editor.SaveAs>
   <OrderedWork.Equipment.Editor.SaveAsTitle>Save equipment set as</OrderedWork.Equipment.Editor.SaveAsTitle>
-  <OrderedWork.Equipment.Editor.CellTooltip>Select this cell.</OrderedWork.Equipment.Editor.CellTooltip>
-  <OrderedWork.Equipment.Editor.RemoveHint>Right-click to remove.</OrderedWork.Equipment.Editor.RemoveHint>
-  <OrderedWork.Equipment.Editor.AddHint>Click to add.</OrderedWork.Equipment.Editor.AddHint>
-  <OrderedWork.Equipment.Editor.Unsaved>Unsaved changes.</OrderedWork.Equipment.Editor.Unsaved>
   <OrderedWork.Equipment.Editor.Discard>Discard</OrderedWork.Equipment.Editor.Discard>
   <OrderedWork.Equipment.Editor.LoadTitle>Equipment sets</OrderedWork.Equipment.Editor.LoadTitle>
   <OrderedWork.Equipment.Editor.DeleteConfirm>Delete this set?</OrderedWork.Equipment.Editor.DeleteConfirm>
@@ -286,11 +271,9 @@
   <OrderedWork.Equipment.Editor.NewSetNameTip>Name for the new equipment set.</OrderedWork.Equipment.Editor.NewSetNameTip>
   <OrderedWork.Equipment.Editor.NameLabel>Name</OrderedWork.Equipment.Editor.NameLabel>
   <OrderedWork.Equipment.Editor.SearchTip>Search apparel.</OrderedWork.Equipment.Editor.SearchTip>
-  <OrderedWork.Equipment.Editor.Equip>equip</OrderedWork.Equipment.Editor.Equip>
   <OrderedWork.Equipment.Metadata.Summary>Summary</OrderedWork.Equipment.Metadata.Summary>
   <OrderedWork.Equipment.Metadata.Section.General>General benefits</OrderedWork.Equipment.Metadata.Section.General>
   <OrderedWork.Equipment.Metadata.Section.Features>Features</OrderedWork.Equipment.Metadata.Section.Features>
-  <OrderedWork.Equipment.Metadata.Section.Resistances>Resistances</OrderedWork.Equipment.Metadata.Section.Resistances>
   <OrderedWork.Equipment.Metadata.Section.Body>Body parts</OrderedWork.Equipment.Metadata.Section.Body>
   <OrderedWork.Equipment.Metadata.Charges>Charges</OrderedWork.Equipment.Metadata.Charges>
   <OrderedWork.Equipment.Metadata.DestroyOnEmpty>destroy on empty</OrderedWork.Equipment.Metadata.DestroyOnEmpty>
@@ -307,10 +290,8 @@
   <OrderedWork.Equipment.Metadata.Material>Material</OrderedWork.Equipment.Metadata.Material>
   <OrderedWork.Equipment.Metadata.NoMaterial>none</OrderedWork.Equipment.Metadata.NoMaterial>
   <OrderedWork.Equipment.Metadata.Quality>Quality</OrderedWork.Equipment.Metadata.Quality>
-  <OrderedWork.Equipment.Metadata.DefaultQuality>Normal</OrderedWork.Equipment.Metadata.DefaultQuality>
   <OrderedWork.Equipment.Metadata.Compare>Compare</OrderedWork.Equipment.Metadata.Compare>
   <OrderedWork.Equipment.Metadata.Pick>Pick</OrderedWork.Equipment.Metadata.Pick>
-  <OrderedWork.Equipment.Metadata.Insulation>Insulation</OrderedWork.Equipment.Metadata.Insulation>
   <OrderedWork.Equipment.Metadata.Comfort>Comfort</OrderedWork.Equipment.Metadata.Comfort>
   <OrderedWork.Equipment.Metadata.ComfortTip>The pawn's comfortable temperature range after worn apparel. This is the pawn stat ComfyTemperatureMin/Max, not the apparel insulation offset.</OrderedWork.Equipment.Metadata.ComfortTip>
   <OrderedWork.Equipment.InventoryView.Actual>Actual</OrderedWork.Equipment.InventoryView.Actual>
@@ -320,7 +301,6 @@
   <OrderedWork.Equipment.InventoryRequired>Required inventory</OrderedWork.Equipment.InventoryRequired>
   <OrderedWork.Equipment.InventoryRequiredTip>Sets are summed first. The pawn override adjusts that total; Fixed trims surplus only while undrafted.</OrderedWork.Equipment.InventoryRequiredTip>
   <OrderedWork.Equipment.InventoryAddRequiredTip>Create a new required group and pick its items in Addable.</OrderedWork.Equipment.InventoryAddRequiredTip>
-  <OrderedWork.Equipment.InventoryMode.Fixed>Fixed</OrderedWork.Equipment.InventoryMode.Fixed>
   <OrderedWork.Equipment.InventoryMode.FixedTip>Keeps the exact target while undrafted and trims surplus.</OrderedWork.Equipment.InventoryMode.FixedTip>
   <OrderedWork.Equipment.InventorySets>Sets</OrderedWork.Equipment.InventorySets>
   <OrderedWork.Equipment.InventoryOverride>Override</OrderedWork.Equipment.InventoryOverride>
@@ -330,7 +310,6 @@
   <OrderedWork.Equipment.InventoryActual>Actual</OrderedWork.Equipment.InventoryActual>
   <OrderedWork.Equipment.InventoryDecrease>Decrease the pawn override.</OrderedWork.Equipment.InventoryDecrease>
   <OrderedWork.Equipment.InventoryIncrease>Increase the pawn override.</OrderedWork.Equipment.InventoryIncrease>
-  <OrderedWork.Equipment.RemoveInventoryOverride>Remove pawn override</OrderedWork.Equipment.RemoveInventoryOverride>
   <OrderedWork.Equipment.InventoryAddRequired>Add required item</OrderedWork.Equipment.InventoryAddRequired>
   <OrderedWork.Equipment.InventorySearchRequired>Search inventory items.</OrderedWork.Equipment.InventorySearchRequired>
   <OrderedWork.Equipment.InventoryNoMatch>No inventory items match.</OrderedWork.Equipment.InventoryNoMatch>
@@ -338,12 +317,9 @@
   <OrderedWork.Equipment.Quantity>Quantity</OrderedWork.Equipment.Quantity>
   <OrderedWork.Equipment.QuantityStepTip>Shift x10 · Ctrl x100 · Ctrl+Shift x1000.</OrderedWork.Equipment.QuantityStepTip>
   <OrderedWork.Equipment.CounterCountTip>Count: {0}</OrderedWork.Equipment.CounterCountTip>
-  <OrderedWork.Equipment.Metadata.Cold>Cold</OrderedWork.Equipment.Metadata.Cold>
-  <OrderedWork.Equipment.Metadata.Heat>Heat</OrderedWork.Equipment.Metadata.Heat>
   <OrderedWork.Equipment.Metadata.Failed>Metadata unavailable.</OrderedWork.Equipment.Metadata.Failed>
   <OrderedWork.Equipment.Open>Equipment</OrderedWork.Equipment.Open>
   <OrderedWork.Equipment.OpenTip>Equipment sets and editor</OrderedWork.Equipment.OpenTip>
-  <OrderedWork.Equipment.CurrentGear>Current gear</OrderedWork.Equipment.CurrentGear>
   <OrderedWork.Equipment.WornLegend>Simple list of equipped apparel. Click a row to filter Addable by the cells it occupies; right-click for actions.</OrderedWork.Equipment.WornLegend>
   <OrderedWork.Equipment.NoWornApparel>No worn apparel.</OrderedWork.Equipment.NoWornApparel>
   <OrderedWork.Equipment.SelectWornCells>Select cells</OrderedWork.Equipment.SelectWornCells>
@@ -351,7 +327,6 @@
   <OrderedWork.Equipment.WeightTip>Equipment: {0} kg · Apparel: {1} kg · Inventory: {2} kg · Carried: {3} kg · Capacity: {4} kg</OrderedWork.Equipment.WeightTip>
   <OrderedWork.Equipment.Weight>Weight</OrderedWork.Equipment.Weight>
   <OrderedWork.Equipment.Apparel>Apparel</OrderedWork.Equipment.Apparel>
-  <OrderedWork.Equipment.Primary>Primary</OrderedWork.Equipment.Primary>
   <OrderedWork.Equipment.Inventory>Inventory</OrderedWork.Equipment.Inventory>
   <OrderedWork.Equipment.Carrying>Carrying</OrderedWork.Equipment.Carrying>
   <OrderedWork.Equipment.Sets>Sets</OrderedWork.Equipment.Sets>
@@ -361,7 +336,6 @@
   <OrderedWork.Equipment.AddSearchTip>Search apparel, weapons or materials.</OrderedWork.Equipment.AddSearchTip>
   <OrderedWork.Equipment.NoAddable>No available copies.</OrderedWork.Equipment.NoAddable>
   <OrderedWork.Equipment.EquipDirect>Click to equip this exact copy.</OrderedWork.Equipment.EquipDirect>
-  <OrderedWork.Equipment.EquipDirectBlocked>This copy does not fit the selected cell.</OrderedWork.Equipment.EquipDirectBlocked>
   <OrderedWork.Equipment.EquipDirectQueued>Queued Wear for {0}.</OrderedWork.Equipment.EquipDirectQueued>
   <OrderedWork.Equipment.EquipDirectFailed>Could not queue the Wear job.</OrderedWork.Equipment.EquipDirectFailed>
   <OrderedWork.Equipment.PrimaryLocked>Primary locked: {0}. This pawn will not change primary automatically. Right-click the primary to unlock.</OrderedWork.Equipment.PrimaryLocked>
@@ -375,7 +349,6 @@
   <OrderedWork.Equipment.Assign>Assign</OrderedWork.Equipment.Assign>
   <OrderedWork.Equipment.SearchSets>Search saved sets.</OrderedWork.Equipment.SearchSets>
   <OrderedWork.Equipment.NoSets>No saved sets match.</OrderedWork.Equipment.NoSets>
-  <OrderedWork.Equipment.AllItems>All items</OrderedWork.Equipment.AllItems>
   <OrderedWork.Equipment.AllCells>All cells</OrderedWork.Equipment.AllCells>
   <OrderedWork.Equipment.CellCount>{0} cells</OrderedWork.Equipment.CellCount>
   <OrderedWork.Equipment.ChooseLayer>Choose the layer group.</OrderedWork.Equipment.ChooseLayer>
@@ -383,18 +356,12 @@
   <OrderedWork.Equipment.WeaponsEquipables>Primary hand</OrderedWork.Equipment.WeaponsEquipables>
   <OrderedWork.Equipment.Weapons>Weapons</OrderedWork.Equipment.Weapons>
   <OrderedWork.Equipment.PrimaryWeapon>Primary weapon</OrderedWork.Equipment.PrimaryWeapon>
-  <OrderedWork.Equipment.PrimaryTip>Current primary weapon/tool. Click to filter Addable to map weapons.</OrderedWork.Equipment.PrimaryTip>
   <OrderedWork.Equipment.None>None</OrderedWork.Equipment.None>
   <OrderedWork.Equipment.NoSummary>No summary rows.</OrderedWork.Equipment.NoSummary>
   <OrderedWork.Equipment.SetsReadHint>Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment.</OrderedWork.Equipment.SetsReadHint>
   <OrderedWork.Equipment.RoleReadHint>Sets in this role are read top to bottom. Drag to reorder; right-click removes; + assigns another.</OrderedWork.Equipment.RoleReadHint>
   <OrderedWork.Equipment.JobSetHint>The active WorkType set is global; edit it from the WorkType palette.</OrderedWork.Equipment.JobSetHint>
-  <OrderedWork.Equipment.EquipWeaponQueued>Queued Equip for {0}.</OrderedWork.Equipment.EquipWeaponQueued>
-  <OrderedWork.Equipment.EquipWeaponFailed>Could not queue the Equip job.</OrderedWork.Equipment.EquipWeaponFailed>
-  <OrderedWork.Equipment.CellsLegend>Green: planned/equipped. Blue: alternative/fallback. Yellow: reserved or blocked. Gray: empty/hole. L: forced/locked. Click selects; Shift/Ctrl toggles; right-click opens lock/remove actions.</OrderedWork.Equipment.CellsLegend>
   <OrderedWork.Equipment.Forced>Forced / locked</OrderedWork.Equipment.Forced>
-  <OrderedWork.Equipment.ClearForced>Clear forced item</OrderedWork.Equipment.ClearForced>
-  <OrderedWork.Equipment.RemoveWorn>Remove worn item</OrderedWork.Equipment.RemoveWorn>
   <OrderedWork.Equipment.RemoveWornFailed>Could not remove the worn item.</OrderedWork.Equipment.RemoveWornFailed>
   <OrderedWork.Equipment.NoCellActions>No cell actions.</OrderedWork.Equipment.NoCellActions>
   <OrderedWork.Equipment.ForcePrimary>Force primary</OrderedWork.Equipment.ForcePrimary>
@@ -412,7 +379,6 @@
   <OrderedWork.Equipment.Use>Use</OrderedWork.Equipment.Use>
   <OrderedWork.Equipment.UseFailed>Could not use that item.</OrderedWork.Equipment.UseFailed>
   <OrderedWork.Equipment.AddFromMap>Add from map</OrderedWork.Equipment.AddFromMap>
-  <OrderedWork.Equipment.WearAndCollect>Wear and collect replaced</OrderedWork.Equipment.WearAndCollect>
   <OrderedWork.Equipment.DropOne>Drop 1</OrderedWork.Equipment.DropOne>
   <OrderedWork.Equipment.DropX>Drop X...</OrderedWork.Equipment.DropX>
   <OrderedWork.Equipment.DropAll>Drop all</OrderedWork.Equipment.DropAll>  <OrderedWork.Equipment.DropXTitle>Drop {0} x {1}</OrderedWork.Equipment.DropXTitle>
@@ -420,16 +386,13 @@
   <OrderedWork.Equipment.MoreTip>Inventory actions.</OrderedWork.Equipment.MoreTip>
   <OrderedWork.Equipment.DropNonRequired>Drop non-required</OrderedWork.Equipment.DropNonRequired>
   <OrderedWork.Equipment.FillRequired>Fill required</OrderedWork.Equipment.FillRequired>
-  <OrderedWork.Equipment.FillRequiredTip>Take only the inventory items required by the current plan.</OrderedWork.Equipment.FillRequiredTip>
   <OrderedWork.Equipment.WearAndDrop>Wear and drop replaced</OrderedWork.Equipment.WearAndDrop>
   <OrderedWork.Equipment.DropAllInventory>Drop all</OrderedWork.Equipment.DropAllInventory>
-  <OrderedWork.Equipment.DropAllInventoryTip>Drop every inventory item.</OrderedWork.Equipment.DropAllInventoryTip>
   <OrderedWork.Equipment.WearPlannedApparel>Wear planned apparel</OrderedWork.Equipment.WearPlannedApparel>
   <OrderedWork.Equipment.EquipmentActions>Equipped item actions.</OrderedWork.Equipment.EquipmentActions>
   <OrderedWork.Equipment.LockAllWorn>Lock all equipped</OrderedWork.Equipment.LockAllWorn>
   <OrderedWork.Equipment.UnlockAllWorn>Unlock all equipped</OrderedWork.Equipment.UnlockAllWorn>  <OrderedWork.Equipment.DropAllWorn>Drop all equipped</OrderedWork.Equipment.DropAllWorn>
-  <OrderedWork.Equipment.StoreAllWorn>Remove and store all</OrderedWork.Equipment.StoreAllWorn>  <OrderedWork.Equipment.Scanning>Scanning {0}/{1}</OrderedWork.Equipment.Scanning>
-  <OrderedWork.Equipment.ScanningMap>Scanning map...</OrderedWork.Equipment.ScanningMap>  <OrderedWork.Equipment.MoveCarriedToInventory>Move to inventory</OrderedWork.Equipment.MoveCarriedToInventory>
+  <OrderedWork.Equipment.StoreAllWorn>Remove and store all</OrderedWork.Equipment.StoreAllWorn>
   <OrderedWork.Equipment.CarryStoreFailed>Could not move that carried item into inventory.</OrderedWork.Equipment.CarryStoreFailed>
   <OrderedWork.Equipment.DropCarried>Drop on the ground</OrderedWork.Equipment.DropCarried>
   <OrderedWork.Equipment.CarryDropFailed>Could not drop that carried item.</OrderedWork.Equipment.CarryDropFailed>
@@ -457,8 +420,6 @@
   <OrderedWork.Equipment.ReservedByWorn>Reserved by a worn footprint.</OrderedWork.Equipment.ReservedByWorn>
   <OrderedWork.Equipment.Role.Job>Job</OrderedWork.Equipment.Role.Job>
   <OrderedWork.Equipment.OpenEditor>Open editor</OrderedWork.Equipment.OpenEditor>
-  <OrderedWork.Equipment.Assigned>assigned</OrderedWork.Equipment.Assigned>
-  <OrderedWork.Equipment.Available>available</OrderedWork.Equipment.Available>
   <OrderedWork.Equipment.Role.Mandatory>Mandatory</OrderedWork.Equipment.Role.Mandatory>
   <OrderedWork.Equipment.Role.Emergency>Emergency</OrderedWork.Equipment.Role.Emergency>
   <OrderedWork.Equipment.TagStatus.Paused>Paused</OrderedWork.Equipment.TagStatus.Paused>
@@ -481,30 +442,19 @@
   <OrderedWork.Common.DropdownArrow>  ▼</OrderedWork.Common.DropdownArrow>
   <OrderedWork.WorkControl.Any>Any</OrderedWork.WorkControl.Any>
   <OrderedWork.Stats.PercentLine>{0}: {1}%</OrderedWork.Stats.PercentLine>
-  <OrderedWork.Equipment.AssignHint>Right-click to assign or remove.</OrderedWork.Equipment.AssignHint>
   <OrderedWork.Equipment.WorkTypeHint>Global WorkType set.</OrderedWork.Equipment.WorkTypeHint>
-  <OrderedWork.Equipment.NoOverrides>No equipment overrides.</OrderedWork.Equipment.NoOverrides>
-  <OrderedWork.Equipment.ClearOverrides>Clear all overrides</OrderedWork.Equipment.ClearOverrides>
   <OrderedWork.Equipment.Overrides>Overrides</OrderedWork.Equipment.Overrides>
-  <OrderedWork.Equipment.OverrideLine>{0} · {1}</OrderedWork.Equipment.OverrideLine>
-  <OrderedWork.Equipment.OverrideCell>{0} · {1}</OrderedWork.Equipment.OverrideCell>
-  <OrderedWork.Equipment.Metadata.Section.Global>Global</OrderedWork.Equipment.Metadata.Section.Global>
-  <OrderedWork.Equipment.Metadata.Section.Equipment>Equipment</OrderedWork.Equipment.Metadata.Section.Equipment>
-  <OrderedWork.Equipment.Metadata.Section.Inventory>Inventory</OrderedWork.Equipment.Metadata.Section.Inventory>
-  <OrderedWork.Equipment.Metadata.Primary>Primary</OrderedWork.Equipment.Metadata.Primary>
   <OrderedWork.Equipment.Metadata.Weight>Expected weight</OrderedWork.Equipment.Metadata.Weight>
   <OrderedWork.Equipment.Metadata.WeightTip>Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds the pawn's carrying capacity.</OrderedWork.Equipment.Metadata.WeightTip>
   <OrderedWork.Equipment.Metadata.WeightTipReference>Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds a baseline colono's carrying capacity.</OrderedWork.Equipment.Metadata.WeightTipReference>
   <OrderedWork.Equipment.Metadata.Layers>Layers</OrderedWork.Equipment.Metadata.Layers>
   <OrderedWork.Equipment.Metadata.BodyParts>Body parts</OrderedWork.Equipment.Metadata.BodyParts>
-  <OrderedWork.Equipment.Metadata.Effect>Effect</OrderedWork.Equipment.Metadata.Effect>
   <OrderedWork.Equipment.Metadata.ChooseQuality>Choose the preview quality.</OrderedWork.Equipment.Metadata.ChooseQuality>
   <OrderedWork.Equipment.Metadata.ChooseMaterial>Choose the preview material.</OrderedWork.Equipment.Metadata.ChooseMaterial>
   <OrderedWork.Equipment.Metadata.MaterialSearch>Search materials.</OrderedWork.Equipment.Metadata.MaterialSearch>
   <OrderedWork.Equipment.Metadata.NoMaterials>No materials.</OrderedWork.Equipment.Metadata.NoMaterials>
   <OrderedWork.Equipment.Metadata.PinFirst>Pin an item first.</OrderedWork.Equipment.Metadata.PinFirst>
   <OrderedWork.Equipment.Metadata.NoPin>No pinned item.</OrderedWork.Equipment.Metadata.NoPin>
-  <OrderedWork.Equipment.Metadata.Inventory>Inventory</OrderedWork.Equipment.Metadata.Inventory>
   <OrderedWork.Equipment.EquipPrimary>Equip</OrderedWork.Equipment.EquipPrimary>
   <OrderedWork.Equipment.EquipPrimaryTip>Builds only primary weapon jobs. Apparel and inventory are untouched.</OrderedWork.Equipment.EquipPrimaryTip>
   <OrderedWork.Equipment.PrimaryEquipNothing>No primary equipment change.</OrderedWork.Equipment.PrimaryEquipNothing>
@@ -516,8 +466,6 @@
   <OrderedWork.Config.General.EquipmentEnabledTip>Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods.</OrderedWork.Config.General.EquipmentEnabledTip>
   <OrderedWork.Config.General.EquipmentIdleWholeMap>Search whole map outside work</OrderedWork.Config.General.EquipmentIdleWholeMap>
   <OrderedWork.Config.General.EquipmentIdleWholeMapTip>On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas.</OrderedWork.Config.General.EquipmentIdleWholeMapTip>
-  <OrderedWork.Config.General.EquipmentSearchArea>Limit search to workbench area</OrderedWork.Config.General.EquipmentSearchArea>
-  <OrderedWork.Config.General.EquipmentSearchAreaTip>When enabled, searches around the active workbench/job area. When disabled, searches the map.</OrderedWork.Config.General.EquipmentSearchAreaTip>
   <OrderedWork.Config.General.EquipmentDragGap>Show apparel drag slot body</OrderedWork.Config.General.EquipmentDragGap>
   <OrderedWork.Config.General.EquipmentDragGapTip>On: show a phantom slot body at the drag destination. Off: show an insertion line only.</OrderedWork.Config.General.EquipmentDragGapTip>
   <OrderedWork.Config.General.WorkControlDragGap>Show Work Control drag slot body</OrderedWork.Config.General.WorkControlDragGap>
@@ -558,10 +506,8 @@
   <OrderedWork.Palette.EquipmentOpen>Open editor</OrderedWork.Palette.EquipmentOpen>
   <OrderedWork.Palette.EquipmentUnassign>Unassign equipment set</OrderedWork.Palette.EquipmentUnassign>
   <OrderedWork.Palette.EquipmentNone>No WorkType equipment sets.</OrderedWork.Palette.EquipmentNone>
-  <OrderedWork.Palette.EquipmentMissing>Equipment set not found.</OrderedWork.Palette.EquipmentMissing>
   <OrderedWork.Equipment.Editor.SaveFailed>The equipment set could not be saved.</OrderedWork.Equipment.Editor.SaveFailed>
   <OrderedWork.Palette.EquipmentReassign>Reassign equipment set...</OrderedWork.Palette.EquipmentReassign>
-  <OrderedWork.Equipment.OverrideRemoveHint>Right-click to remove this override.</OrderedWork.Equipment.OverrideRemoveHint>
   <OrderedWork.Palette.EquipmentAssigned>Equipment set assigned.</OrderedWork.Palette.EquipmentAssigned>
   <OrderedWork.Palette.EquipmentUnassigned>Equipment set unassigned.</OrderedWork.Palette.EquipmentUnassigned>
   <OrderedWork.Equipment.EquipQueued>Queued {0} equipment job(s).</OrderedWork.Equipment.EquipQueued>
@@ -576,7 +522,6 @@
   <OrderedWork.Equipment.Editor.NewDefaultName>New equipment</OrderedWork.Equipment.Editor.NewDefaultName>
   <OrderedWork.Equipment.Editor.UnsavedTitle>Unsaved changes</OrderedWork.Equipment.Editor.UnsavedTitle>
   <OrderedWork.Equipment.Editor.UnsavedHint>Save this set, discard the changes, or cancel.</OrderedWork.Equipment.Editor.UnsavedHint>
-  <OrderedWork.Equipment.Editor.CellFirst>First: </OrderedWork.Equipment.Editor.CellFirst>
   <OrderedWork.Equipment.Metadata.Unpin>Unpin</OrderedWork.Equipment.Metadata.Unpin>
   <OrderedWork.Equipment.Editor.CellOrder>Order: </OrderedWork.Equipment.Editor.CellOrder>
   <OrderedWork.Equipment.Editor.CellEmpty>No apparel in this cell.</OrderedWork.Equipment.Editor.CellEmpty>
@@ -607,8 +552,6 @@
   <OrderedWork.Equipment.Editor.AvailableAdd>Can be added</OrderedWork.Equipment.Editor.AvailableAdd>
   <OrderedWork.Equipment.Editor.AvailableFallback>Would be a fallback</OrderedWork.Equipment.Editor.AvailableFallback>
   <OrderedWork.Equipment.Editor.AvailableBlocked>Blocked by the current set</OrderedWork.Equipment.Editor.AvailableBlocked>
-  <OrderedWork.Equipment.Editor.Remove>Remove</OrderedWork.Equipment.Editor.Remove>
-  <OrderedWork.Equipment.Editor.Cancel>Cancel</OrderedWork.Equipment.Editor.Cancel>
   <OrderedWork.Equipment.Editor.GroupDone>Already grouped by primary apparel.</OrderedWork.Equipment.Editor.GroupDone>
   <OrderedWork.Equipment.Editor.WeaponTitle>Weapon / Tool</OrderedWork.Equipment.Editor.WeaponTitle>
   <OrderedWork.Equipment.Editor.WeaponEmpty>No primary weapon or tool</OrderedWork.Equipment.Editor.WeaponEmpty>
@@ -627,7 +570,6 @@
   <OrderedWork.Equipment.Editor.WeaponDamage>Damage </OrderedWork.Equipment.Editor.WeaponDamage>
   <OrderedWork.Equipment.WeaponRangedArmorPen>Ranged armor pen</OrderedWork.Equipment.WeaponRangedArmorPen>
   <OrderedWork.Equipment.WeaponCaC>CaC</OrderedWork.Equipment.WeaponCaC>
-  <OrderedWork.Equipment.DressingAnchor>Dressing anchor</OrderedWork.Equipment.DressingAnchor>
   <OrderedWork.Equipment.DressingAnchorOn>Dressing anchor (active)</OrderedWork.Equipment.DressingAnchorOn>
   <OrderedWork.Equipment.DressingAnchorOff>Dressing anchor (inactive)</OrderedWork.Equipment.DressingAnchorOff>
   <OrderedWork.Equipment.DressingAnchorTip>Use this storage as the preferred place to dress and leave work clothing.</OrderedWork.Equipment.DressingAnchorTip>
@@ -636,8 +578,6 @@
   <OrderedWork.Equipment.DressingAnchorArea>Area: orbital trade beacon model. Walls and closed doors block the search.</OrderedWork.Equipment.DressingAnchorArea>
   <OrderedWork.Equipment.DressingAnchorGroup>Group: {0}</OrderedWork.Equipment.DressingAnchorGroup>
   <OrderedWork.Equipment.DressingAnchorCleanupDrop>Allow cleanup drops at this anchor</OrderedWork.Equipment.DressingAnchorCleanupDrop>
-  <OrderedWork.Equipment.DressingAnchorRadiusTitle>Dressing anchor radius</OrderedWork.Equipment.DressingAnchorRadiusTitle>
-  <OrderedWork.Equipment.DressingAnchorLivePreview>Changes apply immediately and are saved with the anchor.</OrderedWork.Equipment.DressingAnchorLivePreview>
   <OrderedWork.Equipment.DressingAnchorOverlaps>Overlaps with: {0}</OrderedWork.Equipment.DressingAnchorOverlaps>
   <OrderedWork.Equipment.DressingAnchorConfigure>Configure anchor...</OrderedWork.Equipment.DressingAnchorConfigure>
   <OrderedWork.Equipment.DressingAnchorCopyPage>Copy anchor page</OrderedWork.Equipment.DressingAnchorCopyPage>
@@ -646,22 +586,16 @@
   <OrderedWork.Equipment.DressingAnchorConfigTitle>Dressing anchor configuration</OrderedWork.Equipment.DressingAnchorConfigTitle>
   <OrderedWork.Equipment.DressingAnchorAccept>Accept</OrderedWork.Equipment.DressingAnchorAccept>
   <OrderedWork.Equipment.DressingAnchorDefault>Default</OrderedWork.Equipment.DressingAnchorDefault>
-  <OrderedWork.Equipment.DressingAnchorCancel>Cancel</OrderedWork.Equipment.DressingAnchorCancel>
-  <OrderedWork.Equipment.DressingAnchorAdjustRadius>Adjust search radius...</OrderedWork.Equipment.DressingAnchorAdjustRadius>
   <OrderedWork.Equipment.DressingAnchorRadiusSlider>Search radius: {0}</OrderedWork.Equipment.DressingAnchorRadiusSlider>
-  <OrderedWork.Equipment.DressingAnchorUseDefaultRadius>Use default radius ({0})</OrderedWork.Equipment.DressingAnchorUseDefaultRadius>
   <OrderedWork.Equipment.DressingAnchorNextActive>Next active anchor</OrderedWork.Equipment.DressingAnchorNextActive>
   <OrderedWork.Equipment.DressingAnchorSearchTitle>Dressing anchors</OrderedWork.Equipment.DressingAnchorSearchTitle>
   <OrderedWork.Equipment.DressingAnchorSearch>Search anchors.</OrderedWork.Equipment.DressingAnchorSearch>
   <OrderedWork.Equipment.DressingAnchorSearchDetail>{0} cells  ·  {1}</OrderedWork.Equipment.DressingAnchorSearchDetail>
   <OrderedWork.Equipment.DressingAnchorNoMatches>No active anchors match.</OrderedWork.Equipment.DressingAnchorNoMatches>
-  <OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>Configure WorkTypes...</OrderedWork.Equipment.DressingAnchorConfigureWorkTypes>
-  <OrderedWork.Equipment.DressingAnchorWorkTypesTitle>Dressing anchor WorkTypes</OrderedWork.Equipment.DressingAnchorWorkTypesTitle>
   <OrderedWork.Equipment.DressingAnchorWorkTypesSearch>Search WorkTypes.</OrderedWork.Equipment.DressingAnchorWorkTypesSearch>
   <OrderedWork.Equipment.DressingAnchorToggleAll>All</OrderedWork.Equipment.DressingAnchorToggleAll>
   <OrderedWork.Equipment.DressingAnchorToggleNone>None</OrderedWork.Equipment.DressingAnchorToggleNone>
   <OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>No WorkTypes match.</OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>
-  <OrderedWork.Equipment.DressingAnchorAtLeastOne>At least one WorkType must remain selected.</OrderedWork.Equipment.DressingAnchorAtLeastOne>
   <OrderedWork.Equipment.DressingAnchorRequireConfig>Select at least one WorkType or enable cleanup drops.</OrderedWork.Equipment.DressingAnchorRequireConfig>
   <OrderedWork.Equipment.AnchorAdded>Dressing anchor added.</OrderedWork.Equipment.AnchorAdded>
   <OrderedWork.Equipment.AnchorRemoved>Dressing anchor removed.</OrderedWork.Equipment.AnchorRemoved>
@@ -673,16 +607,11 @@
   <OrderedWork.Equipment.WeaponCooldown>Cooldown</OrderedWork.Equipment.WeaponCooldown>
   <OrderedWork.Equipment.WeaponRange>Range</OrderedWork.Equipment.WeaponRange>
   <OrderedWork.Equipment.WeaponCaCArmorPen>CaC armor pen</OrderedWork.Equipment.WeaponCaCArmorPen>
-  <OrderedWork.Equipment.Editor.WeaponPenetration>Penetration </OrderedWork.Equipment.Editor.WeaponPenetration>
   <OrderedWork.Equipment.Editor.WeaponAccuracy>Accuracy T </OrderedWork.Equipment.Editor.WeaponAccuracy>
   <OrderedWork.Equipment.Editor.InventoryTitle>Inventory</OrderedWork.Equipment.Editor.InventoryTitle>
-  <OrderedWork.Equipment.Editor.InventoryAdd>Add item</OrderedWork.Equipment.Editor.InventoryAdd>
-  <OrderedWork.Equipment.Editor.InventoryAddTip>Add an item to this set's inventory.</OrderedWork.Equipment.Editor.InventoryAddTip>
   <OrderedWork.Equipment.Editor.InventoryCandidates>Choose inventory item</OrderedWork.Equipment.Editor.InventoryCandidates>
   <OrderedWork.Equipment.Editor.InventorySearchTip>Search inventory items.</OrderedWork.Equipment.Editor.InventorySearchTip>
   <OrderedWork.Equipment.Editor.InventoryTooltip>Left-click select; double-click or right-click add.</OrderedWork.Equipment.Editor.InventoryTooltip>
-  <OrderedWork.Equipment.Editor.RemoveWeaponConfirm>Remove all weapon/tool alternatives from this set?</OrderedWork.Equipment.Editor.RemoveWeaponConfirm>
-  <OrderedWork.Equipment.Editor.RemoveWeaponTitle>Remove weapon slot</OrderedWork.Equipment.Editor.RemoveWeaponTitle>
   <OrderedWork.Equipment.Editor.RemoveInventoryConfirm>Remove this inventory item from the set?</OrderedWork.Equipment.Editor.RemoveInventoryConfirm>
   <OrderedWork.Equipment.Editor.RemoveInventoryTitle>Remove inventory item</OrderedWork.Equipment.Editor.RemoveInventoryTitle>
   <OrderedWork.Equipment.Editor.NoInventory>No inventory items.</OrderedWork.Equipment.Editor.NoInventory>
@@ -726,7 +655,6 @@
   <OrderedWork.Equipment.Addable.DotInGroup>In this group</OrderedWork.Equipment.Addable.DotInGroup>
   <OrderedWork.Equipment.Addable.DotAddedExtra>Added extra to this group</OrderedWork.Equipment.Addable.DotAddedExtra>
   <OrderedWork.Equipment.Addable.DotRemoved>Removed from the original list (re-addable)</OrderedWork.Equipment.Addable.DotRemoved>
-  <OrderedWork.Equipment.Addable.DotOtherGroup>In another group with higher priority</OrderedWork.Equipment.Addable.DotOtherGroup>
   <OrderedWork.Equipment.Addable.DotDeactivated>Deactivated by a higher-priority group or copy</OrderedWork.Equipment.Addable.DotDeactivated>
   <OrderedWork.Equipment.Addable.DotNone>Not in a group</OrderedWork.Equipment.Addable.DotNone>
   <OrderedWork.Equipment.Addable.ReaddTip>Click to re-add this item to the group.</OrderedWork.Equipment.Addable.ReaddTip>
@@ -742,26 +670,13 @@
   <OrderedWork.Equipment.RequiredPanel.NoAlternatives>No alternatives yet.</OrderedWork.Equipment.RequiredPanel.NoAlternatives>
   <OrderedWork.Equipment.RequiredPanel.Locks>Locks</OrderedWork.Equipment.RequiredPanel.Locks>
   <OrderedWork.Equipment.RequiredPanel.Overrides>Pawn overrides</OrderedWork.Equipment.RequiredPanel.Overrides>
-  <OrderedWork.Equipment.RequiredPanel.Clean>No override</OrderedWork.Equipment.RequiredPanel.Clean>
-  <OrderedWork.Equipment.RequiredPanel.FromSet>from set: {0}</OrderedWork.Equipment.RequiredPanel.FromSet>
-  <OrderedWork.Equipment.RequiredPanel.NoOverride>no override</OrderedWork.Equipment.RequiredPanel.NoOverride>
-  <OrderedWork.Equipment.RequiredPanel.UnlockTip>Release this lock or remove this override.</OrderedWork.Equipment.RequiredPanel.UnlockTip>
   <OrderedWork.Equipment.RequiredPanel.PrimaryLock>Primary: {0}</OrderedWork.Equipment.RequiredPanel.PrimaryLock>
-  <OrderedWork.Equipment.RequiredPanel.PrimaryLockTip>The primary weapon is locked. Unlock to let the plan choose again.</OrderedWork.Equipment.RequiredPanel.PrimaryLockTip>
-  <OrderedWork.Equipment.RequiredPanel.ForcedTip>Locked garment. Unlock to release it.</OrderedWork.Equipment.RequiredPanel.ForcedTip>
-  <OrderedWork.Equipment.RequiredPanel.HandGroup>Hand group: {0}</OrderedWork.Equipment.RequiredPanel.HandGroup>
-  <OrderedWork.Equipment.RequiredPanel.HandUnlockTip>Unlock this hand group.</OrderedWork.Equipment.RequiredPanel.HandUnlockTip>
-  <OrderedWork.Equipment.RequiredPanel.HandEditTip>Set hand group. Edit its alternatives in the set editor.</OrderedWork.Equipment.RequiredPanel.HandEditTip>
   <OrderedWork.Equipment.RequiredPanel.HandGroupBlocked>Only hand-equippable weapons can go in a hand group.</OrderedWork.Equipment.RequiredPanel.HandGroupBlocked>
-  <OrderedWork.Equipment.RequiredPanel.NoLocks>No locks.</OrderedWork.Equipment.RequiredPanel.NoLocks>
   <OrderedWork.Equipment.RequiredPanel.NoOverrides>No pawn overrides.</OrderedWork.Equipment.RequiredPanel.NoOverrides>
   <OrderedWork.Equipment.RequiredPanel.CustomGroup>Custom group: {0}</OrderedWork.Equipment.RequiredPanel.CustomGroup>
-  <OrderedWork.Equipment.RequiredPanel.CustomGroupTip>Pawn custom group. Adjust its count or remove it with ×.</OrderedWork.Equipment.RequiredPanel.CustomGroupTip>
   <OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>Custom group</OrderedWork.Equipment.RequiredPanel.CustomGroupLabel>
   <OrderedWork.Equipment.RequiredPanel.GroupOverride>Group override: {0}</OrderedWork.Equipment.RequiredPanel.GroupOverride>
-  <OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>Adjust this group override or remove it with × or right-click.</OrderedWork.Equipment.RequiredPanel.GroupOverrideTip>
   <OrderedWork.Equipment.RequiredPanel.NoGroupTarget>Select a required group or press + in Required.</OrderedWork.Equipment.RequiredPanel.NoGroupTarget>
-  <OrderedWork.Equipment.RequiredPanel.NoCleanEntries>No set-only entries.</OrderedWork.Equipment.RequiredPanel.NoCleanEntries>
   <OrderedWork.Equipment.RequiredPanel.OpenGroup>Open group</OrderedWork.Equipment.RequiredPanel.OpenGroup>
   <OrderedWork.Equipment.RequiredPanel.DragPriorityTip>Drag to reorder priority.</OrderedWork.Equipment.RequiredPanel.DragPriorityTip>
   <OrderedWork.Equipment.RequiredPanel.OverrideReasons>Overrides: {0}</OrderedWork.Equipment.RequiredPanel.OverrideReasons>
@@ -800,13 +715,11 @@
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesForMap>Safe zones — {0}</OrderedWork.Zone.Manager.SafeZonesForMap>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone order stored per map name (up to 5). When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone order stored per map name (up to 5). Maps without a stored list start with Home. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
-  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add a zone to the global safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone to this map's safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
-  <OrderedWork.Zone.Manager.SafeZoneNoDefinitions>Create a zone first.</OrderedWork.Zone.Manager.SafeZoneNoDefinitions>
   <OrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone is already in the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
-  <OrderedWork.Zone.Manager.SafeZoneRemoveTip>Remove this safe zone from this map's list.</OrderedWork.Zone.Manager.SafeZoneRemoveTip>
   <OrderedWork.Zone.Manager.SafeZoneMissing>Missing zone ({0})</OrderedWork.Zone.Manager.SafeZoneMissing>
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
   <OrderedWork.Zone.Manager.SafeZoneStoredTip>Stored under map name "{0}"; other map names keep their own list.</OrderedWork.Zone.Manager.SafeZoneStoredTip>
@@ -814,12 +727,11 @@
   <OrderedWork.Zone.Manager.SafeZoneStateTip>Blue = resolved area exists and the list is OK. Red = missing zone, no area on this map, or no space.</OrderedWork.Zone.Manager.SafeZoneStateTip>
   <OrderedWork.Zone.Manager.SafeZoneStateOk>Area "{0}" exists on this map ({1} cell(s)); list entry OK.</OrderedWork.Zone.Manager.SafeZoneStateOk>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: stored key "{0}" has no definition.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
-  <OrderedWork.Zone.Manager.SafeZoneStateMissingArea>No allowed area exists on this map for "{0}".</OrderedWork.Zone.Manager.SafeZoneStateMissingArea>
+  <OrderedWork.Zone.Manager.SafeZoneStateMissingArea>No area exists on this map for "{0}".</OrderedWork.Zone.Manager.SafeZoneStateMissingArea>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
-  <OrderedWork.Zone.Manager.SafeZonePickerTip>Choose another zone for this entry.</OrderedWork.Zone.Manager.SafeZonePickerTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this map's stored list; Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this map's list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Own list</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Use the global safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -829,11 +741,7 @@
   <OrderedWork.Zone.SafeZones.AddTip>Add a zone to this pawn's safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
   <OrderedWork.Zone.SafeZones.Max>Maximum 5 safe zones.</OrderedWork.Zone.SafeZones.Max>
   <OrderedWork.Zone.SafeZones.Missing>Missing zone ({0})</OrderedWork.Zone.SafeZones.Missing>
-  <OrderedWork.Zone.SafeZones.UpTip>Move this safe zone earlier (higher priority on ties).</OrderedWork.Zone.SafeZones.UpTip>
-  <OrderedWork.Zone.SafeZones.DownTip>Move this safe zone later.</OrderedWork.Zone.SafeZones.DownTip>
-  <OrderedWork.Zone.SafeZones.RemoveTip>Remove this safe zone from this pawn's list.</OrderedWork.Zone.SafeZones.RemoveTip>
   <OrderedWork.Zone.SafeZones.OwnFirstTip>Switch to Own list to edit this pawn's safe zones.</OrderedWork.Zone.SafeZones.OwnFirstTip>
-  <OrderedWork.Zone.SafeZones.NoDefinitions>Create a zone in the Zone Manager first.</OrderedWork.Zone.SafeZones.NoDefinitions>
   <OrderedWork.Zone.SafeZones.AllAdded>Every zone is already in this pawn's list.</OrderedWork.Zone.SafeZones.AllAdded>
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</OrderedWork.Config.General.SafeZoneWeightsInfo>
@@ -845,4 +753,7 @@
   <OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>Weight of roof cover, light and walkable terrain in the zone.</OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>
   <OrderedWork.Config.General.SafeZoneDistanceWeight>Distance weight: {0}</OrderedWork.Config.General.SafeZoneDistanceWeight>
   <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
+  <OrderedWork.Zone.SafeZones.Home>Home</OrderedWork.Zone.SafeZones.Home>
+  <OrderedWork.Zone.SafeZones.HomeTip>Home is the map's home area; removing it leaves the list empty until you add another zone.</OrderedWork.Zone.SafeZones.HomeTip>
+  <OrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.SafeZones.DragTip>
 </LanguageData>
