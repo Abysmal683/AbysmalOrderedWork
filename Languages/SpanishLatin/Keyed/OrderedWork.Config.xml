@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <OrderedWork.Config.General.CoreSection>Ajustes principales</OrderedWork.Config.General.CoreSection>
   <OrderedWork.Config.General.RestartNotice>Ordered Work (Core): los cambios se aplican al reiniciar.</OrderedWork.Config.General.RestartNotice>
   <OrderedWork.Config.General.Version>Versión del mod: {0}</OrderedWork.Config.General.Version>
   <OrderedWork.Config.General.AutoRecommend>Recomendar automáticamente en colonias nuevas</OrderedWork.Config.General.AutoRecommend>
@@ -25,7 +24,6 @@
   <OrderedWork.Config.General.CancelReset>Cancelar reinicio</OrderedWork.Config.General.CancelReset>
   <OrderedWork.Config.General.CancelResetTip>Cancela el reinicio pendiente.</OrderedWork.Config.General.CancelResetTip>
   <OrderedWork.Config.General.BackupWarning>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</OrderedWork.Config.General.BackupWarning>
-  <OrderedWork.Config.Rules.Section>Reglas</OrderedWork.Config.Rules.Section>
   <OrderedWork.Config.Rules.RestartNotice>Ordered Work (Core): los cambios se aplican al reiniciar.</OrderedWork.Config.Rules.RestartNotice>
   <OrderedWork.Config.Rules.SplitNotice>La división copia etiquetas de trabajo, habilidades, etapas de vida y disponibilidad mecánica.</OrderedWork.Config.Rules.SplitNotice>
   <OrderedWork.Config.Rules.WorkOrderSection>Tipos de trabajo y orden</OrderedWork.Config.Rules.WorkOrderSection>
@@ -52,7 +50,6 @@
   <OrderedWork.Config.Rules.RestartApply>Los cambios de Dividir/Fusionar se aplican tras reiniciar.</OrderedWork.Config.Rules.RestartApply>
   <OrderedWork.Config.Profiles.Info>Perfiles JSON globales (los cambios pendientes se aplican al reiniciar):</OrderedWork.Config.Profiles.Info>
   <OrderedWork.Config.Profiles.ListError>No se pudieron listar los perfiles: {0}</OrderedWork.Config.Profiles.ListError>
-  <OrderedWork.Config.Profiles.Active>Perfil activo: {0}  ▼</OrderedWork.Config.Profiles.Active>
   <OrderedWork.Config.Profiles.Selected>Seleccionado {0}. Se aplicará al próximo arranque.</OrderedWork.Config.Profiles.Selected>
   <OrderedWork.Config.Profiles.SaveAs>Guardar como</OrderedWork.Config.Profiles.SaveAs>
   <OrderedWork.Config.Profiles.SaveCurrent>Guardar actual como perfil</OrderedWork.Config.Profiles.SaveCurrent>
@@ -72,29 +69,13 @@
   <OrderedWork.Config.Order.Info>Orden de WorkGivers: elige un tipo de trabajo y arrastra la lista de destino. Arriba = primero.</OrderedWork.Config.Order.Info>
   <OrderedWork.Config.Order.WorkType>Tipo de trabajo: </OrderedWork.Config.Order.WorkType>
   <OrderedWork.Config.Order.SelectWorkType>Seleccionar tipo de trabajo</OrderedWork.Config.Order.SelectWorkType>
-  <OrderedWork.Config.Order.ResetInfo>Reiniciar cambios contra reference.json:</OrderedWork.Config.Order.ResetInfo>
-  <OrderedWork.Config.Order.NoActive>No hay perfil activo ni referencia disponible.</OrderedWork.Config.Order.NoActive>
-  <OrderedWork.Config.Order.NoPending>No hay perfil pendiente o activo disponible.</OrderedWork.Config.Order.NoPending>
-  <OrderedWork.Config.Order.NoModified>No hay tipos de trabajo modificados.</OrderedWork.Config.Order.NoModified>
-  <OrderedWork.Config.Order.DeleteSplit>Eliminar división: </OrderedWork.Config.Order.DeleteSplit>
-  <OrderedWork.Config.Order.Restore>Restaurar: </OrderedWork.Config.Order.Restore>
-  <OrderedWork.Config.Order.Delete>Eliminar</OrderedWork.Config.Order.Delete>
-  <OrderedWork.Config.Order.RestoreButton>Restaurar</OrderedWork.Config.Order.RestoreButton>
-  <OrderedWork.Config.Order.ResetApplied>Reinicio escrito en pendiente y aplicado ahora.</OrderedWork.Config.Order.ResetApplied>
-  <OrderedWork.Config.Order.SplitDeleted>División eliminada: {0}</OrderedWork.Config.Order.SplitDeleted>
-  <OrderedWork.Config.Order.Restored>Restaurado: {0}</OrderedWork.Config.Order.Restored>
-  <OrderedWork.Config.Order.ResetPending>El reinicio se escribe en pendiente; no modifica definiciones activas hasta reiniciar.</OrderedWork.Config.Order.ResetPending>
   <OrderedWork.Config.GiverOrder.Applied>Orden de WorkGivers de {0} aplicado.</OrderedWork.Config.GiverOrder.Applied>
   <OrderedWork.Config.GiverOrder.Saved>Orden de WorkGivers guardado para {0}.</OrderedWork.Config.GiverOrder.Saved>
   <OrderedWork.Config.Helpers.WorkGivers>WorkGivers:</OrderedWork.Config.Helpers.WorkGivers>
   <OrderedWork.Config.Helpers.WorkType>Tipo de trabajo: </OrderedWork.Config.Helpers.WorkType>
   <OrderedWork.Config.Helpers.OrderApplied>Orden de tipos de trabajo aplicado.</OrderedWork.Config.Helpers.OrderApplied>
-  <OrderedWork.Config.SplitMeta.Info>Metadatos de la división (el defName es estable):</OrderedWork.Config.SplitMeta.Info>
-  <OrderedWork.Config.SplitMeta.DefName>defName: {0}</OrderedWork.Config.SplitMeta.DefName>
   <OrderedWork.Config.SplitMeta.Label>Etiqueta</OrderedWork.Config.SplitMeta.Label>
   <OrderedWork.Config.SplitMeta.Description>Descripción</OrderedWork.Config.SplitMeta.Description>
-  <OrderedWork.Config.SplitMeta.Save>Guardar metadatos de la división</OrderedWork.Config.SplitMeta.Save>
-  <OrderedWork.Config.SplitMeta.Saved>Metadatos de la división guardados para {0}.</OrderedWork.Config.SplitMeta.Saved>
   <OrderedWork.Config.SplitMerge.Info>Editor Dividir / Fusionar / Ordenar. Los borradores son temporales; las entradas guardadas se aplican al reiniciar.</OrderedWork.Config.SplitMerge.Info>
   <OrderedWork.Config.SplitMerge.Tip>Consejo: usa Ctrl+rueda o arrastra la barra de una columna para desplazarla; la rueda normal desplaza los ajustes.</OrderedWork.Config.SplitMerge.Tip>
   <OrderedWork.Config.SplitMerge.SplitTab>Dividir</OrderedWork.Config.SplitMerge.SplitTab>
@@ -163,7 +144,6 @@
   <OrderedWork.Config.SplitMerge.Splits>Divisiones existentes</OrderedWork.Config.SplitMerge.Splits>
   <OrderedWork.Config.SplitMerge.Edit>Editar</OrderedWork.Config.SplitMerge.Edit>
   <OrderedWork.Config.SplitMerge.ConfirmDelete>Confirmar</OrderedWork.Config.SplitMerge.ConfirmDelete>
-  <OrderedWork.Config.SplitMerge.RevertSplit>Revertir división</OrderedWork.Config.SplitMerge.RevertSplit>
   <OrderedWork.Config.SplitMerge.Metadata>Metadatos de la división</OrderedWork.Config.SplitMerge.Metadata>
   <OrderedWork.Config.SplitMerge.SaveMetadata>Guardar metadatos</OrderedWork.Config.SplitMerge.SaveMetadata>
   <OrderedWork.Config.SplitMerge.MetadataSaved>Metadatos de la división guardados: {0}</OrderedWork.Config.SplitMerge.MetadataSaved>
@@ -174,10 +154,8 @@
   <OrderedWork.Config.SplitMerge.MergeMissing>faltan: {0}</OrderedWork.Config.SplitMerge.MergeMissing>
   <OrderedWork.Config.SplitMerge.MergeExtra>sobran: {0}</OrderedWork.Config.SplitMerge.MergeExtra>
   <OrderedWork.Config.SplitMerge.Select>Seleccionar</OrderedWork.Config.SplitMerge.Select>
-  <OrderedWork.Config.SplitMerge.RevertMerge>Revertir fusión</OrderedWork.Config.SplitMerge.RevertMerge>
   <OrderedWork.Config.SplitMerge.OrderNone>No hay tipos de trabajo con WorkGivers desordenados.</OrderedWork.Config.SplitMerge.OrderNone>
   <OrderedWork.Config.SplitMerge.OrderCandidates>Tipos de trabajo con WorkGivers desordenados</OrderedWork.Config.SplitMerge.OrderCandidates>
-  <OrderedWork.Config.SplitMerge.RevertOrder>Revertir orden</OrderedWork.Config.SplitMerge.RevertOrder>
   <OrderedWork.Config.Common.Delete>Eliminar</OrderedWork.Config.Common.Delete>
   <OrderedWork.Config.Order.NoSelectionWarning>Selecciona un tipo de trabajo con WorkGivers desordenados.</OrderedWork.Config.Order.NoSelectionWarning>
   <OrderedWork.Config.Order.ReorderWarning>Aplicar solo reordena los WorkGivers existentes.</OrderedWork.Config.Order.ReorderWarning>
@@ -196,7 +174,6 @@
   <OrderedWork.Config.SplitMerge.MergeSelectedTip>Mueve los Givers de origen seleccionados al destino.</OrderedWork.Config.SplitMerge.MergeSelectedTip>
   <OrderedWork.Config.SplitMerge.MergeAllTip>Mueve todos los Givers de origen al destino.</OrderedWork.Config.SplitMerge.MergeAllTip>
   <OrderedWork.Config.SplitMerge.CancelDraftTip>Borra solo el borrador no guardado.</OrderedWork.Config.SplitMerge.CancelDraftTip>
-  <OrderedWork.Config.SplitMerge.OrderNoReference>sin orden de referencia</OrderedWork.Config.SplitMerge.OrderNoReference>
   <OrderedWork.Config.Rules.HiddenSuffix>oculto</OrderedWork.Config.Rules.HiddenSuffix>
   <OrderedWork.Config.Rules.RestoreWorkOrder>Restaurar orden de referencia</OrderedWork.Config.Rules.RestoreWorkOrder>
   <OrderedWork.Config.Rules.RestoreWorkOrderTip>Restaura el orden de WorkTypes desde reference.json.</OrderedWork.Config.Rules.RestoreWorkOrderTip>

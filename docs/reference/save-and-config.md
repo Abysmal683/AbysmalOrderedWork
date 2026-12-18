@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-18** (Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
+Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup).
 
 ## Preset JSON stores
 
@@ -31,17 +31,22 @@ Zone data added in `e71c2cb`/`e666693`:
 - Global zone definitions: `ZoneDefinitionStore` uses one `AtomicJsonRecordStore<ZoneDefinition>`
   record per definition under `Config/OrderedWork/zones/<key>.json` (schema 1, fields `Key`,
   `Label`, `ColorHex`, `ModifiedUtc`); `LoadCached` caches for 250 game ticks and
-  `Save`/`Delete` invalidate the cache.
-- Per-map-name safe-zone lists (round 29 `bc9dcd4`): `SafeZoneStore` writes
-  `Config/OrderedWork/safe-zones.json` with schema 2,
+  `Save`/`Delete` invalidate the cache. The dead store aliases (`Version`, `DirectoryPath`,
+  `PathFor`, `LoadAll`, `TryLoadByKey`) were removed in Round 31.
+- Per-map-name safe-zone lists (round 29 `bc9dcd4`, Round 31 Home default): `SafeZoneStore`
+  writes `Config/OrderedWork/safe-zones.json` with schema 2,
   `{ "schemaVersion": 2, "maps": [ { "mapName", "entries": [ { "key", "enabled" } ] } ] }`
   (written to `.tmp` then `File.Replace`). Each map name owns at most 5 normalized entries
   (trimmed, deduped, `enabled` forced true); map names are trimmed and compared
   case-insensitively, other map names never inherit an entry and equal names share one list.
+  Stored empty map lists are preserved; maps without a stored list resolve through
+  `SafeZoneRules.EffectiveMapEntries` to the default `[Home]` entry (reserved `home` key),
+  while Home is addable/resolvable and technical vanilla areas are never listed/assigned.
   A legacy schema-1 `entries` list migrates only to `Find.CurrentMap`'s name and is dropped
   when no concrete map name is available; unsupported schemas are warned and ignored. The
-  store keeps an in-memory cache (`LoadCached`/`CopyCached`/`InvalidateCache`) plus the
-  map-scoped helpers `CopyEntriesForMap(mapName)` and `SaveMapEntries(mapName, entries)`.
+  store keeps an in-memory cache (`LoadCached`/`CopyCached`/`Version`) plus
+  `CopyEffectiveEntriesForMap(mapName)` and `SaveMapEntries(mapName, entries)`; the dead
+  aliases `Load`, `CopyEntriesForMap`, `InvalidateCache` and `Save` were removed in Round 31.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
   `zoneKey`, `safeZoneMode`, `safeZoneKeys[]`).
 
@@ -261,7 +266,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   safeZoneTemperatureWeight   25 by default (0..100)
   safeZoneEnvironmentWeight   15 by default (0..100)
   safeZoneDistanceWeight      20 by default (0..100)
-  workControlZoneColumn       false by default (round 30 quick zone column)
+  workControlZoneColumn       true by default (round 30 quick zone column; Round 31 default on with settings migration, explicit off preserved)
   UI preferences (height, colors, auto settings)
 ```
 

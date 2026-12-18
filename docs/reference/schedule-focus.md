@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-18** (rounds 22-30, zone phase 1, preset widening, Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
+Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup).
 
 
 ## Runtime fields
@@ -87,8 +87,8 @@ valid focus entries in focus order (first N stored entries)
 | `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; title, `Load`/`Save` and the assignment brush share one title row through `ScheduleTabMetrics.HoursTitleRow` (`ScheduleHoursTitleSlots`), measured 40-120 px label gutter (labels + `UiSpacing.EllipsisSlack`), flexible hour width, brush swatch 96..240 px wide, timetable drawing and current-hour bars; the inline paint hint label is gone (`OrderedWork.Schedule.Info` stays on the title tooltip) |
 | `ScheduleVisuals` | assignment labels and colors, current-hour bars from `ScheduleRules.HourColor`; width-aware `ShortLabel(TimeAssignmentDef, float)` only (round 25 removed the single-argument `ShortLabel(TimeAssignmentDef)` overload) |
 | `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours in its own `UiPanel` on top; Priorities and Remaining split below as two separate `UiPanel` modules (`UiFlex.Columns` 1.35:1); Zone in its own panel |
-| `Dialog_WorkControlDetails.Zone.cs` | Pawn-only Zone module inside the Schedule mosaic: two `UiFlex.Columns` 1.15:1 columns — left **Zone** (map selector, per-pawn zone selector with right-click clear, `Apply to all pawns in map`, missing-area warning), right **Safe zones** (Inherit global / Own list override up to 5 zone keys) |
-| `Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (`ZoneManagerMetrics` default 560x540, minimum 460x420, resizable/draggable and non-modal via window flags, `UiPresetDialog.DrawFrame`) with map selector, search+`New`, searchable list of every map area, per-map-name `Safe zones` section, inline rename, delete and the six action buttons, the minimized designator bar, the vanilla `Dialog_ColorPickerBase` subclass `Dialog_ZoneColorPicker`/`ZoneColorUi`, plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
+| `Dialog_WorkControlDetails.Zone.cs` | Pawn-only Zone module inside the Schedule mosaic: two `UiFlex.Columns` 1.15:1 columns — left **Zone** (map selector, per-pawn zone selector for Home/player allowed areas with right-click clear, `Apply to all pawns in map`, missing-area warning), right **Safe zones** (Inherit global effective map list including default Home / Own list override up to 5 zone keys; label-only rows left-drag reorder and right-click remove, with an `Add (n/5)` row) |
+| `Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (`ZoneManagerMetrics` default 560x540, minimum 460x420, resizable/draggable and non-modal via window flags, `UiPresetDialog.DrawFrame`) with map selector, search+`New`, searchable list of Home and player allowed areas plus definitions (technical vanilla areas excluded), per-map-name `Safe zones` section (default Home when unset, explicit empty preserved; label-only rows left-drag reorder and right-click remove, `Add (n/5)` remains), inline rename, delete and the six action buttons, the minimized designator bar, the vanilla `Dialog_ColorPickerBase` subclass `Dialog_ZoneColorPicker`/`ZoneColorUi`, plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
 | `UiPaintGesture` (`Source/UI/Layout/UiPaintBrush.cs`) | shared paint/erase drag gesture over `UiDragState`/`UiDragPaintGesture` |
 | `UiPaintPalette` (`Source/UI/Layout/UiPaintBrush.cs`) | shared brush swatch + float-menu picker |
 
@@ -188,11 +188,15 @@ and the 24 hour cells share the remaining width proportionally.
 - Left column **Zone** (`UiFlex.Columns` 1.15:1): bold `Zone` title with the tooltip that
   global zone management lives in the Zone Manager, map selector button, zone selector
   (color swatch plus area label, or `Unrestricted` when empty; left click opens a FloatMenu
-  with `Clear restriction` and every assignable area; right click on the selector clears the
-  restriction), the one-shot `Apply to all pawns in map` button and the missing-area warning
-  (the saved reference is preserved). There is no `Unrestricted` button, list, search or
-  create/rename/delete control here.
+  with `Clear restriction` and only assignable Home/player allowed areas; right click on the
+  selector clears the restriction), the one-shot `Apply to all pawns in map` button and the
+  missing-area warning (the saved reference is preserved). There is no `Unrestricted`
+  button, list, search or create/rename/delete control here.
 - Right column **Safe zones**: per-pawn safe-zone override (see Safe zone assigner below).
+  `Inherit global` displays the effective map-name list (default `[Home]` when unset, an
+  explicit stored empty list stays empty) read-only; `Own list` shows label-only rows up to
+  5 with left-drag reorder and right-click remove (no per-row up/down/remove buttons), with
+  the `Add (n/5)` row kept (Home, definitions and allowed areas promoted on add).
 - `PawnZoneBinding` keeps `mapUniqueId`/`areaId`/`areaUniqueId`/`areaLabel`/`unrestricted`/
   `source` and adds the additive `zoneKey` (empty on legacy saves). `ResolveArea` prefers the
   saved binding: a non-empty `zoneKey` resolves through the global definition's label first,
@@ -222,13 +226,17 @@ and the 24 hour cells share the remaining width proportionally.
   area has that name and the map can hold another allowed area (`TryCreateZoneDefinition`,
   `CanCreate`); disabled tooltips name the reason and failures show a transient rejection
   message.
-- The list merges global `ZoneDefinition`s with **every** area of the selected map
-  (`ZoneAssignmentService.DescribeMapAreas`/`CollectMapAreas`: `areaManager.AllAreas` plus
-  the Home/BuildRoof/NoRoof/SnowOrSandClear/PollutionClear fallbacks, deduped).
-  `ZonePolicyRules.MergeZoneList` keeps definition order, matches an area to a definition by
-  case-insensitive label, and appends unmatched areas (Home, default zones, plain allowed
-  areas) as `area:<uniqueLoadId>` (or `area:<areaId>`) sorted by label, unique id and area
-  id; key collisions get a `#` suffix.
+- The list merges global `ZoneDefinition`s with only **Home and player-created allowed
+  areas** of the selected map (`ZoneAssignmentService.DescribeMapAreas`/`CollectMapAreas`
+  filters `areaManager.AllAreas` to `Area_Allowed`/`Area_Home` plus the Home fallback;
+  `ZonePolicyRules.MergeZoneList` keeps only `ZoneAreaKind.Allowed`/`Home` via
+  `IsImportantArea`). Technical vanilla areas (`BuildRoof`, `NoRoof`, `SnowOrSandClear`,
+  `PollutionClear`, etc.) are excluded from the list and never assignable to pawns or safe
+  zones; a separate optional view is deferred. Definitions without an area on the map stay
+  listed in red. Definition order is kept, areas match definitions by case-insensitive
+  label, and unmatched areas (Home, plain allowed areas) are appended as
+  `area:<uniqueLoadId>` (or `area:<areaId>`) sorted by label, unique id and area id; key
+  collisions get a `#` suffix.
 - Zone list rows show a color swatch, ellipsized label, used-by pawn count (saved bindings
   plus live map restrictions) and hover/selected border. The tooltip adds the area size in
   cells (`OrderedWork.Zone.Manager.AreaSizeTip`) when the entry has an area, or the
@@ -237,42 +245,54 @@ and the 24 hour cells share the remaining width proportionally.
 - Inline rename edits the label in the row (24 px field plus Save/Cancel buttons reaching the
   row edges, no separate name label); `RenameZoneDefinition` renames the global definition
   and every map area whose label is free and updates binding labels/keys so label fallback
-  keeps working. Rename and Delete require a global definition; area-only rows expose only
-  the actions valid for them.
+  keeps working. Allowed-area rows without a definition (including vanilla `Area 1`) are
+  promoted to a global definition on Rename, Color or Safe-zone add through
+  `EnsureDefinitionForArea`, so `Area 1` behaves like a normal editable zone; Delete requires
+  a global definition (available after promotion) and Home names are reserved.
 - `Color` and a click on the row swatch both open `Dialog_ZoneColorPicker`, a
   `Dialog_ColorPickerBase` subclass with the vanilla HSV wheel and the 8-color palette
   (`ZoneColorUi.PaletteColors` from `ZonePolicyRules.ColorPalette`, no darklight or
   temperature bar). Saving calls `SetZoneColor` for a definition (writes it and re-applies
-  `Area_Allowed.SetColor` on every map area with that label) or `SetAreaColor` for an
-  area-only allowed area.
+  `Area_Allowed.SetColor` on every map area with that label); a definition-less allowed-area
+  row is promoted first, with `SetAreaColor` only as fallback.
 - `Expand`/`Reduce` do not close the window: they select vanilla
   `Designator_AreaAllowedExpand`/`Designator_AreaAllowedClear` for the zone's allowed area
-  (current map only), minimize the window to the 440x96 status bar and restore the saved
-  rect when the pooled designator ends (`Find.DesignatorManager.SelectedDesignator` compared
-  by reference; right-click or Esc ends the designator). `Invert` keeps the window open and
-  refreshes the area data after `Area_Allowed.Invert()`. Disabled states explain themselves
-  through tooltips (no selection, missing area, not the current map).
+  when `CanUseAreaActions(area)` is true (allowed area on the current map by reference or
+  `uniqueID`), set the public `Designator_AreaAllowed.selectedArea` directly before creating
+  the designator, verify `Find.DesignatorManager.SelectedDesignator` by reference, minimize
+  the window to the 440x96 status bar and restore the saved rect when the pooled designator
+  ends (right-click or Esc ends the designator). `Invert` also requires the current map
+  (`TryInvertArea`), calls `Area_Allowed.Invert()`, and keeps the window open with refreshed
+  area data. Disabled states explain themselves through tooltips (no selection, missing
+  area, not the current map).
 - `Delete` opens `Dialog_ZoneDeleteConfirm` (same file) which lists affected pawns, lets the
   player reassign them to `Unrestricted` or another zone, and runs `DeleteAreaSafe` before
   `Area.Delete`; afterwards the global `ZoneDefinition` is deleted only when no map uses it.
 - Global zone data: one `ZoneDefinition` JSON per definition under
   `Config/OrderedWork/zones/` (`AtomicJsonRecordStore`, schema 1, fields `Key`, `Label`,
   `ColorHex`, `ModifiedUtc`). `ZoneDefinitionStore.LoadCached` caches for 250 game ticks and
-  `Save`/`Delete` invalidate the cache and bump `Version`. Logical keys resolve to each
+  `Save`/`Delete` invalidate the cache; the dead store aliases (`Version`, `DirectoryPath`,
+  `PathFor`, `LoadAll`, `TryLoadByKey`) were removed in Round 31. Logical keys resolve to each
   map's `Area_Allowed` by matching label (`ZoneAssignmentService.ResolveZoneArea`).
 
 ## Safe zone assigner (Phase B)
 
-- Stored list (round 29 `bc9dcd4`): `SafeZoneStore` (`Config/OrderedWork/safe-zones.json`,
-  schema 2) holds `Maps[] { MapName, Entries[] }`; each map name owns up to 5
-  `SafeZoneEntry { Key, Enabled }` referencing `ZoneDefinition` keys, normalized (trimmed,
-  deduped, capped, case-insensitive map name, `Enabled` forced true) on load and save and
-  cached in memory. Other map names never inherit an entry; maps with the same name share
-  the list. A legacy schema-1 global list migrates only to `Find.CurrentMap`'s name and is
-  dropped when no concrete map is available.
+- Stored list (round 29 `bc9dcd4`, Round 31 Home default): `SafeZoneStore`
+  (`Config/OrderedWork/safe-zones.json`, schema 2) holds `Maps[] { MapName, Entries[] }`; each
+  map name owns up to 5 `SafeZoneEntry { Key, Enabled }` referencing `ZoneDefinition` keys,
+  normalized (trimmed, deduped, capped, case-insensitive map name, `Enabled` forced true) on
+  load and save and cached in memory. Other map names never inherit an entry; maps with the
+  same name share the list, and stored empty map lists are preserved. `SafeZoneRules.DefaultMapEntries`
+  makes a map without a stored list effectively `[Home]` (`home` reserved key,
+  `IsHomeKey`/`HasStoredMapList`/`EffectiveMapEntries`/`CopyEffectiveEntriesForMap`), while an
+  explicit stored empty list stays empty; Home is addable and resolves to the map's
+  `Area_Home` through `ResolveSafeZoneArea`. Technical vanilla areas are never offered or
+  assignable. A legacy schema-1 global list migrates only to `Find.CurrentMap`'s name and is
+  dropped when no concrete map is available. Round 31 removed the dead store aliases `Load`,
+  `CopyEntriesForMap`, `InvalidateCache` and `Save`.
 - Per-pawn override: `PawnWorkOrder.safeZoneMode` (`Inherit` default / `Own`) and
   `safeZoneKeys` (max 5 normalized keys, additive Scribe fields). `Inherit` uses the enabled
-  global entries; `Own` replaces them with the pawn's list.
+  effective map entries (default Home when unset); `Own` replaces them with the pawn's list.
 - Weights: `OrderedWorkSettings.safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25,
   `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20, each clamped 0..100 by
   `SafeZoneWeights.Clamp` and read through `OrderedWorkSettings.CurrentSafeZoneWeights`.
@@ -289,7 +309,8 @@ and the 24 hour cells share the remaining width proportionally.
   from the cached snapshot, or an explicit `ApplySafeZone` call), so a calm periodic check no
   longer assigns. `ResolveEntryState(hasDefinition, hasArea, cellCount)` returns
   `Ok`/`MissingZone`/`MissingArea`/`NoSpace`. Map-name helpers: `NormalizeMapName`,
-  `NormalizeMapLists`, `EntriesForMap`, `WithMapEntries`.
+  `NormalizeMapLists`, `EntriesForMap`, `WithMapEntries`, `DefaultMapEntries`,
+  `HasStoredMapList`, `EffectiveMapEntries`, `IsHomeKey`.
 - Service (`SafeZoneService`): `SafeZoneTrigger` kinds `Manual`, `Draft`/`Undraft`,
   `Threat`/`ThreatChanged`/`HostileChange`, `MapChange`/`MapChanged`, `Spawn`/`Spawned`,
   `Load`/`Loaded`, `Periodic`; public `SafeZoneTriggers.Notify(kind, map?)`. Threat
@@ -315,21 +336,28 @@ and the 24 hour cells share the remaining width proportionally.
   exceptions are logged once.
 - UI: the Zone Manager **Safe zones — {map}** section is scoped to the selected map name,
   sizes its height to the entry count (`ZoneManagerMetrics.SafeZoneSectionHeightFor`, max 5
-  rows) and lists each entry as a hover-only 20 px row (no checkbox, no selected state) with
-  a blue (`UiColors.SafeZoneOk`) or red (`UiColors.SafeZoneInvalid`) state border, a `▾`
-  picker next to the name to swap the zone, left-drag reorder through `UiDragState("safe-zone")`
-  and right-click remove. Its tooltip shows the stored key, the storage map name and the
-  state detail (`SafeZoneStateOk`/`MissingZone`/`MissingArea`/`NoSpace`). `Add (n/5)` appends a
-  zone from a FloatMenu. The Details Zone tab shows the pawn override (`Inherit global` /
-  `Own list`, own-list add/up/down/remove, read-only map entries under Inherit); Mod Settings
-  → General → **Safe zones** holds the four weight sliders.
+  rows) and lists the effective entries (default Home when the map has no stored list;
+  explicit empty stays empty). Each 20 px row is hover-only (no checkbox, no selected state)
+  with a blue (`UiColors.SafeZoneOk`) or red (`UiColors.SafeZoneInvalid`) state border and a
+  single label; there are no per-row picker or remove buttons: left-drag reorders
+  (`UiDragState("safe-zone")`) and right-click removes. The `Add (n/5)` row remains and opens
+  a FloatMenu with Home when missing, definitions, and allowed areas promoted on add via
+  `EnsureDefinitionForArea`; technical vanilla areas are never offered. The section cache
+  refreshes on map switch and store-version changes (`EnsureSafeZoneEntries`). Its tooltip
+  shows the stored key, storage map name, state detail
+  (`SafeZoneStateOk`/`MissingZone`/`MissingArea`/`NoSpace`) and the Home note for `home`.
+  The Details Zone tab shows the pawn override (`Inherit global` reads the effective map
+  list/empty state; `Own list` rows are label-only with left-drag reorder and right-click
+  remove, plus `Add (n/5)`); Mod Settings → General → **Safe zones** holds the four weight
+  sliders.
 - Pure test coverage: `TestSafeZoneWeights`, `TestSafeZoneWeightedScore`,
   `TestSafeZoneScoreHelpers`, `TestSafeZoneSelectionKeepsSafeCurrent`,
   `TestSafeZoneSelectionBestAndTieBreak`, `TestSafeZoneSelectionFallback`,
   `TestSafeZoneGuards`, `TestSafeZoneEffectiveList`, `TestSafeZoneKeyNormalization` (suite 222
   at `e666693`), plus round 29 `TestSafeZoneMapStorage`, `TestSafeZoneEntryState`,
   `TestSafeZoneAssignmentDecision` and `TestSafeZoneSelectionStableAfterSwitch` (suite 229 at
-  `bc9dcd4`).
+  `bc9dcd4`), plus Round 31 `TestZoneTechnicalFilter`, `TestWorkControlZoneColumnDefault` and
+  `TestSafeZoneHomeDefault` (suite 234 at `425ef4a`).
 
 ## Files
 
@@ -347,19 +375,19 @@ and the 24 hour cells share the remaining width proportionally.
 | `Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Presets.cs` | Preset capture/apply |
 | `Source/UI/Layout/UiPaintBrush.cs` | Shared paint gesture and brush palette (round 24: only the scheduler assignment brush uses them) |
 | `Source/UI/Dialogs/Dialog_FocusPreset.cs` | Preset load/save dialog on the shared `UiPresetDialog` (measured compact size, title-safe frame, row hints, double-click/Enter/Esc, delete confirm bar, empty state) |
-| `Source/UI/Dialogs/Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (map selector, search+New, all-map-area list, per-map Safe zones section, action buttons, minimized designator bar), `Dialog_ZoneColorPicker`/`ZoneColorUi` (vanilla `Dialog_ColorPickerBase` subclass) and `Dialog_ZoneDeleteConfirm` |
-| `Source/OrderedWork.Core/ZonePolicyRules.cs` | Pure zone rules: `ZoneDefinition` (key/label/color normalization, palette, key matching), `ZoneAreaInfo`/`ZoneListEntry` + `MergeZoneList`/`FindListEntry`/`AreaEntryKey` (all map areas merged with definitions), color hex formatting, `ZoneColumnCell` helpers, area id/unique id/key matching, binding upsert, effective target, bulk assign, used-by count, affected pawns and safe-delete reassignment |
-| `Source/OrderedWork.Core/SafeZoneRules.cs` | Pure safe-zone evaluator: `SafeZoneMode`/`SafeZoneEntry`/`SafeZoneMapList`/`SafeZoneEntryState`/`SafeZoneWeights`/`SafeZoneCandidate`/`SafeZoneDecision`, key normalization (max 5), per-map-name lists (`NormalizeMapLists`/`EntriesForMap`/`WithMapEntries`), `ShouldAssign`, effective list, weighted score, safe threshold, selection with list-order tie-break and fallback, draft/map guards, danger/temperature/distance/environment score helpers |
+| `Source/UI/Dialogs/Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (map selector, search+New, Home/player allowed-area list plus definitions, per-map Safe zones section with default Home and label-only drag/right-click rows, action buttons, minimized designator bar), `Dialog_ZoneColorPicker`/`ZoneColorUi` (vanilla `Dialog_ColorPickerBase` subclass) and `Dialog_ZoneDeleteConfirm` |
+| `Source/OrderedWork.Core/ZonePolicyRules.cs` | Pure zone rules: `ZoneDefinition` (key/label/color normalization, palette, key matching), `ZoneAreaKind`/`ZoneAreaInfo` (`Allowed`/`Home`/`Technical`), `IsImportantArea`, `ZoneListEntry` + `MergeZoneList`/`FindListEntry`/`AreaEntryKey` (only Home and player allowed areas merged with definitions; technical excluded), color hex formatting, `ZoneColumnCell` helpers, area id/unique id/key matching, binding upsert, effective target, bulk assign, used-by count, affected pawns and safe-delete reassignment |
+| `Source/OrderedWork.Core/SafeZoneRules.cs` | Pure safe-zone evaluator: `SafeZoneMode`/`SafeZoneEntry`/`SafeZoneMapList`/`SafeZoneEntryState`/`SafeZoneWeights`/`SafeZoneCandidate`/`SafeZoneDecision`, key normalization (max 5), per-map-name lists (`NormalizeMapLists`/`EntriesForMap`/`WithMapEntries` preserving explicit empty lists), reserved `HomeKey`/`IsHomeKey`/`DefaultMapEntries`/`HasStoredMapList`/`EffectiveMapEntries`, `ShouldAssign`, effective list, weighted score, safe threshold, selection with list-order tie-break and fallback, draft/map guards, danger/temperature/distance/environment score helpers |
 | `Source/Config/ZoneDefinitionStore.cs` | Global zone definitions (`Config/OrderedWork/zones/<key>.json` via `AtomicJsonRecordStore`) |
-| `Source/Config/SafeZoneStore.cs` | Per-map-name safe-zone lists (`Config/OrderedWork/safe-zones.json`, schema 2, `Maps[] { MapName, Entries[] }`, max 5 normalized entries per map, legacy schema-1 migration to the current map, cached) |
-| `Source/Services/ZoneAssignmentService.cs` | RimWorld zone adapter: assignable areas, `DescribeMapAreas`/`CollectMapAreas`/`DescribeArea` (every map area with cell count), allowed-area creation, zone definition create/rename/color (`SetZoneColor`/`SetAreaColor`), per-map resolution `ResolveZoneArea`/`ResolveEntryArea`, assign/bulk apply, usages/labels, safe delete via `areaManager`/`Area.Delete`, expand/reduce designators (`TryActivateAreaDesignator(..., out designator)`) and `Area.Invert()` |
-| `Source/Services/SafeZoneService.cs` | Safe-zone assigner adapter: triggers, cached per-map threat snapshot, candidate scoring, `MapNameFor` plus per-map-name entry lookup, threat-gated `ShouldApply`/`ApplySafeZone`, allowed-area application for eligible pawns, 250-tick periodic tick |
+| `Source/Config/SafeZoneStore.cs` | Per-map-name safe-zone lists (`Config/OrderedWork/safe-zones.json`, schema 2, `Maps[] { MapName, Entries[] }`, max 5 normalized entries per map, explicit empty lists preserved, effective default Home via `CopyEffectiveEntriesForMap`, legacy schema-1 migration to the current map, cached; dead `Load`/`CopyEntriesForMap`/`InvalidateCache`/`Save` aliases removed) |
+| `Source/Services/ZoneAssignmentService.cs` | RimWorld zone adapter: assignable/important areas restricted to Home and player allowed areas, `KindOf`/`IsImportantArea` filtering, `DescribeMapAreas`/`CollectMapAreas`/`DescribeArea`, allowed-area creation, `EnsureDefinitionForArea` promotion, zone definition create/rename/color (`SetZoneColor`/`SetAreaColor`), per-map resolution `ResolveZoneArea`/`ResolveEntryArea`, `ResolveSafeZoneArea` (Home maps to `Area_Home`), `SafeZoneCandidates`, assign/bulk apply, usages/labels, safe delete via `areaManager`/`Area.Delete`, expand/reduce activation through `CanUseAreaActions` and public `Designator_AreaAllowed.selectedArea` (`TryActivateAreaDesignator(..., out designator)`) and `Area.Invert()` (`TryInvertArea`) |
+| `Source/Services/SafeZoneService.cs` | Safe-zone assigner adapter: triggers, cached per-map threat snapshot, candidate scoring, `MapNameFor` plus per-map-name effective lookup, threat-gated `ShouldApply`/`ApplySafeZone`, allowed-area application for eligible pawns, 250-tick periodic tick |
 | `Source/Services/SafeZoneApi.cs` | Public safe-zone API: `Evaluate`/`ApplySafeZone`/`EffectiveKeys`/`RegisterRule`/`RegisterEvaluator`/`UnregisterRule`/`ClearRules` and the `SafeZoneChanged` event |
 | `Languages/<locale>/Keyed/OrderedWork.ScheduleFocus.xml` | UI strings |
 
 ## Storage
 
-- Zone bindings: per-pawn `PawnWorkOrder.zones` in the colony save (one `PawnZoneBinding` per map, with the additive `zoneKey`); global zone definitions live in `Config/OrderedWork/zones/<key>.json` and the per-map-name safe-zone lists in `Config/OrderedWork/safe-zones.json` (schema 2); per-pawn safe-zone override lives in `PawnWorkOrder.safeZoneMode`/`safeZoneKeys`. The Work Control quick zone column toggle is the scribed mod setting `workControlZoneColumn` (default false).
+- Zone bindings: per-pawn `PawnWorkOrder.zones` in the colony save (one `PawnZoneBinding` per map, with the additive `zoneKey`); global zone definitions live in `Config/OrderedWork/zones/<key>.json` and the per-map-name safe-zone lists in `Config/OrderedWork/safe-zones.json` (schema 2; unset maps default to Home, explicit empty lists stay empty); per-pawn safe-zone override lives in `PawnWorkOrder.safeZoneMode`/`safeZoneKeys`. The Work Control quick zone column toggle is the scribed mod setting `workControlZoneColumn` (default true; older configs migrate to on; explicit off preserved).
 - Focus presets: one JSON file per preset under `Config/OrderedWork/focus`.
 - Save path: temp file, then `File.Replace`; existing files get `.bak`.
 - Schema and normalization run on load and save.

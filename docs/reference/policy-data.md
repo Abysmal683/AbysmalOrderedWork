@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-18** (Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -21,7 +21,7 @@ Last reviewed: **2026-12-18** (Zone Manager Phase A, safe zone assigner Phase B 
 | Focus presets | `Config/OrderedWork/focus` | Named hourly focus presets |
 | Equipment sets | `Config/OrderedWork/EquipmentSets` | Global equipment sets |
 | Zone definitions | `Config/OrderedWork/zones/<key>.json` | Global `ZoneDefinition` (key, label, color) |
-| Safe zones | `Config/OrderedWork/safe-zones.json` | Per-map-name ordered `SafeZoneEntry` lists, max 5 each (schema 2) |
+| Safe zones | `Config/OrderedWork/safe-zones.json` | Per-map-name ordered `SafeZoneEntry` lists, max 5 each (schema 2; unset maps effective `[Home]`, explicit empty preserved) |
 | Pawn policy | Colony save via `OrderedWorkGameComponent` | Per-pawn order, overrides, schedule, zones, safe-zone override and equipment |
 
 ## Global profile
@@ -103,12 +103,25 @@ SafeZoneMapList
   Entries[]      max 5, normalized
 
 SafeZoneEntry
-  Key            ZoneDefinition key
+  Key            ZoneDefinition key or reserved "home" for the map Home area
   Enabled        always true for map-scoped entries
 ```
 
-- Zone definitions are global; each map resolves them to an `Area_Allowed` by label (`ZoneAssignmentService.ResolveZoneArea`).
-- Safe-zone lists are per map name (`SafeZoneStore` schema 2, `Maps[] { MapName, Entries[] }`): other map names never inherit an entry and equal names share one list; a legacy schema-1 global list migrates only to the current map name. Entry state on a map is `Ok`, `MissingZone`, `MissingArea` or `NoSpace` (`SafeZoneRules.ResolveEntryState`), shown as the blue/red row state in the Zone Manager.
+- Zone definitions are global; each map resolves them to an `Area_Allowed` by label
+  (`ZoneAssignmentService.ResolveZoneArea`). Only Home and player-created allowed areas
+  (including vanilla `Area 1`, promoted to a `ZoneDefinition` on rename/color/safe-zone add
+  through `EnsureDefinitionForArea`) are listed/assignable; technical vanilla areas
+  (`BuildRoof`, `NoRoof`, `SnowOrSandClear`, `PollutionClear`, etc.) are excluded, never
+  assigned and never offered as safe zones (an optional separate view is deferred).
+- Safe-zone lists are per map name (`SafeZoneStore` schema 2, `Maps[] { MapName, Entries[] }`):
+  other map names never inherit an entry and equal names share one list; stored empty lists
+  are preserved, and a map without a stored list resolves to the default `[Home]` entry
+  (`SafeZoneRules.DefaultMapEntries`/`EffectiveMapEntries`, reserved `home` key resolved by
+  `ResolveSafeZoneArea` to the map's `Area_Home`). Home is addable/resolvable; a legacy
+  schema-1 global list migrates only to the current map name. Entry state on a map is `Ok`,
+  `MissingZone`, `MissingArea` or `NoSpace` (`SafeZoneRules.ResolveEntryState`), shown as the
+  blue/red row state in the Zone Manager (label-only rows left-drag reorder and right-click
+  remove; `Add (n/5)` remains).
 - Assignment is gated by `SafeZoneRules.ShouldAssign`: a matched safe current zone is a no-op, a matched unsafe current zone falls back, and a pawn with no current safe-zone match only enters a safe zone when a real threat need exists.
 - The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20, clamped 0..100), not in the zone files.
 - Safe-zone evaluation is pure (`SafeZoneRules`); runtime triggers and the 250-tick tick live in `SafeZoneService`, with the public hooks in `SafeZoneApi`/`SafeZoneTriggers`.

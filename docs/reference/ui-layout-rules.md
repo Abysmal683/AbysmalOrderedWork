@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-18** (rounds 22-30, preset widening, Zone Manager Phase A, safe zone assigner Phase B and the round 29-30 zone refinements).
+Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -107,12 +107,14 @@ Margin is outside the background. Padding is inside it.
   its own and uses the full width for its title/tooltip.
 - The Zone module (`e71c2cb`) is pawn-only and split into two `UiFlex.Columns` columns
   (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title with the Zone Manager
-  tooltip, map selector on the title row, selector row with a 16 px swatch + zone button,
-  `Apply to all pawns in map`, optional warning row) stacked with `UiRows`; right **Safe
-  zones** (bold title, `Inherit global` / `Own list` buttons at 1:1, up to 5 rows of 18 px
-  with 1 px gaps and 16 px row buttons, `Add (n/5)` row). There is no zone list, search or
-  delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
-  (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
+  tooltip, map selector on the title row, selector row with a 16 px swatch + zone button
+  limited to Home/player allowed areas, `Apply to all pawns in map`, optional warning row)
+  stacked with `UiRows`; right **Safe zones** (bold title, `Inherit global` / `Own list`
+  buttons at 1:1, up to 5 rows of 18 px with 1 px gaps, single label with no per-row buttons:
+  left-drag reorder and right-click remove, `Add (n/5)` row kept, effective list defaults to
+  Home when unset and explicit empty stays empty). There is no zone list, search or delete
+  here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight`
+  160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab.
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
@@ -152,7 +154,7 @@ Margin is outside the background. Padding is inside it.
   `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 18,
   `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `SafeZoneAddHeight` 20,
-  `SafeZoneRowButtonWidth` 20, `ActionCount` 6, `ActionsPerRow` 3, `ActionButtonMinWidth` 78,
+  `ActionCount` 6, `ActionsPerRow` 3, `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
   `ActionsHeight(contentWidth)` and `SafeZoneSectionHeightFor(entryCount)` (padding + header +
@@ -170,18 +172,26 @@ Margin is outside the background. Padding is inside it.
   two rows of three (`Rename`/`Color`/`Delete` above `Expand`/`Reduce`/`Invert`).
 - Zone list rows are 28 px with a 6 px gap, an 18 px swatch (clickable to open the color
   picker), ellipsized label and used-by count; the list uses `UiScrollPane` with its own
-  owner token. Rows whose entry has no area on the map draw a red `UiColors.ConfirmDanger`
-  border. Inline rename replaces the label inside the row with a 24 px field and Save/Cancel
-  buttons that reach the row edges; there is no separate name label.
-- The Safe zones section grows with its entry count (`SafeZoneSectionHeightFor`, 0..5 rows),
-  has a bold header (`SafeZoneHeaderHeight` 18, title `Safe zones — {map}`), hover-only rows of
-  20 px with 1 px gaps drawn as `UiColors.Card` + a blue (`UiColors.SafeZoneOk`) or red
-  (`UiColors.SafeZoneInvalid`) `UiBorderStyle`, a `▾` picker button next to the measured label
-  and one 20 px remove button, then a 20 px `Add (n/5)` row. There is no checkbox and no
-  selected state; left-drag reorders through `UiDragState("safe-zone")` and right-click
-  removes.
-- Minimized state: `Expand`/`Reduce` keep the window open but shrink it to the 440x96 bar
-  (`MinimizedWidth`/`MinimizedHeight`) clamped to the screen, drawing the
+  owner token. Only Home and player allowed areas (including vanilla `Area 1`) plus global
+  definitions are listed; technical vanilla areas are excluded and a definition without an
+  area on the map draws a red `UiColors.ConfirmDanger` border. Inline rename replaces the
+  label inside the row with a 24 px field and Save/Cancel buttons that reach the row edges;
+  there is no separate name label. Allowed-area rows without a definition (including
+  `Area 1`) promote via `EnsureDefinitionForArea` on Rename, Color or safe-zone add.
+- The Safe zones section grows with its effective entry count (`SafeZoneSectionHeightFor`,
+  0..5 rows), has a bold header (`SafeZoneHeaderHeight` 18, title `Safe zones — {map}`),
+  hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a blue
+  (`UiColors.SafeZoneOk`) or red (`UiColors.SafeZoneInvalid`) `UiBorderStyle` and a single
+  label (no per-row picker/remove buttons), then a 20 px `Add (n/5)` row. There is no
+  checkbox and no selected state; left-drag reorders through `UiDragState("safe-zone")` and
+  right-click removes, with the list cache refreshed on map switch and store changes. Maps
+  without a stored list show the default Home entry (explicit empty stays empty; Home is
+  addable/resolvable) and technical vanilla areas are never offered.
+- Minimized state: `Expand`/`Reduce` buttons are enabled only when
+  `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed area on the current map) and
+  activate through the public `Designator_AreaAllowed.selectedArea` field with
+  selected-designator verification; they keep the window open but shrink it to the 440x96
+  bar (`MinimizedWidth`/`MinimizedHeight`) clamped to the screen, drawing the
   `OrderedWork.Zone.Manager.Minimized` status text over `UiColors.PanelBody`; the saved
   `windowRect` returns automatically when the pooled designator is no longer
   `Find.DesignatorManager.SelectedDesignator`.
@@ -196,12 +206,17 @@ Margin is outside the background. Padding is inside it.
   hidden), `LaneX(leftWidth, visible)`, `CellY(rowIndex, scrollY, rowHeight)`,
   `RowVisible(...)`, `LabelWidth(columnWidth)` and `CellAt(...)` (returns -1 in the inset/gap
   or outside the rows so gap clicks never assign a zone).
-- The column is hidden by default (`workControlZoneColumn` false): the lane viewport, the
-  horizontal track and the zone column all start at `leftWidth + ColumnExtent(visible)`, so a
-  hidden column leaves every metric unchanged. When visible, a 104 px top-bar toggle
+- The column is on by default (`workControlZoneColumn` true via
+  `ZonePolicyRules.DefaultWorkControlZoneColumn`; older configs without
+  `workControlZoneColumnVersion` migrate to on through `ResolveWorkControlZoneColumn`, and an
+  explicit off survives). When hidden, the lane viewport, the horizontal track and the zone
+  column all start at `leftWidth + ColumnExtent(visible)`, so a hidden column leaves every
+  metric unchanged. When visible (default), a 104 px top-bar toggle
   (`ZoneColumnToggleWidth`) flips the setting, the column header is an `Apply to all`
   button, and the per-pawn body draws in its own `GUI.BeginGroup` (swatch, ellipsized label,
-  hover border, `ZoneCellTip`) so clicks never conflict with row select or card drag.
+  hover border, `ZoneCellTip`) so clicks never conflict with row select or card drag; the
+  picker lists `Unrestricted` plus only Home and player allowed areas (technical vanilla
+  areas excluded).
 - The Work Control tab keeps its title, palette, search row and top-bar actions with zero
   colonists; only the colonist-list viewport shows the empty message (`No free colonists`, or
   `No pawns match` when a filter hides every colonist).

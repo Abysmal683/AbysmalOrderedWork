@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-18** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B and the round 30 Work Control zone column setting).
+Last reviewed: **2026-12-18** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the round 30 Work Control zone column setting and Round 31 default-on migration).
 
 ## Settings layout
 
@@ -115,14 +115,17 @@ Work Control scoped and independent from `equipmentApparelDragGap`; read through
 ## Work Control zone column
 
 `OrderedWorkSettings.workControlZoneColumn` (scribed key `workControlZoneColumn`, default
-`false`), shown in General settings -> Work Control as `Show Work Control zone column`
-(`OrderedWork.Config.General.WorkControlZoneColumn` and its `Tip` key).
+`true`), shown in General settings -> Work Control as `Show Work Control zone column`
+(`OrderedWork.Config.General.WorkControlZoneColumn` and its `Tip` key). Older configs
+without the version stamp (`workControlZoneColumnVersion`) migrate to `true` through
+`ZonePolicyRules.ResolveWorkControlZoneColumn`; an explicit saved `false` survives once the
+current version is stored.
 
-- On: Work Control shows a 128 px per-pawn zone column between the pawn names and the work
-  lanes, with a zone picker per pawn (Unrestricted plus every assignable area of the current
-  map) and an `Apply to all` column header that assigns the chosen zone to every colonist of
-  the current map.
-- Off: the default layout without the zone column; every Work Control metric stays unchanged.
+- On (default): Work Control shows a 128 px per-pawn zone column between the pawn names and
+  the work lanes, with a zone picker per pawn (`Unrestricted` plus only Home and player
+  allowed areas of the current map; technical vanilla areas excluded) and an `Apply to all`
+  column header that assigns the chosen zone to every colonist of the current map.
+- Off: hides the zone column; every Work Control metric stays unchanged.
 
 The same setting is toggled from the Work Control top-bar `Zone column` button
 (`OrderedWork.WorkControl.ZoneColumn` and its `Tip` key, highlighted while on). It applies
