@@ -11,3 +11,23 @@ Extra in Zone module inspired by mods like AAAA: assigner of safe zones configur
 - T2 | Implement after design approval.
 
 L1. User clarified: "web" = research similar cases on the internet; if reviewing other mods, read their licenses to avoid detrimental licenses for development — explicitly open licenses are fine. Do not copy code from closed/unclear-license mods; design independently from API docs + open-license references.
+
+## Design proposal (decisions L2)
+
+Decisions: Phase 2 (after zones unification Phase 1); list scope = global default + per-pawn override (inherit global / own list, like tag editor); weights configurable globally in mod settings (defaults: danger/enemies 40, temperature 25, environment 15, distance 20); triggers = events + periodic ~250 ticks cached.
+
+### Data
+- Global list: up to 5 `SafeZoneEntry` (mapUniqueId, areaId/areaUniqueId, areaLabel, enabled) stored in global config (per-save scoping may come with the future per-save task).
+- Per-pawn override: `PawnWorkOrder` field (e.g. safeZoneMode inherit/own + own list max 5), normalized/additive migration.
+- Weights: mod settings ints/sliders (danger, temperature, environment, distance), defaults 40/25/15/20, clamped.
+
+### Evaluation (pure Core, testable)
+- `SafeZoneContext` per candidate: danger score (hostiles near/inside area from map.attackTargetsCache/map.mapPawns hostile pawns, manhunters, fire), temperature score (GenTemperature/room vs comfort range), environment score (RoofGrid roofed/outdoors, GlowGrid darkness, TerrainDef walkability), distance score (pawn/area distance, Normalize). Weighted sum -> 0..1 safety score.
+- Selection: if current zone is unsafe (danger above threshold / score below safe threshold), evaluate remaining candidates; choose highest weighted score; preserve list order as tie-break (priority fallback). If none safe, stay/fallback to safest candidate policy (config: keep last safe vs best score) — default keep best candidate.
+- Draft rule: skip evaluation/assignment while `pawn.Drafted` (draft has no influence, avoids "outside safe zone" drafts); only free colonists (non-prisoner, spawned, current map, no mental break), map guards (no world/caravan).
+- Cost: no per-frame work; cache per map/tick, refresh on triggers, evaluate at most once per trigger/period per pawn.
+
+### Triggers + comfortable API
+- Trigger kinds: draft/undraft, threat/raid/manhunter/hostile change, map change/spawn/load, periodic (~250 ticks).
+- API surface in Services: `SafeZoneTriggers.Notify(SafeZoneTrigger kind, Map? map = null)` callable by other modules/harmony patches; `SafeZoneApi.RegisterEvaluator(...)` optional extra rule hook; `SafeZoneApi.Evaluate(pawn, force)`; `SafeZoneApi.ApplySafeZone(pawn)`; event/callback `SafeZoneChanged`. Others can hook without touching internals.
+- Comparable mod (research): AAAA (Allowed Area Automatic Adapter) auto-switches allowed area on threats (raiders, manhunter packs, predators, hostile pods, mech clusters, insect hives) and restores when clear; no code copied (license unknown/closed) — design independent.
