@@ -50,15 +50,16 @@ namespace OrderedWork.UI.Layout
         public const float WindowMargin = 18f;
         public const float ScrollbarGutter = 20f;
         public const float ScreenMargin = 16f;
-        public const float MinWindowWidth = 360f;
-        public const float MaxWindowWidth = 620f;
+        public const float MinWindowWidth = 414f;
+        public const float MaxWindowWidth = 720f;
         public const float MinWindowHeight = 150f;
         public const float PrimaryButtonWidth = 92f;
         public const float FooterButtonWidth = 92f;
         public const float WideActionWidth = 78f;
         public const float CompactActionWidth = 62f;
         public const float CardInset = 6f;
-        public const float LabelColumnWidth = 84f;
+        public const float LabelColumnWidth = 96f;
+        public const float LabelRightPadding = 8f;
         public const float ErrorRowHeight = 18f;
         public const float ConfirmBarHeight = 60f;
         public const float MessageRowHeight = 32f;
@@ -193,6 +194,7 @@ namespace OrderedWork.UI.Layout
             float actionsWidth = ActionsWidth(rowActions, Gap);
             float labelPart = maxLabelWidth > 0f
                 ? maxLabelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                    + LabelRightPadding
                 : 0f;
             float rowWidth = labelPart + CardInset * 2f
                 + (actionsWidth > 0f ? actionsWidth + Gap : 0f);
@@ -218,10 +220,11 @@ namespace OrderedWork.UI.Layout
             float windowMargin,
             float screenWidth,
             float minWidth = MinWindowWidth,
-            float maxWidth = 520f)
+            float maxWidth = 600f)
         {
             float needed = maxTextWidth > 0f
                 ? maxTextWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                    + LabelRightPadding
                 : 0f;
             float contentWidth = needed + BodyPadding * 2f;
             float maxAllowed = MaxWindowWidthForScreen(screenWidth, maxWidth);

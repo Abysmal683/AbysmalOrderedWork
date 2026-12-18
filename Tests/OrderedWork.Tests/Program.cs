@@ -5140,6 +5140,12 @@ namespace OrderedWork.Tests
                 + (PresetDialogMetrics.MaxVisibleRows - 1) * PresetDialogMetrics.RowGap;
             AssertEqualFloat(cappedRows, PresetDialogMetrics.ListBodyHeight(40));
 
+            // R27: preset dialogs are ~15% wider so saved-item labels keep a right margin.
+            AssertEqualFloat(414f, PresetDialogMetrics.MinWindowWidth);
+            AssertEqualFloat(720f, PresetDialogMetrics.MaxWindowWidth);
+            AssertEqualFloat(96f, PresetDialogMetrics.LabelColumnWidth);
+            const float labelRightPadding = 8f;
+
             PresetRowAction[] actions = { PresetRowAction.Load, PresetRowAction.Delete };
             float actionsWidth = PresetDialogMetrics.WideActionWidth
                 + PresetDialogMetrics.CompactActionWidth + PresetDialogMetrics.Gap;
@@ -5159,6 +5165,7 @@ namespace OrderedWork.Tests
                 save.Height);
             Assert(save.Height < 400f, "Preset save window is compact");
             float neededWidth = labelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                + labelRightPadding
                 + PresetDialogMetrics.CardInset * 2f + PresetDialogMetrics.Gap + actionsWidth
                 + PresetDialogMetrics.BodyPadding * 2f + margin * 2f;
             AssertEqualFloat(neededWidth, save.Width);
@@ -5181,6 +5188,8 @@ namespace OrderedWork.Tests
                 PresetDialogMetrics.MaxWindowWidthForScreen(0f, PresetDialogMetrics.MaxWindowWidth));
             AssertEqualFloat(500f - PresetDialogMetrics.ScreenMargin * 2f,
                 PresetDialogMetrics.MaxWindowWidthForScreen(500f, PresetDialogMetrics.MaxWindowWidth));
+            AssertEqualFloat(700f - PresetDialogMetrics.ScreenMargin * 2f,
+                PresetDialogMetrics.MaxWindowWidthForScreen(700f, PresetDialogMetrics.MaxWindowWidth));
 
             PresetDialogSize prompt = PresetDialogMetrics.PromptWindowSize(40f, 80f, margin, 1920f);
             AssertEqualFloat(PresetDialogMetrics.MinWindowWidth, prompt.Width);
@@ -5190,7 +5199,10 @@ namespace OrderedWork.Tests
             AssertEqualFloat(PresetDialogMetrics.MinWindowHeight, shortPrompt.Height);
             PresetDialogSize widePrompt = PresetDialogMetrics.PromptWindowSize(400f, 80f, margin, 1920f);
             AssertEqualFloat(400f + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                + labelRightPadding
                 + PresetDialogMetrics.BodyPadding * 2f + margin * 2f, widePrompt.Width);
+            PresetDialogSize maxPrompt = PresetDialogMetrics.PromptWindowSize(1000f, 80f, margin, 1920f);
+            AssertEqualFloat(600f, maxPrompt.Width);
 
             PresetDialogSize empty = PresetDialogMetrics.ListWindowSize(
                 0, 0f, false, actions, 0f, margin, 1920f);
