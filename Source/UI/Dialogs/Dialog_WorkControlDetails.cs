@@ -171,7 +171,8 @@ namespace OrderedWork.UI
                     break;
                 case DetailTab.Schedule:
                     windowDragPriority.BlockOver(content);
-                    DrawScrollableTab(content, DrawScheduleTab, 860f, 560f);
+                    DrawScrollableTab(content, DrawScheduleTab,
+                        ScheduleTabMetrics.MinContentWidth, ScheduleTabMetrics.MinContentHeight);
                     break;
                 case DetailTab.Equipment:
                     DrawEquipmentTab(content);

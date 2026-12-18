@@ -203,6 +203,13 @@ namespace OrderedWork.Tests
             Run("Work editor add work selects it once", TestWorkEditorAddSelects);
             Run("Add-worktype row keeps the passion icon next to the skill level text", TestAddTypeRowLayout);
             Run("Add-worktype popup widens to fit measured labels and uses more available area", TestAddTypeWindowWidth);
+            Run("Add-worktype popup measures the real content row and caps its width to the screen",
+                TestAddTypeWindowContentRow);
+            Run("Ellipsis slack widens measured label rects without exceeding their space",
+                TestEllipsisSlackFitting);
+            Run("Focus remaining rows continue the priority numbering", TestFocusRowNumbers);
+            Run("Schedule tab metrics fit every module at the default window size", TestScheduleTabMetrics);
+            Run("Border precedence keeps the state color at selected thickness", TestUiBorderStateSelection);
             Run("Work panel columns fit the body and stay aligned", TestWorkPanelColumnLayout);
             Run("Work panel work types header keeps preset and action buttons inside the module",
                 TestWorkPanelWorkTypesHeader);
@@ -4950,7 +4957,10 @@ namespace OrderedWork.Tests
             const float available = 200f;
             const float iconSize = UiSpacing.IconSmall;
             const float gap = UiSpacing.Pad;
-            AssertEqualFloat(80f, AddTypeRowLayout.TextWidth(available, 80f, iconSize, gap));
+            // R24 S14: the label rect is the whole text area left of the icon so the
+            // label is never elided while there is space; the icon follows the text.
+            AssertEqualFloat(available - iconSize - gap,
+                AddTypeRowLayout.TextWidth(available, 80f, iconSize, gap));
             AssertEqualFloat(textX + 80f + gap, AddTypeRowLayout.IconX(textX, available, 80f, iconSize, gap));
             AssertEqualFloat(available - iconSize - gap,
                 AddTypeRowLayout.TextWidth(available, 400f, iconSize, gap));
@@ -4958,6 +4968,97 @@ namespace OrderedWork.Tests
                 AddTypeRowLayout.IconX(textX, available, 400f, iconSize, gap));
             AssertEqualFloat(0f, AddTypeRowLayout.TextWidth(available, -10f, iconSize, gap));
             AssertEqualFloat(textX + gap, AddTypeRowLayout.IconX(textX, available, -10f, iconSize, gap));
+        }
+
+        private static void TestAddTypeWindowContentRow()
+        {
+            const float icon = UiSpacing.IconSmall;
+            const float gap = UiSpacing.Pad;
+            AssertEqualFloat(200f + UiSpacing.EllipsisSlack + AddTypeRowLayout.EllipsisPadding + icon + gap,
+                AddTypeRowLayout.ContentWidth(200f, icon, gap));
+            AssertEqualFloat(UiSpacing.EllipsisSlack + AddTypeRowLayout.EllipsisPadding + icon + gap,
+                AddTypeRowLayout.ContentWidth(-40f, icon, gap));
+
+            AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(0f));
+            AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(-10f));
+            AssertEqualFloat(AddTypeRowLayout.MaxWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(1920f));
+            AssertEqualFloat(700f - AddTypeRowLayout.ScreenMargin * 2f,
+                AddTypeRowLayout.MaxWindowWidthForScreen(700f));
+            AssertEqualFloat(AddTypeRowLayout.MinWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(AddTypeRowLayout.MinWindowWidth + 8f));
+            Assert(AddTypeRowLayout.MaxWindowWidth >= 900f,
+                "The popup can grow past the old 760 px cap for long localized rows");
+        }
+
+        private static void TestEllipsisSlackFitting()
+        {
+            // RimWorld keeps the whole label only when the rect is at least 13 px wider.
+            AssertEqualFloat(100f + UiSpacing.EllipsisSlack + 1f, UiSpacing.FitLabelWidth(100f, 300f));
+            AssertEqualFloat(50f, UiSpacing.FitLabelWidth(100f, 50f));
+            AssertEqualFloat(0f, UiSpacing.FitLabelWidth(0f, 300f));
+            AssertEqualFloat(0f, UiSpacing.FitLabelWidth(-5f, 300f));
+            AssertEqualFloat(0f, UiSpacing.FitLabelWidth(100f, 0f));
+            AssertEqualFloat(0f, UiSpacing.FitLabelWidth(100f, -20f));
+            Assert(UiSpacing.FitLabelWidth(100f, 300f) >= 100f + UiSpacing.EllipsisSlack,
+                "A fitted label rect leaves the ellipsis slack");
+        }
+
+        private static void TestFocusRowNumbers()
+        {
+            AssertEqual(1, FocusRowNumbers.Priority(0));
+            AssertEqual(3, FocusRowNumbers.Priority(2));
+            AssertEqual(1, FocusRowNumbers.Priority(-2));
+            AssertEqual(4, FocusRowNumbers.Remaining(3, 0));
+            AssertEqual(6, FocusRowNumbers.Remaining(3, 2));
+            AssertEqual(1, FocusRowNumbers.Remaining(0, 0));
+            AssertEqual(1, FocusRowNumbers.Remaining(-4, -1));
+        }
+
+        private static void TestScheduleTabMetrics()
+        {
+            AssertEqualFloat(
+                ScheduleTabMetrics.HoursModuleHeight + ScheduleTabMetrics.FocusModuleHeight
+                    + ScheduleTabMetrics.ZoneMinHeight + ScheduleTabMetrics.ModuleGap * 2f,
+                ScheduleTabMetrics.MinContentHeight);
+            Assert(ScheduleTabMetrics.DefaultViewportHeight >= ScheduleTabMetrics.MinContentHeight,
+                "The default window fits the whole Schedule tab without scrolling");
+            AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
+                ScheduleTabMetrics.ZoneModuleHeight(ScheduleTabMetrics.DefaultViewportHeight));
+            AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
+                ScheduleTabMetrics.ZoneModuleHeight(400f));
+            Assert(ScheduleTabMetrics.ZoneMinHeight
+                    >= ScheduleTabMetrics.ZoneContentHeight + UiPanel.Padding * 2f,
+                "The Zone module holds its content without a scrollbar");
+            Assert(ScheduleTabMetrics.FocusModuleHeight >= ScheduleTabMetrics.FocusContentHeight(6, 5),
+                "The Focus module fits six priority rows and five action buttons");
+            Assert(ScheduleTabMetrics.FocusModuleHeight < ScheduleTabMetrics.FocusContentHeight(8, 5),
+                "More than six priority rows scroll inside the list");
+            Assert(ScheduleTabMetrics.FocusContentHeight(3, 5) > 0f,
+                "The Focus requirement is positive");
+        }
+
+        private static void TestUiBorderStateSelection()
+        {
+            AssertEqual((int)UiBorderLayer.Hover, (int)UiBorderPrecedence.Resolve(true, true, true));
+            AssertEqual((int)UiBorderLayer.Hover, (int)UiBorderPrecedence.Resolve(true, false, false));
+            AssertEqual((int)UiBorderLayer.StateSelected, (int)UiBorderPrecedence.Resolve(false, true, true));
+            AssertEqual((int)UiBorderLayer.State, (int)UiBorderPrecedence.Resolve(false, false, true));
+            AssertEqual((int)UiBorderLayer.Selected, (int)UiBorderPrecedence.Resolve(false, true, false));
+            AssertEqual((int)UiBorderLayer.Default, (int)UiBorderPrecedence.Resolve(false, false, false));
+            AssertEqual(UiBorderPrecedence.SelectedThickness,
+                UiBorderPrecedence.Thickness(UiBorderLayer.StateSelected));
+            AssertEqual(UiBorderPrecedence.StateThickness,
+                UiBorderPrecedence.Thickness(UiBorderLayer.State));
+            Assert(UiBorderPrecedence.Thickness(UiBorderLayer.StateSelected)
+                    > UiBorderPrecedence.Thickness(UiBorderLayer.State),
+                "A selected state row keeps the state color with selected thickness");
+            Assert(UiBorderPrecedence.UsesStateColor(UiBorderLayer.StateSelected),
+                "State+selected draws the state color");
+            Assert(!UiBorderPrecedence.UsesStateColor(UiBorderLayer.Selected),
+                "Plain selection draws the selection color");
         }
 
         private static void TestAddTypeWindowWidth()

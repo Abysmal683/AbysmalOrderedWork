@@ -77,7 +77,6 @@
   <OrderedWork.Schedule.Info>Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hour</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Edit</OrderedWork.Schedule.Edit>
-  <OrderedWork.Schedule.PaintHint>Left click: paint · Right click: Anything</OrderedWork.Schedule.PaintHint>
   <OrderedWork.Zone.Title>Zone</OrderedWork.Zone.Title>
   <OrderedWork.Zone.Info>Assign an existing area. Use Manage zones to create or edit.</OrderedWork.Zone.Info>
   <OrderedWork.Zone.ManagerInfo>Zones are not created here. The vanilla manager can create, delete, expand and reduce areas.</OrderedWork.Zone.ManagerInfo>

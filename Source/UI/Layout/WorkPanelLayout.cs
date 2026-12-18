@@ -211,4 +211,77 @@ namespace OrderedWork.UI.Layout
             return result;
         }
     }
+
+    /// <summary>
+    /// Pure layout metrics (px) for the Schedule tab mosaic: Schedule hours on top,
+    /// the Focus module (priorities + actions column) below and the Zone module at
+    /// the bottom (R24 S18). The numbers are chosen so the whole tab fits the
+    /// default 1100x720 window without scrolling and still stays resizable:
+    /// the tab scrolls only when the viewport drops below <see cref="MinContentHeight"/>.
+    /// No Unity types, so it stays testable in the plain test runner.
+    /// </summary>
+    public static class ScheduleTabMetrics
+    {
+        /// <summary>Scrollbar track (16) plus the gap (4) reserved around the tab view.</summary>
+        public const float ScrollGutter = 20f;
+        public const float ModuleGap = UiSpacing.Small;
+        public const float HoursModuleHeight = 164f;
+        public const float FocusModuleHeight = 212f;
+        public const float ZoneMinHeight = 160f;
+        /// <summary>Zone content: title band, info, map, area, manage zones and the warning row.</summary>
+        public const float ZoneContentHeight = 148f;
+        public const float MinContentWidth = 860f;
+        /// <summary>Content height the Schedule tab receives at the default window (1100x720).</summary>
+        public const float DefaultContentHeight = 572f;
+        /// <summary>View height after the scroll gutter at the default window size.</summary>
+        public const float DefaultViewportHeight = DefaultContentHeight - ScrollGutter;
+        public const float MinContentHeight =
+            HoursModuleHeight + FocusModuleHeight + ZoneMinHeight + ModuleGap * 2f;
+
+        public const float FocusHeaderHeight = 24f;
+        public const float FocusColumnHeaderHeight = 20f;
+        /// <summary>Priority row slot height (matches UiDragList.RowHeight).</summary>
+        public const float FocusRowHeight = 24f;
+        public const float FocusActionRowHeight = UiSpacing.ControlHeight;
+
+        /// <summary>Height left for the Zone module once hours and Focus are placed.</summary>
+        public static float ZoneModuleHeight(float contentHeight)
+        {
+            float rest = contentHeight - HoursModuleHeight - FocusModuleHeight - ModuleGap * 2f;
+            return rest < ZoneMinHeight ? ZoneMinHeight : rest;
+        }
+
+        /// <summary>
+        /// Panel height the Focus module needs to show the given priority rows inside
+        /// the priority list and the given action buttons inside the actions column.
+        /// </summary>
+        public static float FocusContentHeight(int priorityRows, int actionButtons)
+        {
+            int rows = priorityRows < 0 ? 0 : priorityRows;
+            int buttons = actionButtons < 0 ? 0 : actionButtons;
+            float list = FocusHeaderHeight + UiSpacing.Pad + FocusColumnHeaderHeight
+                + UiSpacing.Pad + rows * FocusRowHeight;
+            float actions = FocusHeaderHeight + UiSpacing.Pad
+                + buttons * (FocusActionRowHeight + UiSpacing.Pad);
+            return (list > actions ? list : actions) + UiPanel.Padding * 2f;
+        }
+    }
+
+    /// <summary>
+    /// Pure numbering rule for the Focus rows (R24 S15/S17): the prioritized rows
+    /// are the numbered list 1..N and the remaining rows continue that same list
+    /// after the prioritized N, like the Work tab row numbers.
+    /// </summary>
+    public static class FocusRowNumbers
+    {
+        public static int Priority(int index)
+        {
+            return (index < 0 ? 0 : index) + 1;
+        }
+
+        public static int Remaining(int priorityColumns, int index)
+        {
+            return (priorityColumns < 0 ? 0 : priorityColumns) + (index < 0 ? 0 : index) + 1;
+        }
+    }
 }

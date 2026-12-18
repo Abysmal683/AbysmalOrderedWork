@@ -15,9 +15,6 @@ namespace OrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
-        private const float FocusModuleHeight = 236f;
-        private const float FocusHeaderHeight = 24f;
-        private const float FocusColumnHeaderHeight = 20f;
         private const float FocusRemainingRowHeight = UiSpacing.RowHeight;
         private const float FocusActionColumnWidth = 156f;
         private const float FocusClearAllConfirmSeconds = 5f;
@@ -28,7 +25,6 @@ namespace OrderedWork.UI
         private readonly object focusRemainingScrollOwner = new object();
         private List<string> detailFocusClipboard = new List<string>();
         private PawnWorkOrder? detailFocusEntry;
-        private string? detailFocusBrush;
         private bool detailFocusClearAllArmed;
         private float detailFocusClearAllUntil;
         private readonly UiDragList focusPriorityList = new UiDragList();
@@ -38,7 +34,6 @@ namespace OrderedWork.UI
             detailFocusHour = 0;
             detailFocusInitialized = false;
             detailFocusRemainingScroll = Vector2.zero;
-            detailFocusBrush = null;
             detailFocusEntry = null;
             detailFocusClearAllArmed = false;
             detailFocusClearAllUntil = 0f;
@@ -119,7 +114,6 @@ namespace OrderedWork.UI
         private void DrawFocusPrioritiesModule(Rect moduleRect)
         {
             EnsureFocusEditor();
-            EnsureFocusBrush();
             UiPanel.Draw(moduleRect, UiColors.PanelBody, body =>
             {
                 GUI.BeginGroup(body);
@@ -158,7 +152,7 @@ namespace OrderedWork.UI
             int columns = OrderedWorkSettings.FocusPriorityColumns;
             List<string> stored = GetFocus(detailFocusHour);
             List<string> columnsFocus = HourFocusStack.PriorityColumns(stored, columns);
-            Rect header = new Rect(0f, 0f, content.width, FocusHeaderHeight);
+            Rect header = new Rect(0f, 0f, content.width, ScheduleTabMetrics.FocusHeaderHeight);
             DrawFocusHeader(header);
 
             float bodyTop = header.yMax + UiSpacing.Pad;
@@ -168,48 +162,67 @@ namespace OrderedWork.UI
             Rect prioritiesRect = table.Column(0);
             Rect actionsRect = table.Column(1);
 
-            DrawFocusPriorities(prioritiesRect, columns, columnsFocus);
+            DrawFocusPriorities(prioritiesRect, columnsFocus);
             DrawFocusActions(actionsRect);
         }
 
         private void DrawFocusHeader(Rect header)
         {
+            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            List<string> columnsFocus = HourFocusStack.PriorityColumns(GetFocus(detailFocusHour), columns);
+            int used = 0;
+            for (int i = 0; i < columnsFocus.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(columnsFocus[i]))
+                {
+                    used++;
+                }
+            }
+            int available = Mathf.Max(0, columns - used);
             string title = T("OrderedWork.ScheduleFocus.Title", "Focus");
             string hourLabel = detailFocusHour.ToString("00") + ":00";
             string info = FocusInfoText();
-            float titleMeasured = Text.CalcSize(title).x;
-            Rect titleRect = new Rect(header.x, header.y, Mathf.Min(titleMeasured, header.width), header.height);
+            // R24 S15: the explanatory text lives in the title tooltip only; the header
+            // keeps the hour arrows and the HH:00 label with breathing room.
+            Rect titleRect = new Rect(header.x, header.y,
+                UiSpacing.FitLabelWidth(Text.CalcSize(title).x, header.width), header.height);
             WorkPanel.DrawRowText(titleRect, title);
             TooltipHandler.TipRegion(titleRect, info);
 
-            float x = titleRect.xMax + UiSpacing.Small;
             float arrowWidth = UiSpacing.ControlHeight;
-            float hourWidth = Mathf.Min(Text.CalcSize(hourLabel).x + UiSpacing.Small,
-                Mathf.Max(0f, header.xMax - x - arrowWidth * 2f));
-            if (hourWidth > 0f && x + arrowWidth * 2f + hourWidth <= header.xMax + 0.1f)
+            float x = titleRect.xMax + UiSpacing.Small;
+            float maxHourWidth = Mathf.Max(0f, header.xMax - x - (arrowWidth + UiSpacing.Pad) * 2f);
+            float hourWidth = UiSpacing.FitLabelWidth(Text.CalcSize(hourLabel).x, maxHourWidth);
+            if (hourWidth <= 0f || x + arrowWidth * 2f + hourWidth + UiSpacing.Pad * 2f > header.xMax + 0.1f)
             {
-                Rect previousRect = new Rect(x, header.y, arrowWidth, header.height);
-                if (UiButtonBar.Button(previousRect, "<"))
-                {
-                    StepFocusHour(-1);
-                }
-                Rect hourRect = new Rect(previousRect.xMax, header.y, hourWidth, header.height);
-                WorkPanel.DrawCellText(hourRect, hourLabel, TextAnchor.MiddleCenter);
-                Rect nextRect = new Rect(hourRect.xMax, header.y, arrowWidth, header.height);
-                if (UiButtonBar.Button(nextRect, ">"))
-                {
-                    StepFocusHour(1);
-                }
-                float descriptionX = nextRect.xMax + UiSpacing.Small;
-                float descriptionWidth = Mathf.Max(0f, header.xMax - descriptionX);
-                if (descriptionWidth > 24f)
-                {
-                    Rect descriptionRect = new Rect(descriptionX, header.y, descriptionWidth, header.height);
-                    WorkPanel.DrawRowText(descriptionRect,
-                        T("OrderedWork.ScheduleFocus.InfoShort", "Prioritizes work this hour without changing vanilla priorities."));
-                    TooltipHandler.TipRegion(descriptionRect, info);
-                }
+                return;
             }
+            Rect previousRect = new Rect(x, header.y, arrowWidth, header.height);
+            if (UiButtonBar.Button(previousRect, "<"))
+            {
+                StepFocusHour(-1);
+            }
+            Rect hourRect = new Rect(previousRect.xMax + UiSpacing.Pad, header.y, hourWidth, header.height);
+            WorkPanel.DrawCellText(hourRect, hourLabel, TextAnchor.MiddleCenter);
+            Rect nextRect = new Rect(hourRect.xMax + UiSpacing.Pad, header.y, arrowWidth, header.height);
+            if (UiButtonBar.Button(nextRect, ">"))
+            {
+                StepFocusHour(1);
+            }
+            // R24 S18: the priority-slots counter moved into the space freed by the
+            // removed info text, at the same text size, with its slot tooltip.
+            float counterX = nextRect.xMax + UiSpacing.Small;
+            float counterWidth = Mathf.Max(0f, header.xMax - counterX);
+            if (counterWidth <= 1f)
+            {
+                return;
+            }
+            Rect counterRect = new Rect(counterX, header.y, counterWidth, header.height);
+            WorkPanel.DrawRowText(counterRect, used + "/" + columns);
+            TooltipHandler.TipRegion(counterRect, string.Format(
+                T("OrderedWork.ScheduleFocus.PrioritySlotsTip",
+                    "Priority slots: {0} of {1} used · {2} available"),
+                used, columns, available));
         }
 
         private void DrawFocusRemainingModuleBody(Rect content)
@@ -227,9 +240,9 @@ namespace OrderedWork.UI
             DrawFocusRemaining(content, columns, remaining, overflow);
         }
 
-        private void DrawFocusPriorities(Rect area, int columns, List<string> columnsFocus)
+        private void DrawFocusPriorities(Rect area, List<string> columnsFocus)
         {
-            Rect header = new Rect(area.x, area.y, area.width, FocusColumnHeaderHeight);
+            Rect header = new Rect(area.x, area.y, area.width, ScheduleTabMetrics.FocusColumnHeaderHeight);
             const float addWidth = 64f;
             Rect addRect = new Rect(area.xMax - addWidth, header.y, addWidth, header.height);
             string title = T("OrderedWork.ScheduleFocus.Priorities", "Priorities");
@@ -241,31 +254,13 @@ namespace OrderedWork.UI
                     used++;
                 }
             }
-            int available = Mathf.Max(0, columns - used);
-            string counter = used + "/" + columns;
-            float titleMeasured = Text.CalcSize(title).x;
-            float counterMeasured = Text.CalcSize(counter).x;
             float labelsWidth = Mathf.Max(0f, addRect.x - header.x - UiSpacing.Small);
-            float counterWidth = Mathf.Min(counterMeasured, labelsWidth);
-            float titleWidth = Mathf.Clamp(titleMeasured, 0f,
-                Mathf.Max(0f, labelsWidth - counterWidth - UiSpacing.Pad));
-            Rect titleRect = new Rect(header.x, header.y, titleWidth, header.height);
+            Rect titleRect = new Rect(header.x, header.y,
+                UiSpacing.FitLabelWidth(Text.CalcSize(title).x, labelsWidth), header.height);
             WorkPanel.DrawRowText(titleRect, title);
-            TooltipHandler.TipRegion(titleRect,
-                T("OrderedWork.ScheduleFocus.PaintHint",
-                    "Left click: paint priority · Right click: remove focus · Right click an hour cell: clear hour"));
-            Rect counterRect = new Rect(titleRect.xMax + UiSpacing.Pad, header.y, counterWidth, header.height);
-            if (counterWidth > 1f)
-            {
-                GameFont previousFont = Text.Font;
-                Text.Font = GameFont.Tiny;
-                WorkPanel.DrawRowText(counterRect, counter);
-                Text.Font = previousFont;
-                TooltipHandler.TipRegion(counterRect, string.Format(
-                    T("OrderedWork.ScheduleFocus.PrioritySlotsTip",
-                        "Priority slots: {0} of {1} used · {2} available"),
-                    used, columns, available));
-            }
+            TooltipHandler.TipRegion(new Rect(header.x, header.y, labelsWidth, header.height),
+                T("OrderedWork.ScheduleFocus.PrioritiesTip",
+                    "Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour"));
             if (UiButtonBar.ButtonEllipsis(addRect, T("OrderedWork.Work.Add", "Add"), true,
                 T("OrderedWork.ScheduleFocus.AddTip", "Add an eligible WorkType to the next priority slot.")))
             {
@@ -293,20 +288,13 @@ namespace OrderedWork.UI
                         && Event.current.button == 1
                         && Mouse.IsOver(row))
                     {
-                        PaintFocusPriority(index, true);
+                        EraseFocusPriority(index);
                         Event.current.Use();
                     }
                     DrawFocusPriorityRowSurface(row, index, defName, false);
                 },
                 (index, row) => row,
-                delegate(int index)
-                {
-                    if (focusPriorityList.IsDragging)
-                    {
-                        return;
-                    }
-                    PaintFocusPriority(index, false);
-                },
+                null,
                 MoveFocusPriority,
                 delegate { },
                 delegate(int index)
@@ -329,7 +317,7 @@ namespace OrderedWork.UI
             }
             WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName);
             string name = type != null ? WorkTypePaletteView.DisplayName(type) : defName;
-            return (index + 1) + ". " + name;
+            return FocusRowNumbers.Priority(index) + ". " + name;
         }
 
         private void DrawFocusPriorityRowSurface(Rect row, int index, string defName, bool preview)
@@ -347,8 +335,16 @@ namespace OrderedWork.UI
             UiBorder.Draw(row, style, false, hovered);
 
             const float handleWidth = UiSpacing.IconMedium;
-            const float levelWidth = UiSpacing.ControlHeight;
             const float passionSize = UiSpacing.IconSmall;
+            string indexText = FocusRowNumbers.Priority(index).ToString();
+            SkillRecord? skill = WorkTypePaletteView.SafeBestSkill(pawn, type, out Passion passion);
+            string levelText = skill != null ? skill.Level.ToString() : "—";
+            // Measured columns: RimWorld elides a label unless its rect is 13 px wider
+            // than the text, so the number and level columns are sized from the text.
+            float indexWidth = Mathf.Max(UiSpacing.CompactRowHeight,
+                UiSpacing.FitLabelWidth(Text.CalcSize(indexText).x, row.width * 0.25f));
+            float levelWidth = Mathf.Max(UiSpacing.ControlHeight,
+                UiSpacing.FitLabelWidth(Text.CalcSize(levelText).x, row.width * 0.25f));
             float right = row.xMax - UiSpacing.Pad;
             Rect handle = new Rect(right - handleWidth, row.y, handleWidth, row.height);
             right = handle.x - UiSpacing.Pad;
@@ -356,22 +352,24 @@ namespace OrderedWork.UI
             right = levelRect.x - UiSpacing.Pad;
             Rect passionRect = new Rect(right - passionSize,
                 row.y + Mathf.Max(0f, (row.height - passionSize) * 0.5f), passionSize, passionSize);
-            float nameX = row.x + UiSpacing.RowPadding;
-            Rect nameRect = new Rect(nameX, row.y,
-                Mathf.Max(0f, passionRect.x - UiSpacing.Small - nameX), row.height);
+            float left = row.x + UiSpacing.RowPadding;
+            // R24 S15: the rows read as a numbered list 1..N (Work tab style).
+            Rect indexRect = WorkPanel.RowSlice(row, left, indexWidth);
+            left = indexRect.xMax + UiSpacing.Pad;
+            Rect nameRect = WorkPanel.RowSlice(row, left,
+                Mathf.Max(0f, passionRect.x - UiSpacing.Small - left));
 
+            WorkPanel.DrawRowText(indexRect, indexText);
             WorkPanel.DrawCellText(handle, "≡", TextAnchor.MiddleCenter);
             string label = type != null ? WorkTypePaletteView.DisplayName(type) : defName;
             WorkPanel.DrawRowText(nameRect, label);
-            SkillRecord? skill = WorkTypePaletteView.SafeBestSkill(pawn, type, out Passion passion);
-            WorkPanel.DrawRowText(levelRect, skill != null ? skill.Level.ToString() : "—");
+            WorkPanel.DrawRowText(levelRect, levelText);
             WorkTypePaletteView.DrawPassionIcon(passionRect, passion);
             if (!preview && hovered)
             {
-                string levelText = skill != null ? skill.Level.ToString() : "—";
                 string tooltip = string.Format(T("OrderedWork.ScheduleFocus.CellTip",
-                        "Priority {0}: {1} · Left click: paint the selected brush here · Right click: remove"),
-                        index + 1, label)
+                        "Priority {0}: {1} · Drag to reorder · Right click: remove"),
+                        FocusRowNumbers.Priority(index), label)
                     + "\n" + T("OrderedWork.ScheduleFocus.Passion", "Passion") + ": "
                     + (WorkTypePaletteView.PassionText(passion) ?? "")
                     + " · " + T("OrderedWork.ScheduleFocus.Level", "Level") + ": " + levelText;
@@ -381,7 +379,7 @@ namespace OrderedWork.UI
 
         private void DrawFocusRemaining(Rect area, int columns, List<string> remaining, List<string> overflow)
         {
-            Rect header = new Rect(area.x, area.y, area.width, FocusColumnHeaderHeight);
+            Rect header = new Rect(area.x, area.y, area.width, ScheduleTabMetrics.FocusColumnHeaderHeight);
             WorkPanel.DrawRowText(header, T("OrderedWork.ScheduleFocus.Remaining", "Remaining after prioritized"));
             if (overflow.Count > 0)
             {
@@ -416,7 +414,7 @@ namespace OrderedWork.UI
                                 string id = remaining[i];
                                 WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
                                 Rect row = new Rect(0f, i * (rowHeight + gap), view.width, rowHeight);
-                                DrawFocusRemainingRow(row, id, type);
+                                DrawFocusRemainingRow(row, FocusRowNumbers.Remaining(columns, i), id, type);
                             }
                         });
                 }
@@ -440,7 +438,7 @@ namespace OrderedWork.UI
             }
         }
 
-        private void DrawFocusRemainingRow(Rect row, string id, WorkTypeDef? type)
+        private void DrawFocusRemainingRow(Rect row, int number, string id, WorkTypeDef? type)
         {
             Widgets.DrawBoxSolid(row, type != null
                 ? WorkTypeColorRules.CardFill(type)
@@ -448,66 +446,42 @@ namespace OrderedWork.UI
             bool hovered = Mouse.IsOver(row);
             UiBorder.Draw(row, WorkTypeColorRules.CardStyle(pawn, type), false, hovered);
 
+            // R24 S17: Work tab row distribution (number | name | ... | passion | level),
+            // the full available width for the name (elides only when it truly runs out),
+            // only the skill level (no skill name) and a richer hover tooltip.
+            string numberText = number.ToString();
             SkillRecord? skill = WorkTypePaletteView.SafeBestSkill(pawn, type, out Passion passion);
-            float x = row.x + UiSpacing.RowPadding;
-            float iconSize = UiSpacing.IconSmall;
-            Rect iconRect = new Rect(x, row.y + Mathf.Max(0f, (row.height - iconSize) * 0.5f), iconSize, iconSize);
-            WorkTypePaletteView.DrawPassionIcon(iconRect, passion);
-            x += iconSize + UiSpacing.Pad;
+            string levelText = skill != null ? skill.Level.ToString() : "—";
+            float indexWidth = Mathf.Max(UiSpacing.CompactRowHeight,
+                UiSpacing.FitLabelWidth(Text.CalcSize(numberText).x, row.width * 0.25f));
+            float levelWidth = Mathf.Max(UiSpacing.ControlHeight,
+                UiSpacing.FitLabelWidth(Text.CalcSize(levelText).x, row.width * 0.25f));
+            float right = row.xMax - UiSpacing.RowPadding;
+            Rect levelRect = WorkPanel.RowSlice(row, right - levelWidth, levelWidth);
+            right = levelRect.x - UiSpacing.Pad;
+            Rect passionRect = new Rect(right - UiSpacing.IconSmall,
+                row.y + Mathf.Max(0f, (row.height - UiSpacing.IconSmall) * 0.5f),
+                UiSpacing.IconSmall, UiSpacing.IconSmall);
+            float left = row.x + UiSpacing.RowPadding;
+            Rect indexRect = WorkPanel.RowSlice(row, left, indexWidth);
+            left = indexRect.xMax + UiSpacing.Pad;
+            Rect nameRect = WorkPanel.RowSlice(row, left,
+                Mathf.Max(0f, passionRect.x - UiSpacing.Small - left));
 
-            float levelWidth = UiSpacing.IconMedium;
-            Rect levelRect = new Rect(x, row.y, levelWidth, row.height);
-            WorkPanel.DrawRowText(levelRect, skill != null ? skill.Level.ToString() : "—");
-            x += levelWidth + UiSpacing.Pad;
-
-            string skillName = FocusSkillName(type, skill);
-            GameFont previousFont = Text.Font;
-            bool previousWrap = Text.WordWrap;
-            Text.Font = GameFont.Small;
-            Text.WordWrap = false;
-            float available = Mathf.Max(0f, row.xMax - UiSpacing.RowPadding - x);
-            float skillMeasured = Text.CalcSize(skillName).x;
-            Text.WordWrap = previousWrap;
-            Text.Font = previousFont;
-            float skillWidth = Mathf.Min(skillMeasured, available * 0.45f);
-            Rect skillRect = new Rect(x, row.y, skillWidth, row.height);
-            WorkPanel.DrawRowText(skillRect, skillName);
-            x += skillWidth + UiSpacing.Pad;
-
-            Rect nameRect = new Rect(x, row.y, Mathf.Max(0f, row.xMax - UiSpacing.RowPadding - x), row.height);
+            WorkPanel.DrawRowText(indexRect, numberText);
             WorkPanel.DrawRowText(nameRect, type != null ? WorkTypePaletteView.DisplayName(type) : id);
+            WorkTypePaletteView.DrawPassionIcon(passionRect, passion);
+            WorkPanel.DrawRowText(levelRect, levelText);
             if (hovered)
             {
-                TooltipHandler.TipRegion(row, type != null ? FocusWorkTypeTooltip(type) : id);
+                TooltipHandler.TipRegion(row, type != null ? FocusWorkTypeTooltip(type, number) : id);
             }
-        }
-
-        private string FocusSkillName(WorkTypeDef? type, SkillRecord? skill)
-        {
-            if (skill != null)
-            {
-                return skill.def.label;
-            }
-            if (type != null && type.relevantSkills != null)
-            {
-                for (int i = 0; i < type.relevantSkills.Count; i++)
-                {
-                    SkillDef? skillDef = type.relevantSkills[i];
-                    if (skillDef != null)
-                    {
-                        return skillDef.label;
-                    }
-                }
-            }
-            return T("OrderedWork.WorkTypes.SkillFallback", "skill");
         }
 
         private void DrawFocusActions(Rect area)
         {
             float y = area.y;
             float line = UiSpacing.ControlHeight;
-            DrawFocusBrushPalette(new Rect(area.x, y, area.width, line));
-            y += line + UiSpacing.Pad;
 
             bool canClearHour = GetFocus(detailFocusHour).Count > 0;
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
@@ -532,16 +506,13 @@ namespace OrderedWork.UI
                 Find.WindowStack.Add(new Dialog_FocusPreset(true, null, ApplyFocusPreset));
             }
             y += line + UiSpacing.Pad;
+            // R24 S16: one clipboard button with a FloatMenu (same pattern as the Work tab).
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.CopyHour", "Copy hour")))
+                T("OrderedWork.ScheduleFocus.Clipboard", "Clipboard"), true,
+                T("OrderedWork.ScheduleFocus.ClipboardTip",
+                    "Copy or paste the selected hour's focus.")))
             {
-                CopyFocusHour();
-            }
-            y += line + UiSpacing.Pad;
-            if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.PasteHour", "Paste hour")))
-            {
-                PasteFocusHour();
+                OpenFocusClipboardMenu();
             }
             y += line + UiSpacing.Pad;
 
@@ -576,46 +547,35 @@ namespace OrderedWork.UI
             }
         }
 
-        private void DrawFocusBrushPalette(Rect rect)
+        private void OpenFocusClipboardMenu()
         {
-            List<WorkTypeDef> candidates = FocusCandidates();
-            int selectedIndex = -1;
-            List<UiPaintSwatch> options = new List<UiPaintSwatch>(candidates.Count);
-            for (int i = 0; i < candidates.Count; i++)
+            List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                if (string.Equals(candidates[i].defName, detailFocusBrush, StringComparison.Ordinal))
-                {
-                    selectedIndex = i;
-                }
-                options.Add(new UiPaintSwatch(WorkTypePaletteView.DisplayName(candidates[i]),
-                    WorkTypeColorRegistry.GetColor(candidates[i])));
-            }
-            Color? swatch = selectedIndex >= 0
-                ? WorkTypeColorRegistry.GetColor(candidates[selectedIndex])
-                : (Color?)null;
-            string label = selectedIndex >= 0
-                ? WorkTypePaletteView.DisplayName(candidates[selectedIndex])
-                : T("OrderedWork.ScheduleFocus.NoCandidates", "No eligible WorkTypes in this pawn's work list.");
-            UiPaintPalette.Draw(rect, swatch, label,
-                T("OrderedWork.ScheduleFocus.BrushTip",
-                    "Focus brush. Left click or drag over a priority cell to paint this WorkType."),
-                options,
-                delegate(int index)
-                {
-                    if (index >= 0 && index < candidates.Count)
-                    {
-                        detailFocusBrush = candidates[index].defName;
-                    }
-                });
+                new FloatMenuOption(T("OrderedWork.ScheduleFocus.CopyHour", "Copy hour"),
+                    delegate { CopyFocusHour(); }),
+                new FloatMenuOption(T("OrderedWork.ScheduleFocus.PasteHour", "Paste hour"),
+                    delegate { PasteFocusHour(); })
+            };
+            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         private string FocusWorkTypeTooltip(WorkTypeDef type)
+        {
+            return FocusWorkTypeTooltip(type, 0);
+        }
+
+        private string FocusWorkTypeTooltip(WorkTypeDef type, int position)
         {
             if (type == null)
             {
                 return "";
             }
             StringBuilder builder = new StringBuilder();
+            // R24 S17: the remaining rows show the numbered order position in the tooltip.
+            if (position > 0)
+            {
+                builder.Append(position).Append(". ");
+            }
             builder.Append(WorkTypePaletteView.DisplayName(type));
             if (!string.IsNullOrEmpty(type.description))
             {
@@ -633,6 +593,27 @@ namespace OrderedWork.UI
             builder.Append(T("OrderedWork.ScheduleFocus.Passion", "Passion")).Append(": ")
                 .Append(WorkTypePaletteView.PassionText(passion) ?? "");
             builder.AppendLine();
+            // R24 S17: richer tooltip: every relevant skill with its level and passion.
+            if (type.relevantSkills != null && type.relevantSkills.Count > 1
+                && pawn != null && pawn.skills != null)
+            {
+                builder.AppendLine(T("OrderedWork.WorkTypes.SkillsLabel", "Skills:"));
+                for (int i = 0; i < type.relevantSkills.Count; i++)
+                {
+                    SkillDef? skillDef = type.relevantSkills[i];
+                    if (skillDef == null)
+                    {
+                        continue;
+                    }
+                    SkillRecord? record = pawn.skills.GetSkill(skillDef);
+                    if (record == null)
+                    {
+                        continue;
+                    }
+                    builder.AppendLine("- " + record.def.label + " " + record.Level + " ("
+                        + (WorkTypePaletteView.PassionText(record.passion) ?? "") + ")");
+                }
+            }
             builder.AppendLine(T("OrderedWork.Palette.WorkGivers", "Work givers:"));
             List<WorkGiverDef> givers = DefDatabase<WorkGiverDef>.AllDefsListForReading
                 .Where(g => g != null && g.workType == type)

@@ -3,17 +3,17 @@
   <OrderedWork.ScheduleFocus.Row>Focus</OrderedWork.ScheduleFocus.Row>
   <OrderedWork.ScheduleFocus.Title>Focus</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.Info>Focus makes the colonist do the prioritized WorkTypes first during the selected hour, then follow the normal work order. It only changes that hour and never edits the colonist's vanilla work priorities.</OrderedWork.ScheduleFocus.Info>
-  <OrderedWork.ScheduleFocus.InfoShort>Prioritizes work this hour without changing vanilla priorities.</OrderedWork.ScheduleFocus.InfoShort>
   <OrderedWork.ScheduleFocus.CopyHour>Copy hour</OrderedWork.ScheduleFocus.CopyHour>
   <OrderedWork.ScheduleFocus.PasteHour>Paste hour</OrderedWork.ScheduleFocus.PasteHour>
+  <OrderedWork.ScheduleFocus.Clipboard>Clipboard</OrderedWork.ScheduleFocus.Clipboard>
+  <OrderedWork.ScheduleFocus.ClipboardTip>Copy or paste the selected hour's focus.</OrderedWork.ScheduleFocus.ClipboardTip>
   <OrderedWork.ScheduleFocus.ClearHour>Clear hour</OrderedWork.ScheduleFocus.ClearHour>
   <OrderedWork.ScheduleFocus.ClearHourTip>Clear all focus for the selected hour (same as right-clicking its hour cell).</OrderedWork.ScheduleFocus.ClearHourTip>
-  <OrderedWork.ScheduleFocus.PaintHint>Left click: paint priority · Drag rows: reorder · Right click: remove focus · Right click an hour cell: clear hour</OrderedWork.ScheduleFocus.PaintHint>
+  <OrderedWork.ScheduleFocus.PrioritiesTip>Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour</OrderedWork.ScheduleFocus.PrioritiesTip>
   <OrderedWork.ScheduleFocus.Remaining>Remaining after prioritized</OrderedWork.ScheduleFocus.Remaining>
   <OrderedWork.ScheduleFocus.Overflow>{0} stored focus entries beyond the {1} priority columns are ignored until the column count grows.</OrderedWork.ScheduleFocus.Overflow>
   <OrderedWork.ScheduleFocus.OverflowTip>Stored but ignored ({0} columns): {1}</OrderedWork.ScheduleFocus.OverflowTip>
-  <OrderedWork.ScheduleFocus.BrushTip>Focus brush. Left click a priority row to paint this WorkType; drag rows to reorder.</OrderedWork.ScheduleFocus.BrushTip>
-  <OrderedWork.ScheduleFocus.CellTip>Priority {0}: {1} · Left click: paint the selected brush here · Right click: remove</OrderedWork.ScheduleFocus.CellTip>
+  <OrderedWork.ScheduleFocus.CellTip>Priority {0}: {1} · Drag to reorder · Right click: remove</OrderedWork.ScheduleFocus.CellTip>
   <OrderedWork.ScheduleFocus.Priorities>Priorities</OrderedWork.ScheduleFocus.Priorities>
   <OrderedWork.ScheduleFocus.PrioritySlotsTip>Priority slots: {0} of {1} used · {2} available</OrderedWork.ScheduleFocus.PrioritySlotsTip>
   <OrderedWork.ScheduleFocus.AddTip>Add an eligible WorkType to the next priority slot.</OrderedWork.ScheduleFocus.AddTip>

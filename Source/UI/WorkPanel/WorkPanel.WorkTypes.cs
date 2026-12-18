@@ -192,35 +192,41 @@ namespace OrderedWork.UI
             Widgets.DrawBoxSolid(row, WorkTypeColorRules.CardFill(workType));
             bool selected = selectedWorkType == workType.defName && workList.DraggingIndex != index;
             bool active = ActiveWorkService.IsActive(pawn, workType);
-            if (active)
-            {
-                Widgets.DrawBoxSolid(new Rect(row.x, row.y, UiSpacing.Pad, row.height),
-                    new Color(0.55f, 0.88f, 0.42f, 0.95f));
-            }
-            if (active || selected || hovered)
-            {
-                UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered && !preview);
-            }
+            // R24 S19: always draw the colored border like the other WorkType rows. The
+            // active state rides the border color and selection only raises its
+            // thickness (state+selected precedence), so selecting a row never drops the
+            // state color context.
+            UiBorder.Draw(row, WorkTypeColorRules.CardStyle(pawn, workType), selected,
+                hovered && !preview, active ? UiColors.ActiveState : (Color?)null);
 
             // R18 S3: 8px internal padding and labels centered over the whole row
             // height, so a hover/selected border never pushes the text toward the
             // bottom edge. Columns are laid out from the right in multiples of 4.
+            // R24 S19: the number and level columns are measured with the ellipsis
+            // slack (RimWorld elides a label unless its rect is 13 px wider than the text)
+            // so two-digit values are drawn whole instead of as "...".
+            string indexText = (index + 1).ToString();
+            SkillDef? bestSkill = BestSkillDef(workType);
+            SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
+            string levelText = bestRecord != null ? bestRecord.Level.ToString() : "—";
+            float indexWidth = Mathf.Max(RowIndexWidth,
+                UiSpacing.FitLabelWidth(Text.CalcSize(indexText).x, RowIndexWidth + UiSpacing.EllipsisSlack * 2f));
+            float levelWidth = Mathf.Max(RowLevelWidth,
+                UiSpacing.FitLabelWidth(Text.CalcSize(levelText).x, RowLevelWidth + UiSpacing.EllipsisSlack * 2f));
             Rect handle = RowHandleRect(row);
             Rect changed = RowSlice(row, handle.x - UiSpacing.Pad - RowActionWidth, RowActionWidth);
-            Rect level = RowSlice(row, changed.x - UiSpacing.Pad - RowLevelWidth, RowLevelWidth);
+            Rect level = RowSlice(row, changed.x - UiSpacing.Pad - levelWidth, levelWidth);
             Rect passion = new Rect(level.x - UiSpacing.Pad - UiSpacing.IconSmall,
                 row.y + Mathf.Max(0f, (row.height - UiSpacing.IconSmall) * 0.5f),
                 UiSpacing.IconSmall, UiSpacing.IconSmall);
-            Rect indexRect = RowSlice(row, row.x + RowInset, RowIndexWidth);
+            Rect indexRect = RowSlice(row, row.x + RowInset, indexWidth);
             float nameX = indexRect.xMax + UiSpacing.Pad;
             Rect nameRect = RowSlice(row, nameX, Mathf.Max(0f, passion.x - UiSpacing.Small - nameX));
 
-            DrawRowText(indexRect, (index + 1).ToString());
+            DrawRowText(indexRect, indexText);
             DrawRowText(nameRect, workType.labelShort);
-            SkillDef? bestSkill = BestSkillDef(workType);
-            SkillRecord? bestRecord = bestSkill != null && pawn.skills != null ? pawn.skills.GetSkill(bestSkill) : null;
             WorkTypePaletteView.DrawPassionIcon(passion, bestRecord != null ? bestRecord.passion : Passion.None);
-            DrawRowText(level, bestRecord != null ? bestRecord.Level.ToString() : "—");
+            DrawRowText(level, levelText);
             if (WorkTypeGiversChanged(workType.defName))
             {
                 DrawRowText(changed, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
@@ -405,14 +411,17 @@ namespace OrderedWork.UI
     }
 
     /// <summary>
-    /// Pure layout rule for an add-worktype row (R19 S2): the worktype + skill
-    /// text keeps its measured width and the passion icon sits right next to the
-    /// skill level text, clamped to the row edge when the label is too long.
+    /// Pure layout rule for an add-worktype row (R19 S2, R24 S14): the worktype +
+    /// skill text uses the whole text area left of the passion icon so it is never
+    /// elided while there is space, and the icon sits right next to the measured
+    /// text, clamped to the row edge when the label is too long.
     /// </summary>
     public static class AddTypeRowLayout
     {
         public const float MinWindowWidth = 460f;
-        public const float MaxWindowWidth = 760f;
+        public const float MaxWindowWidth = 900f;
+        public const float ScreenMargin = 16f;
+        public const float EllipsisPadding = UiSpacing.EllipsisPadding;
 
         /// <summary>
         /// Window width for the add-worktype popup (R22 S11): grow with the widest
@@ -448,25 +457,72 @@ namespace OrderedWork.UI
             return width;
         }
 
+        /// <summary>
+        /// Largest popup width that fits the screen (R24 S14): the old 760 px cap is
+        /// raised and the width is additionally limited to the available screen width
+        /// so long localized rows fit instead of eliding while the screen has room.
+        /// A non-positive screen width (no UI yet) falls back to the fixed cap.
+        /// </summary>
+        public static float MaxWindowWidthForScreen(float screenWidth)
+        {
+            if (screenWidth <= 0f)
+            {
+                return MaxWindowWidth;
+            }
+            float available = screenWidth - ScreenMargin * 2f;
+            if (available < MinWindowWidth)
+            {
+                return MinWindowWidth;
+            }
+            return available < MaxWindowWidth ? available : MaxWindowWidth;
+        }
+
+        /// <summary>
+        /// Width of one measured row's real content (R24 S14): the label kept whole
+        /// (with the RimWorld ellipsis slack) followed by the gap and the passion icon.
+        /// </summary>
+        public static float ContentWidth(float maxLabelWidth, float iconSize, float gap)
+        {
+            float label = maxLabelWidth > 0f ? maxLabelWidth : 0f;
+            float icon = iconSize > 0f ? iconSize : 0f;
+            float spacing = gap > 0f ? gap : 0f;
+            return label + UiSpacing.EllipsisSlack + EllipsisPadding + icon + spacing;
+        }
+
+        /// <summary>
+        /// Width of the label rect: the whole text area left of the icon, so the
+        /// label is only elided when it truly runs out of space (R24 S14).
+        /// </summary>
         public static float TextWidth(float availableWidth, float measuredTextWidth, float iconSize, float gap)
         {
             // Plain float math (no UnityEngine helpers) so the rule stays testable
             // without the RimWorld/Unity runtime, matching UiDragCardLayout.
-            float maxText = availableWidth - iconSize - gap;
-            if (maxText < 0f)
-            {
-                maxText = 0f;
-            }
             if (measuredTextWidth < 0f)
             {
                 return 0f;
             }
-            return measuredTextWidth > maxText ? maxText : measuredTextWidth;
+            float icon = iconSize > 0f ? iconSize : 0f;
+            float spacing = gap > 0f ? gap : 0f;
+            float maxText = availableWidth - icon - spacing;
+            return maxText > 0f ? maxText : 0f;
         }
 
+        /// <summary>X of the passion icon: right after the visible label, clamped to the row.</summary>
         public static float IconX(float textX, float availableWidth, float measuredTextWidth, float iconSize, float gap)
         {
-            return textX + TextWidth(availableWidth, measuredTextWidth, iconSize, gap) + gap;
+            float icon = iconSize > 0f ? iconSize : 0f;
+            float spacing = gap > 0f ? gap : 0f;
+            float maxText = availableWidth - icon - spacing;
+            if (maxText < 0f)
+            {
+                maxText = 0f;
+            }
+            float label = measuredTextWidth > 0f ? measuredTextWidth : 0f;
+            if (label > maxText)
+            {
+                label = maxText;
+            }
+            return textX + label + spacing;
         }
     }
 
@@ -544,7 +600,9 @@ namespace OrderedWork.UI
 
         private Vector2 ComputeInitialSize()
         {
-            // Measure every row label once with the same font the rows draw in.
+            // R24 S14: measure the real row content (label + passion icon) in the same
+            // font the rows draw in, and open the popup wide enough to keep labels
+            // whole instead of truncating them with "..." while space is wasted.
             GameFont previousFont = Text.Font;
             bool previousWrap = Text.WordWrap;
             Text.Font = GameFont.Small;
@@ -572,13 +630,19 @@ namespace OrderedWork.UI
                 Text.WordWrap = previousWrap;
             }
 
-            // Chrome: window margins, row insets, passion icon + gap, scrollbar
-            // gutter (track + gap) so a vertical bar never clips the label.
-            float chrome = StandardMargin * 2f + RowInset * 2f + UiSpacing.IconSmall
-                + UiSpacing.Pad + WorkGridScrollView.Thickness + 4f + UiSpacing.Small;
-            float width = AddTypeRowLayout.WindowWidth(maxLabelWidth, chrome);
+            // Content row: label kept whole (measured text + ellipsis slack) plus the
+            // gap and the passion icon. Chrome: window margins, row insets and the
+            // scrollbar gutter plus a little slack so a vertical bar never clips a row.
+            float rowWidth = AddTypeRowLayout.ContentWidth(maxLabelWidth,
+                UiSpacing.IconSmall, UiSpacing.Pad);
+            float chrome = StandardMargin * 2f + RowInset * 2f + WorkGridScrollView.Thickness
+                + UiSpacing.Pad + UiSpacing.Small;
+            float width = AddTypeRowLayout.WindowWidth(rowWidth, chrome, AddTypeRowLayout.MinWindowWidth,
+                AddTypeRowLayout.MaxWindowWidthForScreen(Verse.UI.screenWidth));
+            // R24 S14/S18: the visible rows fill the list exactly, so a short list gets
+            // no vertical bar (and no wasted 20 px gutter) that would clip the labels.
             float contentHeight = HeaderHeight + UiSpacing.Pad + UiSpacing.ControlHeight
-                + UiSpacing.Pad + VisibleRows * RowHeight + RowInset;
+                + UiSpacing.Pad + VisibleRows * RowHeight;
             return new Vector2(width, contentHeight + StandardMargin * 2f);
         }
 

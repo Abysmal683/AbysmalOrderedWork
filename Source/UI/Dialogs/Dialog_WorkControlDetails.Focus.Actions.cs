@@ -28,32 +28,17 @@ namespace OrderedWork.UI
             return result;
         }
 
-        private void EnsureFocusBrush()
-        {
-            if (!string.IsNullOrEmpty(detailFocusBrush))
-            {
-                WorkTypeDef existing = DefDatabase<WorkTypeDef>.GetNamedSilentFail(detailFocusBrush);
-                if (existing != null && !WorkOrderService.IsIncapable(pawn, existing))
-                {
-                    return;
-                }
-            }
-            List<WorkTypeDef> candidates = FocusCandidates();
-            detailFocusBrush = candidates.Count > 0 ? candidates[0].defName : null;
-        }
-
         /// <summary>
-        /// Paints or erases one priority cell of the selected hour. The change is
-        /// written straight to the pawn's hour focus override (no apply button) and
-        /// never touches the colonist's vanilla work list.
+        /// Right-click eraser for one priority slot of the selected hour (R24 S15: the
+        /// WorkType brush button and its paint path are gone). The change is written
+        /// straight to the pawn's hour focus override (no apply button) and never
+        /// touches the colonist's vanilla work list.
         /// </summary>
-        private void PaintFocusPriority(int index, bool erase)
+        private void EraseFocusPriority(int index)
         {
             int columns = OrderedWorkSettings.FocusPriorityColumns;
             List<string> focus = GetFocus(detailFocusHour);
-            List<string> next = erase
-                ? HourFocusStack.ErasePriority(focus, index, columns)
-                : HourFocusStack.PaintPriority(focus, index, detailFocusBrush, columns);
+            List<string> next = HourFocusStack.ErasePriority(focus, index, columns);
             if (next.SequenceEqual(focus, StringComparer.Ordinal))
             {
                 return;

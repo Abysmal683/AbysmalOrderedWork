@@ -15,9 +15,6 @@ namespace OrderedWork.UI
     /// </summary>
     internal sealed class ScheduleEditorView
     {
-        /// <summary>Panel height used by the Schedule tab mosaic for the hours module.</summary>
-        internal const float ModuleHeight = 164f;
-
         private readonly ScheduleEditorState state;
         private readonly ScheduleBrush brush;
         private readonly ScheduleApplyController controller;
@@ -71,8 +68,11 @@ namespace OrderedWork.UI
             float titleHeight = Mathf.Max(UiSpacing.ControlHeight, Mathf.Ceil(Text.CalcSize(title).y));
             Rect titleRect = new Rect(0f, 0f, width, titleHeight);
             WorkPanel.DrawRowText(titleRect, title);
+            // R24 S15/S18: the explanatory paint hint moved into the module title
+            // tooltip (the inline label was clipped by the schedule area).
             TooltipHandler.TipRegion(titleRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info", "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info",
+                    "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
             Text.Font = GameFont.Small;
             y += titleHeight + UiSpacing.Pad;
 
@@ -85,13 +85,9 @@ namespace OrderedWork.UI
                 controller.OpenSave();
             }
             float brushX = 140f;
-            float brushWidth = Mathf.Min(210f, Mathf.Max(0f, width - brushX - 120f));
+            float brushWidth = Mathf.Min(240f, Mathf.Max(0f, width - brushX));
             Rect brushRect = new Rect(brushX, y, brushWidth, line);
             brush.Draw(brushRect);
-            Widgets.LabelEllipses(
-                new Rect(brushRect.xMax + UiSpacing.Small, y,
-                    Mathf.Max(0f, width - brushRect.xMax - UiSpacing.Small), line),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.PaintHint", "Left click: paint · Right click: Anything"));
             y += line + UiSpacing.Pad;
 
             // R22 S12: measure the row labels once instead of a fixed 76px gutter,
@@ -127,7 +123,11 @@ namespace OrderedWork.UI
             {
                 float measured = Mathf.Max(Text.CalcSize(first).x,
                     Mathf.Max(Text.CalcSize(second).x, Text.CalcSize(third).x));
-                return Mathf.Clamp(measured + UiSpacing.Small, 40f, 80f);
+                // R24 S15/S18: add the RimWorld ellipsis slack so the hour/edit/focus
+                // row labels are never cut with "..."; the gutter follows the
+                // localized labels instead of a narrow fixed width.
+                return Mathf.Clamp(measured + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                    + UiSpacing.Pad, 40f, 120f);
             }
             finally
             {

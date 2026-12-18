@@ -61,7 +61,7 @@ namespace OrderedWork.UI
             {
                 options.Add(new UiPaintSwatch(defs[i].LabelCap.ToString(), ScheduleVisuals.AssignmentColor(defs[i])));
             }
-            UiPaintPalette.Draw(rect, ScheduleVisuals.AssignmentColor(Selected), ScheduleVisuals.ShortLabel(Selected),
+            UiPaintPalette.Draw(rect, ScheduleVisuals.AssignmentColor(Selected), Selected.LabelCap.ToString(),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip",
                     "Active schedule brush. Click or drag over a cell to paint this assignment."),
                 options,

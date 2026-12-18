@@ -18,11 +18,10 @@ namespace OrderedWork.UI
             EnsureFocusEditor();
             EnsureZoneState();
 
-            float gap = UiSpacing.Small;
-            float scheduleHeight = ScheduleEditorView.ModuleHeight;
-            float focusHeight = FocusModuleHeight;
-            float zoneHeight = Mathf.Max(140f,
-                content.height - scheduleHeight - focusHeight - gap * 2f);
+            float gap = ScheduleTabMetrics.ModuleGap;
+            float scheduleHeight = ScheduleTabMetrics.HoursModuleHeight;
+            float focusHeight = ScheduleTabMetrics.FocusModuleHeight;
+            float zoneHeight = ScheduleTabMetrics.ZoneModuleHeight(content.height);
             Rect scheduleRect = new Rect(0f, 0f, content.width, scheduleHeight);
             Rect focusRect = new Rect(0f, scheduleRect.yMax + gap, content.width, focusHeight);
             Rect zoneRect = new Rect(0f, focusRect.yMax + gap, content.width, zoneHeight);

@@ -77,7 +77,6 @@
   <OrderedWork.Schedule.Info>Horario en vivo: los cambios se aplican de inmediato. Clic izquierdo pinta; clic derecho restablece la hora a Cualquiera. Cargar un preajuste reemplaza las 24 horas.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hora</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Editar</OrderedWork.Schedule.Edit>
-  <OrderedWork.Schedule.PaintHint>Clic izquierdo: pintar · Clic derecho: Cualquiera</OrderedWork.Schedule.PaintHint>
   <OrderedWork.Zone.Title>Zona</OrderedWork.Zone.Title>
   <OrderedWork.Zone.Info>Asigna un área existente. Usa Gestionar zonas para crearla o editarla.</OrderedWork.Zone.Info>
   <OrderedWork.Zone.ManagerInfo>Las zonas no se crean aquí. El gestor original puede crear, eliminar, ampliar y reducir áreas.</OrderedWork.Zone.ManagerInfo>

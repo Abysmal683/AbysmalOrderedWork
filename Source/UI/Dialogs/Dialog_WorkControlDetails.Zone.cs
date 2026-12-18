@@ -25,7 +25,10 @@ namespace OrderedWork.UI
                 GUI.BeginGroup(body);
                 try
                 {
-                    const float contentHeight = 172f;
+                    // R24 S18: measured content height (title, info, map, area, manage
+                    // zones and the warning row) so the module needs no scrollbar when
+                    // it gets its planned height.
+                    const float contentHeight = ScheduleTabMetrics.ZoneContentHeight;
                     UiScrollPane.Draw(new Rect(0f, 0f, body.width, body.height),
                         ref detailZoneScroll, contentHeight, zoneScrollOwner,
                         delegate(Rect view)
