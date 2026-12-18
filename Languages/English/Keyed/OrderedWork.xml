@@ -71,15 +71,39 @@
   <OrderedWork.Common.Overwrite>Overwrite</OrderedWork.Common.Overwrite>
   <OrderedWork.Common.Unknown>unknown</OrderedWork.Common.Unknown>
   <OrderedWork.Common.Map>Map</OrderedWork.Common.Map>
-  <OrderedWork.Common.ManageZones>Manage zones</OrderedWork.Common.ManageZones>
   <OrderedWork.Common.Unrestricted>Unrestricted</OrderedWork.Common.Unrestricted>
   <OrderedWork.Schedule.Title>Schedule</OrderedWork.Schedule.Title>
   <OrderedWork.Schedule.Info>Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hour</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Edit</OrderedWork.Schedule.Edit>
-  <OrderedWork.Zone.Title>Zone</OrderedWork.Zone.Title>
-  <OrderedWork.Zone.Info>Assign an existing area. Use Manage zones to create or edit.</OrderedWork.Zone.Info>
-  <OrderedWork.Zone.ManagerInfo>Zones are not created here. The vanilla manager can create, delete, expand and reduce areas.</OrderedWork.Zone.ManagerInfo>
+  <OrderedWork.Zone.MapZones>Map zones</OrderedWork.Zone.MapZones>
+  <OrderedWork.Zone.MapZonesTip>Zones on this map. Click a row to assign the selected pawn; use Rename and Delete on the selected row.</OrderedWork.Zone.MapZonesTip>
+  <OrderedWork.Zone.Assignment>Assignment</OrderedWork.Zone.Assignment>
+  <OrderedWork.Zone.SelectedPawnTip>Selected pawn: {0}</OrderedWork.Zone.SelectedPawnTip>
+  <OrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</OrderedWork.Zone.SelectMapTip>
+  <OrderedWork.Zone.SearchTip>Search zones by name.</OrderedWork.Zone.SearchTip>
+  <OrderedWork.Zone.New>New</OrderedWork.Zone.New>
+  <OrderedWork.Zone.NewTip>Create a new allowed zone on this map.</OrderedWork.Zone.NewTip>
+  <OrderedWork.Zone.MaxZonesTip>This map has reached the maximum number of allowed zones.</OrderedWork.Zone.MaxZonesTip>
+  <OrderedWork.Zone.NewTitle>New zone</OrderedWork.Zone.NewTitle>
+  <OrderedWork.Zone.DefaultName>Zone {0}</OrderedWork.Zone.DefaultName>
+  <OrderedWork.Zone.Rename>Rename</OrderedWork.Zone.Rename>
+  <OrderedWork.Zone.RenameTip>Rename the selected allowed zone.</OrderedWork.Zone.RenameTip>
+  <OrderedWork.Zone.RenameTitle>Rename zone</OrderedWork.Zone.RenameTitle>
+  <OrderedWork.Zone.DeleteTip>Delete the selected allowed zone after reassigning affected pawns.</OrderedWork.Zone.DeleteTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Only allowed zones can be renamed or deleted.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.DeleteTitle>Delete zone</OrderedWork.Zone.DeleteTitle>
+  <OrderedWork.Zone.DeleteConfirm>Delete zone "{0}"?</OrderedWork.Zone.DeleteConfirm>
+  <OrderedWork.Zone.AffectedPawns>Affected pawns ({0})</OrderedWork.Zone.AffectedPawns>
+  <OrderedWork.Zone.NoAffectedPawns>No pawns are using this zone.</OrderedWork.Zone.NoAffectedPawns>
+  <OrderedWork.Zone.ReassignTo>Reassign to:</OrderedWork.Zone.ReassignTo>
+  <OrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</OrderedWork.Zone.ReassignTip>
+  <OrderedWork.Zone.SelectAreaTip>Choose the selected pawn's zone on this map.</OrderedWork.Zone.SelectAreaTip>
+  <OrderedWork.Zone.UnrestrictedTip>Clear the selected pawn's zone on this map.</OrderedWork.Zone.UnrestrictedTip>
+  <OrderedWork.Zone.ApplyAll>Apply to all pawns in map</OrderedWork.Zone.ApplyAll>
+  <OrderedWork.Zone.ApplyAllTip>Assign the selected pawn's zone to every pawn on this map.</OrderedWork.Zone.ApplyAllTip>
+  <OrderedWork.Zone.UsedByTip>Used by {0} pawn(s)</OrderedWork.Zone.UsedByTip>
+  <OrderedWork.Zone.RowTip>Click to assign this zone to the selected pawn.</OrderedWork.Zone.RowTip>
   <OrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</OrderedWork.Zone.Warning>
   <OrderedWork.Main.PawnUnavailable>Pawn unavailable.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Find</OrderedWork.Main.Find>
@@ -200,7 +224,6 @@
   <OrderedWork.WorkTypes.SkillFallback>skill</OrderedWork.WorkTypes.SkillFallback>
   <OrderedWork.WorkTypes.SearchTip>Search WorkTypes by name or skill.</OrderedWork.WorkTypes.SearchTip>
   <OrderedWork.WorkTypes.SkillsLabel>Skills:</OrderedWork.WorkTypes.SkillsLabel>
-  <OrderedWork.Zone.ManageTip>Open the vanilla area manager. Create, delete, expand or reduce areas there; Ordered Work only assigns existing areas.</OrderedWork.Zone.ManageTip>
   <OrderedWork.SkillFilter.ExpertiseUnavailable>Expertise will be enabled when the VSE adapter is active.</OrderedWork.SkillFilter.ExpertiseUnavailable>
   <OrderedWork.WorkControl.Match> match</OrderedWork.WorkControl.Match>
   <OrderedWork.WorkControl.Matches> matches</OrderedWork.WorkControl.Matches>

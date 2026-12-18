@@ -263,9 +263,11 @@ namespace OrderedWork.UI
             ResetEquipmentViewState();
             detailZoneMap = null;
             detailZoneArea = null;
+            detailZoneSelectedArea = null;
             detailZoneInitialized = false;
             detailZoneMissing = false;
-            detailZoneScroll = Vector2.zero;
+            detailZoneSearch = "";
+            detailZoneListScroll = Vector2.zero;
             detailTabScroll = Vector2.zero;
             Find.Selector.ClearSelection();
             Find.Selector.Select(pawn, true, false);

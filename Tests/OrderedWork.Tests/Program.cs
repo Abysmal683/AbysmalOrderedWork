@@ -193,6 +193,13 @@ namespace OrderedWork.Tests
             Run("Schedule rules normalize preset slots to 24 non-empty entries", TestSchedulePresetNormalization);
             Run("Schedule hour gradient is night blue/violet at midnight and yellow at noon", TestScheduleHourGradient);
             Run("Schedule hour gradient wraps and interpolates smoothly by hour", TestScheduleHourGradientWrapAndInterpolation);
+            Run("Zone target matches by area id or unique id", TestZoneTargetMatching);
+            Run("Zone binding upsert replaces one map and preserves others", TestZoneBindingUpsert);
+            Run("Zone binding resolution prefers saved binding over live area", TestZoneBindingResolution);
+            Run("Zone bulk assignment updates every pawn and preserves other maps", TestZoneBulkAssignment);
+            Run("Zone used-by count unions bindings and live area without duplicates", TestZoneUsageCounts);
+            Run("Zone affected pawns include bindings and live users", TestZoneAffectedPawns);
+            Run("Zone delete reassignment replaces matching bindings only", TestZoneDeleteReassignment);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -5586,6 +5593,250 @@ namespace OrderedWork.Tests
             AssertEqualFloat(midnight.R, nan.R);
             AssertEqualFloat(midnight.G, nan.G);
             AssertEqualFloat(midnight.B, nan.B);
+        }
+
+        private static void TestZoneTargetMatching()
+        {
+            ZoneTarget target = ZoneTarget.ForArea(3, "Area_3", "Docs");
+            Assert(!target.Unrestricted, "Area target is not unrestricted");
+            AssertEqual("Docs", target.AreaLabel);
+            Assert(target.MatchesArea(3, "other"), "Area id match wins");
+            Assert(target.MatchesArea(9, "Area_3"), "Unique load id matches when the numeric id changed");
+            Assert(!target.MatchesArea(9, "Area_9"), "Other area does not match");
+            ZoneTarget unrestricted = ZoneTarget.UnrestrictedTarget;
+            Assert(unrestricted.Unrestricted, "Unrestricted target flag");
+            Assert(!unrestricted.MatchesArea(3, "Area_3"), "Unrestricted never matches an area");
+        }
+
+        private static void TestZoneBindingUpsert()
+        {
+            List<ZoneBinding> bindings = new List<ZoneBinding>
+            {
+                new ZoneBinding { MapUniqueId = 1, AreaId = 10, AreaUniqueId = "A10", AreaLabel = "Old" },
+                new ZoneBinding { MapUniqueId = 1, AreaId = 11, AreaUniqueId = "A11", AreaLabel = "Duplicate" },
+                new ZoneBinding { MapUniqueId = 2, AreaId = 20, AreaUniqueId = "A20", AreaLabel = "Keep" }
+            };
+            List<ZoneBinding> updated = ZonePolicyRules.UpsertBinding(
+                bindings, 1, ZoneTarget.ForArea(12, "A12", "New"));
+            AssertEqual(2, updated.Count);
+            ZoneBinding map1 = ZonePolicyRules.FindBinding(updated, 1);
+            Assert(map1 != null && map1.AreaId == 12 && map1.AreaUniqueId == "A12"
+                && map1.AreaLabel == "New" && !map1.Unrestricted, "Map 1 binding is replaced with the target");
+            ZoneBinding map2 = ZonePolicyRules.FindBinding(updated, 2);
+            Assert(map2 != null && map2.AreaId == 20 && map2.AreaUniqueId == "A20",
+                "Other map binding is preserved");
+            ZoneBinding original = ZonePolicyRules.FindBinding(bindings, 1);
+            Assert(original != null && original.AreaId == 10, "Input bindings are not mutated");
+
+            List<ZoneBinding> cleared = ZonePolicyRules.UpsertBinding(updated, 1, ZoneTarget.UnrestrictedTarget);
+            ZoneBinding clearedMap = ZonePolicyRules.FindBinding(cleared, 1);
+            Assert(clearedMap != null && clearedMap.Unrestricted && clearedMap.AreaId == 0
+                && clearedMap.AreaUniqueId == "" && clearedMap.AreaLabel == "",
+                "Unrestricted target clears area fields");
+            Assert(ZonePolicyRules.FindBinding(cleared, 2) != null, "Other map survives unrestricted");
+
+            List<ZoneBinding> single = ZonePolicyRules.UpsertBinding(null, 5, ZoneTarget.UnrestrictedTarget);
+            AssertEqual(1, single.Count);
+            Assert(ZonePolicyRules.FindBinding(single, 5) != null, "Null list is treated as empty");
+        }
+
+        private static void TestZoneBindingResolution()
+        {
+            List<ZoneBinding> bindings = new List<ZoneBinding>
+            {
+                new ZoneBinding { MapUniqueId = 1, AreaId = 7, AreaUniqueId = "U7", AreaLabel = "Farm" }
+            };
+            ZoneTarget saved = ZonePolicyRules.EffectiveTarget(bindings, 1, true, 99, "U99");
+            Assert(!saved.Unrestricted && saved.AreaId == 7 && saved.AreaUniqueId == "U7",
+                "Saved binding wins over the live area");
+            ZoneTarget live = ZonePolicyRules.EffectiveTarget(bindings, 2, true, 99, "U99");
+            Assert(!live.Unrestricted && live.AreaId == 99 && live.AreaUniqueId == "U99",
+                "Missing binding falls back to the live area");
+            ZoneTarget none = ZonePolicyRules.EffectiveTarget(bindings, 2, false, 0, "");
+            Assert(none.Unrestricted, "Missing binding and live area means Unrestricted");
+            List<ZoneBinding> unrestricted = ZonePolicyRules.UpsertBinding(bindings, 1, ZoneTarget.UnrestrictedTarget);
+            ZoneTarget explicitClear = ZonePolicyRules.EffectiveTarget(unrestricted, 1, true, 99, "U99");
+            Assert(explicitClear.Unrestricted, "Saved Unrestricted binding wins over a stale live area");
+        }
+
+        private static void TestZoneBulkAssignment()
+        {
+            List<ZonePawnBindings> pawns = new List<ZonePawnBindings>
+            {
+                new ZonePawnBindings
+                {
+                    PawnId = "A",
+                    Bindings = new List<ZoneBinding>
+                    {
+                        new ZoneBinding { MapUniqueId = 1, AreaId = 1, AreaUniqueId = "U1", AreaLabel = "Old" },
+                        new ZoneBinding { MapUniqueId = 2, AreaId = 9, AreaUniqueId = "U9", AreaLabel = "Other" }
+                    }
+                },
+                new ZonePawnBindings { PawnId = "B" },
+                new ZonePawnBindings { PawnId = "A" }
+            };
+            List<ZonePawnBindings> result = ZonePolicyRules.AssignBulk(
+                pawns, 1, ZoneTarget.ForArea(5, "U5", "Farm"));
+            AssertEqual(2, result.Count);
+            AssertEqual("A", result[0].PawnId);
+            AssertEqual("B", result[1].PawnId);
+            ZoneBinding a1 = ZonePolicyRules.FindBinding(result[0].Bindings, 1);
+            ZoneBinding a2 = ZonePolicyRules.FindBinding(result[0].Bindings, 2);
+            ZoneBinding b1 = ZonePolicyRules.FindBinding(result[1].Bindings, 1);
+            Assert(a1 != null && a1.AreaId == 5 && a1.AreaLabel == "Farm", "Pawn A receives the bulk target");
+            Assert(a2 != null && a2.AreaId == 9, "Pawn A keeps another map binding");
+            Assert(b1 != null && b1.AreaId == 5, "Pawn B receives the bulk target");
+            ZoneBinding originalA = ZonePolicyRules.FindBinding(pawns[0].Bindings, 1);
+            Assert(originalA != null && originalA.AreaId == 1, "Input bindings are not mutated");
+            AssertEqual(0, ZonePolicyRules.AssignBulk(null, 1, ZoneTarget.ForArea(5, "U5", "Farm")).Count);
+        }
+
+        private static void TestZoneUsageCounts()
+        {
+            List<ZonePawnUsage> usages = new List<ZonePawnUsage>
+            {
+                new ZonePawnUsage
+                {
+                    PawnId = "A",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "B",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "C",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } },
+                    LiveHasArea = true,
+                    LiveAreaId = 5,
+                    LiveAreaUniqueId = "U5"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "D",
+                    LiveHasArea = true,
+                    LiveAreaId = 5,
+                    LiveAreaUniqueId = "U5"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "E",
+                    LiveHasArea = true,
+                    LiveAreaId = 6,
+                    LiveAreaUniqueId = "U6"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "F",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 2, AreaId = 5, AreaUniqueId = "U5" } }
+                }
+            };
+            AssertEqual(4, ZonePolicyRules.UsedByCount(usages, 1, ZoneTarget.ForArea(5, "U5", "Farm")));
+            AssertEqual(1, ZonePolicyRules.UsedByCount(usages, 1, ZoneTarget.ForArea(6, "U6", "Docs")));
+            AssertEqual(1, ZonePolicyRules.UsedByCount(
+                new List<ZonePawnUsage> { usages[5] }, 2, ZoneTarget.ForArea(5, "U5", "Farm")));
+            AssertEqual(0, ZonePolicyRules.UsedByCount(null, 1, ZoneTarget.ForArea(5, "U5", "Farm")));
+        }
+
+        private static void TestZoneAffectedPawns()
+        {
+            List<ZonePawnUsage> usages = new List<ZonePawnUsage>
+            {
+                new ZonePawnUsage
+                {
+                    PawnId = "A",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "B",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } },
+                    LiveHasArea = true,
+                    LiveAreaId = 5,
+                    LiveAreaUniqueId = "U5"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "C",
+                    LiveHasArea = true,
+                    LiveAreaId = 5,
+                    LiveAreaUniqueId = "U5"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "D",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5" } }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "E",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 6, AreaUniqueId = "U6" } }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "F",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1, AreaId = 6, AreaUniqueId = "U6" } },
+                    LiveHasArea = true,
+                    LiveAreaId = 5,
+                    LiveAreaUniqueId = "U5"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "G",
+                    Bindings = new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 2, AreaId = 5, AreaUniqueId = "U5" } }
+                }
+            };
+            List<string> affected = ZonePolicyRules.AffectedPawnIds(usages, 1, ZoneTarget.ForArea(5, "U5", "Farm"));
+            AssertSequence(new[] { "A", "B", "C", "D", "F" }, affected);
+            List<string> byUnique = ZonePolicyRules.AffectedPawnIds(usages, 1, ZoneTarget.ForArea(99, "U5", "Farm"));
+            AssertSequence(new[] { "A", "B", "C", "D", "F" }, byUnique);
+            AssertEqual(0, ZonePolicyRules.AffectedPawnIds(null, 1, ZoneTarget.ForArea(5, "U5", "Farm")).Count);
+        }
+
+        private static void TestZoneDeleteReassignment()
+        {
+            List<ZoneBinding> bindings = new List<ZoneBinding>
+            {
+                new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaUniqueId = "U5", AreaLabel = "Old" },
+                new ZoneBinding { MapUniqueId = 2, AreaId = 5, AreaUniqueId = "U5", AreaLabel = "Other map" },
+                new ZoneBinding { MapUniqueId = 1, AreaId = 6, AreaUniqueId = "U6", AreaLabel = "Keep" }
+            };
+            ZoneTarget deleted = ZoneTarget.ForArea(5, "U5", "Old");
+            List<ZoneBinding> reassigned = ZonePolicyRules.ReassignForDelete(
+                bindings, 1, deleted, ZoneTarget.ForArea(7, "U7", "Replacement"));
+            AssertEqual(3, reassigned.Count);
+            ZoneBinding updated = reassigned[0];
+            Assert(updated.MapUniqueId == 1 && updated.AreaId == 7 && updated.AreaUniqueId == "U7"
+                && updated.AreaLabel == "Replacement", "Matching binding is replaced");
+            Assert(reassigned[1].MapUniqueId == 2 && reassigned[1].AreaId == 5, "Other map binding is preserved");
+            Assert(reassigned[2].MapUniqueId == 1 && reassigned[2].AreaId == 6, "Non-matching binding is preserved");
+            Assert(bindings[0].AreaId == 5, "Input bindings are not mutated");
+
+            List<ZoneBinding> cleared = ZonePolicyRules.ReassignForDelete(
+                bindings, 1, deleted, ZoneTarget.UnrestrictedTarget);
+            Assert(cleared[0].Unrestricted && cleared[0].AreaId == 0 && cleared[0].AreaUniqueId == ""
+                && cleared[0].AreaLabel == "", "Unrestricted replacement clears the deleted area");
+            Assert(cleared[1].AreaId == 5 && !cleared[1].Unrestricted, "Other map is untouched by unrestricted delete");
+
+            List<ZoneBinding> byUnique = ZonePolicyRules.ReassignForDelete(
+                bindings, 1, ZoneTarget.ForArea(99, "U5", "Old"), ZoneTarget.UnrestrictedTarget);
+            Assert(byUnique[0].Unrestricted, "Deleted area matches by unique id when numeric id differs");
+            List<ZoneBinding> labelOnly = ZonePolicyRules.ReassignForDelete(
+                new List<ZoneBinding>
+                {
+                    new ZoneBinding { MapUniqueId = 1, AreaId = 0, AreaUniqueId = "", AreaLabel = "Legacy" }
+                },
+                1, ZoneTarget.ForArea(55, "U55", "Legacy"), ZoneTarget.UnrestrictedTarget);
+            Assert(labelOnly.Count == 1 && labelOnly[0].Unrestricted,
+                "Label-only binding is cleared when its area is deleted");
+
+            List<ZoneBinding> noMatch = ZonePolicyRules.ReassignForDelete(
+                bindings, 1, ZoneTarget.ForArea(55, "U55", "Missing"), ZoneTarget.UnrestrictedTarget);
+            AssertEqual(3, noMatch.Count);
+            Assert(noMatch[0].AreaId == 5 && noMatch[2].AreaId == 6, "No matching binding leaves values unchanged");
+            AssertEqual(0, ZonePolicyRules.ReassignForDelete(null, 1, deleted, ZoneTarget.UnrestrictedTarget).Count);
         }
 
         private static void AssertBetween(float value, float a, float b)
