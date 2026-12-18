@@ -9,7 +9,7 @@ status: current
 
 # Work Panel reference
 
-Last reviewed: **2026-12-17** (rounds 22-25).
+Last reviewed: **2026-12-17** (rounds 22-26).
 
 The Work Panel is the **Work** tab of `Dialog_WorkControlDetails` (opened from
 Work Control **Details**). It edits one pawn's WorkType order, givers, skills and
@@ -28,7 +28,15 @@ way to fix the specialized stats.
   and section heights are covered by tests: left column 0.32 clamped 320..420,
   middle column 0.33 clamped 300..440, metadata min 260 and takes the surplus;
   stacked heights 392/304/372; skills section 58% clamped 160..440; expanded
-  stats 30% clamped 96..180.
+  stats 30% clamped 96..180; Cannot section `UnableSectionHeight(count)`
+  (`MaxUnableVisibleRows` 5, `UnableRowHeight` 24).
+- Round 26 (S26): the **Cannot** (Incapacities) section no longer takes a fixed
+  share of the body. `WorkPanelMetrics.UnableSectionHeight(count)` is 0 for an
+  empty list and otherwise the title band (`UiSpacing.Pad` +
+  `ModuleHeaderHeight` + `UiSpacing.Pad`) plus `min(count, 5)` rows of 24 px, so
+  it grows dynamically up to 5 visible rows; beyond 5 it stays capped and the
+  shared `UiScrollPane` scrolls the overflow. `WorkPanel.WorkTypes.cs` also caps
+  the height to the available body height minus the module gap.
 - Module titles are bold (`WorkPanel.DrawBoldRowText`) with descriptive
   tooltips (`WorkPanel.DrawModuleTitle`): `OrderedWork.Work.TypesTip`,
   `OrderedWork.Work.GiversTitleTip`, `OrderedWork.Work.CannotTip`,
@@ -176,8 +184,10 @@ Round 21 added the search box (`WorkTypes.SearchTip`), round 22 added
 `TestWorkPanelSectionHeights` (suite 192), and round 24 added
 `TestAddTypeWindowContentRow`, `TestEllipsisSlackFitting` and `TestUiBorderStateSelection`
 (suite 197). Round 24 changed no Work Panel keys. Round 25 split the popup partials and
-updated the picker width assertions in `TestAddTypeWindowWidth` to min 340 / max 630; the
-suite remains 197 tests.
+updated the picker width assertions in `TestAddTypeWindowWidth` to min 340 / max 630
+(suite 197 at that point). Round 26 added `TestWorkPanelUnableSectionHeight` (dynamic
+Cannot height capped at 5 rows) and `TestScheduleHoursTitleRow`; the suite is 203 tests
+(the preset dialog standardization added four `PresetDialog*` tests).
 
 ## Related documents
 

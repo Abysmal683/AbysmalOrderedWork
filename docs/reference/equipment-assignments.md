@@ -118,7 +118,7 @@ Overrides are normalized by kind + body/group/layer + def; the last value wins.
 - **Weapons & equipables** shows the current primary weapon and inventory. Clicking the primary row filters Addable to available map primary weapons. The material picker lists every material in the game (not only map materials) and narrows the weapon list.
 - **Addable** shows map apparel and primary weapons when nothing is selected. Cell selection filters apparel; primary selection filters weapons. It lists only spawned, unforbidden, reachable copies with quality/stuff/durability. Clicking queues a vanilla `Wear` or `Equip` job for that exact copy; blocked candidates are warning-colored and non-interactive.
 - **Summary** renders the currently worn apparel's equipped offsets and special comp features only. It does not use the plan, weight or body-group coverage; Cells owns body coverage.
-- Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker; drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
+- Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker (click selects, double-click or `Assign` assigns, `New set` creates; Up/Down move, Enter confirms, Esc closes); drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
 - The metadata detail panel and the separate worn-apparel list were removed from this tab; the editor keeps the metadata panel.
 
 ## Save behavior
@@ -218,7 +218,7 @@ Rows are `BodyPartGroupDef` values. A row contains the cells for that body-part 
 - Each cell shows `#N` (execution order) top-left; the alternatives count appears bottom-left only from 2 onward.
 ## Editor layout pass
 
-- Header: set-name button loads; `New set...` creates an empty set; Save/Save As unchanged.
+- Header: the set-name button opens the standardized load manager (`UiPresetDialog` list with Load/Delete, double-click to load and inline delete confirm; its bottom row enters a name and `New` creates a set, and Enter opens it); `New set...` creates an empty set; Save/Save As unchanged.
 - Body: `Cells / Added / Available` in 4:3:3 columns with 8px gaps.
 - Each module has its own established background color and 6px inner padding via `UiPanel`.
 - Metadata sits below the three modules.

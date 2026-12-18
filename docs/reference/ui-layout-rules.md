@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-17** (rounds 22-25).
+Last reviewed: **2026-12-17** (rounds 22-26).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -73,20 +73,31 @@ Margin is outside the background. Padding is inside it.
   `UiScrollPane` with distinct scroll owners, and the Priorities panel uses `UiTable`
   (priority rows | actions).
 - Panel sizes are pixel constants in `ScheduleTabMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`):
-  hours 164, Focus 212, Zone minimum 160 with 148 content, module gap 8
-  (`UiSpacing.Small`), minimum content 860x552. At the default 1100x720 window the tab
-  receives 572 px (`DefaultContentHeight`), leaving a 552 px viewport with the 20 px
-  scroll gutter, so the whole mosaic fits without scrolling; it scrolls only when the
-  viewport drops below `MinContentHeight`.
-- The Schedule hours title is measured with a flexible height, the row label gutter is
-  measured with `UiSpacing.EllipsisSlack` and clamped to 40-120 px (`MeasureLabelColumn`
-  over Hour/Edit/Focus labels), and the 24 hour cells share the remaining width
+  hours 136, Focus 212, Zone minimum 160 with 148 content, module gap 8
+  (`UiSpacing.Small`), minimum content 860x524 (`MinContentHeight`). The default window is
+  derived from the content minimum: `DefaultWindowWidth` 1100, `DefaultWindowHeight` 692,
+  `MinWindowWidth` 940, `MinWindowHeight` 560 (window margin 18 per side, header/tab rows
+  92, top gap 8, side insets 12 per side and bottom inset 12, i.e. `WindowChromeWidth` 60
+  and `WindowChromeHeight` 148); `WindowContentWidth`/`WindowContentHeight` and
+  `WindowViewportWidth`/`WindowViewportHeight` are the pure helpers. At the default window
+  the tab receives 544 px (`DefaultContentHeight` = 524 + the 20 px scroll gutter), leaving
+  a 524 px viewport, so the whole mosaic fits without scrolling; shorter windows scroll
+  instead of raising the minimum height. The detail window is resizable and draggable.
+- The Schedule hours title row holds the **Schedule** title, `Load`/`Save` (64 px each) and
+  the assignment brush (96..240 px) on one row (`ScheduleTabMetrics.HoursTitleRow` returning
+  `ScheduleHoursTitleSlots`, `HoursButtonWidth` 64, `HoursBrushMinWidth` 96,
+  `HoursBrushMaxWidth` 240): the title keeps its measured width plus ellipsis slack while it
+  fits and otherwise yields first, the brush drops before the buttons, and on a tiny row
+  the buttons disappear leaving only the fitted title. The row label gutter is measured with
+  `UiSpacing.EllipsisSlack` and clamped to 40-120 px (`MeasureLabelColumn` over
+  Hour/Edit/Focus labels), and the 24 hour cells share the remaining width
   (`(width - labelColumn) / 24`). The inline paint hint label is gone; `Schedule.Info` is
   the title tooltip.
 - The Focus header holds the measured `Focus` title, the `<` / `HH:00` / `>` arrows spaced
-  by `UiSpacing.Pad` and the `used/columns · N available slots` priority-slots counter
-  (`ScheduleFocus.AvailableSlots`, normal row text size) in the space the removed `InfoShort`
-  description occupied; the arrow/hour/counter block is skipped when the header is too narrow
+  by `UiSpacing.Pad` and one priority-slots label `{available}/{columns} available slots`
+  (`ScheduleFocus.AvailableSlots`, format `{0}/{1} available slots`) in the space the
+  removed `InfoShort` description occupied (round 26 removed the separate `used/columns`
+  counter); the arrow/hour/counter block is skipped when the header is too narrow
   (`ScheduleTabMetrics.FocusHeaderHeight` 24). Priorities and Remaining rows are numbered
   `1..N` and continuing after N (`FocusRowNumbers.Priority`/`Remaining`).
 - The Priorities actions column is 156 px wide and stacks six full-width
@@ -108,6 +119,12 @@ Margin is outside the background. Padding is inside it.
   clamped 300..440, metadata min 260 and takes the surplus, stacked heights 392/304/372,
   module header height `UiSpacing.ControlHeight` + `UiSpacing.Pad` gap, skills section 58%
   clamped 160..440, expanded stats 30% clamped 96..180.
+- The Cannot (Incapacities) section height is data-driven through
+  `WorkPanelMetrics.UnableSectionHeight(count)`: 0 when there are no entries, otherwise the
+  title band (`Pad` + `ModuleHeaderHeight` + `Pad`) plus `min(count, MaxUnableVisibleRows 5)`
+  rows of `UnableRowHeight` 24 px. The Work types module caps that height to the available
+  body height minus the module gap; more than 5 entries scroll inside the shared
+  `UiScrollPane` instead of taking a fixed 30% share.
 - The Work types module uses a two-row header (`WorkPanelMetrics.WorkTypesHeader`): the
   title row holds the bold title and Load/Save (64 px each), the toolbar row holds
   Recom. / Givers / Add (64 px) and Clipboard (96 px); `WorkTypesHeaderSlots` keeps the
@@ -118,6 +135,31 @@ Margin is outside the background. Padding is inside it.
   that state color (`UiBorderPrecedence` `state+selected`), hover 3 px still winning. The
   former left green strip is gone, and the number/level columns are measured with
   `UiSpacing.FitLabelWidth` so two-digit values are not elided.
+
+## Preset dialogs
+
+- Every save/load preset dialog and prompt shares `UiPresetDialog`
+  (`Source/UI/Layout/UiPresetDialog.cs`) and the pure `PresetDialogMetrics`: compact
+  measured window (`MinWindowWidth` 360, `MaxWindowWidth` 620 capped by the screen minus
+  `ScreenMargin` 16 per side, `MinWindowHeight` 150, `WindowMargin` 18), title on the plain
+  window background with the gray `UiColors.PanelBody` body starting below
+  `HeaderHeight` 28 so the vanilla close X is never covered, `RowHeight` 32 with `RowGap` 4
+  (`UiSpacing.Pad`), `BodyPadding` 10 (`UiSpacing.Medium`), up to `MaxVisibleRows` 10 rows
+  (`UiSpacing.MaxVisibleRows`) before a scrollbar (`ScrollbarGutter` 20).
+- List rows are a `UiCard` label area (hover/selected border, ellipsis + tooltip) plus
+  right-aligned compact action buttons (`WideActionWidth` 78 for Load/Overwrite/Assign,
+  `CompactActionWidth` 62 for Rename/Delete, gaps 4); single click selects, double-click
+  activates, and row buttons win when hit. Action rows and confirm bars are right-aligned
+  (`DrawActionRow`, `PrimaryButtonWidth`/`FooterButtonWidth` 92, `ConfirmBarHeight` 60);
+  buttons shrink proportionally when the row is too narrow (`FitActionWidths`).
+- `DrawFrame` is title-safe, `DrawSaveRow`/`DrawNameField` render the name field plus primary
+  action, `DrawEmptyState`/`DrawMessage` render shared empty/message text,
+  `TryConsumeConfirm` consumes Enter/KeypadEnter, `HandleListKeys` moves selection with
+  Up/Down (clamped through `PresetDialogSelection`), and Esc closes via the window's
+  `closeOnCancel`. Migrated: `Dialog_WorkPreset`, `Dialog_FocusPreset`,
+  `Dialog_SchedulePreset`, `Dialog_EquipmentSetLoad`, `Dialog_EquipmentSetName`,
+  `Dialog_EquipmentSetPicker`, `Dialog_EquipmentUnsaved`, `ProfilesPanel`, and the
+  `WorkOrderRulesPanel`/`OrderEditorPanel` action rows.
 
 ## Window edges
 

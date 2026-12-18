@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-12-16**.
+Last reviewed: **2026-12-17** (rounds 26).
 
 
 1. Open `Work Control → Equipment`.
@@ -18,23 +18,25 @@ Last reviewed: **2026-12-16**.
 4. Right-click a candidate under `Available` to add it to every covered cell.
 5. In `Added`, left-click selects metadata; drag the grip `≡` to reorder local priority; double-click or right-click removes the footprint.
 6. Use the top actions:
-   - the set-name button opens the equipment-set list and loads an existing set;
+   - the set-name button opens the equipment-set list (`Dialog_EquipmentSetLoad`), which loads an existing set with click + `Load` or double-click; its bottom row also accepts a name and `New` creates an empty set from zero;
    - `New set...` creates an empty set from zero;
    - `Save` overwrites the current set by Id;
-   - `Save As...` creates a renamed copy with a new Id.
-7. Delete remains inside the load manager. Deleting the current set clears the editor and shows Load/New actions.
-8. If the editor has unsaved changes, closing/load/new asks:
+   - `Save As...` creates a renamed copy with a new Id (the name prompt validates duplicates inline).
+7. Delete remains inside the load manager (inline confirmation bar). Deleting the current set clears the editor and shows Load/New actions.
+8. If the editor has unsaved changes, closing/load/new asks (`Dialog_EquipmentUnsaved`):
    - `Save`
    - `Discard`
    - `Cancel`
 
 Names are edited only in `New` or `Save As...`. The current set name is read-only.
 
+The load list, name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: opens the bottom name row as `New`; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages.
+
 Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Legacy `ClothingPresets` are ignored.
 
 ## Unsaved prompt
 
-Closing or loading while dirty opens a modal window. The editor stays visible behind it, but the modal blocks background input.
+Closing or loading while dirty opens a modal window (`Dialog_EquipmentUnsaved`, Save / Discard / Cancel; Enter saves, Esc cancels). The editor stays visible behind it, but the modal blocks background input.
 
 ## Inventory (cells)
 

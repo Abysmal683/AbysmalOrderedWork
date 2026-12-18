@@ -9,7 +9,7 @@ status: stale
 
 # How to configure hourly focus
 
-Last reviewed: **2026-12-17** (rounds 22-25).
+Last reviewed: **2026-12-17** (rounds 22-26).
 
 
 Use this when a pawn should prioritize specific WorkTypes during one hour without changing their saved work order.
@@ -44,9 +44,10 @@ The runtime overlay applies the new effective order at the next hour boundary.
 The Focus area is split into a **Priorities** panel (focus rows + actions column) and a
 separate **Remaining** panel.
 
-- The **Focus header** shows the hour arrows with the `HH:00` label between them and the
-  `used/columns · N available slots` priority-slots counter (localized `ScheduleFocus.AvailableSlots`;
-  tooltip lists used and available slots). The
+- The **Focus header** shows the hour arrows with the `HH:00` label between them and one
+  priority-slots label, `available/columns available slots` (localized
+  `ScheduleFocus.AvailableSlots`, format `{0}/{1} available slots`, e.g. `2/3 available
+  slots`; tooltip lists used, total and available slots). The
   explanatory text is a tooltip on the **Focus** title and on the `Focus` label of the hour
   row: focus prioritizes work for the selected hour only and never edits vanilla priorities.
 - The actions column stacks six buttons with **Add work** first, followed by `Clear hour`,
@@ -60,8 +61,10 @@ separate **Remaining** panel.
   the WorkType name over the full row width, the passion icon and only the skill level over
   the WorkType color fill; hovering shows the WorkType tooltip with description, level and
   skill name, passion, all relevant skills and WorkGivers.
-- The **Schedule hours** module uses a measured label gutter (40-120 px, sized with the
-  ellipsis slack so labels are never cut) and flexible hour columns, and shows the current
+- The **Schedule hours** module draws the title, `Load`/`Save` and the assignment brush on
+  one title row (the brush drops first when the row narrows, then the buttons); its label
+  gutter is measured (40-120 px, sized with the ellipsis slack so labels are never cut) and
+  hour columns are flexible, and it shows the current
   hour with vertical edge bars colored by the pure 24h gradient (blue/violet night →
   orange/yellow day → blue/violet night). Its paint hint is a tooltip on the **Schedule**
   title; there is no inline hint label.
@@ -96,9 +99,11 @@ Paste replaces the target hour's focus. Entries not in the target's work list or
 ## Save and load a focus preset
 
 1. Click `Save preset`.
-2. Enter a name and save.
+2. Enter a name and click `Save` (Enter confirms; Esc closes; an empty name disables saving).
 3. Select another pawn and click `Load preset`.
-4. Choose the preset; valid entries are applied and invalid entries are reported.
+4. Choose the preset with a click then `Load` or double-click (Up/Down moves the selection,
+   Enter loads the selected row; `Delete` asks for confirmation in the dialog); valid entries
+   are applied and invalid entries are reported.
 
 Presets contain only 24 hours × up to 8 ordered WorkTypes. They do not contain pawns, maps, schedules or apparel policies.
 
