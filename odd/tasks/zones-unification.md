@@ -32,3 +32,10 @@ L4. Phase 1 done (commit `a61f614`, suite 210): Zone module inside the Schedule 
 - Safe delete: confirmation lists affected pawns (from all PawnWorkOrder zone bindings on that map + current pawns using area), allows reassigning them to Unrestricted or another zone before deleting; removing area clears/reassigns bindings safely (no dangling bindings left pointing to the deleted area; label fallback still tolerated for external deletions).
 - Keep PawnZoneBinding model intact/backward compatible; migrations additive only.
 - Apply stored zone bindings for pawns when map changes/spawn later if cheap in Phase 1 (only assignment UI required; background apply deferred to Phase 2 service).
+
+## Round 27 — Zone Manager (global) + per-pawn override (Phase A)
+
+S1. Dedicated «Zone Manager» window opened from a «Zonas» button next to «Equipo» in Work Control top bar and in the pawn Details tab (like Equipment Editor). Global zone management moves there: map selector, searchable zone list (swatch, label, used-by count, hover/selected), create via text combo (disabled New; combobox search + create when no exact match + transient warnings), rename inline (no "Nombre" label, buttons reaching edges, width ~20% narrower), color change per zone, delete safe with reassignment, expand/shrink/invert via vanilla area designators (panel closes and activates designator). Selecting a zone in the manager does NOT assign it to the current pawn; it shows pawn count.
+S2. Zone data uses logical keys with per-map resolution: global `ZoneDefinition` (key/label/color) resolved to the Area_Allowed of each map by key/label; PawnZoneBinding keeps compatibility and adds zoneKey override resolution.
+S3. Details Zone tab keeps ONLY pawn-specific data: per-pawn map zone selector (restorable), right-click clear restriction (no "Sin restricción" button), «Apply to all pawns in map» for the selected zone, missing-area warning.
+S4. All module titles in Schedule tab and Equipment tab in bold for consistency (like Work tab).
