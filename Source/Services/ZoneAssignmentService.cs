@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace OrderedWork.Services
@@ -13,8 +16,32 @@ namespace OrderedWork.Services
     /// and live pawn restrictions. No per-tick or per-frame work; called from UI actions
     /// and draw-time read helpers only.
     /// </summary>
+    public enum ZoneCreateFailure
+    {
+        None,
+        NoMap,
+        InvalidLabel,
+        DuplicateLabel,
+        MaxZones,
+        AreaLabelConflict,
+        SaveFailed
+    }
+
+    public enum ZoneRenameFailure
+    {
+        None,
+        NotFound,
+        InvalidLabel,
+        DuplicateLabel,
+        AreaLabelConflict,
+        SaveFailed
+    }
+
     public static class ZoneAssignmentService
     {
+        private static FieldInfo? selectedAreaField;
+        private static bool selectedAreaFieldResolved;
+
         public static bool IsAssignableArea(Area? area)
         {
             return area is Area_Allowed || area is Area_Home;
@@ -70,8 +97,325 @@ namespace OrderedWork.Services
             {
                 return false;
             }
+            string oldLabel = allowed.Label ?? "";
             allowed.SetLabel(trimmed);
+            UpdateBindingLabelsForArea(allowed, oldLabel, trimmed);
             return true;
+        }
+
+        /// <summary>Resolves the global definition to the allowed area of a map by label.</summary>
+        public static Area_Allowed? ResolveZoneArea(Map? map, ZoneDefinition? definition)
+        {
+            if (map == null || definition == null)
+            {
+                return null;
+            }
+            return FindAllowedAreaByLabel(map, definition.Label);
+        }
+
+        public static Area_Allowed? FindAllowedAreaByLabel(Map? map, string? label)
+        {
+            if (map?.areaManager?.AllAreas == null || string.IsNullOrWhiteSpace(label))
+            {
+                return null;
+            }
+            string trimmed = label.Trim();
+            foreach (Area area in map.areaManager.AllAreas)
+            {
+                if (area is Area_Allowed allowed
+                    && string.Equals((allowed.Label ?? "").Trim(), trimmed,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return allowed;
+                }
+            }
+            return null;
+        }
+
+        public static bool IsZoneDefinitionUsedOnAnyMap(ZoneDefinition? definition)
+        {
+            if (definition == null || Find.Maps == null)
+            {
+                return false;
+            }
+            foreach (Map map in Find.Maps)
+            {
+                if (ResolveZoneArea(map, definition) != null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static string DefaultZoneColorForNewDefinition()
+        {
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            int index = definitions.Count % ZonePolicyRules.ColorPalette.Length;
+            return ZonePolicyRules.ColorPalette[index];
+        }
+
+        /// <summary>
+        /// Creates the global ZoneDefinition and its Area_Allowed on the selected map.
+        /// Fails without mutating either store when the label is invalid/duplicated,
+        /// the map cannot hold another allowed area, or the area label is taken.
+        /// </summary>
+        public static bool TryCreateZoneDefinition(Map? map, string? label,
+            out ZoneDefinition? definition, out ZoneCreateFailure failure)
+        {
+            definition = null;
+            failure = ZoneCreateFailure.None;
+            if (map?.areaManager == null)
+            {
+                failure = ZoneCreateFailure.NoMap;
+                return false;
+            }
+            string trimmed = (label ?? "").Trim();
+            if (trimmed.Length == 0)
+            {
+                failure = ZoneCreateFailure.InvalidLabel;
+                return false;
+            }
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            if (!ZonePolicyRules.IsDefinitionLabelAvailable(definitions, trimmed, null))
+            {
+                failure = ZoneCreateFailure.DuplicateLabel;
+                return false;
+            }
+            if (!IsAreaLabelAvailable(map, trimmed, null))
+            {
+                failure = ZoneCreateFailure.AreaLabelConflict;
+                return false;
+            }
+            if (!map.areaManager.CanMakeNewAllowed())
+            {
+                failure = ZoneCreateFailure.MaxZones;
+                return false;
+            }
+            if (!TryCreateAllowedArea(map, trimmed, out Area_Allowed? area) || area == null)
+            {
+                failure = ZoneCreateFailure.MaxZones;
+                return false;
+            }
+            string color = ZonePolicyRules.ColorPalette[
+                definitions.Count % ZonePolicyRules.ColorPalette.Length];
+            string key = ZonePolicyRules.UniqueKey(trimmed,
+                definitions.Select(value => value?.Key ?? ""));
+            ZoneDefinition created = new ZoneDefinition
+            {
+                Key = key,
+                Label = trimmed,
+                ColorHex = color
+            };
+            created.Normalize();
+            if (!ZoneDefinitionStore.Save(created))
+            {
+                area.Delete();
+                failure = ZoneCreateFailure.SaveFailed;
+                return false;
+            }
+            ApplyAreaColor(area, created.ColorHex);
+            definition = created;
+            return true;
+        }
+
+        /// <summary>
+        /// Renames the global definition and every matching map area whose label is
+        /// free. Renames bindings of renamed areas so legacy label fallbacks keep working.
+        /// </summary>
+        public static bool RenameZoneDefinition(ZoneDefinition? definition, string? newLabel,
+            Map? selectedMap, out ZoneRenameFailure failure)
+        {
+            failure = ZoneRenameFailure.None;
+            if (definition == null)
+            {
+                failure = ZoneRenameFailure.NotFound;
+                return false;
+            }
+            string trimmed = (newLabel ?? "").Trim();
+            if (trimmed.Length == 0)
+            {
+                failure = ZoneRenameFailure.InvalidLabel;
+                return false;
+            }
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            if (!ZonePolicyRules.IsDefinitionLabelAvailable(definitions, trimmed, definition.Key))
+            {
+                failure = ZoneRenameFailure.DuplicateLabel;
+                return false;
+            }
+            string oldLabel = definition.Label ?? "";
+            if (selectedMap != null)
+            {
+                Area_Allowed? selectedArea = FindAllowedAreaByLabel(selectedMap, oldLabel);
+                if (!IsAreaLabelAvailable(selectedMap, trimmed, selectedArea))
+                {
+                    failure = ZoneRenameFailure.AreaLabelConflict;
+                    return false;
+                }
+            }
+            definition.Label = trimmed;
+            definition.Normalize();
+            if (!ZoneDefinitionStore.Save(definition))
+            {
+                definition.Label = oldLabel;
+                definition.Normalize();
+                failure = ZoneRenameFailure.SaveFailed;
+                return false;
+            }
+            if (Find.Maps != null)
+            {
+                foreach (Map map in Find.Maps)
+                {
+                    Area_Allowed? area = FindAllowedAreaByLabel(map, oldLabel);
+                    if (area == null)
+                    {
+                        continue;
+                    }
+                    if (!IsAreaLabelAvailable(map, trimmed, area))
+                    {
+                        continue;
+                    }
+                    RenameArea(area, trimmed);
+                }
+            }
+            return true;
+        }
+
+        public static bool SetZoneColor(ZoneDefinition? definition, string? colorHex)
+        {
+            if (definition == null || !ZonePolicyRules.TryParseZoneColor(colorHex, out _, out _, out _))
+            {
+                return false;
+            }
+            string normalized = ZonePolicyRules.NormalizeColorHex(colorHex);
+            definition.ColorHex = normalized;
+            if (!ZoneDefinitionStore.Save(definition))
+            {
+                return false;
+            }
+            if (Find.Maps != null)
+            {
+                foreach (Map map in Find.Maps)
+                {
+                    Area_Allowed? area = FindAllowedAreaByLabel(map, definition.Label);
+                    if (area != null)
+                    {
+                        ApplyAreaColor(area, normalized);
+                    }
+                }
+            }
+            return true;
+        }
+
+        public static void ApplyAreaColor(Area_Allowed? area, string? colorHex)
+        {
+            if (area == null || !ZonePolicyRules.TryParseZoneColor(colorHex, out int red,
+                out int green, out int blue))
+            {
+                return;
+            }
+            area.SetColor(new Color(red / 255f, green / 255f, blue / 255f, 1f));
+        }
+
+        /// <summary>
+        /// Starts the vanilla allowed-area expand/shrink designator for one area.
+        /// Vanilla keeps the active area in the private static Designator_AreaAllowed.selectedArea
+        /// field; there is no public setter, so it is set through cached reflection.
+        /// </summary>
+        public static bool TryActivateAreaDesignator(Area? area, bool expand)
+        {
+            if (!(area is Area_Allowed) || area.Map == null || Find.CurrentMap != area.Map
+                || Find.DesignatorManager == null)
+            {
+                return false;
+            }
+            try
+            {
+                if (!selectedAreaFieldResolved)
+                {
+                    selectedAreaField = typeof(Designator_AreaAllowed).GetField("selectedArea",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                    selectedAreaFieldResolved = true;
+                }
+                if (selectedAreaField == null)
+                {
+                    return false;
+                }
+                Designator designator = expand
+                    ? (Designator)new Designator_AreaAllowedExpand()
+                    : new Designator_AreaAllowedClear();
+                selectedAreaField.SetValue(null, area);
+                Find.DesignatorManager.Select(designator);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Vanilla has no invert area designator; the closest vanilla API is
+        /// Area.Invert(), applied directly to the selected allowed area.
+        /// </summary>
+        public static bool TryInvertArea(Area? area)
+        {
+            if (!(area is Area_Allowed allowed) || area.Map == null
+                || Find.CurrentMap != area.Map)
+            {
+                return false;
+            }
+            allowed.Invert();
+            allowed.MarkForDraw();
+            return true;
+        }
+
+        private static void UpdateBindingLabelsForArea(Area area, string oldLabel, string newLabel)
+        {
+            Map? map = area.Map;
+            if (map == null)
+            {
+                return;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return;
+            }
+            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+            string resolvedKey = ZonePolicyRules.KeyForAreaLabel(definitions, newLabel);
+            foreach (PawnWorkOrder entry in component.entries)
+            {
+                if (entry?.zones == null)
+                {
+                    continue;
+                }
+                foreach (PawnZoneBinding binding in entry.zones)
+                {
+                    if (binding == null || binding.mapUniqueId != map.uniqueID
+                        || binding.unrestricted)
+                    {
+                        continue;
+                    }
+                    bool matches = binding.areaId == area.ID
+                        || (!string.IsNullOrEmpty(binding.areaUniqueId)
+                            && string.Equals(binding.areaUniqueId, area.GetUniqueLoadID(),
+                                StringComparison.Ordinal))
+                        || (!string.IsNullOrEmpty(oldLabel)
+                            && string.Equals(binding.areaLabel ?? "", oldLabel,
+                                StringComparison.OrdinalIgnoreCase));
+                    if (!matches)
+                    {
+                        continue;
+                    }
+                    binding.areaLabel = newLabel;
+                    if (!string.IsNullOrEmpty(resolvedKey))
+                    {
+                        binding.zoneKey = resolvedKey;
+                    }
+                }
+            }
         }
 
         public static bool IsAreaLabelAvailable(Map? map, string? label, Area? ignore)
@@ -122,9 +466,29 @@ namespace OrderedWork.Services
         /// </summary>
         public static Area? ResolveArea(Map? map, PawnZoneBinding? binding)
         {
+            return ResolveArea(map, binding, ZoneDefinitionStore.LoadCached());
+        }
+
+        /// <summary>
+        /// Resolves a saved binding on a map: a logical zoneKey resolves through the
+        /// global definition label first; legacy bindings fall back to area ID, unique
+        /// load ID and finally the saved label (S4).
+        /// </summary>
+        public static Area? ResolveArea(Map? map, PawnZoneBinding? binding,
+            IReadOnlyList<ZoneDefinition>? definitions)
+        {
             if (map?.areaManager?.AllAreas == null || binding == null || binding.unrestricted)
             {
                 return null;
+            }
+            if (!string.IsNullOrEmpty(binding.zoneKey))
+            {
+                ZoneDefinition? definition = ZonePolicyRules.FindDefinition(definitions, binding.zoneKey);
+                Area_Allowed? byDefinition = ResolveZoneArea(map, definition);
+                if (byDefinition != null)
+                {
+                    return byDefinition;
+                }
             }
             Area? byId = null;
             Area? byLabel = null;
@@ -482,7 +846,9 @@ namespace OrderedWork.Services
             {
                 return ZoneTarget.UnrestrictedTarget;
             }
-            return ZoneTarget.ForArea(area.ID, area.GetUniqueLoadID(), area.Label);
+            string zoneKey = ZonePolicyRules.KeyForAreaLabel(
+                ZoneDefinitionStore.LoadCached(), area.Label);
+            return ZoneTarget.ForArea(area.ID, area.GetUniqueLoadID(), area.Label, zoneKey);
         }
 
         private static ZoneBinding ToCore(PawnZoneBinding binding)
@@ -493,7 +859,8 @@ namespace OrderedWork.Services
                 AreaId = binding.areaId,
                 AreaUniqueId = binding.areaUniqueId ?? "",
                 AreaLabel = binding.areaLabel ?? "",
-                Unrestricted = binding.unrestricted
+                Unrestricted = binding.unrestricted,
+                ZoneKey = binding.zoneKey ?? ""
             };
         }
 
@@ -528,6 +895,7 @@ namespace OrderedWork.Services
                 if (prior != null && SameBindingTarget(prior, binding))
                 {
                     prior.areaLabel = binding.AreaLabel ?? "";
+                    prior.zoneKey = binding.ZoneKey ?? "";
                     result.Add(prior);
                     continue;
                 }
@@ -538,7 +906,8 @@ namespace OrderedWork.Services
                     areaUniqueId = binding.AreaUniqueId ?? "",
                     areaLabel = binding.AreaLabel ?? "",
                     unrestricted = binding.Unrestricted,
-                    source = source
+                    source = source,
+                    zoneKey = binding.ZoneKey ?? ""
                 });
             }
             entry.zones.Clear();
@@ -556,6 +925,11 @@ namespace OrderedWork.Services
                 return true;
             }
             if (prior.areaId != binding.AreaId)
+            {
+                return false;
+            }
+            if (!string.Equals(prior.zoneKey ?? "", binding.ZoneKey ?? "",
+                StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }

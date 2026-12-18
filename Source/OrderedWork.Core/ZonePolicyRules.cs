@@ -4,35 +4,70 @@ using System.Collections.Generic;
 namespace OrderedWork.Core
 {
     /// <summary>
+    /// Global zone definition stored outside any map: a stable logical key, the
+    /// player-facing label and the zone color. Maps resolve the key to an allowed
+    /// area by matching the definition label.
+    /// </summary>
+    public sealed class ZoneDefinition
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+        public string Key { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string ColorHex { get; set; } = ZonePolicyRules.DefaultZoneColorHex;
+        public string ModifiedUtc { get; set; } = "";
+
+        public void Normalize()
+        {
+            SchemaVersion = CurrentSchemaVersion;
+            Label = (Label ?? "").Trim();
+            Key = ZonePolicyRules.NormalizeKey(string.IsNullOrWhiteSpace(Key) ? Label : Key);
+            if (Label.Length == 0)
+            {
+                Label = Key;
+            }
+            ColorHex = ZonePolicyRules.NormalizeColorHex(ColorHex);
+        }
+    }
+
+    /// <summary>
     /// Pure target of a per-map zone assignment: either Unrestricted or one map area.
     /// Areas match by numeric id or by unique load id so a reloaded/rebuilt area still
-    /// resolves through its stable identifier.
+    /// resolves through its stable identifier. An optional logical zone key lets a
+    /// rebuilt/renamed area still resolve through the global ZoneDefinition.
     /// </summary>
     public readonly struct ZoneTarget
     {
         private readonly int _areaId;
         private readonly string _areaUniqueId;
         private readonly string _areaLabel;
+        private readonly string _zoneKey;
         private readonly bool _unrestricted;
 
         public int AreaId => _areaId;
         public string AreaUniqueId => _areaUniqueId;
         public string AreaLabel => _areaLabel;
+        public string ZoneKey => _zoneKey;
         public bool Unrestricted => _unrestricted;
 
-        private ZoneTarget(bool unrestricted, int areaId, string areaUniqueId, string areaLabel)
+        private ZoneTarget(bool unrestricted, int areaId, string areaUniqueId, string areaLabel,
+            string zoneKey)
         {
             _unrestricted = unrestricted;
             _areaId = areaId;
             _areaUniqueId = areaUniqueId ?? "";
             _areaLabel = areaLabel ?? "";
+            _zoneKey = zoneKey ?? "";
         }
 
-        public static ZoneTarget UnrestrictedTarget => new ZoneTarget(true, 0, "", "");
+        public static ZoneTarget UnrestrictedTarget => new ZoneTarget(true, 0, "", "", "");
 
-        public static ZoneTarget ForArea(int areaId, string? areaUniqueId, string? areaLabel)
+        public static ZoneTarget ForArea(int areaId, string? areaUniqueId, string? areaLabel,
+            string? zoneKey = null)
         {
-            return new ZoneTarget(false, areaId, areaUniqueId ?? "", areaLabel ?? "");
+            return new ZoneTarget(false, areaId, areaUniqueId ?? "", areaLabel ?? "",
+                zoneKey ?? "");
         }
 
         public bool MatchesArea(int areaId, string? areaUniqueId)
@@ -48,6 +83,15 @@ namespace OrderedWork.Core
             return !string.IsNullOrEmpty(AreaUniqueId)
                 && string.Equals(AreaUniqueId, areaUniqueId ?? "", StringComparison.Ordinal);
         }
+
+        public bool MatchesKey(string? zoneKey)
+        {
+            if (Unrestricted || string.IsNullOrEmpty(ZoneKey) || string.IsNullOrEmpty(zoneKey))
+            {
+                return false;
+            }
+            return string.Equals(ZoneKey, zoneKey, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     /// <summary>Core zone binding data (no RimWorld types).</summary>
@@ -58,16 +102,30 @@ namespace OrderedWork.Core
         public string AreaUniqueId { get; init; } = "";
         public string AreaLabel { get; init; } = "";
         public bool Unrestricted { get; init; }
+        public string ZoneKey { get; init; } = "";
 
         public ZoneTarget Target => Unrestricted
             ? ZoneTarget.UnrestrictedTarget
-            : ZoneTarget.ForArea(AreaId, AreaUniqueId, AreaLabel);
+            : ZoneTarget.ForArea(AreaId, AreaUniqueId, AreaLabel, ZoneKey);
+
+        public bool MatchesKey(string? zoneKey)
+        {
+            if (string.IsNullOrEmpty(ZoneKey) || string.IsNullOrEmpty(zoneKey))
+            {
+                return false;
+            }
+            return string.Equals(ZoneKey, zoneKey, StringComparison.OrdinalIgnoreCase);
+        }
 
         public bool MatchesArea(ZoneTarget target)
         {
             if (Unrestricted || target.Unrestricted)
             {
                 return false;
+            }
+            if (MatchesKey(target.ZoneKey))
+            {
+                return true;
             }
             if (target.MatchesArea(AreaId, AreaUniqueId))
             {
@@ -106,6 +164,209 @@ namespace OrderedWork.Core
     /// </summary>
     public static class ZonePolicyRules
     {
+        public const string DefaultZoneColorHex = "#4FA3FF";
+
+        public static readonly string[] ColorPalette =
+        {
+            "#4FA3FF",
+            "#5FD068",
+            "#F2C14E",
+            "#E4572E",
+            "#A06CD5",
+            "#2EC4B6",
+            "#FF8C42",
+            "#9AA5B1"
+        };
+
+        /// <summary>Stable logical key derived from a zone label.</summary>
+        public static string NormalizeKey(string? value)
+        {
+            string text = (value ?? "").Trim().ToLowerInvariant();
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
+            bool lastDash = false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsLetterOrDigit(c))
+                {
+                    builder.Append(c);
+                    lastDash = false;
+                }
+                else if (!lastDash && builder.Length > 0)
+                {
+                    builder.Append('-');
+                    lastDash = true;
+                }
+            }
+            string key = builder.ToString().Trim('-');
+            return key.Length == 0 ? "zone" : key;
+        }
+
+        /// <summary>Returns a key derived from the label that does not collide with existing keys.</summary>
+        public static string UniqueKey(string? label, IEnumerable<string>? existingKeys)
+        {
+            string baseKey = NormalizeKey(label);
+            HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (existingKeys != null)
+            {
+                foreach (string? key in existingKeys)
+                {
+                    if (!string.IsNullOrWhiteSpace(key))
+                    {
+                        taken.Add(key.Trim());
+                    }
+                }
+            }
+            if (!taken.Contains(baseKey))
+            {
+                return baseKey;
+            }
+            for (int suffix = 2; suffix < 10000; suffix++)
+            {
+                string candidate = baseKey + "-" + suffix;
+                if (!taken.Contains(candidate))
+                {
+                    return candidate;
+                }
+            }
+            return baseKey + "-9999";
+        }
+
+        public static string NormalizeColorHex(string? value)
+        {
+            return TryCanonicalHex(value, out string canonical)
+                ? canonical
+                : DefaultZoneColorHex;
+        }
+
+        public static bool TryParseZoneColor(string? value, out int red, out int green, out int blue)
+        {
+            red = 0;
+            green = 0;
+            blue = 0;
+            if (!TryCanonicalHex(value, out string canonical))
+            {
+                return false;
+            }
+            red = System.Convert.ToInt32(canonical.Substring(1, 2), 16);
+            green = System.Convert.ToInt32(canonical.Substring(3, 2), 16);
+            blue = System.Convert.ToInt32(canonical.Substring(5, 2), 16);
+            return true;
+        }
+
+        public static ZoneDefinition? FindDefinition(IEnumerable<ZoneDefinition>? definitions,
+            string? key)
+        {
+            if (definitions == null || string.IsNullOrWhiteSpace(key))
+            {
+                return null;
+            }
+            string trimmed = key.Trim();
+            foreach (ZoneDefinition? definition in definitions)
+            {
+                if (definition != null && string.Equals(definition.Key ?? "", trimmed,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return definition;
+                }
+            }
+            return null;
+        }
+
+        public static ZoneDefinition? FindDefinitionByLabel(IEnumerable<ZoneDefinition>? definitions,
+            string? label, string? ignoreKey = null)
+        {
+            if (definitions == null || string.IsNullOrWhiteSpace(label))
+            {
+                return null;
+            }
+            string trimmed = label.Trim();
+            foreach (ZoneDefinition? definition in definitions)
+            {
+                if (definition == null)
+                {
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(ignoreKey)
+                    && string.Equals(definition.Key ?? "", ignoreKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (string.Equals((definition.Label ?? "").Trim(), trimmed,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return definition;
+                }
+            }
+            return null;
+        }
+
+        public static bool IsDefinitionLabelAvailable(IEnumerable<ZoneDefinition>? definitions,
+            string? label, string? ignoreKey)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                return false;
+            }
+            return FindDefinitionByLabel(definitions, label, ignoreKey) == null;
+        }
+
+        public static string KeyForAreaLabel(IEnumerable<ZoneDefinition>? definitions,
+            string? areaLabel)
+        {
+            ZoneDefinition? definition = FindDefinitionByLabel(definitions, areaLabel);
+            return definition?.Key ?? "";
+        }
+
+        public static string ResolveBindingZoneKey(IEnumerable<ZoneDefinition>? definitions,
+            string? zoneKey, string? areaLabel)
+        {
+            string trimmed = (zoneKey ?? "").Trim();
+            ZoneDefinition? byKey = FindDefinition(definitions, trimmed);
+            if (byKey != null)
+            {
+                return byKey.Key ?? trimmed;
+            }
+            ZoneDefinition? byLabel = FindDefinitionByLabel(definitions, areaLabel);
+            if (byLabel != null)
+            {
+                return byLabel.Key ?? trimmed;
+            }
+            return trimmed;
+        }
+
+        private static bool TryCanonicalHex(string? value, out string canonical)
+        {
+            canonical = "";
+            string raw = (value ?? "").Trim();
+            if (raw.Length > 0 && raw[0] == '#')
+            {
+                raw = raw.Substring(1);
+            }
+            if (raw.Length == 3)
+            {
+                raw = raw.Substring(0, 1) + raw.Substring(0, 1)
+                    + raw.Substring(1, 1) + raw.Substring(1, 1)
+                    + raw.Substring(2, 1) + raw.Substring(2, 1);
+            }
+            if (raw.Length != 6)
+            {
+                return false;
+            }
+            for (int i = 0; i < raw.Length; i++)
+            {
+                char c = raw[i];
+                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')
+                    || (c >= 'A' && c <= 'F');
+                if (!hex)
+                {
+                    return false;
+                }
+            }
+            canonical = "#" + raw.ToUpperInvariant();
+            return true;
+        }
+
         public static ZoneBinding? FindBinding(IReadOnlyList<ZoneBinding>? bindings, int mapUniqueId)
         {
             if (bindings == null)
@@ -331,7 +592,8 @@ namespace OrderedWork.Core
                 AreaId = binding.AreaId,
                 AreaUniqueId = binding.AreaUniqueId ?? "",
                 AreaLabel = binding.AreaLabel ?? "",
-                Unrestricted = binding.Unrestricted
+                Unrestricted = binding.Unrestricted,
+                ZoneKey = binding.ZoneKey ?? ""
             };
         }
 
@@ -345,7 +607,8 @@ namespace OrderedWork.Core
                     AreaId = 0,
                     AreaUniqueId = "",
                     AreaLabel = "",
-                    Unrestricted = true
+                    Unrestricted = true,
+                    ZoneKey = ""
                 };
             }
             return new ZoneBinding
@@ -354,7 +617,8 @@ namespace OrderedWork.Core
                 AreaId = target.AreaId,
                 AreaUniqueId = target.AreaUniqueId ?? "",
                 AreaLabel = target.AreaLabel ?? "",
-                Unrestricted = false
+                Unrestricted = false,
+                ZoneKey = target.ZoneKey ?? ""
             };
         }
     }

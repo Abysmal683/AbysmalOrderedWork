@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             float labelsWidth = Mathf.Max(0f, header.width);
             Rect titleRect = new Rect(header.x, header.y,
                 UiSpacing.FitLabelWidth(Text.CalcSize(title).x, labelsWidth), header.height);
-            WorkPanel.DrawRowText(titleRect, title);
+            WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(new Rect(header.x, header.y, labelsWidth, header.height),
                 T("OrderedWork.ScheduleFocus.PrioritiesTip",
                     "Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour"));
@@ -145,7 +145,8 @@ namespace OrderedWork.UI
         private void DrawFocusRemaining(Rect area, int columns, List<string> remaining, List<string> overflow)
         {
             Rect header = new Rect(area.x, area.y, area.width, ScheduleTabMetrics.FocusColumnHeaderHeight);
-            WorkPanel.DrawRowText(header, T("OrderedWork.ScheduleFocus.Remaining", "Remaining after prioritized"));
+            WorkPanel.DrawBoldRowText(header,
+                T("OrderedWork.ScheduleFocus.Remaining", "Remaining after prioritized"));
             if (overflow.Count > 0)
             {
                 List<string> names = overflow.Select(id =>

@@ -69,7 +69,7 @@ namespace OrderedWork.UI
             float titleHeight = Mathf.Max(line, Mathf.Ceil(size.y));
             ScheduleHoursTitleSlots slots = ScheduleTabMetrics.HoursTitleRow(width, size.x);
             Rect titleRect = new Rect(0f, 0f, slots.TitleWidth, titleHeight);
-            WorkPanel.DrawRowText(titleRect, title);
+            WorkPanel.DrawBoldRowText(titleRect, title);
             // R24 S15/S18: the explanatory paint hint moved into the module title
             // tooltip (the inline label was clipped by the schedule area).
             TooltipHandler.TipRegion(titleRect,

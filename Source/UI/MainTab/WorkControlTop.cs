@@ -17,7 +17,8 @@ namespace OrderedWork.UI
             List<Pawn> selected = WorkControlInteraction.GetSelectedColonists();
             bool hasSelection = selected.Count > 0;
 
-            if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
+            bool showEquipment = OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled;
+            if (showEquipment)
             {
                 if (UiButtonBar.Button(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.Open", "Equipment")))
                 {
@@ -27,6 +28,18 @@ namespace OrderedWork.UI
                 {
                     TooltipHandler.TipRegion(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
                 }
+            }
+            Rect zonesRect = showEquipment
+                ? new Rect(clothesRect.x - UiSpacing.Gap - clothesRect.width, clothesRect.y,
+                    clothesRect.width, clothesRect.height)
+                : clothesRect;
+            if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
+            {
+                Find.WindowStack.Add(new Dialog_ZoneManager());
+            }
+            if (Mouse.IsOver(zonesRect))
+            {
+                TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Global zones for every map"));
             }
 
             if (UiButtonBar.Button(recommendRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Recommend", "Recommend"), hasSelection))

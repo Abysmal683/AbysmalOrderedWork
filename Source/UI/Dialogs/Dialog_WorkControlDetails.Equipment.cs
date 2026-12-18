@@ -139,12 +139,12 @@ namespace OrderedWork.UI
             }
             UiRows headerRows = new UiRows(area, 22f, 4f);
             Rect setsTitle = headerRows.Next(22f);
-            Widgets.LabelEllipses(setsTitle,
+            WorkPanel.DrawBoldRowText(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.Sets", "Sets"));
             TooltipHandler.TipRegion(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.SetsReadHint",
                     "Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment."));
-            Rect[] actions = UiFlex.Columns(headerRows.Next(24f), 4f, 1.35f, 1f, 1.25f);
+            Rect[] actions = UiFlex.Columns(headerRows.Next(24f), 4f, 1.2f, 0.85f, 1.05f, 0.75f);
             if (UiButtonBar.ButtonEllipsis(actions[0],
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNow", "Equip now"), entry != null,
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNowTip",
@@ -178,6 +178,12 @@ namespace OrderedWork.UI
             {
                 Find.WindowStack.Add(new Dialog_EquipmentEditor(
                     LoadedModManager.GetMod<OrderedWorkMod>(), selectedEquipmentSetId));
+            }
+            if (UiButtonBar.ButtonEllipsis(actions[3],
+                OrderedWorkText.T("OrderedWork.Zone.Open", "Zones"), true,
+                OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Global zones for every map")))
+            {
+                Find.WindowStack.Add(new Dialog_ZoneManager(pawn != null ? pawn.Map : null));
             }
 
             Rect list = headerRows.Remaining;
@@ -249,7 +255,7 @@ namespace OrderedWork.UI
                     if (workSets.Count > 0)
                     {
                         Rect header = rows.Next(22f);
-                        Widgets.Label(header, RoleLabel(EquipmentSetRole.WorkType));
+                        WorkPanel.DrawBoldRowText(header, RoleLabel(EquipmentSetRole.WorkType));
                         TooltipHandler.TipRegion(header,
                             OrderedWorkText.T("OrderedWork.Equipment.JobSetHint",
                                 "WorkType sets are global. The active WorkType row is marked Active; edit assignments from the WorkType palette."));

@@ -76,35 +76,51 @@
   <OrderedWork.Schedule.Info>Horario en vivo: los cambios se aplican de inmediato. Clic izquierdo pinta; clic derecho restablece la hora a Cualquiera. Cargar un preajuste reemplaza las 24 horas.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hora</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Editar</OrderedWork.Schedule.Edit>
-  <OrderedWork.Zone.MapZones>Zonas del mapa</OrderedWork.Zone.MapZones>
-  <OrderedWork.Zone.MapZonesTip>Zonas de este mapa. Haz clic en una fila para asignar el peón seleccionado; usa Renombrar y Eliminar en la fila seleccionada.</OrderedWork.Zone.MapZonesTip>
-  <OrderedWork.Zone.Assignment>Asignación</OrderedWork.Zone.Assignment>
-  <OrderedWork.Zone.SelectedPawnTip>Peón seleccionado: {0}</OrderedWork.Zone.SelectedPawnTip>
+  <OrderedWork.Zone.Open>Zonas</OrderedWork.Zone.Open>
+  <OrderedWork.Zone.OpenTip>Zonas globales para todos los mapas</OrderedWork.Zone.OpenTip>
   <OrderedWork.Zone.SelectMapTip>Elige el mapa cuyas zonas quieres gestionar.</OrderedWork.Zone.SelectMapTip>
-  <OrderedWork.Zone.SearchTip>Buscar zonas por nombre.</OrderedWork.Zone.SearchTip>
+  <OrderedWork.Zone.SearchTip>Buscar zonas o escribe un nombre nuevo.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>Nueva</OrderedWork.Zone.New>
   <OrderedWork.Zone.NewTip>Crear una nueva zona permitida en este mapa.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>Este mapa ha alcanzado el número máximo de zonas permitidas.</OrderedWork.Zone.MaxZonesTip>
-  <OrderedWork.Zone.NewTitle>Nueva zona</OrderedWork.Zone.NewTitle>
-  <OrderedWork.Zone.DefaultName>Zona {0}</OrderedWork.Zone.DefaultName>
   <OrderedWork.Zone.Rename>Renombrar</OrderedWork.Zone.Rename>
-  <OrderedWork.Zone.RenameTip>Renombrar la zona permitida seleccionada.</OrderedWork.Zone.RenameTip>
-  <OrderedWork.Zone.RenameTitle>Renombrar zona</OrderedWork.Zone.RenameTitle>
-  <OrderedWork.Zone.DeleteTip>Eliminar la zona permitida seleccionada tras reasignar los peones afectados.</OrderedWork.Zone.DeleteTip>
-  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas permitidas se pueden renombrar o eliminar.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.RenameTip>Renombrar la zona seleccionada.</OrderedWork.Zone.RenameTip>
+  <OrderedWork.Zone.DeleteTip>Eliminar la zona seleccionada tras reasignar los peones afectados.</OrderedWork.Zone.DeleteTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas de este mapa se pueden eliminar aquí.</OrderedWork.Zone.OnlyAllowedTip>
   <OrderedWork.Zone.DeleteTitle>Eliminar zona</OrderedWork.Zone.DeleteTitle>
   <OrderedWork.Zone.DeleteConfirm>¿Eliminar la zona "{0}"?</OrderedWork.Zone.DeleteConfirm>
   <OrderedWork.Zone.AffectedPawns>Peones afectados ({0})</OrderedWork.Zone.AffectedPawns>
   <OrderedWork.Zone.NoAffectedPawns>Ningún peón está usando esta zona.</OrderedWork.Zone.NoAffectedPawns>
   <OrderedWork.Zone.ReassignTo>Reasignar a:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Los peones que usan esta zona se reasignan a este destino antes de eliminarla.</OrderedWork.Zone.ReassignTip>
-  <OrderedWork.Zone.SelectAreaTip>Elige la zona del peón seleccionado en este mapa.</OrderedWork.Zone.SelectAreaTip>
-  <OrderedWork.Zone.UnrestrictedTip>Quitar la zona del peón seleccionado en este mapa.</OrderedWork.Zone.UnrestrictedTip>
+  <OrderedWork.Zone.SelectAreaTip>Elige la zona del peón seleccionado en este mapa. Clic derecho para quitar la restricción.</OrderedWork.Zone.SelectAreaTip>
+  <OrderedWork.Zone.Clear>Quitar restricción</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.ApplyAll>Aplicar a todos los peones del mapa</OrderedWork.Zone.ApplyAll>
   <OrderedWork.Zone.ApplyAllTip>Asignar la zona del peón seleccionado a todos los peones de este mapa.</OrderedWork.Zone.ApplyAllTip>
   <OrderedWork.Zone.UsedByTip>Usada por {0} peón(es)</OrderedWork.Zone.UsedByTip>
-  <OrderedWork.Zone.RowTip>Haz clic para asignar esta zona al peón seleccionado.</OrderedWork.Zone.RowTip>
   <OrderedWork.Zone.Warning>Advertencia: el área guardada ya no existe en este mapa. Se conserva la referencia.</OrderedWork.Zone.Warning>
+  <OrderedWork.Zone.ScheduleTitle>Zona</OrderedWork.Zone.ScheduleTitle>
+  <OrderedWork.Zone.ScheduleTitleTip>Restricción de zona de este peón para el mapa seleccionado. La gestión global de zonas está en el Gestor de zonas.</OrderedWork.Zone.ScheduleTitleTip>
+  <OrderedWork.Zone.Manager.Title>Gestor de zonas</OrderedWork.Zone.Manager.Title>
+  <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Escribe un nombre y pulsa Nueva.</OrderedWork.Zone.Manager.Empty>
+  <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
+  <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe un área permitida con este nombre.</OrderedWork.Zone.Manager.MissingArea>
+  <OrderedWork.Zone.Manager.Color>Color</OrderedWork.Zone.Manager.Color>
+  <OrderedWork.Zone.Manager.ColorTip>Elige el color de la zona seleccionada.</OrderedWork.Zone.Manager.ColorTip>
+  <OrderedWork.Zone.Manager.Expand>Ampliar</OrderedWork.Zone.Manager.Expand>
+  <OrderedWork.Zone.Manager.ExpandTip>Cierra la ventana y activa el designador vanilla de ampliar área para esta zona.</OrderedWork.Zone.Manager.ExpandTip>
+  <OrderedWork.Zone.Manager.Reduce>Reducir</OrderedWork.Zone.Manager.Reduce>
+  <OrderedWork.Zone.Manager.ReduceTip>Cierra la ventana y activa el designador vanilla de quitar del área para esta zona.</OrderedWork.Zone.Manager.ReduceTip>
+  <OrderedWork.Zone.Manager.Invert>Invertir</OrderedWork.Zone.Manager.Invert>
+  <OrderedWork.Zone.Manager.InvertTip>Cierra la ventana e invierte esta área permitida. Vanilla no tiene designador de inversión, así que el área se invierte directamente.</OrderedWork.Zone.Manager.InvertTip>
+  <OrderedWork.Zone.Manager.NotCurrentMapTip>Cambia a este mapa antes de usar ampliar, reducir o invertir.</OrderedWork.Zone.Manager.NotCurrentMapTip>
+  <OrderedWork.Zone.Manager.AreaActionUnavailableTip>Esta acción no está disponible para la zona seleccionada.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
+  <OrderedWork.Zone.Manager.NoMapTip>No hay ningún mapa disponible.</OrderedWork.Zone.Manager.NoMapTip>
+  <OrderedWork.Zone.Manager.TypeNameTip>Escribe un nombre de zona nuevo en el buscador para habilitar Nueva.</OrderedWork.Zone.Manager.TypeNameTip>
+  <OrderedWork.Zone.Manager.NameExistsTip>Ya existe una zona o área con ese nombre.</OrderedWork.Zone.Manager.NameExistsTip>
+  <OrderedWork.Zone.Manager.InvalidNameTip>Escribe un nombre de zona válido.</OrderedWork.Zone.Manager.InvalidNameTip>
+  <OrderedWork.Zone.Manager.CreateFailedTip>No se pudo crear la zona.</OrderedWork.Zone.Manager.CreateFailedTip>
   <OrderedWork.Main.PawnUnavailable>Peón no disponible.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Buscar</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Colono anterior</OrderedWork.Main.Previous>

@@ -76,35 +76,51 @@
   <OrderedWork.Schedule.Info>Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours.</OrderedWork.Schedule.Info>
   <OrderedWork.Schedule.Hour>Hour</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Edit</OrderedWork.Schedule.Edit>
-  <OrderedWork.Zone.MapZones>Map zones</OrderedWork.Zone.MapZones>
-  <OrderedWork.Zone.MapZonesTip>Zones on this map. Click a row to assign the selected pawn; use Rename and Delete on the selected row.</OrderedWork.Zone.MapZonesTip>
-  <OrderedWork.Zone.Assignment>Assignment</OrderedWork.Zone.Assignment>
-  <OrderedWork.Zone.SelectedPawnTip>Selected pawn: {0}</OrderedWork.Zone.SelectedPawnTip>
+  <OrderedWork.Zone.Open>Zones</OrderedWork.Zone.Open>
+  <OrderedWork.Zone.OpenTip>Global zones for every map</OrderedWork.Zone.OpenTip>
   <OrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</OrderedWork.Zone.SelectMapTip>
-  <OrderedWork.Zone.SearchTip>Search zones by name.</OrderedWork.Zone.SearchTip>
+  <OrderedWork.Zone.SearchTip>Search zones or type a new name.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>New</OrderedWork.Zone.New>
   <OrderedWork.Zone.NewTip>Create a new allowed zone on this map.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>This map has reached the maximum number of allowed zones.</OrderedWork.Zone.MaxZonesTip>
-  <OrderedWork.Zone.NewTitle>New zone</OrderedWork.Zone.NewTitle>
-  <OrderedWork.Zone.DefaultName>Zone {0}</OrderedWork.Zone.DefaultName>
   <OrderedWork.Zone.Rename>Rename</OrderedWork.Zone.Rename>
-  <OrderedWork.Zone.RenameTip>Rename the selected allowed zone.</OrderedWork.Zone.RenameTip>
-  <OrderedWork.Zone.RenameTitle>Rename zone</OrderedWork.Zone.RenameTitle>
-  <OrderedWork.Zone.DeleteTip>Delete the selected allowed zone after reassigning affected pawns.</OrderedWork.Zone.DeleteTip>
-  <OrderedWork.Zone.OnlyAllowedTip>Only allowed zones can be renamed or deleted.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.RenameTip>Rename the selected zone.</OrderedWork.Zone.RenameTip>
+  <OrderedWork.Zone.DeleteTip>Delete the selected zone after reassigning affected pawns.</OrderedWork.Zone.DeleteTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Only zones on this map can be deleted here.</OrderedWork.Zone.OnlyAllowedTip>
   <OrderedWork.Zone.DeleteTitle>Delete zone</OrderedWork.Zone.DeleteTitle>
   <OrderedWork.Zone.DeleteConfirm>Delete zone "{0}"?</OrderedWork.Zone.DeleteConfirm>
   <OrderedWork.Zone.AffectedPawns>Affected pawns ({0})</OrderedWork.Zone.AffectedPawns>
   <OrderedWork.Zone.NoAffectedPawns>No pawns are using this zone.</OrderedWork.Zone.NoAffectedPawns>
   <OrderedWork.Zone.ReassignTo>Reassign to:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</OrderedWork.Zone.ReassignTip>
-  <OrderedWork.Zone.SelectAreaTip>Choose the selected pawn's zone on this map.</OrderedWork.Zone.SelectAreaTip>
-  <OrderedWork.Zone.UnrestrictedTip>Clear the selected pawn's zone on this map.</OrderedWork.Zone.UnrestrictedTip>
+  <OrderedWork.Zone.SelectAreaTip>Choose the selected pawn's zone on this map. Right-click to clear the restriction.</OrderedWork.Zone.SelectAreaTip>
+  <OrderedWork.Zone.Clear>Clear restriction</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.ApplyAll>Apply to all pawns in map</OrderedWork.Zone.ApplyAll>
   <OrderedWork.Zone.ApplyAllTip>Assign the selected pawn's zone to every pawn on this map.</OrderedWork.Zone.ApplyAllTip>
   <OrderedWork.Zone.UsedByTip>Used by {0} pawn(s)</OrderedWork.Zone.UsedByTip>
-  <OrderedWork.Zone.RowTip>Click to assign this zone to the selected pawn.</OrderedWork.Zone.RowTip>
   <OrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</OrderedWork.Zone.Warning>
+  <OrderedWork.Zone.ScheduleTitle>Zone</OrderedWork.Zone.ScheduleTitle>
+  <OrderedWork.Zone.ScheduleTitleTip>This pawn's zone restriction for the selected map. Global zone management lives in the Zone Manager.</OrderedWork.Zone.ScheduleTitleTip>
+  <OrderedWork.Zone.Manager.Title>Zone Manager</OrderedWork.Zone.Manager.Title>
+  <OrderedWork.Zone.Manager.Empty>No zones yet. Type a name and press New.</OrderedWork.Zone.Manager.Empty>
+  <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</OrderedWork.Zone.Manager.SelectZoneTip>
+  <OrderedWork.Zone.Manager.MissingArea>No allowed area with this name exists on this map.</OrderedWork.Zone.Manager.MissingArea>
+  <OrderedWork.Zone.Manager.Color>Color</OrderedWork.Zone.Manager.Color>
+  <OrderedWork.Zone.Manager.ColorTip>Choose the color of the selected zone.</OrderedWork.Zone.Manager.ColorTip>
+  <OrderedWork.Zone.Manager.Expand>Expand</OrderedWork.Zone.Manager.Expand>
+  <OrderedWork.Zone.Manager.ExpandTip>Close the window and activate the vanilla expand-area designator for this zone.</OrderedWork.Zone.Manager.ExpandTip>
+  <OrderedWork.Zone.Manager.Reduce>Reduce</OrderedWork.Zone.Manager.Reduce>
+  <OrderedWork.Zone.Manager.ReduceTip>Close the window and activate the vanilla remove-from-area designator for this zone.</OrderedWork.Zone.Manager.ReduceTip>
+  <OrderedWork.Zone.Manager.Invert>Invert</OrderedWork.Zone.Manager.Invert>
+  <OrderedWork.Zone.Manager.InvertTip>Close the window and invert this allowed area. Vanilla has no invert designator, so the area is inverted directly.</OrderedWork.Zone.Manager.InvertTip>
+  <OrderedWork.Zone.Manager.NotCurrentMapTip>Switch to this map before using expand, reduce or invert.</OrderedWork.Zone.Manager.NotCurrentMapTip>
+  <OrderedWork.Zone.Manager.AreaActionUnavailableTip>This action is not available for the selected zone.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
+  <OrderedWork.Zone.Manager.NoMapTip>No map is available.</OrderedWork.Zone.Manager.NoMapTip>
+  <OrderedWork.Zone.Manager.TypeNameTip>Type a new zone name in the search box to enable New.</OrderedWork.Zone.Manager.TypeNameTip>
+  <OrderedWork.Zone.Manager.NameExistsTip>A zone or area with that name already exists.</OrderedWork.Zone.Manager.NameExistsTip>
+  <OrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</OrderedWork.Zone.Manager.InvalidNameTip>
+  <OrderedWork.Zone.Manager.CreateFailedTip>The zone could not be created.</OrderedWork.Zone.Manager.CreateFailedTip>
   <OrderedWork.Main.PawnUnavailable>Pawn unavailable.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Find</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Previous colonist</OrderedWork.Main.Previous>

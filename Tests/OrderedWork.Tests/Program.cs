@@ -200,6 +200,9 @@ namespace OrderedWork.Tests
             Run("Zone used-by count unions bindings and live area without duplicates", TestZoneUsageCounts);
             Run("Zone affected pawns include bindings and live users", TestZoneAffectedPawns);
             Run("Zone delete reassignment replaces matching bindings only", TestZoneDeleteReassignment);
+            Run("Zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
+            Run("Zone definition lookup resolves by key then label", TestZoneDefinitionResolution);
+            Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -5837,6 +5840,153 @@ namespace OrderedWork.Tests
             AssertEqual(3, noMatch.Count);
             Assert(noMatch[0].AreaId == 5 && noMatch[2].AreaId == 6, "No matching binding leaves values unchanged");
             AssertEqual(0, ZonePolicyRules.ReassignForDelete(null, 1, deleted, ZoneTarget.UnrestrictedTarget).Count);
+        }
+
+        private static void TestZoneDefinitionKeyAndColor()
+        {
+            ZoneDefinition definition = new ZoneDefinition { Label = "  Farm Plot 2  " };
+            definition.Normalize();
+            AssertEqual("farm-plot-2", definition.Key);
+            AssertEqual("Farm Plot 2", definition.Label);
+            AssertEqual(ZonePolicyRules.DefaultZoneColorHex, definition.ColorHex);
+            AssertEqual("zone", ZonePolicyRules.NormalizeKey("  -- "));
+            AssertEqual("docs", ZonePolicyRules.UniqueKey("Docs", null));
+            AssertEqual("docs", ZonePolicyRules.UniqueKey("Docs",
+                new[] { "other", "farm" }));
+            AssertEqual("docs-2", ZonePolicyRules.UniqueKey("Docs",
+                new[] { "Docs" }));
+            AssertEqual("docs-3", ZonePolicyRules.UniqueKey("Docs",
+                new[] { "docs", "DOCS-2" }));
+
+            ZoneDefinition colored = new ZoneDefinition
+            {
+                Key = "docs",
+                Label = "Docs",
+                ColorHex = "00ff7f"
+            };
+            colored.Normalize();
+            AssertEqual("#00FF7F", colored.ColorHex);
+            AssertEqual("#22CC77", ZonePolicyRules.NormalizeColorHex("#2c7"));
+            AssertEqual(ZonePolicyRules.DefaultZoneColorHex,
+                ZonePolicyRules.NormalizeColorHex("not-a-color"));
+            Assert(ZonePolicyRules.TryParseZoneColor("#00FF7F",
+                out int red, out int green, out int blue), "Valid hex parses");
+            AssertEqual(0, red);
+            AssertEqual(255, green);
+            AssertEqual(127, blue);
+            Assert(!ZonePolicyRules.TryParseZoneColor("nope",
+                out _, out _, out _), "Invalid hex is rejected");
+            Assert(ZonePolicyRules.ColorPalette.Length >= 4, "Palette has enough colors");
+            foreach (string hex in ZonePolicyRules.ColorPalette)
+            {
+                Assert(ZonePolicyRules.TryParseZoneColor(hex, out _, out _, out _),
+                    "Palette color is valid: " + hex);
+            }
+        }
+
+        private static void TestZoneDefinitionResolution()
+        {
+            List<ZoneDefinition> definitions = new List<ZoneDefinition>
+            {
+                new ZoneDefinition { Key = "docs", Label = "Docs", ColorHex = "#112233" },
+                new ZoneDefinition { Key = "farm", Label = "Farm", ColorHex = "#445566" }
+            };
+            foreach (ZoneDefinition definition in definitions)
+            {
+                definition.Normalize();
+            }
+            ZoneDefinition key = ZonePolicyRules.FindDefinition(definitions, "DOCS");
+            Assert(key != null && key.Key == "docs" && key.Label == "Docs",
+                "Definition resolves by logical key ignoring case");
+            Assert(ZonePolicyRules.FindDefinition(definitions, "missing") == null,
+                "Unknown key has no definition");
+            ZoneDefinition byLabel = ZonePolicyRules.FindDefinitionByLabel(definitions, " farm ");
+            Assert(byLabel != null && byLabel.Key == "farm",
+                "Definition resolves by label as fallback");
+            Assert(ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "New", null),
+                "Unused label is available");
+            Assert(!ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "docs", null),
+                "Existing label is not available");
+            Assert(ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "docs", "docs"),
+                "Own label is ignored when renaming");
+            AssertEqual("farm", ZonePolicyRules.KeyForAreaLabel(definitions, "Farm"));
+            AssertEqual("", ZonePolicyRules.KeyForAreaLabel(definitions, "Other"));
+            AssertEqual("farm",
+                ZonePolicyRules.ResolveBindingZoneKey(definitions, "", "FARM"));
+            AssertEqual("docs",
+                ZonePolicyRules.ResolveBindingZoneKey(definitions, "docs", "Farm"));
+            AssertEqual("legacy",
+                ZonePolicyRules.ResolveBindingZoneKey(definitions, "legacy", "Unknown"));
+        }
+
+        private static void TestZoneKeyMatching()
+        {
+            ZoneTarget keyed = ZoneTarget.ForArea(3, "U3", "Docs", "docs");
+            Assert(!keyed.Unrestricted && keyed.ZoneKey == "docs",
+                "Area target keeps its logical zone key");
+            ZoneBinding binding = new ZoneBinding
+            {
+                MapUniqueId = 1,
+                AreaId = 99,
+                AreaUniqueId = "Other",
+                AreaLabel = "Old",
+                ZoneKey = "docs"
+            };
+            Assert(binding.MatchesArea(keyed), "Zone key matches despite changed area identifiers");
+            Assert(!binding.MatchesArea(ZoneTarget.ForArea(3, "U3", "Docs", "farm")),
+                "Different key and identifiers do not match");
+
+            List<ZoneBinding> upserted = ZonePolicyRules.UpsertBinding(
+                new[] { binding }, 1, keyed);
+            ZoneBinding stored = ZonePolicyRules.FindBinding(upserted, 1);
+            Assert(stored != null && stored.ZoneKey == "docs" && stored.AreaId == 3,
+                "Upsert keeps the logical zone key");
+
+            List<ZonePawnUsage> usages = new List<ZonePawnUsage>
+            {
+                new ZonePawnUsage
+                {
+                    PawnId = "A",
+                    Bindings = new List<ZoneBinding> { binding }
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "B",
+                    Bindings = new List<ZoneBinding>
+                    {
+                        new ZoneBinding { MapUniqueId = 1, AreaId = 4, AreaLabel = "Farm", ZoneKey = "farm" }
+                    },
+                    LiveHasArea = true,
+                    LiveAreaId = 3,
+                    LiveAreaUniqueId = "U3"
+                },
+                new ZonePawnUsage
+                {
+                    PawnId = "C",
+                    Bindings = new List<ZoneBinding>
+                    {
+                        new ZoneBinding { MapUniqueId = 1, AreaId = 5, AreaLabel = "Farm", ZoneKey = "farm" }
+                    }
+                }
+            };
+            AssertEqual(2, ZonePolicyRules.UsedByCount(usages, 1, keyed));
+            AssertSequence(new[] { "A", "B" },
+                ZonePolicyRules.AffectedPawnIds(usages, 1, keyed));
+
+            List<ZoneBinding> reassigned = ZonePolicyRules.ReassignForDelete(
+                new[] { binding }, 1, keyed, ZoneTarget.UnrestrictedTarget);
+            Assert(reassigned.Count == 1 && reassigned[0].Unrestricted
+                && reassigned[0].ZoneKey == "",
+                "Delete reassignment matches a binding by logical key");
+            List<ZoneBinding> kept = ZonePolicyRules.ReassignForDelete(
+                new[] { binding }, 1, ZoneTarget.ForArea(3, "U3", "Docs", "docs"),
+                ZoneTarget.ForArea(6, "U6", "Farm", "farm"));
+            Assert(kept.Count == 1 && kept[0].AreaId == 6 && kept[0].ZoneKey == "farm",
+                "Delete reassignment writes the replacement logical key");
+            ZoneTarget saved = ZonePolicyRules.EffectiveTarget(
+                new List<ZoneBinding> { binding }, 1, false, 0, "");
+            Assert(saved.ZoneKey == "docs" && saved.AreaId == 99,
+                "Effective target exposes the saved logical key");
         }
 
         private static void AssertBetween(float value, float a, float b)

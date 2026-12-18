@@ -48,7 +48,7 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, area.width - modeWidth - moreWidth - UiSpacing.Small), 22f);
             if (inventoryHeader.width > 0f)
             {
-                Widgets.LabelEllipses(inventoryHeader,
+                WorkPanel.DrawBoldRowText(inventoryHeader,
                     T("OrderedWork.Equipment.Inventory", "Inventory") + " · " + entries.Count
                     + (pending.Count > 0 ? " + " + pending.Count : ""));
                 if (Widgets.ButtonInvisible(inventoryHeader))

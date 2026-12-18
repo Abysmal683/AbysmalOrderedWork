@@ -73,6 +73,8 @@ namespace OrderedWork.Data
         public string areaLabel = "";
         public bool unrestricted;
         public PolicySource source = PolicySource.Manual;
+        // Additive logical key of the global ZoneDefinition; empty on legacy saves.
+        public string zoneKey = "";
 
         public void ExposeData()
         {
@@ -82,6 +84,11 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref areaLabel, "areaLabel", "");
             Scribe_Values.Look(ref unrestricted, "unrestricted", false);
             Scribe_Values.Look(ref source, "source", PolicySource.Manual);
+            Scribe_Values.Look(ref zoneKey, "zoneKey", "");
+            if (zoneKey == null)
+            {
+                zoneKey = "";
+            }
         }
     }
 

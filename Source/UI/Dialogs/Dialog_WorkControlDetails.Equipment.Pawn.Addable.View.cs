@@ -17,7 +17,7 @@ namespace OrderedWork.UI
         {
             Rect header = new Rect(area.x, area.y, area.width, 22f);
             float titleWidth = Mathf.Min(area.width, Mathf.Clamp(area.width * 0.38f, 48f, 76f));
-            Widgets.LabelEllipses(new Rect(header.x, header.y, titleWidth, header.height),
+            WorkPanel.DrawBoldRowText(new Rect(header.x, header.y, titleWidth, header.height),
                 T("OrderedWork.Equipment.Addable", "Addable"));
             string context = AddableContextLabel();
             Rect contextRect = new Rect(header.x + titleWidth + 4f, header.y,

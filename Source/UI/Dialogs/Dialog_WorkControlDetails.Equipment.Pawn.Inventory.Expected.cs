@@ -178,7 +178,7 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, area.width - modeWidth - 8f), 22f);
             if (header.width > 0f)
             {
-                Widgets.LabelEllipses(header,
+                WorkPanel.DrawBoldRowText(header,
                     T("OrderedWork.Equipment.InventoryRequired", "Required inventory") + " · "
                     + entries.Count);
                 TooltipHandler.TipRegion(header,

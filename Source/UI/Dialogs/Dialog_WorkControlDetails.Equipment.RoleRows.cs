@@ -30,7 +30,8 @@ namespace OrderedWork.UI
             List<EquipmentSet> sets, IReadOnlyDictionary<string, EquipmentTagState> tagStates)
         {
             Rect header = rows.Next(22f);
-            Widgets.Label(new Rect(header.x, header.y, Mathf.Max(0f, header.width - 24f), header.height),
+            WorkPanel.DrawBoldRowText(
+                new Rect(header.x, header.y, Mathf.Max(0f, header.width - 24f), header.height),
                 RoleLabel(role));
             TooltipHandler.TipRegion(header,
                 OrderedWorkText.T("OrderedWork.Equipment.RoleReadHint",

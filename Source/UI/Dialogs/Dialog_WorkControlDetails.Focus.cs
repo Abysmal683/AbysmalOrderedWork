@@ -184,7 +184,7 @@ namespace OrderedWork.UI
             // keeps the hour arrows and the HH:00 label with breathing room.
             Rect titleRect = new Rect(header.x, header.y,
                 UiSpacing.FitLabelWidth(Text.CalcSize(title).x, header.width), header.height);
-            WorkPanel.DrawRowText(titleRect, title);
+            WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(titleRect, info);
 
             float arrowWidth = UiSpacing.ControlHeight;

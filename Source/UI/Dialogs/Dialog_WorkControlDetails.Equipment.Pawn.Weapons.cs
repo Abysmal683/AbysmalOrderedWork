@@ -21,7 +21,7 @@ namespace OrderedWork.UI
             Rect header = rows.Next(22f);
             float equipWidth = Mathf.Min(header.width,
                 Mathf.Clamp(header.width * 0.42f, 56f, 112f));
-            Widgets.LabelEllipses(new Rect(header.x, header.y,
+            WorkPanel.DrawBoldRowText(new Rect(header.x, header.y,
                 Mathf.Max(20f, header.width - equipWidth - 4f), header.height),
                 T("OrderedWork.Equipment.WeaponsEquipables", "Primary hand"));
             PawnWorkOrder? weaponOrder = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);

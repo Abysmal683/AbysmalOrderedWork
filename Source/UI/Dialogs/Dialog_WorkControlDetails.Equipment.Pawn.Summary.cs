@@ -16,7 +16,7 @@ namespace OrderedWork.UI
     public partial class Dialog_WorkControlDetails
     {        private void DrawPawnSummary(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, area.width, 22f),
+            WorkPanel.DrawBoldRowText(new Rect(area.x, area.y, area.width, 22f),
                 T("OrderedWork.Equipment.CurrentSummary", "Current summary"));
             Rect list = new Rect(area.x, area.y + 28f, area.width, Mathf.Max(0f, area.height - 28f));
             List<EquipmentSummaryRow> summary = EquipmentSummaryBuilder.BuildActual(pawn);
