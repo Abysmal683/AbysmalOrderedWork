@@ -51,3 +51,11 @@ S6. Window is resizable and non-modal/non-focus: keep game interactive (movement
 S7. List EVERY area of the current map, not only newly created: existing allowed areas, default zones, Home, etc. Show selected zone's current area existence/size (cell count) with explicit tooltip; state red if the zone/key has no area in this map (tooltip explains), normal otherwise.
 S8. Color change: find and use RimWorld color picker UI API (e.g. Widgets.ColorSelector/color picker circle) connected to zone color; activate via both the color button and clicking the color swatch.
 S9. Expand/Reduce: do NOT close the window; minimize/collapse it while the vanilla designator works and restore when the action ends; camera zoom in/out must remain available. Invert: does not close/hide; refresh area data.
+
+## Round 30 — Quick zones column in Work Control
+
+Decision: hidden-by-default per-pawn zone column in Work Control with persistent toggle in the top bar; per-pawn cell opens a zone selector (current map areas incl. Unrestricted, like vanilla) assigning one-by-one; column header has a single selector button "Apply to all" that picks a zone and assigns it to all colonists of the current map. Toggle persisted in mod settings (default off).
+
+S10. Column hidden by default; toggle button in Work Control top bar persisted; column header + per-pawn cells aligned with rows, no drag/click conflicts.
+S11. Cell: color swatch + label ellipsis + tooltip; click opens FloatMenu (Unrestricted + assignable areas of the pawn's current map); writes zone binding + live restriction via ZoneAssignmentService.
+S12. Header: selector button with FloatMenu (Unrestricted + zones) → applies chosen zone to all colonists of the current map via existing bulk semantics; refresh bindings.
