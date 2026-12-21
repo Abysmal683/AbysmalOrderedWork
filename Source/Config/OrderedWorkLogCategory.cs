@@ -13,6 +13,7 @@ namespace OrderedWork
         Config = 16,
         Harmony = 32,
         Equipment = 64,
-        All = WorkControl | Schedule | Stores | Passion | Config | Harmony | Equipment
+        SafeZone = 128,
+        All = WorkControl | Schedule | Stores | Passion | Config | Harmony | Equipment | SafeZone
     }
 }

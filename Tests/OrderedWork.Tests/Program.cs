@@ -205,6 +205,8 @@ namespace OrderedWork.Tests
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
             Run("Zone list merges every map area with definitions without duplicates", TestZoneListMerge);
             Run("Zone list filters technical vanilla areas from the important list", TestZoneTechnicalFilter);
+            Run("Zone permissions allow Home area actions and allowed zones all actions", TestZonePermissions);
+            Run("Zone entry red state only flags existing zero-cell areas", TestZoneEmptyState);
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
@@ -226,6 +228,8 @@ namespace OrderedWork.Tests
             Run("Safe zone default Home list distinguishes unset and stored empty maps",
                 TestSafeZoneHomeDefault);
             Run("Safe zone entry state reports ok missing zone missing area and no space", TestSafeZoneEntryState);
+            Run("Safe zone toggle removes present keys and adds missing keys up to five", TestSafeZoneToggle);
+            Run("Safe zone log category has its own bit and is included in All", TestSafeZoneLogCategory);
             Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
@@ -6052,7 +6056,7 @@ namespace OrderedWork.Tests
             List<ZoneAreaInfo> areas = new List<ZoneAreaInfo> { docsArea, homeArea, roofArea };
 
             List<ZoneListEntry> merged = ZonePolicyRules.MergeZoneList(definitions, areas);
-            AssertEqual(3, merged.Count);
+            AssertEqual(2, merged.Count);
             ZoneListEntry docs = merged[0];
             Assert(docs.HasDefinition && docs.HasArea && !docs.IsAreaOnly,
                 "Definition matches its map area instead of duplicating it");
@@ -6064,12 +6068,10 @@ namespace OrderedWork.Tests
             AssertEqual(42, docs.CellCount);
             Assert(docs.AreaIsAllowed, "Matched allowed area is reported");
 
-            ZoneListEntry farm = merged[1];
-            Assert(farm.HasDefinition && !farm.HasArea && farm.CellCount == 0,
-                "Definition without an area on the map is missing, not hidden");
-            AssertEqual("farm", farm.Key);
+            Assert(ZonePolicyRules.FindListEntry(merged, "farm") == null,
+                "Definition without an area on the current map is hidden");
 
-            ZoneListEntry home = merged[2];
+            ZoneListEntry home = merged[1];
             AssertEqual("Home", home.Label);
             AssertEqual(7, home.CellCount);
             AssertEqual("area:A11", home.Key);
@@ -6085,10 +6087,63 @@ namespace OrderedWork.Tests
             Assert(allAreas.TrueForAll(entry => entry.IsAreaOnly),
                 "Without definitions every important map area is still listed");
             List<ZoneListEntry> noAreas = ZonePolicyRules.MergeZoneList(definitions, null);
-            AssertEqual(2, noAreas.Count);
+            AssertEqual(0, noAreas.Count);
             Assert(noAreas.TrueForAll(entry => entry.HasDefinition && !entry.HasArea),
                 "Definitions remain listed when the map has no areas");
             AssertEqual(0, ZonePolicyRules.MergeZoneList(null, null).Count);
+        }
+
+        private static void TestZonePermissions()
+        {
+            Assert(ZonePolicyRules.CanUseAreaActions(ZoneAreaKind.Home),
+                "Home supports expand, reduce and invert");
+            Assert(!ZonePolicyRules.CanRenameZone(ZoneAreaKind.Home),
+                "Home cannot be renamed");
+            Assert(!ZonePolicyRules.CanDeleteZone(ZoneAreaKind.Home),
+                "Home cannot be deleted");
+            Assert(!ZonePolicyRules.CanColorZone(ZoneAreaKind.Home),
+                "Home keeps its vanilla color");
+
+            Assert(ZonePolicyRules.CanUseAreaActions(ZoneAreaKind.Allowed),
+                "Allowed zones support area actions");
+            Assert(ZonePolicyRules.CanRenameZone(ZoneAreaKind.Allowed),
+                "Allowed zones can be renamed");
+            Assert(ZonePolicyRules.CanDeleteZone(ZoneAreaKind.Allowed),
+                "Allowed zones can be deleted");
+            Assert(ZonePolicyRules.CanColorZone(ZoneAreaKind.Allowed),
+                "Allowed zones can be colored");
+
+            Assert(!ZonePolicyRules.CanUseAreaActions(ZoneAreaKind.Technical),
+                "Technical areas never expose zone actions");
+            Assert(!ZonePolicyRules.CanRenameZone(ZoneAreaKind.Technical)
+                && !ZonePolicyRules.CanDeleteZone(ZoneAreaKind.Technical)
+                && !ZonePolicyRules.CanColorZone(ZoneAreaKind.Technical),
+                "Technical areas cannot be edited");
+        }
+
+        private static void TestZoneEmptyState()
+        {
+            ZoneListEntry existing = new ZoneListEntry
+            {
+                Key = "docs", HasDefinition = true, HasArea = true, CellCount = 0,
+                Kind = ZoneAreaKind.Allowed
+            };
+            Assert(ZonePolicyRules.IsZoneEmpty(existing),
+                "Existing zero-cell area is flagged red");
+            ZoneListEntry withCells = new ZoneListEntry
+            {
+                Key = "docs", HasDefinition = true, HasArea = true, CellCount = 4,
+                Kind = ZoneAreaKind.Allowed
+            };
+            Assert(!ZonePolicyRules.IsZoneEmpty(withCells),
+                "Existing non-empty area is not flagged red");
+            ZoneListEntry missing = new ZoneListEntry
+            {
+                Key = "docs", HasDefinition = true, HasArea = false, CellCount = 0,
+                Kind = ZoneAreaKind.Allowed
+            };
+            Assert(!ZonePolicyRules.IsZoneEmpty(missing),
+                "Missing area is filtered instead of shown red");
         }
 
         private static void TestZoneTechnicalFilter()
@@ -6601,6 +6656,45 @@ namespace OrderedWork.Tests
                 "Empty area reports section red");
         }
 
+        private static void TestSafeZoneToggle()
+        {
+            List<SafeZoneEntry> entries = new List<SafeZoneEntry>
+            {
+                new SafeZoneEntry { Key = SafeZoneRules.HomeKey },
+                new SafeZoneEntry { Key = "docs" }
+            };
+            Assert(SafeZoneRules.ContainsKey(entries, "DOCS"),
+                "Contains key ignores case and trims");
+            Assert(!SafeZoneRules.ContainsKey(entries, "farm"),
+                "Unknown key is not in the list");
+            List<SafeZoneEntry> removed = SafeZoneRules.ToggleEntry(entries, "docs");
+            AssertSequence(new[] { SafeZoneRules.HomeKey },
+                removed.Select(entry => entry.Key));
+            List<SafeZoneEntry> added = SafeZoneRules.ToggleEntry(removed, "farm");
+            AssertSequence(new[] { SafeZoneRules.HomeKey, "farm" },
+                added.Select(entry => entry.Key));
+            List<SafeZoneEntry> full = new List<SafeZoneEntry>();
+            for (int i = 0; i < SafeZoneRules.MaxZones; i++)
+            {
+                full.Add(new SafeZoneEntry { Key = "z" + i });
+            }
+            List<SafeZoneEntry> capped = SafeZoneRules.ToggleEntry(full, "overflow");
+            AssertEqual(SafeZoneRules.MaxZones, capped.Count);
+            Assert(!SafeZoneRules.ContainsKey(capped, "overflow"),
+                "Toggle does not exceed the five-zone cap");
+        }
+
+        private static void TestSafeZoneLogCategory()
+        {
+            int bit = (int)OrderedWorkLogCategory.SafeZone;
+            Assert(bit > 0 && (bit & (bit - 1)) == 0,
+                "SafeZone log category is a dedicated bit");
+            Assert((bit & (int)OrderedWorkLogCategory.All) == bit,
+                "All includes the SafeZone category");
+            Assert((bit & (int)OrderedWorkLogCategory.Equipment) == 0,
+                "SafeZone does not overlap Equipment");
+        }
+
         private static void TestSafeZoneAssignmentDecision()
         {
             Assert(!SafeZoneRules.ShouldAssign(false, false, false, true),
@@ -6609,8 +6703,10 @@ namespace OrderedWork.Tests
                 "A safe current zone is a no-op without a threat");
             Assert(!SafeZoneRules.ShouldAssign(true, true, true, true),
                 "A still-safe current zone is kept even during a threat");
-            Assert(SafeZoneRules.ShouldAssign(true, true, false, false),
-                "An unsafe current safe zone falls back without needing a hostile");
+            Assert(!SafeZoneRules.ShouldAssign(true, true, false, false),
+                "An unsafe current safe zone does not move without a real threat need");
+            Assert(SafeZoneRules.ShouldAssign(true, true, false, true),
+                "An unsafe current safe zone falls back when a real threat need exists");
             Assert(!SafeZoneRules.ShouldAssign(true, false, false, false),
                 "No current safe zone is not assigned without a threat need");
             Assert(SafeZoneRules.ShouldAssign(true, false, false, true),

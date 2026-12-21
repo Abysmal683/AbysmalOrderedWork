@@ -42,6 +42,8 @@ namespace OrderedWork.UI
             absorbInputAroundWindow = false;
             closeOnClickedOutside = false;
             forcePause = false;
+            preventCameraMotion = false;
+            focusWhenOpened = false;
         }
 
         /// <summary>Opens this pawn's detail window directly on the Equipment tab.</summary>

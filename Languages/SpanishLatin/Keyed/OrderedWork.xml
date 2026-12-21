@@ -85,7 +85,7 @@
   <OrderedWork.Zone.Rename>Renombrar</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Renombrar la zona seleccionada.</OrderedWork.Zone.RenameTip>
   <OrderedWork.Zone.DeleteTip>Eliminar la zona seleccionada tras reasignar los peones afectados.</OrderedWork.Zone.DeleteTip>
-  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas con definición global se pueden eliminar aquí.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Solo las zonas permitidas se pueden eliminar; Hogar no se puede eliminar.</OrderedWork.Zone.OnlyAllowedTip>
   <OrderedWork.Zone.DeleteTitle>Eliminar zona</OrderedWork.Zone.DeleteTitle>
   <OrderedWork.Zone.DeleteConfirm>¿Eliminar la zona "{0}"?</OrderedWork.Zone.DeleteConfirm>
   <OrderedWork.Zone.AffectedPawns>Peones afectados ({0})</OrderedWork.Zone.AffectedPawns>
@@ -103,6 +103,7 @@
   <OrderedWork.Zone.Manager.Title>Gestor de zonas</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Escribe un nombre y pulsa Nueva.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.RowActionsTip>Clic derecho para acciones de zona; doble clic alterna la pertenencia a zonas seguras.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe ningún área para esta zona.</OrderedWork.Zone.Manager.MissingArea>
   <OrderedWork.Zone.Manager.AreaSizeTip>Tamaño del área en este mapa: {0} celda(s)</OrderedWork.Zone.Manager.AreaSizeTip>
@@ -115,7 +116,7 @@
   <OrderedWork.Zone.Manager.Reduce>Reducir</OrderedWork.Zone.Manager.Reduce>
   <OrderedWork.Zone.Manager.ReduceTip>Minimiza la ventana mientras el designador vanilla de quitar del área está activo; vuelve automáticamente cuando termina la acción.</OrderedWork.Zone.Manager.ReduceTip>
   <OrderedWork.Zone.Manager.Invert>Invertir</OrderedWork.Zone.Manager.Invert>
-  <OrderedWork.Zone.Manager.InvertTip>Invierte esta área permitida y actualiza sus datos. Vanilla no tiene designador de inversión, así que el área se invierte directamente.</OrderedWork.Zone.Manager.InvertTip>
+  <OrderedWork.Zone.Manager.InvertTip>Invierte esta área permitida o de Hogar y actualiza sus datos. Vanilla no tiene designador de inversión, así que el área se invierte directamente.</OrderedWork.Zone.Manager.InvertTip>
   <OrderedWork.Zone.Manager.NotCurrentMapTip>Cambia a este mapa antes de usar ampliar, reducir o invertir.</OrderedWork.Zone.Manager.NotCurrentMapTip>
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>Esta acción no está disponible para la zona seleccionada.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No hay ningún mapa disponible.</OrderedWork.Zone.Manager.NoMapTip>
@@ -123,6 +124,10 @@
   <OrderedWork.Zone.Manager.NameExistsTip>Ya existe una zona o área con ese nombre.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Escribe un nombre de zona válido.</OrderedWork.Zone.Manager.InvalidNameTip>
   <OrderedWork.Zone.Manager.CreateFailedTip>No se pudo crear la zona.</OrderedWork.Zone.Manager.CreateFailedTip>
+  <OrderedWork.Zone.Manager.MakeSafeZone>Marcar como zona segura</OrderedWork.Zone.Manager.MakeSafeZone>
+  <OrderedWork.Zone.Manager.RemoveSafeZone>Quitar de zonas seguras</OrderedWork.Zone.Manager.RemoveSafeZone>
+  <OrderedWork.Zone.Manager.AssignAll>Asignar a todos los peones del mapa</OrderedWork.Zone.Manager.AssignAll>
+  <OrderedWork.Config.General.LogSafeZone>Zonas seguras</OrderedWork.Config.General.LogSafeZone>
   <OrderedWork.Main.PawnUnavailable>Peón no disponible.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Buscar</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Colono anterior</OrderedWork.Main.Previous>
@@ -724,12 +729,12 @@
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>No se pudo guardar la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
   <OrderedWork.Zone.Manager.SafeZoneStoredTip>Guardado bajo el nombre de mapa "{0}"; otros nombres de mapa conservan su propia lista.</OrderedWork.Zone.Manager.SafeZoneStoredTip>
   <OrderedWork.Zone.Manager.SafeZoneKeyLine>Clave guardada: {0}</OrderedWork.Zone.Manager.SafeZoneKeyLine>
-  <OrderedWork.Zone.Manager.SafeZoneStateTip>Azul = el área resuelta existe y la lista está bien. Rojo = falta la zona, no hay área en este mapa o no hay espacio.</OrderedWork.Zone.Manager.SafeZoneStateTip>
+  <OrderedWork.Zone.Manager.SafeZoneStateTip>Predeterminado = el área resuelta existe en este mapa. Rojo = este mapa no tiene un área asignada.</OrderedWork.Zone.Manager.SafeZoneStateTip>
   <OrderedWork.Zone.Manager.SafeZoneStateOk>El área "{0}" existe en este mapa ({1} celda(s)); entrada de la lista correcta.</OrderedWork.Zone.Manager.SafeZoneStateOk>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Zona ausente: la clave guardada "{0}" no tiene definición.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingArea>No existe un área en este mapa para "{0}".</OrderedWork.Zone.Manager.SafeZoneStateMissingArea>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
-  <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
+  <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho o doble clic para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
   <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este colono. Heredar usa la lista de este mapa (Hogar por defecto); Propia la reemplaza por la lista de este colono (hasta 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Heredar global</OrderedWork.Zone.SafeZones.Inherit>

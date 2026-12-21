@@ -75,6 +75,8 @@ namespace OrderedWork.UI
             draggable = true;
             absorbInputAroundWindow = false;
             closeOnClickedOutside = false;
+            preventCameraMotion = false;
+            focusWhenOpened = false;
             LoadCatalog();
             LoadSet(initialSetId);
         }

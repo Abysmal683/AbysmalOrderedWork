@@ -450,12 +450,13 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// True when the area can use the vanilla expand/reduce actions: an allowed
-        /// area of the map the player is currently viewing.
+        /// True when the area can use the vanilla expand/reduce/invert actions: an
+        /// allowed or Home area of the map the player is currently viewing.
         /// </summary>
         public static bool CanUseAreaActions(Area? area)
         {
-            if (!(area is Area_Allowed) || area.Map == null || Find.CurrentMap == null)
+            if (area == null || !ZonePolicyRules.CanUseAreaActions(KindOf(area))
+                || area.Map == null || Find.CurrentMap == null)
             {
                 return false;
             }
@@ -471,14 +472,27 @@ namespace OrderedWork.Services
             {
                 return false;
             }
+            Area target = area!;
             try
             {
-                // Vanilla keeps the active area in the public static field; assign it
-                // before constructing and selecting the designator so the Gizmo reads it.
-                Designator_AreaAllowed.selectedArea = area;
-                Designator created = expand
-                    ? (Designator)new Designator_AreaAllowedExpand()
-                    : new Designator_AreaAllowedClear();
+                Designator created;
+                if (target is Area_Home)
+                {
+                    Designator_AreaAllowed.selectedArea = null;
+                    created = expand
+                        ? (Designator)new Designator_AreaHomeExpand()
+                        : new Designator_AreaHomeClear();
+                }
+                else
+                {
+                    // Vanilla keeps the active allowed area in the public static field;
+                    // assign it before constructing and selecting the designator so the
+                    // Gizmo reads it.
+                    Designator_AreaAllowed.selectedArea = target;
+                    created = expand
+                        ? (Designator)new Designator_AreaAllowedExpand()
+                        : new Designator_AreaAllowedClear();
+                }
                 Find.DesignatorManager.Select(created);
                 if (!object.ReferenceEquals(Find.DesignatorManager.SelectedDesignator, created))
                 {
@@ -498,17 +512,19 @@ namespace OrderedWork.Services
 
         /// <summary>
         /// Vanilla has no invert area designator; the closest vanilla API is
-        /// Area.Invert(), applied directly to the selected allowed area.
+        /// Area.Invert(), applied directly to the selected allowed or Home area.
         /// </summary>
         public static bool TryInvertArea(Area? area)
         {
-            if (!(area is Area_Allowed allowed) || area.Map == null
-                || Find.CurrentMap == null || area.Map.uniqueID != Find.CurrentMap.uniqueID)
+            if (area == null
+                || !ZonePolicyRules.CanUseAreaActions(KindOf(area))
+                || area.Map == null || Find.CurrentMap == null
+                || area.Map.uniqueID != Find.CurrentMap.uniqueID)
             {
                 return false;
             }
-            allowed.Invert();
-            allowed.MarkForDraw();
+            area.Invert();
+            area.MarkForDraw();
             return true;
         }
 
@@ -1013,7 +1029,7 @@ namespace OrderedWork.Services
         /// </summary>
         public static int DeleteAreaSafe(Map? map, Area? area, Area? replacementArea)
         {
-            if (map?.areaManager == null || area == null)
+            if (map?.areaManager == null || !(area is Area_Allowed))
             {
                 return 0;
             }

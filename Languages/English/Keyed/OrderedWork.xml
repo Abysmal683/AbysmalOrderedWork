@@ -85,7 +85,7 @@
   <OrderedWork.Zone.Rename>Rename</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Rename the selected zone.</OrderedWork.Zone.RenameTip>
   <OrderedWork.Zone.DeleteTip>Delete the selected zone after reassigning affected pawns.</OrderedWork.Zone.DeleteTip>
-  <OrderedWork.Zone.OnlyAllowedTip>Only zones with a global definition can be deleted here.</OrderedWork.Zone.OnlyAllowedTip>
+  <OrderedWork.Zone.OnlyAllowedTip>Only allowed zones can be deleted; Home cannot be deleted.</OrderedWork.Zone.OnlyAllowedTip>
   <OrderedWork.Zone.DeleteTitle>Delete zone</OrderedWork.Zone.DeleteTitle>
   <OrderedWork.Zone.DeleteConfirm>Delete zone "{0}"?</OrderedWork.Zone.DeleteConfirm>
   <OrderedWork.Zone.AffectedPawns>Affected pawns ({0})</OrderedWork.Zone.AffectedPawns>
@@ -103,6 +103,7 @@
   <OrderedWork.Zone.Manager.Title>Zone Manager</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>No zones yet. Type a name and press New.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.RowActionsTip>Right-click for zone actions; double-click toggles safe-zone membership.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>No area exists on this map for this zone.</OrderedWork.Zone.Manager.MissingArea>
   <OrderedWork.Zone.Manager.AreaSizeTip>Area size on this map: {0} cell(s)</OrderedWork.Zone.Manager.AreaSizeTip>
@@ -115,7 +116,7 @@
   <OrderedWork.Zone.Manager.Reduce>Reduce</OrderedWork.Zone.Manager.Reduce>
   <OrderedWork.Zone.Manager.ReduceTip>Minimize the window while the vanilla remove-from-area designator is active; it returns automatically when the action ends.</OrderedWork.Zone.Manager.ReduceTip>
   <OrderedWork.Zone.Manager.Invert>Invert</OrderedWork.Zone.Manager.Invert>
-  <OrderedWork.Zone.Manager.InvertTip>Invert this allowed area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.</OrderedWork.Zone.Manager.InvertTip>
+  <OrderedWork.Zone.Manager.InvertTip>Invert this allowed or Home area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.</OrderedWork.Zone.Manager.InvertTip>
   <OrderedWork.Zone.Manager.NotCurrentMapTip>Switch to this map before using expand, reduce or invert.</OrderedWork.Zone.Manager.NotCurrentMapTip>
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>This action is not available for the selected zone.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No map is available.</OrderedWork.Zone.Manager.NoMapTip>
@@ -123,6 +124,10 @@
   <OrderedWork.Zone.Manager.NameExistsTip>A zone or area with that name already exists.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</OrderedWork.Zone.Manager.InvalidNameTip>
   <OrderedWork.Zone.Manager.CreateFailedTip>The zone could not be created.</OrderedWork.Zone.Manager.CreateFailedTip>
+  <OrderedWork.Zone.Manager.MakeSafeZone>Make safe zone</OrderedWork.Zone.Manager.MakeSafeZone>
+  <OrderedWork.Zone.Manager.RemoveSafeZone>Remove safe zone</OrderedWork.Zone.Manager.RemoveSafeZone>
+  <OrderedWork.Zone.Manager.AssignAll>Assign to all pawns in map</OrderedWork.Zone.Manager.AssignAll>
+  <OrderedWork.Config.General.LogSafeZone>Safe zones</OrderedWork.Config.General.LogSafeZone>
   <OrderedWork.Main.PawnUnavailable>Pawn unavailable.</OrderedWork.Main.PawnUnavailable>
   <OrderedWork.Main.Find>Find</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Previous colonist</OrderedWork.Main.Previous>
@@ -724,12 +729,12 @@
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
   <OrderedWork.Zone.Manager.SafeZoneStoredTip>Stored under map name "{0}"; other map names keep their own list.</OrderedWork.Zone.Manager.SafeZoneStoredTip>
   <OrderedWork.Zone.Manager.SafeZoneKeyLine>Stored key: {0}</OrderedWork.Zone.Manager.SafeZoneKeyLine>
-  <OrderedWork.Zone.Manager.SafeZoneStateTip>Blue = resolved area exists and the list is OK. Red = missing zone, no area on this map, or no space.</OrderedWork.Zone.Manager.SafeZoneStateTip>
+  <OrderedWork.Zone.Manager.SafeZoneStateTip>Default = resolved area exists on this map. Red = no assigned area on this map.</OrderedWork.Zone.Manager.SafeZoneStateTip>
   <OrderedWork.Zone.Manager.SafeZoneStateOk>Area "{0}" exists on this map ({1} cell(s)); list entry OK.</OrderedWork.Zone.Manager.SafeZoneStateOk>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: stored key "{0}" has no definition.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingArea>No area exists on this map for "{0}".</OrderedWork.Zone.Manager.SafeZoneStateMissingArea>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
-  <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
+  <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click or double-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
   <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this map's list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>

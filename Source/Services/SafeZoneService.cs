@@ -99,6 +99,114 @@ namespace OrderedWork.Services
         private static int lastMapSignature = int.MinValue;
         private static int lastTickProcessed = -1;
 
+        private static bool LogEnabled => OrderedWorkMod.Settings != null
+            && (OrderedWorkMod.Settings.logCategories
+                & (int)OrderedWorkLogCategory.SafeZone) != 0;
+
+        private static void LogMessage(string message)
+        {
+            if (!LogEnabled)
+            {
+                return;
+            }
+            OrderedWorkMod.DebugLog("[SafeZone] " + message,
+                OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static string PawnName(Pawn? pawn)
+        {
+            if (pawn == null)
+            {
+                return "-";
+            }
+            string label = pawn.LabelShort;
+            return string.IsNullOrEmpty(label) ? pawn.GetUniqueLoadID() : label;
+        }
+
+        private static void LogSkip(Pawn pawn, SafeZoneTrigger trigger, string reason,
+            InternalResult? result, string? source = null)
+        {
+            if (!LogEnabled)
+            {
+                return;
+            }
+            string detail = "pawn=" + PawnName(pawn) + " trigger=" + trigger
+                + " skip=" + reason;
+            if (!string.IsNullOrEmpty(source))
+            {
+                detail += " source=" + source;
+            }
+            if (result != null)
+            {
+                SafeZoneEvaluation evaluation = result.Public;
+                detail += " current=" + (string.IsNullOrEmpty(evaluation.CurrentKey)
+                        ? "-" : evaluation.CurrentKey)
+                    + " target=" + (string.IsNullOrEmpty(evaluation.Decision.Key)
+                        ? "-" : evaluation.Decision.Key)
+                    + " hasSelection=" + evaluation.Decision.HasSelection
+                    + " currentMatched=" + evaluation.Decision.CurrentMatched
+                    + " currentSafe=" + evaluation.Decision.CurrentSafe
+                    + " score=" + evaluation.Decision.Score.ToString("0.000",
+                        System.Globalization.CultureInfo.InvariantCulture)
+                    + " fallback=" + evaluation.Decision.Fallback
+                    + " threat=" + result.ThreatPresent;
+            }
+            detail += " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState
+                + " downed=" + pawn.Downed;
+            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static void LogAssign(Pawn pawn, SafeZoneTrigger trigger,
+            InternalResult result, string? source = null)
+        {
+            if (!LogEnabled)
+            {
+                return;
+            }
+            string detail = "pawn=" + PawnName(pawn) + " trigger=" + trigger
+                + " assign from=" + (string.IsNullOrEmpty(result.Public.CurrentKey)
+                    ? "-" : result.Public.CurrentKey)
+                + " to=" + (string.IsNullOrEmpty(result.Public.Decision.Key)
+                    ? "-" : result.Public.Decision.Key)
+                + " area=" + (result.SelectedArea?.Label ?? "-")
+                + " score=" + result.Public.Decision.Score.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture)
+                + " fallback=" + result.Public.Decision.Fallback
+                + " threat=" + result.ThreatPresent;
+            if (!string.IsNullOrEmpty(source))
+            {
+                detail += " source=" + source;
+            }
+            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static string SkipReason(InternalResult result, bool explicitApply)
+        {
+            if (!result.Public.Eligible)
+            {
+                return "ineligible";
+            }
+            if (!result.Public.Decision.HasSelection)
+            {
+                return "no_selection";
+            }
+            if (result.SelectedArea == null)
+            {
+                return "unresolved_area";
+            }
+            if (result.Public.Decision.CurrentMatched && result.Public.Decision.CurrentSafe)
+            {
+                return "current_safe";
+            }
+            if (!(result.ThreatPresent || explicitApply))
+            {
+                return "no_threat_need";
+            }
+            return "rule_rejected";
+        }
+
         public static void Reset()
         {
             threatSnapshots = new ConditionalWeakTable<Map, MapThreatSnapshot>();
@@ -142,6 +250,8 @@ namespace OrderedWork.Services
 
         internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
         {
+            LogMessage("trigger=" + kind + " map="
+                + (map != null ? map.uniqueID.ToString() : "all"));
             if (kind == SafeZoneTrigger.Threat || kind == SafeZoneTrigger.ThreatChanged
                 || kind == SafeZoneTrigger.HostileChange)
             {
@@ -161,7 +271,7 @@ namespace OrderedWork.Services
                 || kind == SafeZoneTrigger.MapChange;
             if (map != null)
             {
-                ProcessMap(map, forceThreatRefresh);
+                ProcessMap(map, forceThreatRefresh, kind);
                 return;
             }
             if (Find.Maps == null)
@@ -173,7 +283,7 @@ namespace OrderedWork.Services
                 Map? current = Find.Maps[i];
                 if (current != null)
                 {
-                    ProcessMap(current, forceThreatRefresh);
+                    ProcessMap(current, forceThreatRefresh, kind);
                 }
             }
         }
@@ -181,6 +291,18 @@ namespace OrderedWork.Services
         public static SafeZoneEvaluation? Evaluate(Pawn? pawn, bool force = false)
         {
             InternalResult? result = EvaluateInternal(pawn, force);
+            if (pawn != null && result != null)
+            {
+                LogMessage("evaluate pawn=" + PawnName(pawn) + " trigger=Api"
+                    + " current=" + (string.IsNullOrEmpty(result.Public.CurrentKey)
+                        ? "-" : result.Public.CurrentKey)
+                    + " target=" + (string.IsNullOrEmpty(result.Public.Decision.Key)
+                        ? "-" : result.Public.Decision.Key)
+                    + " hasSelection=" + result.Public.Decision.HasSelection
+                    + " score=" + result.Public.Decision.Score.ToString("0.000",
+                        System.Globalization.CultureInfo.InvariantCulture)
+                    + " threat=" + result.ThreatPresent);
+            }
             return result != null ? result.Public : null;
         }
 
@@ -189,9 +311,24 @@ namespace OrderedWork.Services
             InternalResult? result = EvaluateInternal(pawn, false);
             if (result == null || !ShouldApply(result, true))
             {
+                if (pawn != null)
+                {
+                    LogSkip(pawn, SafeZoneTrigger.Manual,
+                        result == null ? "no_evaluation" : SkipReason(result, true),
+                        result, "explicit");
+                }
                 return false;
             }
-            return ApplyResult(pawn!, result);
+            bool changed = ApplyResult(pawn!, result);
+            if (changed)
+            {
+                LogAssign(pawn!, SafeZoneTrigger.Manual, result, "explicit");
+            }
+            else
+            {
+                LogSkip(pawn!, SafeZoneTrigger.Manual, "same_area", result, "explicit");
+            }
+            return changed;
         }
 
         public static List<string> EffectiveKeys(Pawn? pawn)
@@ -235,7 +372,8 @@ namespace OrderedWork.Services
                 decision.CurrentSafe, result.ThreatPresent || explicitApply);
         }
 
-        private static void ProcessMap(Map map, bool forceThreatRefresh)
+        private static void ProcessMap(Map map, bool forceThreatRefresh,
+            SafeZoneTrigger trigger)
         {
             if (!SafeZoneRules.IsMapUsable(true, map.Disposed) || map.mapPawns == null)
             {
@@ -251,21 +389,52 @@ namespace OrderedWork.Services
             List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEffectiveEntriesForMap(
                 MapNameFor(map));
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            int eligible = 0;
+            int assigned = 0;
+            int skipped = 0;
+            int ineligible = 0;
             for (int i = 0; i < pawns.Count; i++)
             {
                 Pawn? pawn = pawns[i];
                 if (pawn == null || pawn.Map != map || !IsEligiblePawn(pawn, map))
                 {
+                    ineligible++;
+                    if (pawn != null)
+                    {
+                        LogSkip(pawn, trigger, "ineligible", null);
+                    }
                     continue;
                 }
+                eligible++;
                 InternalResult? result = EvaluateForMap(pawn, map, snapshot,
                     definitions, globalEntries, component);
-                if (result == null || !ShouldApply(result, false))
+                if (result == null)
                 {
+                    skipped++;
+                    LogSkip(pawn, trigger, "no_evaluation", null);
                     continue;
                 }
-                ApplyResult(pawn, result);
+                if (!ShouldApply(result, false))
+                {
+                    skipped++;
+                    LogSkip(pawn, trigger, SkipReason(result, false), result);
+                    continue;
+                }
+                if (ApplyResult(pawn, result))
+                {
+                    assigned++;
+                    LogAssign(pawn, trigger, result);
+                }
+                else
+                {
+                    skipped++;
+                    LogSkip(pawn, trigger, "same_area", result);
+                }
             }
+            LogMessage("trigger=" + trigger + " map=" + map.uniqueID
+                + " summary pawns=" + pawns.Count + " eligible=" + eligible
+                + " assigned=" + assigned + " skipped=" + skipped
+                + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count);
         }
 
         private static InternalResult? EvaluateInternal(Pawn? pawn, bool force)
@@ -476,7 +645,8 @@ namespace OrderedWork.Services
 
         private static bool IsEligiblePawn(Pawn pawn, Map map)
         {
-            if (pawn == null || pawn.Dead || pawn.Map != map || pawn.playerSettings == null)
+            if (pawn == null || pawn.Dead || pawn.Downed || pawn.Map != map
+                || pawn.playerSettings == null)
             {
                 return false;
             }

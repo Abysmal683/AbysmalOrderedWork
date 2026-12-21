@@ -218,6 +218,52 @@ namespace OrderedWork.Core
             return result;
         }
 
+        public static bool ContainsKey(IEnumerable<SafeZoneEntry>? entries, string? key)
+        {
+            string trimmed = (key ?? "").Trim();
+            if (trimmed.Length == 0 || entries == null)
+            {
+                return false;
+            }
+            foreach (SafeZoneEntry? entry in entries)
+            {
+                if (entry != null && string.Equals((entry.Key ?? "").Trim(), trimmed,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// R21: toggles a zone key in a safe-zone list: present removes it; absent
+        /// adds it when there is room (max 5), preserving order and normalization.
+        /// </summary>
+        public static List<SafeZoneEntry> ToggleEntry(IEnumerable<SafeZoneEntry>? entries,
+            string? key)
+        {
+            List<SafeZoneEntry> result = NormalizeEntries(entries);
+            string trimmed = (key ?? "").Trim();
+            if (trimmed.Length == 0)
+            {
+                return result;
+            }
+            for (int i = 0; i < result.Count; i++)
+            {
+                if (string.Equals(result[i].Key, trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.RemoveAt(i);
+                    return result;
+                }
+            }
+            if (result.Count < MaxZones)
+            {
+                result.Add(new SafeZoneEntry { Key = trimmed, Enabled = true });
+            }
+            return result;
+        }
+
         public static List<SafeZoneEntry> NormalizeEntries(IEnumerable<SafeZoneEntry>? entries)
         {
             List<SafeZoneEntry> result = new List<SafeZoneEntry>();
@@ -418,23 +464,24 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Assignment rule: a missing candidate list never applies; a matched safe
-        /// current zone is always a no-op; a matched unsafe current zone falls back;
-        /// and a pawn with no current safe-zone match only enters a safe zone when a
-        /// real threat need exists (never on a calm periodic check).
+        /// Assignment rule: a missing candidate list never applies; no automatic
+        /// assignment happens without a genuine threat need (explicit apply passes
+        /// true); a matched safe current zone is always a no-op. R19: an unsafe
+        /// current zone only falls back when a real threat need exists, so calm
+        /// periodic/load triggers cannot reassign pawns in bulk.
         /// </summary>
         public static bool ShouldAssign(bool hasSelection, bool currentMatched,
             bool currentSafe, bool hasThreatNeed)
         {
-            if (!hasSelection)
+            if (!hasSelection || !hasThreatNeed)
             {
                 return false;
             }
-            if (currentMatched)
+            if (currentMatched && currentSafe)
             {
-                return !currentSafe;
+                return false;
             }
-            return hasThreatNeed;
+            return true;
         }
 
         public static float Clamp01(float value)

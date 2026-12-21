@@ -47,6 +47,8 @@ namespace OrderedWork.UI
         private string minimizedLabel = "";
         private bool resizerConfigured;
         private Vector2 lastWindowSize;
+        private bool blockWindowDrag;
+        private Area? previewArea;
 
         public Dialog_ZoneManager(Map? map = null)
         {
@@ -134,6 +136,8 @@ namespace OrderedWork.UI
                 DrawMinimizedContents(inRect);
                 return;
             }
+            blockWindowDrag = safeZoneDrag.IsAny;
+            previewArea = null;
             EnforceMinimumWindowSize();
             Text.Font = GameFont.Small;
             string title = T("OrderedWork.Zone.Manager.Title", "Zone Manager");
@@ -193,6 +197,10 @@ namespace OrderedWork.UI
                 ? ZonePolicyRules.FindDefinition(definitions, selected.Key)
                 : null;
             Area? selectedArea = ZoneAssignmentService.ResolveEntryArea(selectedMap, selected);
+            if (selectedArea != null)
+            {
+                previewArea = selectedArea;
+            }
 
             float actionsHeight = ZoneManagerMetrics.ActionsHeight(content.width);
             Rect actionsRect = new Rect(content.x, content.yMax - actionsHeight, content.width,
@@ -204,13 +212,16 @@ namespace OrderedWork.UI
                 actionsRect.y - RowGap - safeZoneHeight, content.width, safeZoneHeight);
             Rect listRect = new Rect(content.x, searchRow.yMax + RowGap, content.width,
                 Mathf.Max(0f, safeZoneRect.y - RowGap - searchRow.yMax - RowGap));
-            DrawZoneList(listRect, entries, definitions, selectedMap, selected);
+            DrawZoneList(listRect, entries, definitions, selectedMap, selected, mapSafeZones);
             DrawSafeZoneSection(safeZoneRect, definitions, mapSafeZones, selectedMap);
             DrawActionButtons(actionsRect, selected, selectedDefinition, selectedArea);
+            previewArea?.MarkForDraw();
+            draggable = !blockWindowDrag;
         }
 
         private void DrawZoneList(Rect listRect, List<ZoneListEntry> entries,
-            List<ZoneDefinition> definitions, Map? map, ZoneListEntry? selected)
+            List<ZoneDefinition> definitions, Map? map, ZoneListEntry? selected,
+            List<SafeZoneEntry> safeZones)
         {
             if (listRect.height <= 0f)
             {
@@ -242,28 +253,58 @@ namespace OrderedWork.UI
                     for (int i = 0; i < filtered.Count; i++)
                     {
                         Rect row = new Rect(0f, i * (RowHeight + RowGap), view.width, RowHeight);
-                        DrawZoneRow(row, filtered[i], definitions, map, usages, selected);
+                        DrawZoneRow(row, filtered[i], definitions, map, usages, selected,
+                            safeZones);
                     }
                 });
         }
 
         private void DrawZoneRow(Rect row, ZoneListEntry entry,
             List<ZoneDefinition> definitions, Map? map, List<ZonePawnUsage> usages,
-            ZoneListEntry? selectedEntry)
+            ZoneListEntry? selectedEntry, List<SafeZoneEntry> safeZones)
         {
             bool selected = selectedEntry != null
                 && string.Equals(selectedEntry.Key, entry.Key, StringComparison.OrdinalIgnoreCase);
             bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
             bool hasArea = entry.HasArea;
+            Area? rowArea = ZoneAssignmentService.ResolveEntryArea(map, entry);
+            if (hovered)
+            {
+                previewArea = rowArea;
+            }
             Widgets.DrawBoxSolid(row, UiColors.Card);
-            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered,
-                hasArea ? (Color?)null : UiColors.ConfirmDanger);
+            Color? rowState = ZonePolicyRules.IsZoneEmpty(entry)
+                ? UiColors.ConfirmDanger
+                : (Color?)null;
+            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered, rowState);
+
+            if (Event.current.type == EventType.MouseDown
+                && row.Contains(Event.current.mousePosition))
+            {
+                blockWindowDrag = true;
+                if (Event.current.button == 1)
+                {
+                    selectedKey = entry.Key;
+                    inlineRenameKey = null;
+                    OpenZoneMenu(entry, definitions, map, safeZones);
+                    Event.current.Use();
+                    return;
+                }
+                if (Event.current.button == 0 && Event.current.clickCount == 2)
+                {
+                    selectedKey = entry.Key;
+                    inlineRenameKey = null;
+                    ToggleSafeZoneMembership(entry, map, safeZones);
+                    Event.current.Use();
+                    return;
+                }
+            }
 
             Rect swatch = new Rect(row.x + UiSpacing.RowPadding,
                 row.y + Mathf.Max(0f, (row.height - SwatchSize) * 0.5f), SwatchSize, SwatchSize);
             Widgets.DrawBoxSolid(swatch, ZoneColorUi.FromHex(entry.ColorHex));
             UiBorder.Draw(swatch);
-            bool canChangeColor = entry.HasDefinition || entry.AreaIsAllowed;
+            bool canChangeColor = hasArea && ZonePolicyRules.CanColorZone(entry.Kind);
             if (canChangeColor && Widgets.ButtonInvisible(swatch))
             {
                 OpenColorPicker(entry);
@@ -321,6 +362,8 @@ namespace OrderedWork.UI
             }
             tooltip += "\n" + T("OrderedWork.Zone.Manager.SelectTip",
                 "Click a zone to select it; selecting never assigns it to a pawn.");
+            tooltip += "\n" + T("OrderedWork.Zone.Manager.RowActionsTip",
+                "Right-click for zone actions; double-click toggles safe-zone membership.");
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {
@@ -375,46 +418,24 @@ namespace OrderedWork.UI
         {
             Rect[] slots = BuildActionSlots(row);
             bool hasSelection = selected != null;
-            bool hasDefinition = definition != null;
-            bool areaEditable = selected != null && selected.AreaIsAllowed;
             string renameLabel = T("OrderedWork.Zone.Rename", "Rename");
             string colorLabel = T("OrderedWork.Zone.Manager.Color", "Color");
             string deleteLabel = T("OrderedWork.Common.Delete", "Delete");
-            if (UiButtonBar.ButtonEllipsis(slots[0], renameLabel,
-                hasDefinition || areaEditable,
-                hasDefinition || areaEditable
+            bool canRename = selected != null && selected.HasArea
+                && ZonePolicyRules.CanRenameZone(selected.Kind);
+            if (UiButtonBar.ButtonEllipsis(slots[0], renameLabel, canRename,
+                canRename
                     ? T("OrderedWork.Zone.RenameTip", "Rename the selected zone.")
                     : hasSelection
                         ? T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
                             "This action is not available for the selected zone.")
                         : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
             {
-                if (hasDefinition && definition != null)
-                {
-                    inlineRenameKey = definition.Key;
-                    inlineRenameText = definition.Label ?? "";
-                    GUI.FocusControl(null);
-                }
-                else if (area is Area_Allowed)
-                {
-                    ZoneDefinition? promoted = ZoneAssignmentService.EnsureDefinitionForArea(area);
-                    if (promoted != null)
-                    {
-                        selectedKey = promoted.Key;
-                        inlineRenameKey = promoted.Key;
-                        inlineRenameText = promoted.Label ?? selected?.Label ?? "";
-                        GUI.FocusControl(null);
-                    }
-                    else
-                    {
-                        ShowTransientWarning(T("OrderedWork.Zone.Manager.CreateFailedTip",
-                            "The zone could not be created."));
-                    }
-                }
+                BeginRename(selected, definition, area);
             }
 
-            bool canChangeColor = selected != null
-                && (selected.HasDefinition || selected.AreaIsAllowed);
+            bool canChangeColor = selected != null && selected.HasArea
+                && ZonePolicyRules.CanColorZone(selected.Kind);
             if (UiButtonBar.ButtonEllipsis(slots[1], colorLabel, canChangeColor,
                 canChangeColor
                     ? T("OrderedWork.Zone.Manager.ColorTip",
@@ -430,18 +451,19 @@ namespace OrderedWork.UI
                 }
             }
 
-            bool canDelete = hasDefinition
-                && (area is Area_Allowed
-                    || !ZoneAssignmentService.IsZoneDefinitionUsedOnAnyMap(definition));
+            bool canDelete = selected != null && selected.HasArea
+                && ZonePolicyRules.CanDeleteZone(selected.Kind);
             if (UiButtonBar.ButtonEllipsis(slots[2], deleteLabel, canDelete,
                 canDelete
                     ? T("OrderedWork.Zone.DeleteTip",
                         "Delete the selected zone after reassigning affected pawns.")
-                    : T("OrderedWork.Zone.OnlyAllowedTip",
-                        "Only zones with a global definition can be deleted here."),
+                    : hasSelection
+                        ? T("OrderedWork.Zone.OnlyAllowedTip",
+                            "Only allowed zones can be deleted; Home cannot be deleted.")
+                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first."),
                 canDelete ? UiColors.ConfirmDanger : (Color?)null))
             {
-                OpenDeleteDialog(definition, area);
+                OpenDeleteDialog(selected, definition, area);
             }
 
             bool canUseArea = ZoneAssignmentService.CanUseAreaActions(area);
@@ -468,13 +490,167 @@ namespace OrderedWork.UI
                 T("OrderedWork.Zone.Manager.Invert", "Invert"), canUseArea,
                 canUseArea
                     ? T("OrderedWork.Zone.Manager.InvertTip",
-                        "Invert this allowed area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.")
+                        "Invert this allowed or Home area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.")
                     : disabledTip))
             {
                 if (area == null || !ZoneAssignmentService.TryInvertArea(area))
                 {
                     ShowTransientWarning(disabledTip);
                 }
+            }
+        }
+
+        private void OpenZoneMenu(ZoneListEntry entry, List<ZoneDefinition> definitions,
+            Map? map, List<SafeZoneEntry> safeZones)
+        {
+            Area? area = ZoneAssignmentService.ResolveEntryArea(map, entry);
+            ZoneDefinition? definition = entry.HasDefinition
+                ? ZonePolicyRules.FindDefinition(definitions, entry.Key)
+                : null;
+            List<FloatMenuOption> options = new List<FloatMenuOption>();
+            if (ZonePolicyRules.CanRenameZone(entry.Kind))
+            {
+                options.Add(new FloatMenuOption(T("OrderedWork.Zone.Rename", "Rename"),
+                    delegate { BeginRename(entry, definition, area); }));
+            }
+            if (ZonePolicyRules.CanColorZone(entry.Kind))
+            {
+                options.Add(new FloatMenuOption(T("OrderedWork.Zone.Manager.Color", "Color"),
+                    delegate { OpenColorPicker(entry); }));
+            }
+            if (ZonePolicyRules.CanDeleteZone(entry.Kind))
+            {
+                options.Add(new FloatMenuOption(T("OrderedWork.Common.Delete", "Delete"),
+                    delegate { OpenDeleteDialog(entry, definition, area); }));
+            }
+            if (area != null && ZonePolicyRules.CanUseAreaActions(entry.Kind))
+            {
+                options.Add(new FloatMenuOption(
+                    T("OrderedWork.Zone.Manager.Expand", "Expand"),
+                    delegate { ActivateDesignator(entry, area, true); }));
+                options.Add(new FloatMenuOption(
+                    T("OrderedWork.Zone.Manager.Reduce", "Reduce"),
+                    delegate { ActivateDesignator(entry, area, false); }));
+                options.Add(new FloatMenuOption(
+                    T("OrderedWork.Zone.Manager.Invert", "Invert"),
+                    delegate
+                    {
+                        if (!ZoneAssignmentService.TryInvertArea(area))
+                        {
+                            ShowTransientWarning(DisabledAreaActionTip(entry, area));
+                        }
+                    }));
+            }
+            string? safeKey = KnownSafeZoneKey(entry, definitions, area);
+            bool isSafe = safeKey != null && SafeZoneRules.ContainsKey(safeZones, safeKey);
+            options.Add(new FloatMenuOption(isSafe
+                ? T("OrderedWork.Zone.Manager.RemoveSafeZone", "Remove safe zone")
+                : T("OrderedWork.Zone.Manager.MakeSafeZone", "Make safe zone"),
+                delegate { ToggleSafeZoneMembership(entry, map, safeZones); }));
+            if (area != null && map != null)
+            {
+                Area capturedArea = area;
+                options.Add(new FloatMenuOption(
+                    T("OrderedWork.Zone.Manager.AssignAll", "Assign to all pawns in map"),
+                    delegate { ZoneAssignmentService.ApplyToAllPawnsInMap(map, capturedArea); }));
+            }
+            if (options.Count == 0)
+            {
+                return;
+            }
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private static string? KnownSafeZoneKey(ZoneListEntry entry,
+            List<ZoneDefinition> definitions, Area? area)
+        {
+            if (entry.Kind == ZoneAreaKind.Home)
+            {
+                return SafeZoneRules.HomeKey;
+            }
+            if (entry.HasDefinition && !string.IsNullOrWhiteSpace(entry.Key))
+            {
+                return entry.Key.Trim();
+            }
+            if (area != null)
+            {
+                ZoneDefinition? definition = ZonePolicyRules.FindDefinitionByLabel(
+                    definitions, area.Label);
+                if (definition != null)
+                {
+                    return definition.Key;
+                }
+            }
+            return null;
+        }
+
+        private void ToggleSafeZoneMembership(ZoneListEntry entry, Map? map,
+            List<SafeZoneEntry>? safeZones)
+        {
+            if (map == null || safeZones == null)
+            {
+                return;
+            }
+            Area? area = ZoneAssignmentService.ResolveEntryArea(map, entry);
+            string? key = KnownSafeZoneKey(entry, ZoneDefinitionStore.LoadCached(), area);
+            if (string.IsNullOrEmpty(key) && area is Area_Allowed)
+            {
+                ZoneDefinition? promoted = ZoneAssignmentService.EnsureDefinitionForArea(area);
+                if (promoted != null)
+                {
+                    key = promoted.Key;
+                }
+            }
+            if (string.IsNullOrEmpty(key))
+            {
+                ShowTransientWarning(T("OrderedWork.Zone.Manager.CreateFailedTip",
+                    "The zone could not be created."));
+                return;
+            }
+            if (!SafeZoneRules.ContainsKey(safeZones, key)
+                && safeZones.Count >= SafeZoneRules.MaxZones)
+            {
+                ShowTransientWarning(T("OrderedWork.Zone.Manager.SafeZoneMax",
+                    "Safe-zone list is full (5 zones)."));
+                return;
+            }
+            List<SafeZoneEntry> updated = SafeZoneRules.ToggleEntry(safeZones, key);
+            safeZones.Clear();
+            safeZones.AddRange(updated);
+            SaveSafeZones(safeZones);
+        }
+
+        private void BeginRename(ZoneListEntry? selected, ZoneDefinition? definition,
+            Area? area)
+        {
+            if (selected == null || !ZonePolicyRules.CanRenameZone(selected.Kind))
+            {
+                return;
+            }
+            if (definition != null)
+            {
+                selectedKey = definition.Key;
+                inlineRenameKey = definition.Key;
+                inlineRenameText = definition.Label ?? "";
+                GUI.FocusControl(null);
+                return;
+            }
+            if (!(area is Area_Allowed))
+            {
+                return;
+            }
+            ZoneDefinition? promoted = ZoneAssignmentService.EnsureDefinitionForArea(area);
+            if (promoted != null)
+            {
+                selectedKey = promoted.Key;
+                inlineRenameKey = promoted.Key;
+                inlineRenameText = promoted.Label ?? selected.Label ?? "";
+                GUI.FocusControl(null);
+            }
+            else
+            {
+                ShowTransientWarning(T("OrderedWork.Zone.Manager.CreateFailedTip",
+                    "The zone could not be created."));
             }
         }
 
@@ -589,7 +765,7 @@ namespace OrderedWork.UI
                 return T("OrderedWork.Zone.Manager.MissingArea",
                     "No area exists on this map for this zone.");
             }
-            if (!(area is Area_Allowed))
+            if (!ZonePolicyRules.CanUseAreaActions(ZoneAssignmentService.KindOf(area)))
             {
                 return T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
                     "This action is not available for the selected zone.");
@@ -680,33 +856,43 @@ namespace OrderedWork.UI
             selectedKey = definition.Key;
         }
 
-        private void OpenDeleteDialog(ZoneDefinition? definition, Area? area)
+        private void OpenDeleteDialog(ZoneListEntry? selected,
+            ZoneDefinition? definition, Area? area)
         {
-            if (definition == null)
+            if (selected == null || area == null
+                || !(area is Area_Allowed)
+                || !ZonePolicyRules.CanDeleteZone(selected.Kind))
             {
                 return;
             }
             Map? map = selectedMap;
-            List<string> affected = map != null && area != null
+            List<string> affected = map != null
                 ? ZoneAssignmentService.AffectedPawnLabels(map, area)
                 : new List<string>();
-            string label = definition.Label ?? "";
-            string key = definition.Key;
+            string label = definition?.Label ?? selected.Label ?? area.Label ?? "";
+            string key = definition?.Key ?? (selected.HasDefinition ? selected.Key : "");
             Find.WindowStack.Add(new Dialog_ZoneDeleteConfirm(map, area, label, affected,
                 delegate(Area? replacement)
                 {
-                    if (map != null && area != null)
+                    if (map != null)
                     {
                         ZoneAssignmentService.DeleteAreaSafe(map, area, replacement);
                     }
-                    ZoneDefinition? current = ZonePolicyRules.FindDefinition(
-                        ZoneDefinitionStore.LoadCached(), key);
-                    if (current != null
-                        && !ZoneAssignmentService.IsZoneDefinitionUsedOnAnyMap(current))
+                    if (!string.IsNullOrEmpty(key))
                     {
-                        ZoneDefinitionStore.Delete(current.Key);
+                        ZoneDefinition? current = ZonePolicyRules.FindDefinition(
+                            ZoneDefinitionStore.LoadCached(), key);
+                        if (current != null
+                            && !ZoneAssignmentService.IsZoneDefinitionUsedOnAnyMap(current))
+                        {
+                            ZoneDefinitionStore.Delete(current.Key);
+                        }
                     }
-                    if (string.Equals(selectedKey, key, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(selectedKey, selected.Key,
+                        StringComparison.OrdinalIgnoreCase)
+                        || (!string.IsNullOrEmpty(key)
+                            && string.Equals(selectedKey, key,
+                                StringComparison.OrdinalIgnoreCase)))
                     {
                         selectedKey = null;
                     }
@@ -825,30 +1011,34 @@ namespace OrderedWork.UI
                     : string.Format(T("OrderedWork.Zone.Manager.SafeZoneMissing",
                         "Missing zone ({0})"), entry.Key);
             bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
-            Color stateColor = state == SafeZoneEntryState.Ok
-                ? UiColors.SafeZoneOk
-                : UiColors.SafeZoneInvalid;
+            if (hovered)
+            {
+                previewArea = area;
+            }
             Widgets.DrawBoxSolid(row, UiColors.Card);
             if (hovered)
             {
                 Widgets.DrawHighlight(row);
             }
-            UiBorderStyle style = new UiBorderStyle
-            {
-                Default = stateColor,
-                Hover = stateColor,
-                Selected = stateColor
-            };
-            UiBorder.Draw(row, style, false, hovered, stateColor);
+            Color? borderState = area == null
+                ? UiColors.SafeZoneInvalid
+                : (Color?)null;
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered, borderState);
             Rect labelRect = new Rect(row.x + UiSpacing.RowPadding, row.y,
                 Mathf.Max(0f, row.width - UiSpacing.RowPadding * 2f), row.height);
             WorkPanel.DrawRowText(labelRect, label);
             TooltipHandler.TipRegion(row, SafeZoneRowTooltip(entry, label, state,
                 area != null ? area.TrueCount : 0, map));
+            if (row.Contains(Event.current.mousePosition))
+            {
+                blockWindowDrag = true;
+            }
             if (!safeZoneDrag.IsAny && Event.current.type == EventType.MouseDown
                 && row.Contains(Event.current.mousePosition))
             {
-                if (Event.current.button == 1)
+                blockWindowDrag = true;
+                if (Event.current.button == 1
+                    || (Event.current.button == 0 && Event.current.clickCount == 2))
                 {
                     Event.current.Use();
                     return true;
@@ -857,6 +1047,7 @@ namespace OrderedWork.UI
                 {
                     safeZoneDrag.Begin(index, entry.Key ?? index.ToString(),
                         Event.current.mousePosition);
+                    Event.current.Use();
                 }
             }
             return false;
@@ -910,9 +1101,9 @@ namespace OrderedWork.UI
                     displayMap)
                 + "\n" + stateTip
                 + "\n" + T("OrderedWork.Zone.Manager.SafeZoneStateTip",
-                    "Blue = resolved area exists and the list is OK. Red = missing zone, no area on this map, or no space.")
+                    "Default = resolved area exists on this map. Red = no assigned area on this map.")
                 + "\n" + T("OrderedWork.Zone.Manager.SafeZoneDragTip",
-                    "Left-drag to reorder; right-click to remove.");
+                    "Left-drag to reorder; right-click or double-click to remove.");
             if (SafeZoneRules.IsHomeKey(entry.Key))
             {
                 tooltip += "\n" + T("OrderedWork.Zone.SafeZones.HomeTip",
@@ -931,6 +1122,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            blockWindowDrag = true;
             Vector2 mouse = Event.current.mousePosition;
             if (Event.current.type == EventType.MouseDrag)
             {

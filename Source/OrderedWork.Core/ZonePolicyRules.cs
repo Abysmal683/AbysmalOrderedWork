@@ -66,6 +66,7 @@ namespace OrderedWork.Core
         public int AreaId { get; init; }
         public string AreaUniqueId { get; init; } = "";
         public int CellCount { get; init; }
+        public ZoneAreaKind Kind { get; init; } = ZoneAreaKind.Allowed;
         public bool IsAreaOnly => !HasDefinition && HasArea;
     }
 
@@ -237,6 +238,39 @@ namespace OrderedWork.Core
             return kind == ZoneAreaKind.Allowed || kind == ZoneAreaKind.Home;
         }
 
+        /// <summary>R17: only player allowed-area zones can be renamed.</summary>
+        public static bool CanRenameZone(ZoneAreaKind kind)
+        {
+            return kind == ZoneAreaKind.Allowed;
+        }
+
+        /// <summary>R17: only player allowed-area zones can be deleted (never Home).</summary>
+        public static bool CanDeleteZone(ZoneAreaKind kind)
+        {
+            return kind == ZoneAreaKind.Allowed;
+        }
+
+        /// <summary>R17: only player allowed-area zones can be colored; Home keeps vanilla color.</summary>
+        public static bool CanColorZone(ZoneAreaKind kind)
+        {
+            return kind == ZoneAreaKind.Allowed;
+        }
+
+        /// <summary>R17: Home and allowed areas support expand/reduce/invert.</summary>
+        public static bool CanUseAreaActions(ZoneAreaKind kind)
+        {
+            return kind == ZoneAreaKind.Allowed || kind == ZoneAreaKind.Home;
+        }
+
+        /// <summary>
+        /// R22: red in the zone list means the area exists on this map but has
+        /// zero cells; zones missing a map area are filtered out instead.
+        /// </summary>
+        public static bool IsZoneEmpty(ZoneListEntry? entry)
+        {
+            return entry != null && entry.HasArea && entry.CellCount <= 0;
+        }
+
         /// <summary>
         /// Resolves the Work Control zone column toggle, migrating older configs
         /// that predate the version stamp to the new default.
@@ -375,11 +409,15 @@ namespace OrderedWork.Core
                     }
                     string label = (definition.Label ?? "").Trim();
                     int matchIndex = FindMatchingArea(areaList, usedAreas, label);
-                    ZoneAreaInfo? area = matchIndex >= 0 ? areaList[matchIndex] : null;
-                    if (matchIndex >= 0)
+                    if (matchIndex < 0)
                     {
-                        usedAreas[matchIndex] = true;
+                        // R22: definitions without an area on this map are hidden
+                        // instead of shown as red missing rows when switching maps.
+                        continue;
                     }
+                    ZoneAreaInfo area = areaList[matchIndex];
+                    ZoneAreaKind kind = NormalizeAreaKind(area);
+                    usedAreas[matchIndex] = true;
                     string key = string.IsNullOrWhiteSpace(definition.Key)
                         ? NormalizeKey(label)
                         : definition.Key!.Trim();
@@ -390,11 +428,12 @@ namespace OrderedWork.Core
                         Label = definition.Label ?? "",
                         ColorHex = NormalizeColorHex(definition.ColorHex),
                         HasDefinition = true,
-                        HasArea = area != null,
-                        AreaIsAllowed = area != null && area.AreaIsAllowed,
-                        AreaId = area?.AreaId ?? 0,
-                        AreaUniqueId = area?.AreaUniqueId ?? "",
-                        CellCount = area != null ? Math.Max(0, area.CellCount) : 0
+                        HasArea = true,
+                        AreaIsAllowed = area.AreaIsAllowed,
+                        AreaId = area.AreaId,
+                        AreaUniqueId = area.AreaUniqueId,
+                        CellCount = Math.Max(0, area.CellCount),
+                        Kind = kind
                     });
                 }
             }
@@ -436,10 +475,20 @@ namespace OrderedWork.Core
                     AreaIsAllowed = area.AreaIsAllowed,
                     AreaId = area.AreaId,
                     AreaUniqueId = area.AreaUniqueId ?? "",
-                    CellCount = Math.Max(0, area.CellCount)
+                    CellCount = Math.Max(0, area.CellCount),
+                    Kind = NormalizeAreaKind(area)
                 });
             }
             return result;
+        }
+
+        private static ZoneAreaKind NormalizeAreaKind(ZoneAreaInfo area)
+        {
+            if (area.Kind == ZoneAreaKind.Allowed && !area.AreaIsAllowed)
+            {
+                return ZoneAreaKind.Home;
+            }
+            return area.Kind;
         }
 
         private static int FindMatchingArea(List<ZoneAreaInfo> areas, bool[] used,
