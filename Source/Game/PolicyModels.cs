@@ -73,7 +73,7 @@ namespace OrderedWork.Data
         public string areaLabel = "";
         public bool unrestricted;
         public PolicySource source = PolicySource.Manual;
-        // Additive logical key of the global ZoneDefinition; empty on legacy saves.
+        // Additive logical zone name/key of legacy saves; empty on new bindings without a key.
         public string zoneKey = "";
 
         public void ExposeData()
@@ -294,13 +294,13 @@ namespace OrderedWork.Data
             values.AddRange(unique.Values);
         }
 
-        public static void NormalizeSafeZoneKeys(List<string> values)
+        public static void NormalizeSafeZoneNames(List<string> values)
         {
             if (values == null)
             {
                 return;
             }
-            List<string> normalized = SafeZoneRules.NormalizeKeys(values);
+            List<string> normalized = SafeZoneRules.NormalizeNames(values);
             values.Clear();
             values.AddRange(normalized);
         }

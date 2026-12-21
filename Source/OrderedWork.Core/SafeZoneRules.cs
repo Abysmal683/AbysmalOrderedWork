@@ -17,14 +17,14 @@ namespace OrderedWork.Core
         KeepCurrent = 1
     }
 
-    /// <summary>One global safe-zone order entry referencing a ZoneDefinition key.</summary>
+    /// <summary>Legacy schema 1/2 safe-zone entry (Key holds the old definition key). Read only for migration.</summary>
     public sealed class SafeZoneEntry
     {
         public string Key { get; set; } = "";
         public bool Enabled { get; set; } = true;
     }
 
-    /// <summary>Safe-zone list stored for one map name.</summary>
+    /// <summary>Legacy schema 2 safe-zone list stored for one map name. Read only for migration.</summary>
     public sealed class SafeZoneMapList
     {
         public string MapName { get; set; } = "";
@@ -36,8 +36,7 @@ namespace OrderedWork.Core
     {
         Ok = 0,
         MissingZone = 1,
-        MissingArea = 2,
-        NoSpace = 3
+        NoSpace = 2
     }
 
     /// <summary>Normalized global safe-zone weights (0..100 each).</summary>
@@ -125,6 +124,7 @@ namespace OrderedWork.Core
     {
         public const int MaxZones = 5;
         public const string HomeKey = "home";
+        public const string HomeName = "Home";
 
         public static bool IsHomeKey(string? key)
         {
@@ -132,27 +132,106 @@ namespace OrderedWork.Core
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        public static List<SafeZoneEntry> DefaultMapEntries()
+        public static bool NameEquals(string? left, string? right)
         {
-            return new List<SafeZoneEntry>
-            {
-                new SafeZoneEntry { Key = HomeKey, Enabled = true }
-            };
+            string a = (left ?? "").Trim();
+            string b = (right ?? "").Trim();
+            return a.Length > 0 && b.Length > 0
+                && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>True when the map name owns a stored list, even an empty one.</summary>
-        public static bool HasStoredMapList(IEnumerable<SafeZoneMapList>? maps, string? mapName)
+        /// <summary>
+        /// S27: a safe-zone name matches a map area by trimmed case-insensitive
+        /// label; the reserved Home name/key also matches the map's Home area.
+        /// </summary>
+        public static bool MatchesAreaName(string? name, string? areaLabel, bool isHomeArea)
         {
-            string name = NormalizeMapName(mapName);
-            if (name.Length == 0)
+            string trimmed = (name ?? "").Trim();
+            if (trimmed.Length == 0)
             {
                 return false;
             }
-            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
-            for (int i = 0; i < normalized.Count; i++)
+            if (NameEquals(trimmed, areaLabel))
             {
-                if (string.Equals(normalized[i].MapName, name,
-                    StringComparison.OrdinalIgnoreCase))
+                return true;
+            }
+            return isHomeArea && IsHomeKey(trimmed);
+        }
+
+        public static List<string> DefaultNames()
+        {
+            return new List<string> { HomeName };
+        }
+
+        /// <summary>
+        /// Normalizes global safe-zone names: trimmed, deduped case-insensitively,
+        /// max five, first casing/order kept; Home aliases canonicalize to Home.
+        /// </summary>
+        public static List<string> NormalizeNames(IEnumerable<string>? names)
+        {
+            List<string> result = new List<string>();
+            if (names == null)
+            {
+                return result;
+            }
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string? raw in names)
+            {
+                if (result.Count >= MaxZones)
+                {
+                    break;
+                }
+                string name = (raw ?? "").Trim();
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+                if (IsHomeKey(name))
+                {
+                    name = HomeName;
+                }
+                if (!seen.Add(name))
+                {
+                    continue;
+                }
+                result.Add(name);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Effective global list: a null stored list means unset and resolves to
+        /// the default [Home]; an explicit empty list stays empty.
+        /// </summary>
+        public static List<string> EffectiveNames(IEnumerable<string>? storedNames)
+        {
+            return storedNames == null
+                ? DefaultNames()
+                : NormalizeNames(storedNames);
+        }
+
+        public static List<string> EffectiveNames(SafeZoneMode mode,
+            IEnumerable<string>? ownNames, IEnumerable<string>? globalNames)
+        {
+            return mode == SafeZoneMode.Own
+                ? NormalizeNames(ownNames)
+                : EffectiveNames(globalNames);
+        }
+
+        public static bool ContainsName(IEnumerable<string>? names, string? name)
+        {
+            string trimmed = (name ?? "").Trim();
+            if (trimmed.Length == 0 || names == null)
+            {
+                return false;
+            }
+            if (IsHomeKey(trimmed))
+            {
+                trimmed = HomeName;
+            }
+            foreach (string? existing in names)
+            {
+                if (NameEquals(existing, trimmed))
                 {
                     return true;
                 }
@@ -161,27 +240,172 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Effective safe-zone list for a map: the stored list when the map owns one
-        /// (including an explicit empty list), otherwise the default Home entry.
+        /// Toggles a zone name in a safe-zone list: present removes it; absent adds
+        /// it when there is room (max 5), preserving order and normalization.
         /// </summary>
-        public static List<SafeZoneEntry> EffectiveMapEntries(
-            IEnumerable<SafeZoneMapList>? maps, string? mapName)
+        public static List<string> ToggleName(IEnumerable<string>? names, string? name)
         {
-            string name = NormalizeMapName(mapName);
-            if (name.Length == 0)
+            List<string> result = NormalizeNames(names);
+            string trimmed = (name ?? "").Trim();
+            if (trimmed.Length == 0)
             {
-                return new List<SafeZoneEntry>();
+                return result;
             }
-            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
-            for (int i = 0; i < normalized.Count; i++)
+            if (IsHomeKey(trimmed))
             {
-                if (string.Equals(normalized[i].MapName, name,
-                    StringComparison.OrdinalIgnoreCase))
+                trimmed = HomeName;
+            }
+            for (int i = 0; i < result.Count; i++)
+            {
+                if (NameEquals(result[i], trimmed))
                 {
-                    return NormalizeEntries(normalized[i].Entries);
+                    result.RemoveAt(i);
+                    return result;
                 }
             }
-            return DefaultMapEntries();
+            if (result.Count < MaxZones)
+            {
+                result.Add(trimmed);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Follows an area rename in stored safe-zone names, preserving order and
+        /// collapsing duplicates.</summary>
+        public static List<string> RenameName(IEnumerable<string>? names,
+            string? oldName, string? newName)
+        {
+            List<string> result = new List<string>();
+            if (names != null)
+            {
+                string oldTrimmed = (oldName ?? "").Trim();
+                string newTrimmed = (newName ?? "").Trim();
+                if (IsHomeKey(newTrimmed))
+                {
+                    newTrimmed = HomeName;
+                }
+                foreach (string? raw in names)
+                {
+                    string name = (raw ?? "").Trim();
+                    if (name.Length == 0)
+                    {
+                        continue;
+                    }
+                    if (oldTrimmed.Length > 0 && newTrimmed.Length > 0
+                        && NameEquals(name, oldTrimmed))
+                    {
+                        result.Add(newTrimmed);
+                    }
+                    else
+                    {
+                        result.Add(name);
+                    }
+                }
+            }
+            return NormalizeNames(result);
+        }
+
+        public static string ResolveLegacyName(string? legacyKey,
+            IReadOnlyDictionary<string, string>? keyToLabel)
+        {
+            string key = (legacyKey ?? "").Trim();
+            if (key.Length == 0)
+            {
+                return "";
+            }
+            if (IsHomeKey(key))
+            {
+                return HomeName;
+            }
+            string label = LookupLegacyLabel(keyToLabel, key);
+            return label.Length > 0 ? label : key;
+        }
+
+        /// <summary>
+        /// S27 migration: legacy definition keys / Home key become global logical
+        /// zone names (definition label when known, the key itself otherwise).
+        /// </summary>
+        public static List<string> MigrateLegacyNames(IEnumerable<string>? legacyKeys,
+            IReadOnlyDictionary<string, string>? keyToLabel)
+        {
+            List<string> result = new List<string>();
+            if (legacyKeys == null)
+            {
+                return result;
+            }
+            foreach (string? raw in legacyKeys)
+            {
+                if (result.Count >= MaxZones)
+                {
+                    break;
+                }
+                string name = ResolveLegacyName(raw, keyToLabel);
+                if (name.Length > 0)
+                {
+                    result.Add(name);
+                }
+            }
+            return NormalizeNames(result);
+        }
+
+        /// <summary>
+        /// S27 migration: schema 2 per-map lists collapse into one global ordered
+        /// name list (union in stored map/entry order, first casing wins, max 5).
+        /// Returns null when no map list exists (unset); an explicit empty list
+        /// returns an empty name list.
+        /// </summary>
+        public static List<string>? MigrateMapLists(IEnumerable<SafeZoneMapList>? maps,
+            IReadOnlyDictionary<string, string>? keyToLabel)
+        {
+            if (maps == null)
+            {
+                return null;
+            }
+            bool hasMap = false;
+            List<string> keys = new List<string>();
+            foreach (SafeZoneMapList? map in maps)
+            {
+                if (map == null)
+                {
+                    continue;
+                }
+                hasMap = true;
+                if (map.Entries == null)
+                {
+                    continue;
+                }
+                foreach (SafeZoneEntry? entry in map.Entries)
+                {
+                    if (entry != null)
+                    {
+                        keys.Add(entry.Key ?? "");
+                    }
+                }
+            }
+            return hasMap ? MigrateLegacyNames(keys, keyToLabel) : null;
+        }
+
+        private static string LookupLegacyLabel(IReadOnlyDictionary<string, string>? map,
+            string key)
+        {
+            if (map == null)
+            {
+                return "";
+            }
+            if (map.TryGetValue(key, out string? direct))
+            {
+                return (direct ?? "").Trim();
+            }
+            foreach (KeyValuePair<string, string> pair in map)
+            {
+                if (string.Equals((pair.Key ?? "").Trim(), key,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return (pair.Value ?? "").Trim();
+                }
+            }
+            return "";
         }
         public const float DefaultSafeThreshold = 0.5f;
         public const float DefaultDangerThreshold = 0.5f;
@@ -194,267 +418,15 @@ namespace OrderedWork.Core
         public const float EnvironmentLightWeight = 0.3f;
         public const float EnvironmentTerrainWeight = 0.3f;
 
-        public static List<string> NormalizeKeys(IEnumerable<string>? keys)
-        {
-            List<string> result = new List<string>();
-            if (keys == null)
-            {
-                return result;
-            }
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string? raw in keys)
-            {
-                if (result.Count >= MaxZones)
-                {
-                    break;
-                }
-                string key = (raw ?? "").Trim();
-                if (key.Length == 0 || !seen.Add(key))
-                {
-                    continue;
-                }
-                result.Add(key);
-            }
-            return result;
-        }
-
-        public static bool ContainsKey(IEnumerable<SafeZoneEntry>? entries, string? key)
-        {
-            string trimmed = (key ?? "").Trim();
-            if (trimmed.Length == 0 || entries == null)
-            {
-                return false;
-            }
-            foreach (SafeZoneEntry? entry in entries)
-            {
-                if (entry != null && string.Equals((entry.Key ?? "").Trim(), trimmed,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         /// <summary>
-        /// R21: toggles a zone key in a safe-zone list: present removes it; absent
-        /// adds it when there is room (max 5), preserving order and normalization.
+        /// S27 entry state on the current map: missing area means the named zone is
+        /// absent on this map; an existing area with zero cells has no space.
         /// </summary>
-        public static List<SafeZoneEntry> ToggleEntry(IEnumerable<SafeZoneEntry>? entries,
-            string? key)
+        public static SafeZoneEntryState ResolveEntryState(bool hasArea, int cellCount)
         {
-            List<SafeZoneEntry> result = NormalizeEntries(entries);
-            string trimmed = (key ?? "").Trim();
-            if (trimmed.Length == 0)
-            {
-                return result;
-            }
-            for (int i = 0; i < result.Count; i++)
-            {
-                if (string.Equals(result[i].Key, trimmed, StringComparison.OrdinalIgnoreCase))
-                {
-                    result.RemoveAt(i);
-                    return result;
-                }
-            }
-            if (result.Count < MaxZones)
-            {
-                result.Add(new SafeZoneEntry { Key = trimmed, Enabled = true });
-            }
-            return result;
-        }
-
-        public static List<SafeZoneEntry> NormalizeEntries(IEnumerable<SafeZoneEntry>? entries)
-        {
-            List<SafeZoneEntry> result = new List<SafeZoneEntry>();
-            if (entries == null)
-            {
-                return result;
-            }
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (SafeZoneEntry? entry in entries)
-            {
-                if (result.Count >= MaxZones)
-                {
-                    break;
-                }
-                if (entry == null)
-                {
-                    continue;
-                }
-                string key = (entry.Key ?? "").Trim();
-                if (key.Length == 0 || !seen.Add(key))
-                {
-                    continue;
-                }
-                result.Add(new SafeZoneEntry { Key = key, Enabled = entry.Enabled });
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// Effective ordered keys for a pawn: own list when mode is Own, otherwise
-        /// the enabled global entries. Both paths are normalized and capped.
-        /// </summary>
-        public static List<string> EffectiveKeys(SafeZoneMode mode, IEnumerable<string>? ownKeys,
-            IEnumerable<SafeZoneEntry>? globalEntries)
-        {
-            if (mode == SafeZoneMode.Own)
-            {
-                return NormalizeKeys(ownKeys);
-            }
-            List<SafeZoneEntry> entries = NormalizeEntries(globalEntries);
-            List<string> keys = new List<string>(entries.Count);
-            foreach (SafeZoneEntry entry in entries)
-            {
-                if (entry.Enabled)
-                {
-                    keys.Add(entry.Key);
-                }
-            }
-            return keys;
-        }
-
-        public static string NormalizeMapName(string? mapName)
-        {
-            return (mapName ?? "").Trim();
-        }
-
-        public static List<SafeZoneMapList> NormalizeMapLists(
-            IEnumerable<SafeZoneMapList>? maps)
-        {
-            List<SafeZoneMapList> result = new List<SafeZoneMapList>();
-            if (maps == null)
-            {
-                return result;
-            }
-            Dictionary<string, int> indexByName = new Dictionary<string, int>(
-                StringComparer.OrdinalIgnoreCase);
-            foreach (SafeZoneMapList? map in maps)
-            {
-                if (map == null)
-                {
-                    continue;
-                }
-                string name = NormalizeMapName(map.MapName);
-                if (name.Length == 0)
-                {
-                    continue;
-                }
-                if (!indexByName.TryGetValue(name, out int index))
-                {
-                    index = result.Count;
-                    indexByName[name] = index;
-                    result.Add(new SafeZoneMapList { MapName = name, Entries = new List<SafeZoneEntry>() });
-                }
-                List<SafeZoneEntry> combined = new List<SafeZoneEntry>(result[index].Entries);
-                if (map.Entries != null)
-                {
-                    combined.AddRange(map.Entries);
-                }
-                List<SafeZoneEntry> normalizedEntries = NormalizeEntries(combined);
-                // Map-scoped entries have no enable toggle: every stored slot is active.
-                for (int e = 0; e < normalizedEntries.Count; e++)
-                {
-                    normalizedEntries[e].Enabled = true;
-                }
-                result[index].Entries = normalizedEntries;
-            }
-            return result;
-        }
-
-        public static List<SafeZoneEntry> EntriesForMap(
-            IEnumerable<SafeZoneMapList>? maps, string? mapName)
-        {
-            string name = NormalizeMapName(mapName);
-            if (name.Length == 0)
-            {
-                return new List<SafeZoneEntry>();
-            }
-            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
-            for (int i = 0; i < normalized.Count; i++)
-            {
-                if (string.Equals(normalized[i].MapName, name,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return NormalizeEntries(normalized[i].Entries);
-                }
-            }
-            return new List<SafeZoneEntry>();
-        }
-
-        public static List<SafeZoneMapList> WithMapEntries(
-            IEnumerable<SafeZoneMapList>? maps, string? mapName,
-            IEnumerable<SafeZoneEntry>? entries)
-        {
-            List<SafeZoneMapList> normalized = NormalizeMapLists(maps);
-            string name = NormalizeMapName(mapName);
-            if (name.Length == 0)
-            {
-                return normalized;
-            }
-            List<SafeZoneEntry> normalizedEntries = NormalizeEntries(entries);
-            for (int e = 0; e < normalizedEntries.Count; e++)
-            {
-                normalizedEntries[e].Enabled = true;
-            }
-            int existing = -1;
-            for (int i = 0; i < normalized.Count; i++)
-            {
-                if (string.Equals(normalized[i].MapName, name,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    existing = i;
-                    break;
-                }
-            }
-            if (normalizedEntries.Count == 0)
-            {
-                // Keep an explicit empty list so the default Home entry is not re-applied.
-                if (existing >= 0)
-                {
-                    normalized[existing].MapName = name;
-                    normalized[existing].Entries = new List<SafeZoneEntry>();
-                    return normalized;
-                }
-                normalized.Add(new SafeZoneMapList
-                {
-                    MapName = name,
-                    Entries = new List<SafeZoneEntry>()
-                });
-                return normalized;
-            }
-            if (existing >= 0)
-            {
-                normalized[existing].MapName = name;
-                normalized[existing].Entries = normalizedEntries;
-                return normalized;
-            }
-            normalized.Add(new SafeZoneMapList { MapName = name, Entries = normalizedEntries });
-            return normalized;
-        }
-
-        public static List<string> EffectiveKeys(SafeZoneMode mode,
-            IEnumerable<string>? ownKeys, IEnumerable<SafeZoneMapList>? maps,
-            string? mapName)
-        {
-            if (mode == SafeZoneMode.Own)
-            {
-                return NormalizeKeys(ownKeys);
-            }
-            return EffectiveKeys(mode, ownKeys, EffectiveMapEntries(maps, mapName));
-        }
-
-        public static SafeZoneEntryState ResolveEntryState(bool hasDefinition,
-            bool hasArea, int cellCount)
-        {
-            if (!hasDefinition)
-            {
-                return SafeZoneEntryState.MissingZone;
-            }
             if (!hasArea)
             {
-                return SafeZoneEntryState.MissingArea;
+                return SafeZoneEntryState.MissingZone;
             }
             if (cellCount <= 0)
             {

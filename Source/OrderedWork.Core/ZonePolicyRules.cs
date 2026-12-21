@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace OrderedWork.Core
 {
     /// <summary>
-    /// Global zone definition stored outside any map: a stable logical key, the
-    /// player-facing label and the zone color. Maps resolve the key to an allowed
-    /// area by matching the definition label.
+    /// Legacy global zone definition loaded read-only from old saves/configs for
+    /// backward-compatible key-to-label resolution and safe-zone migration. New
+    /// zone identity comes from each map's live RimWorld areas.
     /// </summary>
     public sealed class ZoneDefinition
     {
@@ -52,29 +52,25 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
-    /// One row of the zone manager list: a global definition and/or the map area that
-    /// matches it by label. Area-only rows represent every other map area.
+    /// One row of the zone manager list: a live important area of the current map.
     /// </summary>
     public sealed class ZoneListEntry
     {
         public string Key { get; init; } = "";
         public string Label { get; init; } = "";
         public string ColorHex { get; init; } = ZonePolicyRules.DefaultZoneColorHex;
-        public bool HasDefinition { get; init; }
-        public bool HasArea { get; init; }
         public bool AreaIsAllowed { get; init; }
         public int AreaId { get; init; }
         public string AreaUniqueId { get; init; } = "";
         public int CellCount { get; init; }
         public ZoneAreaKind Kind { get; init; } = ZoneAreaKind.Allowed;
-        public bool IsAreaOnly => !HasDefinition && HasArea;
     }
 
     /// <summary>
     /// Pure target of a per-map zone assignment: either Unrestricted or one map area.
     /// Areas match by numeric id or by unique load id so a reloaded/rebuilt area still
-    /// resolves through its stable identifier. An optional logical zone key lets a
-    /// rebuilt/renamed area still resolve through the global ZoneDefinition.
+    /// resolves through its stable identifier. An optional logical zone name/key lets a
+    /// rebuilt/renamed area still resolve through its label or legacy key.
     /// </summary>
     public readonly struct ZoneTarget
     {
@@ -238,6 +234,57 @@ namespace OrderedWork.Core
             return kind == ZoneAreaKind.Allowed || kind == ZoneAreaKind.Home;
         }
 
+        /// <summary>Home, its legacy key and empty labels are reserved and invalid.</summary>
+        public static bool IsValidAreaLabel(string? label)
+        {
+            string trimmed = (label ?? "").Trim();
+            return trimmed.Length > 0
+                && !string.Equals(trimmed, "Home", StringComparison.OrdinalIgnoreCase)
+                && !SafeZoneRules.IsHomeKey(trimmed);
+        }
+
+        /// <summary>
+        /// S26: duplicate names are rejected only within the given map's areas; a
+        /// different map may reuse the same zone name. The area being renamed is
+        /// ignored by id or unique id.
+        /// </summary>
+        public static bool IsAreaLabelAvailable(IEnumerable<ZoneAreaInfo>? areas,
+            string? label, int ignoreAreaId = 0, string? ignoreAreaUniqueId = null)
+        {
+            if (!IsValidAreaLabel(label))
+            {
+                return false;
+            }
+            string trimmed = label!.Trim();
+            if (areas == null)
+            {
+                return true;
+            }
+            foreach (ZoneAreaInfo? area in areas)
+            {
+                if (area == null)
+                {
+                    continue;
+                }
+                if (ignoreAreaId != 0 && area.AreaId == ignoreAreaId)
+                {
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(ignoreAreaUniqueId)
+                    && string.Equals(area.AreaUniqueId ?? "", ignoreAreaUniqueId,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (string.Equals((area.Label ?? "").Trim(), trimmed,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         /// <summary>R17: only player allowed-area zones can be renamed.</summary>
         public static bool CanRenameZone(ZoneAreaKind kind)
         {
@@ -264,11 +311,11 @@ namespace OrderedWork.Core
 
         /// <summary>
         /// R22: red in the zone list means the area exists on this map but has
-        /// zero cells; zones missing a map area are filtered out instead.
+        /// zero cells.
         /// </summary>
         public static bool IsZoneEmpty(ZoneListEntry? entry)
         {
-            return entry != null && entry.HasArea && entry.CellCount <= 0;
+            return entry != null && entry.CellCount <= 0;
         }
 
         /// <summary>
@@ -297,7 +344,7 @@ namespace OrderedWork.Core
             "#9AA5B1"
         };
 
-        /// <summary>Stable logical key derived from a zone label.</summary>
+        /// <summary>Returns a key derived from legacy labels that does not collide with existing keys.</summary>
         public static string NormalizeKey(string? value)
         {
             string text = (value ?? "").Trim().ToLowerInvariant();
@@ -319,36 +366,6 @@ namespace OrderedWork.Core
             }
             string key = builder.ToString().Trim('-');
             return key.Length == 0 ? "zone" : key;
-        }
-
-        /// <summary>Returns a key derived from the label that does not collide with existing keys.</summary>
-        public static string UniqueKey(string? label, IEnumerable<string>? existingKeys)
-        {
-            string baseKey = NormalizeKey(label);
-            HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (existingKeys != null)
-            {
-                foreach (string? key in existingKeys)
-                {
-                    if (!string.IsNullOrWhiteSpace(key))
-                    {
-                        taken.Add(key.Trim());
-                    }
-                }
-            }
-            if (!taken.Contains(baseKey))
-            {
-                return baseKey;
-            }
-            for (int suffix = 2; suffix < 10000; suffix++)
-            {
-                string candidate = baseKey + "-" + suffix;
-                if (!taken.Contains(candidate))
-                {
-                    return candidate;
-                }
-            }
-            return baseKey + "-9999";
         }
 
         public static string NormalizeColorHex(string? value)
@@ -378,12 +395,11 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Merges global definitions with every area of a map without duplicating the
-        /// area that matches a definition label. Definitions keep their store order;
-        /// unmatched map areas are appended sorted by label, unique id and area id.
+        /// S26: the zone list is built live from the map's important areas only
+        /// (Home and player allowed areas), sorted by label, unique id and area id.
+        /// Colors and labels always come from the live area snapshot.
         /// </summary>
-        public static List<ZoneListEntry> MergeZoneList(
-            IEnumerable<ZoneDefinition>? definitions, IEnumerable<ZoneAreaInfo>? areas)
+        public static List<ZoneListEntry> BuildZoneList(IEnumerable<ZoneAreaInfo>? areas)
         {
             List<ZoneAreaInfo> areaList = new List<ZoneAreaInfo>();
             if (areas != null)
@@ -396,57 +412,7 @@ namespace OrderedWork.Core
                     }
                 }
             }
-            bool[] usedAreas = new bool[areaList.Count];
-            List<ZoneListEntry> result = new List<ZoneListEntry>();
-            HashSet<string> takenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (definitions != null)
-            {
-                foreach (ZoneDefinition? definition in definitions)
-                {
-                    if (definition == null)
-                    {
-                        continue;
-                    }
-                    string label = (definition.Label ?? "").Trim();
-                    int matchIndex = FindMatchingArea(areaList, usedAreas, label);
-                    if (matchIndex < 0)
-                    {
-                        // R22: definitions without an area on this map are hidden
-                        // instead of shown as red missing rows when switching maps.
-                        continue;
-                    }
-                    ZoneAreaInfo area = areaList[matchIndex];
-                    ZoneAreaKind kind = NormalizeAreaKind(area);
-                    usedAreas[matchIndex] = true;
-                    string key = string.IsNullOrWhiteSpace(definition.Key)
-                        ? NormalizeKey(label)
-                        : definition.Key!.Trim();
-                    takenKeys.Add(key);
-                    result.Add(new ZoneListEntry
-                    {
-                        Key = key,
-                        Label = definition.Label ?? "",
-                        ColorHex = NormalizeColorHex(definition.ColorHex),
-                        HasDefinition = true,
-                        HasArea = true,
-                        AreaIsAllowed = area.AreaIsAllowed,
-                        AreaId = area.AreaId,
-                        AreaUniqueId = area.AreaUniqueId,
-                        CellCount = Math.Max(0, area.CellCount),
-                        Kind = kind
-                    });
-                }
-            }
-
-            List<ZoneAreaInfo> unmatched = new List<ZoneAreaInfo>();
-            for (int i = 0; i < areaList.Count; i++)
-            {
-                if (!usedAreas[i])
-                {
-                    unmatched.Add(areaList[i]);
-                }
-            }
-            unmatched.Sort(delegate(ZoneAreaInfo left, ZoneAreaInfo right)
+            areaList.Sort(delegate(ZoneAreaInfo left, ZoneAreaInfo right)
             {
                 int byLabel = string.Compare(left.Label ?? "", right.Label ?? "",
                     StringComparison.OrdinalIgnoreCase);
@@ -458,7 +424,9 @@ namespace OrderedWork.Core
                     StringComparison.Ordinal);
                 return byId != 0 ? byId : left.AreaId.CompareTo(right.AreaId);
             });
-            foreach (ZoneAreaInfo area in unmatched)
+            List<ZoneListEntry> result = new List<ZoneListEntry>();
+            HashSet<string> takenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ZoneAreaInfo area in areaList)
             {
                 string key = AreaEntryKey(area);
                 while (!takenKeys.Add(key))
@@ -470,8 +438,6 @@ namespace OrderedWork.Core
                     Key = key,
                     Label = (area.Label ?? "").Trim(),
                     ColorHex = NormalizeColorHex(area.ColorHex),
-                    HasDefinition = false,
-                    HasArea = true,
                     AreaIsAllowed = area.AreaIsAllowed,
                     AreaId = area.AreaId,
                     AreaUniqueId = area.AreaUniqueId ?? "",
@@ -489,25 +455,6 @@ namespace OrderedWork.Core
                 return ZoneAreaKind.Home;
             }
             return area.Kind;
-        }
-
-        private static int FindMatchingArea(List<ZoneAreaInfo> areas, bool[] used,
-            string definitionLabel)
-        {
-            if (definitionLabel.Length == 0)
-            {
-                return -1;
-            }
-            for (int i = 0; i < areas.Count; i++)
-            {
-                if (!used[i]
-                    && string.Equals((areas[i].Label ?? "").Trim(), definitionLabel,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    return i;
-                }
-            }
-            return -1;
         }
 
         public static string AreaEntryKey(ZoneAreaInfo? area)
@@ -575,64 +522,23 @@ namespace OrderedWork.Core
             return null;
         }
 
-        public static ZoneDefinition? FindDefinitionByLabel(IEnumerable<ZoneDefinition>? definitions,
-            string? label, string? ignoreKey = null)
-        {
-            if (definitions == null || string.IsNullOrWhiteSpace(label))
-            {
-                return null;
-            }
-            string trimmed = label.Trim();
-            foreach (ZoneDefinition? definition in definitions)
-            {
-                if (definition == null)
-                {
-                    continue;
-                }
-                if (!string.IsNullOrEmpty(ignoreKey)
-                    && string.Equals(definition.Key ?? "", ignoreKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                if (string.Equals((definition.Label ?? "").Trim(), trimmed,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return definition;
-                }
-            }
-            return null;
-        }
-
-        public static bool IsDefinitionLabelAvailable(IEnumerable<ZoneDefinition>? definitions,
-            string? label, string? ignoreKey)
-        {
-            if (string.IsNullOrWhiteSpace(label))
-            {
-                return false;
-            }
-            return FindDefinitionByLabel(definitions, label, ignoreKey) == null;
-        }
-
-        public static string KeyForAreaLabel(IEnumerable<ZoneDefinition>? definitions,
-            string? areaLabel)
-        {
-            ZoneDefinition? definition = FindDefinitionByLabel(definitions, areaLabel);
-            return definition?.Key ?? "";
-        }
-
-        public static string ResolveBindingZoneKey(IEnumerable<ZoneDefinition>? definitions,
+        /// <summary>
+        /// Backward-compatible binding resolution: an old zoneKey resolves through
+        /// the legacy definition key to its label; a zoneKey that is already a zone
+        /// name/label is kept as-is; an empty key falls back to the saved area label.
+        /// </summary>
+        public static string ResolveBindingZoneLabel(IEnumerable<ZoneDefinition>? definitions,
             string? zoneKey, string? areaLabel)
         {
             string trimmed = (zoneKey ?? "").Trim();
-            ZoneDefinition? byKey = FindDefinition(definitions, trimmed);
-            if (byKey != null)
+            if (trimmed.Length == 0)
             {
-                return byKey.Key ?? trimmed;
+                return (areaLabel ?? "").Trim();
             }
-            ZoneDefinition? byLabel = FindDefinitionByLabel(definitions, areaLabel);
-            if (byLabel != null)
+            ZoneDefinition? byKey = FindDefinition(definitions, trimmed);
+            if (byKey != null && !string.IsNullOrWhiteSpace(byKey.Label))
             {
-                return byLabel.Key ?? trimmed;
+                return byKey.Label!.Trim();
             }
             return trimmed;
         }
@@ -833,8 +739,8 @@ namespace OrderedWork.Core
             {
                 return true;
             }
-            return (label ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
-                || (key ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+            return (label ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (key ?? "").Contains(term, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Unrestricted cell for a pawn with no zone on the map.</summary>
@@ -844,9 +750,8 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Quick zone column cell for one map area: no area is Unrestricted; a matching
-        /// global definition supplies the label and color (like the Zone Manager list),
-        /// otherwise the area label and normalized area color are used.
+        /// Quick zone column cell for one live map area: label, color and zone name
+        /// always come from the area itself; legacy definitions never override them.
         /// </summary>
         public static ZoneColumnCell ColumnCell(ZoneAreaInfo? area,
             IEnumerable<ZoneDefinition>? definitions)
@@ -858,24 +763,17 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Quick zone column cell from raw area fields, so the draw path needs no
-        /// intermediate area snapshot.
+        /// Quick zone column cell from raw live area fields, so the draw path needs no
+        /// intermediate area snapshot. Legacy definitions are accepted for call-site
+        /// compatibility and ignored.
         /// </summary>
         public static ZoneColumnCell ColumnCellForArea(string? areaLabel,
             string? areaColorHex, int areaId, string? areaUniqueId,
             IEnumerable<ZoneDefinition>? definitions)
         {
             string label = (areaLabel ?? "").Trim();
-            string zoneKey = KeyForAreaLabel(definitions, label);
-            ZoneDefinition? definition = FindDefinition(definitions, zoneKey);
-            string displayLabel = definition != null && !string.IsNullOrWhiteSpace(definition.Label)
-                ? definition.Label!.Trim()
-                : label;
-            return new ZoneColumnCell(false, displayLabel,
-                definition != null
-                    ? NormalizeColorHex(definition.ColorHex)
-                    : NormalizeColorHex(areaColorHex),
-                zoneKey, areaId, areaUniqueId);
+            return new ZoneColumnCell(false, label, NormalizeColorHex(areaColorHex),
+                label, areaId, areaUniqueId);
         }
 
         /// <summary>

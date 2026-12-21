@@ -16,7 +16,6 @@ namespace OrderedWork.UI.Layout
     public sealed class UiDragList
     {
         public const float RowHeight = 24f;
-        private const float DragThreshold = 4f;
 
         private Vector2 scroll;
         private readonly UiDragState drag = new UiDragState("row");
@@ -108,7 +107,7 @@ namespace OrderedWork.UI.Layout
                     else if (Event.current.type == EventType.MouseDrag && drag.IsAny)
                     {
                         if (!dragMoved
-                            && Mathf.Abs(Event.current.mousePosition.y - dragStartY) > DragThreshold)
+                            && Mathf.Abs(Event.current.mousePosition.y - dragStartY) > UiDragState.DragThreshold)
                         {
                             dragMoved = true;
                         }

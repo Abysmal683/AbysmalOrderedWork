@@ -200,20 +200,22 @@ namespace OrderedWork.Tests
             Run("Zone used-by count unions bindings and live area without duplicates", TestZoneUsageCounts);
             Run("Zone affected pawns include bindings and live users", TestZoneAffectedPawns);
             Run("Zone delete reassignment replaces matching bindings only", TestZoneDeleteReassignment);
-            Run("Zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
-            Run("Zone definition lookup resolves by key then label", TestZoneDefinitionResolution);
+            Run("Legacy zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
+            Run("Legacy zone key resolves to its area label", TestZoneLegacyBindingLabel);
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
-            Run("Zone list merges every map area with definitions without duplicates", TestZoneListMerge);
+            Run("Zone list uses live map areas with their own colors", TestZoneAreaList);
+            Run("Zone area names check duplicates only within the current map", TestZoneAreaLabelRules);
             Run("Zone list filters technical vanilla areas from the important list", TestZoneTechnicalFilter);
             Run("Zone permissions allow Home area actions and allowed zones all actions", TestZonePermissions);
             Run("Zone entry red state only flags existing zero-cell areas", TestZoneEmptyState);
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
+            Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
                 TestWorkControlZoneColumnMetrics);
             Run("Work Control zone column defaults on and migrates older configs",
                 TestWorkControlZoneColumnDefault);
-            Run("Zone column cells resolve Unrestricted, definition and area targets",
+            Run("Zone column cells resolve Unrestricted and live area targets",
                 TestZoneColumnCell);
             Run("Work Control zone column paint row hit spans whole rows",
                 TestWorkControlZonePaintRowHit);
@@ -228,13 +230,16 @@ namespace OrderedWork.Tests
             Run("Safe zone selection picks the best candidate with list-order tie break", TestSafeZoneSelectionBestAndTieBreak);
             Run("Safe zone selection falls back to the safest candidate and honors keep-current", TestSafeZoneSelectionFallback);
             Run("Safe zone guards skip drafted prisoners mental and unspawned pawns", TestSafeZoneGuards);
-            Run("Safe zone effective list uses own override or enabled global entries", TestSafeZoneEffectiveList);
-            Run("Safe zone keys normalize trims dedupes and caps at five", TestSafeZoneKeyNormalization);
-            Run("Safe zone map storage isolates different map names and shares equal names", TestSafeZoneMapStorage);
-            Run("Safe zone default Home list distinguishes unset and stored empty maps",
+            Run("Safe zone effective list uses own names or global names", TestSafeZoneEffectiveList);
+            Run("Safe zone names normalize trims dedupes caps and canonicalizes Home", TestSafeZoneKeyNormalization);
+            Run("Safe zone schema 2 map lists and legacy keys migrate to names", TestSafeZoneMapStorage);
+            Run("Safe zone default Home list distinguishes unset and explicit empty",
                 TestSafeZoneHomeDefault);
-            Run("Safe zone entry state reports ok missing zone missing area and no space", TestSafeZoneEntryState);
-            Run("Safe zone toggle removes present keys and adds missing keys up to five", TestSafeZoneToggle);
+            Run("Safe zone name resolution matches area labels trimmed case-insensitively",
+                TestSafeZoneNameResolution);
+            Run("Safe zone rename follows a renamed area name", TestSafeZoneRenameName);
+            Run("Safe zone entry state reports ok missing zone and no space", TestSafeZoneEntryState);
+            Run("Safe zone toggle removes present names and adds missing names up to five", TestSafeZoneToggle);
             Run("Safe zone log category has its own bit and is included in All", TestSafeZoneLogCategory);
             Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
@@ -5885,13 +5890,6 @@ namespace OrderedWork.Tests
             AssertEqual("Farm Plot 2", definition.Label);
             AssertEqual(ZonePolicyRules.DefaultZoneColorHex, definition.ColorHex);
             AssertEqual("zone", ZonePolicyRules.NormalizeKey("  -- "));
-            AssertEqual("docs", ZonePolicyRules.UniqueKey("Docs", null));
-            AssertEqual("docs", ZonePolicyRules.UniqueKey("Docs",
-                new[] { "other", "farm" }));
-            AssertEqual("docs-2", ZonePolicyRules.UniqueKey("Docs",
-                new[] { "Docs" }));
-            AssertEqual("docs-3", ZonePolicyRules.UniqueKey("Docs",
-                new[] { "docs", "DOCS-2" }));
 
             ZoneDefinition colored = new ZoneDefinition
             {
@@ -5919,7 +5917,7 @@ namespace OrderedWork.Tests
             }
         }
 
-        private static void TestZoneDefinitionResolution()
+        private static void TestZoneLegacyBindingLabel()
         {
             List<ZoneDefinition> definitions = new List<ZoneDefinition>
             {
@@ -5932,26 +5930,16 @@ namespace OrderedWork.Tests
             }
             ZoneDefinition key = ZonePolicyRules.FindDefinition(definitions, "DOCS");
             Assert(key != null && key.Key == "docs" && key.Label == "Docs",
-                "Definition resolves by logical key ignoring case");
+                "Legacy definition resolves by logical key ignoring case");
             Assert(ZonePolicyRules.FindDefinition(definitions, "missing") == null,
-                "Unknown key has no definition");
-            ZoneDefinition byLabel = ZonePolicyRules.FindDefinitionByLabel(definitions, " farm ");
-            Assert(byLabel != null && byLabel.Key == "farm",
-                "Definition resolves by label as fallback");
-            Assert(ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "New", null),
-                "Unused label is available");
-            Assert(!ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "docs", null),
-                "Existing label is not available");
-            Assert(ZonePolicyRules.IsDefinitionLabelAvailable(definitions, "docs", "docs"),
-                "Own label is ignored when renaming");
-            AssertEqual("farm", ZonePolicyRules.KeyForAreaLabel(definitions, "Farm"));
-            AssertEqual("", ZonePolicyRules.KeyForAreaLabel(definitions, "Other"));
-            AssertEqual("farm",
-                ZonePolicyRules.ResolveBindingZoneKey(definitions, "", "FARM"));
-            AssertEqual("docs",
-                ZonePolicyRules.ResolveBindingZoneKey(definitions, "docs", "Farm"));
-            AssertEqual("legacy",
-                ZonePolicyRules.ResolveBindingZoneKey(definitions, "legacy", "Unknown"));
+                "Unknown legacy key has no definition");
+            AssertEqual("Farm",
+                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "farm", "Other"));
+            AssertEqual("Farm Plot",
+                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "", " Farm Plot "));
+            AssertEqual("legacy-label",
+                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "legacy-label", "Fallback"));
+            AssertEqual("", ZonePolicyRules.ResolveBindingZoneLabel(null, "", ""));
         }
 
         private static void TestZoneKeyMatching()
@@ -6024,13 +6012,8 @@ namespace OrderedWork.Tests
                 "Effective target exposes the saved logical key");
         }
 
-        private static void TestZoneListMerge()
+        private static void TestZoneAreaList()
         {
-            List<ZoneDefinition> definitions = new List<ZoneDefinition>
-            {
-                new ZoneDefinition { Key = "docs", Label = "Docs", ColorHex = "#112233" },
-                new ZoneDefinition { Key = "farm", Label = "Farm", ColorHex = "#445566" }
-            };
             ZoneAreaInfo docsArea = new ZoneAreaInfo
             {
                 AreaId = 10,
@@ -6061,42 +6044,63 @@ namespace OrderedWork.Tests
             };
             List<ZoneAreaInfo> areas = new List<ZoneAreaInfo> { docsArea, homeArea, roofArea };
 
-            List<ZoneListEntry> merged = ZonePolicyRules.MergeZoneList(definitions, areas);
-            AssertEqual(2, merged.Count);
-            ZoneListEntry docs = merged[0];
-            Assert(docs.HasDefinition && docs.HasArea && !docs.IsAreaOnly,
-                "Definition matches its map area instead of duplicating it");
-            AssertEqual("docs", docs.Key);
-            AssertEqual("Docs", docs.Label);
-            AssertEqual("#112233", docs.ColorHex);
+            List<ZoneListEntry> entries = ZonePolicyRules.BuildZoneList(areas);
+            AssertEqual(2, entries.Count);
+            ZoneListEntry docs = entries[0];
+            AssertEqual("area:A10", docs.Key);
+            AssertEqual("docs", docs.Label);
+            AssertEqual("#AABBCC", docs.ColorHex);
             AssertEqual(10, docs.AreaId);
             AssertEqual("A10", docs.AreaUniqueId);
             AssertEqual(42, docs.CellCount);
             Assert(docs.AreaIsAllowed, "Matched allowed area is reported");
 
-            Assert(ZonePolicyRules.FindListEntry(merged, "farm") == null,
-                "Definition without an area on the current map is hidden");
-
-            ZoneListEntry home = merged[1];
+            ZoneListEntry home = entries[1];
             AssertEqual("Home", home.Label);
             AssertEqual(7, home.CellCount);
             AssertEqual("area:A11", home.Key);
-            Assert(!merged.Any(entry => entry.Label == "Build roof"),
+            Assert(!entries.Any(entry => entry.Label == "Build roof"),
                 "Technical vanilla areas are never listed");
-            Assert(ZonePolicyRules.FindListEntry(merged, "DOCS") == docs,
+            Assert(ZonePolicyRules.FindListEntry(entries, "AREA:a10") == docs,
                 "Entry lookup resolves by key ignoring case");
-            Assert(ZonePolicyRules.FindListEntry(merged, "missing") == null,
+            Assert(ZonePolicyRules.FindListEntry(entries, "missing") == null,
                 "Unknown entry key has no row");
 
-            List<ZoneListEntry> allAreas = ZonePolicyRules.MergeZoneList(null, areas);
-            AssertEqual(2, allAreas.Count);
-            Assert(allAreas.TrueForAll(entry => entry.IsAreaOnly),
-                "Without definitions every important map area is still listed");
-            List<ZoneListEntry> noAreas = ZonePolicyRules.MergeZoneList(definitions, null);
-            AssertEqual(0, noAreas.Count);
-            Assert(noAreas.TrueForAll(entry => entry.HasDefinition && !entry.HasArea),
-                "Definitions remain listed when the map has no areas");
-            AssertEqual(0, ZonePolicyRules.MergeZoneList(null, null).Count);
+            AssertEqual(0, ZonePolicyRules.BuildZoneList(null).Count);
+        }
+
+        private static void TestZoneAreaLabelRules()
+        {
+            List<ZoneAreaInfo> mapA = new List<ZoneAreaInfo>
+            {
+                new ZoneAreaInfo { AreaId = 1, AreaUniqueId = "A1", Label = "Barn",
+                    AreaIsAllowed = true, Kind = ZoneAreaKind.Allowed },
+                new ZoneAreaInfo { AreaId = 2, AreaUniqueId = "A2", Label = "Home",
+                    AreaIsAllowed = false, Kind = ZoneAreaKind.Home },
+                new ZoneAreaInfo { AreaId = 3, AreaUniqueId = "A3", Label = "No roof",
+                    AreaIsAllowed = false, Kind = ZoneAreaKind.Technical }
+            };
+            List<ZoneAreaInfo> mapB = new List<ZoneAreaInfo>
+            {
+                new ZoneAreaInfo { AreaId = 1, AreaUniqueId = "B1", Label = "Farm",
+                    AreaIsAllowed = true, Kind = ZoneAreaKind.Allowed }
+            };
+            Assert(!ZonePolicyRules.IsAreaLabelAvailable(mapA, "Barn", 0, null),
+                "Duplicate label on the current map is rejected");
+            Assert(!ZonePolicyRules.IsAreaLabelAvailable(mapA, " barn ", 0, null),
+                "Duplicate check trims and ignores case");
+            Assert(ZonePolicyRules.IsAreaLabelAvailable(mapB, "Barn", 0, null),
+                "Same zone name is allowed on a different map");
+            Assert(ZonePolicyRules.IsAreaLabelAvailable(mapA, "Barn", 1, "A1"),
+                "Renaming keeps the area's own label available");
+            Assert(!ZonePolicyRules.IsAreaLabelAvailable(mapA, "No roof", 0, null),
+                "Technical area labels still conflict on the same map");
+            Assert(ZonePolicyRules.IsAreaLabelAvailable(mapA, "Yard", 0, null),
+                "Unused label is available");
+            Assert(!ZonePolicyRules.IsValidAreaLabel(""), "Empty label is invalid");
+            Assert(!ZonePolicyRules.IsValidAreaLabel("Home"), "Home is reserved");
+            Assert(!ZonePolicyRules.IsValidAreaLabel(" home "), "Legacy home key is reserved");
+            Assert(ZonePolicyRules.IsValidAreaLabel("Yard"), "Normal label is valid");
         }
 
         private static void TestZonePermissions()
@@ -6131,25 +6135,18 @@ namespace OrderedWork.Tests
         {
             ZoneListEntry existing = new ZoneListEntry
             {
-                Key = "docs", HasDefinition = true, HasArea = true, CellCount = 0,
-                Kind = ZoneAreaKind.Allowed
+                Key = "area:A1", CellCount = 0, Kind = ZoneAreaKind.Allowed
             };
             Assert(ZonePolicyRules.IsZoneEmpty(existing),
                 "Existing zero-cell area is flagged red");
             ZoneListEntry withCells = new ZoneListEntry
             {
-                Key = "docs", HasDefinition = true, HasArea = true, CellCount = 4,
-                Kind = ZoneAreaKind.Allowed
+                Key = "area:A2", CellCount = 4, Kind = ZoneAreaKind.Allowed
             };
             Assert(!ZonePolicyRules.IsZoneEmpty(withCells),
                 "Existing non-empty area is not flagged red");
-            ZoneListEntry missing = new ZoneListEntry
-            {
-                Key = "docs", HasDefinition = true, HasArea = false, CellCount = 0,
-                Kind = ZoneAreaKind.Allowed
-            };
-            Assert(!ZonePolicyRules.IsZoneEmpty(missing),
-                "Missing area is filtered instead of shown red");
+            Assert(!ZonePolicyRules.IsZoneEmpty(null),
+                "Null entry is not flagged red");
         }
 
         private static void TestZoneTechnicalFilter()
@@ -6171,10 +6168,53 @@ namespace OrderedWork.Tests
                 new ZoneAreaInfo { AreaId = 4, AreaUniqueId = "A4", Label = "Pollution clear",
                     AreaIsAllowed = false, Kind = ZoneAreaKind.Technical }
             };
-            List<ZoneListEntry> entries = ZonePolicyRules.MergeZoneList(null, areas);
+            List<ZoneListEntry> entries = ZonePolicyRules.BuildZoneList(areas);
             AssertEqual(2, entries.Count);
             AssertEqual("Area 1", entries[0].Label);
             AssertEqual("Home", entries[1].Label);
+        }
+
+        private static void TestZoneColorSourceLive()
+        {
+            List<ZoneDefinition> legacy = new List<ZoneDefinition>
+            {
+                new ZoneDefinition { Key = "barn", Label = "Old name", ColorHex = "#112233" }
+            };
+            ZoneAreaInfo live = new ZoneAreaInfo
+            {
+                AreaId = 5,
+                AreaUniqueId = "A5",
+                Label = "Barn",
+                ColorHex = "#AABBCC",
+                CellCount = 3,
+                AreaIsAllowed = true,
+                Kind = ZoneAreaKind.Allowed
+            };
+            ZoneListEntry entry = ZonePolicyRules.BuildZoneList(new[] { live })[0];
+            AssertEqual("Barn", entry.Label);
+            AssertEqual("#AABBCC", entry.ColorHex);
+
+            ZoneColumnCell cell = ZonePolicyRules.ColumnCell(live, legacy);
+            AssertEqual("Barn", cell.Label);
+            AssertEqual("#AABBCC", cell.ColorHex);
+            ZoneColumnCell raw = ZonePolicyRules.ColumnCellForArea("Barn", "#00FF7F", 5, "A5", legacy);
+            AssertEqual("Barn", raw.Label);
+            AssertEqual("#00FF7F", raw.ColorHex);
+            AssertEqual("Barn", raw.ZoneKey);
+
+            ZoneAreaInfo recolored = new ZoneAreaInfo
+            {
+                AreaId = 5,
+                AreaUniqueId = "A5",
+                Label = "Barn",
+                ColorHex = "#FF0000",
+                CellCount = 3,
+                AreaIsAllowed = true,
+                Kind = ZoneAreaKind.Allowed
+            };
+            ZoneListEntry updated = ZonePolicyRules.BuildZoneList(new[] { recolored })[0];
+            AssertEqual("#FF0000", updated.ColorHex);
+            AssertEqual("#FF0000", ZonePolicyRules.ColumnCell(recolored, legacy).ColorHex);
         }
 
         private static void TestZoneColorFormat()
@@ -6321,13 +6361,13 @@ namespace OrderedWork.Tests
                 ColorHex = "#4FA3FF",
                 AreaIsAllowed = true
             };
-            ZoneColumnCell definitionCell = ZonePolicyRules.ColumnCell(defined, definitions);
-            Assert(!definitionCell.Unrestricted, "A matched area is not unrestricted");
-            AssertEqual("Barn", definitionCell.Label);
-            AssertEqual("#5FD068", definitionCell.ColorHex);
-            AssertEqual("barn", definitionCell.ZoneKey);
-            AssertEqual(4, definitionCell.AreaId);
-            AssertEqual("Area_4", definitionCell.AreaUniqueId);
+            ZoneColumnCell areaCell = ZonePolicyRules.ColumnCell(defined, definitions);
+            Assert(!areaCell.Unrestricted, "An area is not unrestricted");
+            AssertEqual("barn", areaCell.Label);
+            AssertEqual("#4FA3FF", areaCell.ColorHex);
+            AssertEqual("barn", areaCell.ZoneKey);
+            AssertEqual(4, areaCell.AreaId);
+            AssertEqual("Area_4", areaCell.AreaUniqueId);
 
             ZoneAreaInfo areaOnly = new ZoneAreaInfo
             {
@@ -6337,11 +6377,11 @@ namespace OrderedWork.Tests
                 ColorHex = "#abc",
                 AreaIsAllowed = true
             };
-            ZoneColumnCell areaCell = ZonePolicyRules.ColumnCell(areaOnly, definitions);
-            AssertEqual("Yard", areaCell.Label);
-            AssertEqual("#AABBCC", areaCell.ColorHex);
-            AssertEqual("", areaCell.ZoneKey);
-            AssertEqual(7, areaCell.AreaId);
+            ZoneColumnCell yardCell = ZonePolicyRules.ColumnCell(areaOnly, definitions);
+            AssertEqual("Yard", yardCell.Label);
+            AssertEqual("#AABBCC", yardCell.ColorHex);
+            AssertEqual("Yard", yardCell.ZoneKey);
+            AssertEqual(7, yardCell.AreaId);
 
             ZoneColumnCell noDefinitions = ZonePolicyRules.ColumnCell(areaOnly, null);
             AssertEqual("Yard", noDefinitions.Label);
@@ -6574,185 +6614,164 @@ namespace OrderedWork.Tests
 
         private static void TestSafeZoneEffectiveList()
         {
-            List<SafeZoneEntry> global = new List<SafeZoneEntry>
-            {
-                new SafeZoneEntry { Key = " docs ", Enabled = true },
-                new SafeZoneEntry { Key = "farm", Enabled = false },
-                new SafeZoneEntry { Key = "log", Enabled = true },
-                new SafeZoneEntry { Key = "DOCS", Enabled = true }
-            };
-            AssertSequence(new[] { "docs", "log" },
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit,
-                    new[] { "own" }, global));
+            List<string> global = new List<string> { " Home ", "Barn", "Farm" };
+            AssertSequence(new[] { "Home", "Barn", "Farm" },
+                SafeZoneRules.EffectiveNames(SafeZoneMode.Inherit,
+                    new[] { "Own" }, global));
             AssertSequence(new[] { "own", "den" },
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own,
+                SafeZoneRules.EffectiveNames(SafeZoneMode.Own,
                     new[] { "own", " OWN ", "den" }, global));
             AssertSequence(Array.Empty<string>(),
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own, null, global));
+                SafeZoneRules.EffectiveNames(SafeZoneMode.Own, null, global));
         }
 
         private static void TestSafeZoneKeyNormalization()
         {
-            List<string> keys = SafeZoneRules.NormalizeKeys(new[]
+            List<string> names = SafeZoneRules.NormalizeNames(new[]
             {
-                " a ", "A", "", null, "b", "c", "d", "e", "f", "g"
+                " a ", "A", "", null, "home", "b", "c", "d", "e", "f"
             });
-            AssertSequence(new[] { "a", "b", "c", "d", "e" }, keys);
-            AssertEqual(SafeZoneRules.MaxZones, keys.Count);
-            List<SafeZoneEntry> entries = SafeZoneRules.NormalizeEntries(new[]
-            {
-                new SafeZoneEntry { Key = " a ", Enabled = false },
-                new SafeZoneEntry { Key = "A", Enabled = true },
-                new SafeZoneEntry { Key = "", Enabled = true },
-                new SafeZoneEntry { Key = "b", Enabled = true },
-                new SafeZoneEntry { Key = "c", Enabled = true },
-                new SafeZoneEntry { Key = "d", Enabled = true },
-                new SafeZoneEntry { Key = "e", Enabled = true },
-                new SafeZoneEntry { Key = "f", Enabled = true }
-            });
-            AssertEqual(5, entries.Count);
-            AssertEqual("a", entries[0].Key);
-            Assert(!entries[0].Enabled, "Normalization preserves the first entry's enabled state");
-            AssertEqual("e", entries[4].Key);
+            AssertSequence(new[] { "a", "Home", "b", "c", "d" }, names);
+            AssertEqual(SafeZoneRules.MaxZones, names.Count);
         }
 
         private static void TestSafeZoneMapStorage()
         {
-            List<SafeZoneMapList> maps = SafeZoneRules.NormalizeMapLists(new[]
+            AssertEqual(3, SafeZoneStore.CurrentSchemaVersion);
+            Dictionary<string, string> legacy = new Dictionary<string, string>(
+                StringComparer.OrdinalIgnoreCase)
+            {
+                { "docs", "Docs" },
+                { "farm", "Farm" },
+                { "barn", "Barn" }
+            };
+            AssertSequence(new[] { "Home", "Docs" },
+                SafeZoneRules.MigrateLegacyNames(new[] { "home", " docs ", "DOCS" },
+                    legacy));
+            AssertSequence(new[] { "unknown-key" },
+                SafeZoneRules.MigrateLegacyNames(new[] { "unknown-key" }, legacy));
+            AssertEqual(0, SafeZoneRules.MigrateLegacyNames(null, legacy).Count);
+
+            List<SafeZoneMapList> maps = new List<SafeZoneMapList>
             {
                 new SafeZoneMapList
                 {
-                    MapName = " Colony ",
+                    MapName = "Colony",
                     Entries = new List<SafeZoneEntry>
                     {
-                        new SafeZoneEntry { Key = "home", Enabled = true },
-                        new SafeZoneEntry { Key = "docs", Enabled = false }
+                        new SafeZoneEntry { Key = "home" },
+                        new SafeZoneEntry { Key = "docs" }
                     }
                 },
-                new SafeZoneMapList { MapName = "", Entries = new List<SafeZoneEntry> { new SafeZoneEntry { Key = "x" } } },
-                new SafeZoneMapList { MapName = "colony", Entries = new List<SafeZoneEntry> { new SafeZoneEntry { Key = "farm" } } },
-                new SafeZoneMapList { MapName = "Outpost", Entries = new List<SafeZoneEntry>() }
-            });
-            AssertEqual(2, maps.Count);
-            AssertEqual("Colony", maps[0].MapName);
-            AssertEqual("Outpost", maps[1].MapName);
-            Assert(maps[0].Entries.All(entry => entry.Enabled),
-                "Map-scoped entries have no disabled state");
-            AssertSequence(new[] { "home", "docs", "farm" },
-                SafeZoneRules.EntriesForMap(maps, "COLONY").Select(entry => entry.Key));
-            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "Outpost").Count);
-            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "Other").Count);
-            AssertEqual(0, SafeZoneRules.EntriesForMap(null, "Colony").Count);
-            AssertEqual(0, SafeZoneRules.EntriesForMap(maps, "").Count);
+                new SafeZoneMapList
+                {
+                    MapName = "Outpost",
+                    Entries = new List<SafeZoneEntry>
+                    {
+                        new SafeZoneEntry { Key = "barn" },
+                        new SafeZoneEntry { Key = "farm" }
+                    }
+                },
+                new SafeZoneMapList { MapName = "Empty", Entries = new List<SafeZoneEntry>() }
+            };
+            List<string>? migrated = SafeZoneRules.MigrateMapLists(maps, legacy);
+            Assert(migrated != null, "Schema 2 per-map lists migrate to global names");
+            AssertSequence(new[] { "Home", "Docs", "Barn", "Farm" }, migrated!);
 
-            List<SafeZoneMapList> withOutpost = SafeZoneRules.WithMapEntries(maps, "Outpost",
-                new[] { new SafeZoneEntry { Key = "barn" } });
-            AssertSequence(new[] { "barn" },
-                SafeZoneRules.EntriesForMap(withOutpost, "Outpost").Select(entry => entry.Key));
-            AssertSequence(new[] { "home", "docs", "farm" },
-                SafeZoneRules.EntriesForMap(withOutpost, "Colony").Select(entry => entry.Key));
-            List<SafeZoneMapList> emptied = SafeZoneRules.WithMapEntries(withOutpost, "Outpost",
-                new List<SafeZoneEntry>());
-            Assert(SafeZoneRules.NormalizeMapLists(emptied)
-                    .Any(list => string.Equals(list.MapName, "Outpost", StringComparison.OrdinalIgnoreCase)),
-                "Stored empty map lists are preserved");
-            Assert(SafeZoneRules.HasStoredMapList(emptied, "Outpost"),
-                "Stored empty list is distinguishable from an unset map");
-            AssertEqual(0, SafeZoneRules.EntriesForMap(emptied, "Outpost").Count);
-            AssertEqual(0, SafeZoneRules.EffectiveMapEntries(emptied, "Outpost").Count);
-
-            AssertSequence(new[] { "home", "docs", "farm" },
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, maps, "Colony"));
-            AssertEqual(0,
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, maps, "Outpost").Count);
-            AssertSequence(new[] { "own" },
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Own, new[] { "own" }, maps, "Outpost"));
+            List<string>? explicitEmpty = SafeZoneRules.MigrateMapLists(
+                new[] { new SafeZoneMapList { MapName = "Empty", Entries = new List<SafeZoneEntry>() } },
+                legacy);
+            Assert(explicitEmpty != null && explicitEmpty.Count == 0,
+                "An explicit empty stored list migrates to an explicit empty name list");
+            Assert(SafeZoneRules.MigrateMapLists(null, legacy) == null,
+                "Missing schema 2 maps stay unset");
+            Assert(SafeZoneRules.MigrateMapLists(new List<SafeZoneMapList>(), legacy) == null,
+                "No map lists stay unset");
         }
 
         private static void TestSafeZoneHomeDefault()
         {
             Assert(SafeZoneRules.IsHomeKey("home"), "Home key matches");
             Assert(SafeZoneRules.IsHomeKey(" HOME "), "Home key trims and ignores case");
-            Assert(!SafeZoneRules.IsHomeKey("home-2"), "Only the reserved key is Home");
+            Assert(SafeZoneRules.IsHomeKey(SafeZoneRules.HomeName), "Home name matches Home");
+            AssertEqual("Home", SafeZoneRules.HomeName);
+            Assert(!SafeZoneRules.IsHomeKey("home-2"), "Only Home matches the reserved key");
             Assert(!SafeZoneRules.IsHomeKey(null), "Null is not Home");
-            List<SafeZoneEntry> defaults = SafeZoneRules.DefaultMapEntries();
-            AssertSequence(new[] { SafeZoneRules.HomeKey },
-                defaults.Select(entry => entry.Key));
-            Assert(defaults.Count == 1 && defaults[0].Enabled,
-                "Default Home entry is enabled");
+            List<string> defaults = SafeZoneRules.DefaultNames();
+            AssertSequence(new[] { "Home" }, defaults);
+            AssertSequence(new[] { "Home" }, SafeZoneRules.EffectiveNames((IEnumerable<string>?)null));
+            AssertSequence(new[] { "Docs" },
+                SafeZoneRules.EffectiveNames(new[] { " Docs " }));
+            AssertEqual(0, SafeZoneRules.EffectiveNames(new List<string>()).Count);
+            AssertSequence(new[] { "Home" },
+                SafeZoneRules.EffectiveNames(new[] { "home" }));
+        }
 
-            List<SafeZoneMapList> stored = SafeZoneRules.NormalizeMapLists(new[]
-            {
-                new SafeZoneMapList
-                {
-                    MapName = "Colony",
-                    Entries = new List<SafeZoneEntry> { new SafeZoneEntry { Key = "docs" } }
-                },
-                new SafeZoneMapList { MapName = "Outpost", Entries = new List<SafeZoneEntry>() }
-            });
-            Assert(!SafeZoneRules.HasStoredMapList(stored, "NewMap"),
-                "A map without a list is unset");
-            AssertSequence(new[] { SafeZoneRules.HomeKey },
-                SafeZoneRules.EffectiveMapEntries(stored, "NewMap")
-                    .Select(entry => entry.Key));
-            AssertSequence(new[] { SafeZoneRules.HomeKey },
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, stored, "NewMap"));
-            Assert(SafeZoneRules.HasStoredMapList(stored, "Outpost"),
-                "A stored empty list is set");
-            AssertEqual(0, SafeZoneRules.EffectiveMapEntries(stored, "Outpost").Count);
-            AssertEqual(0,
-                SafeZoneRules.EffectiveKeys(SafeZoneMode.Inherit, null, stored, "Outpost").Count);
-            AssertSequence(new[] { "docs" },
-                SafeZoneRules.EffectiveMapEntries(stored, "Colony")
-                    .Select(entry => entry.Key));
-            AssertEqual(0, SafeZoneRules.EffectiveMapEntries(stored, "").Count);
-            Assert(!SafeZoneRules.HasStoredMapList(null, "NewMap"),
-                "Null stored maps have no explicit map list");
-            AssertSequence(new[] { SafeZoneRules.HomeKey },
-                SafeZoneRules.EffectiveMapEntries(null, "NewMap")
-                    .Select(entry => entry.Key));
+        private static void TestSafeZoneNameResolution()
+        {
+            Assert(SafeZoneRules.MatchesAreaName("Barn", " barn ", false),
+                "Allowed area label matches trimmed case-insensitively");
+            Assert(SafeZoneRules.MatchesAreaName("Home", "Home", true),
+                "Home name matches the Home area");
+            Assert(SafeZoneRules.MatchesAreaName("home", "Hogar", true),
+                "Legacy home key matches the Home area regardless of its label");
+            Assert(!SafeZoneRules.MatchesAreaName("Barn", "Farm", false),
+                "Different area labels do not match");
+            Assert(!SafeZoneRules.MatchesAreaName("Home", "Barn", false),
+                "Home name does not match an allowed area");
+            Assert(!SafeZoneRules.MatchesAreaName("", "Barn", false),
+                "Empty names never match");
+            Assert(!SafeZoneRules.MatchesAreaName(null, "Barn", false),
+                "Null names never match");
+        }
+
+        private static void TestSafeZoneRenameName()
+        {
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.RenameName(new[] { "Home", "Docs" }, "docs", "Barn"));
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.RenameName(new[] { "Home", "Barn", "Yard" }, "Yard", "Barn"));
+            AssertSequence(new[] { "Home" },
+                SafeZoneRules.RenameName(new[] { "Home" }, "missing", "Barn"));
+            AssertSequence(Array.Empty<string>(),
+                SafeZoneRules.RenameName(null, "Docs", "Barn"));
         }
 
         private static void TestSafeZoneEntryState()
         {
-            Assert(SafeZoneRules.ResolveEntryState(true, true, 4) == SafeZoneEntryState.Ok,
+            Assert(SafeZoneRules.ResolveEntryState(true, 4) == SafeZoneEntryState.Ok,
                 "Resolved zone with cells is OK");
-            Assert(SafeZoneRules.ResolveEntryState(false, false, 0)
+            Assert(SafeZoneRules.ResolveEntryState(false, 0)
                     == SafeZoneEntryState.MissingZone,
-                "Missing definition reports section red");
-            Assert(SafeZoneRules.ResolveEntryState(true, false, 0)
-                    == SafeZoneEntryState.MissingArea,
-                "Missing area on this map reports section red");
-            Assert(SafeZoneRules.ResolveEntryState(true, true, 0)
+                "Missing area on this map reports the zone missing");
+            Assert(SafeZoneRules.ResolveEntryState(true, 0)
                     == SafeZoneEntryState.NoSpace,
-                "Empty area reports section red");
+                "Empty area reports no space");
         }
 
         private static void TestSafeZoneToggle()
         {
-            List<SafeZoneEntry> entries = new List<SafeZoneEntry>
+            List<string> names = new List<string>
             {
-                new SafeZoneEntry { Key = SafeZoneRules.HomeKey },
-                new SafeZoneEntry { Key = "docs" }
+                SafeZoneRules.HomeName,
+                "Docs"
             };
-            Assert(SafeZoneRules.ContainsKey(entries, "DOCS"),
-                "Contains key ignores case and trims");
-            Assert(!SafeZoneRules.ContainsKey(entries, "farm"),
-                "Unknown key is not in the list");
-            List<SafeZoneEntry> removed = SafeZoneRules.ToggleEntry(entries, "docs");
-            AssertSequence(new[] { SafeZoneRules.HomeKey },
-                removed.Select(entry => entry.Key));
-            List<SafeZoneEntry> added = SafeZoneRules.ToggleEntry(removed, "farm");
-            AssertSequence(new[] { SafeZoneRules.HomeKey, "farm" },
-                added.Select(entry => entry.Key));
-            List<SafeZoneEntry> full = new List<SafeZoneEntry>();
+            Assert(SafeZoneRules.ContainsName(names, "docs"),
+                "Contains name ignores case and trims");
+            Assert(!SafeZoneRules.ContainsName(names, "Farm"),
+                "Unknown name is not in the list");
+            List<string> removed = SafeZoneRules.ToggleName(names, "docs");
+            AssertSequence(new[] { "Home" }, removed);
+            List<string> added = SafeZoneRules.ToggleName(removed, "Farm");
+            AssertSequence(new[] { "Home", "Farm" }, added);
+            List<string> full = new List<string>();
             for (int i = 0; i < SafeZoneRules.MaxZones; i++)
             {
-                full.Add(new SafeZoneEntry { Key = "z" + i });
+                full.Add("z" + i);
             }
-            List<SafeZoneEntry> capped = SafeZoneRules.ToggleEntry(full, "overflow");
+            List<string> capped = SafeZoneRules.ToggleName(full, "overflow");
             AssertEqual(SafeZoneRules.MaxZones, capped.Count);
-            Assert(!SafeZoneRules.ContainsKey(capped, "overflow"),
+            Assert(!SafeZoneRules.ContainsName(capped, "overflow"),
                 "Toggle does not exceed the five-zone cap");
         }
 

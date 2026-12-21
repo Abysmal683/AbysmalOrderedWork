@@ -61,6 +61,7 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     public sealed class UiDragState
     {
+        public const float DragThreshold = 4f;
         private readonly string name;
         private readonly bool slotIndex;
         private int sourceIndex = -1;

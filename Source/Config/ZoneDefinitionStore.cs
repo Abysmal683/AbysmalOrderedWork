@@ -7,9 +7,10 @@ using Verse;
 namespace OrderedWork.Config
 {
     /// <summary>
-    /// Global zone definitions (logical key, label and color). One JSON file per
-    /// definition under the shared OrderedWork config folder; the atomic record
-    /// store owns file mechanics, schema gating and normalization.
+    /// Legacy read-only zone definitions (key, label, color) from old saves/configs.
+    /// New zone identity is per-map RimWorld areas; this store is only read for
+    /// backward-compatible key-to-label resolution and schema 1/2 safe-zone migration.
+    /// Nothing writes new definitions.
     /// </summary>
     public static class ZoneDefinitionStore
     {
@@ -54,34 +55,25 @@ namespace OrderedWork.Config
             return cached;
         }
 
-        public static void InvalidateCache()
+        /// <summary>Legacy definition key to label map used only for save migration.</summary>
+        public static Dictionary<string, string> LegacyKeyToNameMap()
         {
-            cached = null;
-            cachedTick = -1;
-        }
-
-        public static bool Save(ZoneDefinition? definition)
-        {
-            if (definition == null)
+            Dictionary<string, string> result = new Dictionary<string, string>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (ZoneDefinition definition in LoadCached())
             {
-                return false;
+                if (definition == null)
+                {
+                    continue;
+                }
+                string key = (definition.Key ?? "").Trim();
+                string label = (definition.Label ?? "").Trim();
+                if (key.Length > 0 && label.Length > 0)
+                {
+                    result[key] = label;
+                }
             }
-            bool saved = Store.Save(definition);
-            if (saved)
-            {
-                InvalidateCache();
-            }
-            return saved;
-        }
-
-        public static bool Delete(string key)
-        {
-            bool deleted = Store.Delete(key);
-            if (deleted)
-            {
-                InvalidateCache();
-            }
-            return deleted;
+            return result;
         }
 
         private static string NormalizeId(string key)

@@ -409,7 +409,8 @@ namespace OrderedWork.UI.Layout
         /// default shaped icon/label card by leaving it null.
         /// </summary>
         public static void DrawFloating(Texture2D? icon, string label, Vector2 mouse,
-            Vector2 preferredSize = default(Vector2), Action<Rect>? preview = null)
+            Vector2 preferredSize = default(Vector2), Action<Rect>? preview = null,
+            string? tooltip = null)
         {
             GameFont previousFont = Text.Font;
             TextAnchor previousAnchor = Text.Anchor;
@@ -468,6 +469,10 @@ namespace OrderedWork.UI.Layout
                 Text.WordWrap = previousWrap;
                 Text.Anchor = previousAnchor;
                 Text.Font = previousFont;
+                if (!string.IsNullOrEmpty(tooltip))
+                {
+                    TooltipHandler.TipRegion(card, tooltip);
+                }
                 return;
             }
             UiBorder.Draw(card, true);
@@ -518,6 +523,10 @@ namespace OrderedWork.UI.Layout
             Text.WordWrap = previousWrap;
             Text.Anchor = previousAnchor;
             Text.Font = previousFont;
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(card, tooltip);
+            }
         }
 
         private static void DrawInsertion(Rect anchor, UiDragAxis axis, bool before)
@@ -556,16 +565,25 @@ namespace OrderedWork.UI.Layout
         /// ignored and rect already sits at the insertion point.
         /// </summary>
         public static void DrawDestination(Rect rect, UiDragAxis axis, bool before,
-            bool bodyMode, Texture2D? icon = null, string? label = null)
+            bool bodyMode, Texture2D? icon = null, string? label = null,
+            string? tooltip = null)
         {
             if (!bodyMode)
             {
                 DrawInsertion(rect, axis, before);
+                if (!string.IsNullOrEmpty(tooltip))
+                {
+                    TooltipHandler.TipRegion(rect, tooltip);
+                }
                 return;
             }
 
             DrawSlot(rect);
             DrawBodyContent(rect, icon, label);
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(rect, tooltip);
+            }
         }
 
         private static void DrawBodyContent(Rect slot, Texture2D? icon, string? label)

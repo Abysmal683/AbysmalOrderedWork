@@ -76,7 +76,7 @@
   <OrderedWork.Schedule.Hour>Hour</OrderedWork.Schedule.Hour>
   <OrderedWork.Schedule.Edit>Edit</OrderedWork.Schedule.Edit>
   <OrderedWork.Zone.Open>Zones</OrderedWork.Zone.Open>
-  <OrderedWork.Zone.OpenTip>Global zones for every map</OrderedWork.Zone.OpenTip>
+  <OrderedWork.Zone.OpenTip>Manage this map's zones</OrderedWork.Zone.OpenTip>
   <OrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</OrderedWork.Zone.SelectMapTip>
   <OrderedWork.Zone.SearchTip>Search zones or type a new name.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>New</OrderedWork.Zone.New>
@@ -125,9 +125,9 @@
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>This action is not available for the selected zone.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No map is available.</OrderedWork.Zone.Manager.NoMapTip>
   <OrderedWork.Zone.Manager.TypeNameTip>Type a new zone name in the search box to enable New.</OrderedWork.Zone.Manager.TypeNameTip>
-  <OrderedWork.Zone.Manager.NameExistsTip>A zone or area with that name already exists.</OrderedWork.Zone.Manager.NameExistsTip>
+  <OrderedWork.Zone.Manager.NameExistsTip>An area with that name already exists on this map.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</OrderedWork.Zone.Manager.InvalidNameTip>
-  <OrderedWork.Zone.Manager.CreateFailedTip>The zone could not be created.</OrderedWork.Zone.Manager.CreateFailedTip>
+  <OrderedWork.Zone.Manager.CreateFailedTip>The operation could not be completed.</OrderedWork.Zone.Manager.CreateFailedTip>
   <OrderedWork.Zone.Manager.MakeSafeZone>Make safe zone</OrderedWork.Zone.Manager.MakeSafeZone>
   <OrderedWork.Zone.Manager.RemoveSafeZone>Remove safe zone</OrderedWork.Zone.Manager.RemoveSafeZone>
   <OrderedWork.Zone.Manager.AssignAll>Assign to all pawns in map</OrderedWork.Zone.Manager.AssignAll>
@@ -723,24 +723,21 @@
   <OrderedWork.Equipment.PersonalState.LockedNotEquipped>Locked but not equipped</OrderedWork.Equipment.PersonalState.LockedNotEquipped>
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
-  <OrderedWork.Zone.Manager.SafeZonesForMap>Safe zones — {0}</OrderedWork.Zone.Manager.SafeZonesForMap>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone order stored per map name (up to 5). Maps without a stored list start with Home. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</OrderedWork.Zone.Manager.SafeZonesTitle>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Global safe-zone order stored by zone name (up to 5). All maps share this list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
-  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone to this map's safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone of this map to the global safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
-  <OrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone is already in the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
-  <OrderedWork.Zone.Manager.SafeZoneMissing>Missing zone ({0})</OrderedWork.Zone.Manager.SafeZoneMissing>
+  <OrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone on this map is already in the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
-  <OrderedWork.Zone.Manager.SafeZoneStoredTip>Stored under map name "{0}"; other map names keep their own list.</OrderedWork.Zone.Manager.SafeZoneStoredTip>
-  <OrderedWork.Zone.Manager.SafeZoneKeyLine>Stored key: {0}</OrderedWork.Zone.Manager.SafeZoneKeyLine>
-  <OrderedWork.Zone.Manager.SafeZoneStateTip>Default = resolved area exists on this map. Red = no assigned area on this map.</OrderedWork.Zone.Manager.SafeZoneStateTip>
+  <OrderedWork.Zone.Manager.SafeZoneNameLine>Stored name: {0}</OrderedWork.Zone.Manager.SafeZoneNameLine>
+  <OrderedWork.Zone.Manager.SafeZoneStateTip>Default = area exists on this map. Red = no area with this name exists on this map.</OrderedWork.Zone.Manager.SafeZoneStateTip>
   <OrderedWork.Zone.Manager.SafeZoneStateOk>Area "{0}" exists on this map ({1} cell(s)); list entry OK.</OrderedWork.Zone.Manager.SafeZoneStateOk>
-  <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: stored key "{0}" has no definition.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
-  <OrderedWork.Zone.Manager.SafeZoneStateMissingArea>No area exists on this map for "{0}".</OrderedWork.Zone.Manager.SafeZoneStateMissingArea>
+  <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: no area named "{0}" exists on this map.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click or double-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this map's list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses the global list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Own list</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Use the global safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -749,7 +746,6 @@
   <OrderedWork.Zone.SafeZones.Add>Add</OrderedWork.Zone.SafeZones.Add>
   <OrderedWork.Zone.SafeZones.AddTip>Add a zone to this pawn's safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
   <OrderedWork.Zone.SafeZones.Max>Maximum 5 safe zones.</OrderedWork.Zone.SafeZones.Max>
-  <OrderedWork.Zone.SafeZones.Missing>Missing zone ({0})</OrderedWork.Zone.SafeZones.Missing>
   <OrderedWork.Zone.SafeZones.OwnFirstTip>Switch to Own list to edit this pawn's safe zones.</OrderedWork.Zone.SafeZones.OwnFirstTip>
   <OrderedWork.Zone.SafeZones.AllAdded>Every zone is already in this pawn's list.</OrderedWork.Zone.SafeZones.AllAdded>
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
@@ -764,5 +760,5 @@
   <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
   <OrderedWork.Zone.SafeZones.Home>Home</OrderedWork.Zone.SafeZones.Home>
   <OrderedWork.Zone.SafeZones.HomeTip>Home is the map's home area; removing it leaves the list empty until you add another zone.</OrderedWork.Zone.SafeZones.HomeTip>
-  <OrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.SafeZones.DragTip>
+  <OrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click or double-click to remove.</OrderedWork.Zone.SafeZones.DragTip>
 </LanguageData>

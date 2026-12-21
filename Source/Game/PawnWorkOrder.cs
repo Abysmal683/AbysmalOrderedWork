@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OrderedWork.Config;
 using OrderedWork.Core;
 using RimWorld;
 using Verse;
@@ -11,7 +12,7 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 4;
+        public const int CurrentPolicySchemaVersion = 5;
 
         public Pawn pawn = null!;
         public string pawnId = "";
@@ -29,7 +30,7 @@ namespace OrderedWork.Data
         public List<PawnHourFocusOverride> hourFocusOverrides = new List<PawnHourFocusOverride>();
 
         public List<PawnZoneBinding> zones = new List<PawnZoneBinding>();
-        // Safe-zone assigner override: inherit the global list or use this pawn's own keys.
+        // Safe-zone assigner override: inherit the global list or use this pawn's own names.
         public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
         public List<string> safeZoneKeys = new List<string>();
 
@@ -114,8 +115,9 @@ namespace OrderedWork.Data
             }
             if (policySchemaVersion <= 0)
             {
-                policySchemaVersion = CurrentPolicySchemaVersion;
+                policySchemaVersion = 1;
             }
+            bool migrateSafeZones = policySchemaVersion < CurrentPolicySchemaVersion;
             if (workTypeOrder == null) workTypeOrder = new List<string>();
             if (workOverrides == null) workOverrides = new List<PawnWorkOverride>();
             if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
@@ -139,7 +141,20 @@ namespace OrderedWork.Data
             PolicyValidation.Normalize(scheduleOverrides);
             PolicyValidation.NormalizeHourFocus(hourFocusOverrides);
             PolicyValidation.Normalize(zones);
-            PolicyValidation.NormalizeSafeZoneKeys(safeZoneKeys);
+            if (migrateSafeZones)
+            {
+                // S27: legacy per-pawn keys become logical zone names.
+                safeZoneKeys = SafeZoneRules.MigrateLegacyNames(safeZoneKeys,
+                    ZoneDefinitionStore.LegacyKeyToNameMap());
+            }
+            else
+            {
+                PolicyValidation.NormalizeSafeZoneNames(safeZoneKeys);
+            }
+            if (policySchemaVersion < CurrentPolicySchemaVersion)
+            {
+                policySchemaVersion = CurrentPolicySchemaVersion;
+            }
             PolicyValidation.NormalizeEquipmentSetIds(mandatoryEquipmentSetIds);
             PolicyValidation.NormalizeEquipmentSetIds(emergencyEquipmentSetIds);
             PolicyValidation.NormalizeEquipmentSetIds(principalEquipmentSetIds);

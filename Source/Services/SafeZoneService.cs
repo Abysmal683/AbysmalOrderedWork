@@ -339,25 +339,8 @@ namespace OrderedWork.Services
             }
             PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
-            return SafeZoneRules.EffectiveKeys(mode, entry?.safeZoneKeys,
-                SafeZoneStore.LoadCached(), MapNameFor(pawn.Map));
-        }
-
-        /// <summary>Map label used as the safe-zone storage key.</summary>
-        public static string MapNameFor(Map? map)
-        {
-            if (map == null)
-            {
-                return "";
-            }
-            try
-            {
-                return SafeZoneRules.NormalizeMapName(map.ToString());
-            }
-            catch (Exception)
-            {
-                return "";
-            }
+            return SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
+                SafeZoneStore.CopyEffectiveNames());
         }
 
         private static bool ShouldApply(InternalResult result, bool explicitApply)
@@ -385,9 +368,7 @@ namespace OrderedWork.Services
                 return;
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
-            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEffectiveEntriesForMap(
-                MapNameFor(map));
+            List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             int eligible = 0;
             int assigned = 0;
@@ -407,7 +388,7 @@ namespace OrderedWork.Services
                 }
                 eligible++;
                 InternalResult? result = EvaluateForMap(pawn, map, snapshot,
-                    definitions, globalEntries, component);
+                    globalNames, component);
                 if (result == null)
                 {
                     skipped++;
@@ -461,19 +442,16 @@ namespace OrderedWork.Services
                 return result;
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, force);
-            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
-            List<SafeZoneEntry> globalEntries = SafeZoneStore.CopyEffectiveEntriesForMap(
-                MapNameFor(map));
+            List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            InternalResult? evaluated = EvaluateForMap(pawn, map, snapshot, definitions,
-                globalEntries, component, result);
+            InternalResult? evaluated = EvaluateForMap(pawn, map, snapshot, globalNames,
+                component, result);
             return evaluated ?? result;
         }
 
         private static InternalResult? EvaluateForMap(Pawn pawn, Map map,
-            MapThreatSnapshot snapshot, List<ZoneDefinition> definitions,
-            List<SafeZoneEntry> globalEntries, OrderedWorkGameComponent? component,
-            InternalResult? reuse = null)
+            MapThreatSnapshot snapshot, List<string> globalNames,
+            OrderedWorkGameComponent? component, InternalResult? reuse = null)
         {
             InternalResult result = reuse ?? new InternalResult();
             result.Public.MapUniqueId = map.uniqueID;
@@ -486,9 +464,9 @@ namespace OrderedWork.Services
             }
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
-            List<string> keys = SafeZoneRules.EffectiveKeys(mode, entry?.safeZoneKeys,
-                globalEntries);
-            List<CandidateArea> candidates = ResolveCandidates(keys, map, definitions);
+            List<string> names = SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
+                globalNames);
+            List<CandidateArea> candidates = ResolveCandidates(names, map);
             Area? currentArea = pawn.playerSettings?.AreaRestrictionInPawnCurrentMap;
             result.CurrentArea = currentArea;
             result.Public.CurrentKey = "";
@@ -543,41 +521,27 @@ namespace OrderedWork.Services
             return result;
         }
 
-        private static List<CandidateArea> ResolveCandidates(List<string> keys, Map map,
-            List<ZoneDefinition> definitions)
+        private static List<CandidateArea> ResolveCandidates(List<string> names, Map map)
         {
             List<CandidateArea> result = new List<CandidateArea>();
-            if (keys == null || keys.Count == 0)
+            if (names == null || names.Count == 0)
             {
                 return result;
             }
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < keys.Count; i++)
+            for (int i = 0; i < names.Count; i++)
             {
-                string key = keys[i];
-                if (string.IsNullOrEmpty(key) || !seen.Add(key))
+                string name = names[i];
+                if (string.IsNullOrEmpty(name) || !seen.Add(name))
                 {
                     continue;
                 }
-                if (SafeZoneRules.IsHomeKey(key))
-                {
-                    if (map.areaManager?.Home is Area_Home home)
-                    {
-                        result.Add(new CandidateArea { Key = SafeZoneRules.HomeKey, Area = home });
-                    }
-                    continue;
-                }
-                ZoneDefinition? definition = ZonePolicyRules.FindDefinition(definitions, key);
-                if (definition == null)
-                {
-                    continue;
-                }
-                Area_Allowed? area = ZoneAssignmentService.ResolveZoneArea(map, definition);
+                Area? area = ZoneAssignmentService.ResolveSafeZoneArea(map, name);
                 if (area == null)
                 {
                     continue;
                 }
-                result.Add(new CandidateArea { Key = definition.Key ?? key, Area = area });
+                result.Add(new CandidateArea { Key = name, Area = area });
             }
             return result;
         }
