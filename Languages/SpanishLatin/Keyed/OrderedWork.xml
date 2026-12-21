@@ -99,7 +99,7 @@
   <OrderedWork.Zone.Picker.Title>Elegir zona</OrderedWork.Zone.Picker.Title>
   <OrderedWork.Zone.Picker.ApplyAllTitle>Aplicar a todos los colonos</OrderedWork.Zone.Picker.ApplyAllTitle>
   <OrderedWork.Zone.Picker.SearchTip>Buscar zonas por nombre.</OrderedWork.Zone.Picker.SearchTip>
-  <OrderedWork.Zone.Picker.RowTip>{0} — haz clic o presiona Enter para asignar.</OrderedWork.Zone.Picker.RowTip>
+  <OrderedWork.Zone.Picker.RowTip>{0} — haz clic, doble clic o presiona Enter para asignar.</OrderedWork.Zone.Picker.RowTip>
   <OrderedWork.Zone.UsedByTip>Usada por {0} peón(es)</OrderedWork.Zone.UsedByTip>
   <OrderedWork.Zone.Warning>Advertencia: el área guardada ya no existe en este mapa. Se conserva la referencia.</OrderedWork.Zone.Warning>
   <OrderedWork.Zone.ScheduleTitle>Zona</OrderedWork.Zone.ScheduleTitle>
@@ -240,6 +240,7 @@
   <OrderedWork.WorkControl.ZoneApplyAll>Aplicar a todos</OrderedWork.WorkControl.ZoneApplyAll>
   <OrderedWork.WorkControl.ZoneApplyAllTip>Asigna la zona elegida a todos los colonos del mapa actual.</OrderedWork.WorkControl.ZoneApplyAllTip>
   <OrderedWork.WorkControl.ZoneCellTip>{0} — haz clic para elegir la zona de este colono, o arrastra por las filas para pintarla.</OrderedWork.WorkControl.ZoneCellTip>
+  <OrderedWork.WorkControl.ZonePaintTip>Zona: {0} — arrastra por las filas para asignar.</OrderedWork.WorkControl.ZonePaintTip>
   <OrderedWork.WorkControl.ZoneColumn>Columna de zonas</OrderedWork.WorkControl.ZoneColumn>
   <OrderedWork.WorkControl.ZoneColumnTip>Muestra u oculta la columna de zonas por colono en Control de trabajo.</OrderedWork.WorkControl.ZoneColumnTip>
   <OrderedWork.WorkTypes.GiversLabel>Tareas:</OrderedWork.WorkTypes.GiversLabel>

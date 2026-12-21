@@ -6,6 +6,7 @@ using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 
 namespace OrderedWork.UI
 {
@@ -31,11 +32,12 @@ namespace OrderedWork.UI
         private Area? zonePaintArea;
         private int zonePaintStartRow = -1;
         private int zonePaintLastRow = -1;
+        private bool zonePaintSoundPlayed;
         private readonly HashSet<int> zonePaintPaintedRows = new HashSet<int>();
 
-        // R16: clear payload/hover fields whenever the central release poll ends a
-        // drag outside the panel, so no stale card/palette preview survives.
-        private void PollReleasedDrags()
+        // R16/R34 S30: clear payload/hover fields whenever the central release poll
+        // ends a drag outside the panel, so no stale card/palette/paint preview survives.
+        internal void PollReleasedDrags()
         {
             if (cardDrag.CancelIfReleased())
             {
@@ -49,7 +51,7 @@ namespace OrderedWork.UI
             }
             if (zonePaintDrag.CancelIfReleased())
             {
-                ClearZonePaint();
+                ResetZonePaintPayload();
             }
         }
 
@@ -140,6 +142,25 @@ namespace OrderedWork.UI
             {
                 PollReleasedDrags();
                 return cardDrag.IsAny || paletteDrag.IsAny || zonePaintDrag.IsAny;
+            }
+        }
+
+        internal bool ZonePaintActive
+        {
+            get
+            {
+                PollReleasedDrags();
+                return zonePaintDrag.IsAny && zonePaintDrag.Moved
+                    && zonePaintPawn != null;
+            }
+        }
+
+        internal Area? ZonePaintArea
+        {
+            get
+            {
+                PollReleasedDrags();
+                return zonePaintArea;
             }
         }
 
@@ -314,6 +335,7 @@ namespace OrderedWork.UI
             {
                 return false;
             }
+            ResetZonePaintPayload();
             zonePaintPawn = pawn;
             zonePaintMap = map;
             zonePaintArea = area;
@@ -366,6 +388,7 @@ namespace OrderedWork.UI
                 {
                     List<int> traversed = WorkControlZoneColumnMetrics.TraversedRows(
                         zonePaintLastRow, row, rowCount);
+                    bool assignedAny = false;
                     foreach (int targetRow in traversed)
                     {
                         if (!zonePaintPaintedRows.Add(targetRow))
@@ -379,8 +402,15 @@ namespace OrderedWork.UI
                         Pawn? target = colonists[targetRow];
                         if (target != null && !target.Destroyed)
                         {
-                            AssignZoneToPawn(target, paintMap, paintArea);
+                            AssignZoneToPawn(target, paintMap, paintArea,
+                                playSound: false);
+                            assignedAny = true;
                         }
+                    }
+                    if (assignedAny && !zonePaintSoundPlayed)
+                    {
+                        zonePaintSoundPlayed = true;
+                        PlayZoneAssignSound();
                     }
                     zonePaintLastRow = row;
                 }
@@ -394,13 +424,12 @@ namespace OrderedWork.UI
                 scrollY, viewHeight, rowHeight, rowCount);
             Pawn? sourcePawn = zonePaintPawn;
             Map? sourceMap = zonePaintMap;
-            Area? sourceArea = zonePaintArea;
             int startRow = zonePaintStartRow;
             ClearZonePaint();
             if (click && sourcePawn != null && sourceMap != null
                 && releaseRow == startRow)
             {
-                OpenZoneMenu(sourcePawn, sourceMap, sourceArea);
+                OpenZoneMenu(sourcePawn, sourceMap);
             }
             current.Use();
         }
@@ -408,11 +437,17 @@ namespace OrderedWork.UI
         private void ClearZonePaint()
         {
             zonePaintDrag.Cancel();
+            ResetZonePaintPayload();
+        }
+
+        private void ResetZonePaintPayload()
+        {
             zonePaintPawn = null;
             zonePaintMap = null;
             zonePaintArea = null;
             zonePaintStartRow = -1;
             zonePaintLastRow = -1;
+            zonePaintSoundPlayed = false;
             zonePaintPaintedRows.Clear();
         }
 
@@ -421,7 +456,7 @@ namespace OrderedWork.UI
         /// with Unrestricted plus every assignable area of the current map,
         /// written through the shared zone assignment service.
         /// </summary>
-        internal void OpenZoneMenu(Pawn pawn, Map? map, Area? current = null)
+        internal void OpenZoneMenu(Pawn pawn, Map? map)
         {
             if (pawn == null || map == null)
             {
@@ -430,7 +465,6 @@ namespace OrderedWork.UI
             Find.WindowStack.Add(new Dialog_ZonePicker(map,
                 OrderedWork.Localization.OrderedWorkText.T(
                     "OrderedWork.Zone.Picker.Title", "Choose zone"),
-                current,
                 delegate(Area? area)
                 {
                     AssignZoneToPawn(pawn, map, area);
@@ -450,20 +484,41 @@ namespace OrderedWork.UI
             Find.WindowStack.Add(new Dialog_ZonePicker(map,
                 OrderedWork.Localization.OrderedWorkText.T(
                     "OrderedWork.Zone.Picker.ApplyAllTitle", "Apply to all colonists"),
-                null,
                 delegate(Area? area)
                 {
-                    ZoneAssignmentService.ApplyToAllPawnsInMap(map, area);
+                    if (ZoneAssignmentService.ApplyToAllPawnsInMap(map, area) > 0)
+                    {
+                        PlayZoneAssignSound();
+                    }
                 }));
         }
 
-        private void AssignZoneToPawn(Pawn pawn, Map map, Area? area)
+        private void AssignZoneToPawn(Pawn pawn, Map map, Area? area,
+            bool playSound = true)
         {
             if (paletteDrag.IsAny)
             {
                 CancelPaletteDrag();
             }
             ZoneAssignmentService.AssignPawn(pawn, map, area);
+            if (playSound)
+            {
+                PlayZoneAssignSound();
+            }
+        }
+
+        /// <summary>
+        /// R34 S30: vanilla allowed-area placement one-shot when it exists; falls back
+        /// to a no-op when the SoundDef is missing or undefined.
+        /// </summary>
+        private static void PlayZoneAssignSound()
+        {
+            SoundDef? sound = SoundDefOf.Designate_ZoneAdd_AllowedArea;
+            if (sound == null || SoundDefHelper.NullOrUndefined(sound))
+            {
+                return;
+            }
+            sound.PlayOneShotOnCamera();
         }
 
         internal static void OpenAddMenu(Pawn pawn, List<string> currentOrder, List<WorkTypeDef> available)

@@ -84,6 +84,7 @@ namespace OrderedWork.UI
             SetInitialSizeAndPosition();
             Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
             DrawPanelResizeHandle(inRect);
+            interaction.PollReleasedDrags();
 
             if (Find.CurrentMap == null)
             {

@@ -743,6 +743,20 @@ namespace OrderedWork.Core
                 || (key ?? "").Contains(term, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// R34 S29 zone picker selection: nothing selected on open or after a search
+        /// change, and an out-of-range row clears the keyboard selection instead of
+        /// falling back to the first row.
+        /// </summary>
+        public static int ZonePickerSelection(int currentIndex, int count, bool filterChanged)
+        {
+            if (filterChanged || currentIndex < 0 || currentIndex >= count)
+            {
+                return -1;
+            }
+            return currentIndex;
+        }
+
         /// <summary>Unrestricted cell for a pawn with no zone on the map.</summary>
         public static ZoneColumnCell UnrestrictedCell()
         {

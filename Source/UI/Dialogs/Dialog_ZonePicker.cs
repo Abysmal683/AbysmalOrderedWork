@@ -15,7 +15,8 @@ namespace OrderedWork.UI
     /// <summary>
     /// Scrollable, searchable zone picker for Work Control (R33 S25): Unrestricted
     /// plus every assignable area of the map, used by per-pawn cells and the header
-    /// Apply to all action instead of a vanilla FloatMenu.
+    /// Apply to all action instead of a vanilla FloatMenu. R34 S29: no default
+    /// selection, zebra/hover rows and live map preview of the hovered/selected area.
     /// </summary>
     public sealed class Dialog_ZonePicker : Window
     {
@@ -36,9 +37,11 @@ namespace OrderedWork.UI
         private readonly object scrollOwner = new object();
         private string search = "";
         private Vector2 scroll;
-        private int selectedIndex;
+        private int selectedIndex = -1;
+        private Area? previewArea;
+        private bool anyRowHovered;
 
-        public Dialog_ZonePicker(Map? map, string title, Area? current, Action<Area?> onPick)
+        public Dialog_ZonePicker(Map? map, string title, Action<Area?> onPick)
         {
             this.title = title ?? "";
             this.onPick = onPick;
@@ -52,10 +55,15 @@ namespace OrderedWork.UI
             doWindowBackground = true;
             drawShadow = true;
             BuildItems(map);
-            selectedIndex = FindInitialIndex(current);
         }
 
         public override Vector2 InitialSize => new Vector2(DefaultWidth, DefaultHeight);
+
+        public override void PostClose()
+        {
+            previewArea = null;
+            anyRowHovered = false;
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
@@ -63,6 +71,7 @@ namespace OrderedWork.UI
                 && UiKeyBindings.IsEvent(Event.current, KeyBindingDefOf.Cancel))
             {
                 Event.current.Use();
+                previewArea = null;
                 Close();
                 return;
             }
@@ -76,17 +85,16 @@ namespace OrderedWork.UI
             search = UiSearchField.Draw(searchRow, search,
                 OrderedWorkText.T("OrderedWork.Zone.Picker.SearchTip",
                     "Search zones by name."));
-            if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
+            bool filterChanged = !string.Equals(previousSearch, search, StringComparison.Ordinal);
+            if (filterChanged)
             {
-                selectedIndex = 0;
+                selectedIndex = -1;
                 scroll = Vector2.zero;
             }
 
             List<PickerItem> filtered = FilteredItems();
-            if (selectedIndex < 0 || selectedIndex >= filtered.Count)
-            {
-                selectedIndex = filtered.Count > 0 ? 0 : -1;
-            }
+            selectedIndex = ZonePolicyRules.ZonePickerSelection(selectedIndex,
+                filtered.Count, filterChanged);
             UiPresetDialog.HandleListKeys(filtered.Count, ref selectedIndex);
             if (UiPresetDialog.TryConsumeConfirm())
             {
@@ -97,11 +105,15 @@ namespace OrderedWork.UI
             Rect listRect = rows.Remaining;
             if (filtered.Count == 0)
             {
+                previewArea = null;
                 UiPresetDialog.DrawEmptyState(listRect,
                     OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
                 return;
             }
 
+            previewArea = null;
+            anyRowHovered = false;
+            bool picked = false;
             UiScrollPane.Draw(listRect, ref scroll,
                 Mathf.Max(listRect.height,
                     PresetDialogMetrics.ListContentHeight(filtered.Count)),
@@ -112,13 +124,31 @@ namespace OrderedWork.UI
                         Rect row = new Rect(0f,
                             i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                             view.width, PresetDialogMetrics.RowHeight);
-                        if (DrawRow(row, filtered[i], i == selectedIndex))
+                        bool hovered = Mouse.IsOver(row)
+                            || row.Contains(Event.current.mousePosition);
+                        if (hovered)
                         {
+                            anyRowHovered = true;
+                            previewArea = filtered[i].Area;
+                        }
+                        if (DrawRow(row, filtered[i], i, i == selectedIndex, hovered))
+                        {
+                            picked = true;
                             PickItem(filtered[i]);
                             return;
                         }
                     }
                 });
+            if (picked)
+            {
+                previewArea = null;
+                return;
+            }
+            if (!anyRowHovered && selectedIndex >= 0 && selectedIndex < filtered.Count)
+            {
+                previewArea = filtered[selectedIndex].Area;
+            }
+            previewArea?.MarkForDraw();
         }
 
         private void BuildItems(Map? map)
@@ -156,31 +186,6 @@ namespace OrderedWork.UI
             }
         }
 
-        private int FindInitialIndex(Area? current)
-        {
-            if (current == null)
-            {
-                return 0;
-            }
-            string uniqueId = current.GetUniqueLoadID() ?? "";
-            for (int i = 0; i < items.Count; i++)
-            {
-                Area? area = items[i].Area;
-                if (area == null)
-                {
-                    continue;
-                }
-                if (area.ID == current.ID
-                    || (!string.IsNullOrEmpty(uniqueId)
-                        && string.Equals(area.GetUniqueLoadID(), uniqueId,
-                            StringComparison.Ordinal)))
-                {
-                    return i;
-                }
-            }
-            return 0;
-        }
-
         private List<PickerItem> FilteredItems()
         {
             return items
@@ -189,11 +194,14 @@ namespace OrderedWork.UI
                 .ToList();
         }
 
-        private bool DrawRow(Rect row, PickerItem item, bool selected)
+        private static bool DrawRow(Rect row, PickerItem item, int index, bool selected,
+            bool hovered)
         {
-            bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
-            Widgets.DrawBoxSolid(row, UiColors.Card);
-            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered);
+            UiZebra.Draw(row, index);
+            if (selected || hovered)
+            {
+                UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered);
+            }
 
             float swatchSize = ZoneManagerMetrics.SwatchSize;
             Rect swatch = new Rect(row.x + UiSpacing.RowPadding,
@@ -210,20 +218,17 @@ namespace OrderedWork.UI
             UiBorder.Draw(swatch);
 
             float labelX = swatch.xMax + UiSpacing.Pad;
-            Rect labelRect = new Rect(labelX, row.y,
-                Mathf.Max(0f, row.xMax - UiSpacing.RowPadding - labelX), row.height);
-            TextAnchor previousAnchor = Text.Anchor;
-            bool previousWrap = Text.WordWrap;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Text.WordWrap = false;
-            Widgets.LabelEllipses(labelRect, item.Label);
-            Text.WordWrap = previousWrap;
-            Text.Anchor = previousAnchor;
+            Rect labelRect = WorkPanel.RowSlice(row, labelX,
+                Mathf.Max(0f, row.xMax - UiSpacing.RowPadding - labelX));
+            WorkPanel.DrawRowText(labelRect, item.Label);
 
-            TooltipHandler.TipRegion(row, string.Format(
-                OrderedWorkText.T("OrderedWork.Zone.Picker.RowTip",
-                    "{0} — click or press Enter to assign."),
-                item.Label));
+            if (hovered)
+            {
+                TooltipHandler.TipRegion(row, string.Format(
+                    OrderedWorkText.T("OrderedWork.Zone.Picker.RowTip",
+                        "{0} — click, double-click or press Enter to assign."),
+                    item.Label));
+            }
             return Widgets.ButtonInvisible(row);
         }
 
@@ -239,6 +244,7 @@ namespace OrderedWork.UI
         private void PickItem(PickerItem item)
         {
             Area? area = item.Area;
+            previewArea = null;
             onPick?.Invoke(area);
             Close();
         }

@@ -470,6 +470,22 @@ namespace OrderedWork.UI
         internal static void DrawHeldCard(WorkControlInteraction interaction)
         {
             Vector2 mouse = Event.current.mousePosition;
+            if (interaction.ZonePaintActive)
+            {
+                Area? area = interaction.ZonePaintArea;
+                string zoneLabel = area != null
+                    ? area.Label ?? ""
+                    : OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.Common.Unrestricted", "Unrestricted");
+                string tip = string.Format(
+                    OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.WorkControl.ZonePaintTip",
+                        "Zone: {0} — drag across rows to assign."),
+                    zoneLabel);
+                UiDragGhost.DrawFloating(null, zoneLabel, mouse,
+                    new Vector2(0f, WorkControlZoneColumnMetrics.CellHeight), null, tip);
+                return;
+            }
             if (interaction.DraggingPalette && interaction.PaletteWorkType != null)
             {
                 bool incapable = interaction.PaletteHoverPawn != null

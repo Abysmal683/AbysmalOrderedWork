@@ -223,6 +223,8 @@ namespace OrderedWork.Tests
                 TestWorkControlZonePaintTraversal);
             Run("Zone picker search matches labels and keys case-insensitively",
                 TestZonePickerSearch);
+            Run("Zone picker starts with no selection and clears out-of-range selection",
+                TestZonePickerSelection);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -6452,6 +6454,16 @@ namespace OrderedWork.Tests
                 "Non-matching query is rejected");
             Assert(ZonePolicyRules.ZonePickerMatches("Barn", null, null),
                 "Null query and key are tolerated");
+        }
+
+        private static void TestZonePickerSelection()
+        {
+            AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(-1, 3, false));
+            AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(0, 3, true));
+            AssertEqual(1, ZonePolicyRules.ZonePickerSelection(1, 3, false));
+            AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(3, 3, false));
+            AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(-2, 3, false));
+            AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(0, 0, false));
         }
 
         private static void TestSafeZoneWeights()
