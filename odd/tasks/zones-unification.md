@@ -75,3 +75,18 @@ S15. Work Control zone column default ON (workControlZoneColumn default true, mi
 S16. Tidy loose data: scan/remove unused localization keys, dead fields/helpers/stores left from previous zone iterations; report findings.
 
 Status: S13-S16 done in `425ef4a` (suite 234), with the remaining unused config keys removed from all three language files in the working tree. `ZoneAreaKind`/`KindOf` + `ZonePolicyRules.IsImportantArea` filter `MergeZoneList`; `DescribeMapAreas`/`CollectMapAreas`/`AssignableAreas` include only Home and `Area_Allowed`; `ZonePolicyRules.DefaultWorkControlZoneColumn` true and `ResolveWorkControlZoneColumn` migrates older settings to on while preserving explicit off. `SafeZoneRules` adds `HomeKey`/`IsHomeKey`/`DefaultMapEntries`/`HasStoredMapList`/`EffectiveMapEntries`; `SafeZoneStore.CopyEffectiveEntriesForMap` replaces the removed aliases; `ZoneAssignmentService` adds `EnsureDefinitionForArea`, `SafeZoneCandidates`, `ResolveSafeZoneArea`, `CanUseAreaActions`, and direct public `Designator_AreaAllowed.selectedArea` activation with `SelectedDesignator` verification. Safe-zone rows in both surfaces drop per-row buttons, keep left-drag reorder/right-click remove and the `Add (n/5)` row; Zone Manager `EnsureSafeZoneEntries` refreshes on map switch/store version. New pure tests `TestZoneTechnicalFilter`, `TestWorkControlZoneColumnDefault`, `TestSafeZoneHomeDefault`; suite 234.
+
+## Round 32 — Zone permissions, map preview, interactions, camera wheel, safe-zone fixes
+
+S17. Home zone: can expand/reduce/invert; cannot be deleted or renamed. All other zones (Area_Allowed): expand/reduce/invert/rename/delete/color.
+S18. Camera mouse-wheel zoom must work while Equipment Editor and Details dialog (all tabs) are open (same non-blocking window behavior as Zone Manager).
+S19. Safe-zone auto assignment bug: pawns are being auto-assigned again in bulk (~10 pawns) without cause; mentally broken/incapacitated exempt is normal; fix the trigger/API reaction and add Log & debugging (dedicated log category/messages) for the evaluation/assignment process.
+S20. Selecting/hovering a zone in Zone Manager previews its cells on the map (visible like vanilla area assignment preview).
+S21. Zone Manager mouse interactions: right-click FloatMenu with all zone actions + make/remove safe zone + assign to all pawns; double-click toggles safe zone (also in safe-zone rows removes); menus/rows consistent.
+S22. Switching maps filters zones (don't show missing-as-red); red state only means the area exists but has 0 cells (size 0).
+S23. Safe-zone rows: fix drag reorder being captured by parent window drag; border default when OK and red only when the zone has no assigned area on this map (not blue).
+
+## Round 33 — Work Control zone column paint + scrollable picker
+
+S24. Zone column paintable: dragging from a pawn's zone cell across neighbouring pawn rows applies that zone to every traversed pawn (vanilla-like drag assignment paint).
+S25. Large zone lists: zone selection menus (per-pawn cell and header apply-all) must be scrollable/searchable (scrollable picker with search instead of overflowing FloatMenu).
