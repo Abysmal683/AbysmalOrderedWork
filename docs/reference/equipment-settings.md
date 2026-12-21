@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, and Round 32-33 safe-zone logging, zone permissions and zone-column paint/picker).
+Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, and Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows).
 
 ## Settings layout
 
@@ -107,7 +107,10 @@ Applies to both axes in the editor Added Global/Local lists, editor inventory
 cells, the pawn local/required lists and the assigned-set list, and — since
 round 16 — to every other reorder surface that reads
 `UiDragGhost.DestinationBodyEnabled`: WorkPanel row lists (`UiDragList`), the
-mod-settings reorder lists, and the Split/Merge panel. The scheduler brush has no
+mod-settings reorder lists, and the Split/Merge panel (the Zone Manager and Details
+safe-zone rows also use the shared `UiDragGhost` body-gap ghost plus tooltip, and
+`UiDragState.DragThreshold` 4 px is the single press-to-drag threshold shared with
+`UiDragList`). The scheduler brush has no
 destination slot, so it paints in place with no gap or insertion line. The old
 `useGap` local in the editor Added Local list (which left the setting effectively
 dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
@@ -135,10 +138,14 @@ current version is stored.
 - On (default): Work Control shows a 128 px per-pawn zone column between the pawn names and
   the work lanes. A plain click on a pawn's zone cell opens the scrollable searchable
   `Dialog_ZonePicker` (`Unrestricted` plus only Home and player allowed areas of the current
-  map; technical vanilla areas excluded; search by label or key, click/Enter assign, Up/Down,
-  Esc), and dragging across rows past `PaintDragThreshold` paints the source zone onto every
-  traversed pawn. The `Apply to all` column header opens the same picker and assigns the
-  chosen zone to every colonist of the current map.
+  map; technical vanilla areas excluded; search by label or key, no default selection — hover
+  or keyboard only, zebra rows, live map preview of the hovered area, click/double-click/Enter
+  assign, Up/Down, Esc), and dragging across rows past `PaintDragThreshold` paints the source
+  zone onto every traversed pawn, playing `SoundDefOf.Designate_ZoneAdd_AllowedArea` once per
+  gesture and showing a floating zone ghost with its `ZonePaintTip` tooltip near the cursor.
+  The `Apply to all` column header opens the same picker and assigns the chosen zone to every
+  colonist of the current map (with the same sound). Releasing outside clears the paint on the
+  shared every-frame release poll (`CancelIfReleased`).
 - Off: hides the zone column; every Work Control metric stays unchanged.
 
 The same setting is toggled from the Work Control top-bar `Zone column` button

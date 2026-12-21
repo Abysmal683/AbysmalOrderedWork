@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint, scrollable zone picker).
+Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -174,30 +174,31 @@ Margin is outside the background. Padding is inside it.
   two rows of three (`Rename`/`Color`/`Delete` above `Expand`/`Reduce`/`Invert`).
 - Zone list rows are 28 px with a 6 px gap, an 18 px swatch (clickable to open the color
   picker), ellipsized label and used-by count; the list uses `UiScrollPane` with its own
-  owner token. Only Home and player allowed areas (including vanilla `Area 1`) plus global
-  definitions are listed; technical vanilla areas are excluded, definitions without an area
-  on the current map are hidden from the list, and a row draws a red `UiColors.ConfirmDanger`
-  border only when the area exists with zero cells (`ZonePolicyRules.IsZoneEmpty`). Selected
-  and hovered rows preview their cells on the map through `Area.MarkForDraw`; right-click
-  opens the row action `FloatMenu` and double-click toggles safe-zone membership. Inline
-  rename replaces the label inside the row with a 24 px field and Save/Cancel buttons that
-  reach the row edges; there is no separate name label. Allowed-area rows without a
-  definition (including `Area 1`) promote via `EnsureDefinitionForArea` on Rename, Color or
-  safe-zone add; kind permissions (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/
+  owner token. The list is built live from the map's Home and player allowed areas
+  (`ZonePolicyRules.BuildZoneList`; no global definitions); technical vanilla areas are
+  excluded and a row draws a red `UiColors.ConfirmDanger` border only when the area exists
+  with zero cells (`ZonePolicyRules.IsZoneEmpty`). Swatches read the live `area.Color`.
+  Selected and hovered rows preview their cells on the map through `Area.MarkForDraw`;
+  right-click opens the row action `FloatMenu` and double-click toggles safe-zone
+  membership. Inline rename replaces the label inside the row with a 24 px field and
+  Save/Cancel buttons that reach the row edges; there is no separate name label. Rename,
+  color and delete act on the actual area (per-map duplicate label check, `SetAreaColor` from
+  the live color); kind permissions (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/
   `CanUseAreaActions`) gate the action buttons and menu entries.
-- The Safe zones section grows with its effective entry count (`SafeZoneSectionHeightFor`,
-  0..5 rows), has a bold header (`SafeZoneHeaderHeight` 18, title `Safe zones — {map}`),
+- The Safe zones section grows with its effective name count (`SafeZoneSectionHeightFor`,
+  0..5 rows), has a bold header (`SafeZoneHeaderHeight` 18, title `Safe zones`),
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
-  the zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border only
-  when no area is assigned on this map (`UiColors.SafeZoneOk` blue removed) and a single
-  label (no per-row picker/remove buttons), then a 20 px `Add (n/5)` row. There is no
-  checkbox and no selected state; left-drag reorders through `UiDragState("safe-zone")` and
-  right-click or double-click removes, with the list cache refreshed on map switch and store
-  changes. Hovering a row previews its area cells on the map; the section sets
-  `blockWindowDrag` while a row is hovered or dragged and applies `draggable =
-  !blockWindowDrag` so row drags are not captured by the parent window. Maps without a
-  stored list show the default Home entry (explicit empty stays empty; Home is
-  addable/resolvable) and technical vanilla areas are never offered.
+  the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
+  when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
+  single label (no per-row picker/remove buttons), then a 20 px `Add (n/5)` row. There is
+  no checkbox and no selected state; rows reorder through the shared
+  `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged label and
+  tooltip (`UiDragState.DragThreshold`), and right-click or double-click removes, with the
+  list cache refreshed on store-version/map changes. Hovering a row previews its area cells
+  on the map; the section sets `blockWindowDrag` while a row is hovered or dragged and
+  applies `draggable = !blockWindowDrag` so row drags are not captured by the parent window.
+  The list is one global name list (unset shows the default Home entry, explicit empty stays
+  empty) and technical vanilla areas are never offered.
 - Minimized state: `Expand`/`Reduce` buttons are enabled only when
   `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
   map) and activate the matching vanilla designators: allowed areas set the public
@@ -238,8 +239,11 @@ Margin is outside the background. Padding is inside it.
   row, while a plain click on the start row opens `Dialog_ZonePicker` on release. The
   picker is a 420x460 resizable/draggable window on `UiPresetDialog.DrawFrame` with a
   `UiSearchField`, `UiScrollPane` list (private owner, `PresetDialogMetrics` row height/gap),
-  swatch/label/tooltip hover/selected rows, Up/Down and Esc keys and click/Enter assign;
-  `ZonePolicyRules.ZonePickerMatches` filters by trimmed label or key.
+  `UiZebra.Draw` zebra rows, swatch/label/tooltip hover/selected rows with no default
+  selection on open or after a search change (`ZonePolicyRules.ZonePickerSelection`), live map
+  preview of the hovered/keyboard-selected area (`Area.MarkForDraw`, cleared on close), Up/Down
+  and Esc keys and click/double-click/Enter assign; `ZonePolicyRules.ZonePickerMatches`
+  filters by trimmed label or key.
 - The Work Control tab keeps its title, palette, search row and top-bar actions with zero
   colonists; only the colonist-list viewport shows the empty message (`No free colonists`, or
   `No pawns match` when a filter hides every colonist).

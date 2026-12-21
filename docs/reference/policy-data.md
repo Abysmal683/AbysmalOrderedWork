@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint, scrollable zone picker). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -20,8 +20,8 @@ Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone
 | Schedule presets | `Config/OrderedWork/schedules` | Named 24-slot timetable presets |
 | Focus presets | `Config/OrderedWork/focus` | Named hourly focus presets |
 | Equipment sets | `Config/OrderedWork/EquipmentSets` | Global equipment sets |
-| Zone definitions | `Config/OrderedWork/zones/<key>.json` | Global `ZoneDefinition` (key, label, color) |
-| Safe zones | `Config/OrderedWork/safe-zones.json` | Per-map-name ordered `SafeZoneEntry` lists, max 5 each (schema 2; unset maps effective `[Home]`, explicit empty preserved) |
+| Zone definitions | `Config/OrderedWork/zones/<key>.json` | Legacy read-only `ZoneDefinition` cache (key, label, color) used only for schema 1/2 and `zoneKey` migration; live zones are the map's RimWorld areas |
+| Safe zones | `Config/OrderedWork/safe-zones.json` | Global ordered logical zone names, max 5 (schema 3; unset effective `[Home]`, explicit empty preserved) |
 | Pawn policy | Colony save via `OrderedWorkGameComponent` | Per-pawn order, overrides, schedule, zones, safe-zone override and equipment |
 
 ## Global profile
@@ -69,7 +69,7 @@ PawnWorkOrder
   hourFocusOverrides[]
   zones[]                    PawnZoneBinding (mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, source, zoneKey)
   safeZoneMode               Inherit | Own (default Inherit)
-  safeZoneKeys[]             max 5 normalized zone keys (used when Own)
+  safeZoneKeys[]             max 5 normalized zone names (used when Own)
   mandatoryEquipmentSetIds[]
   emergencyEquipmentSetIds[]
   principalEquipmentSetIds[]
@@ -79,55 +79,60 @@ PawnWorkOrder
 
 Rules:
 
-- `policySchemaVersion` is 4.
+- `policySchemaVersion` is 5.
 - `workTypeOrder[]` is the persisted per-pawn order.
 - Hour focus is a sparse overlay; it never rewrites the base order.
 - Equipment roles are pawn-scoped. WorkType equipment is global profile state.
 - `equipmentOverrides` supports `forced_apparel`, `primary_equipment` and `inventory` (signed delta; retention is always Fixed, legacy Dynamic fields are ignored).
 - `inventoryOrder[]` is the persisted per-pawn Required-inventory order. It contains unique Def names and survives save/load.
-- `zones[]` is one `PawnZoneBinding` per map: `areaId`/`areaUniqueId`/`areaLabel` for the legacy resolution path plus the additive `zoneKey` (empty on legacy saves); resolution tries the saved binding by area id, unique load id, zone key and label fallback.
-- `safeZoneMode`/`safeZoneKeys` are additive safe-zone override fields (invalid modes reset to `Inherit`; keys trimmed, deduped and capped at 5 by `PolicyValidation.NormalizeSafeZoneKeys`).
+- `zones[]` is one `PawnZoneBinding` per map: `areaId`/`areaUniqueId`/`areaLabel` for the legacy resolution path plus the additive `zoneKey` (empty on legacy saves); resolution tries the live area id, unique load id, zone name or migrated legacy key, then the saved label fallback.
+- `safeZoneMode`/`safeZoneKeys` are additive safe-zone override fields (invalid modes reset to `Inherit`; names trimmed, deduped, `Home` canonicalized and capped at 5 by `PolicyValidation.NormalizeSafeZoneNames`). Records older than policy schema 5 migrate legacy `safeZoneKeys` keys to zone names through `SafeZoneRules.MigrateLegacyNames` and `ZoneDefinitionStore.LegacyKeyToNameMap`.
 
 ## Zones and safe zones
 
 ```text
-ZoneDefinition
+ZoneDefinition (legacy, read only)
   SchemaVersion (1)
   Key            logical key derived from the label
   Label
   ColorHex       one of the 8 palette colors
   ModifiedUtc
 
-SafeZoneMapList
-  MapName        trimmed map name (case-insensitive identity)
-  Entries[]      max 5, normalized
+legacy SafeZoneEntry / SafeZoneMapList (schema 1/2, read only for migration)
+  Key            legacy ZoneDefinition key or reserved "home"
+  MapName        trimmed map name
 
-SafeZoneEntry
-  Key            ZoneDefinition key or reserved "home" for the map Home area
-  Enabled        always true for map-scoped entries
+SafeZoneStore schema 3 (current)
+  Names[]        up to 5 logical zone names (trimmed, deduped, "Home" canonical)
 ```
 
-- Zone definitions are global; each map resolves them to an `Area_Allowed` by label
-  (`ZoneAssignmentService.ResolveZoneArea`). Only Home and player-created allowed areas
-  (including vanilla `Area 1`, promoted to a `ZoneDefinition` on rename/color/safe-zone add
-  through `EnsureDefinitionForArea`) are listed/assignable; technical vanilla areas
-  (`BuildRoof`, `NoRoof`, `SnowOrSandClear`, `PollutionClear`, etc.) are excluded, never
+- Zone identity is the live RimWorld area: each map lists its own `Area_Home` and
+  `Area_Allowed` (`ZonePolicyRules.BuildZoneList`, sorted by label, unique id and area id).
+  The same zone name is allowed on different maps; duplicate names are checked only within
+  the current map (`ZonePolicyRules.IsAreaLabelAvailable`, `ZoneAssignmentService.RenameArea`/
+  `TryCreateZoneArea`). Rename/delete/color operate on the actual area (`SetLabel`/`Area.Delete`/
+  `SetAreaColor`), colors are always read live from `area.Color`, and `ZoneDefinitionStore` is
+  only a read-only legacy cache for migration. Only Home and player-created allowed areas
+  (including vanilla `Area 1`/`Area 2`/`Area 3`) are listed/assignable; technical vanilla
+  areas (`BuildRoof`, `NoRoof`, `SnowOrSandClear`, `PollutionClear`, etc.) are excluded, never
   assigned and never offered as safe zones (an optional separate view is deferred).
   `ZoneListEntry.Kind` records the entry kind; `CanRenameZone`/`CanDeleteZone`/`CanColorZone`
   allow only `Allowed` zones while `CanUseAreaActions` allows `Allowed` and `Home`;
-  `MergeZoneList` hides definitions without an area on the current map and `IsZoneEmpty`
-  marks red only an existing zero-cell area. These are derived rules, not stored fields.
-- Safe-zone lists are per map name (`SafeZoneStore` schema 2, `Maps[] { MapName, Entries[] }`):
-  other map names never inherit an entry and equal names share one list; stored empty lists
-  are preserved, and a map without a stored list resolves to the default `[Home]` entry
-  (`SafeZoneRules.DefaultMapEntries`/`EffectiveMapEntries`, reserved `home` key resolved by
-  `ResolveSafeZoneArea` to the map's `Area_Home`). Home is addable/resolvable; a legacy
-  schema-1 global list migrates only to the current map name. Entry state on a map is `Ok`,
-  `MissingZone`, `MissingArea` or `NoSpace` (`SafeZoneRules.ResolveEntryState`), shown as the
-  default/red row state in the Zone Manager (red only when no area is assigned on this map;
-  blue removed; label-only rows left-drag reorder, right-click or double-click remove,
-  parent window drag blocked while dragging/hovering; `Add (n/5)` remains). `ContainsKey` and
-  `ToggleEntry` back double-click safe-zone membership toggling on zone rows (max 5).
+  `IsZoneEmpty` marks red only an existing zero-cell area. These are derived rules, not stored
+  fields.
+- Safe zones are one global ordered name list (`SafeZoneStore` schema 3, `Names[]`, up to 5):
+  a missing file is unset and resolves to the default `[Home]`
+  (`SafeZoneRules.EffectiveNames`/`DefaultNames`), an explicit stored empty list stays empty,
+  and names resolve on the current map by trimmed case-insensitive area label
+  (`SafeZoneRules.MatchesAreaName`, `ZoneAssignmentService.ResolveSafeZoneArea`; the reserved
+  Home name/key also matches the map's `Area_Home`). A name with no area on the current map is
+  `MissingZone` (red row plus a tooltip naming it), an existing zero-cell area is `NoSpace`,
+  otherwise `Ok` (`SafeZoneRules.ResolveEntryState`). Schema 1/2 files and per-pawn own lists
+  migrate to names on load (`MigrateLegacyNames`/`MigrateMapLists`); `RenameName` follows area
+  renames and `ToggleName` backs safe-zone membership toggling (max 5). Label-only safe-zone
+  rows in the Zone Manager and the Details Own list reorder with the shared
+  `UiDragState`/`UiDragGhost` body-gap ghost and tooltip, and right-click or double-click
+  removes.
 - Assignment is gated by `SafeZoneRules.ShouldAssign`: a missing candidate list or missing
   genuine threat need never applies, a matched safe current zone is a no-op, and a matched
   unsafe current zone or a pawn with no current safe-zone match only changes with a real

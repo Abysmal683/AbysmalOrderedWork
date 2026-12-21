@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint, scrollable zone picker).
+Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name).
 
 ## Preset JSON stores
 
@@ -26,36 +26,37 @@ Schedule, hourly focus and Work presets use the shared `AtomicJsonRecordStore<T>
 
 The store owns file mechanics; each preset type owns its schema, normalization, id policy and sort order.
 
-Zone data added in `e71c2cb`/`e666693`:
+Zone data (Round 34 S26/S27):
 
-- Global zone definitions: `ZoneDefinitionStore` uses one `AtomicJsonRecordStore<ZoneDefinition>`
-  record per definition under `Config/OrderedWork/zones/<key>.json` (schema 1, fields `Key`,
-  `Label`, `ColorHex`, `ModifiedUtc`); `LoadCached` caches for 250 game ticks and
-  `Save`/`Delete` invalidate the cache. The dead store aliases (`Version`, `DirectoryPath`,
-  `PathFor`, `LoadAll`, `TryLoadByKey`) were removed in Round 31.
-- Per-map-name safe-zone lists (round 29 `bc9dcd4`, Round 31 Home default): `SafeZoneStore`
-  writes `Config/OrderedWork/safe-zones.json` with schema 2,
-  `{ "schemaVersion": 2, "maps": [ { "mapName", "entries": [ { "key", "enabled" } ] } ] }`
-  (written to `.tmp` then `File.Replace`). Each map name owns at most 5 normalized entries
-  (trimmed, deduped, `enabled` forced true); map names are trimmed and compared
-  case-insensitively, other map names never inherit an entry and equal names share one list.
-  Stored empty map lists are preserved; maps without a stored list resolve through
-  `SafeZoneRules.EffectiveMapEntries` to the default `[Home]` entry (reserved `home` key),
-  while Home is addable/resolvable and technical vanilla areas are never listed/assigned.
-  A legacy schema-1 `entries` list migrates only to `Find.CurrentMap`'s name and is dropped
-  when no concrete map name is available; unsupported schemas are warned and ignored. The
-  store keeps an in-memory cache (`LoadCached`/`CopyCached`/`Version`) plus
-  `CopyEffectiveEntriesForMap(mapName)` and `SaveMapEntries(mapName, entries)`; the dead
-  aliases `Load`, `CopyEntriesForMap`, `InvalidateCache` and `Save` were removed in Round 31.
+- Zone identity is the map's live RimWorld areas (`Area_Home` + `Area_Allowed`), so zones
+  are saved with the colony and vanilla maps; no new global zone files are written. The old
+  `ZoneDefinitionStore` (`Config/OrderedWork/zones/<key>.json`, `AtomicJsonRecordStore`,
+  schema 1, fields `Key`, `Label`, `ColorHex`, `ModifiedUtc`; 250-tick `LoadCached`) is
+  retired to a read-only legacy cache that only feeds `LegacyKeyToNameMap()` for schema 1/2
+  safe-zone and `zoneKey` migration (`Save`/`Delete` removed in Round 34, as are the dead
+  aliases removed in Round 31).
+- Safe zones: `SafeZoneStore` writes `Config/OrderedWork/safe-zones.json` with schema 3,
+  `{ "schemaVersion": 3, "names": [ "Home", ... ] }` (written to `.tmp` then
+  `File.Replace`). `Names[]` is one global ordered list of at most 5 logical zone names
+  (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to `Home`). A missing
+  file or null list is unset and resolves through `SafeZoneRules.EffectiveNames` to the
+  default `[Home]`; an explicit stored empty list stays empty. Schema 1 (`entries` keys) and
+  schema 2 (`maps[] { mapName, entries[] }`) files migrate on load to names via
+  `SafeZoneRules.MigrateLegacyNames`/`MigrateMapLists` with
+  `ZoneDefinitionStore.LegacyKeyToNameMap`; unsupported schemas are warned and ignored. The
+  store keeps an in-memory cache plus `CopyEffectiveNames()`, `SaveNames(names)` (refreshes
+  cache, bumps `Version`) and `RenameName(oldName, newName)`.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
-  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]`).
-- Round 32 changed no zone or safe-zone schema: Home/Allowed permissions
-  (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), hidden missing map
-  areas, the zero-cell red row state (`IsZoneEmpty`), Zone Manager preview/right-click/
-  double-click interactions, the threat-required `SafeZoneRules.ShouldAssign` gating,
-  downed-pawn eligibility and `OrderedWorkLogCategory.SafeZone` logging are all runtime
-  behavior and derived UI state. Round 33 likewise adds no persisted state: zone-column
-  paint state and `Dialog_ZonePicker` search/selection are session-only.
+  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]` now holding zone names). Policy schema is 5
+  (`CurrentPolicySchemaVersion`): records older than 5 migrate `safeZoneKeys` from legacy
+  definition keys to zone names once via `ZoneDefinitionStore.LegacyKeyToNameMap`, then
+  normalize through `PolicyValidation.NormalizeSafeZoneNames`.
+- Round 32/33 persisted nothing new: permissions
+  (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), the zero-cell red row
+  state (`IsZoneEmpty`), Zone Manager preview/right-click/double-click interactions, the
+  threat-required `SafeZoneRules.ShouldAssign` gating, downed-pawn eligibility,
+  `OrderedWorkLogCategory.SafeZone` logging, zone-column paint state and `Dialog_ZonePicker`
+  search/selection are runtime behavior and session-only UI state.
 
 ## Work configuration services
 
@@ -83,8 +84,8 @@ Config/OrderedWork/
   reference.json          captured vanilla/original state
   active-profile.txt      selected profile name
   zones/
-    <key>.json            global ZoneDefinition (key, label, color)
-  safe-zones.json         safe-zone lists per map name (schema 2, max 5 zone keys each)
+    <key>.json            legacy ZoneDefinition (read-only cache for migration)
+  safe-zones.json         global safe-zone zone names (schema 3, max 5 names)
   backups/
 ```
 
