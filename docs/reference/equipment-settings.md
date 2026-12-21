@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-18** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the round 30 Work Control zone column setting and Round 31 default-on migration).
+Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, and Round 32-33 safe-zone logging, zone permissions and zone-column paint/picker).
 
 ## Settings layout
 
@@ -25,7 +25,8 @@ non-persisted set on the mod instance). Integer sliders share
   column`), `Safe zones` (the four
   safe-zone weight sliders), `Equipment system`
   (equipment toggles, radius/margin/anchors sliders, apparel drag slot body),
-  `Profiles`, `Diagnostics` (log categories and the dense-rank spike), `Danger
+  `Profiles`, `Diagnostics` (log categories including `Safe zones`,
+  and the dense-rank spike), `Danger
   zone` (`Reset config mod all` with two-step confirmation).
 - **Rules** tab: `Work types and order`, `Recommendation pins` (with `Prioritize
   low-level passion over work without skill`), `Recommendation passion weights`,
@@ -52,6 +53,16 @@ safety score, 0..100 each) and four slider rows drawn with
 Values are clamped on load and on draw (`SafeZoneWeights.Clamp`, 0..100) and read by the
 safe-zone assigner through `OrderedWorkSettings.CurrentSafeZoneWeights`. The weight total
 is used to normalize the weighted sum into a 0..1 safety score.
+
+## Safe-zone logging
+
+Mod Settings → General → **Diagnostics** has a `Safe zones` log checkbox
+(`OrderedWork.Config.General.LogSafeZone`, `OrderedWorkLogCategory.SafeZone`, bit 128,
+included in `All`). When enabled, `SafeZoneService` logs `[SafeZone]` trigger/evaluate/assign
+and skip lines (pawn, trigger, source, current/target, selection/score/fallback/threat flags,
+eligibility state and skip reason) plus a per-trigger summary (`pawns`/`eligible`/`assigned`/
+`skipped`/`ineligible`/`threats`) to `Player.log`. With it off, no safe-zone lines are
+written.
 
 ## Enable/disable
 
@@ -122,9 +133,12 @@ without the version stamp (`workControlZoneColumnVersion`) migrate to `true` thr
 current version is stored.
 
 - On (default): Work Control shows a 128 px per-pawn zone column between the pawn names and
-  the work lanes, with a zone picker per pawn (`Unrestricted` plus only Home and player
-  allowed areas of the current map; technical vanilla areas excluded) and an `Apply to all`
-  column header that assigns the chosen zone to every colonist of the current map.
+  the work lanes. A plain click on a pawn's zone cell opens the scrollable searchable
+  `Dialog_ZonePicker` (`Unrestricted` plus only Home and player allowed areas of the current
+  map; technical vanilla areas excluded; search by label or key, click/Enter assign, Up/Down,
+  Esc), and dragging across rows past `PaintDragThreshold` paints the source zone onto every
+  traversed pawn. The `Apply to all` column header opens the same picker and assigns the
+  chosen zone to every colonist of the current map.
 - Off: hides the zone column; every Work Control metric stays unchanged.
 
 The same setting is toggled from the Work Control top-bar `Zone column` button

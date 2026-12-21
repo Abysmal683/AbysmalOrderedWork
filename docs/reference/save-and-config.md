@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup).
+Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint, scrollable zone picker).
 
 ## Preset JSON stores
 
@@ -49,6 +49,13 @@ Zone data added in `e71c2cb`/`e666693`:
   aliases `Load`, `CopyEntriesForMap`, `InvalidateCache` and `Save` were removed in Round 31.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
   `zoneKey`, `safeZoneMode`, `safeZoneKeys[]`).
+- Round 32 changed no zone or safe-zone schema: Home/Allowed permissions
+  (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), hidden missing map
+  areas, the zero-cell red row state (`IsZoneEmpty`), Zone Manager preview/right-click/
+  double-click interactions, the threat-required `SafeZoneRules.ShouldAssign` gating,
+  downed-pawn eligibility and `OrderedWorkLogCategory.SafeZone` logging are all runtime
+  behavior and derived UI state. Round 33 likewise adds no persisted state: zone-column
+  paint state and `Dialog_ZonePicker` search/selection are session-only.
 
 ## Work configuration services
 

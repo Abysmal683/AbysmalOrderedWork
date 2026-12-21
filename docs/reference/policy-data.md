@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-18** (rounds 22-31, zone filtering, safe-zone Home default and drag rows, Work Control zone column default on and unused-key cleanup). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-21** (rounds 22-33: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint, scrollable zone picker). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -113,6 +113,10 @@ SafeZoneEntry
   through `EnsureDefinitionForArea`) are listed/assignable; technical vanilla areas
   (`BuildRoof`, `NoRoof`, `SnowOrSandClear`, `PollutionClear`, etc.) are excluded, never
   assigned and never offered as safe zones (an optional separate view is deferred).
+  `ZoneListEntry.Kind` records the entry kind; `CanRenameZone`/`CanDeleteZone`/`CanColorZone`
+  allow only `Allowed` zones while `CanUseAreaActions` allows `Allowed` and `Home`;
+  `MergeZoneList` hides definitions without an area on the current map and `IsZoneEmpty`
+  marks red only an existing zero-cell area. These are derived rules, not stored fields.
 - Safe-zone lists are per map name (`SafeZoneStore` schema 2, `Maps[] { MapName, Entries[] }`):
   other map names never inherit an entry and equal names share one list; stored empty lists
   are preserved, and a map without a stored list resolves to the default `[Home]` entry
@@ -120,9 +124,17 @@ SafeZoneEntry
   `ResolveSafeZoneArea` to the map's `Area_Home`). Home is addable/resolvable; a legacy
   schema-1 global list migrates only to the current map name. Entry state on a map is `Ok`,
   `MissingZone`, `MissingArea` or `NoSpace` (`SafeZoneRules.ResolveEntryState`), shown as the
-  blue/red row state in the Zone Manager (label-only rows left-drag reorder and right-click
-  remove; `Add (n/5)` remains).
-- Assignment is gated by `SafeZoneRules.ShouldAssign`: a matched safe current zone is a no-op, a matched unsafe current zone falls back, and a pawn with no current safe-zone match only enters a safe zone when a real threat need exists.
+  default/red row state in the Zone Manager (red only when no area is assigned on this map;
+  blue removed; label-only rows left-drag reorder, right-click or double-click remove,
+  parent window drag blocked while dragging/hovering; `Add (n/5)` remains). `ContainsKey` and
+  `ToggleEntry` back double-click safe-zone membership toggling on zone rows (max 5).
+- Assignment is gated by `SafeZoneRules.ShouldAssign`: a missing candidate list or missing
+  genuine threat need never applies, a matched safe current zone is a no-op, and a matched
+  unsafe current zone or a pawn with no current safe-zone match only changes with a real
+  threat need (calm periodic/load checks do nothing; explicit `SafeZoneApi.ApplySafeZone`
+  still applies). Downed pawns are skipped alongside drafted, mental, world/caravan and
+  ineligible pawns, and `OrderedWorkLogCategory.SafeZone` (bit 128, in `All`) logs
+  trigger/evaluation/assign/skip reasons.
 - The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20, clamped 0..100), not in the zone files.
 - Safe-zone evaluation is pure (`SafeZoneRules`); runtime triggers and the 250-tick tick live in `SafeZoneService`, with the public hooks in `SafeZoneApi`/`SafeZoneTriggers`.
 
