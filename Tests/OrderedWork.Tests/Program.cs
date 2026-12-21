@@ -215,6 +215,12 @@ namespace OrderedWork.Tests
                 TestWorkControlZoneColumnDefault);
             Run("Zone column cells resolve Unrestricted, definition and area targets",
                 TestZoneColumnCell);
+            Run("Work Control zone column paint row hit spans whole rows",
+                TestWorkControlZonePaintRowHit);
+            Run("Work Control zone column paint traversal covers skipped and reversed rows",
+                TestWorkControlZonePaintTraversal);
+            Run("Zone picker search matches labels and keys case-insensitively",
+                TestZonePickerSearch);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -6340,6 +6346,72 @@ namespace OrderedWork.Tests
             ZoneColumnCell noDefinitions = ZonePolicyRules.ColumnCell(areaOnly, null);
             AssertEqual("Yard", noDefinitions.Label);
             AssertEqual("#AABBCC", noDefinitions.ColorHex);
+        }
+
+        private static void TestWorkControlZonePaintRowHit()
+        {
+            const float rowHeight = 42f;
+            AssertEqual(-1, WorkControlZoneColumnMetrics.PaintRowAt(
+                -1f, 10f, 0f, 200f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth + 1f, 10f, 0f, 200f, rowHeight, 4));
+            AssertEqual(0, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, 1f, 0f, 200f, rowHeight, 4));
+            AssertEqual(0, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, rowHeight - 1f,
+                0f, 200f, rowHeight, 4));
+            AssertEqual(1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, rowHeight + 5f,
+                0f, 200f, rowHeight, 4));
+            AssertEqual(1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, 10f,
+                rowHeight, 200f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, rowHeight * 5f,
+                0f, 400f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, -1f, 0f, 200f, rowHeight, 4));
+            AssertEqual(-1, WorkControlZoneColumnMetrics.PaintRowAt(
+                WorkControlZoneColumnMetrics.ColumnWidth * 0.5f, 10f, 0f, 200f, rowHeight, 0));
+        }
+
+        private static void TestWorkControlZonePaintTraversal()
+        {
+            Assert(WorkControlZoneColumnMetrics.TraversedRows(1, 3, 5)
+                    .SequenceEqual(new[] { 1, 2, 3 }),
+                "Forward traversal includes every crossed row");
+            Assert(WorkControlZoneColumnMetrics.TraversedRows(3, 1, 5)
+                    .SequenceEqual(new[] { 1, 2, 3 }),
+                "Reverse traversal covers the same rows");
+            Assert(WorkControlZoneColumnMetrics.TraversedRows(2, 2, 5)
+                    .SequenceEqual(new[] { 2 }),
+                "Staying on one row yields only that row");
+            Assert(WorkControlZoneColumnMetrics.TraversedRows(5, 1, 3)
+                    .SequenceEqual(new[] { 1, 2 }),
+                "Traversal clamps to the existing rows");
+            AssertEqual(0, WorkControlZoneColumnMetrics.TraversedRows(-1, -1, 5).Count);
+            AssertEqual(0, WorkControlZoneColumnMetrics.TraversedRows(0, 2, 0).Count);
+            Assert(WorkControlZoneColumnMetrics.TraversedRows(2, 2, 3)
+                    .SequenceEqual(new[] { 2 }),
+                "Last row stays paintable");
+        }
+
+        private static void TestZonePickerSearch()
+        {
+            Assert(ZonePolicyRules.ZonePickerMatches("Barn", "barn", ""),
+                "Empty query matches every option");
+            Assert(ZonePolicyRules.ZonePickerMatches("Barn", "barn", "   "),
+                "Whitespace query matches every option");
+            Assert(ZonePolicyRules.ZonePickerMatches("Barn", "barn", "AR"),
+                "Label search ignores case");
+            Assert(ZonePolicyRules.ZonePickerMatches("Barn", "barn", "barn"),
+                "Key search matches the logical key");
+            Assert(ZonePolicyRules.ZonePickerMatches("Yard", "", "yard"),
+                "Area-only options match by label");
+            Assert(!ZonePolicyRules.ZonePickerMatches("Barn", "barn", "yard"),
+                "Non-matching query is rejected");
+            Assert(ZonePolicyRules.ZonePickerMatches("Barn", null, null),
+                "Null query and key are tolerated");
         }
 
         private static void TestSafeZoneWeights()

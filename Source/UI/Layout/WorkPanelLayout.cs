@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace OrderedWork.UI.Layout
@@ -512,6 +513,7 @@ namespace OrderedWork.UI.Layout
         public const float SwatchSize = 16f;
         public const float SwatchGap = 4f;
         public const float HeaderInset = 2f;
+        public const float PaintDragThreshold = 4f;
 
         /// <summary>Width the column takes from the lane area: 0 while hidden.</summary>
         public static float ColumnExtent(bool visible)
@@ -573,6 +575,68 @@ namespace OrderedWork.UI.Layout
             }
             float cellY = CellY(row, scrollY, rowHeight);
             return localY >= cellY && localY <= cellY + CellHeight ? row : -1;
+        }
+
+        /// <summary>
+        /// Row whose full band contains the point in column-local coordinates for
+        /// drag painting (R33 S24). Unlike <see cref="CellAt"/>, the row gaps count too
+        /// so a drag across rows paints continuously; outside the column is -1.
+        /// </summary>
+        public static int PaintRowAt(float localX, float localY, float scrollY,
+            float viewHeight, float rowHeight, int rowCount)
+        {
+            if (rowCount <= 0 || viewHeight <= 0f || rowHeight <= 0f)
+            {
+                return -1;
+            }
+            if (localX < 0f || localX > ColumnWidth)
+            {
+                return -1;
+            }
+            if (localY < 0f || localY > viewHeight)
+            {
+                return -1;
+            }
+            int row = (int)System.Math.Floor((localY + scrollY) / rowHeight);
+            return row >= 0 && row < rowCount ? row : -1;
+        }
+
+        /// <summary>
+        /// Every row crossed between two paint rows (inclusive, clamped to the
+        /// existing rows), so a fast drag skipping rows paints every passthrough pawn.
+        /// </summary>
+        public static List<int> TraversedRows(int fromRow, int toRow, int rowCount)
+        {
+            List<int> rows = new List<int>();
+            if (rowCount <= 0 || (fromRow < 0 && toRow < 0))
+            {
+                return rows;
+            }
+            int start = fromRow >= 0 ? fromRow : toRow;
+            int end = toRow >= 0 ? toRow : start;
+            if (start > end)
+            {
+                int swap = start;
+                start = end;
+                end = swap;
+            }
+            if (start < 0)
+            {
+                start = 0;
+            }
+            if (end >= rowCount)
+            {
+                end = rowCount - 1;
+            }
+            if (start >= rowCount || end < 0)
+            {
+                return rows;
+            }
+            for (int row = start; row <= end; row++)
+            {
+                rows.Add(row);
+            }
+            return rows;
         }
     }
 }

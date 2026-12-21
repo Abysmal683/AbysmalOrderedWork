@@ -822,6 +822,21 @@ namespace OrderedWork.Core
             return result;
         }
 
+        /// <summary>
+        /// True when a zone picker option matches the trimmed search text by label
+        /// or logical key (case-insensitive). An empty query matches every option.
+        /// </summary>
+        public static bool ZonePickerMatches(string? label, string? key, string? query)
+        {
+            string term = (query ?? "").Trim();
+            if (term.Length == 0)
+            {
+                return true;
+            }
+            return (label ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                || (key ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         /// <summary>Unrestricted cell for a pawn with no zone on the map.</summary>
         public static ZoneColumnCell UnrestrictedCell()
         {

@@ -96,6 +96,10 @@
   <OrderedWork.Zone.Clear>Clear restriction</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.ApplyAll>Apply to all pawns in map</OrderedWork.Zone.ApplyAll>
   <OrderedWork.Zone.ApplyAllTip>Assign the selected pawn's zone to every pawn on this map.</OrderedWork.Zone.ApplyAllTip>
+  <OrderedWork.Zone.Picker.Title>Choose zone</OrderedWork.Zone.Picker.Title>
+  <OrderedWork.Zone.Picker.ApplyAllTitle>Apply to all colonists</OrderedWork.Zone.Picker.ApplyAllTitle>
+  <OrderedWork.Zone.Picker.SearchTip>Search zones by name.</OrderedWork.Zone.Picker.SearchTip>
+  <OrderedWork.Zone.Picker.RowTip>{0} — click or press Enter to assign.</OrderedWork.Zone.Picker.RowTip>
   <OrderedWork.Zone.UsedByTip>Used by {0} pawn(s)</OrderedWork.Zone.UsedByTip>
   <OrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</OrderedWork.Zone.Warning>
   <OrderedWork.Zone.ScheduleTitle>Zone</OrderedWork.Zone.ScheduleTitle>
@@ -235,7 +239,7 @@
   <OrderedWork.WorkControl.WorkTypes>Work types: </OrderedWork.WorkControl.WorkTypes>
   <OrderedWork.WorkControl.ZoneApplyAll>Apply to all</OrderedWork.WorkControl.ZoneApplyAll>
   <OrderedWork.WorkControl.ZoneApplyAllTip>Assign the chosen zone to every colonist of the current map.</OrderedWork.WorkControl.ZoneApplyAllTip>
-  <OrderedWork.WorkControl.ZoneCellTip>{0} — click to choose this pawn's zone on the current map.</OrderedWork.WorkControl.ZoneCellTip>
+  <OrderedWork.WorkControl.ZoneCellTip>{0} — click to choose this pawn's zone, or drag across rows to paint it.</OrderedWork.WorkControl.ZoneCellTip>
   <OrderedWork.WorkControl.ZoneColumn>Zone column</OrderedWork.WorkControl.ZoneColumn>
   <OrderedWork.WorkControl.ZoneColumnTip>Show or hide the per-pawn zone column in Work Control.</OrderedWork.WorkControl.ZoneColumnTip>
   <OrderedWork.WorkTypes.GiversLabel>Givers:</OrderedWork.WorkTypes.GiversLabel>

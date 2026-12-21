@@ -167,6 +167,7 @@ namespace OrderedWork.UI
             {
                 Map? map = Find.CurrentMap;
                 List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
+                interaction.UpdateZonePaint(colonists, viewport.height, scrollY);
                 for (int i = 0; i < colonists.Count; i++)
                 {
                     if (!WorkControlZoneColumnMetrics.RowVisible(i, scrollY,
@@ -190,7 +191,7 @@ namespace OrderedWork.UI
                             WorkControlMetrics.RowHeight),
                         Mathf.Max(0f, columnWidth - WorkControlZoneColumnMetrics.CellInset * 2f),
                         WorkControlZoneColumnMetrics.CellHeight);
-                    DrawZoneCell(pawn, map, definitions, cellRect, interaction);
+                    DrawZoneCell(pawn, map, definitions, cellRect, i, interaction);
                 }
             }
             finally
@@ -201,7 +202,8 @@ namespace OrderedWork.UI
         }
 
         private static void DrawZoneCell(Pawn pawn, Map? map,
-            List<ZoneDefinition> definitions, Rect cellRect, WorkControlInteraction interaction)
+            List<ZoneDefinition> definitions, Rect cellRect, int rowIndex,
+            WorkControlInteraction interaction)
         {
             if (pawn == null || map == null)
             {
@@ -256,8 +258,10 @@ namespace OrderedWork.UI
                 && Event.current.button == 0
                 && cellRect.Contains(Event.current.mousePosition))
             {
-                interaction.OpenZoneMenu(pawn, map);
-                Event.current.Use();
+                if (interaction.BeginZonePaint(pawn, map, area, rowIndex))
+                {
+                    Event.current.Use();
+                }
             }
         }
 
