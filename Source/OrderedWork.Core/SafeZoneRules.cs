@@ -198,40 +198,49 @@ namespace OrderedWork.Core
             SafeZoneEnabledOverride.Inherit;
     }
 
-    /// <summary>R46 S70: how a pawn's normal zone resolves on one map.</summary>
+    /// <summary>R46 S70 / R47 S76: how a pawn's normal zone resolves on one map.</summary>
     public enum NormalZoneResolutionKind
     {
         None = 0,
-        Principal = 1,
-        Override = 2,
-        Inherited = 3
+        Shared = 1,
+        Override = 2
     }
 
     /// <summary>
-    /// R46 S70: pure effective normal-zone resolution for one pawn+map. Explicit
-    /// bindings on a map other than the principal/source map are overrides
-    /// (including explicit unrestricted/clear); without one the pawn inherits
-    /// the principal map's binding resolved by area name. None means no saved
-    /// binding applies and the caller should leave any live vanilla restriction
-    /// alone.
+    /// R46 S70 / R47 S76: pure effective normal-zone resolution for one pawn+map.
+    /// An unlinked map's explicit per-map override wins (including explicit
+    /// Unrestricted); a linked map inherits the pawn's shared normal-zone
+    /// assignment by area name (an explicit shared Unrestricted included). None
+    /// means no saved binding applies and the caller should leave any live
+    /// vanilla restriction alone.
     /// </summary>
     public sealed class NormalZoneResolution
     {
         public NormalZoneResolutionKind Kind { get; init; }
         public ZoneBinding? Binding { get; init; }
-        public ZoneBinding? SourceBinding { get; init; }
-        public int SourceMapUniqueId { get; init; } = SafeZoneRules.UnsetMapUniqueId;
 
         public bool HasResolution => Kind != NormalZoneResolutionKind.None;
         public bool IsOverride => Kind == NormalZoneResolutionKind.Override;
-        public bool IsInherited => Kind == NormalZoneResolutionKind.Inherited;
+        public bool IsShared => Kind == NormalZoneResolutionKind.Shared;
         public bool Unrestricted => Binding == null || Binding.Unrestricted;
     }
 
-    /// <summary>R39: pure snapshot of one pawn's complete zone configuration.</summary>
+    /// <summary>R47 S76: pure result of migrating legacy per-map bindings to the linked model.</summary>
+    public sealed class NormalZoneMigrationResult
+    {
+        public bool HasShared { get; init; }
+        public bool SharedUnrestricted { get; init; }
+        public string SharedAreaName { get; init; } = "";
+        public List<ZoneBinding> Overrides { get; init; } = new List<ZoneBinding>();
+    }
+
+    /// <summary>R39 / R47 S76: pure snapshot of one pawn's complete zone configuration.</summary>
     public sealed class PawnZoneClipboardSnapshot
     {
         public string SourceLabel { get; set; } = "";
+        public bool HasSharedNormalZone { get; set; }
+        public bool SharedNormalZoneUnrestricted { get; set; }
+        public string SharedNormalZoneArea { get; set; } = "";
         public List<ZoneBinding> Bindings { get; set; } = new List<ZoneBinding>();
         public List<SafeZoneClipboardList> SafeLists { get; set; } =
             new List<SafeZoneClipboardList>();
@@ -357,70 +366,47 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R39: effective map-level names: a present map override wins (an explicit
-        /// empty list stays empty), otherwise the global default (unset = [Home]).
+        /// R39 / R47 S73 linked maps: effective map-level names. A present map
+        /// override (unlinked map) wins (an explicit empty list stays empty); a
+        /// linked map (no override) uses the shared global default (unset = [Home]).
+        /// No map is special and no source map exists.
         /// </summary>
         public static List<string> MapEffectiveNames(bool hasMapOverride,
-            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames,
-            bool isSourceMap = false)
+            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames)
         {
-            return UseMapOverride(isSourceMap, hasMapOverride)
+            return UseMapOverride(hasMapOverride)
                 ? NormalizeNames(mapOverrideNames)
                 : EffectiveNames(globalNames);
         }
 
         /// <summary>
-        /// R40: the source map never uses a per-map override; it always resolves
-        /// to the global default. Other maps may use their override.
+        /// R47 S73: the map override applies whenever the map has one; every map
+        /// can be unlinked and linked maps use the shared config.
         /// </summary>
-        public static bool UseMapOverride(bool isSourceMap, bool hasMapOverride)
+        public static bool UseMapOverride(bool hasMapOverride)
         {
-            return !isSourceMap && hasMapOverride;
-        }
-
-        public static bool AllowUniqueMapOverride(bool isSourceMap)
-        {
-            return !isSourceMap;
+            return hasMapOverride;
         }
 
         /// <summary>
-        /// R40: legacy saves used 0 as the unset source-map sentinel; migrate that
-        /// old 0 to -1 once so new saves can select the real map with uniqueID 0.
-        /// </summary>
-        public static int NormalizeSourceMapUniqueId(int storedSourceMapUniqueId,
-            bool migrateLegacyZero)
-        {
-            if (storedSourceMapUniqueId < 0
-                || (migrateLegacyZero && storedSourceMapUniqueId == 0))
-            {
-                return UnsetMapUniqueId;
-            }
-            return storedSourceMapUniqueId;
-        }
-
-        /// <summary>
-        /// S58: uniform inheritance scope. A map without an active per-map override
-        /// (inheriting, including the source map) edits the global default so every
-        /// inheriting map follows; only a map whose own override is active edits
-        /// that isolated map block. The source map can never activate an override.
+        /// R47 S73 linked maps scope: editing an unlinked map (active map override)
+        /// writes its isolated block; a linked map (no override) edits the shared
+        /// global default for every linked map. Any map can be unlinked.
         /// </summary>
         public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
-            bool isSourceMap)
+            bool isSourceMap = false)
         {
-            if (isSourceMap || !isUniqueMap)
-            {
-                return SafeZoneEditScope.GlobalDefault;
-            }
-            return SafeZoneEditScope.MapOverride;
+            return isUniqueMap ? SafeZoneEditScope.MapOverride
+                : SafeZoneEditScope.GlobalDefault;
         }
 
         /// <summary>
-        /// S58: the enable-safe-zones switch follows the same uniform scope as list
-        /// edits: inheriting/source maps edit the global default; an active map
-        /// override edits its isolated enabled default.
+        /// R47 S73: the enable-safe-zones switch follows the same scope as list
+        /// edits: a linked map edits the shared global default; an unlinked map
+        /// edits its isolated enabled default.
         /// </summary>
         public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap,
-            bool isSourceMap)
+            bool isSourceMap = false)
         {
             return ResolveEditScope(isUniqueMap, isSourceMap);
         }
@@ -438,93 +424,62 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// S60: the scope/source control toggles the per-map override only on a
-        /// concrete map that is not the source map; the source map stays on the
-        /// global default.
+        /// R47 S73: any concrete map can link/unlink its own override; there is no
+        /// special source map restriction.
         /// </summary>
-        public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap)
+        public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap = false)
         {
-            return hasMap && AllowUniqueMapOverride(isSourceMap);
+            return hasMap;
         }
 
         /// <summary>
-        /// R43 S62: unified control state. A map with an active override shows the
-        /// own/override state; an inheriting map (including the source map) shows
-        /// the source map it inherits from; no map is unavailable.
+        /// R43 S62 / R47 S73: unified link/override control state. A map with an
+        /// active override (unlinked) shows the own/override state; a linked map
+        /// shows the shared/inherits state; no map is unavailable.
         /// </summary>
         public static SafeZoneScopeControlState ResolveScopeControlState(bool hasMap,
-            bool hasMapOverride, bool isSourceMap)
+            bool hasMapOverride, bool isSourceMap = false)
         {
             if (!hasMap)
             {
                 return SafeZoneScopeControlState.Unavailable;
             }
-            return UseMapOverride(isSourceMap, hasMapOverride)
+            return UseMapOverride(hasMapOverride)
                 ? SafeZoneScopeControlState.Override
                 : SafeZoneScopeControlState.Inherits;
         }
 
         /// <summary>
-        /// R43 S62: label text for the unified control. Inheriting shows the source
-        /// map name; override shows the own/override label and never the source name.
+        /// R43 S62: label text for the unified control. Inheriting shows the shared
+        /// label; override shows the own/override label.
         /// </summary>
         public static string ScopeControlLabel(SafeZoneScopeControlState state,
-            string? sourceMapLabel, string? overrideLabel, string? unavailableLabel)
+            string? sharedLabel, string? overrideLabel, string? unavailableLabel)
         {
             switch (state)
             {
                 case SafeZoneScopeControlState.Override:
                     return (overrideLabel ?? "").Trim();
                 case SafeZoneScopeControlState.Inherits:
-                    return (sourceMapLabel ?? "").Trim();
+                    return (sharedLabel ?? "").Trim();
                 default:
                     return (unavailableLabel ?? "").Trim();
             }
         }
 
-        /// <summary>R43 S62: source-map heir options appear only while inheriting.</summary>
+        /// <summary>R47 S73: source-map heir options are retired; there is no source map.</summary>
         public static bool ShouldShowSourceMapOptions(SafeZoneScopeControlState state)
         {
-            return state == SafeZoneScopeControlState.Inherits;
+            return false;
         }
 
         /// <summary>
-        /// R43 S62: available maps ordered for source selection (home/settlement
-        /// priority, stable input order within a priority, invalid entries skipped).
-        /// </summary>
-        public static List<SafeZoneSourceMap> OrderSourceMapCandidates(
-            IEnumerable<SafeZoneSourceMap>? maps)
-        {
-            List<SafeZoneSourceMap> priority = new List<SafeZoneSourceMap>();
-            List<SafeZoneSourceMap> remaining = new List<SafeZoneSourceMap>();
-            if (maps != null)
-            {
-                foreach (SafeZoneSourceMap? map in maps)
-                {
-                    if (map == null || !map.Available || map.UniqueId < 0)
-                    {
-                        continue;
-                    }
-                    if (map.IsPlayerHome || map.IsSettlement)
-                    {
-                        priority.Add(map);
-                    }
-                    else
-                    {
-                        remaining.Add(map);
-                    }
-                }
-            }
-            priority.AddRange(remaining);
-            return priority;
-        }
-
-        /// <summary>
-        /// R43 S62/R44 S64: deterministic scope picker entries: override toggle,
-        /// source-map heir options only while inheriting, and the three two-phase
-        /// reset actions (all overrides, pawns only, maps only). The per-map
-        /// reset action is intentionally absent: disabling the override returns
-        /// the map to inheritance.
+        /// R43 S62/R44 S64/R47 S73: deterministic scope picker entries: override
+        /// link toggle and the two-phase reset actions (all overrides, pawns only,
+        /// maps only, optionally pawn overrides on this map). Source-map heir
+        /// choices were removed with the linked maps model; the legacy sourceMaps
+        /// and resolvedSourceMapUniqueId parameters are kept only so the UI keeps
+        /// compiling until its linked-maps update.
         /// </summary>
         public static List<SafeZoneScopeMenuEntry> BuildScopeMenuEntries(
             SafeZoneScopeControlState state, bool canToggleOverride,
@@ -542,19 +497,6 @@ namespace OrderedWork.Core
                     Selected = state == SafeZoneScopeControlState.Override
                 }
             };
-            if (ShouldShowSourceMapOptions(state))
-            {
-                foreach (SafeZoneSourceMap map in OrderSourceMapCandidates(sourceMaps))
-                {
-                    result.Add(new SafeZoneScopeMenuEntry
-                    {
-                        Kind = SafeZoneScopeMenuEntryKind.SelectSourceMap,
-                        MapUniqueId = map.UniqueId,
-                        Enabled = true,
-                        Selected = map.UniqueId == resolvedSourceMapUniqueId
-                    });
-                }
-            }
             result.Add(new SafeZoneScopeMenuEntry
             {
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllOverrides,
@@ -802,20 +744,19 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R46 S68/S69: effective enabled for one pawn on one map. A per-pawn
-        /// per-map override entry wins (Inherit falls back to the effective map
-        /// enabled); only when no per-map entry exists does the legacy pawn-wide
-        /// enable override apply. The map override stays between maps and the
-        /// source map still ignores its stale override (map effective rules).
+        /// R46 S68/S69 / R47 S73: effective enabled for one pawn on one map. A
+        /// per-pawn per-map override entry wins (Inherit falls back to the
+        /// effective map enabled); only when no per-map entry exists does the
+        /// legacy pawn-wide enable override apply. A linked map uses the shared
+        /// global default; an unlinked map with an override uses its own.
         /// </summary>
         public static bool EffectivePawnEnabled(bool globalDefault,
             bool hasMapOverride, bool mapEnabledDefault, bool hasPawnMapOverride,
             SafeZoneEnabledOverride pawnMapEnabledOverride,
-            SafeZoneEnabledOverride legacyPawnEnabledOverride,
-            bool isSourceMap = false)
+            SafeZoneEnabledOverride legacyPawnEnabledOverride)
         {
             bool inheritedMapEnabled = IsEnabled(globalDefault, hasMapOverride,
-                mapEnabledDefault, SafeZoneEnabledOverride.Inherit, isSourceMap);
+                mapEnabledDefault, SafeZoneEnabledOverride.Inherit);
             SafeZoneEnabledOverride active = hasPawnMapOverride
                 ? NormalizeEnabledOverride(pawnMapEnabledOverride)
                 : NormalizeEnabledOverride(legacyPawnEnabledOverride);
@@ -866,16 +807,15 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R46 S70: effective normal-zone resolution for one pawn+map. An explicit
-        /// binding on the target map wins: it is the principal binding on the
-        /// principal/source map, or a per-map override elsewhere (explicit
-        /// Unrestricted included). Without a target binding a non-principal map
-        /// inherits the principal map's explicit binding by area name; missing
-        /// principal binding resolves to None so live vanilla restrictions remain.
+        /// R47 S76: pure normal-zone resolution for one pawn+map under the linked
+        /// maps model. An unlinked map's per-map override wins (including explicit
+        /// Unrestricted); a linked map inherits the pawn's shared assignment by
+        /// area name (explicit shared Unrestricted included). No shared binding and
+        /// no override resolves to None so live vanilla restrictions remain.
         /// </summary>
         public static NormalZoneResolution ResolveNormalZone(
-            IReadOnlyList<ZoneBinding>? bindings, int mapUniqueId,
-            int principalMapUniqueId)
+            bool hasShared, bool sharedUnrestricted, string? sharedAreaName,
+            IReadOnlyList<ZoneBinding>? overrides, int mapUniqueId)
         {
             if (mapUniqueId < 0)
             {
@@ -884,67 +824,67 @@ namespace OrderedWork.Core
                     Kind = NormalZoneResolutionKind.None
                 };
             }
-            ZoneBinding? explicitBinding = ZonePolicyRules.FindBinding(bindings, mapUniqueId);
-            if (explicitBinding != null)
+            ZoneBinding? overrideBinding = ZonePolicyRules.FindBinding(overrides,
+                mapUniqueId);
+            if (overrideBinding != null)
             {
                 return new NormalZoneResolution
                 {
-                    Kind = mapUniqueId == principalMapUniqueId
-                        ? NormalZoneResolutionKind.Principal
-                        : NormalZoneResolutionKind.Override,
-                    Binding = explicitBinding,
-                    SourceBinding = explicitBinding,
-                    SourceMapUniqueId = mapUniqueId
+                    Kind = NormalZoneResolutionKind.Override,
+                    Binding = CopyZoneBinding(overrideBinding, mapUniqueId)
                 };
             }
-            if (mapUniqueId == principalMapUniqueId || principalMapUniqueId < 0)
+            if (!hasShared)
             {
                 return new NormalZoneResolution
                 {
-                    Kind = NormalZoneResolutionKind.None,
-                    SourceMapUniqueId = mapUniqueId
+                    Kind = NormalZoneResolutionKind.None
                 };
             }
-            ZoneBinding? principal = ZonePolicyRules.FindBinding(bindings,
-                principalMapUniqueId);
-            if (principal == null)
+            if (sharedUnrestricted)
             {
                 return new NormalZoneResolution
                 {
-                    Kind = NormalZoneResolutionKind.None,
-                    SourceMapUniqueId = principalMapUniqueId
-                };
-            }
-            if (principal.Unrestricted)
-            {
-                return new NormalZoneResolution
-                {
-                    Kind = NormalZoneResolutionKind.Inherited,
+                    Kind = NormalZoneResolutionKind.Shared,
                     Binding = new ZoneBinding
                     {
                         MapUniqueId = mapUniqueId,
                         Unrestricted = true
-                    },
-                    SourceBinding = principal,
-                    SourceMapUniqueId = principalMapUniqueId
+                    }
                 };
             }
-            string name = NormalZoneAreaName(principal);
+            string name = NormalizeSharedAreaName(sharedAreaName);
+            if (name.Length == 0)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = NormalZoneResolutionKind.None
+                };
+            }
             return new NormalZoneResolution
             {
-                Kind = NormalZoneResolutionKind.Inherited,
+                Kind = NormalZoneResolutionKind.Shared,
                 Binding = new ZoneBinding
                 {
                     MapUniqueId = mapUniqueId,
                     AreaId = 0,
                     AreaUniqueId = "",
-                    AreaLabel = (principal.AreaLabel ?? "").Trim(),
+                    AreaLabel = name,
                     ZoneKey = name,
                     Unrestricted = false
-                },
-                SourceBinding = principal,
-                SourceMapUniqueId = principalMapUniqueId
+                }
             };
+        }
+
+        /// <summary>R47 S76: trims a shared normal-zone area name (Home key canonicalizes).</summary>
+        public static string NormalizeSharedAreaName(string? areaName)
+        {
+            string trimmed = (areaName ?? "").Trim();
+            if (trimmed.Length == 0)
+            {
+                return "";
+            }
+            return IsHomeKey(trimmed) ? HomeName : trimmed;
         }
 
         public static string NormalZoneAreaName(ZoneBinding? binding)
@@ -961,68 +901,110 @@ namespace OrderedWork.Core
             return (binding.AreaLabel ?? "").Trim();
         }
 
-        /// <summary>R46 S71: removes every normal-zone override (non-principal binding), keeping the principal base.</summary>
-        public static List<ZoneBinding> ClearNormalZoneOverrides(
-            IEnumerable<ZoneBinding>? bindings, int principalMapUniqueId)
+        private static ZoneBinding CopyZoneBinding(ZoneBinding binding, int mapUniqueId)
+        {
+            return new ZoneBinding
+            {
+                MapUniqueId = mapUniqueId,
+                AreaId = binding.Unrestricted ? 0 : binding.AreaId,
+                AreaUniqueId = binding.Unrestricted ? "" : (binding.AreaUniqueId ?? ""),
+                AreaLabel = binding.Unrestricted ? "" : (binding.AreaLabel ?? ""),
+                Unrestricted = binding.Unrestricted,
+                ZoneKey = binding.Unrestricted ? "" : (binding.ZoneKey ?? "")
+            };
+        }
+
+        /// <summary>
+        /// R47 S76: creates the per-map override base used when unlinking a map for
+        /// a pawn: copies the inherited effective assignment (by area name or
+        /// explicit Unrestricted); without a shared binding the base is explicit
+        /// none (Unrestricted).
+        /// </summary>
+        public static ZoneBinding? CreateNormalZoneOverrideFromInherited(
+            bool hasShared, bool sharedUnrestricted, string? sharedAreaName,
+            int mapUniqueId)
+        {
+            if (mapUniqueId < 0)
+            {
+                return null;
+            }
+            if (!hasShared || sharedUnrestricted)
+            {
+                return new ZoneBinding { MapUniqueId = mapUniqueId, Unrestricted = true };
+            }
+            string name = NormalizeSharedAreaName(sharedAreaName);
+            if (name.Length == 0)
+            {
+                return new ZoneBinding { MapUniqueId = mapUniqueId, Unrestricted = true };
+            }
+            return new ZoneBinding
+            {
+                MapUniqueId = mapUniqueId,
+                AreaLabel = name,
+                ZoneKey = name
+            };
+        }
+
+        /// <summary>R47 S76: upserts one map's normal-zone override (unrestricted or area name).</summary>
+        public static List<ZoneBinding> UpsertNormalZoneOverride(
+            IEnumerable<ZoneBinding>? overrides, int mapUniqueId, bool unrestricted,
+            string? areaName)
+        {
+            if (unrestricted)
+            {
+                return ZonePolicyRules.UpsertBinding(overrides, mapUniqueId,
+                    ZoneTarget.UnrestrictedTarget);
+            }
+            string name = NormalizeSharedAreaName(areaName);
+            if (name.Length == 0)
+            {
+                return ZonePolicyRules.UpsertBinding(overrides, mapUniqueId,
+                    ZoneTarget.UnrestrictedTarget);
+            }
+            return ZonePolicyRules.UpsertBinding(overrides, mapUniqueId,
+                ZoneTarget.ForArea(0, "", name, name));
+        }
+
+        /// <summary>R47 S76: removes one map's normal-zone override (relink).</summary>
+        public static List<ZoneBinding> RemoveNormalZoneOverride(
+            IEnumerable<ZoneBinding>? overrides, int mapUniqueId)
         {
             List<ZoneBinding> result = new List<ZoneBinding>();
-            if (bindings == null)
+            if (overrides == null)
             {
                 return result;
             }
-            foreach (ZoneBinding? binding in bindings)
+            foreach (ZoneBinding? binding in overrides)
             {
                 if (binding == null)
                 {
                     continue;
                 }
-                if (principalMapUniqueId >= 0
-                    && binding.MapUniqueId != principalMapUniqueId)
+                if (mapUniqueId >= 0 && binding.MapUniqueId == mapUniqueId)
                 {
                     continue;
                 }
-                result.Add(CopyZoneBinding(binding));
+                result.Add(CopyZoneBinding(binding, binding.MapUniqueId));
             }
             return result;
         }
 
-        /// <summary>R46 S71: removes one map's normal-zone override; principal base is never removed here.</summary>
-        public static List<ZoneBinding> ClearNormalZoneOverride(
-            IEnumerable<ZoneBinding>? bindings, int mapUniqueId,
-            int principalMapUniqueId)
+        /// <summary>R47 S76: removes every per-map normal-zone override (relink all maps).</summary>
+        public static List<ZoneBinding> RemoveAllNormalZoneOverrides(
+            IEnumerable<ZoneBinding>? overrides)
         {
-            List<ZoneBinding> result = new List<ZoneBinding>();
-            if (bindings == null)
-            {
-                return result;
-            }
-            foreach (ZoneBinding? binding in bindings)
-            {
-                if (binding == null)
-                {
-                    continue;
-                }
-                if (mapUniqueId >= 0 && mapUniqueId != principalMapUniqueId
-                    && binding.MapUniqueId == mapUniqueId)
-                {
-                    continue;
-                }
-                result.Add(CopyZoneBinding(binding));
-            }
-            return result;
+            return new List<ZoneBinding>();
         }
 
-        public static bool HasNormalZoneOverrides(
-            IReadOnlyList<ZoneBinding>? bindings, int principalMapUniqueId)
+        public static bool HasNormalZoneOverrides(IEnumerable<ZoneBinding>? overrides)
         {
-            if (bindings == null || principalMapUniqueId < 0)
+            if (overrides == null)
             {
                 return false;
             }
-            for (int i = 0; i < bindings.Count; i++)
+            foreach (ZoneBinding? binding in overrides)
             {
-                ZoneBinding? binding = bindings[i];
-                if (binding != null && binding.MapUniqueId != principalMapUniqueId)
+                if (binding != null && binding.MapUniqueId >= 0)
                 {
                     return true;
                 }
@@ -1030,24 +1012,117 @@ namespace OrderedWork.Core
             return false;
         }
 
-        public static bool HasNormalZoneOverrideForMap(
-            IReadOnlyList<ZoneBinding>? bindings, int mapUniqueId,
-            int principalMapUniqueId)
+        public static bool HasNormalZoneOverrideForMap(IEnumerable<ZoneBinding>? overrides,
+            int mapUniqueId)
         {
-            return mapUniqueId >= 0 && mapUniqueId != principalMapUniqueId
-                && ZonePolicyRules.FindBinding(bindings, mapUniqueId) != null;
+            if (overrides == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            foreach (ZoneBinding? binding in overrides)
+            {
+                if (binding != null && binding.MapUniqueId == mapUniqueId)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
-        private static ZoneBinding CopyZoneBinding(ZoneBinding binding)
+        /// <summary>
+        /// R47 S76 migration: legacy per-map normal-zone bindings become one shared
+        /// binding plus explicit per-map overrides. The shared binding is derived
+        /// from the previous principal/source map binding when present, otherwise
+        /// from the first binding (preferring loaded maps); overrides equal to the
+        /// shared binding are dropped, differing ones stay as explicit overrides.
+        /// </summary>
+        public static NormalZoneMigrationResult MigrateNormalZoneBindings(
+            IEnumerable<ZoneBinding>? bindings, int legacyPrincipalMapUniqueId,
+            IEnumerable<int>? availableMapIds = null)
         {
-            return new ZoneBinding
+            List<ZoneBinding> legacy = new List<ZoneBinding>();
+            if (bindings != null)
             {
-                MapUniqueId = binding.MapUniqueId,
-                AreaId = binding.AreaId,
-                AreaUniqueId = binding.AreaUniqueId ?? "",
-                AreaLabel = binding.AreaLabel ?? "",
-                Unrestricted = binding.Unrestricted,
-                ZoneKey = binding.ZoneKey ?? ""
+                foreach (ZoneBinding? binding in bindings)
+                {
+                    if (binding != null && binding.MapUniqueId >= 0)
+                    {
+                        legacy.Add(CopyZoneBinding(binding, binding.MapUniqueId));
+                    }
+                }
+            }
+            if (legacy.Count == 0)
+            {
+                return new NormalZoneMigrationResult();
+            }
+            HashSet<int> available = new HashSet<int>();
+            if (availableMapIds != null)
+            {
+                foreach (int mapId in availableMapIds)
+                {
+                    if (mapId >= 0)
+                    {
+                        available.Add(mapId);
+                    }
+                }
+            }
+            ZoneBinding? source = null;
+            if (legacyPrincipalMapUniqueId >= 0)
+            {
+                for (int i = 0; i < legacy.Count; i++)
+                {
+                    if (legacy[i].MapUniqueId == legacyPrincipalMapUniqueId)
+                    {
+                        source = legacy[i];
+                        break;
+                    }
+                }
+            }
+            if (source == null && available.Count > 0)
+            {
+                for (int i = 0; i < legacy.Count; i++)
+                {
+                    if (available.Contains(legacy[i].MapUniqueId))
+                    {
+                        source = legacy[i];
+                        break;
+                    }
+                }
+            }
+            if (source == null)
+            {
+                source = legacy[0];
+            }
+            bool sharedUnrestricted = source.Unrestricted;
+            string sharedName = sharedUnrestricted ? "" : NormalZoneAreaName(source);
+            if (!sharedUnrestricted && sharedName.Length == 0)
+            {
+                return new NormalZoneMigrationResult
+                {
+                    HasShared = false,
+                    Overrides = legacy
+                };
+            }
+            List<ZoneBinding> overrides = new List<ZoneBinding>();
+            for (int i = 0; i < legacy.Count; i++)
+            {
+                ZoneBinding binding = legacy[i];
+                bool equalsShared = sharedUnrestricted
+                    ? binding.Unrestricted
+                    : !binding.Unrestricted
+                        && NameEquals(NormalZoneAreaName(binding), sharedName);
+                if (equalsShared)
+                {
+                    continue;
+                }
+                overrides.Add(CopyZoneBinding(binding, binding.MapUniqueId));
+            }
+            return new NormalZoneMigrationResult
+            {
+                HasShared = true,
+                SharedUnrestricted = sharedUnrestricted,
+                SharedAreaName = sharedName,
+                Overrides = overrides
             };
         }
 
@@ -1072,45 +1147,6 @@ namespace OrderedWork.Core
             bool hasMapList)
         {
             return legacyOwn && !hasMapList;
-        }
-
-        /// <summary>
-        /// R39: picks the per-save safe-zone source map. A saved source map that
-        /// exists and is available wins; otherwise the first available settlement
-        /// or player-home map, then the first available map, else the unset id.
-        /// </summary>
-        public static int ResolveSourceMapUniqueId(int savedSourceMapUniqueId,
-            IReadOnlyList<SafeZoneSourceMap>? maps)
-        {
-            if (maps == null || maps.Count == 0)
-            {
-                return UnsetMapUniqueId;
-            }
-            if (savedSourceMapUniqueId >= 0)
-            {
-                for (int i = 0; i < maps.Count; i++)
-                {
-                    SafeZoneSourceMap? map = maps[i];
-                    if (map != null && map.Available
-                        && map.UniqueId == savedSourceMapUniqueId)
-                    {
-                        return map.UniqueId;
-                    }
-                }
-            }
-            int firstAvailable = UnsetMapUniqueId;
-            foreach (SafeZoneSourceMap map in OrderSourceMapCandidates(maps))
-            {
-                if (map.IsPlayerHome || map.IsSettlement)
-                {
-                    return map.UniqueId;
-                }
-                if (firstAvailable < 0)
-                {
-                    firstAvailable = map.UniqueId;
-                }
-            }
-            return firstAvailable;
         }
 
         /// <summary>
@@ -1418,14 +1454,13 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R39 layered enabled: pawn enable override ?? present map enabledDefault
-        /// ?? global default.
+        /// R39 / R47 S73 layered enabled: pawn enable override ?? present map
+        /// enabledDefault (unlinked map) ?? shared global default (linked map).
         /// </summary>
         public static bool IsEnabled(bool globalDefault, bool hasMapOverride,
-            bool mapEnabledDefault, SafeZoneEnabledOverride pawnOverride,
-            bool isSourceMap = false)
+            bool mapEnabledDefault, SafeZoneEnabledOverride pawnOverride)
         {
-            bool inherited = UseMapOverride(isSourceMap, hasMapOverride)
+            bool inherited = UseMapOverride(hasMapOverride)
                 ? mapEnabledDefault
                 : globalDefault;
             return IsEnabled(inherited, pawnOverride);
@@ -1856,11 +1891,11 @@ namespace OrderedWork.Core
             return Clamp01(count / capacity);
         }
 
+        /// <summary>R47 S73: source map retired; never a fallback.</summary>
         public static bool IsSourceMapFallback(int storedSourceMapUniqueId,
             int resolvedSourceMapUniqueId)
         {
-            return storedSourceMapUniqueId >= 0
-                && storedSourceMapUniqueId != resolvedSourceMapUniqueId;
+            return false;
         }
 
         public static List<ZoneBinding> CopyClipboardBindings(
@@ -1944,9 +1979,34 @@ namespace OrderedWork.Core
             IEnumerable<SafeZoneClipboardList>? safeLists,
             SafeZoneEnabledOverride enabledOverride)
         {
+            return CopyClipboardSnapshot(sourceLabel, false, false, "", bindings,
+                safeLists, enabledOverride);
+        }
+
+        /// <summary>
+        /// R47 S76: clipboard snapshot carrying the pawn's shared normal-zone
+        /// assignment (area name or explicit Unrestricted, distinct from "no shared
+        /// binding") plus its per-map normal-zone overrides.
+        /// </summary>
+        public static PawnZoneClipboardSnapshot CopyClipboardSnapshot(
+            string? sourceLabel, bool hasSharedNormalZone,
+            bool sharedNormalZoneUnrestricted, string? sharedNormalZoneArea,
+            IEnumerable<ZoneBinding>? bindings,
+            IEnumerable<SafeZoneClipboardList>? safeLists,
+            SafeZoneEnabledOverride enabledOverride)
+        {
+            string sharedArea = hasSharedNormalZone && !sharedNormalZoneUnrestricted
+                ? NormalizeSharedAreaName(sharedNormalZoneArea)
+                : "";
+            bool normalizedHasShared = hasSharedNormalZone
+                && (sharedNormalZoneUnrestricted || sharedArea.Length > 0);
             return new PawnZoneClipboardSnapshot
             {
                 SourceLabel = (sourceLabel ?? "").Trim(),
+                HasSharedNormalZone = normalizedHasShared,
+                SharedNormalZoneUnrestricted = normalizedHasShared
+                    && sharedNormalZoneUnrestricted,
+                SharedNormalZoneArea = sharedArea,
                 Bindings = CopyClipboardBindings(bindings),
                 SafeLists = CopyClipboardSafeLists(safeLists),
                 EnabledOverride = NormalizeEnabledOverride(enabledOverride)

@@ -86,10 +86,15 @@ namespace OrderedWork.Config
                 component.safeZoneDefaultEnabledInitialized = true;
                 changed = true;
             }
-            if (!component.safeZoneSourceMapSentinelMigrated)
+            // R47 S73: the source map is retired with the linked maps model. The
+            // stored id is read once for the normal-zone migration, then cleared.
+            int legacyPrincipalMapId = component.safeZoneSourceMapUniqueId < 0
+                ? SafeZoneRules.UnsetMapUniqueId
+                : component.safeZoneSourceMapUniqueId;
+            if (component.safeZoneSourceMapUniqueId != SafeZoneRules.UnsetMapUniqueId
+                || !component.safeZoneSourceMapSentinelMigrated)
             {
-                component.safeZoneSourceMapUniqueId = SafeZoneRules.NormalizeSourceMapUniqueId(
-                    component.safeZoneSourceMapUniqueId, true);
+                component.safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
                 component.safeZoneSourceMapSentinelMigrated = true;
                 changed = true;
             }
@@ -101,11 +106,10 @@ namespace OrderedWork.Config
             else
             {
                 PolicyValidation.NormalizeSafeZoneMapOverrides(component.safeZoneMapOverrides);
-                if (RemoveMapOverrideRaw(component,
-                        SafeZoneService.ResolveSourceMapUniqueId()))
-                {
-                    changed = true;
-                }
+            }
+            if (MigrateNormalZoneBindings(component, legacyPrincipalMapId))
+            {
+                changed = true;
             }
             if (MigrateLegacyPawnLists(component))
             {
@@ -171,6 +175,78 @@ namespace OrderedWork.Config
             return mapOverride != null
                 ? mapOverride.enabledDefault
                 : component.safeZoneDefaultEnabled;
+        }
+
+        /// <summary>
+        /// R47 S76: migrates legacy per-map normal-zone bindings (principal base +
+        /// overrides) to the linked maps model: one shared assignment derived from
+        /// the old principal/source map binding (or the first available binding)
+        /// plus explicit overrides only where a legacy binding differed from the
+        /// shared one. Runs once per pawn entry (policy schema < 8).
+        /// </summary>
+        public static bool MigrateNormalZoneBindings(OrderedWorkGameComponent? component,
+            int legacyPrincipalMapUniqueId)
+        {
+            if (component?.entries == null)
+            {
+                return false;
+            }
+            bool changed = false;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null
+                    || entry.loadedPolicySchemaVersion >= PawnWorkOrder.CurrentPolicySchemaVersion)
+                {
+                    continue;
+                }
+                List<ZoneBinding> legacy = new List<ZoneBinding>();
+                if (entry.zones != null)
+                {
+                    for (int z = 0; z < entry.zones.Count; z++)
+                    {
+                        PawnZoneBinding? binding = entry.zones[z];
+                        if (binding == null || binding.mapUniqueId < 0)
+                        {
+                            continue;
+                        }
+                        legacy.Add(new ZoneBinding
+                        {
+                            MapUniqueId = binding.mapUniqueId,
+                            AreaId = binding.areaId,
+                            AreaUniqueId = binding.areaUniqueId ?? "",
+                            AreaLabel = binding.areaLabel ?? "",
+                            Unrestricted = binding.unrestricted,
+                            ZoneKey = binding.zoneKey ?? ""
+                        });
+                    }
+                }
+                NormalZoneMigrationResult result = SafeZoneRules.MigrateNormalZoneBindings(
+                    legacy, legacyPrincipalMapUniqueId, CollectLoadedMapIds(entry));
+                entry.hasSharedNormalZone = result.HasShared;
+                entry.sharedNormalZoneUnrestricted = result.HasShared
+                    && result.SharedUnrestricted;
+                entry.sharedNormalZoneArea = result.HasShared
+                    && !result.SharedUnrestricted ? result.SharedAreaName : "";
+                entry.zones = new List<PawnZoneBinding>();
+                for (int o = 0; o < result.Overrides.Count; o++)
+                {
+                    ZoneBinding binding = result.Overrides[o];
+                    entry.zones.Add(new PawnZoneBinding
+                    {
+                        mapUniqueId = binding.MapUniqueId,
+                        areaId = binding.AreaId,
+                        areaUniqueId = binding.AreaUniqueId ?? "",
+                        areaLabel = binding.AreaLabel ?? "",
+                        unrestricted = binding.Unrestricted,
+                        source = PolicySource.Manual,
+                        zoneKey = binding.ZoneKey ?? ""
+                    });
+                }
+                entry.loadedPolicySchemaVersion = PawnWorkOrder.CurrentPolicySchemaVersion;
+                changed = true;
+            }
+            return changed;
         }
 
         /// <summary>
@@ -411,59 +487,16 @@ namespace OrderedWork.Config
             return true;
         }
 
-        /// <summary>Stored per-save source-map unique id (-1 = automatic first settlement/home).</summary>
+        /// <summary>Stored legacy source-map unique id; retired (always unset) under the linked maps model.</summary>
         public static int CopySourceMapUniqueId()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
-            {
-                return SafeZoneRules.UnsetMapUniqueId;
-            }
-            EnsureInitialized(component);
-            return component.safeZoneSourceMapUniqueId < 0
-                ? SafeZoneRules.UnsetMapUniqueId
-                : component.safeZoneSourceMapUniqueId;
+            return SafeZoneRules.UnsetMapUniqueId;
         }
 
-        /// <summary>
-        /// Stores the chosen safe-zone source map unique id for this save. The
-        /// source map cannot use a per-map override, so any override on the new
-        /// or old source map is cleared (the old source returns to inherit).
-        /// </summary>
+        /// <summary>R47 S73: source map retired; stored selections are ignored (kept only for the compiling UI).</summary>
         public static bool SaveSourceMapUniqueId(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null || mapUniqueId < SafeZoneRules.UnsetMapUniqueId)
-            {
-                return false;
-            }
-            EnsureInitialized(component);
-            int oldResolved = SafeZoneService.ResolveSourceMapUniqueId();
-            bool changed = false;
-            if (component.safeZoneSourceMapUniqueId != mapUniqueId)
-            {
-                component.safeZoneSourceMapUniqueId = mapUniqueId;
-                changed = true;
-            }
-            component.safeZoneSourceMapSentinelMigrated = true;
-            if (RemoveMapOverrideRaw(component, oldResolved))
-            {
-                changed = true;
-            }
-            if (RemoveMapOverrideRaw(component, mapUniqueId))
-            {
-                changed = true;
-            }
-            int newResolved = SafeZoneService.ResolveSourceMapUniqueId();
-            if (RemoveMapOverrideRaw(component, newResolved))
-            {
-                changed = true;
-            }
-            if (changed)
-            {
-                version++;
-            }
-            return true;
+            return false;
         }
 
         private static SafeZoneMapOverride? FindMapOverrideRaw(
@@ -496,25 +529,9 @@ namespace OrderedWork.Config
             return true;
         }
 
-        private static bool IsSourceMap(OrderedWorkGameComponent? component,
-            int mapUniqueId)
-        {
-            if (component == null || mapUniqueId < 0)
-            {
-                return false;
-            }
-            int sourceId = SafeZoneService.ResolveSourceMapUniqueId();
-            return sourceId >= 0 && sourceId == mapUniqueId;
-        }
-
         internal static SafeZoneMapOverride? FindMapOverride(
             OrderedWorkGameComponent? component, int mapUniqueId)
         {
-            if (component?.safeZoneMapOverrides == null || mapUniqueId < 0
-                || IsSourceMap(component, mapUniqueId))
-            {
-                return null;
-            }
             return FindMapOverrideRaw(component, mapUniqueId);
         }
 
@@ -530,8 +547,9 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// Enables the optional per-map override: copies the inherited global default
-        /// names and enabled default into its own editable block.
+        /// R47 S73: unlinks a map by enabling its per-map override, copying the
+        /// shared global default names and enabled default into its own editable
+        /// block. Any map can be unlinked (no source map restriction).
         /// </summary>
         public static bool EnableMapOverride(int mapUniqueId)
         {
@@ -541,14 +559,6 @@ namespace OrderedWork.Config
                 return false;
             }
             EnsureInitialized(component);
-            if (IsSourceMap(component, mapUniqueId))
-            {
-                if (RemoveMapOverrideRaw(component, mapUniqueId))
-                {
-                    version++;
-                }
-                return false;
-            }
             if (FindMapOverrideRaw(component, mapUniqueId) != null)
             {
                 return false;
@@ -568,7 +578,7 @@ namespace OrderedWork.Config
             return true;
         }
 
-        /// <summary>Stores an existing (or new) per-map override block.</summary>
+        /// <summary>Stores an existing (or new) per-map override block (unlinked map).</summary>
         public static bool SaveMapOverride(int mapUniqueId, IEnumerable<string>? names,
             bool enabledDefault)
         {
@@ -578,14 +588,6 @@ namespace OrderedWork.Config
                 return false;
             }
             EnsureInitialized(component);
-            if (IsSourceMap(component, mapUniqueId))
-            {
-                if (RemoveMapOverrideRaw(component, mapUniqueId))
-                {
-                    version++;
-                }
-                return false;
-            }
             if (component.safeZoneMapOverrides == null)
             {
                 component.safeZoneMapOverrides = new List<SafeZoneMapOverride>();
@@ -602,7 +604,7 @@ namespace OrderedWork.Config
             return true;
         }
 
-        /// <summary>Removes the per-map override so the map returns to inherit the global default.</summary>
+        /// <summary>Removes the per-map override so the map is linked to the shared config again.</summary>
         public static bool DisableMapOverride(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -622,10 +624,10 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// S58: resolves the layer a list/enable edit writes to. Inheriting maps
-        /// (including the source map) edit the global default; only a map whose own
-        /// override is already active edits its isolated override. Never auto-creates
-        /// a map override on edit.
+        /// R47 S73 linked maps: resolves the layer a list/enable edit writes to. A
+        /// linked map (no active override) edits the shared global default so every
+        /// linked map follows; only an unlinked map (active override) edits its
+        /// isolated block. Never auto-creates a map override on edit.
         /// </summary>
         public static SafeZoneEditScope PrepareMapEdit(int mapUniqueId)
         {
@@ -639,10 +641,8 @@ namespace OrderedWork.Config
                 return SafeZoneEditScope.InheritedReadOnly;
             }
             EnsureInitialized(component);
-            int sourceId = SafeZoneService.ResolveSourceMapUniqueId();
-            bool isSource = sourceId >= 0 && sourceId == mapUniqueId;
             bool isUnique = FindMapOverride(component, mapUniqueId) != null;
-            return SafeZoneRules.ResolveEditScope(isUnique, isSource);
+            return SafeZoneRules.ResolveEditScope(isUnique);
         }
 
         /// <summary>Map-level effective names: own map override when present, else global default.</summary>
@@ -783,8 +783,7 @@ namespace OrderedWork.Config
                 ? SafeZoneRules.NormalizeEnabledOverride(mapEntry.enabledOverride)
                 : SafeZoneEnabledOverride.Inherit;
             return SafeZoneRules.EffectivePawnEnabled(global, hasMapOverride,
-                mapEnabled, mapEntry != null, pawnMap, legacy,
-                IsSourceMap(component, mapUniqueId));
+                mapEnabled, mapEntry != null, pawnMap, legacy);
         }
 
         /// <summary>

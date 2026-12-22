@@ -12,12 +12,15 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 7;
+        public const int CurrentPolicySchemaVersion = 8;
         private const int SafeZoneNamesSchemaVersion = 5;
 
         public Pawn pawn = null!;
         public string pawnId = "";
         public int policySchemaVersion = CurrentPolicySchemaVersion;
+        // Runtime-only: schema version observed on load, used by one-time migrations
+        // (R47 S76 normal-zone linked model migration). Not scribed.
+        public int loadedPolicySchemaVersion = CurrentPolicySchemaVersion;
         // Runtime-only revision used by UI view caches; intentionally not scribed.
         public int orderVersion;
 
@@ -31,6 +34,14 @@ namespace OrderedWork.Data
         public List<PawnHourFocusOverride> hourFocusOverrides = new List<PawnHourFocusOverride>();
 
         public List<PawnZoneBinding> zones = new List<PawnZoneBinding>();
+        // R47 S76: shared normal-zone assignment inherited by linked maps (resolved
+        // per map by area label). HasSharedNormalZone=false means no shared binding;
+        // true with SharedNormalZoneUnrestricted=true means explicit Unrestricted
+        // (none), distinct from "no shared binding". `zones` now holds per-map
+        // overrides only (unlinked maps, explicit Unrestricted included).
+        public bool hasSharedNormalZone;
+        public bool sharedNormalZoneUnrestricted;
+        public string sharedNormalZoneArea = "";
         // Safe-zone assigner override: inherit the global list or use this pawn's own names.
         // Legacy pawn-wide list mode/keys kept for migration and fallback.
         public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
@@ -85,6 +96,10 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref scheduleOverrides, "scheduleOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref hourFocusOverrides, "hourFocusOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref zones, "zones", LookMode.Deep);
+            Scribe_Values.Look(ref hasSharedNormalZone, "hasSharedNormalZone", false);
+            Scribe_Values.Look(ref sharedNormalZoneUnrestricted,
+                "sharedNormalZoneUnrestricted", false);
+            Scribe_Values.Look(ref sharedNormalZoneArea, "sharedNormalZoneArea", "");
             Scribe_Values.Look(ref safeZoneMode, "safeZoneMode", SafeZoneMode.Inherit);
             Scribe_Values.Look(ref safeZoneEnabledOverride, "safeZoneEnabledOverride",
                 SafeZoneEnabledOverride.Inherit);
@@ -100,6 +115,8 @@ namespace OrderedWork.Data
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
+                loadedPolicySchemaVersion = policySchemaVersion <= 0 ? 1 : policySchemaVersion;
+                if (sharedNormalZoneArea == null) sharedNormalZoneArea = "";
                 if (workTypeOrder == null) workTypeOrder = new List<string>();
                 if (workOverrides == null) workOverrides = new List<PawnWorkOverride>();
                 if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
@@ -138,6 +155,24 @@ namespace OrderedWork.Data
             if (scheduleOverrides == null) scheduleOverrides = new List<PawnScheduleOverride>();
             if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
             if (zones == null) zones = new List<PawnZoneBinding>();
+            if (sharedNormalZoneArea == null) sharedNormalZoneArea = "";
+            if (!hasSharedNormalZone)
+            {
+                sharedNormalZoneUnrestricted = false;
+                sharedNormalZoneArea = "";
+            }
+            else if (sharedNormalZoneUnrestricted)
+            {
+                sharedNormalZoneArea = "";
+            }
+            else
+            {
+                sharedNormalZoneArea = SafeZoneRules.NormalizeSharedAreaName(sharedNormalZoneArea);
+                if (sharedNormalZoneArea.Length == 0)
+                {
+                    hasSharedNormalZone = false;
+                }
+            }
             if (safeZoneKeys == null) safeZoneKeys = new List<string>();
             if (safeZoneMapLists == null) safeZoneMapLists = new List<PawnSafeZoneList>();
             if (safeZoneRestore == null) safeZoneRestore = new List<PawnSafeZoneMemory>();

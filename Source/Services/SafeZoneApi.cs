@@ -106,17 +106,12 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// R39: resolves the save's safe-zone source map with fallback to the first
-        /// settlement/player-home map, then the first accessible map.
+        /// R47 S73 legacy compatibility: the source map is retired with the linked
+        /// maps model; there is no source map any more so the unset id is returned.
         /// </summary>
-        public static Map? ResolveSourceMap()
-        {
-            return SafeZoneService.ResolveSourceMap();
-        }
-
         public static int ResolveSourceMapUniqueId()
         {
-            return SafeZoneService.ResolveSourceMapUniqueId();
+            return SafeZoneRules.UnsetMapUniqueId;
         }
 
         internal static float InvokeRules(Pawn pawn, SafeZoneRuleContext context)

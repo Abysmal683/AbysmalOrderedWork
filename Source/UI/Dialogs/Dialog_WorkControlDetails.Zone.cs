@@ -107,24 +107,18 @@ namespace OrderedWork.UI
             string selectorTip;
             switch (resolution.Kind)
             {
-                case NormalZoneResolutionKind.Inherited:
+                case NormalZoneResolutionKind.Shared:
                     stateLabel = string.Format(T("OrderedWork.Zone.InheritedZone",
                         "Inherited: {0}"), areaLabel);
                     selectorTip = string.Format(T("OrderedWork.Zone.InheritedZoneTip",
-                        "Inherited from principal map {0} by zone name. Click to assign an override for this map."),
-                        MapLabel(FindDetailMapById(resolution.SourceMapUniqueId)));
+                        "Inherited from the shared pawn assignment by zone name. Click to assign an override for this map."),
+                        MapLabel(detailZoneMap));
                     break;
                 case NormalZoneResolutionKind.Override:
                     stateLabel = string.Format(T("OrderedWork.Zone.OverrideZone",
                         "Own override: {0}"), areaLabel);
                     selectorTip = T("OrderedWork.Zone.OverrideZoneTip",
                         "Per-map override for this map. Click to change the zone, set Unrestricted or return to inherit; right-click returns to inherit.");
-                    break;
-                case NormalZoneResolutionKind.Principal:
-                    stateLabel = string.Format(T("OrderedWork.Zone.PrincipalZone",
-                        "Principal: {0}"), areaLabel);
-                    selectorTip = T("OrderedWork.Zone.PrincipalZoneTip",
-                        "Zone on the principal/source map. Click to change it, set Unrestricted or choose another area.");
                     break;
                 default:
                     stateLabel = areaLabel;
@@ -761,7 +755,11 @@ namespace OrderedWork.UI
                 }
             }
             PawnZoneClipboard.Store(SafeZoneRules.CopyClipboardSnapshot(
-                pawn.LabelShort, bindings, safeLists,
+                pawn.LabelShort,
+                entry != null && entry.hasSharedNormalZone,
+                entry != null && entry.sharedNormalZoneUnrestricted,
+                entry != null ? entry.sharedNormalZoneArea : "",
+                bindings, safeLists,
                 entry != null ? entry.safeZoneEnabledOverride
                     : SafeZoneEnabledOverride.Inherit));
             Messages.Message(string.Format(T("OrderedWork.Zone.CopyDone",
@@ -852,11 +850,10 @@ namespace OrderedWork.UI
                 return;
             }
             PawnWorkOrder? entry = PawnSafeZoneEntry();
-            int principalId = SafeZoneService.ResolveSourceMapUniqueId();
             resolution = ZoneAssignmentService.ResolveEffectiveNormalZone(entry,
-                detailZoneMap.uniqueID, principalId);
+                detailZoneMap.uniqueID);
             effectiveArea = ZoneAssignmentService.ResolveEffectiveNormalArea(detailZoneMap,
-                entry, principalId, out hasResolution);
+                entry, out hasResolution);
             if (!hasResolution && pawn.Map == detailZoneMap && pawn.playerSettings != null)
             {
                 effectiveArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
@@ -866,23 +863,6 @@ namespace OrderedWork.UI
         private static string MapLabel(Map? map)
         {
             return map == null ? "—" : map.ToString();
-        }
-
-        private static Map? FindDetailMapById(int uniqueId)
-        {
-            if (uniqueId < 0 || Find.Maps == null)
-            {
-                return null;
-            }
-            for (int i = 0; i < Find.Maps.Count; i++)
-            {
-                Map? map = Find.Maps[i];
-                if (map != null && map.uniqueID == uniqueId)
-                {
-                    return map;
-                }
-            }
-            return null;
         }
 
         private void SetZoneMap(Map map)
@@ -917,9 +897,8 @@ namespace OrderedWork.UI
                 return;
             }
             PawnWorkOrder? entry = PawnSafeZoneEntry();
-            int principalId = SafeZoneService.ResolveSourceMapUniqueId();
             NormalZoneResolution resolution = ZoneAssignmentService.ResolveEffectiveNormalZone(
-                entry, detailZoneMap.uniqueID, principalId);
+                entry, detailZoneMap.uniqueID);
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             if (resolution.IsOverride)
             {

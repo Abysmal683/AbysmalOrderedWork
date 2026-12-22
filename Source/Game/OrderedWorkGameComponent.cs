@@ -22,9 +22,9 @@ namespace OrderedWork.Data
         // R39: per-save global default enabled (per-save replacement for the legacy mod setting).
         public bool safeZoneDefaultEnabled;
         public bool safeZoneDefaultEnabledInitialized;
-        // R40: standard map presented for editing safe zones (-1 = first settlement/home).
-        // Legacy saves stored 0 as the unset sentinel; migrated once to -1 so map 0
-        // stays a valid selectable source map.
+        // R39 legacy: retired with the R47 S73 linked maps model. Kept only so
+        // old saves scribe cleanly; no longer read for source-map selection and
+        // cleared by SafeZoneStore.EnsureInitialized migration.
         public int safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
         public bool safeZoneSourceMapSentinelMigrated = true;
         // R39: optional per-map override blocks; absence inherits the global default.
@@ -127,8 +127,13 @@ namespace OrderedWork.Data
             {
                 if (!safeZoneSourceMapSentinelMigrated)
                 {
-                    safeZoneSourceMapUniqueId = SafeZoneRules.NormalizeSourceMapUniqueId(
-                        safeZoneSourceMapUniqueId, true);
+                    // Legacy saves stored 0 as the unset sentinel; a positive stored
+                    // id is kept so the normal-zone migration can read the old
+                    // principal map before the field is retired.
+                    if (safeZoneSourceMapUniqueId <= 0)
+                    {
+                        safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
+                    }
                     safeZoneSourceMapSentinelMigrated = true;
                 }
                 else if (safeZoneSourceMapUniqueId < 0)

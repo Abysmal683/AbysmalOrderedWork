@@ -6,6 +6,7 @@ using OrderedWork.Core;
 using OrderedWork.Config;
 using OrderedWork.Data;
 using OrderedWork.Jobs;
+using OrderedWork.Services;
 using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 
@@ -248,15 +249,14 @@ namespace OrderedWork.Tests
             Run("Safe zone selection picks the best candidate with list-order tie break", TestSafeZoneSelectionBestAndTieBreak);
             Run("Safe zone selection falls back to the safest candidate and honors keep-current", TestSafeZoneSelectionFallback);
             Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
-            Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
+            Run("Safe zone linked maps apply overrides without a source map", TestSafeZoneLinkedMapScopes);
             Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
-            Run("Safe zone scope control resolves inherit and override states and labels", TestSafeZoneScopeControlRules);
-            Run("Safe zone scope picker lists source heirs only while inheriting", TestSafeZoneScopeMenuEntries);
+            Run("Safe zone scope control resolves linked and override states and labels", TestSafeZoneScopeControlRules);
+            Run("Safe zone scope picker omits source heirs and keeps reset actions", TestSafeZoneScopeMenuEntries);
             Run("Safe zone scope reset options cover all pawns and maps layers", TestSafeZoneScopeResetOptionSet);
-            Run("Safe zone edit scope edits global while inheriting and isolates only active overrides", TestSafeZoneEditScope);
-            Run("Safe zone source map fallback and priority order settlements and home maps", TestSafeZoneSourceMapFallback);
+            Run("Safe zone edit scope edits shared config while linked and isolates unlinked maps", TestSafeZoneEditScope);
             Run("Safe zone follow map view moves only when enabled and panel map differs", TestSafeZoneFollowMapView);
-            Run("Pawn zone clipboard snapshot copies normalized bindings lists and enabled override", TestPawnZoneClipboardSnapshot);
+            Run("Pawn zone clipboard snapshot copies shared zone, overrides, safe lists and enabled override", TestPawnZoneClipboardSnapshot);
             Run("Safe zone legacy pawn list migrates as fallback own list and copies inherited", TestSafeZoneLegacyPawnListMigration);
             Run("Safe zone effective list uses own names or global names", TestSafeZoneEffectiveList);
             Run("Safe zone names normalize trims dedupes caps and canonicalizes Home", TestSafeZoneKeyNormalization);
@@ -293,10 +293,10 @@ namespace OrderedWork.Tests
                 TestSafeZoneOverridePersistence);
             Run("Safe zone apply-to-all resets pawn overrides only when explicit",
                 TestSafeZoneApplyToAllRule);
-            Run("Safe zone map 0 is valid and legacy source 0 migrates to unset",
+            Run("Safe zone map 0 is a valid linked map id and clipboard binding",
                 TestSafeZoneMapZeroSentinel);
-            Run("Safe zone source map ignores and clears map overrides",
-                TestSafeZoneSourceMapOverrideRules);
+            Run("Safe zone unlinked map overrides apply to any map without a source restriction",
+                TestSafeZoneLinkedMapOverrideRules);
             Run("Safe zone candidate names aggregate deduped across maps with map details",
                 TestSafeZoneAggregatedCandidates);
             Run("Safe zone enabled switch follows the same uniform inheritance scope",
@@ -305,12 +305,14 @@ namespace OrderedWork.Tests
                 TestSafeZoneCandidatePickerFormatting);
             Run("Safe zone pawn-map override hierarchy keeps map ownership and legacy fallback",
                 TestSafeZonePawnMapOverrideHierarchy);
-            Run("Safe zone legacy pawn enable migrates per loaded map with policy schema 7",
+            Run("Safe zone legacy pawn enable migrates per loaded map with policy schema 8",
                 TestSafeZoneLegacyPawnEnabledMigration);
-            Run("Normal zone resolution inherits principal area by name with per-map overrides",
+            Run("Normal zone shared assignment and per-map override resolve map by map",
                 TestNormalZoneInheritanceRules);
-            Run("Normal zone reset rules clear overrides keep principal and extend scope resets",
+            Run("Normal zone link, unlink, override removal and reset rules",
                 TestNormalZoneResetAndScopeRules);
+            Run("Normal zone legacy per-map bindings migrate to shared plus explicit overrides",
+                TestNormalZoneLinkedMigrationRules);
             Run("Pawn safe-zone scope entries offer the override toggle and pawn-map reset",
                 TestPawnScopeMenuEntries);
             Run("Zone manager selection toggles off on the selected row",
@@ -5788,19 +5790,24 @@ namespace OrderedWork.Tests
             Assert(ZonePolicyRules.FindBinding(none, SafeZoneRules.UnsetMapUniqueId) == null,
                 "Unset map sentinel never stores a binding");
 
-            NormalZoneResolution principal = SafeZoneRules.ResolveNormalZone(
-                new List<ZoneBinding> { ZonePolicyRules.FindBinding(updated, 0)! }, 0, 0);
-            Assert(principal.Kind == NormalZoneResolutionKind.Principal
-                    && principal.Binding != null && principal.Binding.MapUniqueId == 0
-                    && principal.Binding.AreaId == 12,
-                "Normal-zone resolution treats map 0 as the principal map");
-            NormalZoneResolution inherited = SafeZoneRules.ResolveNormalZone(
-                new List<ZoneBinding> { ZonePolicyRules.FindBinding(updated, 0)! }, 2, 0);
-            Assert(inherited.Kind == NormalZoneResolutionKind.Inherited
-                    && inherited.SourceMapUniqueId == 0
-                    && inherited.Binding != null && inherited.Binding.MapUniqueId == 2
-                    && inherited.Binding.AreaLabel == "New",
-                "Non-principal maps inherit map 0's normal-zone binding by name");
+            List<ZoneBinding> overrides = new List<ZoneBinding>
+            {
+                ZonePolicyRules.FindBinding(updated, 0)!
+            };
+            NormalZoneResolution map0Override = SafeZoneRules.ResolveNormalZone(
+                true, false, "Home", overrides, 0);
+            Assert(map0Override.Kind == NormalZoneResolutionKind.Override
+                    && map0Override.Binding != null
+                    && map0Override.Binding.MapUniqueId == 0
+                    && map0Override.Binding.AreaId == 12,
+                "Normal-zone override treats map 0 as a valid unlinked map id");
+            NormalZoneResolution linkedMap = SafeZoneRules.ResolveNormalZone(
+                true, false, "New", overrides, 2);
+            Assert(linkedMap.Kind == NormalZoneResolutionKind.Shared
+                    && linkedMap.Binding != null
+                    && linkedMap.Binding.MapUniqueId == 2
+                    && linkedMap.Binding.AreaLabel == "New",
+                "Linked map resolves the shared normal-zone assignment by area name");
         }
 
         private static void TestZoneBindingResolution()
@@ -6572,31 +6579,29 @@ namespace OrderedWork.Tests
                 "No map has an unavailable scope control");
             Assert(SafeZoneRules.ResolveScopeControlState(true, false, false)
                     == SafeZoneScopeControlState.Inherits,
-                "Inheriting map shows the inherited source state");
+                "Linked map shows the shared state");
             Assert(SafeZoneRules.ResolveScopeControlState(true, true, false)
                     == SafeZoneScopeControlState.Override,
-                "Active map override shows the override state");
+                "Unlinked map override shows the override state");
             Assert(SafeZoneRules.ResolveScopeControlState(true, false, true)
                     == SafeZoneScopeControlState.Inherits,
-                "Source map without override inherits");
+                "A former source map without override is linked like any map");
             Assert(SafeZoneRules.ResolveScopeControlState(true, true, true)
-                    == SafeZoneScopeControlState.Inherits,
-                "Source map ignores stale override data");
-            AssertEqual("Colony", SafeZoneRules.ScopeControlLabel(
-                SafeZoneScopeControlState.Inherits, " Colony ", "Own", "No map"));
+                    == SafeZoneScopeControlState.Override,
+                "R47 S73: any map including the former source map can show its override");
+            AssertEqual("Shared", SafeZoneRules.ScopeControlLabel(
+                SafeZoneScopeControlState.Inherits, " Shared ", "Own", "No map"));
             AssertEqual("Own", SafeZoneRules.ScopeControlLabel(
-                SafeZoneScopeControlState.Override, "Colony", "Own", "No map"));
+                SafeZoneScopeControlState.Override, "Shared", "Own", "No map"));
             Assert(SafeZoneRules.ScopeControlLabel(SafeZoneScopeControlState.Override,
-                    "Colony", "Own", "No map") != "Colony",
-                "Override control label never displays the source map name");
+                    "Shared", "Own", "No map") != "Shared",
+                "Override control label never displays the shared label");
             AssertEqual("No map", SafeZoneRules.ScopeControlLabel(
-                SafeZoneScopeControlState.Unavailable, "Colony", "Own", "No map"));
-            Assert(SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Inherits),
-                "Inheriting control lists source map heirs");
-            Assert(!SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Override),
-                "Override control hides source map heirs");
-            Assert(!SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Unavailable),
-                "Unavailable control hides source map heirs");
+                SafeZoneScopeControlState.Unavailable, "Shared", "Own", "No map"));
+            Assert(!SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Inherits)
+                    && !SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Override)
+                    && !SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Unavailable),
+                "R47 S73: source-heir options are retired in every state");
         }
 
         private static void TestSafeZoneScopeMenuEntries()
@@ -6606,40 +6611,23 @@ namespace OrderedWork.Tests
                 new SafeZoneSourceMap { UniqueId = 3, Available = true },
                 new SafeZoneSourceMap { UniqueId = 2, IsPlayerHome = true, Available = true },
                 new SafeZoneSourceMap { UniqueId = 0, IsSettlement = true, Available = true },
-                new SafeZoneSourceMap { UniqueId = 1, Available = false },
                 new SafeZoneSourceMap { UniqueId = -1, Available = true },
                 null!
             };
-            List<SafeZoneSourceMap> ordered = SafeZoneRules.OrderSourceMapCandidates(maps);
-            AssertEqual(3, ordered.Count);
-            AssertEqual(2, ordered[0].UniqueId);
-            AssertEqual(0, ordered[1].UniqueId);
-            AssertEqual(3, ordered[2].UniqueId);
-            AssertEqual(0, SafeZoneRules.OrderSourceMapCandidates(null).Count);
-
             List<SafeZoneScopeMenuEntry> inherit = SafeZoneRules.BuildScopeMenuEntries(
                 SafeZoneScopeControlState.Inherits, true, true, true, maps, 0);
-            AssertEqual(7, inherit.Count);
+            AssertEqual(4, inherit.Count);
             Assert(inherit[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
                     && inherit[0].Enabled && !inherit[0].Selected,
-                "Inheriting picker first offers enabling the override");
-            Assert(inherit[1].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
-                    && inherit[1].MapUniqueId == 2 && !inherit[1].Selected,
-                "Source heirs start with home or settlement maps");
-            Assert(inherit[2].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
-                    && inherit[2].MapUniqueId == 0 && inherit[2].Selected,
-                "Current source map is marked including map id 0");
-            Assert(inherit[3].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
-                    && inherit[3].MapUniqueId == 3 && !inherit[3].Selected,
-                "Other available maps remain selectable heirs");
-            Assert(inherit[4].Kind == SafeZoneScopeMenuEntryKind.ResetAllOverrides
-                    && inherit[4].Enabled,
+                "Linked picker first offers enabling the override");
+            Assert(inherit[1].Kind == SafeZoneScopeMenuEntryKind.ResetAllOverrides
+                    && inherit[1].Enabled,
                 "Combined reset follows the map and pawn override layers");
-            Assert(inherit[5].Kind == SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides
-                    && inherit[5].Enabled,
+            Assert(inherit[2].Kind == SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides
+                    && inherit[2].Enabled,
                 "Pawn reset is enabled by pawn overrides");
-            Assert(inherit[6].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
-                    && inherit[6].Enabled,
+            Assert(inherit[3].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
+                    && inherit[3].Enabled,
                 "Map reset is enabled when any map override exists");
 
             List<SafeZoneScopeMenuEntry> over = SafeZoneRules.BuildScopeMenuEntries(
@@ -6647,7 +6635,7 @@ namespace OrderedWork.Tests
             AssertEqual(4, over.Count);
             Assert(over[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
                     && over[0].Enabled && over[0].Selected,
-                "Override picker first offers disabling the override");
+                "Override picker first offers linking back to the shared config");
             Assert(over[1].Kind == SafeZoneScopeMenuEntryKind.ResetAllOverrides
                     && over[1].Enabled,
                 "Override picker still offers resetting all overrides");
@@ -6657,18 +6645,23 @@ namespace OrderedWork.Tests
             Assert(over[3].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
                     && over[3].Enabled,
                 "Map reset stays enabled by the active map override");
+            foreach (SafeZoneScopeMenuEntry entry in inherit)
+            {
+                Assert(entry.Kind != SafeZoneScopeMenuEntryKind.SelectSourceMap,
+                    "R47 S73: linked picker never lists source map heirs");
+            }
             foreach (SafeZoneScopeMenuEntry entry in over)
             {
                 Assert(entry.Kind != SafeZoneScopeMenuEntryKind.SelectSourceMap,
                     "Override picker never lists source map heirs");
             }
 
-            List<SafeZoneScopeMenuEntry> source = SafeZoneRules.BuildScopeMenuEntries(
-                SafeZoneScopeControlState.Inherits, false, false, false, null, 0);
-            AssertEqual(4, source.Count);
-            Assert(!source[0].Enabled,
-                "Source map override toggle is disabled");
-            Assert(!source[1].Enabled && !source[2].Enabled && !source[3].Enabled,
+            List<SafeZoneScopeMenuEntry> noMap = SafeZoneRules.BuildScopeMenuEntries(
+                SafeZoneScopeControlState.Unavailable, false, false, false, null, -1);
+            AssertEqual(4, noMap.Count);
+            Assert(!noMap[0].Enabled,
+                "Unavailable map override toggle is disabled");
+            Assert(!noMap[1].Enabled && !noMap[2].Enabled && !noMap[3].Enabled,
                 "All reset actions are disabled without overrides");
         }
 
@@ -7093,22 +7086,23 @@ namespace OrderedWork.Tests
             AssertEqual(0, SafeZoneRules.EffectiveNames(true, new List<string>(),
                 true, new[] { "Legacy" }, true, mapOverride, global).Count);
             AssertSequence(new[] { "Docs" },
-                SafeZoneRules.MapEffectiveNames(true, mapOverride, global, false));
+                SafeZoneRules.MapEffectiveNames(true, mapOverride, global));
             AssertSequence(new[] { "Home", "Barn" },
-                SafeZoneRules.MapEffectiveNames(true, mapOverride, global, true));
+                SafeZoneRules.MapEffectiveNames(false, mapOverride, global));
 
             Assert(SafeZoneRules.EffectivePawnEnabled(true, true, false, true,
-                    SafeZoneEnabledOverride.On, SafeZoneEnabledOverride.Off),
-                "Pawn-map On overrides map Off and legacy Off");
-            Assert(!SafeZoneRules.EffectivePawnEnabled(false, true, true, true,
-                    SafeZoneEnabledOverride.Off, SafeZoneEnabledOverride.On),
-                "Pawn-map Off overrides map On and legacy On");
+                    SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.Off)
+                    == false,
+                "R47 S73: an unlinked map ignores its active map enabled default over global");
+            Assert(SafeZoneRules.EffectivePawnEnabled(false, true, true, true,
+                    SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.Inherit),
+                "R47 S73: an unlinked map enabled default applies from global off");
             Assert(!SafeZoneRules.EffectivePawnEnabled(true, true, false, true,
                     SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.On),
                 "Per-map entry with Inherit enable follows the effective map, not legacy");
             Assert(SafeZoneRules.EffectivePawnEnabled(true, false, false, true,
                     SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.Off),
-                "No map override with Inherit per-map enable uses global on");
+                "Linked map with Inherit per-map enable uses global on");
             Assert(!SafeZoneRules.EffectivePawnEnabled(true, true, false, false,
                     SafeZoneEnabledOverride.On, SafeZoneEnabledOverride.Inherit),
                 "No per-map entry inherits effective map off even with stale pawn On");
@@ -7118,12 +7112,9 @@ namespace OrderedWork.Tests
             Assert(SafeZoneRules.EffectivePawnEnabled(false, false, false, false,
                     SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.On),
                 "Legacy On applies when global is off and map has no entry");
-            Assert(SafeZoneRules.EffectivePawnEnabled(true, true, false, true,
-                    SafeZoneEnabledOverride.Inherit, SafeZoneEnabledOverride.Off, true),
-                "Source map ignores stale map override enabled default");
             Assert(!SafeZoneRules.EffectivePawnEnabled(true, true, false, true,
-                    SafeZoneEnabledOverride.Off, SafeZoneEnabledOverride.On, true),
-                "Pawn-map Off still disables on source map");
+                    SafeZoneEnabledOverride.Off, SafeZoneEnabledOverride.On),
+                "Pawn-map Off still disables on any map");
             Assert(SafeZoneRules.EnabledOverrideFor(true) == SafeZoneEnabledOverride.On
                     && SafeZoneRules.EnabledOverrideFor(false) == SafeZoneEnabledOverride.Off,
                 "Override toggle copies effective enable into On or Off");
@@ -7131,7 +7122,7 @@ namespace OrderedWork.Tests
 
         private static void TestSafeZoneLegacyPawnEnabledMigration()
         {
-            AssertEqual(7, PawnWorkOrder.CurrentPolicySchemaVersion);
+            AssertEqual(8, PawnWorkOrder.CurrentPolicySchemaVersion);
             Assert(SafeZoneRules.ShouldMigrateLegacyPawnEnabled(
                     SafeZoneEnabledOverride.On, false, SafeZoneEnabledOverride.Inherit),
                 "Legacy On migrates when loaded map has no per-map entry");
@@ -7167,16 +7158,8 @@ namespace OrderedWork.Tests
 
         private static void TestNormalZoneInheritanceRules()
         {
-            List<ZoneBinding> bindings = new List<ZoneBinding>
+            List<ZoneBinding> overrides = new List<ZoneBinding>
             {
-                new ZoneBinding
-                {
-                    MapUniqueId = 1,
-                    AreaId = 10,
-                    AreaUniqueId = "A10",
-                    AreaLabel = "Barn",
-                    ZoneKey = "Barn"
-                },
                 new ZoneBinding
                 {
                     MapUniqueId = 2,
@@ -7186,74 +7169,69 @@ namespace OrderedWork.Tests
                     ZoneKey = "Docs"
                 }
             };
-            NormalZoneResolution principal = SafeZoneRules.ResolveNormalZone(
-                bindings, 1, 1);
-            Assert(principal.Kind == NormalZoneResolutionKind.Principal
-                    && principal.HasResolution && !principal.IsOverride
-                    && !principal.IsInherited && principal.Binding!.AreaId == 10,
-                "Principal map explicit binding resolves as principal base");
-            NormalZoneResolution inherited = SafeZoneRules.ResolveNormalZone(
-                bindings, 3, 1);
-            Assert(inherited.Kind == NormalZoneResolutionKind.Inherited
-                    && inherited.HasResolution && inherited.IsInherited
-                    && !inherited.IsOverride,
-                "Non-principal map without override inherits principal");
-            AssertEqual(3, inherited.Binding!.MapUniqueId);
-            AssertEqual(0, inherited.Binding!.AreaId);
-            AssertEqual("", inherited.Binding!.AreaUniqueId);
-            AssertEqual("Barn", inherited.Binding!.AreaLabel);
-            AssertEqual("Barn", inherited.Binding!.ZoneKey);
-            Assert(!inherited.Binding!.Unrestricted,
-                "Inherited area binding keeps the principal area name");
-            AssertEqual(1, inherited.SourceMapUniqueId);
-            AssertEqual(1, inherited.SourceBinding!.MapUniqueId);
-            AssertEqual("Barn", SafeZoneRules.NormalZoneAreaName(inherited.Binding));
+            NormalZoneResolution shared = SafeZoneRules.ResolveNormalZone(
+                true, false, "Barn", overrides, 1);
+            Assert(shared.Kind == NormalZoneResolutionKind.Shared
+                    && shared.HasResolution && shared.IsShared
+                    && !shared.IsOverride,
+                "Linked map without override resolves the shared assignment");
+            AssertEqual(1, shared.Binding!.MapUniqueId);
+            AssertEqual(0, shared.Binding!.AreaId);
+            AssertEqual("", shared.Binding!.AreaUniqueId);
+            AssertEqual("Barn", shared.Binding!.AreaLabel);
+            AssertEqual("Barn", shared.Binding!.ZoneKey);
+            Assert(!shared.Binding!.Unrestricted,
+                "Shared binding resolves by area name on the target map");
+            AssertEqual("Barn", SafeZoneRules.NormalZoneAreaName(shared.Binding));
 
-            NormalZoneResolution overridden = SafeZoneRules.ResolveNormalZone(
-                bindings, 2, 1);
-            Assert(overridden.Kind == NormalZoneResolutionKind.Override
-                    && overridden.IsOverride && overridden.Binding!.AreaId == 20,
-                "Explicit binding on target map is an override");
+            NormalZoneResolution overrideResolved = SafeZoneRules.ResolveNormalZone(
+                true, false, "Barn", overrides, 2);
+            Assert(overrideResolved.Kind == NormalZoneResolutionKind.Override
+                    && overrideResolved.IsOverride
+                    && overrideResolved.Binding!.AreaId == 20,
+                "Unlinked map explicit override wins over the shared assignment");
 
-            List<ZoneBinding> explicitClear = new List<ZoneBinding>
-            {
-                bindings[0],
-                new ZoneBinding { MapUniqueId = 2, Unrestricted = true }
-            };
-            NormalZoneResolution cleared = SafeZoneRules.ResolveNormalZone(
-                explicitClear, 2, 1);
-            Assert(cleared.Kind == NormalZoneResolutionKind.Override
-                    && cleared.Unrestricted && !cleared.IsInherited,
-                "Explicit unrestricted override clears inherited principal zone");
+            NormalZoneResolution explicitClear = SafeZoneRules.ResolveNormalZone(
+                true, false, "Barn",
+                new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 2, Unrestricted = true } }, 2);
+            Assert(explicitClear.Kind == NormalZoneResolutionKind.Override
+                    && explicitClear.Unrestricted && !explicitClear.IsShared,
+                "Explicit unrestricted override clears the shared zone on that map");
 
-            List<ZoneBinding> principalClear = new List<ZoneBinding>
-            {
-                new ZoneBinding { MapUniqueId = 1, Unrestricted = true }
-            };
-            NormalZoneResolution inheritedClear = SafeZoneRules.ResolveNormalZone(
-                principalClear, 4, 1);
-            Assert(inheritedClear.Kind == NormalZoneResolutionKind.Inherited
-                    && inheritedClear.Unrestricted
-                    && inheritedClear.Binding!.MapUniqueId == 4,
-                "Unrestricted principal binding inherits unrestricted");
+            NormalZoneResolution sharedClear = SafeZoneRules.ResolveNormalZone(
+                true, true, "", overrides, 3);
+            Assert(sharedClear.Kind == NormalZoneResolutionKind.Shared
+                    && sharedClear.Unrestricted
+                    && sharedClear.Binding!.MapUniqueId == 3,
+                "Explicit shared Unrestricted resolves unrestricted on linked maps");
 
             NormalZoneResolution none = SafeZoneRules.ResolveNormalZone(
-                bindings, 4, 9);
+                false, false, "", null, 4);
             Assert(none.Kind == NormalZoneResolutionKind.None
                     && !none.HasResolution && none.Binding == null,
-                "Missing principal binding leaves no resolution so live vanilla area stays");
-            NormalZoneResolution noPrincipal = SafeZoneRules.ResolveNormalZone(
-                bindings, 3, SafeZoneRules.UnsetMapUniqueId);
-            Assert(noPrincipal.Kind == NormalZoneResolutionKind.None,
-                "Unset principal map resolves none without a target override");
-            NormalZoneResolution negativeMap = SafeZoneRules.ResolveNormalZone(
-                bindings, -1, 1);
-            Assert(negativeMap.Kind == NormalZoneResolutionKind.None
-                    && !negativeMap.HasResolution,
+                "No shared binding and no override leaves live vanilla restrictions");
+            NormalZoneResolution emptyShared = SafeZoneRules.ResolveNormalZone(
+                true, false, "  ", null, 4);
+            Assert(emptyShared.Kind == NormalZoneResolutionKind.None,
+                "Blank shared area name resolves none");
+            NormalZoneResolution invalidMap = SafeZoneRules.ResolveNormalZone(
+                true, false, "Barn", overrides, -1);
+            Assert(invalidMap.Kind == NormalZoneResolutionKind.None
+                    && !invalidMap.HasResolution,
                 "Invalid map id has no resolution");
+            NormalZoneResolution mapZero = SafeZoneRules.ResolveNormalZone(
+                true, false, "Barn",
+                new List<ZoneBinding>
+                {
+                    new ZoneBinding { MapUniqueId = 0, AreaId = 10, AreaLabel = "Yard", ZoneKey = "Yard" }
+                }, 0);
+            Assert(mapZero.Kind == NormalZoneResolutionKind.Override
+                    && mapZero.Binding!.MapUniqueId == 0,
+                "Map id 0 is a valid override key");
             AssertEqual("LabelOnly", SafeZoneRules.NormalZoneAreaName(
                 new ZoneBinding { AreaLabel = " LabelOnly " }));
-            AssertEqual("", SafeZoneRules.NormalZoneAreaName(null));
+            AssertEqual("Home", SafeZoneRules.NormalizeSharedAreaName("home"));
+            AssertEqual("", SafeZoneRules.NormalizeSharedAreaName(null));
         }
 
         private static void TestNormalZoneResetAndScopeRules()
@@ -7264,39 +7242,65 @@ namespace OrderedWork.Tests
                 new ZoneBinding { MapUniqueId = 2, Unrestricted = true },
                 new ZoneBinding { MapUniqueId = 3, AreaId = 30, AreaLabel = "Docs", ZoneKey = "Docs" }
             };
-            Assert(SafeZoneRules.HasNormalZoneOverrides(bindings, 1),
-                "Any binding outside the principal map is an override");
-            Assert(!SafeZoneRules.HasNormalZoneOverrides(
-                    new List<ZoneBinding> { bindings[0] }, 1),
-                "Only principal binding means no overrides");
-            Assert(SafeZoneRules.HasNormalZoneOverrides(bindings, 9),
-                "Bindings on other maps are overrides relative to a different principal");
-            Assert(SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 2, 1)
-                    && SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 3, 1),
-                "Matches non-principal override map");
-            Assert(!SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 1, 1),
-                "Principal map binding is not a per-map override");
-            Assert(!SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 4, 1),
-                "Missing map has no override");
+            Assert(SafeZoneRules.HasNormalZoneOverrides(bindings),
+                "Any per-map binding is an override");
+            Assert(!SafeZoneRules.HasNormalZoneOverrides(null)
+                    && !SafeZoneRules.HasNormalZoneOverrides(new List<ZoneBinding>()),
+                "No bindings means no overrides");
+            Assert(SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 2)
+                    && SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 3),
+                "Matches each unlinked override map");
+            Assert(!SafeZoneRules.HasNormalZoneOverrideForMap(bindings, 4),
+                "Linked map without an entry has no override");
+            Assert(!SafeZoneRules.HasNormalZoneOverrideForMap(bindings, -1),
+                "Invalid map id has no override");
 
-            List<ZoneBinding> cleared = SafeZoneRules.ClearNormalZoneOverrides(bindings, 1);
-            AssertEqual(1, cleared.Count);
-            Assert(cleared[0].MapUniqueId == 1 && cleared[0].AreaId == 10
-                    && !ReferenceEquals(cleared[0], bindings[0]),
-                "Reset all overrides keeps a copied principal base only");
-            List<ZoneBinding> noPrincipal = SafeZoneRules.ClearNormalZoneOverrides(bindings, -1);
-            AssertEqual(3, noPrincipal.Count);
-            Assert(!ReferenceEquals(noPrincipal[0], bindings[0]),
-                "Unset principal leaves bindings intact as copies");
-
-            List<ZoneBinding> oneCleared = SafeZoneRules.ClearNormalZoneOverride(bindings, 2, 1);
+            List<ZoneBinding> oneCleared = SafeZoneRules.RemoveNormalZoneOverride(bindings, 2);
             AssertEqual(2, oneCleared.Count);
             Assert(oneCleared[0].MapUniqueId == 1 && oneCleared[1].MapUniqueId == 3,
-                "Map reset removes only that map override");
-            List<ZoneBinding> keepPrincipal = SafeZoneRules.ClearNormalZoneOverride(bindings, 1, 1);
-            AssertEqual(3, keepPrincipal.Count);
-            Assert(keepPrincipal[0].MapUniqueId == 1 && keepPrincipal[0].AreaId == 10,
-                "Map reset never removes the principal base binding");
+                "Relinking removes only that map override");
+            Assert(!ReferenceEquals(oneCleared[0], bindings[0]),
+                "Relinked override list contains independent copies");
+            AssertEqual(3, SafeZoneRules.RemoveNormalZoneOverride(bindings, -1).Count);
+
+            List<ZoneBinding> cleared = SafeZoneRules.RemoveAllNormalZoneOverrides(bindings);
+            AssertEqual(0, cleared.Count);
+            AssertEqual(0, SafeZoneRules.RemoveAllNormalZoneOverrides(null).Count);
+
+            List<ZoneBinding> unlinkedNone = SafeZoneRules.UpsertNormalZoneOverride(
+                bindings, 4, true, "Docs");
+            ZoneBinding map4 = ZonePolicyRules.FindBinding(unlinkedNone, 4)!;
+            Assert(map4 != null && map4.Unrestricted && map4.AreaLabel == "",
+                "Unlink base explicit none stores an explicit unrestricted override");
+            List<ZoneBinding> unlinkedArea = SafeZoneRules.UpsertNormalZoneOverride(
+                unlinkedNone, 4, false, " Barn ");
+            ZoneBinding replaced = ZonePolicyRules.FindBinding(unlinkedArea, 4)!;
+            Assert(replaced != null && !replaced.Unrestricted
+                    && replaced.AreaLabel == "Barn" && replaced.ZoneKey == "Barn"
+                    && SafeZoneRules.HasNormalZoneOverrides(unlinkedArea),
+                "Override assignment replaces the map entry with the area name");
+            List<ZoneBinding> blankArea = SafeZoneRules.UpsertNormalZoneOverride(
+                unlinkedArea, 4, false, " ");
+            Assert(ZonePolicyRules.FindBinding(blankArea, 4)!.Unrestricted,
+                "Blank override area name degrades to explicit none");
+
+            ZoneBinding fromSharedArea = SafeZoneRules.CreateNormalZoneOverrideFromInherited(
+                true, false, " Barn ", 5)!;
+            Assert(fromSharedArea.MapUniqueId == 5 && !fromSharedArea.Unrestricted
+                    && fromSharedArea.AreaLabel == "Barn"
+                    && fromSharedArea.ZoneKey == "Barn",
+                "Unlink copies the inherited shared area name as the override base");
+            ZoneBinding fromSharedNone = SafeZoneRules.CreateNormalZoneOverrideFromInherited(
+                true, true, "", 5)!;
+            Assert(fromSharedNone.MapUniqueId == 5 && fromSharedNone.Unrestricted,
+                "Unlink copies an explicit shared none as explicit none");
+            ZoneBinding fromNoShared = SafeZoneRules.CreateNormalZoneOverrideFromInherited(
+                false, false, "", 6)!;
+            Assert(fromNoShared.MapUniqueId == 6 && fromNoShared.Unrestricted,
+                "Unlink without a shared binding bases the override on explicit none");
+            Assert(SafeZoneRules.CreateNormalZoneOverrideFromInherited(
+                    true, false, "Barn", -1) == null,
+                "Unlink refuses an invalid map id");
 
             List<SafeZoneScopeMenuEntry> withMapReset = SafeZoneRules.BuildScopeMenuEntries(
                 SafeZoneScopeControlState.Inherits, true, true, true, null, 0,
@@ -7325,6 +7329,79 @@ namespace OrderedWork.Tests
             AssertEqual(4, legacyDefault.Count);
             Assert(legacyDefault[3].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
                 "Default scope picker entries keep the previous order");
+        }
+
+        private static void TestNormalZoneLinkedMigrationRules()
+        {
+            List<ZoneBinding> bindings = new List<ZoneBinding>
+            {
+                new ZoneBinding { MapUniqueId = 1, AreaId = 10, AreaLabel = "Barn", ZoneKey = "Barn" },
+                new ZoneBinding { MapUniqueId = 2, AreaId = 20, AreaLabel = "barn", ZoneKey = "barn" },
+                new ZoneBinding { MapUniqueId = 3, Unrestricted = true },
+                new ZoneBinding { MapUniqueId = 4, AreaId = 40, AreaLabel = "Docs", ZoneKey = "Docs" }
+            };
+            NormalZoneMigrationResult principalMigration =
+                SafeZoneRules.MigrateNormalZoneBindings(bindings, 1,
+                    new List<int> { 1, 2, 3, 4 });
+            Assert(principalMigration.HasShared && !principalMigration.SharedUnrestricted
+                    && principalMigration.SharedAreaName == "Barn",
+                "Migration derives the shared binding from the principal map binding");
+            AssertEqual(2, principalMigration.Overrides.Count);
+            Assert(principalMigration.Overrides[0].MapUniqueId == 3
+                    && principalMigration.Overrides[0].Unrestricted,
+                "Migration keeps a differing unrestricted override explicitly");
+            Assert(principalMigration.Overrides[1].MapUniqueId == 4
+                    && principalMigration.Overrides[1].AreaLabel == "Docs",
+                "Migration keeps a differing per-map override");
+            Assert(!ReferenceEquals(principalMigration.Overrides[0], bindings[2]),
+                "Migrated overrides are independent copies");
+
+            NormalZoneMigrationResult fallbackMigration =
+                SafeZoneRules.MigrateNormalZoneBindings(bindings, 9,
+                    new List<int> { 4, 1 });
+            Assert(fallbackMigration.HasShared
+                    && fallbackMigration.SharedAreaName == "Barn",
+                "Without principal binding the first available loaded map binding is shared");
+            AssertEqual(2, fallbackMigration.Overrides.Count);
+            Assert(fallbackMigration.Overrides[0].MapUniqueId == 3
+                    && fallbackMigration.Overrides[1].MapUniqueId == 4,
+                "Available-map fallback drops equal bindings and keeps differing ones");
+
+            NormalZoneMigrationResult noAvailable =
+                SafeZoneRules.MigrateNormalZoneBindings(bindings, -1, null);
+            Assert(noAvailable.HasShared && noAvailable.SharedAreaName == "Barn",
+                "Without principal or loaded maps the first binding becomes shared");
+
+            NormalZoneMigrationResult sharedNone = SafeZoneRules.MigrateNormalZoneBindings(
+                new List<ZoneBinding>
+                {
+                    new ZoneBinding { MapUniqueId = 1, Unrestricted = true },
+                    new ZoneBinding { MapUniqueId = 2, Unrestricted = true },
+                    new ZoneBinding { MapUniqueId = 3, AreaId = 30, AreaLabel = "Docs", ZoneKey = "Docs" }
+                }, 1);
+            Assert(sharedNone.HasShared && sharedNone.SharedUnrestricted,
+                "An unrestricted principal binding migrates to explicit shared none");
+            AssertEqual(1, sharedNone.Overrides.Count);
+            Assert(sharedNone.Overrides[0].MapUniqueId == 3,
+                "Equal unrestricted bindings are dropped while differing areas stay");
+
+            NormalZoneMigrationResult mapZeroMigration =
+                SafeZoneRules.MigrateNormalZoneBindings(
+                    new List<ZoneBinding>
+                    {
+                        new ZoneBinding { MapUniqueId = 0, AreaLabel = "Yard", ZoneKey = "Yard" }
+                    }, 0);
+            Assert(mapZeroMigration.HasShared && mapZeroMigration.SharedAreaName == "Yard"
+                    && mapZeroMigration.Overrides.Count == 0,
+                "Previous principal map id 0 migrates its binding as shared");
+
+            NormalZoneMigrationResult empty = SafeZoneRules.MigrateNormalZoneBindings(null, 1);
+            Assert(!empty.HasShared && empty.Overrides.Count == 0,
+                "No legacy bindings migrate to no shared assignment and no overrides");
+            NormalZoneMigrationResult blankName = SafeZoneRules.MigrateNormalZoneBindings(
+                new List<ZoneBinding> { new ZoneBinding { MapUniqueId = 1 } }, 1);
+            Assert(!blankName.HasShared && blankName.Overrides.Count == 1,
+                "A legacy binding without an area name stays as an explicit override only");
         }
 
         private static void TestPawnScopeMenuEntries()
@@ -7794,56 +7871,36 @@ namespace OrderedWork.Tests
                 "Non-colonist is not eligible");
         }
 
-        private static void TestSafeZoneSourceMapSelection()
+        private static void TestSafeZoneLinkedMapScopes()
         {
-            SafeZoneSourceMap first = new SafeZoneSourceMap { UniqueId = 1, Available = true };
-            SafeZoneSourceMap settlement = new SafeZoneSourceMap
-            {
-                UniqueId = 2,
-                IsSettlement = true,
-                Available = true
-            };
-            SafeZoneSourceMap home = new SafeZoneSourceMap
-            {
-                UniqueId = 3,
-                IsPlayerHome = true,
-                Available = true
-            };
-            List<SafeZoneSourceMap> maps = new List<SafeZoneSourceMap> { first, settlement, home };
-            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(
-                SafeZoneRules.UnsetMapUniqueId, maps));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(1, maps));
-            AssertEqual(3, SafeZoneRules.ResolveSourceMapUniqueId(99,
-                new List<SafeZoneSourceMap> { first, home, settlement }));
-            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(3,
-                new List<SafeZoneSourceMap>
-                {
-                    first,
-                    new SafeZoneSourceMap
-                    {
-                        UniqueId = 3,
-                        IsPlayerHome = true,
-                        Available = false
-                    },
-                    settlement
-                }));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(
-                SafeZoneRules.UnsetMapUniqueId,
-                new List<SafeZoneSourceMap> { first }));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(99,
-                new List<SafeZoneSourceMap> { first }));
-            AssertEqual(SafeZoneRules.UnsetMapUniqueId,
-                SafeZoneRules.ResolveSourceMapUniqueId(
-                    SafeZoneRules.UnsetMapUniqueId,
-                    new List<SafeZoneSourceMap>()));
-            AssertEqual(SafeZoneRules.UnsetMapUniqueId,
-                SafeZoneRules.ResolveSourceMapUniqueId(
-                    SafeZoneRules.UnsetMapUniqueId, null));
-            AssertEqual(4, SafeZoneRules.ResolveSourceMapUniqueId(4,
-                new List<SafeZoneSourceMap>
-                {
-                    new SafeZoneSourceMap { UniqueId = 4, Available = true }
-                }));
+            Assert(SafeZoneRules.UseMapOverride(true),
+                "Any map with an override uses it");
+            Assert(!SafeZoneRules.UseMapOverride(false),
+                "A linked map without override uses the shared config");
+            List<string> shared = new List<string> { "Home", "Barn" };
+            List<string> map = new List<string> { "Docs" };
+            AssertSequence(new[] { "Docs" },
+                SafeZoneRules.MapEffectiveNames(true, map, shared));
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.MapEffectiveNames(false, map, shared));
+            Assert(SafeZoneRules.IsEnabled(false, true, true,
+                    SafeZoneEnabledOverride.Inherit),
+                "An unlinked map's enabled override beats global off");
+            Assert(!SafeZoneRules.IsEnabled(true, true, false,
+                    SafeZoneEnabledOverride.Inherit),
+                "An unlinked map's disabled override beats global on");
+            Assert(SafeZoneRules.CanToggleMapOverride(true, true)
+                    && SafeZoneRules.CanToggleMapOverride(true, false),
+                "R47 S73: every concrete map can unlink, former source included");
+            Assert(!SafeZoneRules.CanToggleMapOverride(false, false)
+                    && !SafeZoneRules.CanToggleMapOverride(false, true),
+                "No map cannot toggle an override");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, true, true)
+                    == SafeZoneScopeControlState.Override,
+                "A former source map with an override shows its own state");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, false, true)
+                    == SafeZoneScopeControlState.Inherits,
+                "A former source map without an override is linked");
         }
 
         private static void TestSafeZoneLayeredOverrides()
@@ -7899,27 +7956,19 @@ namespace OrderedWork.Tests
         private static void TestSafeZoneEditScope()
         {
             Assert(SafeZoneRules.ResolveEditScope(true, false) == SafeZoneEditScope.MapOverride,
-                "Unique non-source map edits its override");
-            Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.GlobalDefault,
-                "Source map edits the global default and ignores a map override");
+                "Unlinked map edits its isolated override");
+            Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.MapOverride,
+                "R47 S73: any unlinked map including the former source edits its override");
             Assert(SafeZoneRules.ResolveEditScope(false, true) == SafeZoneEditScope.GlobalDefault,
-                "Non-unique source map edits the global default");
+                "A linked former source map edits the shared global config");
             Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.GlobalDefault,
-                "S58: an inheriting non-source map edits the global default, no auto-isolation");
-        }
-
-        private static void TestSafeZoneSourceMapFallback()
-        {
-            Assert(SafeZoneRules.IsSourceMapFallback(99, 3),
-                "Missing stored source map flags the fallback");
-            Assert(SafeZoneRules.IsSourceMapFallback(3, SafeZoneRules.UnsetMapUniqueId),
-                "Missing stored source map with no map loaded flags the fallback");
-            Assert(!SafeZoneRules.IsSourceMapFallback(SafeZoneRules.UnsetMapUniqueId, 3),
-                "Automatic source map is not a fallback");
-            Assert(SafeZoneRules.IsSourceMapFallback(0, 3),
-                "Saved map 0 that fell back to another map flags the fallback");
-            Assert(!SafeZoneRules.IsSourceMapFallback(3, 3),
-                "Resolved stored source map is not a fallback");
+                "R47 S73: a linked map edits the shared global config, no auto-isolation");
+            Assert(SafeZoneStore.CurrentSchemaVersion == 3,
+                "Legacy shared safe-zone config schema stays read-only for migration");
+            Assert(SafeZoneApi.ResolveSourceMapUniqueId() == SafeZoneRules.UnsetMapUniqueId,
+                "R47 S73: the retired source map id is always unset");
+            AssertEqual(SafeZoneRules.UnsetMapUniqueId,
+                SafeZoneStore.CopySourceMapUniqueId());
         }
 
         private static void TestPawnZoneClipboardSnapshot()
@@ -8001,17 +8050,46 @@ namespace OrderedWork.Tests
                 "Explicit Off enable override survives clipboard copy");
 
             PawnZoneClipboardSnapshot snapshot = SafeZoneRules.CopyClipboardSnapshot(
-                " Alice ", bindings, lists, SafeZoneEnabledOverride.Off);
+                " Alice ", true, false, " Barn ", bindings, lists,
+                SafeZoneEnabledOverride.Off);
             AssertEqual("Alice", snapshot.SourceLabel);
+            Assert(snapshot.HasSharedNormalZone && !snapshot.SharedNormalZoneUnrestricted
+                    && snapshot.SharedNormalZoneArea == "Barn",
+                "Shared normal-zone area name is copied trimmed");
             AssertEqual(2, snapshot.Bindings.Count);
             AssertEqual(2, snapshot.SafeLists.Count);
             Assert(snapshot.EnabledOverride == SafeZoneEnabledOverride.Off,
                 "Explicit enable override is copied");
+            PawnZoneClipboardSnapshot sharedNone = SafeZoneRules.CopyClipboardSnapshot(
+                "Bob", true, true, "Ignored", null, null,
+                SafeZoneEnabledOverride.Inherit);
+            Assert(sharedNone.HasSharedNormalZone && sharedNone.SharedNormalZoneUnrestricted
+                    && sharedNone.SharedNormalZoneArea == "",
+                "Explicit shared none stays distinct from no shared binding");
+            PawnZoneClipboardSnapshot noShared = SafeZoneRules.CopyClipboardSnapshot(
+                "Cid", false, false, "Barn", null, null,
+                SafeZoneEnabledOverride.Inherit);
+            Assert(!noShared.HasSharedNormalZone && !noShared.SharedNormalZoneUnrestricted
+                    && noShared.SharedNormalZoneArea == "",
+                "No shared binding drops any area name");
+            PawnZoneClipboardSnapshot blankShared = SafeZoneRules.CopyClipboardSnapshot(
+                "Dan", true, false, "   ", null, null,
+                SafeZoneEnabledOverride.Inherit);
+            Assert(!blankShared.HasSharedNormalZone
+                    && !blankShared.SharedNormalZoneUnrestricted,
+                "Blank shared area name normalizes to no shared binding");
+            PawnZoneClipboardSnapshot legacyOverload = SafeZoneRules.CopyClipboardSnapshot(
+                "Eve", bindings, lists, SafeZoneEnabledOverride.On);
+            Assert(!legacyOverload.HasSharedNormalZone
+                    && legacyOverload.EnabledOverride == SafeZoneEnabledOverride.On,
+                "Legacy snapshot overload leaves the shared assignment empty");
             PawnZoneClipboardSnapshot emptySnapshot = SafeZoneRules.CopyClipboardSnapshot(
-                null, null, null, (SafeZoneEnabledOverride)99);
+                null, false, false, null, null, null, (SafeZoneEnabledOverride)99);
             AssertEqual("", emptySnapshot.SourceLabel);
             AssertEqual(0, emptySnapshot.Bindings.Count);
             AssertEqual(0, emptySnapshot.SafeLists.Count);
+            Assert(!emptySnapshot.HasSharedNormalZone,
+                "Empty snapshot has no shared normal-zone assignment");
             Assert(emptySnapshot.EnabledOverride == SafeZoneEnabledOverride.Inherit,
                 "Unknown enable override normalizes to Inherit");
             Assert(snapshot.SafeLists[0].EnabledOverride == SafeZoneEnabledOverride.On
@@ -8036,9 +8114,9 @@ namespace OrderedWork.Tests
                     SafeZoneRules.UnsetMapUniqueId, 2, true),
                 "No current map still allows jumping to the panel map");
             Assert(SafeZoneRules.CanToggleMapOverride(true, false),
-                "A concrete non-source map can toggle its override");
-            Assert(!SafeZoneRules.CanToggleMapOverride(true, true),
-                "The source map cannot toggle an override");
+                "A concrete map can toggle its override");
+            Assert(SafeZoneRules.CanToggleMapOverride(true, true),
+                "R47 S73: the former source map can toggle its override too");
             Assert(!SafeZoneRules.CanToggleMapOverride(false, false),
                 "No map selected cannot toggle an override");
         }
@@ -8046,44 +8124,6 @@ namespace OrderedWork.Tests
         private static void TestSafeZoneMapZeroSentinel()
         {
             AssertEqual(-1, SafeZoneRules.UnsetMapUniqueId);
-            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(0, true));
-            AssertEqual(0, SafeZoneRules.NormalizeSourceMapUniqueId(0, false));
-            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(-1, false));
-            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(-7, true));
-            AssertEqual(5, SafeZoneRules.NormalizeSourceMapUniqueId(5, true));
-
-            SafeZoneSourceMap mapZero = new SafeZoneSourceMap
-            {
-                UniqueId = 0,
-                Available = true
-            };
-            SafeZoneSourceMap mapZeroSettlement = new SafeZoneSourceMap
-            {
-                UniqueId = 0,
-                IsSettlement = true,
-                Available = true
-            };
-            SafeZoneSourceMap mapHome = new SafeZoneSourceMap
-            {
-                UniqueId = 1,
-                IsPlayerHome = true,
-                Available = true
-            };
-            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(
-                SafeZoneRules.UnsetMapUniqueId,
-                new List<SafeZoneSourceMap> { mapZeroSettlement }));
-            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0,
-                new List<SafeZoneSourceMap> { mapZero, mapHome }));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(
-                SafeZoneRules.UnsetMapUniqueId,
-                new List<SafeZoneSourceMap> { mapZero, mapHome }));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(0,
-                new List<SafeZoneSourceMap>
-                {
-                    new SafeZoneSourceMap { UniqueId = 0, Available = false },
-                    mapHome
-                }));
-
             List<ZoneBinding> bindings = SafeZoneRules.CopyClipboardBindings(
                 new[]
                 {
@@ -8110,37 +8150,37 @@ namespace OrderedWork.Tests
             AssertEqual(0, lists[0].MapUniqueId);
         }
 
-        private static void TestSafeZoneSourceMapOverrideRules()
+        private static void TestSafeZoneLinkedMapOverrideRules()
         {
-            Assert(!SafeZoneRules.UseMapOverride(true, true),
-                "Source map ignores a stored map override");
-            Assert(SafeZoneRules.UseMapOverride(false, true),
-                "Non-source map uses its override");
-            Assert(!SafeZoneRules.UseMapOverride(false, false),
-                "Map without override inherits");
-            Assert(!SafeZoneRules.AllowUniqueMapOverride(true),
-                "Source map cannot enable Unique for this map");
-            Assert(SafeZoneRules.AllowUniqueMapOverride(false),
-                "Other maps can enable Unique for this map");
+            Assert(SafeZoneRules.UseMapOverride(true),
+                "A map with an override always uses it");
+            Assert(!SafeZoneRules.UseMapOverride(false),
+                "A linked map without override uses shared config");
 
             List<string> global = new List<string> { "Home", "Barn" };
             List<string> map = new List<string> { "Docs" };
-            AssertSequence(new[] { "Home", "Barn" },
-                SafeZoneRules.MapEffectiveNames(true, map, global, true));
             AssertSequence(new[] { "Docs" },
-                SafeZoneRules.MapEffectiveNames(true, map, global, false));
+                SafeZoneRules.MapEffectiveNames(true, map, global));
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.MapEffectiveNames(false, map, global));
             Assert(SafeZoneRules.ResolveEditScope(true, true)
-                    == SafeZoneEditScope.GlobalDefault,
-                "Source map edits the global default even if unique data exists");
-            Assert(SafeZoneRules.IsEnabled(true, true, false,
-                    SafeZoneEnabledOverride.Inherit, true),
-                "Source map ignores its override enabled default (global on wins)");
-            Assert(!SafeZoneRules.IsEnabled(false, true, true,
-                    SafeZoneEnabledOverride.Inherit, true),
-                "Source map ignores its override enabled default (global off wins)");
+                    == SafeZoneEditScope.MapOverride,
+                "R47 S73: any unlinked map edits its own config, even the former source map");
             Assert(!SafeZoneRules.IsEnabled(true, true, false,
-                    SafeZoneEnabledOverride.Inherit, false),
-                "Non-source map override enabled default still applies");
+                    SafeZoneEnabledOverride.Inherit),
+                "An unlinked map override disabled default wins over global on");
+            Assert(SafeZoneRules.IsEnabled(false, true, true,
+                    SafeZoneEnabledOverride.Inherit),
+                "An unlinked map override enabled default wins over global off");
+            Assert(!SafeZoneRules.IsEnabled(true, true, false,
+                    SafeZoneEnabledOverride.Inherit),
+                "Unlinked map override disabled default stays disabled");
+            Assert(SafeZoneRules.IsEnabled(true, false, false,
+                    SafeZoneEnabledOverride.Inherit),
+                "Linked map ignores absent override and uses global on");
+            Assert(!SafeZoneRules.IsEnabled(false, false, true,
+                    SafeZoneEnabledOverride.Inherit),
+                "Linked map ignores absent override and uses global off");
         }
 
         private static void TestSafeZoneAggregatedCandidates()
@@ -8223,16 +8263,16 @@ namespace OrderedWork.Tests
         {
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(true, false)
                     == SafeZoneEditScope.MapOverride,
-                "Unique non-source map edits its override enabled default");
+                "Unlinked map edits its override enabled default");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, false)
                     == SafeZoneEditScope.GlobalDefault,
-                "S58: an inheriting non-source map edits the global default on switch edit");
+                "R47 S73: a linked map edits the shared global default on switch edit");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, true)
                     == SafeZoneEditScope.GlobalDefault,
-                "Source map edits the global default");
+                "A linked former source map edits the shared global default");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(true, true)
-                    == SafeZoneEditScope.GlobalDefault,
-                "Source map never edits a map override even with stale data");
+                    == SafeZoneEditScope.MapOverride,
+                "R47 S73: an unlinked former source map edits its own enabled default");
         }
 
         private static void TestSafeZoneCandidatePickerFormatting()

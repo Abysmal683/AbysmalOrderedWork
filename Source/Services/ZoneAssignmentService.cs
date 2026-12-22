@@ -440,6 +440,12 @@ namespace OrderedWork.Services
                         binding.areaLabel = newLabel;
                         binding.zoneKey = newLabel;
                     }
+                    if (entry.hasSharedNormalZone && !entry.sharedNormalZoneUnrestricted
+                        && SafeZoneRules.NameEquals(entry.sharedNormalZoneArea, oldLabel))
+                    {
+                        entry.sharedNormalZoneArea =
+                            SafeZoneRules.NormalizeSharedAreaName(newLabel);
+                    }
                 }
             }
             SafeZoneStore.RenameName(oldLabel, newLabel);
@@ -503,24 +509,30 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// R46 S70: pure effective normal-zone resolution for one pawn+map using
-        /// the resolved safe-zone source map as the principal map.
+        /// R46 S70 / R47 S76: pure effective normal-zone resolution for one pawn+map
+        /// under the linked maps model. Linked maps inherit the pawn's shared
+        /// assignment by area name; unlinked maps use their own override (including
+        /// explicit Unrestricted).
         /// </summary>
         public static NormalZoneResolution ResolveEffectiveNormalZone(
-            PawnWorkOrder? entry, int mapUniqueId, int principalMapUniqueId)
+            PawnWorkOrder? entry, int mapUniqueId)
         {
-            return SafeZoneRules.ResolveNormalZone(ToCoreBindings(entry?.zones),
-                mapUniqueId, principalMapUniqueId);
+            return SafeZoneRules.ResolveNormalZone(
+                entry != null && entry.hasSharedNormalZone,
+                entry != null && entry.sharedNormalZoneUnrestricted,
+                entry?.sharedNormalZoneArea,
+                ToCoreBindings(entry?.zones),
+                mapUniqueId);
         }
 
         /// <summary>
-        /// R46 S70: resolves the pawn's effective normal zone area on a map.
-        /// Overrides use the saved binding; inherited bindings resolve the
-        /// principal map's area name on this map. hasResolution is false when
-        /// no saved binding applies so live vanilla restrictions stay untouched.
+        /// R46 S70 / R47 S76: resolves the pawn's effective normal zone area on a
+        /// map. Overrides use the saved binding; shared/linked bindings resolve the
+        /// shared area name on this map. hasResolution is false when no saved
+        /// binding applies so live vanilla restrictions stay untouched.
         /// </summary>
         public static Area? ResolveEffectiveNormalArea(Map? map, PawnWorkOrder? entry,
-            int principalMapUniqueId, out bool hasResolution)
+            out bool hasResolution)
         {
             hasResolution = false;
             if (map == null)
@@ -528,7 +540,7 @@ namespace OrderedWork.Services
                 return null;
             }
             NormalZoneResolution resolution = ResolveEffectiveNormalZone(entry,
-                map.uniqueID, principalMapUniqueId);
+                map.uniqueID);
             if (!resolution.HasResolution)
             {
                 return null;
@@ -538,27 +550,7 @@ namespace OrderedWork.Services
             {
                 return null;
             }
-            ZoneBinding binding = resolution.Binding;
-            if (resolution.IsInherited
-                && SafeZoneRules.NormalZoneAreaName(binding).Length == 0
-                && resolution.SourceBinding != null)
-            {
-                Map? principalMap = FindMapById(principalMapUniqueId);
-                Area? principalArea = principalMap != null
-                    ? ResolveArea(principalMap, ToPawnBinding(resolution.SourceBinding))
-                    : null;
-                string label = (principalArea?.Label ?? "").Trim();
-                if (label.Length > 0)
-                {
-                    binding = new ZoneBinding
-                    {
-                        MapUniqueId = map.uniqueID,
-                        AreaLabel = label,
-                        ZoneKey = label
-                    };
-                }
-            }
-            return ResolveArea(map, ToPawnBinding(binding));
+            return ResolveArea(map, ToPawnBinding(resolution.Binding));
         }
 
         public static Area? ResolveEffectiveNormalArea(Pawn? pawn, Map? map,
@@ -571,27 +563,32 @@ namespace OrderedWork.Services
             }
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            return ResolveEffectiveNormalArea(map, entry,
-                SafeZoneService.ResolveSourceMapUniqueId(), out hasResolution);
+            return ResolveEffectiveNormalArea(map, entry, out hasResolution);
         }
 
         public static bool HasNormalZoneOverrides(PawnWorkOrder? entry)
         {
-            return SafeZoneRules.HasNormalZoneOverrides(ToCoreBindings(entry?.zones),
-                SafeZoneService.ResolveSourceMapUniqueId());
+            return SafeZoneRules.HasNormalZoneOverrides(ToCoreBindings(entry?.zones));
         }
 
         public static bool HasNormalZoneOverrideForMap(PawnWorkOrder? entry,
             int mapUniqueId)
         {
             return SafeZoneRules.HasNormalZoneOverrideForMap(
-                ToCoreBindings(entry?.zones), mapUniqueId,
-                SafeZoneService.ResolveSourceMapUniqueId());
+                ToCoreBindings(entry?.zones), mapUniqueId);
+        }
+
+        /// <summary>R47 S75/S76: a map is linked to the pawn's shared normal-zone assignment when it has no override.</summary>
+        public static bool IsNormalZoneLinked(PawnWorkOrder? entry, int mapUniqueId)
+        {
+            return mapUniqueId >= 0
+                && !SafeZoneRules.HasNormalZoneOverrideForMap(
+                    ToCoreBindings(entry?.zones), mapUniqueId);
         }
 
         /// <summary>
-        /// R46 S70/S71: applies the pawn's effective normal zone to its live
-        /// restriction on the current map. Skips pawns under active safe-zone
+        /// R46 S70/S71 / R47 S76: applies the pawn's effective normal zone to its
+        /// live restriction on the current map. Skips pawns under active safe-zone
         /// memory unless force is requested; when no saved binding resolves and
         /// force is false, leaves the live vanilla restriction untouched.
         /// </summary>
@@ -608,9 +605,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            int principalMapUniqueId = SafeZoneService.ResolveSourceMapUniqueId();
-            Area? target = ResolveEffectiveNormalArea(map, entry,
-                principalMapUniqueId, out bool hasResolution);
+            Area? target = ResolveEffectiveNormalArea(map, entry, out bool hasResolution);
             if (!hasResolution && !force)
             {
                 return false;
@@ -653,19 +648,18 @@ namespace OrderedWork.Services
             return changed;
         }
 
-        /// <summary>R46 S71: removes every normal-zone per-map override of the pawn, keeping the principal base.</summary>
-        public static int ResetNormalZoneOverrides(PawnWorkOrder? entry,
-            int? principalMapUniqueId = null)
+        /// <summary>
+        /// R46 S71 / R47 S76: removes every normal-zone per-map override of the
+        /// pawn, relinking all maps to the pawn's shared assignment.
+        /// </summary>
+        public static int ResetNormalZoneOverrides(PawnWorkOrder? entry)
         {
             if (entry == null)
             {
                 return 0;
             }
-            int principal = principalMapUniqueId
-                ?? SafeZoneService.ResolveSourceMapUniqueId();
             List<ZoneBinding> current = ToCoreBindings(entry.zones);
-            List<ZoneBinding> cleared = SafeZoneRules.ClearNormalZoneOverrides(
-                current, principal);
+            List<ZoneBinding> cleared = SafeZoneRules.RemoveAllNormalZoneOverrides(current);
             int removed = current.Count - cleared.Count;
             if (removed > 0)
             {
@@ -674,25 +668,148 @@ namespace OrderedWork.Services
             return removed;
         }
 
-        /// <summary>R46 S71: removes one map's normal-zone override so it inherits the principal map again.</summary>
+        /// <summary>R46 S71 / R47 S76: removes one map's normal-zone override, relinking that map to the shared assignment.</summary>
         public static int ResetNormalZoneOverrideForMap(PawnWorkOrder? entry,
-            int mapUniqueId, int? principalMapUniqueId = null)
+            int mapUniqueId)
         {
             if (entry == null || mapUniqueId < 0)
             {
                 return 0;
             }
-            int principal = principalMapUniqueId
-                ?? SafeZoneService.ResolveSourceMapUniqueId();
             List<ZoneBinding> current = ToCoreBindings(entry.zones);
-            List<ZoneBinding> cleared = SafeZoneRules.ClearNormalZoneOverride(
-                current, mapUniqueId, principal);
+            List<ZoneBinding> cleared = SafeZoneRules.RemoveNormalZoneOverride(
+                current, mapUniqueId);
             int removed = current.Count - cleared.Count;
             if (removed > 0)
             {
                 ApplyBindings(entry, cleared, PolicySource.Manual);
             }
             return removed;
+        }
+
+        /// <summary>
+        /// R47 S76: assigns the pawn's shared normal-zone assignment (area name,
+        /// or explicit Unrestricted when area is null) inherited by every linked map.
+        /// </summary>
+        public static bool AssignSharedNormalZone(Pawn? pawn, Area? area)
+        {
+            if (pawn == null)
+            {
+                return false;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                return false;
+            }
+            SetSharedNormalZone(entry, area);
+            if (pawn.Map != null)
+            {
+                ApplyEffectiveNormalZone(pawn, true);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// R47 S76: assigns an explicit per-map normal-zone override (unlinks the map
+        /// for this pawn); area null stores explicit Unrestricted (none).
+        /// </summary>
+        public static bool AssignNormalZoneOverride(Pawn? pawn, int mapUniqueId,
+            Area? area)
+        {
+            if (pawn == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                return false;
+            }
+            SetNormalZoneOverride(entry, mapUniqueId, area);
+            if (pawn.Map != null)
+            {
+                ApplyEffectiveNormalZone(pawn, true);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// R47 S76: links/unlinks one map for this pawn's normal zone. Unlinking
+        /// copies the inherited effective assignment (including explicit none as an
+        /// explicit Unrestricted base); linking clears the override (relink).
+        /// Returns true when the number of overrides changed.
+        /// </summary>
+        public static bool ToggleNormalZoneLink(Pawn? pawn, int mapUniqueId)
+        {
+            if (pawn == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                return false;
+            }
+            if (SafeZoneRules.HasNormalZoneOverrideForMap(ToCoreBindings(entry.zones),
+                mapUniqueId))
+            {
+                int removed = ResetNormalZoneOverrideForMap(entry, mapUniqueId);
+                if (removed > 0)
+                {
+                    if (pawn.Map != null)
+                    {
+                        ApplyEffectiveNormalZone(pawn, true);
+                    }
+                    return true;
+                }
+                return false;
+            }
+            ZoneBinding? inherited = SafeZoneRules.CreateNormalZoneOverrideFromInherited(
+                entry.hasSharedNormalZone, entry.sharedNormalZoneUnrestricted,
+                entry.sharedNormalZoneArea, mapUniqueId);
+            if (inherited == null)
+            {
+                return false;
+            }
+            List<ZoneBinding> current = ToCoreBindings(entry.zones);
+            List<ZoneBinding> updated = SafeZoneRules.UpsertNormalZoneOverride(current,
+                mapUniqueId, inherited.Unrestricted,
+                SafeZoneRules.NormalZoneAreaName(inherited));
+            ApplyBindings(entry, updated, PolicySource.Manual);
+            if (pawn.Map != null)
+            {
+                ApplyEffectiveNormalZone(pawn, true);
+            }
+            return true;
+        }
+
+        private static void SetSharedNormalZone(PawnWorkOrder entry, Area? area)
+        {
+            if (area == null)
+            {
+                entry.hasSharedNormalZone = true;
+                entry.sharedNormalZoneUnrestricted = true;
+                entry.sharedNormalZoneArea = "";
+                return;
+            }
+            string name = SafeZoneRules.NormalizeSharedAreaName(area.Label);
+            entry.hasSharedNormalZone = name.Length > 0;
+            entry.sharedNormalZoneUnrestricted = false;
+            entry.sharedNormalZoneArea = name;
+        }
+
+        private static void SetNormalZoneOverride(PawnWorkOrder entry, int mapUniqueId,
+            Area? area)
+        {
+            List<ZoneBinding> current = ToCoreBindings(entry.zones);
+            List<ZoneBinding> updated = SafeZoneRules.UpsertNormalZoneOverride(current,
+                mapUniqueId, area == null,
+                area == null ? null : area.Label);
+            ApplyBindings(entry, updated, PolicySource.Manual);
         }
 
         /// <summary>R46 S71: clears the current pawn's normal-zone overrides and refreshes its live restriction.</summary>
@@ -716,7 +833,7 @@ namespace OrderedWork.Services
             return removed;
         }
 
-        /// <summary>R46 S71/S70: clears one map's normal-zone override on a pawn and refreshes live.</summary>
+        /// <summary>R46 S71 / R47 S76: clears one map's normal-zone override (relinks it) and refreshes live.</summary>
         public static int ClearNormalZoneOverride(Pawn? pawn, int mapUniqueId)
         {
             if (pawn == null)
@@ -738,8 +855,8 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// R46 clipboard paste: replaces the target pawn's normal-zone bindings
-        /// (principal base + per-map overrides) and safe-zone per-map overrides
+        /// R46 clipboard paste / R47 S76: replaces the target pawn's shared normal
+        /// zone assignment and per-map overrides, and safe-zone per-map overrides
         /// (lists + enable states), keeps safe-zone restore memories, and
         /// refreshes the live restriction on its current map.
         /// </summary>
@@ -755,6 +872,18 @@ namespace OrderedWork.Services
             if (entry == null)
             {
                 return false;
+            }
+            entry.hasSharedNormalZone = snapshot.HasSharedNormalZone;
+            entry.sharedNormalZoneUnrestricted = snapshot.HasSharedNormalZone
+                && snapshot.SharedNormalZoneUnrestricted;
+            entry.sharedNormalZoneArea = snapshot.HasSharedNormalZone
+                && !snapshot.SharedNormalZoneUnrestricted
+                    ? SafeZoneRules.NormalizeSharedAreaName(snapshot.SharedNormalZoneArea)
+                    : "";
+            if (entry.hasSharedNormalZone && !entry.sharedNormalZoneUnrestricted
+                && entry.sharedNormalZoneArea.Length == 0)
+            {
+                entry.hasSharedNormalZone = false;
             }
             entry.zones = new List<PawnZoneBinding>();
             foreach (ZoneBinding binding in SafeZoneRules.CopyClipboardBindings(
@@ -807,23 +936,6 @@ namespace OrderedWork.Services
                 }
             }
             return false;
-        }
-
-        private static Map? FindMapById(int mapUniqueId)
-        {
-            if (mapUniqueId < 0 || Find.Maps == null)
-            {
-                return null;
-            }
-            for (int i = 0; i < Find.Maps.Count; i++)
-            {
-                Map? map = Find.Maps[i];
-                if (map != null && map.uniqueID == mapUniqueId)
-                {
-                    return map;
-                }
-            }
-            return null;
         }
 
         private static PawnZoneBinding ToPawnBinding(ZoneBinding binding)
@@ -1068,13 +1180,19 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            List<ZoneBinding> current = ToCoreBindings(entry.zones);
-            List<ZoneBinding> updated = ZonePolicyRules.UpsertBinding(current, map.uniqueID, ToTarget(area));
-            ApplyBindings(entry, updated, source);
-            int principalMapUniqueId = SafeZoneService.ResolveSourceMapUniqueId();
-            if (pawn.Map != null && pawn.playerSettings != null
-                && (pawn.Map.uniqueID == map.uniqueID
-                    || map.uniqueID == principalMapUniqueId))
+            // R47 S76 linked maps: an unlinked map (existing override) edits its
+            // isolated override; a linked map edits the pawn's shared assignment so
+            // every linked map follows.
+            if (SafeZoneRules.HasNormalZoneOverrideForMap(ToCoreBindings(entry.zones),
+                map.uniqueID))
+            {
+                SetNormalZoneOverride(entry, map.uniqueID, area);
+            }
+            else
+            {
+                SetSharedNormalZone(entry, area);
+            }
+            if (pawn.Map != null && pawn.playerSettings != null)
             {
                 ApplyEffectiveNormalZone(pawn, true);
             }
@@ -1116,37 +1234,10 @@ namespace OrderedWork.Services
                     AddPawn(pawns, pawnById, entry.pawn);
                 }
             }
-            List<ZonePawnBindings> payload = new List<ZonePawnBindings>(pawns.Count);
+            int count = 0;
             foreach (Pawn pawn in pawns)
             {
-                PawnWorkOrder? entry = component.GetEntry(pawn);
-                payload.Add(new ZonePawnBindings
-                {
-                    PawnId = pawn.GetUniqueLoadID(),
-                    Bindings = ToCoreBindings(entry?.zones)
-                });
-            }
-            List<ZonePawnBindings> assigned = ZonePolicyRules.AssignBulk(payload, map.uniqueID, ToTarget(area));
-            int principalMapUniqueId = SafeZoneService.ResolveSourceMapUniqueId();
-            int count = 0;
-            foreach (ZonePawnBindings bulk in assigned)
-            {
-                if (!pawnById.TryGetValue(bulk.PawnId, out Pawn? pawn) || pawn == null)
-                {
-                    continue;
-                }
-                PawnWorkOrder? entry = component.GetOrCreateEntry(pawn);
-                if (entry == null)
-                {
-                    continue;
-                }
-                ApplyBindings(entry, bulk.Bindings, PolicySource.Manual);
-                if (pawn.Map != null && pawn.playerSettings != null
-                    && (pawn.Map.uniqueID == map.uniqueID
-                        || map.uniqueID == principalMapUniqueId))
-                {
-                    ApplyEffectiveNormalZone(pawn, true);
-                }
+                AssignPawn(pawn, map, area);
                 count++;
             }
             return count;
@@ -1193,6 +1284,14 @@ namespace OrderedWork.Services
                                 usage.Bindings.Add(ToCore(binding));
                             }
                         }
+                    }
+                    NormalZoneResolution sharedResolution = ResolveEffectiveNormalZone(
+                        entry, map.uniqueID);
+                    if (sharedResolution.Kind == NormalZoneResolutionKind.Shared
+                        && sharedResolution.Binding != null
+                        && ZonePolicyRules.FindBinding(usage.Bindings, map.uniqueID) == null)
+                    {
+                        usage.Bindings.Add(sharedResolution.Binding);
                     }
                     if (entry.pawn != null && entry.pawn.Map == map && entry.pawn.playerSettings != null)
                     {
@@ -1291,6 +1390,7 @@ namespace OrderedWork.Services
             List<ZonePawnUsage> usages = BuildUsages(map);
             List<string> affectedIds = ZonePolicyRules.AffectedPawnIds(usages, map.uniqueID, deleted);
             HashSet<string> affected = new HashSet<string>(affectedIds, StringComparer.Ordinal);
+            HashSet<string> processedEntries = new HashSet<string>(StringComparer.Ordinal);
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
@@ -1301,15 +1401,47 @@ namespace OrderedWork.Services
                         continue;
                     }
                     string key = EntryKey(entry);
+                    processedEntries.Add(key);
                     List<ZoneBinding> core = ToCoreBindings(entry.zones);
+                    ZoneBinding? mapOverride = ZonePolicyRules.FindBinding(core, map.uniqueID);
+                    bool overrideMatched = mapOverride != null
+                        && mapOverride.MatchesArea(deleted);
                     List<ZoneBinding> updated = ZonePolicyRules.ReassignForDelete(
                         core, map.uniqueID, deleted, replacement);
+                    bool sharedMatched = entry.hasSharedNormalZone
+                        && !entry.sharedNormalZoneUnrestricted
+                        && SafeZoneRules.MatchesAreaName(entry.sharedNormalZoneArea,
+                            area.Label, area is Area_Home);
+                    bool sharedReassigned = false;
+                    if (sharedMatched && mapOverride == null)
+                    {
+                        if (replacementArea == null)
+                        {
+                            entry.hasSharedNormalZone = true;
+                            entry.sharedNormalZoneUnrestricted = true;
+                            entry.sharedNormalZoneArea = "";
+                        }
+                        else
+                        {
+                            entry.hasSharedNormalZone = true;
+                            entry.sharedNormalZoneUnrestricted = false;
+                            entry.sharedNormalZoneArea =
+                                SafeZoneRules.NormalizeSharedAreaName(replacementArea.Label);
+                        }
+                        sharedReassigned = true;
+                    }
                     if (affected.Contains(key))
                     {
-                        updated = ZonePolicyRules.UpsertBinding(updated, map.uniqueID, replacement);
-                        if (entry.pawn != null && entry.pawn.Map == map && entry.pawn.playerSettings != null)
+                        if (!overrideMatched && !sharedReassigned)
                         {
-                            entry.pawn.playerSettings.AreaRestrictionInPawnCurrentMap = replacementArea;
+                            updated = ZonePolicyRules.UpsertBinding(updated,
+                                map.uniqueID, replacement);
+                        }
+                        if (entry.pawn != null && entry.pawn.Map == map
+                            && entry.pawn.playerSettings != null)
+                        {
+                            entry.pawn.playerSettings.AreaRestrictionInPawnCurrentMap =
+                                replacementArea;
                         }
                     }
                     ApplyBindings(entry, updated, PolicySource.Manual);
@@ -1332,7 +1464,7 @@ namespace OrderedWork.Services
                     {
                         pawn.playerSettings.AreaRestrictionInPawnCurrentMap = replacementArea;
                     }
-                    if (component == null)
+                    if (component == null || processedEntries.Contains(id))
                     {
                         continue;
                     }
