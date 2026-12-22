@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration; Round 40: `safeZoneSourceMapUniqueId` unset sentinel -1 with the one-time `safeZoneSourceMapSentinelMigrated` migration, map id 0 valid, source map never keeps a map override, candidates aggregated across maps; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, single header row; Round 43: unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removed, no persisted schema changes; suite 280).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration; Round 40: `safeZoneSourceMapUniqueId` unset sentinel -1 with the one-time `safeZoneSourceMapSentinelMigrated` migration, map id 0 valid, source map never keeps a map override, candidates aggregated across maps; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, single header row; Round 43: unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removed, no persisted schema changes; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation; no persisted schema changes; suite 281).
 
 ## Preset JSON stores
 
@@ -80,8 +80,9 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   `OrderedWorkLogCategory.SafeZone` logging, zone-column paint state and `Dialog_ZonePicker`
   search/selection are runtime behavior and session-only UI state. Round 42/43 add no persisted
   fields: the `Follow map view` switch is session-only (default OFF), and the unified
-  scope/source control, deterministic scope menu (override toggle, contextual two-phase resets,
-  source-heir choices only while inheriting), single safe-zone header row with fallback
+  scope/source control, `Dialog_SafeZoneScopePicker` (override toggle, two-phase resets Reset
+  all overrides / Reset pawns / Reset all map overrides, source-heir choices only while
+  inheriting), single safe-zone header row with dynamic title/chip allocation and fallback
   warning, uniform inheritance (no auto-create override) and right-click-only row removal are
   UI/behavior changes over the existing override blocks.
 

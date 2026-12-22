@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; suite 280).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; suite 281).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -157,9 +157,18 @@ Margin is outside the background. Padding is inside it.
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 22 (single
   header/control row; round 42 removed `SafeZoneControlRows`/`SafeZoneControlsHeight` and made
   `SafeZoneAddHeight` an alias of `SafeZoneHeaderHeight`), `SafeZoneRowHeight` 20,
-  `SafeZoneRowGap` 1, `SafeZoneWarningIconSize` 14,
-  `SafeZoneTitleWidth(measuredTitleWidth, headerWidth)` (round 43 full measured title with ellipsis slack, no header fraction cap),
-  `SafeZoneScopeControlWidth(headerWidth, titleWidth, addWidth, switchWidth, showWarning)`,
+  `SafeZoneRowGap` 1, `SafeZoneWarningIconSize` 14, `SafeZoneTitleMinWidth` 56,
+  `SafeZoneTitlePreferredWidth(measuredTitleWidth)` (measured text + ellipsis slack + padding;
+  0 when non-positive) and `SafeZoneScopePreferredWidth(measuredScopeTextWidth)` (measured text +
+  ellipsis slack + padding + `UiSpacing.Pad * 2`), round 44 replacing round 43
+  `SafeZoneTitleWidth`/`SafeZoneScopeControlWidth`,
+  `AllocateSafeZoneHeaderWidths(headerWidth, measuredTitleWidth, measuredScopeTextWidth, addWidth, switchWidth, showWarning)`
+  returning `SafeZoneHeaderWidths { TitleWidth, ScopeControlWidth }`: available = header - Add -
+  switch - `UiSpacing.Pad * 3` - warning (0,0 when non-positive); when title preferred + chip
+  preferred fit the title keeps full preferred width and the chip absorbs extra space; when the
+  long chip needs room the title shrinks but stays at or above its minimum until the chip fits,
+  then recovers to preferred as space grows; when even minimum title + chip preferred do not
+  fit, the title stays at minimum and the chip truncates,
   `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36, `MapSelectorMinWidth` 120,
   `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)`,
   `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)`,
@@ -172,9 +181,9 @@ Margin is outside the background. Padding is inside it.
   `SafeZoneRemoveButtonSize`/`SafeZoneRowRemoveSize`/`SafeZoneRowLabelWidth`/
   `SafeZoneSourcePickerWidth` metrics and `ZoneManagerRects.SafeZoneRowRemoveRect`. `ZoneManagerRects`
   (`WorkPanelLayout.cs`) provides `SafeZoneHeaderSlots` returning `Title`/`ScopeControl`/
-  `Warning`/`Add`/`Switch` rects (the unified scope/source control takes the flexible
-  remaining width) and `SafeZoneRowLabelRect` (full padded row width); both Zone Manager and
-  Details Own rows use the label rect.
+  `Warning`/`Add`/`Switch` rects from the allocated `TitleWidth` (the unified scope/source
+  control takes the remaining width) and `SafeZoneRowLabelRect` (full padded row width); both
+  Zone Manager and Details Own rows use the label rect.
 - The window is **resizable and draggable** (`resizeable = true`, `draggable = true`) and
   non-modal: `absorbInputAroundWindow`, `forcePause`, `preventCameraMotion` and
   `focusWhenOpened` are `false`, so game camera and time keys stay active (the same
@@ -208,9 +217,12 @@ Margin is outside the background. Padding is inside it.
   `CanUseAreaActions`) gate the action buttons and menu entries.
 - The Safe zones section grows with its effective name count (`SafeZoneSectionHeightFor`,
   0..5 rows; `Pad * 2 + SafeZoneHeaderHeight 22 + rows * 21`), has a single 22 px
-  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (full-width measured
-  title via `SafeZoneTitleWidth`, unified scope/source control via `SafeZoneScopeControlWidth`,
-  optional fallback `!` warning only while inheriting, `Add (n/5)`, enable switch), then
+  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (title/chip widths
+  from `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`: title preferred width
+  `SafeZoneTitlePreferredWidth` with minimum `SafeZoneTitleMinWidth` 56, unified scope/source
+  control preferred width `SafeZoneScopePreferredWidth`; title shrinks only while the long chip
+  needs room and recovers to preferred when the chip fits; optional fallback `!` warning only
+  while inheriting, `Add (n/5)`, enable switch), then
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
   when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
@@ -219,12 +231,16 @@ Margin is outside the background. Padding is inside it.
   both Zone Manager and Details Own rows. The unified scope/source control uses
   `SafeZoneRules.ResolveScopeControlState`/`ScopeControlLabel`: inheriting shows the source
   map name, override shows `Own for this map` without the source name, and no map shows
-  `No map`; clicking opens the deterministic `SafeZoneRules.BuildScopeMenuEntries` menu with
-  the override toggle (`CanToggleMapOverride`; source map cannot enable one), source-heir
-  options only while inheriting (`OrderSourceMapCandidates` with home/settlement maps first and the
-  current source marked) and three two-phase reset actions (`ResetCurrentMapOverride`/
-  `ResetAllMapOverrides`/`ResetAllOverrides`; armed by the first click for 5 s with
-  `SafeZonesReset*Armed` warnings). The 14 px `!` warning (`SafeZoneWarningIconSize`,
+  `No map`; clicking opens the standard `Dialog_SafeZoneScopePicker` (`ScopePickerTitle`)
+  with action buttons for the override toggle (`CanToggleMapOverride`; source map cannot
+  enable one), `Reset all overrides`, `Reset pawns` (`SafeZoneService.ResetAllPawnOverrides`)
+  and `Reset all map overrides` (`ResetAllMapOverrides`; `ResetCurrentMapOverride` removed)
+  plus source-heir map choices only while inheriting (`OrderSourceMapCandidates` with
+  home/settlement maps first and the current source marked). Reset actions are two-phase
+  within the picker (same option clicked again within 5 s; keys `SafeZonesResetAll*`/
+  `SafeZonesResetPawns*`/`SafeZonesResetMaps*`/`SafeZonesResetDone`, tooltip
+  `ScopePickerResetTip`), each enabled only when its layer has overrides: all = map or pawn,
+  pawns = pawn, maps = map. The 14 px `!` warning (`SafeZoneWarningIconSize`,
   `SourceMapFallbackTip`) appears only while inheriting when the stored source fell back. `Add
   (n/5)` opens the standard `Dialog_SafeZoneCandidatePicker`; the always-interactive switch
   reads `Safe zones: On/Off`. Uniform inheritance (round 42): inheriting/source maps write the
