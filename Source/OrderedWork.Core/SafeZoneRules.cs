@@ -127,6 +127,15 @@ namespace OrderedWork.Core
         public float ExternalBonus { get; set; }
     }
 
+    /// <summary>R39: pure description of one loaded map for source-map selection.</summary>
+    public sealed class SafeZoneSourceMap
+    {
+        public int UniqueId { get; set; }
+        public bool IsPlayerHome { get; set; }
+        public bool IsSettlement { get; set; }
+        public bool Available { get; set; } = true;
+    }
+
     /// <summary>Selection result: chosen key, score and why it was chosen.</summary>
     public sealed class SafeZoneDecision
     {
@@ -241,6 +250,105 @@ namespace OrderedWork.Core
             return mode == SafeZoneMode.Own
                 ? NormalizeNames(ownNames)
                 : EffectiveNames(globalNames);
+        }
+
+        /// <summary>
+        /// R39: effective map-level names: a present map override wins (an explicit
+        /// empty list stays empty), otherwise the global default (unset = [Home]).
+        /// </summary>
+        public static List<string> MapEffectiveNames(bool hasMapOverride,
+            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames)
+        {
+            return hasMapOverride
+                ? NormalizeNames(mapOverrideNames)
+                : EffectiveNames(globalNames);
+        }
+
+        /// <summary>
+        /// R39 layered names: pawn-map Own ?? legacy pawn-wide Own fallback ??
+        /// present map override ?? global default.
+        /// </summary>
+        public static List<string> EffectiveNames(bool hasPawnMapOwn,
+            IEnumerable<string>? pawnMapNames, bool legacyOwn,
+            IEnumerable<string>? legacyOwnNames, bool hasMapOverride,
+            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames)
+        {
+            if (hasPawnMapOwn)
+            {
+                return NormalizeNames(pawnMapNames);
+            }
+            if (legacyOwn)
+            {
+                return NormalizeNames(legacyOwnNames);
+            }
+            return MapEffectiveNames(hasMapOverride, mapOverrideNames, globalNames);
+        }
+
+        /// <summary>
+        /// R39: copies the inherited effective list into a new override block.
+        /// An unset inherited list resolves to the default [Home]; explicit empty
+        /// stays empty.
+        /// </summary>
+        public static List<string> CopyNamesForOverride(
+            IEnumerable<string>? inheritedEffectiveNames)
+        {
+            return inheritedEffectiveNames == null
+                ? DefaultNames()
+                : NormalizeNames(inheritedEffectiveNames);
+        }
+
+        /// <summary>
+        /// R39: legacy pawn-wide Own names migrate only when that map has no
+        /// per-map list yet, and remain a fallback elsewhere.
+        /// </summary>
+        public static bool ShouldMigrateLegacyPawnList(bool legacyOwn,
+            bool hasMapList)
+        {
+            return legacyOwn && !hasMapList;
+        }
+
+        /// <summary>
+        /// R39: picks the per-save safe-zone source map. A saved source map that
+        /// exists and is available wins; otherwise the first available settlement
+        /// or player-home map, then the first available map, else 0.
+        /// </summary>
+        public static int ResolveSourceMapUniqueId(int savedSourceMapUniqueId,
+            IReadOnlyList<SafeZoneSourceMap>? maps)
+        {
+            if (maps == null || maps.Count == 0)
+            {
+                return 0;
+            }
+            if (savedSourceMapUniqueId != 0)
+            {
+                for (int i = 0; i < maps.Count; i++)
+                {
+                    SafeZoneSourceMap? map = maps[i];
+                    if (map != null && map.Available
+                        && map.UniqueId == savedSourceMapUniqueId)
+                    {
+                        return map.UniqueId;
+                    }
+                }
+            }
+            int firstAvailable = 0;
+            for (int i = 0; i < maps.Count; i++)
+            {
+                SafeZoneSourceMap? map = maps[i];
+                if (map == null || !map.Available || map.UniqueId == 0)
+                {
+                    continue;
+                }
+                if (map.IsPlayerHome || map.IsSettlement)
+                {
+                    return map.UniqueId;
+                }
+                if (firstAvailable == 0)
+                {
+                    firstAvailable = map.UniqueId;
+                }
+            }
+            return firstAvailable;
         }
 
         /// <summary>
@@ -547,6 +655,17 @@ namespace OrderedWork.Core
                 default:
                     return globalDefault;
             }
+        }
+
+        /// <summary>
+        /// R39 layered enabled: pawn enable override ?? present map enabledDefault
+        /// ?? global default.
+        /// </summary>
+        public static bool IsEnabled(bool globalDefault, bool hasMapOverride,
+            bool mapEnabledDefault, SafeZoneEnabledOverride pawnOverride)
+        {
+            bool inherited = hasMapOverride ? mapEnabledDefault : globalDefault;
+            return IsEnabled(inherited, pawnOverride);
         }
 
         /// <summary>
@@ -860,10 +979,16 @@ namespace OrderedWork.Core
             return drafted;
         }
 
+        /// <summary>
+        /// R39: eligibility keeps only the player/caravan/no-map and explicit
+        /// draft guards; mental state, downed and incapable pawns still receive
+        /// the allowed area so they head to the safe zone on recovery.
+        /// </summary>
         public static bool CanAutoAssign(bool isFreeColonist, bool isPrisoner, bool drafted,
-            bool inMentalState, bool spawned, bool hasMap, bool worldPawn)
+            bool inMentalState, bool spawned, bool hasMap, bool worldPawn,
+            bool downed = false, bool incapable = false)
         {
-            if (!isFreeColonist || isPrisoner || drafted || inMentalState)
+            if (!isFreeColonist || isPrisoner || drafted)
             {
                 return false;
             }

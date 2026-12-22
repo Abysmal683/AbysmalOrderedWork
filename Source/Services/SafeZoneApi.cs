@@ -105,6 +105,20 @@ namespace OrderedWork.Services
             return SafeZoneService.EffectiveKeys(pawn);
         }
 
+        /// <summary>
+        /// R39: resolves the save's safe-zone source map with fallback to the first
+        /// settlement/player-home map, then the first accessible map.
+        /// </summary>
+        public static Map? ResolveSourceMap()
+        {
+            return SafeZoneService.ResolveSourceMap();
+        }
+
+        public static int ResolveSourceMapUniqueId()
+        {
+            return SafeZoneService.ResolveSourceMapUniqueId();
+        }
+
         internal static float InvokeRules(Pawn pawn, SafeZoneRuleContext context)
         {
             List<SafeZoneRule> snapshot;

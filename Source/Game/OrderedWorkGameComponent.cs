@@ -19,6 +19,13 @@ namespace OrderedWork.Data
         // that legacy global names were already migrated into this save once.
         public List<string> safeZoneNames = new List<string>();
         public bool safeZoneNamesInitialized;
+        // R39: per-save global default enabled (per-save replacement for the legacy mod setting).
+        public bool safeZoneDefaultEnabled;
+        public bool safeZoneDefaultEnabledInitialized;
+        // R39: standard map presented for editing safe zones (0 = first settlement/home).
+        public int safeZoneSourceMapUniqueId;
+        // R39: optional per-map override blocks; absence inherits the global default.
+        public List<SafeZoneMapOverride> safeZoneMapOverrides = new List<SafeZoneMapOverride>();
         public bool initialized;
 
         // RimWorld instantiates GameComponents with Activator.CreateInstance(type, game),
@@ -82,6 +89,13 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
             Scribe_Collections.Look(ref safeZoneNames, "safeZoneNames", LookMode.Value);
             Scribe_Values.Look(ref safeZoneNamesInitialized, "safeZoneNamesInitialized", false);
+            Scribe_Values.Look(ref safeZoneDefaultEnabled, "safeZoneDefaultEnabled", false);
+            Scribe_Values.Look(ref safeZoneDefaultEnabledInitialized,
+                "safeZoneDefaultEnabledInitialized", false);
+            Scribe_Values.Look(ref safeZoneSourceMapUniqueId,
+                "safeZoneSourceMapUniqueId", 0);
+            Scribe_Collections.Look(ref safeZoneMapOverrides, "safeZoneMapOverrides",
+                LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
@@ -96,9 +110,17 @@ namespace OrderedWork.Data
             {
                 safeZoneNames = new List<string>();
             }
+            if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneMapOverrides == null)
+            {
+                safeZoneMapOverrides = new List<SafeZoneMapOverride>();
+            }
             if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneNamesInitialized)
             {
                 safeZoneNames = SafeZoneRules.NormalizeNames(safeZoneNames);
+            }
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -196,6 +218,7 @@ namespace OrderedWork.Data
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
             DressingAnchorService.Reconcile(this);
+            PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             if (entries == null)
             {
                 return;

@@ -94,15 +94,17 @@ namespace OrderedWork
             if (DrawSettingsSection(list, "general-safezones",
                 ConfigText("OrderedWork.Config.General.SafeZoneSection", "Safe zones")))
             {
-                bool previousSafeZonesEnabled = Settings.safeZonesEnabled;
+                bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
+                bool previousSafeZonesEnabled = safeZonesEnabled;
                 list.CheckboxLabeled(
                     ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
                         "Enable safe zones (global default)"),
-                    ref Settings.safeZonesEnabled,
+                    ref safeZonesEnabled,
                     ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
                         "Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
-                if (Settings.safeZonesEnabled != previousSafeZonesEnabled)
+                if (safeZonesEnabled != previousSafeZonesEnabled)
                 {
+                    SafeZoneStore.SaveDefaultEnabled(safeZonesEnabled);
                     SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
                 }
                 list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",

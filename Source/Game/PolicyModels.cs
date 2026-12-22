@@ -123,6 +123,62 @@ namespace OrderedWork.Data
         }
     }
 
+    /// <summary>
+    /// R39: one per-pawn safe-zone list override scoped to a map (presence = Own).
+    /// Additive; legacy pawn-wide safeZoneMode/safeZoneKeys remain as fallback.
+    /// </summary>
+    public class PawnSafeZoneList : IExposable
+    {
+        public int mapUniqueId;
+        public List<string> names = new List<string>();
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref mapUniqueId, "mapUniqueId", 0);
+            Scribe_Collections.Look(ref names, "names", LookMode.Value);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                if (names == null)
+                {
+                    names = new List<string>();
+                }
+                else
+                {
+                    PolicyValidation.NormalizeSafeZoneNames(names);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// R39: optional per-map override block. Absence means inherit the save's
+    /// global default (names and enabled default).
+    /// </summary>
+    public class SafeZoneMapOverride : IExposable
+    {
+        public int mapUniqueId;
+        public List<string> names = new List<string>();
+        public bool enabledDefault;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref mapUniqueId, "mapUniqueId", 0);
+            Scribe_Collections.Look(ref names, "names", LookMode.Value);
+            Scribe_Values.Look(ref enabledDefault, "enabledDefault", false);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                if (names == null)
+                {
+                    names = new List<string>();
+                }
+                else
+                {
+                    PolicyValidation.NormalizeSafeZoneNames(names);
+                }
+            }
+        }
+    }
+
     public class PawnHourFocusOverride : IExposable
     {
         public int hour;
@@ -362,6 +418,48 @@ namespace OrderedWork.Data
             List<string> normalized = SafeZoneRules.NormalizeNames(values);
             values.Clear();
             values.AddRange(normalized);
+        }
+
+        public static void NormalizeSafeZoneMapLists(List<PawnSafeZoneList>? values)
+        {
+            if (values == null)
+            {
+                return;
+            }
+            Dictionary<int, PawnSafeZoneList> unique =
+                new Dictionary<int, PawnSafeZoneList>();
+            foreach (PawnSafeZoneList? value in values)
+            {
+                if (value == null || value.mapUniqueId == 0)
+                {
+                    continue;
+                }
+                value.names = SafeZoneRules.NormalizeNames(value.names);
+                unique[value.mapUniqueId] = value;
+            }
+            values.Clear();
+            values.AddRange(unique.Values);
+        }
+
+        public static void NormalizeSafeZoneMapOverrides(List<SafeZoneMapOverride>? values)
+        {
+            if (values == null)
+            {
+                return;
+            }
+            Dictionary<int, SafeZoneMapOverride> unique =
+                new Dictionary<int, SafeZoneMapOverride>();
+            foreach (SafeZoneMapOverride? value in values)
+            {
+                if (value == null || value.mapUniqueId == 0)
+                {
+                    continue;
+                }
+                value.names = SafeZoneRules.NormalizeNames(value.names);
+                unique[value.mapUniqueId] = value;
+            }
+            values.Clear();
+            values.AddRange(unique.Values);
         }
 
         public static void NormalizeHourFocus(List<PawnHourFocusOverride> values)

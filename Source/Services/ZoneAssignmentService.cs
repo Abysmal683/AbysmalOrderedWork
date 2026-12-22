@@ -415,11 +415,6 @@ namespace OrderedWork.Services
                     {
                         continue;
                     }
-                    if (entry.safeZoneKeys != null && !string.IsNullOrEmpty(oldLabel))
-                    {
-                        entry.safeZoneKeys = SafeZoneRules.RenameName(
-                            entry.safeZoneKeys, oldLabel, newLabel);
-                    }
                     if (entry.zones == null)
                     {
                         continue;

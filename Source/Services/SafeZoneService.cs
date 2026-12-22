@@ -138,21 +138,42 @@ namespace OrderedWork.Services
             && (OrderedWorkMod.Settings.logCategories
                 & (int)OrderedWorkLogCategory.SafeZone) != 0;
 
-        private static bool MasterEnabled => OrderedWorkMod.Settings != null
-            && OrderedWorkMod.Settings.safeZonesEnabled;
-
-        private static bool IsPawnEnabled(PawnWorkOrder? entry)
+        private static bool IsPawnEnabled(OrderedWorkGameComponent? component,
+            PawnWorkOrder? entry, int mapUniqueId)
         {
+            bool global = SafeZoneStore.CopyDefaultEnabled();
+            SafeZoneMapOverride? mapOverride = SafeZoneStore.FindMapOverride(
+                component, mapUniqueId);
             SafeZoneEnabledOverride value = entry != null
-                ? entry.safeZoneEnabledOverride
+                ? SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
                 : SafeZoneEnabledOverride.Inherit;
-            return SafeZoneRules.IsEnabled(MasterEnabled, value);
+            return SafeZoneRules.IsEnabled(global, mapOverride != null,
+                mapOverride != null && mapOverride.enabledDefault, value);
         }
 
-        private static bool HasExplicitEnabledOverride()
+        private static bool HasAnyEnabledSource()
         {
+            if (SafeZoneStore.CopyDefaultEnabled())
+            {
+                return true;
+            }
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component?.entries == null)
+            if (component == null)
+            {
+                return false;
+            }
+            if (component.safeZoneMapOverrides != null)
+            {
+                for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
+                {
+                    SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
+                    if (mapOverride != null && mapOverride.enabledDefault)
+                    {
+                        return true;
+                    }
+                }
+            }
+            if (component.entries == null)
             {
                 return false;
             }
@@ -433,7 +454,7 @@ namespace OrderedWork.Services
 
         internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
         {
-            if (!MasterEnabled && !HasExplicitEnabledOverride())
+            if (!HasAnyEnabledSource())
             {
                 LogMessage("trigger=" + kind + " map="
                     + (map != null ? map.uniqueID.ToString() : "all")
@@ -519,10 +540,82 @@ namespace OrderedWork.Services
             {
                 return new List<string>();
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
-            SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
-            return SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            int mapUniqueId = pawn.Map != null ? pawn.Map.uniqueID : 0;
+            return SafeZoneStore.CopyEffectivePawnNames(component, entry, mapUniqueId,
                 SafeZoneStore.CopyEffectiveNames());
+        }
+
+        /// <summary>
+        /// R39: resolves the save's safe-zone source map. The stored map wins when
+        /// it exists and is accessible; otherwise fallback prefers the first
+        /// settlement or player-home map, then the first accessible map.
+        /// </summary>
+        public static Map? ResolveSourceMap()
+        {
+            if (Find.Maps == null)
+            {
+                return null;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            int saved = component != null ? component.safeZoneSourceMapUniqueId : 0;
+            List<SafeZoneSourceMap> candidates = new List<SafeZoneSourceMap>();
+            List<Map> maps = new List<Map>();
+            for (int i = 0; i < Find.Maps.Count; i++)
+            {
+                Map? map = Find.Maps[i];
+                if (map == null)
+                {
+                    continue;
+                }
+                bool isHome = false;
+                bool isSettlement = false;
+                try
+                {
+                    isHome = map.IsPlayerHome;
+                }
+                catch (Exception)
+                {
+                    // Pocket or partially loaded maps: keep the default false.
+                }
+                try
+                {
+                    isSettlement = map.Parent is Settlement;
+                }
+                catch (Exception)
+                {
+                    // Map parent not ready yet: keep the default false.
+                }
+                bool available = !map.Disposed && map.mapPawns != null;
+                candidates.Add(new SafeZoneSourceMap
+                {
+                    UniqueId = map.uniqueID,
+                    IsPlayerHome = isHome,
+                    IsSettlement = isSettlement,
+                    Available = available
+                });
+                maps.Add(map);
+            }
+            int uniqueId = SafeZoneRules.ResolveSourceMapUniqueId(saved, candidates);
+            if (uniqueId == 0)
+            {
+                return null;
+            }
+            for (int i = 0; i < maps.Count; i++)
+            {
+                if (maps[i].uniqueID == uniqueId)
+                {
+                    return maps[i];
+                }
+            }
+            return null;
+        }
+
+        public static int ResolveSourceMapUniqueId()
+        {
+            Map? map = ResolveSourceMap();
+            return map != null ? map.uniqueID : 0;
         }
 
         /// <summary>S47: whether any pawn has an explicit On/Off safe-zone override.</summary>
@@ -647,7 +740,7 @@ namespace OrderedWork.Services
                 }
                 PawnWorkOrder? entry = component?.GetEntry(pawn);
                 PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
-                bool enabled = IsPawnEnabled(entry);
+                bool enabled = IsPawnEnabled(component, entry, map.uniqueID);
                 if (!enabled)
                 {
                     skipped++;
@@ -745,7 +838,8 @@ namespace OrderedWork.Services
             Map? map = pawn.Map;
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            if (!IsPawnEnabled(entry))
+            int initialMapId = map != null ? map.uniqueID : 0;
+            if (!IsPawnEnabled(component, entry, initialMapId))
             {
                 result.Public.Eligible = false;
                 result.Public.Disabled = true;
@@ -794,15 +888,14 @@ namespace OrderedWork.Services
                 return result;
             }
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            if (!IsPawnEnabled(entry))
+            if (!IsPawnEnabled(component, entry, map.uniqueID))
             {
                 result.Public.Disabled = true;
                 result.Public.Eligible = false;
                 return result;
             }
-            SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
-            List<string> names = SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
-                globalNames);
+            List<string> names = SafeZoneStore.CopyEffectivePawnNames(component, entry,
+                map.uniqueID, globalNames);
             List<CandidateArea> candidates = ResolveCandidates(names, map);
             Area? currentArea = pawn.playerSettings?.AreaRestrictionInPawnCurrentMap;
             result.CurrentArea = currentArea;
@@ -1171,7 +1264,7 @@ namespace OrderedWork.Services
 
         private static bool IsEligiblePawn(Pawn pawn, Map map)
         {
-            if (pawn == null || pawn.Dead || pawn.Downed || pawn.Map != map
+            if (pawn == null || pawn.Dead || pawn.Map != map
                 || pawn.playerSettings == null)
             {
                 return false;
@@ -1185,6 +1278,8 @@ namespace OrderedWork.Services
             {
                 // IsWorldPawn is an extension with no side effects; keep spawned guard.
             }
+            // R39: mental state, downed and incapable pawns still receive the
+            // allowed area so they head for the safe zone on recovery.
             return SafeZoneRules.CanAutoAssign(
                 pawn.IsFreeColonist,
                 pawn.IsPrisoner,
@@ -1192,7 +1287,9 @@ namespace OrderedWork.Services
                 pawn.InMentalState,
                 pawn.Spawned,
                 pawn.Map != null,
-                worldPawn);
+                worldPawn,
+                pawn.Downed,
+                false);
         }
 
         private static List<IntVec3> SampleAreaCells(Area area, int maxSamples)

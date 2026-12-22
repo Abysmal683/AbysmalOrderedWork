@@ -81,6 +81,24 @@ namespace OrderedWork.UI
             ConfigureResizer();
         }
 
+        /// <summary>
+        /// R39: Enter while the inline rename field is focused commits the rename
+        /// and consumes the event so the window does not accept/close.
+        /// </summary>
+        public override void OnAcceptKeyPressed()
+        {
+            if (!string.IsNullOrEmpty(inlineRenameKey) && IsInlineRenameFocused())
+            {
+                CommitInlineRename(ResolveInlineRenameArea());
+                if (Event.current != null && Event.current.type == EventType.KeyDown)
+                {
+                    Event.current.Use();
+                }
+                return;
+            }
+            base.OnAcceptKeyPressed();
+        }
+
         public override void OnCancelKeyPressed()
         {
             if (minimized)
@@ -1019,8 +1037,7 @@ namespace OrderedWork.UI
             {
                 ShowAddSafeZoneMenu(entries, map);
             }
-            bool safeZonesEnabled = OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.safeZonesEnabled;
+            bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
             string onOffLabel = safeZonesEnabled
                 ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
                 : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
@@ -1032,10 +1049,7 @@ namespace OrderedWork.UI
                     "Default for new and current inheriting pawns. On: inheriting pawns use safe zones. Off: inheriting pawns pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value."),
                 safeZonesEnabled ? UiColors.SelectionGreen : (Color?)null))
             {
-                if (OrderedWorkMod.Settings != null)
-                {
-                    OrderedWorkMod.Settings.safeZonesEnabled = !safeZonesEnabled;
-                }
+                SafeZoneStore.SaveDefaultEnabled(!safeZonesEnabled);
                 SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
             }
             if (safeZoneApplyAllArmed

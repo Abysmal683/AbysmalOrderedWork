@@ -140,10 +140,11 @@ namespace OrderedWork.UI
             }
             pawnSafeZoneDrag.CancelIfReleased();
             PawnWorkOrder? entry = PawnSafeZoneEntry();
-            SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
-            List<string> ownKeys = SafeZoneRules.NormalizeNames(entry?.safeZoneKeys);
-            List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
             Map? safeZoneMap = detailZoneMap ?? pawn?.Map;
+            int safeZoneMapId = safeZoneMap?.uniqueID ?? 0;
+            SafeZoneMode mode = SafeZoneStore.ResolvePawnListMode(entry, safeZoneMapId);
+            List<string> ownKeys = SafeZoneStore.CopyPawnMapNames(entry, safeZoneMapId);
+            List<string> globalNames = SafeZoneStore.CopyEffectiveMapNames(safeZoneMapId);
             float y = area.y;
             Rect header = new Rect(area.x, y, area.width, SafeZoneHeaderHeight);
             WorkPanel.DrawBoldRowText(header,
@@ -165,8 +166,7 @@ namespace OrderedWork.UI
                 + T("OrderedWork.Zone.SafeZones.Enabled", "Enabled");
             string disabledLabel = (enabledOverride == SafeZoneEnabledOverride.Off ? "✓ " : "")
                 + T("OrderedWork.Zone.SafeZones.Disabled", "Disabled");
-            bool globalDefault = OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.safeZonesEnabled;
+            bool globalDefault = SafeZoneStore.CopyEffectiveMapEnabled(safeZoneMapId);
             string globalDefaultLabel = globalDefault
                 ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
                 : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
@@ -203,14 +203,14 @@ namespace OrderedWork.UI
                 T("OrderedWork.Zone.SafeZones.InheritTip",
                     "Use the global safe-zone list for this pawn.")))
             {
-                SetPawnSafeZoneMode(SafeZoneMode.Inherit);
+                SetPawnSafeZoneMode(SafeZoneMode.Inherit, safeZoneMapId);
                 return;
             }
             if (UiButtonBar.ButtonEllipsis(modeColumns[1], ownLabel, entry != null,
                 T("OrderedWork.Zone.SafeZones.OwnTip",
                     "Use this pawn's own safe-zone list.")))
             {
-                SetPawnSafeZoneMode(SafeZoneMode.Own);
+                SetPawnSafeZoneMode(SafeZoneMode.Own, safeZoneMapId);
                 return;
             }
             y += SafeZoneRowHeight + SafeZoneGap;
@@ -290,7 +290,7 @@ namespace OrderedWork.UI
                     {
                         List<string> updated = new List<string>(ownKeys);
                         updated.RemoveAt(removeAt);
-                        entry.safeZoneKeys = SafeZoneRules.NormalizeNames(updated);
+                        SafeZoneStore.SavePawnMapNames(entry, safeZoneMapId, updated);
                         pawnSafeZoneDrag.Cancel();
                         NotifyPawnSafeZoneChanged();
                         return;
@@ -321,7 +321,7 @@ namespace OrderedWork.UI
                         if (completed)
                         {
                             MovePawnSafeZoneTo(entry, ownKeys, result.SourceIndex,
-                                result.TargetIndex);
+                                result.TargetIndex, safeZoneMapId);
                         }
                         pawnSafeZoneDrag.Cancel();
                         Event.current.Use();
@@ -520,21 +520,21 @@ namespace OrderedWork.UI
             NotifyPawnSafeZoneChanged();
         }
 
-        private void SetPawnSafeZoneMode(SafeZoneMode mode)
+        private void SetPawnSafeZoneMode(SafeZoneMode mode, int mapUniqueId)
         {
             PawnWorkOrder? entry = PawnSafeZoneEntry();
-            if (entry == null || entry.safeZoneMode == mode)
+            if (entry == null
+                || SafeZoneStore.ResolvePawnListMode(entry, mapUniqueId) == mode)
             {
                 return;
             }
             pawnSafeZoneDrag.Cancel();
-            entry.safeZoneMode = mode;
-            entry.safeZoneKeys = SafeZoneRules.NormalizeNames(entry.safeZoneKeys);
+            SafeZoneStore.SetPawnMapMode(entry, mapUniqueId, mode);
             NotifyPawnSafeZoneChanged();
         }
 
         private void MovePawnSafeZoneTo(PawnWorkOrder? entry, List<string> ownKeys,
-            int source, int target)
+            int source, int target, int mapUniqueId)
         {
             if (entry == null || source < 0 || source >= ownKeys.Count
                 || target < 0 || target >= ownKeys.Count || source == target)
@@ -545,7 +545,7 @@ namespace OrderedWork.UI
             string name = updated[source];
             updated.RemoveAt(source);
             updated.Insert(Mathf.Clamp(target, 0, updated.Count), name);
-            entry.safeZoneKeys = SafeZoneRules.NormalizeNames(updated);
+            SafeZoneStore.SavePawnMapNames(entry, mapUniqueId, updated);
             NotifyPawnSafeZoneChanged();
         }
 
@@ -570,7 +570,8 @@ namespace OrderedWork.UI
                         }
                         List<string> updated = new List<string>(ownKeys);
                         updated.Add(name);
-                        entry.safeZoneKeys = SafeZoneRules.NormalizeNames(updated);
+                        SafeZoneStore.SavePawnMapNames(entry, map?.uniqueID ?? 0,
+                            updated);
                         NotifyPawnSafeZoneChanged();
                     }));
             }

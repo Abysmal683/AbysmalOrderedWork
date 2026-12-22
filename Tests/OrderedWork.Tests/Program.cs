@@ -244,7 +244,10 @@ namespace OrderedWork.Tests
             Run("Safe zone selection keeps a safe current zone", TestSafeZoneSelectionKeepsSafeCurrent);
             Run("Safe zone selection picks the best candidate with list-order tie break", TestSafeZoneSelectionBestAndTieBreak);
             Run("Safe zone selection falls back to the safest candidate and honors keep-current", TestSafeZoneSelectionFallback);
-            Run("Safe zone guards skip drafted prisoners mental and unspawned pawns", TestSafeZoneGuards);
+            Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
+            Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
+            Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
+            Run("Safe zone legacy pawn list migrates as fallback own list and copies inherited", TestSafeZoneLegacyPawnListMigration);
             Run("Safe zone effective list uses own names or global names", TestSafeZoneEffectiveList);
             Run("Safe zone names normalize trims dedupes caps and canonicalizes Home", TestSafeZoneKeyNormalization);
             Run("Safe zone schema 2 map lists and legacy keys migrate to names", TestSafeZoneMapStorage);
@@ -7122,8 +7125,12 @@ namespace OrderedWork.Tests
                 "Drafted pawn is not eligible");
             Assert(!SafeZoneRules.CanAutoAssign(false, true, false, false, true, true, false),
                 "Prisoner is not eligible");
-            Assert(!SafeZoneRules.CanAutoAssign(true, false, false, true, true, true, false),
-                "Mental break is not eligible");
+            Assert(SafeZoneRules.CanAutoAssign(true, false, false, true, true, true, false),
+                "Mental state still gets the safe-zone area assigned");
+            Assert(SafeZoneRules.CanAutoAssign(true, false, false, false, true, true, false, true, false),
+                "Downed pawn still gets the safe-zone area assigned");
+            Assert(SafeZoneRules.CanAutoAssign(true, false, false, false, true, true, false, false, true),
+                "Incapable pawn still gets the safe-zone area assigned");
             Assert(!SafeZoneRules.CanAutoAssign(true, false, false, false, false, true, false),
                 "Unspawned pawn is not eligible");
             Assert(!SafeZoneRules.CanAutoAssign(true, false, false, false, true, false, false),
@@ -7132,6 +7139,114 @@ namespace OrderedWork.Tests
                 "World or caravan pawn is not eligible");
             Assert(!SafeZoneRules.CanAutoAssign(false, false, false, false, true, true, false),
                 "Non-colonist is not eligible");
+        }
+
+        private static void TestSafeZoneSourceMapSelection()
+        {
+            SafeZoneSourceMap first = new SafeZoneSourceMap { UniqueId = 1, Available = true };
+            SafeZoneSourceMap settlement = new SafeZoneSourceMap
+            {
+                UniqueId = 2,
+                IsSettlement = true,
+                Available = true
+            };
+            SafeZoneSourceMap home = new SafeZoneSourceMap
+            {
+                UniqueId = 3,
+                IsPlayerHome = true,
+                Available = true
+            };
+            List<SafeZoneSourceMap> maps = new List<SafeZoneSourceMap> { first, settlement, home };
+            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(0, maps));
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(1, maps));
+            AssertEqual(3, SafeZoneRules.ResolveSourceMapUniqueId(99,
+                new List<SafeZoneSourceMap> { first, home, settlement }));
+            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(3,
+                new List<SafeZoneSourceMap>
+                {
+                    first,
+                    new SafeZoneSourceMap
+                    {
+                        UniqueId = 3,
+                        IsPlayerHome = true,
+                        Available = false
+                    },
+                    settlement
+                }));
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(0,
+                new List<SafeZoneSourceMap> { first }));
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(99,
+                new List<SafeZoneSourceMap> { first }));
+            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0,
+                new List<SafeZoneSourceMap>()));
+            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0, null));
+            AssertEqual(4, SafeZoneRules.ResolveSourceMapUniqueId(4,
+                new List<SafeZoneSourceMap>
+                {
+                    new SafeZoneSourceMap { UniqueId = 4, Available = true }
+                }));
+        }
+
+        private static void TestSafeZoneLayeredOverrides()
+        {
+            List<string> global = new List<string> { "Home", "Barn" };
+            List<string> map = new List<string> { "Docs" };
+            List<string> pawnMap = new List<string> { "Farm" };
+            AssertSequence(new[] { "Farm" },
+                SafeZoneRules.EffectiveNames(true, pawnMap, true, new[] { "Legacy" },
+                    true, map, global));
+            AssertSequence(new[] { "Legacy" },
+                SafeZoneRules.EffectiveNames(false, pawnMap, true, new[] { "Legacy" },
+                    true, map, global));
+            AssertSequence(new[] { "Docs" },
+                SafeZoneRules.EffectiveNames(false, null, false, null, true, map, global));
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.EffectiveNames(false, null, false, null, false, map, global));
+            AssertEqual(0, SafeZoneRules.EffectiveNames(true, new List<string>(),
+                false, null, true, map, global).Count);
+            AssertEqual(0, SafeZoneRules.EffectiveNames(false, null, false, null,
+                true, new List<string>(), global).Count);
+            AssertEqual(0, SafeZoneRules.EffectiveNames(false, null, false, null,
+                false, null, new List<string>()).Count);
+
+            AssertSequence(new[] { "Docs" },
+                SafeZoneRules.MapEffectiveNames(true, map, global));
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.MapEffectiveNames(false, map, global));
+            AssertSequence(new[] { "Docs" }, SafeZoneRules.CopyNamesForOverride(map));
+            AssertSequence(new[] { "Home" }, SafeZoneRules.CopyNamesForOverride(null));
+            AssertEqual(0, SafeZoneRules.CopyNamesForOverride(new List<string>()).Count);
+
+            Assert(SafeZoneRules.IsEnabled(false, true, true,
+                SafeZoneEnabledOverride.Inherit),
+                "Map enabled default overrides global off");
+            Assert(!SafeZoneRules.IsEnabled(true, true, false,
+                SafeZoneEnabledOverride.Inherit),
+                "Map disabled default overrides global on");
+            Assert(!SafeZoneRules.IsEnabled(false, false, false,
+                SafeZoneEnabledOverride.Inherit),
+                "Absent map override uses global off");
+            Assert(SafeZoneRules.IsEnabled(true, false, false,
+                SafeZoneEnabledOverride.Inherit),
+                "Absent map override uses global on");
+            Assert(SafeZoneRules.IsEnabled(false, true, false,
+                SafeZoneEnabledOverride.On),
+                "Pawn On overrides map and global off");
+            Assert(!SafeZoneRules.IsEnabled(true, true, true,
+                SafeZoneEnabledOverride.Off),
+                "Pawn Off overrides map and global on");
+        }
+
+        private static void TestSafeZoneLegacyPawnListMigration()
+        {
+            Assert(SafeZoneRules.ShouldMigrateLegacyPawnList(true, false),
+                "Legacy own list migrates when the map has no list yet");
+            Assert(!SafeZoneRules.ShouldMigrateLegacyPawnList(true, true),
+                "Existing per-map list is kept");
+            Assert(!SafeZoneRules.ShouldMigrateLegacyPawnList(false, false),
+                "Legacy inherit mode is not migrated");
+            AssertSequence(new[] { "Home", "Docs" },
+                SafeZoneRules.CopyNamesForOverride(new[] { " home ", "Docs", "DOCS" }));
         }
 
         private static void TestSafeZoneEffectiveList()

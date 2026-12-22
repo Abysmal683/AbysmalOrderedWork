@@ -12,7 +12,8 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 5;
+        public const int CurrentPolicySchemaVersion = 6;
+        private const int SafeZoneNamesSchemaVersion = 5;
 
         public Pawn pawn = null!;
         public string pawnId = "";
@@ -31,10 +32,13 @@ namespace OrderedWork.Data
 
         public List<PawnZoneBinding> zones = new List<PawnZoneBinding>();
         // Safe-zone assigner override: inherit the global list or use this pawn's own names.
+        // Legacy pawn-wide list mode/keys kept for migration and fallback.
         public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
         // S46: per-pawn override of the global safe-zone default (additive, default Inherit).
         public SafeZoneEnabledOverride safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
         public List<string> safeZoneKeys = new List<string>();
+        // R39: additive per-map safe-zone list overrides (presence = Own for that map).
+        public List<PawnSafeZoneList> safeZoneMapLists = new List<PawnSafeZoneList>();
         // S39a: previous allowed area per map while safe mode owns the restriction.
         public List<PawnSafeZoneMemory> safeZoneRestore = new List<PawnSafeZoneMemory>();
 
@@ -85,6 +89,7 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref safeZoneEnabledOverride, "safeZoneEnabledOverride",
                 SafeZoneEnabledOverride.Inherit);
             Scribe_Collections.Look(ref safeZoneKeys, "safeZoneKeys", LookMode.Value);
+            Scribe_Collections.Look(ref safeZoneMapLists, "safeZoneMapLists", LookMode.Deep);
             Scribe_Collections.Look(ref safeZoneRestore, "safeZoneRestore", LookMode.Deep);
             Scribe_Collections.Look(ref mandatoryEquipmentSetIds, "mandatoryEquipmentSetIds", LookMode.Value);
             Scribe_Collections.Look(ref emergencyEquipmentSetIds, "emergencyEquipmentSetIds", LookMode.Value);
@@ -101,6 +106,7 @@ namespace OrderedWork.Data
                 if (scheduleOverrides == null) scheduleOverrides = new List<PawnScheduleOverride>();
                 if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
                 if (safeZoneKeys == null) safeZoneKeys = new List<string>();
+                if (safeZoneMapLists == null) safeZoneMapLists = new List<PawnSafeZoneList>();
                 if (safeZoneRestore == null) safeZoneRestore = new List<PawnSafeZoneMemory>();
                 if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
                 if (emergencyEquipmentSetIds == null) emergencyEquipmentSetIds = new List<string>();
@@ -125,7 +131,7 @@ namespace OrderedWork.Data
             {
                 policySchemaVersion = 1;
             }
-            bool migrateSafeZones = policySchemaVersion < CurrentPolicySchemaVersion;
+            bool migrateSafeZones = policySchemaVersion < SafeZoneNamesSchemaVersion;
             if (workTypeOrder == null) workTypeOrder = new List<string>();
             if (workOverrides == null) workOverrides = new List<PawnWorkOverride>();
             if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
@@ -133,6 +139,7 @@ namespace OrderedWork.Data
             if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
             if (zones == null) zones = new List<PawnZoneBinding>();
             if (safeZoneKeys == null) safeZoneKeys = new List<string>();
+            if (safeZoneMapLists == null) safeZoneMapLists = new List<PawnSafeZoneList>();
             if (safeZoneRestore == null) safeZoneRestore = new List<PawnSafeZoneMemory>();
             if (safeZoneMode != SafeZoneMode.Inherit && safeZoneMode != SafeZoneMode.Own)
             {
@@ -152,6 +159,7 @@ namespace OrderedWork.Data
             PolicyValidation.Normalize(scheduleOverrides);
             PolicyValidation.NormalizeHourFocus(hourFocusOverrides);
             PolicyValidation.Normalize(zones);
+            PolicyValidation.NormalizeSafeZoneMapLists(safeZoneMapLists);
             PolicyValidation.NormalizeSafeZoneMemories(safeZoneRestore);
             if (migrateSafeZones)
             {
