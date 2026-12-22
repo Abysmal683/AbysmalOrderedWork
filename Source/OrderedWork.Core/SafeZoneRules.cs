@@ -218,6 +218,24 @@ namespace OrderedWork.Core
                 : EffectiveNames(globalNames);
         }
 
+        /// <summary>
+        /// S34: per-save safe-zone names. An initialized save always uses its own
+        /// stored list (including explicit empty), so legacy global names never
+        /// leak again; an older save without per-save data migrates the legacy
+        /// global stored list once (absent legacy = default Home).
+        /// </summary>
+        public static List<string> ResolveSavedNames(bool saveInitialized,
+            IEnumerable<string>? saveNames, IEnumerable<string>? legacyStoredNames)
+        {
+            if (saveInitialized)
+            {
+                return EffectiveNames(saveNames);
+            }
+            return legacyStoredNames == null
+                ? DefaultNames()
+                : NormalizeNames(legacyStoredNames);
+        }
+
         public static bool ContainsName(IEnumerable<string>? names, string? name)
         {
             string trimmed = (name ?? "").Trim();
@@ -454,6 +472,43 @@ namespace OrderedWork.Core
                 return false;
             }
             return true;
+        }
+
+        public const int ThreatSnapshotMaxAgeTicks = 250;
+
+        /// <summary>
+        /// S35: only a live hostile enemy or manhunter pawn present on the map is a
+        /// real threat. Fires, neutral/ambient animals and non-pawn attack targets
+        /// never create a threat need.
+        /// </summary>
+        public static bool IsRealThreat(bool isPawn, bool hostileToPlayer, bool manhunter,
+            bool dead, bool spawned)
+        {
+            if (!isPawn || dead || !spawned)
+            {
+                return false;
+            }
+            return hostileToPlayer || manhunter;
+        }
+
+        public static bool HasThreatNeed(int threatCount)
+        {
+            return threatCount > 0;
+        }
+
+        /// <summary>
+        /// S35: cached map threat snapshots are only valid within the TTL and when
+        /// the tick did not move backwards (reload/new game); stale snapshots are
+        /// rebuilt instead of leaking old threats into calm periods.
+        /// </summary>
+        public static bool IsThreatSnapshotFresh(int builtTick, int currentTick,
+            int maxAge = ThreatSnapshotMaxAgeTicks)
+        {
+            if (builtTick < 0 || currentTick < builtTick || maxAge <= 0)
+            {
+                return false;
+            }
+            return currentTick - builtTick < maxAge;
         }
 
         public static float Clamp01(float value)

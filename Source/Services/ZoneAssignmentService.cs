@@ -228,8 +228,23 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// S26: creates only the map's Area_Allowed, checking duplicate names only
-        /// within that map. No global definition store is written.
+        /// S31: next free vanilla-style default allowed-area name (Area 1, Area 2, ...)
+        /// scanning the current map's listed area labels.
+        /// </summary>
+        public static string DefaultAreaName(Map? map)
+        {
+            List<string> labels = new List<string>();
+            foreach (ZoneAreaInfo info in DescribeMapAreas(map))
+            {
+                labels.Add(info.Label);
+            }
+            return ZonePolicyRules.NextDefaultAreaName(labels);
+        }
+
+        /// <summary>
+        /// S26/S31: creates only the map's Area_Allowed, checking duplicate names only
+        /// within that map. Empty text creates the next free default name (Area N).
+        /// No global definition store is written.
         /// </summary>
         public static bool TryCreateZoneArea(Map? map, string? label,
             out Area_Allowed? created, out ZoneCreateFailure failure)
@@ -242,6 +257,10 @@ namespace OrderedWork.Services
                 return false;
             }
             string trimmed = (label ?? "").Trim();
+            if (trimmed.Length == 0)
+            {
+                trimmed = DefaultAreaName(map);
+            }
             if (!ZonePolicyRules.IsValidAreaLabel(trimmed))
             {
                 failure = ZoneCreateFailure.InvalidLabel;

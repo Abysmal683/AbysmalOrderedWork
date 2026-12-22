@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Text;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
@@ -70,6 +71,8 @@ namespace OrderedWork.Services
         private sealed class MapThreatSnapshot
         {
             public int BuiltTick = -1;
+            public int HostileCount;
+            public int ManhunterCount;
             public List<ThreatPoint> Points = new List<ThreatPoint>();
         }
 
@@ -90,6 +93,13 @@ namespace OrderedWork.Services
             public Area? CurrentArea;
             public Area? SelectedArea;
             public bool ThreatPresent;
+            public int ThreatCount;
+            public int HostileCount;
+            public int ManhunterCount;
+            public int SnapshotTick = -1;
+            public int SnapshotAgeTicks;
+            public string CandidateScores = "";
+            public string Weights = "";
         }
 
         private static ConditionalWeakTable<Map, MapThreatSnapshot> threatSnapshots =
@@ -149,7 +159,7 @@ namespace OrderedWork.Services
                     + " score=" + evaluation.Decision.Score.ToString("0.000",
                         System.Globalization.CultureInfo.InvariantCulture)
                     + " fallback=" + evaluation.Decision.Fallback
-                    + " threat=" + result.ThreatPresent;
+                    + ThreatDiagnostics(result);
             }
             detail += " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState
                 + " downed=" + pawn.Downed;
@@ -173,13 +183,73 @@ namespace OrderedWork.Services
                 + " score=" + result.Public.Decision.Score.ToString("0.000",
                     System.Globalization.CultureInfo.InvariantCulture)
                 + " fallback=" + result.Public.Decision.Fallback
-                + " threat=" + result.ThreatPresent;
+                + " hasSelection=" + result.Public.Decision.HasSelection
+                + " currentMatched=" + result.Public.Decision.CurrentMatched
+                + " currentSafe=" + result.Public.Decision.CurrentSafe
+                + ThreatDiagnostics(result);
             if (!string.IsNullOrEmpty(source))
             {
                 detail += " source=" + source;
             }
             OrderedWorkMod.DebugLog("[SafeZone] " + detail,
                 OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static string ThreatDiagnostics(InternalResult result)
+        {
+            return " threatNeed=" + result.ThreatPresent
+                + " threats=" + result.ThreatCount
+                + " hostile=" + result.HostileCount
+                + " manhunter=" + result.ManhunterCount
+                + " cacheTick=" + result.SnapshotTick
+                + " cacheAge=" + result.SnapshotAgeTicks
+                + " weights=" + (string.IsNullOrEmpty(result.Weights)
+                    ? "-" : result.Weights)
+                + " scores=" + (string.IsNullOrEmpty(result.CandidateScores)
+                    ? "-" : result.CandidateScores);
+        }
+
+        private static int CurrentTick()
+        {
+            return Find.TickManager != null ? Find.TickManager.TicksGame : 0;
+        }
+
+        private static string FormatWeights(SafeZoneWeights weights)
+        {
+            return weights.Danger + "/" + weights.Temperature + "/"
+                + weights.Environment + "/" + weights.Distance;
+        }
+
+        private static string AppendCandidateScores(List<CandidateArea> candidates,
+            List<SafeZoneCandidate> scored, SafeZoneWeights weights)
+        {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < scored.Count && i < candidates.Count; i++)
+            {
+                SafeZoneCandidate candidate = scored[i];
+                if (i > 0)
+                {
+                    builder.Append(';');
+                }
+                builder.Append(candidates[i].Key);
+                builder.Append('=');
+                builder.Append(SafeZoneRules.WeightedScore(candidate, weights)
+                    .ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append("[d=");
+                builder.Append(candidate.Danger.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",t=");
+                builder.Append(candidate.Temperature.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",e=");
+                builder.Append(candidate.Environment.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",dist=");
+                builder.Append(candidate.Distance.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(']');
+            }
+            return builder.ToString();
         }
 
         private static string SkipReason(InternalResult result, bool explicitApply)
@@ -252,26 +322,17 @@ namespace OrderedWork.Services
         {
             LogMessage("trigger=" + kind + " map="
                 + (map != null ? map.uniqueID.ToString() : "all"));
-            if (kind == SafeZoneTrigger.Threat || kind == SafeZoneTrigger.ThreatChanged
-                || kind == SafeZoneTrigger.HostileChange)
-            {
-                InvalidateThreatSnapshot(map);
-            }
+            // S35: every trigger evaluates live threats; never reuse a snapshot from
+            // a previous threat window (fires, dead hostiles or stale TTL).
+            InvalidateThreatSnapshot(map);
             if (kind == SafeZoneTrigger.Load || kind == SafeZoneTrigger.Spawn
                 || kind == SafeZoneTrigger.MapChange)
             {
                 lastMapSignature = ComputeMapSignature();
             }
-            bool forceThreatRefresh = kind == SafeZoneTrigger.Threat
-                || kind == SafeZoneTrigger.ThreatChanged
-                || kind == SafeZoneTrigger.HostileChange
-                || kind == SafeZoneTrigger.Periodic
-                || kind == SafeZoneTrigger.Load
-                || kind == SafeZoneTrigger.Spawn
-                || kind == SafeZoneTrigger.MapChange;
             if (map != null)
             {
-                ProcessMap(map, forceThreatRefresh, kind);
+                ProcessMap(map, true, kind);
                 return;
             }
             if (Find.Maps == null)
@@ -283,7 +344,7 @@ namespace OrderedWork.Services
                 Map? current = Find.Maps[i];
                 if (current != null)
                 {
-                    ProcessMap(current, forceThreatRefresh, kind);
+                    ProcessMap(current, true, kind);
                 }
             }
         }
@@ -301,14 +362,14 @@ namespace OrderedWork.Services
                     + " hasSelection=" + result.Public.Decision.HasSelection
                     + " score=" + result.Public.Decision.Score.ToString("0.000",
                         System.Globalization.CultureInfo.InvariantCulture)
-                    + " threat=" + result.ThreatPresent);
+                    + ThreatDiagnostics(result));
             }
             return result != null ? result.Public : null;
         }
 
         public static bool ApplySafeZone(Pawn? pawn)
         {
-            InternalResult? result = EvaluateInternal(pawn, false);
+            InternalResult? result = EvaluateInternal(pawn, true);
             if (result == null || !ShouldApply(result, true))
             {
                 if (pawn != null)
@@ -368,6 +429,13 @@ namespace OrderedWork.Services
                 return;
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
+            int snapshotAge = CurrentTick() - snapshot.BuiltTick;
+            LogMessage("threat map=" + map.uniqueID + " points=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick
+                + " cacheAge=" + snapshotAge
+                + " threatNeed=" + SafeZoneRules.HasThreatNeed(snapshot.Points.Count));
             List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             int eligible = 0;
@@ -415,7 +483,12 @@ namespace OrderedWork.Services
             LogMessage("trigger=" + trigger + " map=" + map.uniqueID
                 + " summary pawns=" + pawns.Count + " eligible=" + eligible
                 + " assigned=" + assigned + " skipped=" + skipped
-                + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count);
+                + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick
+                + " cacheAge=" + snapshotAge
+                + " threatNeed=" + SafeZoneRules.HasThreatNeed(snapshot.Points.Count));
         }
 
         private static InternalResult? EvaluateInternal(Pawn? pawn, bool force)
@@ -457,7 +530,12 @@ namespace OrderedWork.Services
             result.Public.MapUniqueId = map.uniqueID;
             result.Public.Eligible = IsEligiblePawn(pawn, map);
             result.Public.SkippedDraft = pawn.Drafted;
-            result.ThreatPresent = snapshot.Points.Count > 0;
+            result.ThreatCount = snapshot.Points.Count;
+            result.HostileCount = snapshot.HostileCount;
+            result.ManhunterCount = snapshot.ManhunterCount;
+            result.SnapshotTick = snapshot.BuiltTick;
+            result.SnapshotAgeTicks = CurrentTick() - snapshot.BuiltTick;
+            result.ThreatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);
             if (!result.Public.Eligible)
             {
                 return result;
@@ -493,6 +571,8 @@ namespace OrderedWork.Services
                     Score = 0f
                 };
                 result.SelectedArea = null;
+                result.Weights = "";
+                result.CandidateScores = "";
                 return result;
             }
             SafeZoneWeights weights = OrderedWorkSettings.CurrentSafeZoneWeights;
@@ -502,6 +582,8 @@ namespace OrderedWork.Services
                 CandidateArea candidate = candidates[i];
                 scored.Add(ScoreCandidate(pawn, map, candidate, snapshot, weights));
             }
+            result.Weights = FormatWeights(weights);
+            result.CandidateScores = AppendCandidateScores(candidates, scored, weights);
             SafeZoneDecision decision = SafeZoneRules.Select(result.Public.CurrentKey, scored,
                 weights);
             result.Public.Decision = decision;
@@ -784,11 +866,14 @@ namespace OrderedWork.Services
                 snapshot = new MapThreatSnapshot();
                 threatSnapshots.Add(map, snapshot);
             }
-            int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            if (force || snapshot.BuiltTick < 0 || tick < snapshot.BuiltTick
-                || tick - snapshot.BuiltTick >= PeriodicTicks)
+            int tick = CurrentTick();
+            if (force || !SafeZoneRules.IsThreatSnapshotFresh(snapshot.BuiltTick, tick,
+                    PeriodicTicks))
             {
-                snapshot.Points = BuildThreatPoints(map);
+                snapshot.Points = BuildThreatPoints(map, out int hostileCount,
+                    out int manhunterCount);
+                snapshot.HostileCount = hostileCount;
+                snapshot.ManhunterCount = manhunterCount;
                 snapshot.BuiltTick = tick;
             }
             return snapshot;
@@ -804,68 +889,49 @@ namespace OrderedWork.Services
             threatSnapshots = new ConditionalWeakTable<Map, MapThreatSnapshot>();
         }
 
-        private static List<ThreatPoint> BuildThreatPoints(Map map)
+        private static List<ThreatPoint> BuildThreatPoints(Map map, out int hostileCount,
+            out int manhunterCount)
         {
+            // S35: strict threat set = live hostile enemy pawns or manhunter pawns
+            // on this map. Fires, neutral/ambient animals and non-pawn targets from
+            // the attack-target cache never create a threat need.
             List<ThreatPoint> points = new List<ThreatPoint>();
-            Faction player = Faction.OfPlayer;
-            if (map.mapPawns?.AllPawnsSpawned != null)
+            hostileCount = 0;
+            manhunterCount = 0;
+            Faction? player = Faction.OfPlayer;
+            if (map.mapPawns?.AllPawnsSpawned == null)
             {
-                IReadOnlyList<Pawn> spawned = map.mapPawns.AllPawnsSpawned;
-                for (int i = 0; i < spawned.Count; i++)
-                {
-                    Pawn? pawn = spawned[i];
-                    if (pawn == null || pawn.Dead || !pawn.Spawned)
-                    {
-                        continue;
-                    }
-                    bool hostile = pawn.Faction != null && pawn.Faction.HostileTo(player);
-                    bool manhunter = pawn.InMentalState
-                        && (pawn.MentalStateDef == MentalStateDefOf.Manhunter
-                            || pawn.MentalStateDef == MentalStateDefOf.ManhunterPermanent
-                            || pawn.MentalStateDef == MentalStateDefOf.ManhunterBloodRain);
-                    if (!hostile && !manhunter)
-                    {
-                        continue;
-                    }
-                    float weight = hostile && manhunter ? 1.5f : hostile ? 1.5f : 1f;
-                    points.Add(new ThreatPoint { Cell = pawn.Position, Weight = weight });
-                }
+                return points;
             }
-            HashSet<Thing> targets = new HashSet<Thing>();
-            if (map.attackTargetsCache?.TargetsHostileToColony != null)
+            IReadOnlyList<Pawn> spawned = map.mapPawns.AllPawnsSpawned;
+            for (int i = 0; i < spawned.Count; i++)
             {
-                foreach (IAttackTarget target in map.attackTargetsCache.TargetsHostileToColony)
+                Pawn? pawn = spawned[i];
+                if (pawn == null || pawn.Map != map)
                 {
-                    if (target == null)
-                    {
-                        continue;
-                    }
-                    Thing? thing = target.Thing;
-                    if (thing == null || thing is Pawn || !thing.Spawned
-                        || thing.Map != map)
-                    {
-                        continue;
-                    }
-                    if (targets.Add(thing))
-                    {
-                        points.Add(new ThreatPoint { Cell = thing.Position, Weight = 1f });
-                    }
+                    continue;
                 }
-            }
-            if (map.listerThings != null)
-            {
-                List<Thing> fires = map.listerThings.ThingsInGroup(ThingRequestGroup.Fire);
-                if (fires != null)
+                bool hostile = player != null && pawn.Faction != null
+                    && pawn.Faction.HostileTo(player);
+                MentalStateDef? state = pawn.InMentalState ? pawn.MentalStateDef : null;
+                bool manhunter = state == MentalStateDefOf.Manhunter
+                    || state == MentalStateDefOf.ManhunterPermanent
+                    || state == MentalStateDefOf.ManhunterBloodRain;
+                if (!SafeZoneRules.IsRealThreat(true, hostile, manhunter, pawn.Dead,
+                    pawn.Spawned))
                 {
-                    for (int i = 0; i < fires.Count; i++)
-                    {
-                        Thing? fire = fires[i];
-                        if (fire != null && fire.Spawned && fire.Map == map)
-                        {
-                            points.Add(new ThreatPoint { Cell = fire.Position, Weight = 1f });
-                        }
-                    }
+                    continue;
                 }
+                if (hostile)
+                {
+                    hostileCount++;
+                }
+                if (manhunter)
+                {
+                    manhunterCount++;
+                }
+                float weight = hostile ? 1.5f : 1f;
+                points.Add(new ThreatPoint { Cell = pawn.Position, Weight = weight });
             }
             return points;
         }

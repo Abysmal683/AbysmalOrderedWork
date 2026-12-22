@@ -4,20 +4,23 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OrderedWork.Core;
+using OrderedWork.Data;
 using Verse;
 
 namespace OrderedWork.Config
 {
     /// <summary>
-    /// Global safe-zone order stored as logical zone names (up to five, schema 3)
-    /// in the shared OrderedWork config folder. Schema 1 (global keys) and schema 2
-    /// (per-map key lists) migrate to names on load; an absent file means unset
-    /// (default Home) while a stored empty name list stays explicit empty.
+    /// Per-save safe-zone order stored as logical zone names (up to five).
+    /// Names live in the save's OrderedWorkGameComponent. The legacy shared JSON
+    /// (schema 3 names / schema 2 maps / schema 1 entries) is read only once for
+    /// saves without per-save data to migrate into that save, and is never written
+    /// again, so different saves no longer share the list.
     /// </summary>
     public static class SafeZoneStore
     {
+        // Legacy shared config schema read only for one-time migration.
         public const int CurrentSchemaVersion = 3;
-        private const string FileName = "safe-zones.json";
+        private const string LegacyFileName = "safe-zones.json";
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
@@ -26,13 +29,12 @@ namespace OrderedWork.Config
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
-        private static bool loaded;
-        private static List<string>? storedNames;
+        private static int version;
 
         public sealed class SafeZoneConfig
         {
             public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-            // Schema 3: global logical zone names in priority order.
+            // Schema 3: logical zone names in priority order.
             public List<string>? Names { get; set; }
             // Legacy schema 2 per-map lists; read only for migration.
             public List<SafeZoneMapList>? Maps { get; set; }
@@ -40,21 +42,46 @@ namespace OrderedWork.Config
             public List<SafeZoneEntry>? Entries { get; set; }
         }
 
-        public static int Version { get; private set; }
+        public static int Version => version;
 
-        public static string ConfigPath
+        private static string LegacyConfigPath
         {
-            get { return Path.Combine(WorkConfigStore.RootDirectory, FileName); }
+            get { return Path.Combine(WorkConfigStore.RootDirectory, LegacyFileName); }
+        }
+
+        /// <summary>Bumps the store revision so UI caches refresh after game changes.</summary>
+        public static void NotifyGameContextChanged()
+        {
+            version++;
         }
 
         /// <summary>
-        /// Stored name list, or null when the file/list is unset (default Home).
+        /// S34: copies the legacy global safe-zone names into the current save once.
+        /// The component flag persists with the save, so clearing the list later does
+        /// not re-migrate or read another save's data.
         /// </summary>
-        private static List<string>? LoadStoredNames()
+        public static void EnsureInitialized(OrderedWorkGameComponent? component)
+        {
+            if (component == null || component.safeZoneNamesInitialized)
+            {
+                return;
+            }
+            List<string>? legacy = LoadLegacyStoredNames();
+            component.safeZoneNames = SafeZoneRules.ResolveSavedNames(
+                false, null, legacy);
+            component.safeZoneNamesInitialized = true;
+            version++;
+        }
+
+        /// <summary>
+        /// Legacy stored name list, or null when the legacy file/list is unset
+        /// (which resolves to the default [Home] during migration).
+        /// </summary>
+        private static List<string>? LoadLegacyStoredNames()
         {
             try
             {
-                string path = ConfigPath;
+                string path = LegacyConfigPath;
                 if (!File.Exists(path))
                 {
                     return null;
@@ -64,7 +91,7 @@ namespace OrderedWork.Config
                 if (config == null || config.SchemaVersion < 1
                     || config.SchemaVersion > CurrentSchemaVersion)
                 {
-                    Log.Warning("[Ordered Work] Ignoring safe-zone config with unsupported schema: "
+                    Log.Warning("[Ordered Work] Ignoring legacy safe-zone config with unsupported schema: "
                         + path);
                     return null;
                 }
@@ -87,7 +114,7 @@ namespace OrderedWork.Config
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not read safe-zone config: "
+                Log.Warning("[Ordered Work] Could not read legacy safe-zone config: "
                     + exception.Message);
                 return null;
             }
@@ -104,76 +131,54 @@ namespace OrderedWork.Config
             }
         }
 
-        private static List<string>? CachedStoredNames()
-        {
-            if (!loaded)
-            {
-                storedNames = LoadStoredNames();
-                loaded = true;
-            }
-            return storedNames;
-        }
-
-        /// <summary>Effective global names: default [Home] when unset, explicit empty stays empty.</summary>
+        /// <summary>Effective names for this save: default [Home] when unset, explicit empty stays empty.</summary>
         public static List<string> CopyEffectiveNames()
         {
-            return SafeZoneRules.EffectiveNames(CachedStoredNames());
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
+            {
+                return SafeZoneRules.DefaultNames();
+            }
+            EnsureInitialized(component);
+            return SafeZoneRules.ResolveSavedNames(true, component.safeZoneNames, null);
         }
 
+        /// <summary>Stores the normalized safe-zone names in the current save only.</summary>
         public static bool SaveNames(IEnumerable<string>? names)
         {
-            List<string> normalized = SafeZoneRules.NormalizeNames(names);
-            SafeZoneConfig config = new SafeZoneConfig
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
             {
-                SchemaVersion = CurrentSchemaVersion,
-                Names = normalized
-            };
-            try
-            {
-                string path = ConfigPath;
-                string? directory = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-                string temp = path + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(config, JsonOptions));
-                if (File.Exists(path))
-                {
-                    File.Replace(temp, path, null);
-                }
-                else
-                {
-                    File.Move(temp, path);
-                }
-                storedNames = normalized;
-                loaded = true;
-                Version++;
-                return true;
-            }
-            catch (Exception exception)
-            {
-                Log.Error("[Ordered Work] Could not write safe-zone config: " + exception);
                 return false;
             }
+            component.safeZoneNames = SafeZoneRules.NormalizeNames(names);
+            component.safeZoneNamesInitialized = true;
+            version++;
+            return true;
         }
 
         /// <summary>
-        /// Follows an area rename in the stored global name list; writes only when
+        /// Follows an area rename in this save's stored name list; writes only when
         /// the old name is stored.
         /// </summary>
         public static bool RenameName(string? oldName, string? newName)
         {
-            List<string>? stored = CachedStoredNames();
-            string oldTrimmed = (oldName ?? "").Trim();
-            string newTrimmed = (newName ?? "").Trim();
-            if (stored == null || oldTrimmed.Length == 0 || newTrimmed.Length == 0
-                || string.Equals(oldTrimmed, newTrimmed, StringComparison.OrdinalIgnoreCase)
-                || !SafeZoneRules.ContainsName(stored, oldTrimmed))
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
             {
                 return false;
             }
-            return SaveNames(SafeZoneRules.RenameName(stored, oldTrimmed, newTrimmed));
+            EnsureInitialized(component);
+            string oldTrimmed = (oldName ?? "").Trim();
+            string newTrimmed = (newName ?? "").Trim();
+            if (oldTrimmed.Length == 0 || newTrimmed.Length == 0
+                || string.Equals(oldTrimmed, newTrimmed, StringComparison.OrdinalIgnoreCase)
+                || !SafeZoneRules.ContainsName(component.safeZoneNames, oldTrimmed))
+            {
+                return false;
+            }
+            return SaveNames(SafeZoneRules.RenameName(component.safeZoneNames,
+                oldTrimmed, newTrimmed));
         }
     }
 }

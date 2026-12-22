@@ -80,7 +80,7 @@
   <OrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</OrderedWork.Zone.SelectMapTip>
   <OrderedWork.Zone.SearchTip>Search zones or type a new name.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>New</OrderedWork.Zone.New>
-  <OrderedWork.Zone.NewTip>Create a new allowed zone on this map.</OrderedWork.Zone.NewTip>
+  <OrderedWork.Zone.NewTip>Create a new allowed zone on this map. Empty text creates the next free default name (Area N); entered text uses that name when it is free on this map.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>This map has reached the maximum number of allowed zones.</OrderedWork.Zone.MaxZonesTip>
   <OrderedWork.Zone.Rename>Rename</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Rename the selected zone.</OrderedWork.Zone.RenameTip>
@@ -92,6 +92,7 @@
   <OrderedWork.Zone.NoAffectedPawns>No pawns are using this zone.</OrderedWork.Zone.NoAffectedPawns>
   <OrderedWork.Zone.ReassignTo>Reassign to:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</OrderedWork.Zone.ReassignTip>
+  <OrderedWork.Zone.ReassignDisabledTip>No pawns use this zone, so reassignment is not needed.</OrderedWork.Zone.ReassignDisabledTip>
   <OrderedWork.Zone.SelectAreaTip>Choose the selected pawn's zone on this map. Right-click to clear the restriction.</OrderedWork.Zone.SelectAreaTip>
   <OrderedWork.Zone.Clear>Clear restriction</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.ApplyAll>Apply to all pawns in map</OrderedWork.Zone.ApplyAll>
@@ -105,7 +106,7 @@
   <OrderedWork.Zone.ScheduleTitle>Zone</OrderedWork.Zone.ScheduleTitle>
   <OrderedWork.Zone.ScheduleTitleTip>This pawn's zone restriction for the selected map. Global zone management lives in the Zone Manager.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Zone Manager</OrderedWork.Zone.Manager.Title>
-  <OrderedWork.Zone.Manager.Empty>No zones yet. Type a name and press New.</OrderedWork.Zone.Manager.Empty>
+  <OrderedWork.Zone.Manager.Empty>No zones yet. Press New to create one.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Right-click for zone actions; double-click toggles safe-zone membership.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</OrderedWork.Zone.Manager.SelectZoneTip>
@@ -124,7 +125,6 @@
   <OrderedWork.Zone.Manager.NotCurrentMapTip>Switch to this map before using expand, reduce or invert.</OrderedWork.Zone.Manager.NotCurrentMapTip>
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>This action is not available for the selected zone.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No map is available.</OrderedWork.Zone.Manager.NoMapTip>
-  <OrderedWork.Zone.Manager.TypeNameTip>Type a new zone name in the search box to enable New.</OrderedWork.Zone.Manager.TypeNameTip>
   <OrderedWork.Zone.Manager.NameExistsTip>An area with that name already exists on this map.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</OrderedWork.Zone.Manager.InvalidNameTip>
   <OrderedWork.Zone.Manager.CreateFailedTip>The operation could not be completed.</OrderedWork.Zone.Manager.CreateFailedTip>
@@ -725,9 +725,9 @@
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Global safe-zone order stored by zone name (up to 5). All maps share this list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone order for this save, stored by zone name (up to 5). Maps in this save share the list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
-  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone of this map to the global safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone of this map to this save's safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
   <OrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone on this map is already in the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
@@ -738,7 +738,7 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click or double-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses the global list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this save's list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Own list</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Use the global safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -752,7 +752,7 @@
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Danger weight: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
-  <OrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of enemies, manhunters and fire near or inside the zone.</OrderedWork.Config.General.SafeZoneDangerWeightTip>
+  <OrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of hostile enemies and manhunters near or inside the zone.</OrderedWork.Config.General.SafeZoneDangerWeightTip>
   <OrderedWork.Config.General.SafeZoneTemperatureWeight>Temperature weight: {0}</OrderedWork.Config.General.SafeZoneTemperatureWeight>
   <OrderedWork.Config.General.SafeZoneTemperatureWeightTip>Weight of the zone temperature compared with the pawn's comfort range.</OrderedWork.Config.General.SafeZoneTemperatureWeightTip>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeight>Environment weight: {0}</OrderedWork.Config.General.SafeZoneEnvironmentWeight>

@@ -80,7 +80,7 @@
   <OrderedWork.Zone.SelectMapTip>Elige el mapa cuyas zonas quieres gestionar.</OrderedWork.Zone.SelectMapTip>
   <OrderedWork.Zone.SearchTip>Buscar zonas o escribe un nombre nuevo.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>Nueva</OrderedWork.Zone.New>
-  <OrderedWork.Zone.NewTip>Crear una nueva zona permitida en este mapa.</OrderedWork.Zone.NewTip>
+  <OrderedWork.Zone.NewTip>Crear una nueva zona permitida en este mapa. Sin texto crea el siguiente nombre por defecto libre (Area N); con texto usa ese nombre si está libre en este mapa.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>Este mapa ha alcanzado el número máximo de zonas permitidas.</OrderedWork.Zone.MaxZonesTip>
   <OrderedWork.Zone.Rename>Renombrar</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Renombrar la zona seleccionada.</OrderedWork.Zone.RenameTip>
@@ -92,6 +92,7 @@
   <OrderedWork.Zone.NoAffectedPawns>Ningún peón está usando esta zona.</OrderedWork.Zone.NoAffectedPawns>
   <OrderedWork.Zone.ReassignTo>Reasignar a:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Los peones que usan esta zona se reasignan a este destino antes de eliminarla.</OrderedWork.Zone.ReassignTip>
+  <OrderedWork.Zone.ReassignDisabledTip>Ningún peón usa esta zona, así que no hace falta reasignar.</OrderedWork.Zone.ReassignDisabledTip>
   <OrderedWork.Zone.SelectAreaTip>Elige la zona del peón seleccionado en este mapa. Clic derecho para quitar la restricción.</OrderedWork.Zone.SelectAreaTip>
   <OrderedWork.Zone.Clear>Quitar restricción</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.ApplyAll>Aplicar a todos los peones del mapa</OrderedWork.Zone.ApplyAll>
@@ -105,7 +106,7 @@
   <OrderedWork.Zone.ScheduleTitle>Zona</OrderedWork.Zone.ScheduleTitle>
   <OrderedWork.Zone.ScheduleTitleTip>Restricción de zona de este peón para el mapa seleccionado. La gestión global de zonas está en el Gestor de zonas.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Gestor de zonas</OrderedWork.Zone.Manager.Title>
-  <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Escribe un nombre y pulsa Nueva.</OrderedWork.Zone.Manager.Empty>
+  <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Pulsa Nueva para crear una.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Clic derecho para acciones de zona; doble clic alterna la pertenencia a zonas seguras.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
@@ -124,7 +125,6 @@
   <OrderedWork.Zone.Manager.NotCurrentMapTip>Cambia a este mapa antes de usar ampliar, reducir o invertir.</OrderedWork.Zone.Manager.NotCurrentMapTip>
   <OrderedWork.Zone.Manager.AreaActionUnavailableTip>Esta acción no está disponible para la zona seleccionada.</OrderedWork.Zone.Manager.AreaActionUnavailableTip>
   <OrderedWork.Zone.Manager.NoMapTip>No hay ningún mapa disponible.</OrderedWork.Zone.Manager.NoMapTip>
-  <OrderedWork.Zone.Manager.TypeNameTip>Escribe un nombre de zona nuevo en el buscador para habilitar Nueva.</OrderedWork.Zone.Manager.TypeNameTip>
   <OrderedWork.Zone.Manager.NameExistsTip>Ya existe un área con ese nombre en este mapa.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Escribe un nombre de zona válido.</OrderedWork.Zone.Manager.InvalidNameTip>
   <OrderedWork.Zone.Manager.CreateFailedTip>No se pudo completar la operación.</OrderedWork.Zone.Manager.CreateFailedTip>
@@ -725,9 +725,9 @@
   <OrderedWork.Equipment.PersonalState.Carried>Cargada en la mano</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (el job Clean la descartaría)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Zonas seguras</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Orden global de zonas seguras guardado por nombre de zona (hasta 5). Todos los mapas comparten esta lista. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates respetan este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Orden de zonas seguras de esta partida guardado por nombre de zona (hasta 5). Los mapas de esta partida comparten la lista. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates respetan este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Añadir</OrderedWork.Zone.Manager.SafeZoneAdd>
-  <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade Hogar o una zona permitida de este mapa a la lista global de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade Hogar o una zona permitida de este mapa a la lista de zonas seguras de esta partida.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>La lista de zonas seguras está llena (5 zonas).</OrderedWork.Zone.Manager.SafeZoneMax>
   <OrderedWork.Zone.Manager.SafeZoneAllAdded>Todas las zonas de este mapa ya están en la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>No se pudo guardar la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
@@ -738,7 +738,7 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho o doble clic para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón. Heredar usa la lista global (Hogar por defecto); Propia la reemplaza por la lista de este peón (hasta 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón. Heredar usa la lista de esta partida (Hogar por defecto); Propia la reemplaza por la lista de este peón (hasta 5).</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Inherit>Heredar global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Lista propia</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Usar la lista global de zonas seguras para este peón.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -752,7 +752,7 @@
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Los pesos se normalizan en una puntuación de seguridad 0..1 (0..100 cada uno).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Peso de peligro: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
-  <OrderedWork.Config.General.SafeZoneDangerWeightTip>Peso de enemigos, manhunters y fuego cerca o dentro de la zona.</OrderedWork.Config.General.SafeZoneDangerWeightTip>
+  <OrderedWork.Config.General.SafeZoneDangerWeightTip>Peso de enemigos hostiles y manhunters cerca o dentro de la zona.</OrderedWork.Config.General.SafeZoneDangerWeightTip>
   <OrderedWork.Config.General.SafeZoneTemperatureWeight>Peso de temperatura: {0}</OrderedWork.Config.General.SafeZoneTemperatureWeight>
   <OrderedWork.Config.General.SafeZoneTemperatureWeightTip>Peso de la temperatura de la zona respecto al rango de confort del peón.</OrderedWork.Config.General.SafeZoneTemperatureWeightTip>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeight>Peso de entorno: {0}</OrderedWork.Config.General.SafeZoneEnvironmentWeight>

@@ -100,7 +100,7 @@ namespace OrderedWork
                     string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDangerWeight",
                         "Danger weight: {0}"), Settings.safeZoneDangerWeight),
                     ConfigText("OrderedWork.Config.General.SafeZoneDangerWeightTip",
-                        "Weight of enemies, manhunters and fire near or inside the zone."));
+                        "Weight of hostile enemies and manhunters near or inside the zone."));
                 DrawSafeZoneWeightSlider(list, ref Settings.safeZoneTemperatureWeight,
                     string.Format(ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeight",
                         "Temperature weight: {0}"), Settings.safeZoneTemperatureWeight),

@@ -244,6 +244,61 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// S31: New is always enabled on a usable map with room for another area;
+        /// empty text creates the next free vanilla-style default name, while entered
+        /// text must be an unused label on the current map.
+        /// </summary>
+        public static bool CanCreateZoneArea(bool hasMap, bool canMakeNewAllowed,
+            string? text, bool labelAvailable)
+        {
+            if (!hasMap || !canMakeNewAllowed)
+            {
+                return false;
+            }
+            string trimmed = (text ?? "").Trim();
+            return trimmed.Length == 0 || labelAvailable;
+        }
+
+        /// <summary>
+        /// S31: vanilla-style default allowed-area name (Area 1, Area 2, ...), using
+        /// the lowest free number not already present in the map's area labels.
+        /// </summary>
+        public static string NextDefaultAreaName(IEnumerable<string>? existingLabels)
+        {
+            HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (existingLabels != null)
+            {
+                foreach (string? raw in existingLabels)
+                {
+                    string label = (raw ?? "").Trim();
+                    if (label.Length > 0)
+                    {
+                        taken.Add(label);
+                    }
+                }
+            }
+            for (int number = 1; number < int.MaxValue; number++)
+            {
+                string candidate = "Area " + number.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture);
+                if (!taken.Contains(candidate))
+                {
+                    return candidate;
+                }
+            }
+            return "Area 1";
+        }
+
+        /// <summary>
+        /// S32: safe-delete reassignment is only relevant when pawns use the zone;
+        /// the selector stays visible but disabled for zero affected pawns.
+        /// </summary>
+        public static bool CanReassignOnDelete(int affectedPawnCount)
+        {
+            return affectedPawnCount > 0;
+        }
+
+        /// <summary>
         /// S26: duplicate names are rejected only within the given map's areas; a
         /// different map may reuse the same zone name. The area being renamed is
         /// ignored by id or unique id.

@@ -28,12 +28,14 @@ namespace OrderedWork.UI
         private const float SafeZoneRowHeight = ZoneManagerMetrics.SafeZoneRowHeight;
         private const float SafeZoneRowGap = ZoneManagerMetrics.SafeZoneRowGap;
         private const float SafeZoneAddHeight = ZoneManagerMetrics.SafeZoneAddHeight;
+        private const string RenameFieldControl = "OrderedWork.ZoneManager.RenameField";
 
         private Map? selectedMap;
         private string search = "";
         private string? selectedKey;
         private string? inlineRenameKey;
         private string inlineRenameText = "";
+        private bool inlineRenameFocusPending;
         private Vector2 listScroll;
         private readonly object listScrollOwner = new object();
         private readonly UiDragState safeZoneDrag = new UiDragState("safe-zone");
@@ -170,7 +172,8 @@ namespace OrderedWork.UI
                 T("OrderedWork.Zone.SearchTip", "Search zones by name."));
             bool canCreate = CanCreate(search, selectedMap);
             string createTip = canCreate
-                ? T("OrderedWork.Zone.NewTip", "Create a new allowed zone on this map.")
+                ? T("OrderedWork.Zone.NewTip",
+                    "Create a new allowed zone on this map. Empty text creates the next free default name (Area N); entered text uses that name when it is free on this map.")
                 : CreateDisabledTip(search, selectedMap);
             if (UiButtonBar.ButtonEllipsis(newRect, newLabel, canCreate, createTip))
             {
@@ -370,6 +373,7 @@ namespace OrderedWork.UI
                 if (Event.current.keyCode == KeyCode.Escape)
                 {
                     inlineRenameKey = null;
+                    inlineRenameFocusPending = false;
                     Event.current.Use();
                     return;
                 }
@@ -383,7 +387,13 @@ namespace OrderedWork.UI
                 InlineButtonWidth, fieldHeight);
             Rect fieldRect = new Rect(textLeft, fieldY,
                 Mathf.Max(0f, saveRect.x - UiSpacing.Pad - textLeft), fieldHeight);
+            GUI.SetNextControlName(RenameFieldControl);
             inlineRenameText = Widgets.TextField(fieldRect, inlineRenameText);
+            if (inlineRenameFocusPending)
+            {
+                GUI.FocusControl(RenameFieldControl);
+                inlineRenameFocusPending = false;
+            }
             if (UiButtonBar.ButtonEllipsis(saveRect,
                 T("OrderedWork.Common.Save", "Save"), true, null))
             {
@@ -595,7 +605,8 @@ namespace OrderedWork.UI
             selectedKey = selected.Key;
             inlineRenameKey = selected.Key;
             inlineRenameText = area.Label ?? selected.Label ?? "";
-            GUI.FocusControl(null);
+            inlineRenameFocusPending = true;
+            GUI.FocusControl(RenameFieldControl);
         }
 
         private static Rect[] BuildActionSlots(Rect row)
@@ -763,6 +774,7 @@ namespace OrderedWork.UI
         {
             string? key = inlineRenameKey;
             inlineRenameKey = null;
+            inlineRenameFocusPending = false;
             if (area == null || string.IsNullOrEmpty(key))
             {
                 return;
@@ -1168,15 +1180,11 @@ namespace OrderedWork.UI
         private static bool CanCreate(string search, Map? map)
         {
             string trimmed = (search ?? "").Trim();
-            if (map?.areaManager == null || trimmed.Length == 0)
-            {
-                return false;
-            }
-            if (!ZoneAssignmentService.IsAreaLabelAvailable(map, trimmed, null))
-            {
-                return false;
-            }
-            return map.areaManager.CanMakeNewAllowed();
+            bool hasMap = map?.areaManager != null;
+            bool canMake = hasMap && map!.areaManager.CanMakeNewAllowed();
+            bool available = trimmed.Length == 0
+                || ZoneAssignmentService.IsAreaLabelAvailable(map, trimmed, null);
+            return ZonePolicyRules.CanCreateZoneArea(hasMap, canMake, trimmed, available);
         }
 
         private static string CreateDisabledTip(string search, Map? map)
@@ -1186,17 +1194,12 @@ namespace OrderedWork.UI
             {
                 return T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.");
             }
-            if (trimmed.Length == 0)
-            {
-                return T("OrderedWork.Zone.Manager.TypeNameTip",
-                    "Type a new zone name in the search box to enable New.");
-            }
-            if (!ZonePolicyRules.IsValidAreaLabel(trimmed))
+            if (trimmed.Length > 0 && !ZonePolicyRules.IsValidAreaLabel(trimmed))
             {
                 return T("OrderedWork.Zone.Manager.InvalidNameTip",
                     "Enter a valid zone name.");
             }
-            if (!ZoneAssignmentService.IsAreaLabelAvailable(map, trimmed, null))
+            if (trimmed.Length > 0 && !ZoneAssignmentService.IsAreaLabelAvailable(map, trimmed, null))
             {
                 return T("OrderedWork.Zone.Manager.NameExistsTip",
                     "An area with that name already exists on this map.");
@@ -1498,12 +1501,16 @@ namespace OrderedWork.UI
             WorkPanel.DrawRowText(labelRect, labelText);
             Rect buttonRect = new Rect(labelRect.xMax + UiSpacing.Pad, row.y,
                 Mathf.Max(0f, row.width - labelWidth - UiSpacing.Pad), row.height);
+            bool canReassign = ZonePolicyRules.CanReassignOnDelete(affectedPawns.Count);
             string targetLabel = replacement == null
                 ? OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted")
                 : (replacement.Label ?? "");
-            if (UiButtonBar.ButtonEllipsis(buttonRect, targetLabel, true,
-                OrderedWorkText.T("OrderedWork.Zone.ReassignTip",
-                    "Pawns using this zone are reassigned to this target before the zone is deleted.")))
+            string tip = canReassign
+                ? OrderedWorkText.T("OrderedWork.Zone.ReassignTip",
+                    "Pawns using this zone are reassigned to this target before the zone is deleted.")
+                : OrderedWorkText.T("OrderedWork.Zone.ReassignDisabledTip",
+                    "No pawns use this zone, so reassignment is not needed.");
+            if (UiButtonBar.ButtonEllipsis(buttonRect, targetLabel, canReassign, tip))
             {
                 ShowReassignMenu();
             }

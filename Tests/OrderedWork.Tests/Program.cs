@@ -205,6 +205,11 @@ namespace OrderedWork.Tests
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
             Run("Zone list uses live map areas with their own colors", TestZoneAreaList);
             Run("Zone area names check duplicates only within the current map", TestZoneAreaLabelRules);
+            Run("Zone default create name picks the next free Area N", TestZoneDefaultAreaName);
+            Run("Zone create allows empty text and validates names within the map",
+                TestZoneCreateAvailability);
+            Run("Zone delete reassignment stays disabled with zero affected pawns",
+                TestZoneDeleteReassignState);
             Run("Zone list filters technical vanilla areas from the important list", TestZoneTechnicalFilter);
             Run("Zone permissions allow Home area actions and allowed zones all actions", TestZonePermissions);
             Run("Zone entry red state only flags existing zero-cell areas", TestZoneEmptyState);
@@ -245,6 +250,10 @@ namespace OrderedWork.Tests
             Run("Safe zone log category has its own bit and is included in All", TestSafeZoneLogCategory);
             Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
+            Run("Safe zone per-save migration copies legacy names once and stays isolated",
+                TestSafeZonePerSaveMigration);
+            Run("Safe zone threat need requires real hostile or manhunter pawns with fresh cache",
+                TestSafeZoneThreatRules);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -6105,6 +6114,48 @@ namespace OrderedWork.Tests
             Assert(ZonePolicyRules.IsValidAreaLabel("Yard"), "Normal label is valid");
         }
 
+        private static void TestZoneDefaultAreaName()
+        {
+            AssertEqual("Area 1", ZonePolicyRules.NextDefaultAreaName(null));
+            AssertEqual("Area 1", ZonePolicyRules.NextDefaultAreaName(new string[0]));
+            AssertEqual("Area 3", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 1", "Area 2" }));
+            AssertEqual("Area 2", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 1", "Yard" }));
+            AssertEqual("Area 2", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "AREA 1", " Area 3 " }));
+            AssertEqual("Area 1", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 2", "Home", "No roof" }));
+        }
+
+        private static void TestZoneCreateAvailability()
+        {
+            Assert(ZonePolicyRules.CanCreateZoneArea(true, true, "", true),
+                "Empty text enables New on a usable map");
+            Assert(ZonePolicyRules.CanCreateZoneArea(true, true, "   ", true),
+                "Whitespace text behaves as empty and enables New");
+            Assert(ZonePolicyRules.CanCreateZoneArea(true, true, "Yard", true),
+                "Unused entered text enables New");
+            Assert(!ZonePolicyRules.CanCreateZoneArea(true, true, "Yard", false),
+                "Duplicate entered text on this map disables New");
+            Assert(!ZonePolicyRules.CanCreateZoneArea(false, true, "", true),
+                "No map disables New even with empty text");
+            Assert(!ZonePolicyRules.CanCreateZoneArea(true, false, "", true),
+                "Reached map zone cap disables New even with empty text");
+            Assert(!ZonePolicyRules.CanCreateZoneArea(true, false, "Yard", true),
+                "Reached map zone cap disables entered text too");
+        }
+
+        private static void TestZoneDeleteReassignState()
+        {
+            Assert(!ZonePolicyRules.CanReassignOnDelete(0),
+                "Zero affected pawns disables the reassignment selector");
+            Assert(ZonePolicyRules.CanReassignOnDelete(1),
+                "One affected pawn enables the reassignment selector");
+            Assert(ZonePolicyRules.CanReassignOnDelete(4),
+                "Several affected pawns enable the reassignment selector");
+        }
+
         private static void TestZonePermissions()
         {
             Assert(ZonePolicyRules.CanUseAreaActions(ZoneAreaKind.Home),
@@ -6839,6 +6890,64 @@ namespace OrderedWork.Tests
             Assert(!SafeZoneRules.ShouldAssign(restored.HasSelection, restored.CurrentMatched,
                     restored.CurrentSafe, false),
                 "Stable safe selection is a no-op");
+        }
+
+        private static void TestSafeZonePerSaveMigration()
+        {
+            AssertSequence(new[] { "Home" },
+                SafeZoneRules.ResolveSavedNames(false, null, null));
+            AssertSequence(new[] { "Home", "docs", "Barn" },
+                SafeZoneRules.ResolveSavedNames(false, null,
+                    new[] { "home", " docs ", "Docs", "Barn" }));
+            AssertEqual(0, SafeZoneRules.ResolveSavedNames(false, null,
+                new List<string>()).Count);
+
+            // Once the save owns its list, legacy global names never leak into it.
+            AssertSequence(new[] { "Farm" },
+                SafeZoneRules.ResolveSavedNames(true, new[] { "Farm" },
+                    new[] { "Home", "Docs" }));
+            AssertEqual(0, SafeZoneRules.ResolveSavedNames(true, new List<string>(),
+                new[] { "Home", "Docs" }).Count);
+            AssertSequence(new[] { "Home" },
+                SafeZoneRules.ResolveSavedNames(true, null, new[] { "Docs" }));
+        }
+
+        private static void TestSafeZoneThreatRules()
+        {
+            Assert(!SafeZoneRules.IsRealThreat(true, false, false, false, true),
+                "Neutral or ambient animals are not threats");
+            Assert(!SafeZoneRules.IsRealThreat(false, true, false, false, true),
+                "Non-pawn attack targets and fires are not threats");
+            Assert(SafeZoneRules.IsRealThreat(true, true, false, false, true),
+                "Hostile enemy pawns are threats");
+            Assert(SafeZoneRules.IsRealThreat(true, false, true, false, true),
+                "Manhunter pawns are threats");
+            Assert(!SafeZoneRules.IsRealThreat(true, true, false, true, true),
+                "Dead threats are ignored");
+            Assert(!SafeZoneRules.IsRealThreat(true, true, false, false, false),
+                "Unspawned threats are ignored");
+
+            Assert(!SafeZoneRules.HasThreatNeed(0),
+                "Calm maps have no threat need");
+            Assert(!SafeZoneRules.HasThreatNeed(-1),
+                "Negative threat counts have no threat need");
+            Assert(SafeZoneRules.HasThreatNeed(1),
+                "At least one real hostile or manhunter creates a threat need");
+
+            Assert(SafeZoneRules.IsThreatSnapshotFresh(100, 100),
+                "Snapshot built this tick is fresh");
+            Assert(SafeZoneRules.IsThreatSnapshotFresh(100,
+                    SafeZoneRules.ThreatSnapshotMaxAgeTicks + 99),
+                "Snapshot just under the TTL is fresh");
+            Assert(!SafeZoneRules.IsThreatSnapshotFresh(100,
+                    SafeZoneRules.ThreatSnapshotMaxAgeTicks + 100),
+                "Snapshot at the TTL expires");
+            Assert(!SafeZoneRules.IsThreatSnapshotFresh(-1, 100),
+                "Unbuilt snapshot is stale");
+            Assert(!SafeZoneRules.IsThreatSnapshotFresh(200, 100),
+                "Ticks moving backwards invalidate the snapshot");
+            Assert(!SafeZoneRules.IsThreatSnapshotFresh(100, 101, 0),
+                "Zero TTL never keeps a snapshot fresh");
         }
 
         private static void AssertBetween(float value, float a, float b)

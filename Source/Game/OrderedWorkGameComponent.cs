@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Services;
 using Verse;
 
@@ -13,6 +15,10 @@ namespace OrderedWork.Data
     {
         public List<PawnWorkOrder> entries = new List<PawnWorkOrder>();
         public List<DressingAnchorSettings> dressingAnchors = new List<DressingAnchorSettings>();
+        // S34: save-scoped safe-zone name list (up to 5). The initialized flag marks
+        // that legacy global names were already migrated into this save once.
+        public List<string> safeZoneNames = new List<string>();
+        public bool safeZoneNamesInitialized;
         public bool initialized;
 
         // RimWorld instantiates GameComponents with Activator.CreateInstance(type, game),
@@ -32,6 +38,8 @@ namespace OrderedWork.Data
             EquipmentCatalogBuilder.Invalidate();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
+            SafeZoneStore.EnsureInitialized(this);
+            SafeZoneStore.NotifyGameContextChanged();
             RevalidateHiddenLayer();
             SafeZoneTriggers.Notify(SafeZoneTrigger.Load, null);
         }
@@ -41,6 +49,8 @@ namespace OrderedWork.Data
             base.StartedNewGame();
             EquipmentCatalogBuilder.Invalidate();
             SafeZoneService.Reset();
+            SafeZoneStore.EnsureInitialized(this);
+            SafeZoneStore.NotifyGameContextChanged();
             RevalidateHiddenLayer();
             SafeZoneTriggers.Notify(SafeZoneTrigger.Spawn, null);
         }
@@ -70,6 +80,8 @@ namespace OrderedWork.Data
         {
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
+            Scribe_Collections.Look(ref safeZoneNames, "safeZoneNames", LookMode.Value);
+            Scribe_Values.Look(ref safeZoneNamesInitialized, "safeZoneNamesInitialized", false);
             Scribe_Values.Look(ref initialized, "initialized", false);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
@@ -79,6 +91,14 @@ namespace OrderedWork.Data
             if (Scribe.mode == LoadSaveMode.LoadingVars && dressingAnchors == null)
             {
                 dressingAnchors = new List<DressingAnchorSettings>();
+            }
+            if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneNames == null)
+            {
+                safeZoneNames = new List<string>();
+            }
+            if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneNamesInitialized)
+            {
+                safeZoneNames = SafeZoneRules.NormalizeNames(safeZoneNames);
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
