@@ -12,13 +12,13 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Scrollable, searchable zone picker for Work Control (R33 S25): Unrestricted
-    /// plus every assignable area of the map, used by per-pawn cells and the header
-    /// Apply to all action instead of a vanilla FloatMenu. R34 S29: no default
-    /// selection, zebra/hover rows and live map preview of the hovered/selected area.
-    /// R35 S36: height fits the item count up to ten rows, caps with scroll beyond,
-    /// and the window is movable but not resizable. R36 S37: shares the compact
-    /// picker metrics (PickerWindowHeight + window margin) with every picker.
+    /// Scrollable, searchable zone picker (R33 S25): Unrestricted plus every
+    /// assignable area of the map, used by the Work Control zone cells and the
+    /// assign-area-to-all dialog. R34 S29: no default selection, zebra/hover rows
+    /// and live map preview of the hovered/selected area. R35 S36: height fits the
+    /// item count up to ten rows, caps with scroll beyond, and the window is movable
+    /// but not resizable. R36 S37: shares the compact picker metrics
+    /// (PickerWindowHeight + window margin) with every picker.
     /// </summary>
     public sealed class Dialog_ZonePicker : Window
     {
@@ -205,17 +205,10 @@ namespace OrderedWork.UI
             }
 
             float swatchSize = ZoneManagerMetrics.SwatchSize;
-            Rect swatch = new Rect(row.x + UiSpacing.RowPadding,
-                row.y + Mathf.Max(0f, (row.height - swatchSize) * 0.5f),
-                swatchSize, swatchSize);
-            if (item.Area == null)
-            {
-                Widgets.DrawBoxSolid(swatch, new Color(0.65f, 0.65f, 0.65f, 0.18f));
-            }
-            else
-            {
-                Widgets.DrawBoxSolid(swatch, ZoneColorUi.FromHex(item.ColorHex));
-            }
+            Rect swatch = ZoneManagerRects.RowSwatchRect(row, swatchSize);
+            Widgets.DrawBoxSolid(swatch, item.Area == null
+                ? ZoneColorUi.UnrestrictedSwatch
+                : ZoneColorUi.FromHex(item.ColorHex));
             UiBorder.Draw(swatch);
 
             float labelX = swatch.xMax + UiSpacing.Pad;

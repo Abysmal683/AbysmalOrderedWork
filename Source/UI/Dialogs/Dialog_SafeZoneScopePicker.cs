@@ -13,8 +13,8 @@ namespace OrderedWork.UI
     /// control. It contains the map link toggle (unlink this map or link it back
     /// to the shared config) plus the two-phase reset actions (everything, pawns,
     /// pawn overrides on this map, map overrides). Each reset is disabled while
-    /// its layer has nothing to reset. There is no source-map heir list. Clicking
-    /// an action closes the dialog and the Zone Manager refreshes from callbacks.
+    /// its layer has nothing to reset. Clicking an action closes the dialog and
+    /// the Zone Manager refreshes from callbacks.
     /// </summary>
     internal sealed class Dialog_SafeZoneScopePicker : Window
     {
@@ -172,29 +172,28 @@ namespace OrderedWork.UI
                         : T("OrderedWork.Zone.Manager.ScopeEnableOverride",
                             "Unlink this map (unique for this map)");
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
-                            "Confirm reset everything")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetAll",
-                            "Reset everything");
+                    return TwoPhaseLabel(armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetAll", "Reset everything",
+                        "OrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
+                        "Confirm reset everything");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm",
-                            "Confirm reset all pawn overrides")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetPawns",
-                            "Reset all pawn overrides");
+                    return TwoPhaseLabel(armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawns",
+                        "Reset all pawn overrides",
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm",
+                        "Confirm reset all pawn overrides");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
-                            "Confirm reset all map overrides")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetMaps",
-                            "Reset all map overrides");
+                    return TwoPhaseLabel(armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetMaps",
+                        "Reset all map overrides",
+                        "OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
+                        "Confirm reset all map overrides");
                 case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm",
-                            "Confirm reset pawn overrides on this map")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetPawnMap",
-                            "Reset pawn overrides on this map");
+                    return TwoPhaseLabel(armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMap",
+                        "Reset pawn overrides on this map",
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm",
+                        "Confirm reset pawn overrides on this map");
                 default:
                     return "";
             }
@@ -205,52 +204,44 @@ namespace OrderedWork.UI
             switch (entry.Kind)
             {
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
-                    if (!entry.Enabled)
-                    {
-                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
-                            "There is nothing to reset.");
-                    }
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetAllArmed",
-                            "Click the same reset option again within 5 seconds to reset all map and pawn overrides.")
-                        : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
-                            "Requires a second click within 5 seconds to confirm.");
+                    return ResetTooltip(entry, armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetAllArmed",
+                        "Click the same reset option again within 5 seconds to reset all map and pawn overrides.");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
-                    if (!entry.Enabled)
-                    {
-                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
-                            "There is nothing to reset.");
-                    }
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed",
-                            "Click the same reset option again within 5 seconds to reset all pawn overrides on every map.")
-                        : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
-                            "Requires a second click within 5 seconds to confirm.");
+                    return ResetTooltip(entry, armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed",
+                        "Click the same reset option again within 5 seconds to reset all pawn overrides on every map.");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
-                    if (!entry.Enabled)
-                    {
-                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
-                            "There is nothing to reset.");
-                    }
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
-                            "Click the same reset option again within 5 seconds to reset all map overrides.")
-                        : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
-                            "Requires a second click within 5 seconds to confirm.");
+                    return ResetTooltip(entry, armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
+                        "Click the same reset option again within 5 seconds to reset all map overrides.");
                 case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
-                    if (!entry.Enabled)
-                    {
-                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
-                            "There is nothing to reset.");
-                    }
-                    return armed
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
-                            "Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.")
-                        : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
-                            "Requires a second click within 5 seconds to confirm.");
+                    return ResetTooltip(entry, armed,
+                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
+                        "Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.");
                 default:
                     return null;
             }
+        }
+
+        private static string TwoPhaseLabel(bool armed, string key, string fallback,
+            string confirmKey, string confirmFallback)
+        {
+            return armed ? T(confirmKey, confirmFallback) : T(key, fallback);
+        }
+
+        private static string? ResetTooltip(SafeZoneScopeMenuEntry entry, bool armed,
+            string armedKey, string armedFallback)
+        {
+            if (!entry.Enabled)
+            {
+                return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                    "There is nothing to reset.");
+            }
+            return armed
+                ? T(armedKey, armedFallback)
+                : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
+                    "Requires a second click within 5 seconds to confirm.");
         }
 
         private static string Title()

@@ -262,7 +262,7 @@ namespace OrderedWork.UI.Layout
         public const float InlineButtonWidth = 64f;
 
         public const int SafeZoneRows = 5;
-        // Single header/control row (title + unified scope/source control +
+        // Single header/control row (title + unified scope control +
         // Add + enable switch); rows sit directly below it.
         public const float SafeZoneHeaderHeight = 22f;
         public const float SafeZoneRowHeight = 20f;
@@ -443,6 +443,13 @@ namespace OrderedWork.UI.Layout
             public Rect Switch;
         }
 
+        /// <summary>Row swatch rect: left inset, vertically centered inside the row.</summary>
+        public static Rect RowSwatchRect(Rect row, float size)
+        {
+            return new Rect(row.x + UiSpacing.RowPadding,
+                row.y + Mathf.Max(0f, (row.height - size) * 0.5f), size, size);
+        }
+
         public static Rect SafeZoneRowLabelRect(Rect row)
         {
             return new Rect(row.x + UiSpacing.RowPadding, row.y,
@@ -450,9 +457,9 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// R43 S62/S63: allocates the single safe-zone header row around the full
-        /// title, the unified scope/source control (flexible remaining width),
-        /// optional fallback warning, Add and enable controls.
+        /// R43 S62/S63: allocates the single safe-zone header row around the title,
+        /// the unified map link/scope control (flexible remaining width), Add and
+        /// the enable switch.
         /// </summary>
         public static SafeZoneHeaderLayout SafeZoneHeaderSlots(Rect header,
             float titleWidth, float addWidth, float switchWidth)

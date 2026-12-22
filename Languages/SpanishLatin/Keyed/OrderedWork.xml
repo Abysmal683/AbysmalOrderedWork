@@ -777,7 +777,6 @@
   <OrderedWork.Zone.Manager.SafeZoneStateOk>El área "{0}" existe en este mapa ({1} celda(s)); entrada de la lista correcta.</OrderedWork.Zone.Manager.SafeZoneStateOk>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Zona ausente: no existe un área llamada "{0}" en este mapa.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
-  <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
   <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este colono en el mapa seleccionado. Sin anulación, este colono hereda la lista de zonas seguras y el estado de activado efectivos del mapa. El interruptor Anulación propia crea la anulación por mapa de este colono; cuando está encendido, el interruptor Zonas seguras activa o desactiva las zonas seguras en este mapa. Restablecer anulaciones en la columna Zona restablece todas las anulaciones de este colono.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Enabled>Encendido</OrderedWork.Zone.SafeZones.Enabled>

@@ -138,17 +138,6 @@ namespace OrderedWork.UI
             LoadAllGiverDrafts();
         }
 
-        private void Reload()
-        {
-            initialized = false;
-            EnsureInitialized();
-        }
-
-
-
-
-
-
         private void DrawMetadataColumn(Rect rect)
         {
             UiPanel.Draw(rect, UiColors.PanelBody, DrawMetadataContent);
