@@ -9,7 +9,7 @@ status: stale
 
 # Localization boundaries
 
-Last reviewed: **2026-12-21** (Zone Manager Phase A, safe zone assigner Phase B, and rounds 37-38 safe-zone switch/override keys plus `OrderedWork.WorkControl.AnyTip`).
+Last reviewed: **2026-12-21** (Zone Manager, Details Zone module, safe-zone layered-override keys; rounds 37-38 switch/override keys plus Round 39 source-map/unique-map/Clipboard/Open-manager keys and removed dead zone ApplyAll/OwnFirst keys).
 
 
 User-facing UI text is keyed. Technical identifiers and support data stay fixed.
@@ -44,7 +44,7 @@ All keyed XML files must be UTF-8 and declare `encoding="utf-8"`. A UTF-16 decla
 ## Key namespace
 
 - Equipment keys use `OrderedWork.Equipment.*`.
-- Zone Manager, Details Zone module and safe-zone keys use `OrderedWork.Zone.*` (including `OrderedWork.Zone.Manager.*` and `OrderedWork.Zone.SafeZones.*`); the safe-zone weight settings use `OrderedWork.Config.General.SafeZone*`. Round 37/38 add `OrderedWork.Config.General.SafeZonesEnabled`/`SafeZonesEnabledTip`, `OrderedWork.Zone.Manager.SafeZonesDefaultLabel`/`SafeZonesSwitchOn`/`SafeZonesSwitchOff`/`SafeZonesSwitchTip`/`SafeZonesApplyAll`/`SafeZonesApplyAllConfirm`/`SafeZonesApplyAllTip`/`SafeZonesApplyAllConfirmTip`/`SafeZonesApplyAllNone`/`SafeZonesApplyAllDone`, `OrderedWork.Zone.SafeZones.InheritDefault`/`Enabled`/`Disabled` and their `*Tip` keys, and `OrderedWork.WorkControl.AnyTip`.
+- Zone Manager, Details Zone module and safe-zone keys use `OrderedWork.Zone.*` (including `OrderedWork.Zone.Manager.*` and `OrderedWork.Zone.SafeZones.*`); the safe-zone weight settings use `OrderedWork.Config.General.SafeZone*`. Round 37/38 add `OrderedWork.Config.General.SafeZonesEnabled`/`SafeZonesEnabledTip`, `OrderedWork.Zone.Manager.SafeZonesDefaultLabel`/`SafeZonesSwitchOn`/`SafeZonesSwitchOff`/`SafeZonesSwitchTip`/`SafeZonesApplyAll`/`SafeZonesApplyAllConfirm`/`SafeZonesApplyAllTip`/`SafeZonesApplyAllConfirmTip`/`SafeZonesApplyAllNone`/`SafeZonesApplyAllDone`, `OrderedWork.Zone.SafeZones.InheritDefault`/`Enabled`/`Disabled` and their `*Tip` keys, and `OrderedWork.WorkControl.AnyTip`. Round 39 adds `OrderedWork.Zone.Clipboard`/`ClipboardTip`/`CopyConfig`/`PasteConfig`/`CopyDone`/`PasteDone`/`ClipboardEmpty`, `OrderedWork.Zone.Manager.SourceMapLabel`/`SourceMapTip`/`SourceMapFallbackLabel`/`SourceMapFallbackTip`/`SafeZoneUnique`/`SafeZoneUniqueTip`/`SafeZoneScopeMapOverride`/`SafeZoneScopeGlobalDefault`/`SafeZoneScopeInherited`, and `OrderedWork.Zone.SafeZones.OpenManager`/`OpenManagerTip`/`InheritedState`/`InheritedStateTip`; it rewords `Zone.Manager.SafeZonesTip`/`SafeZonesSwitchTip`/`SafeZonesApplyAll*`/`SafeZoneAddTip` and `Zone.SafeZones.TitleTip`/`Inherit`/`Own`/`On`/`Off` (keys `Enabled`/`Disabled` now display `On`/`Off`), and removes dead keys `OrderedWork.Zone.ApplyAll`/`Zone.ApplyAllTip`/`Zone.SafeZones.OwnFirstTip`.
 - Legacy `OrderedWork.Clothing.*` keys were removed with the clothing code.
 - Do not reintroduce clothing keys for equipment copy.
 

@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability; Round 36: every list picker on the shared content-capped metrics and focus-scoped inline rename keys; Round 37: custom row-height/gap picker metrics overloads, `DrawPickerRow` icon overload and remaining pickers; Round 38: safe-zone default switch and apply-to-all rows in the Zone Manager).
+Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -108,13 +108,15 @@ Margin is outside the background. Padding is inside it.
 - The Zone module (`e71c2cb`) is pawn-only and split into two `UiFlex.Columns` columns
   (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title with the Zone Manager
   tooltip, map selector on the title row, selector row with a 16 px swatch + zone button
-  limited to Home/player allowed areas, `Apply to all pawns in map`, optional warning row)
-  stacked with `UiRows`; right **Safe zones** (bold title, `Inherit global` / `Own list`
-  buttons at 1:1, up to 5 rows of 18 px with 1 px gaps, single label with no per-row buttons:
-  left-drag reorder and right-click remove, `Add (n/5)` row kept, effective list defaults to
-  Home when unset and explicit empty stays empty). There is no zone list, search or delete
-  here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight`
-  160, `ZoneContentHeight` 148).
+  limited to Home/player allowed areas, `Clipboard` button, optional warning row) stacked
+  with `UiRows`; right **Safe zones** (bold title + `Open Zone Manager` header button, then
+  two state rows: list `Inherit`/`Own` and enable `Inherit default`/`On`/`Off`; Inherit shows
+  the inherited effective list and enabled default inline read-only; up to 5 rows of 18 px
+  with 1 px gaps, single label with no per-row buttons: left-drag reorder and right-click
+  remove, `Add (n/5)` in the mode row when Own, effective list defaults to Home when unset
+  and explicit empty stays empty). There is no `Apply to all pawns in map` button, zone list,
+  search or delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
+  (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab.
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
@@ -154,8 +156,9 @@ Margin is outside the background. Padding is inside it.
   `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 18,
   `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `SafeZoneAddHeight` 20,
-  `SafeZoneControlsHeight` (`SafeZoneAddHeight * 2 + UiSpacing.Micro`, round 38: one Add/switch
-  row plus the 20 px Apply to all row), `ActionCount` 6, `ActionsPerRow` 3,
+  `SafeZoneControlRows` 4 and `SafeZoneControlsHeight` = 4 × 20 px rows + 5 × `UiSpacing.Micro`
+  (round 39: source-map row, unique-map row, Add + layer enable switch row, Reset overrides
+  row), `ActionCount` 6, `ActionsPerRow` 3,
   `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
@@ -192,20 +195,24 @@ Margin is outside the background. Padding is inside it.
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
   when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
-  single label (no per-row picker/remove buttons), then the control area: a 20 px Add row
-  split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`) into `Add (n/5)` and the
-  global `Enable safe zones: On/Off` switch, followed by a full-width 20 px `Apply to all
-  pawns` row (round 38; two-phase confirm within 5 seconds, red `ConfirmDanger` tint while
-  armed, disabled with a tooltip while no pawn has an explicit override). There is
+  single label (no per-row picker/remove buttons), then the four-row control area: `Inherits
+  from` source-map selector (`SafeZoneControlRows` 4; stored map wins if accessible, else
+  first settlement/player-home, then first available, fallback marked), `Unique for this map:
+  On/Off`, a 20 px Add row split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`)
+  into `Add (n/5)` and the layer `Enable safe zones: On/Off` switch, followed by a full-width
+  20 px `Reset overrides` row (round 39; two-phase confirm within 5 seconds, red
+  `ConfirmDanger` tint while armed, disabled with a tooltip while no map/pawn override exists;
+  inherited non-source maps are read-only). There is
   no checkbox and no selected state; rows reorder through the shared
   `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged label and
   tooltip (`UiDragState.DragThreshold`), and right-click or double-click removes, with the
   list cache refreshed on store-version/map changes. Hovering a row previews its area cells
   on the map; the section sets `blockWindowDrag` while a row is hovered or dragged and
   applies `draggable = !blockWindowDrag` so row drags are not captured by the parent window.
-  The list is the save's ordered safe-zone name list (stored in `OrderedWorkGameComponent`;
-  unset shows the default Home entry, explicit empty stays empty) and technical vanilla
-  areas are never offered.
+  The layer is the selected map's effective layer from `OrderedWorkGameComponent` (global
+  default `safeZoneNames`/`safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, per-map
+  `safeZoneMapOverrides`; unset shows the default Home entry, explicit empty stays empty) and
+  technical vanilla areas are never offered.
 - Minimized state: `Expand`/`Reduce` buttons are enabled only when
   `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
   map) and activate the matching vanilla designators: allowed areas set the public

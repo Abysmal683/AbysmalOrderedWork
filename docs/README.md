@@ -12,7 +12,7 @@ status: stale
 > Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (nightmare123487).
 
 Start with the need, not the file list.
-Last reviewed: **2026-12-21** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers).
+Last reviewed: **2026-12-21** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers; Round 39: layered safe-zone overrides per save — source map, map unique override, per-pawn per-map list, single enable override, uncontrollable eligibility, Zone Manager rename Enter consume and Details Clipboard/Zone Manager controls).
 
 ## How-to
 

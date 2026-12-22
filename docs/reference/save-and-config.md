@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive per-pawn `safeZoneRestore` memory and the `safeZoneComfortWeight` setting; Round 37/38: `safeZonesEnabled` global default and additive per-pawn `safeZoneEnabledOverride`).
+Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration).
 
 ## Preset JSON stores
 
@@ -35,28 +35,37 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   retired to a read-only legacy cache that only feeds `LegacyKeyToNameMap()` for schema 1/2
   safe-zone and `zoneKey` migration (`Save`/`Delete` removed in Round 34, as are the dead
   aliases removed in Round 31).
-- Safe zones (Round 35 S34): the list is stored per save in `OrderedWorkGameComponent`
-  (`safeZoneNames` list plus `safeZoneNamesInitialized` flag, scribed as `safeZoneNames`/
-  `safeZoneNamesInitialized`), so saves no longer share it. One ordered list of at most 5
-  logical zone names (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to
-  `Home`), normalized on load when the flag is set; unset resolves through
-  `SafeZoneRules.EffectiveNames` to the default `[Home]` and an explicit stored empty list
-  stays empty. `SafeZoneStore.EnsureInitialized` reads the legacy shared
-  `Config/OrderedWork/safe-zones.json` (schema 3 `names[]`, schema 2
-  `maps[] { mapName, entries[] }`, schema 1 `entries[]` keys) ONCE per save while the flag
-  is false, copies the resolved names into the component (legacy schemas migrate through
-  `SafeZoneRules.MigrateLegacyNames`/`MigrateMapLists` with
-  `ZoneDefinitionStore.LegacyKeyToNameMap`; unsupported schemas are warned and ignored), and
-  sets the flag; the legacy file is never written again and later saves never see another
-  save's names. The store keeps `CopyEffectiveNames()`, `SaveNames(names)` (writes the
-  component, bumps `Version`) and `RenameName(oldName, newName)`.
+- Safe zones (Round 35 S34, layered Round 39): the configuration is stored per save in
+  `OrderedWorkGameComponent` (`safeZoneNames` list plus `safeZoneNamesInitialized` flag,
+  scribed as `safeZoneNames`/`safeZoneNamesInitialized`; `safeZoneDefaultEnabled` plus
+  `safeZoneDefaultEnabledInitialized`, seeded once from the legacy
+  `OrderedWorkSettings.safeZonesEnabled` setting; `safeZoneSourceMapUniqueId`, default 0 =
+  automatic first settlement/player-home map; and `safeZoneMapOverrides`, per-map
+  `SafeZoneMapOverride { mapUniqueId, names, enabledDefault }` blocks normalized per map), so
+  saves no longer share configuration. The global default list holds at most 5 logical zone
+  names (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to `Home`), unset
+  resolves through `SafeZoneRules.EffectiveNames` to `[Home]` and an explicit stored empty
+  list stays empty. `SafeZoneStore.EnsureInitialized` reads the legacy shared
+  `Config/OrderedWork/safe-zones.json` (schema 3 `names[]`, schema 2 `maps[]`, schema 1
+  `entries[]`) ONCE per save while the flag is false, copies the resolved names into the
+  component (legacy schemas migrate through `SafeZoneRules.MigrateLegacyNames`/`MigrateMapLists`
+  with `ZoneDefinitionStore.LegacyKeyToNameMap`), and sets the flag; the legacy file is never
+  written again. The store also exposes `CopyEffectiveNames`, `SaveNames`, `CopyDefaultEnabled`,
+  `SaveDefaultEnabled`, `CopySourceMapUniqueId`/`SaveSourceMapUniqueId`, per-map mode helpers,
+  and `RenameName` (follows renames in global, map override and pawn lists).
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
-  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]` now holding zone names and the additive
-  `safeZoneEnabledOverride` enum `Inherit`/`On`/`Off`, default `Inherit`, normalized by
-  `SafeZoneRules.NormalizeEnabledOverride`; round 38 S46). Policy schema is 5
-  (`CurrentPolicySchemaVersion`): records older than 5 migrate `safeZoneKeys` from legacy
-  definition keys to zone names once via `ZoneDefinitionStore.LegacyKeyToNameMap`, then
-  normalize through `PolicyValidation.NormalizeSafeZoneNames`.
+  `zoneKey`, legacy `safeZoneMode`/`safeZoneKeys[]`, per-map `safeZoneMapLists`
+  (`PawnSafeZoneList { mapUniqueId, names }`, presence = Own, legacy pawn-wide Own migrates to
+  loaded maps and stays fallback), the additive `safeZoneEnabledOverride` enum
+  `Inherit`/`On`/`Off` default `Inherit` normalized by `SafeZoneRules.NormalizeEnabledOverride`,
+  and `safeZoneRestore` memory from Round 36). Policy schema is 6
+  (`CurrentPolicySchemaVersion`): records older than 6 migrate `safeZoneKeys` from legacy
+  definition keys to zone names once (`PolicyValidation.NormalizeSafeZoneNames`), and
+  `safeZoneMapLists` normalize per map via `PolicyValidation.NormalizeSafeZoneMapLists`.
+- Round 39 runtime behavior/UI state (not separately persisted): source-map resolution via
+  `Find.Maps`/`map.IsPlayerHome`/`map.Parent is Settlement`/`map.uniqueID` (no canonical
+  first-map API), edit scopes (`SafeZoneEditScope`), eligible mental/downed/incapable pawns
+  receiving the area, and the session-only `PawnZoneClipboard` snapshot.
 - Round 32/33 persisted nothing new: permissions
   (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), the zero-cell red row
   state (`IsZoneEmpty`), Zone Manager preview/right-click/double-click interactions, the
@@ -98,8 +107,10 @@ Config/OrderedWork/
 The active profile is selected globally. A colony save never stores the global profile contents. If a future requirement makes the profile per colony, add a `profileName` field to the colony save and resolve it at load; do not silently switch profiles.
 
 ### Per save / per pawn
-Per-save state lives in `OrderedWorkGameComponent` (`entries[]` per pawn, `dressingAnchors[]`
-and, since Round 35 S34, the save's `safeZoneNames` list plus `safeZoneNamesInitialized`).
+Per-save state lives in `OrderedWorkGameComponent` (`entries[]` per pawn, `dressingAnchors[]`,
+and the layered safe-zone configuration: `safeZoneNames`/`safeZoneNamesInitialized`,
+`safeZoneDefaultEnabled`/`safeZoneDefaultEnabledInitialized`, `safeZoneSourceMapUniqueId`,
+`safeZoneMapOverrides`).
 Pawn-specific data inside the save:
 
 ```text
@@ -107,6 +118,12 @@ OrderedWorkGameComponent
   entries[]: PawnWorkOrder
   safeZoneNames: [zoneName...]      max 5, normalized (Round 35 S34)
   safeZoneNamesInitialized: bool    legacy migration done for this save
+  safeZoneDefaultEnabled: bool      per-save global default enabled (Round 39)
+  safeZoneDefaultEnabledInitialized: bool  seeded once from ModSettings.safeZonesEnabled
+  safeZoneSourceMapUniqueId: int    0 = automatic first settlement/player-home (Round 39)
+  safeZoneMapOverrides: [           optional per-map override blocks (Round 39)
+    { mapUniqueId, names: [zoneName...], enabledDefault }
+  ]
 
 PawnWorkOrder
   Pawn reference
@@ -116,8 +133,11 @@ PawnWorkOrder
   ]
   thingIdNumberFallback
   zones[]: { mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, zoneKey }
-  safeZoneMode: Inherit | Own
-  safeZoneKeys: [zoneName...]  max 5, normalized
+  safeZoneMode: Inherit | Own   legacy fallback/migration (Round 39)
+  safeZoneKeys: [zoneName...]  max 5 legacy fallback/migration (Round 39)
+  safeZoneMapLists: [           per-map own lists, presence = Own (Round 39)
+    { mapUniqueId, names: [zoneName...] }
+  ]
   safeZoneEnabledOverride: Inherit | On | Off   additive, default Inherit (Round 38 S46)
   safeZoneRestore: [           one per map, normalized (Round 36 S39)
     { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
@@ -287,7 +307,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   passionWeights
   prioritizeLowSkillPassion
   verboseDiagnostics
-  safeZonesEnabled            false by default (round 37/38 global safe-zone default; explicit per-pawn On/Off overrides preserved until apply-to-all)
+  safeZonesEnabled            false by default (legacy Round 37/38 global default setting; Round 39 seeds per-save `safeZoneDefaultEnabled` once per save and the settings checkbox edits that per-save value)
   safeZoneDangerWeight        40 by default (0..100)
   safeZoneTemperatureWeight   25 by default (0..100)
   safeZoneEnvironmentWeight   15 by default (0..100)
