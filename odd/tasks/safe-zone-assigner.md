@@ -105,3 +105,18 @@ Decisions:
 - Scalability verdict: lightweight (per pawn per map <=5 short names; 50 pawns x few maps well under limits; evaluation only on triggers/250 ticks with cached map stats; no per-frame work) -> implement normally; keep global safe-zone switch default OFF as now.
 
 L-extra. User: even if the pawn is uncontrollable for any reason, the safe zone system should still be applied to them, so when they recover the first thing they do is go to the safe zone if possible. Plan: remove eligibility skips for mental state/downed/incapable (still assign allowed area); keep explicit draft rule (restore pre-safe while drafted, reactivate on undraft) unless user says otherwise; keep non-player/caravan/no-map guards.
+
+## Round 39 implementation details (approved)
+
+Source map:
+- API: Find.Maps (loaded player maps); map.IsPlayerHome; map.Parent is Settlement; map.uniqueID; Find.AnyPlayerHomeMap. No API gives "first map" canonically; store per-save source map uniqueID, default = first player home/settlement map in Find.Maps, fallback priority: settlement/player-home maps -> first available map. If saved source map missing/inaccessible -> dynamic fallback (settlements prioritized) without losing stored default list.
+- Zone Manager safe-zone section shows "Hereda desde" map selector (saves choice). Default list + default enabled live in per-save global default; the source map is the standard presented for editing; other maps inherit unless marked "Único para este mapa" (copies inherited list+enable default; uncheck returns to inherit).
+
+Toggle/override model:
+- Global default (per save): default safe names (<=5) + default enabled (safeZonesEnabled default OFF).
+- Per-map override (optional, per save): unique = {names, enabledDefault}; copies inherited defaults when enabled.
+- Per-pawn override: list mode per (pawn,map): Inherit/Own (Own copies inherited effective list as editable base; uncheck returns inherit); enable override per pawn: Inherit/On/Off (single field).
+- Effective names = pawn-map Own ?? map unique names ?? global default; enabled = pawn enable override ?? (map unique enabled ?? global default).
+- Eligibility: remove mental/downed/incapable skips (assign area anyway so on recovery pawn heads to safe zone); keep draft restore/reactivate rule; keep non-player/caravan/no-map guards.
+- Fix Zone Manager rename: Enter commits and consumes event (no parent window close), Esc cancels.
+- Details UI: Zone section map selector + apply zone/clear + Clipboard (Copy/Paste full pawn zone config) and remove apply-to-all; Safe section 2 controls (list Inherit/Own, enable Inherit/On/Off), inherited preview when Inherit, Own editable (add/drag/right-click remove), button open Zone Manager.
