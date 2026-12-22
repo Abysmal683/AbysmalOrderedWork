@@ -141,14 +141,8 @@ namespace OrderedWork.Services
         private static bool IsPawnEnabled(OrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
         {
-            bool global = SafeZoneStore.CopyDefaultEnabled();
-            SafeZoneMapOverride? mapOverride = SafeZoneStore.FindMapOverride(
-                component, mapUniqueId);
-            SafeZoneEnabledOverride value = entry != null
-                ? SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
-                : SafeZoneEnabledOverride.Inherit;
-            return SafeZoneRules.IsEnabled(global, mapOverride != null,
-                mapOverride != null && mapOverride.enabledDefault, value);
+            return SafeZoneStore.CopyEffectivePawnEnabled(component, entry,
+                mapUniqueId);
         }
 
         private static bool HasAnyEnabledSource()
@@ -180,10 +174,27 @@ namespace OrderedWork.Services
             for (int i = 0; i < component.entries.Count; i++)
             {
                 PawnWorkOrder? entry = component.entries[i];
-                if (entry != null && SafeZoneRules.NormalizeEnabledOverride(
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (SafeZoneRules.NormalizeEnabledOverride(
                         entry.safeZoneEnabledOverride) == SafeZoneEnabledOverride.On)
                 {
                     return true;
+                }
+                if (entry.safeZoneMapLists == null)
+                {
+                    continue;
+                }
+                for (int m = 0; m < entry.safeZoneMapLists.Count; m++)
+                {
+                    PawnSafeZoneList? mapList = entry.safeZoneMapLists[m];
+                    if (mapList != null && SafeZoneRules.NormalizeEnabledOverride(
+                            mapList.enabledOverride) == SafeZoneEnabledOverride.On)
+                    {
+                        return true;
+                    }
                 }
             }
             return false;
@@ -663,7 +674,34 @@ namespace OrderedWork.Services
                         entry.safeZoneEnabledOverride) != SafeZoneEnabledOverride.Inherit
                     || entry.safeZoneMode == SafeZoneMode.Own
                     || (entry.safeZoneMapLists != null
-                        && entry.safeZoneMapLists.Count > 0))
+                        && entry.safeZoneMapLists.Count > 0)
+                    || ZoneAssignmentService.HasNormalZoneOverrides(entry))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>R46 S71: whether any pawn has an override tied to one map.</summary>
+        public static bool HasPawnOverridesOnMap(int mapUniqueId)
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            int principal = ResolveSourceMapUniqueId();
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (SafeZoneStore.FindPawnMapList(entry, mapUniqueId) != null
+                    || SafeZoneRules.HasNormalZoneOverrideForMap(
+                        ToCoreBindings(entry.zones), mapUniqueId, principal))
                 {
                     return true;
                 }
@@ -700,17 +738,27 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// R44 S64: resets every pawn safe-zone override only: per-pawn own lists
-        /// (per-map own lists and legacy own mode) and explicit enable overrides.
+        /// R44 S64/R46: resets every pawn override across all maps: safe-zone
+        /// per-map lists (including per-map enable overrides), legacy fallback
+        /// fields and normal-zone per-map overrides.
         /// </summary>
         public static int ResetAllPawnOverrides()
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
+            if (component?.entries == null)
             {
                 return 0;
             }
-            int reset = ResetPawnOverrides(component);
+            int principal = ResolveSourceMapUniqueId();
+            int reset = 0;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry != null)
+                {
+                    reset += ResetPawnOverridesInternal(entry, principal);
+                }
+            }
             if (reset > 0)
             {
                 SafeZoneStore.NotifyGameContextChanged();
@@ -718,13 +766,48 @@ namespace OrderedWork.Services
             return reset;
         }
 
-        private static int ResetPawnOverrides(OrderedWorkGameComponent component)
+        /// <summary>
+        /// R46 S71: resets all overrides of the current pawn (safe-zone per-map
+        /// lists/enable states, legacy fallback and normal-zone per-map overrides).
+        /// </summary>
+        public static int ResetPawnOverrides(Pawn? pawn)
         {
-            int reset = 0;
-            if (component.entries == null)
+            if (pawn == null)
             {
                 return 0;
             }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (entry == null)
+            {
+                return 0;
+            }
+            int reset = ResetPawnOverridesInternal(entry, ResolveSourceMapUniqueId());
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R46 S71: resets all pawn overrides tied to one map for every pawn
+        /// (the per-map safe-zone list/enable entry and that map's normal-zone
+        /// override); other maps keep their overrides.
+        /// </summary>
+        public static int ResetAllPawnOverridesOnMap(int mapUniqueId)
+        {
+            if (mapUniqueId < 0)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int principal = ResolveSourceMapUniqueId();
+            int reset = 0;
             for (int i = 0; i < component.entries.Count; i++)
             {
                 PawnWorkOrder? entry = component.entries[i];
@@ -732,34 +815,71 @@ namespace OrderedWork.Services
                 {
                     continue;
                 }
-                if (SafeZoneRules.ShouldResetOverrideForApplyToAll(true,
-                        entry.safeZoneEnabledOverride))
+                if (SafeZoneStore.ClearPawnSafeZoneOverrideForMap(entry, mapUniqueId))
                 {
-                    entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
                     reset++;
                 }
-                if (entry.safeZoneMapLists != null && entry.safeZoneMapLists.Count > 0)
+                reset += ZoneAssignmentService.ResetNormalZoneOverrideForMap(entry,
+                    mapUniqueId, principal);
+                Pawn? pawn = entry.pawn;
+                if (pawn != null && pawn.Map != null
+                    && pawn.Map.uniqueID == mapUniqueId)
                 {
-                    reset += entry.safeZoneMapLists.Count;
-                    entry.safeZoneMapLists.Clear();
+                    ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, true);
                 }
-                if (entry.safeZoneMode == SafeZoneMode.Own)
-                {
-                    entry.safeZoneMode = SafeZoneMode.Inherit;
-                    reset++;
-                }
-                if (entry.safeZoneKeys != null && entry.safeZoneKeys.Count > 0)
-                {
-                    entry.safeZoneKeys.Clear();
-                }
+            }
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
             }
             return reset;
         }
 
+        private static int ResetPawnOverridesInternal(PawnWorkOrder entry,
+            int principalMapUniqueId)
+        {
+            int reset = SafeZoneStore.ClearPawnSafeZoneOverrides(entry);
+            reset += ZoneAssignmentService.ResetNormalZoneOverrides(entry,
+                principalMapUniqueId);
+            if (reset > 0 && entry.pawn != null)
+            {
+                ZoneAssignmentService.ApplyEffectiveNormalZone(entry.pawn, true);
+            }
+            return reset;
+        }
+
+        private static List<ZoneBinding> ToCoreBindings(
+            List<PawnZoneBinding>? zones)
+        {
+            List<ZoneBinding> result = new List<ZoneBinding>();
+            if (zones == null)
+            {
+                return result;
+            }
+            for (int i = 0; i < zones.Count; i++)
+            {
+                PawnZoneBinding? binding = zones[i];
+                if (binding == null)
+                {
+                    continue;
+                }
+                result.Add(new ZoneBinding
+                {
+                    MapUniqueId = binding.mapUniqueId,
+                    AreaId = binding.areaId,
+                    AreaUniqueId = binding.areaUniqueId ?? "",
+                    AreaLabel = binding.areaLabel ?? "",
+                    Unrestricted = binding.unrestricted,
+                    ZoneKey = binding.zoneKey ?? ""
+                });
+            }
+            return result;
+        }
+
         /// <summary>
-        /// R39: explicit reset clears every layered safe-zone override back to the
-        /// global default: map unique blocks, per-pawn own lists and per-pawn
-        /// On/Off overrides. Returns the number of cleared override records.
+        /// R39/R44/R46: explicit reset clears every layered override back to the
+        /// global default: map unique blocks, per-pawn safe-zone overrides and
+        /// normal-zone per-map overrides. Returns the number of cleared records.
         /// </summary>
         public static int ResetAllOverrides()
         {
@@ -769,7 +889,8 @@ namespace OrderedWork.Services
                 return 0;
             }
             int reset = 0;
-            if (component.safeZoneMapOverrides != null && component.safeZoneMapOverrides.Count > 0)
+            if (component.safeZoneMapOverrides != null
+                && component.safeZoneMapOverrides.Count > 0)
             {
                 for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
                 {
@@ -781,12 +902,29 @@ namespace OrderedWork.Services
                 }
                 component.safeZoneMapOverrides.Clear();
             }
-            reset += ResetPawnOverrides(component);
+            int principal = ResolveSourceMapUniqueId();
+            if (component.entries != null)
+            {
+                for (int i = 0; i < component.entries.Count; i++)
+                {
+                    PawnWorkOrder? entry = component.entries[i];
+                    if (entry != null)
+                    {
+                        reset += ResetPawnOverridesInternal(entry, principal);
+                    }
+                }
+            }
             if (reset > 0)
             {
                 SafeZoneStore.NotifyGameContextChanged();
             }
             return reset;
+        }
+
+        /// <summary>R46 S71: explicit name for resetting map and pawn overrides across the save.</summary>
+        public static int ResetEverything()
+        {
+            return ResetAllOverrides();
         }
 
         private static bool ShouldApply(InternalResult result, bool explicitApply)
@@ -808,6 +946,7 @@ namespace OrderedWork.Services
             {
                 return;
             }
+            ZoneAssignmentService.RefreshEffectiveNormalZones(map, false);
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
             int snapshotAge = CurrentTick() - snapshot.BuiltTick;
             bool threatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);

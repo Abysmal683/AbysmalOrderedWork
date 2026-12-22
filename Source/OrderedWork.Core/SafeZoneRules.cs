@@ -175,7 +175,8 @@ namespace OrderedWork.Core
         SelectSourceMap = 1,
         ResetAllOverrides = 2,
         ResetAllPawnOverrides = 3,
-        ResetAllMapOverrides = 4
+        ResetAllMapOverrides = 4,
+        ResetPawnOverridesOnMap = 5
     }
 
     /// <summary>R43 S62/R44 S64: one deterministic entry in the scope picker.</summary>
@@ -187,11 +188,43 @@ namespace OrderedWork.Core
         public bool Selected { get; set; }
     }
 
-    /// <summary>R39: pure clipboard list override for one pawn+map snapshot.</summary>
+    /// <summary>R39/R46: pure clipboard list override for one pawn+map snapshot.</summary>
     public sealed class SafeZoneClipboardList
     {
         public int MapUniqueId { get; set; }
         public List<string> Names { get; set; } = new List<string>();
+        public SafeZoneEnabledOverride EnabledOverride { get; set; } =
+            SafeZoneEnabledOverride.Inherit;
+    }
+
+    /// <summary>R46 S70: how a pawn's normal zone resolves on one map.</summary>
+    public enum NormalZoneResolutionKind
+    {
+        None = 0,
+        Principal = 1,
+        Override = 2,
+        Inherited = 3
+    }
+
+    /// <summary>
+    /// R46 S70: pure effective normal-zone resolution for one pawn+map. Explicit
+    /// bindings on a map other than the principal/source map are overrides
+    /// (including explicit unrestricted/clear); without one the pawn inherits
+    /// the principal map's binding resolved by area name. None means no saved
+    /// binding applies and the caller should leave any live vanilla restriction
+    /// alone.
+    /// </summary>
+    public sealed class NormalZoneResolution
+    {
+        public NormalZoneResolutionKind Kind { get; init; }
+        public ZoneBinding? Binding { get; init; }
+        public ZoneBinding? SourceBinding { get; init; }
+        public int SourceMapUniqueId { get; init; } = SafeZoneRules.UnsetMapUniqueId;
+
+        public bool HasResolution => Kind != NormalZoneResolutionKind.None;
+        public bool IsOverride => Kind == NormalZoneResolutionKind.Override;
+        public bool IsInherited => Kind == NormalZoneResolutionKind.Inherited;
+        public bool Unrestricted => Binding == null || Binding.Unrestricted;
     }
 
     /// <summary>R39: pure snapshot of one pawn's complete zone configuration.</summary>
@@ -496,7 +529,8 @@ namespace OrderedWork.Core
             SafeZoneScopeControlState state, bool canToggleOverride,
             bool hasAnyMapOverrides, bool hasAnyPawnOverrides,
             IEnumerable<SafeZoneSourceMap>? sourceMaps,
-            int resolvedSourceMapUniqueId)
+            int resolvedSourceMapUniqueId, bool includeMapPawnReset = false,
+            bool hasMapPawnOverrides = false)
         {
             List<SafeZoneScopeMenuEntry> result = new List<SafeZoneScopeMenuEntry>
             {
@@ -530,6 +564,14 @@ namespace OrderedWork.Core
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides,
                 Enabled = hasAnyPawnOverrides
             });
+            if (includeMapPawnReset)
+            {
+                result.Add(new SafeZoneScopeMenuEntry
+                {
+                    Kind = SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap,
+                    Enabled = hasMapPawnOverrides
+                });
+            }
             result.Add(new SafeZoneScopeMenuEntry
             {
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
@@ -731,6 +773,256 @@ namespace OrderedWork.Core
                 return NormalizeNames(legacyOwnNames);
             }
             return MapEffectiveNames(hasMapOverride, mapOverrideNames, globalNames);
+        }
+
+        /// <summary>
+        /// R46 S68/S69: effective enabled for one pawn on one map. A per-pawn
+        /// per-map override entry wins (Inherit falls back to the effective map
+        /// enabled); only when no per-map entry exists does the legacy pawn-wide
+        /// enable override apply. The map override stays between maps and the
+        /// source map still ignores its stale override (map effective rules).
+        /// </summary>
+        public static bool EffectivePawnEnabled(bool globalDefault,
+            bool hasMapOverride, bool mapEnabledDefault, bool hasPawnMapOverride,
+            SafeZoneEnabledOverride pawnMapEnabledOverride,
+            SafeZoneEnabledOverride legacyPawnEnabledOverride,
+            bool isSourceMap = false)
+        {
+            bool inheritedMapEnabled = IsEnabled(globalDefault, hasMapOverride,
+                mapEnabledDefault, SafeZoneEnabledOverride.Inherit, isSourceMap);
+            SafeZoneEnabledOverride active = hasPawnMapOverride
+                ? NormalizeEnabledOverride(pawnMapEnabledOverride)
+                : NormalizeEnabledOverride(legacyPawnEnabledOverride);
+            if (active == SafeZoneEnabledOverride.Inherit)
+            {
+                return inheritedMapEnabled;
+            }
+            return IsEnabled(inheritedMapEnabled, active);
+        }
+
+        /// <summary>R46: explicit per-map enable override copied from an effective map state.</summary>
+        public static SafeZoneEnabledOverride EnabledOverrideFor(bool effectiveEnabled)
+        {
+            return effectiveEnabled
+                ? SafeZoneEnabledOverride.On
+                : SafeZoneEnabledOverride.Off;
+        }
+
+        /// <summary>
+        /// R46 migration: resolves the enabled override a loaded map entry gets
+        /// from legacy pawn-wide data without overwriting an explicit per-map value.
+        /// </summary>
+        public static SafeZoneEnabledOverride ResolveLegacyPawnEnabledOverride(
+            bool hasMapEntry, SafeZoneEnabledOverride mapEntryEnabled,
+            SafeZoneEnabledOverride legacyPawnEnabled)
+        {
+            SafeZoneEnabledOverride existing = NormalizeEnabledOverride(mapEntryEnabled);
+            if (hasMapEntry && existing != SafeZoneEnabledOverride.Inherit)
+            {
+                return existing;
+            }
+            SafeZoneEnabledOverride legacy = NormalizeEnabledOverride(legacyPawnEnabled);
+            return legacy != SafeZoneEnabledOverride.Inherit ? legacy : existing;
+        }
+
+        /// <summary>R46 migration: legacy pawn-wide enable migrates into loaded map entries that need it.</summary>
+        public static bool ShouldMigrateLegacyPawnEnabled(
+            SafeZoneEnabledOverride legacyPawnEnabled, bool hasMapEntry,
+            SafeZoneEnabledOverride mapEntryEnabled)
+        {
+            SafeZoneEnabledOverride legacy = NormalizeEnabledOverride(legacyPawnEnabled);
+            if (legacy == SafeZoneEnabledOverride.Inherit)
+            {
+                return false;
+            }
+            return !hasMapEntry
+                || NormalizeEnabledOverride(mapEntryEnabled) == SafeZoneEnabledOverride.Inherit;
+        }
+
+        /// <summary>
+        /// R46 S70: effective normal-zone resolution for one pawn+map. An explicit
+        /// binding on the target map wins: it is the principal binding on the
+        /// principal/source map, or a per-map override elsewhere (explicit
+        /// Unrestricted included). Without a target binding a non-principal map
+        /// inherits the principal map's explicit binding by area name; missing
+        /// principal binding resolves to None so live vanilla restrictions remain.
+        /// </summary>
+        public static NormalZoneResolution ResolveNormalZone(
+            IReadOnlyList<ZoneBinding>? bindings, int mapUniqueId,
+            int principalMapUniqueId)
+        {
+            if (mapUniqueId < 0)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = NormalZoneResolutionKind.None
+                };
+            }
+            ZoneBinding? explicitBinding = ZonePolicyRules.FindBinding(bindings, mapUniqueId);
+            if (explicitBinding != null)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = mapUniqueId == principalMapUniqueId
+                        ? NormalZoneResolutionKind.Principal
+                        : NormalZoneResolutionKind.Override,
+                    Binding = explicitBinding,
+                    SourceBinding = explicitBinding,
+                    SourceMapUniqueId = mapUniqueId
+                };
+            }
+            if (mapUniqueId == principalMapUniqueId || principalMapUniqueId < 0)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = NormalZoneResolutionKind.None,
+                    SourceMapUniqueId = mapUniqueId
+                };
+            }
+            ZoneBinding? principal = ZonePolicyRules.FindBinding(bindings,
+                principalMapUniqueId);
+            if (principal == null)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = NormalZoneResolutionKind.None,
+                    SourceMapUniqueId = principalMapUniqueId
+                };
+            }
+            if (principal.Unrestricted)
+            {
+                return new NormalZoneResolution
+                {
+                    Kind = NormalZoneResolutionKind.Inherited,
+                    Binding = new ZoneBinding
+                    {
+                        MapUniqueId = mapUniqueId,
+                        Unrestricted = true
+                    },
+                    SourceBinding = principal,
+                    SourceMapUniqueId = principalMapUniqueId
+                };
+            }
+            string name = NormalZoneAreaName(principal);
+            return new NormalZoneResolution
+            {
+                Kind = NormalZoneResolutionKind.Inherited,
+                Binding = new ZoneBinding
+                {
+                    MapUniqueId = mapUniqueId,
+                    AreaId = 0,
+                    AreaUniqueId = "",
+                    AreaLabel = (principal.AreaLabel ?? "").Trim(),
+                    ZoneKey = name,
+                    Unrestricted = false
+                },
+                SourceBinding = principal,
+                SourceMapUniqueId = principalMapUniqueId
+            };
+        }
+
+        public static string NormalZoneAreaName(ZoneBinding? binding)
+        {
+            if (binding == null)
+            {
+                return "";
+            }
+            string key = (binding.ZoneKey ?? "").Trim();
+            if (key.Length > 0)
+            {
+                return key;
+            }
+            return (binding.AreaLabel ?? "").Trim();
+        }
+
+        /// <summary>R46 S71: removes every normal-zone override (non-principal binding), keeping the principal base.</summary>
+        public static List<ZoneBinding> ClearNormalZoneOverrides(
+            IEnumerable<ZoneBinding>? bindings, int principalMapUniqueId)
+        {
+            List<ZoneBinding> result = new List<ZoneBinding>();
+            if (bindings == null)
+            {
+                return result;
+            }
+            foreach (ZoneBinding? binding in bindings)
+            {
+                if (binding == null)
+                {
+                    continue;
+                }
+                if (principalMapUniqueId >= 0
+                    && binding.MapUniqueId != principalMapUniqueId)
+                {
+                    continue;
+                }
+                result.Add(CopyZoneBinding(binding));
+            }
+            return result;
+        }
+
+        /// <summary>R46 S71: removes one map's normal-zone override; principal base is never removed here.</summary>
+        public static List<ZoneBinding> ClearNormalZoneOverride(
+            IEnumerable<ZoneBinding>? bindings, int mapUniqueId,
+            int principalMapUniqueId)
+        {
+            List<ZoneBinding> result = new List<ZoneBinding>();
+            if (bindings == null)
+            {
+                return result;
+            }
+            foreach (ZoneBinding? binding in bindings)
+            {
+                if (binding == null)
+                {
+                    continue;
+                }
+                if (mapUniqueId >= 0 && mapUniqueId != principalMapUniqueId
+                    && binding.MapUniqueId == mapUniqueId)
+                {
+                    continue;
+                }
+                result.Add(CopyZoneBinding(binding));
+            }
+            return result;
+        }
+
+        public static bool HasNormalZoneOverrides(
+            IReadOnlyList<ZoneBinding>? bindings, int principalMapUniqueId)
+        {
+            if (bindings == null || principalMapUniqueId < 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < bindings.Count; i++)
+            {
+                ZoneBinding? binding = bindings[i];
+                if (binding != null && binding.MapUniqueId != principalMapUniqueId)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static bool HasNormalZoneOverrideForMap(
+            IReadOnlyList<ZoneBinding>? bindings, int mapUniqueId,
+            int principalMapUniqueId)
+        {
+            return mapUniqueId >= 0 && mapUniqueId != principalMapUniqueId
+                && ZonePolicyRules.FindBinding(bindings, mapUniqueId) != null;
+        }
+
+        private static ZoneBinding CopyZoneBinding(ZoneBinding binding)
+        {
+            return new ZoneBinding
+            {
+                MapUniqueId = binding.MapUniqueId,
+                AreaId = binding.AreaId,
+                AreaUniqueId = binding.AreaUniqueId ?? "",
+                AreaLabel = binding.AreaLabel ?? "",
+                Unrestricted = binding.Unrestricted,
+                ZoneKey = binding.ZoneKey ?? ""
+            };
         }
 
         /// <summary>
@@ -1605,7 +1897,8 @@ namespace OrderedWork.Core
                 SafeZoneClipboardList copy = new SafeZoneClipboardList
                 {
                     MapUniqueId = list.MapUniqueId,
-                    Names = NormalizeNames(list.Names)
+                    Names = NormalizeNames(list.Names),
+                    EnabledOverride = NormalizeEnabledOverride(list.EnabledOverride)
                 };
                 if (positions.TryGetValue(copy.MapUniqueId, out int at))
                 {

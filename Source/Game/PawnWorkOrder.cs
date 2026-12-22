@@ -12,7 +12,7 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 6;
+        public const int CurrentPolicySchemaVersion = 7;
         private const int SafeZoneNamesSchemaVersion = 5;
 
         public Pawn pawn = null!;

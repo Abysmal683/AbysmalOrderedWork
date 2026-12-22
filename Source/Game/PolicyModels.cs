@@ -124,18 +124,23 @@ namespace OrderedWork.Data
     }
 
     /// <summary>
-    /// R39: one per-pawn safe-zone list override scoped to a map (presence = Own).
-    /// Additive; legacy pawn-wide safeZoneMode/safeZoneKeys remain as fallback.
+    /// R39/R46: one per-pawn per-map safe-zone override block (presence = Own
+    /// list and enable override; Inherit enable keeps following the effective map
+    /// enabled for legacy list-only entries). Legacy pawn-wide fallback remains
+    /// only for maps without an entry.
     /// </summary>
     public class PawnSafeZoneList : IExposable
     {
         public int mapUniqueId;
         public List<string> names = new List<string>();
+        public SafeZoneEnabledOverride enabledOverride = SafeZoneEnabledOverride.Inherit;
 
         public void ExposeData()
         {
             Scribe_Values.Look(ref mapUniqueId, "mapUniqueId", 0);
             Scribe_Collections.Look(ref names, "names", LookMode.Value);
+            Scribe_Values.Look(ref enabledOverride, "enabledOverride",
+                SafeZoneEnabledOverride.Inherit);
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 if (names == null)
@@ -146,6 +151,7 @@ namespace OrderedWork.Data
                 {
                     PolicyValidation.NormalizeSafeZoneNames(names);
                 }
+                enabledOverride = SafeZoneRules.NormalizeEnabledOverride(enabledOverride);
             }
         }
     }
@@ -371,7 +377,7 @@ namespace OrderedWork.Data
             Dictionary<int, PawnZoneBinding> unique = new Dictionary<int, PawnZoneBinding>();
             foreach (PawnZoneBinding value in values)
             {
-                if (value == null || value.mapUniqueId == 0)
+                if (value == null || value.mapUniqueId < 0)
                 {
                     continue;
                 }
@@ -435,6 +441,8 @@ namespace OrderedWork.Data
                     continue;
                 }
                 value.names = SafeZoneRules.NormalizeNames(value.names);
+                value.enabledOverride = SafeZoneRules.NormalizeEnabledOverride(
+                    value.enabledOverride);
                 unique[value.mapUniqueId] = value;
             }
             values.Clear();
