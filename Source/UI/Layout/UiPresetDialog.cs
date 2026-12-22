@@ -266,38 +266,6 @@ namespace OrderedWork.UI.Layout
             return width;
         }
 
-        public static PresetDialogSize ListWindowSize(
-            int rowCount,
-            float maxLabelWidth,
-            bool hasSaveRow,
-            IReadOnlyList<PresetRowAction>? rowActions,
-            float extraContentHeight,
-            float windowMargin,
-            float screenWidth)
-        {
-            float actionsWidth = ActionsWidth(rowActions, Gap);
-            float labelPart = maxLabelWidth > 0f
-                ? maxLabelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
-                    + LabelRightPadding
-                : 0f;
-            float rowWidth = labelPart + CardInset * 2f
-                + (actionsWidth > 0f ? actionsWidth + Gap : 0f);
-            float scrollbar = rowCount > MaxVisibleRows ? ScrollbarGutter : 0f;
-            float contentWidth = rowWidth + BodyPadding * 2f + scrollbar;
-            float maxWidth = MaxWindowWidthForScreen(screenWidth, MaxWindowWidth);
-            float width = WindowWidth(contentWidth, windowMargin, MinWindowWidth, maxWidth);
-            float listHeight = ListBodyHeight(rowCount);
-            float contentHeight = HeaderHeight + BodyPadding * 2f + listHeight
-                + (hasSaveRow ? SaveRowHeight + Gap : 0f)
-                + (extraContentHeight > 0f ? extraContentHeight : 0f);
-            float height = contentHeight + (windowMargin > 0f ? windowMargin : 0f) * 2f;
-            if (height < MinWindowHeight)
-            {
-                height = MinWindowHeight;
-            }
-            return new PresetDialogSize { Width = width, Height = height };
-        }
-
         public static PresetDialogSize PromptWindowSize(
             float maxTextWidth,
             float contentHeight,

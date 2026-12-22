@@ -344,12 +344,6 @@ namespace OrderedWork.Core
             return !isSourceMap && hasMapOverride;
         }
 
-        public static bool ShouldClearMapOverrideForSource(bool isSourceMap,
-            bool hasMapOverride)
-        {
-            return isSourceMap && hasMapOverride;
-        }
-
         public static bool AllowUniqueMapOverride(bool isSourceMap)
         {
             return !isSourceMap;
@@ -410,8 +404,9 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// S60: the scope chip toggles the per-map override only on a concrete map
-        /// that is not the source map; the source map stays on the global default.
+        /// S60: the scope/source control toggles the per-map override only on a
+        /// concrete map that is not the source map; the source map stays on the
+        /// global default.
         /// </summary>
         public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap)
         {
@@ -764,7 +759,7 @@ namespace OrderedWork.Core
         /// <summary>
         /// R39: picks the per-save safe-zone source map. A saved source map that
         /// exists and is available wins; otherwise the first available settlement
-        /// or player-home map, then the first available map, else 0.
+        /// or player-home map, then the first available map, else the unset id.
         /// </summary>
         public static int ResolveSourceMapUniqueId(int savedSourceMapUniqueId,
             IReadOnlyList<SafeZoneSourceMap>? maps)
@@ -1012,8 +1007,6 @@ namespace OrderedWork.Core
         public const float DefaultDangerCapacity = 3f;
         public const float DefaultDistanceRange = 60f;
         public const float DefaultTemperatureTolerance = 15f;
-        public const float DefaultComfortMin = 16f;
-        public const float DefaultComfortMax = 26f;
         public const float EnvironmentRoofWeight = 0.4f;
         public const float EnvironmentLightWeight = 0.3f;
         public const float EnvironmentTerrainWeight = 0.3f;
@@ -1121,13 +1114,13 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// S47: only the explicit apply-to-all action resets an explicit per-pawn
-        /// override back to Inherit; toggling the global default leaves it intact.
+        /// S47: resetting overrides resets an explicit per-pawn override back to
+        /// Inherit; toggling the global default leaves it intact.
         /// </summary>
-        public static bool ShouldResetOverrideForApplyToAll(bool applyToAllRequested,
+        public static bool ShouldResetOverrideForApplyToAll(bool resetRequested,
             SafeZoneEnabledOverride current)
         {
-            return applyToAllRequested
+            return resetRequested
                 && NormalizeEnabledOverride(current) != SafeZoneEnabledOverride.Inherit;
         }
 
@@ -1416,21 +1409,6 @@ namespace OrderedWork.Core
             return decision;
         }
 
-        public static string SelectKey(string? currentKey,
-            IReadOnlyList<SafeZoneCandidate>? candidates, SafeZoneWeights? weights = null,
-            float safeThreshold = DefaultSafeThreshold,
-            SafeZoneFallbackPolicy fallback = SafeZoneFallbackPolicy.BestScore)
-        {
-            SafeZoneDecision decision = Select(currentKey, candidates, weights, safeThreshold,
-                fallback);
-            return decision.HasSelection ? decision.Key : "";
-        }
-
-        public static bool ShouldSkipDraft(bool drafted)
-        {
-            return drafted;
-        }
-
         /// <summary>
         /// R39: eligibility keeps only the player/caravan/no-map and explicit
         /// draft guards; mental state, downed and incapable pawns still receive
@@ -1558,11 +1536,6 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return Clamp01(count / capacity);
-        }
-
-        public static int SourceMapPriority(bool isPlayerHome, bool isSettlement)
-        {
-            return isPlayerHome || isSettlement ? 0 : 1;
         }
 
         public static bool IsSourceMapFallback(int storedSourceMapUniqueId,

@@ -624,15 +624,6 @@ namespace OrderedWork.Services
             return map != null ? map.uniqueID : SafeZoneRules.UnsetMapUniqueId;
         }
 
-        /// <summary>
-        /// R39: whether any map or pawn safe-zone override exists (map unique blocks,
-        /// per-pawn per-map own lists, per-pawn enabled override or legacy own list).
-        /// </summary>
-        public static bool HasAnyOverrides()
-        {
-            return HasAnyMapOverrides() || HasAnyPawnOverrides();
-        }
-
         /// <summary>R43 S62: whether any per-map safe-zone override block exists.</summary>
         public static bool HasAnyMapOverrides()
         {

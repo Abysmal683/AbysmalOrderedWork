@@ -230,6 +230,47 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
+        /// Measures a bold row label with the same font style used by
+        /// <see cref="DrawBoldRowText"/> so allocation width matches the render
+        /// (R45 S66: bold is wider than the normal style, notably in Spanish).
+        /// </summary>
+        internal static float MeasureBoldWidth(string? text)
+        {
+            return MeasureTextWidth(text, FontStyle.Bold);
+        }
+
+        /// <summary>
+        /// Measures a row label with the normal font style used by
+        /// <see cref="DrawRowText"/>.
+        /// </summary>
+        internal static float MeasureRowWidth(string? text)
+        {
+            return MeasureTextWidth(text, FontStyle.Normal);
+        }
+
+        private static float MeasureTextWidth(string? text, FontStyle fontStyle)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return 0f;
+            }
+            GUIStyle style = Text.CurFontStyle;
+            FontStyle previousStyle = style.fontStyle;
+            bool previousWrap = Text.WordWrap;
+            try
+            {
+                style.fontStyle = fontStyle;
+                Text.WordWrap = false;
+                return Text.CalcSize(text).x;
+            }
+            finally
+            {
+                style.fontStyle = previousStyle;
+                Text.WordWrap = previousWrap;
+            }
+        }
+
+        /// <summary>
         /// Full row height slice for a centered row label: horizontal padding is
         /// owned by the caller, vertical centering comes from MiddleLeft anchoring
         /// over the whole row height (R18 S3).

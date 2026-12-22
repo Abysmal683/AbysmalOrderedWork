@@ -233,8 +233,8 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
-    /// R44 S65: allocated widths for the safe-zone header title and scope/chip
-    /// control, produced by <see cref="ZoneManagerMetrics.AllocateSafeZoneHeaderWidths"/>.
+    /// R44 S65: allocated widths for the safe-zone header title and unified
+    /// scope control, produced by <see cref="ZoneManagerMetrics.AllocateSafeZoneHeaderWidths"/>.
     /// Pure data so the allocation rule is testable without Unity.
     /// </summary>
     public struct SafeZoneHeaderWidths
@@ -262,12 +262,11 @@ namespace OrderedWork.UI.Layout
         public const float InlineButtonWidth = 64f;
 
         public const int SafeZoneRows = 5;
-        // S60: single header/control row (title + scope chip + source picker +
+        // Single header/control row (title + unified scope/source control +
         // Add + enable switch); rows sit directly below it.
         public const float SafeZoneHeaderHeight = 22f;
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
-        public const float SafeZoneAddHeight = SafeZoneHeaderHeight;
         public const float SafeZoneWarningIconSize = 14f;
         public const float SafeZoneTitleMinWidth = 56f;
         public const float SafeZoneAddMaxRatio = 0.24f;
@@ -299,7 +298,7 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// R44 S65: full preferred width of the scope/chip control text, including
+        /// R44 S65: full preferred width of the unified scope control text, including
         /// its horizontal text inset and the ellipsis slack.
         /// </summary>
         public static float SafeZoneScopePreferredWidth(float measuredScopeTextWidth)
@@ -314,9 +313,9 @@ namespace OrderedWork.UI.Layout
 
         /// <summary>
         /// R44 S65: allocates the safe-zone header width between the title and the
-        /// scope/chip control. The chip keeps its complete text when the header has
-        /// room for it, shrinking the title only down to its minimum; once the chip
-        /// fits completely, any extra space recovers the title up to its full
+        /// unified scope control. The control keeps its complete text when the
+        /// header has room for it, shrinking the title only down to its minimum;
+        /// once the control fits completely, any extra space recovers the title up to its full
         /// preferred width. Add/switch and optional warning keep their measured
         /// widths. Pure float math for the plain test runner.
         /// </summary>
@@ -393,7 +392,6 @@ namespace OrderedWork.UI.Layout
         }
 
         public const int ActionCount = 6;
-        public const int ActionsPerRow = 3;
         public const float ActionButtonMinWidth = 78f;
         public const float ActionGap = UiSpacing.Pad;
 

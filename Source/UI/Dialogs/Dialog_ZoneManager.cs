@@ -1081,9 +1081,12 @@ namespace OrderedWork.UI
                 inner.width * ZoneManagerMetrics.SafeZoneSwitchMaxRatio);
             float switchWidth = Mathf.Clamp(UiSpacing.FitLabelWidth(
                 Text.CalcSize(switchLabel).x, switchMax), Mathf.Min(64f, switchMax), 160f);
+            // R45 S66: the title is drawn bold, so its preferred width must be
+            // measured with the bold style; the scope control uses normal text.
             SafeZoneHeaderWidths headerWidths =
                 ZoneManagerMetrics.AllocateSafeZoneHeaderWidths(inner.width,
-                    Text.CalcSize(title).x, Text.CalcSize(scopeLabel).x,
+                    WorkPanel.MeasureBoldWidth(title),
+                    WorkPanel.MeasureRowWidth(scopeLabel),
                     addWidth, switchWidth, showSourceWarning);
             ZoneManagerRects.SafeZoneHeaderLayout slots =
                 ZoneManagerRects.SafeZoneHeaderSlots(header, headerWidths.TitleWidth,

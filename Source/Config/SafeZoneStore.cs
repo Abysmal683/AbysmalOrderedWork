@@ -421,34 +421,6 @@ namespace OrderedWork.Config
             return FindMapOverride(component, mapUniqueId) != null;
         }
 
-        /// <summary>Map override names, or null when the map inherits the global default.</summary>
-        public static List<string>? CopyMapOverrideNames(int mapUniqueId)
-        {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
-            {
-                return null;
-            }
-            EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
-            return mapOverride != null
-                ? SafeZoneRules.NormalizeNames(mapOverride.names)
-                : null;
-        }
-
-        /// <summary>Map override enabled default, or null when the map inherits.</summary>
-        public static bool? CopyMapOverrideEnabled(int mapUniqueId)
-        {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
-            {
-                return null;
-            }
-            EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
-            return mapOverride != null ? mapOverride.enabledDefault : (bool?)null;
-        }
-
         /// <summary>
         /// Enables the optional per-map override: copies the inherited global default
         /// names and enabled default into its own editable block.

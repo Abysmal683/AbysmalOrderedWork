@@ -5261,38 +5261,20 @@ namespace OrderedWork.Tests
                 + PresetDialogMetrics.CompactActionWidth + PresetDialogMetrics.Gap;
             AssertEqualFloat(actionsWidth, PresetDialogMetrics.ActionsWidth(actions, PresetDialogMetrics.Gap));
 
-            // Compact: three preset rows plus the save row fit well below the old 560 px cap.
-            const float labelWidth = 200f;
+            // Measured window widths stay inside the compact preset bounds.
             const float margin = PresetDialogMetrics.WindowMargin;
-            PresetDialogSize save = PresetDialogMetrics.ListWindowSize(
-                3, labelWidth, true, actions, 0f, margin, 1920f);
-            PresetDialogSize load = PresetDialogMetrics.ListWindowSize(
-                3, labelWidth, false, actions, 0f, margin, 1920f);
-            float baseHeight = PresetDialogMetrics.HeaderHeight
-                + PresetDialogMetrics.BodyPadding * 2f + threeRows + margin * 2f;
-            AssertEqualFloat(baseHeight, load.Height);
-            AssertEqualFloat(baseHeight + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap,
-                save.Height);
-            Assert(save.Height < 400f, "Preset save window is compact");
-            float neededWidth = labelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
-                + labelRightPadding
-                + PresetDialogMetrics.CardInset * 2f + PresetDialogMetrics.Gap + actionsWidth
-                + PresetDialogMetrics.BodyPadding * 2f + margin * 2f;
-            AssertEqualFloat(neededWidth, save.Width);
-            Assert(save.Width >= PresetDialogMetrics.MinWindowWidth
-                    && save.Width <= PresetDialogMetrics.MaxWindowWidth,
-                "Preset width stays inside its bounds");
-
-            // Long names and many rows cap the window and only reserve the scrollbar gutter on overflow.
-            PresetDialogSize capped = PresetDialogMetrics.ListWindowSize(
-                40, 900f, true, actions, 0f, margin, 1920f);
-            AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth, capped.Width);
-            AssertEqualFloat(PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
-                + cappedRows + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap
-                + margin * 2f, capped.Height);
-            PresetDialogSize shortList = PresetDialogMetrics.ListWindowSize(
-                2, 20f, false, actions, 0f, margin, 1920f);
-            AssertEqualFloat(PresetDialogMetrics.MinWindowWidth, shortList.Width);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowWidth,
+                PresetDialogMetrics.WindowWidth(10f, margin,
+                    PresetDialogMetrics.MinWindowWidth, PresetDialogMetrics.MaxWindowWidth));
+            AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth,
+                PresetDialogMetrics.WindowWidth(2000f, margin,
+                    PresetDialogMetrics.MinWindowWidth, PresetDialogMetrics.MaxWindowWidth));
+            PresetDialogSize compact = PresetDialogMetrics.PromptWindowSize(
+                200f, 120f, margin, 1920f);
+            Assert(compact.Height >= PresetDialogMetrics.MinWindowHeight
+                    && compact.Width >= PresetDialogMetrics.MinWindowWidth
+                    && compact.Width <= PresetDialogMetrics.MaxWindowWidth,
+                "Preset width and height stay inside their compact bounds");
 
             AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth,
                 PresetDialogMetrics.MaxWindowWidthForScreen(0f, PresetDialogMetrics.MaxWindowWidth));
@@ -5314,8 +5296,8 @@ namespace OrderedWork.Tests
             PresetDialogSize maxPrompt = PresetDialogMetrics.PromptWindowSize(1000f, 80f, margin, 1920f);
             AssertEqualFloat(600f, maxPrompt.Width);
 
-            PresetDialogSize empty = PresetDialogMetrics.ListWindowSize(
-                0, 0f, false, actions, 0f, margin, 1920f);
+            PresetDialogSize empty = PresetDialogMetrics.PickerWindowSize(
+                0, PresetDialogMetrics.PickerRowWidth(0f, null), false, 0f, margin, 1920f);
             Assert(empty.Height >= PresetDialogMetrics.MinWindowHeight,
                 "An empty list keeps a usable window height");
         }
@@ -6347,8 +6329,6 @@ namespace OrderedWork.Tests
             Assert(ZoneManagerMetrics.SafeZoneHeaderHeight
                     >= ZoneManagerMetrics.SafeZoneRowHeight,
                 "Safe-zone header row fits the compact controls");
-            AssertEqualFloat(ZoneManagerMetrics.SafeZoneHeaderHeight,
-                ZoneManagerMetrics.SafeZoneAddHeight);
             AssertEqualFloat(UiSpacing.Pad * 2f
                     + ZoneManagerMetrics.SafeZoneHeaderHeight
                     + SafeZoneRules.MaxZones
@@ -6464,6 +6444,31 @@ namespace OrderedWork.Tests
                     measuredTitle, measuredScope, addWidth, switchWidth, false);
             AssertEqualFloat(0f, none.TitleWidth);
             AssertEqualFloat(0f, none.ScopeControlWidth);
+
+            // R45 S66: the title is drawn bold, so its wider measured value must
+            // drive both the preferred width and the full-title allocation.
+            const float boldMeasuredTitle = 138f;
+            float boldTitlePreferred =
+                ZoneManagerMetrics.SafeZoneTitlePreferredWidth(boldMeasuredTitle);
+            Assert(boldTitlePreferred > titlePreferred,
+                "S66: a wider bold measurement grows the title preferred width");
+            float boldBothFitHeader = fixedWidth + boldTitlePreferred + scopePreferred;
+            SafeZoneHeaderWidths boldFit =
+                ZoneManagerMetrics.AllocateSafeZoneHeaderWidths(boldBothFitHeader,
+                    boldMeasuredTitle, measuredScope, addWidth, switchWidth, false);
+            AssertEqualFloat(boldTitlePreferred, boldFit.TitleWidth);
+            AssertEqualFloat(scopePreferred, boldFit.ScopeControlWidth);
+            Assert(boldFit.TitleWidth >= boldMeasuredTitle + UiSpacing.EllipsisSlack,
+                "S66: the bold-measured title renders complete when the header has room");
+            SafeZoneHeaderWidths boldTight =
+                ZoneManagerMetrics.AllocateSafeZoneHeaderWidths(
+                    fixedWidth + scopePreferred
+                        + ZoneManagerMetrics.SafeZoneTitleMinWidth - 10f,
+                    boldMeasuredTitle, measuredScope, addWidth, switchWidth, false);
+            AssertEqualFloat(ZoneManagerMetrics.SafeZoneTitleMinWidth,
+                boldTight.TitleWidth);
+            Assert(boldTight.ScopeControlWidth < scopePreferred,
+                "S66: a wider bold title still yields to the chip only down to minimum");
 
             float followMeasured = 156f;
             float followWidth = ZoneManagerMetrics.MapRowFollowWidth(
@@ -6899,18 +6904,11 @@ namespace OrderedWork.Tests
                     + PresetDialogMetrics.CompactActionWidth + PresetDialogMetrics.Gap,
                 PresetDialogMetrics.PickerRowWidth(0f, actions));
 
-            // R36 S37: the shared picker size matches the previous list-window size
-            // for the same picker (no regression) and derives height from
-            // PickerWindowHeight.
+            // R36 S37: picker height derives from PickerWindowHeight.
             const float margin = PresetDialogMetrics.WindowMargin;
-            PresetDialogSize legacy = PresetDialogMetrics.ListWindowSize(
-                rows, 180f, false, actions, UiSpacing.ControlHeight + PresetDialogMetrics.Gap,
-                margin, 1920f);
             PresetDialogSize picker = PresetDialogMetrics.PickerWindowSize(
                 rows, PresetDialogMetrics.PickerRowWidth(180f, actions), true, 0f,
                 margin, 1920f);
-            AssertEqualFloat(legacy.Width, picker.Width);
-            AssertEqualFloat(legacy.Height, picker.Height);
             AssertEqualFloat(
                 PresetDialogMetrics.PickerWindowHeight(rows, true, 0f, margin),
                 picker.Height);
@@ -7405,8 +7403,6 @@ namespace OrderedWork.Tests
 
         private static void TestSafeZoneGuards()
         {
-            Assert(SafeZoneRules.ShouldSkipDraft(true), "Drafted pawn is skipped");
-            Assert(!SafeZoneRules.ShouldSkipDraft(false), "Undrafted pawn is evaluated");
             Assert(SafeZoneRules.CanAutoAssign(true, false, false, false, true, true, false),
                 "Undrafted free colonist spawned on a map is eligible");
             Assert(!SafeZoneRules.CanAutoAssign(true, false, true, false, true, true, false),
@@ -7541,10 +7537,6 @@ namespace OrderedWork.Tests
                 "Non-unique source map edits the global default");
             Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.GlobalDefault,
                 "S58: an inheriting non-source map edits the global default, no auto-isolation");
-            AssertEqual(1, SafeZoneRules.SourceMapPriority(false, false));
-            AssertEqual(0, SafeZoneRules.SourceMapPriority(true, false));
-            AssertEqual(0, SafeZoneRules.SourceMapPriority(false, true));
-            AssertEqual(0, SafeZoneRules.SourceMapPriority(true, true));
         }
 
         private static void TestSafeZoneSourceMapFallback()
@@ -7748,12 +7740,6 @@ namespace OrderedWork.Tests
                 "Non-source map uses its override");
             Assert(!SafeZoneRules.UseMapOverride(false, false),
                 "Map without override inherits");
-            Assert(SafeZoneRules.ShouldClearMapOverrideForSource(true, true),
-                "Source map clears a stored override");
-            Assert(!SafeZoneRules.ShouldClearMapOverrideForSource(true, false),
-                "Source map without override needs no clear");
-            Assert(!SafeZoneRules.ShouldClearMapOverrideForSource(false, true),
-                "Other maps keep their override");
             Assert(!SafeZoneRules.AllowUniqueMapOverride(true),
                 "Source map cannot enable Unique for this map");
             Assert(SafeZoneRules.AllowUniqueMapOverride(false),
