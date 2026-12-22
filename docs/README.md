@@ -12,7 +12,7 @@ status: stale
 > Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (nightmare123487).
 
 Start with the need, not the file list.
-Last reviewed: **2026-12-22** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers; Round 39: layered safe-zone overrides per save; Round 40: map id 0 sentinel fix, source map cannot use or keep a map override, safe-zone candidates aggregated across all maps, always-interactive enable switch; Round 41: candidate picker, zone-list deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope with no auto-isolation, follow-map-view switch, scope chip/single header row/source picker with fallback warning, hover × row removal; suite 278).
+Last reviewed: **2026-12-22** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers; Round 39: layered safe-zone overrides per save; Round 40: map id 0 sentinel fix, source map cannot use or keep a map override, safe-zone candidates aggregated across all maps, always-interactive enable switch; Round 41: candidate picker, zone-list deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope with no auto-isolation, follow-map-view switch, single header row; Round 43: unified scope/source control and deterministic scope menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removal removed, full-width title and header/map-row widths; suite 280).
 
 ## How-to
 

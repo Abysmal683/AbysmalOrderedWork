@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and layered map/pawn overrides, Round 40 source-map/override/candidate fixes, Round 41 candidate picker/zone deselect, Round 42 panel reorder, uniform inheritance scope, follow-map-view switch, scope chip/single header row/source picker with fallback warning and hover × removal; suite 278).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and layered map/pawn overrides, Round 40 source-map/override/candidate fixes, Round 41 candidate picker/zone deselect, Round 42 panel reorder, uniform inheritance scope, follow-map-view switch, single header row, Round 43 unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removal removed, full-width title and header/map-row widths; suite 280).
 
 ## Settings layout
 
@@ -75,23 +75,31 @@ The Zone Manager map row also has a session-only default-OFF `Follow map view` s
 (`CameraJumper.TryJump(map.Center, map)` via `SafeZoneRules.ShouldFollowMapView`; ON jumps on
 selection/toggle when the selected map is not current, OFF leaves the camera untouched). The
 **Safe zones** section has one 22 px header/control row (`ZoneManagerRects.SafeZoneHeaderSlots`):
-bold title, scope chip (`Original`/`Own for this map`; left click toggles the override on a
-non-source map via `CanToggleMapOverride`, disabled on the source map; right-click opens the
-two-phase `Reset overrides` menu), compact source-map picker with flexible width
-(`SafeZoneSourcePickerWidth`, opens the source-map menu; chosen source map stored, stored
-choice wins if accessible, else first settlement/player-home map then first available; -1 =
-automatic, map id 0 valid; fallback shows a 14 px `!` warning with `SourceMapFallbackTip`),
-then `Add (n/5)` (opens `Dialog_SafeZoneCandidatePicker` with the aggregated candidates) and
-the `Safe zones: On/Off` switch. Uniform inheritance (Round 42): an inheriting map (including
-the source map) edits the global default for every inheriting map; only an active `Own for
-this map` override isolates list/enable edits; `SafeZoneStore.PrepareMapEdit` never
-auto-creates an override (`EditAutoIsolatesMap` removed); the switch follows the same scope
+full measured title (`SafeZoneTitleWidth`, no truncation at minimum width or stretched), unified
+scope/source control (`SafeZoneScopeControlWidth`; inheriting shows the source map name,
+override shows `Own for this map`/`ScopeOverride` without the source name, no map shows
+`No map`/`ScopeUnavailable`; clicking opens `SafeZoneRules.BuildScopeMenuEntries`), optional
+14 px fallback `!` warning only while inheriting (`SourceMapFallbackTip`), then `Add (n/5)`
+(opens `Dialog_SafeZoneCandidatePicker` with the aggregated candidates) and the `Safe zones:
+On/Off` switch. The scope menu offers the override toggle (`CanToggleMapOverride`, source map
+cannot enable one), source-heir choices only while inheriting (`OrderSourceMapCandidates` home/
+settlement first, current source marked; chosen source map stored, stored choice wins if
+accessible, else first settlement/player-home map then first available; -1 = automatic, map id
+0 valid), and three reset actions — `Reset this map's override` (`ResetCurrentMapOverride`),
+`Reset all map overrides` (`ResetAllMapOverrides`) and `Reset pawn and map overrides`
+(`ResetAllOverrides`) — each enabled only when its layer has overrides and two-phase (first
+selection arms for 5 seconds with `SafeZonesResetCurrentArmed`/`SafeZonesResetMapsArmed`/
+`SafeZonesResetAllArmed`; the same option selected again confirms and `SafeZonesResetDone`
+reports the reset count). Uniform inheritance (Round 42): an inheriting map (including the
+source map) edits the global default for every inheriting map; only an active `Own for this
+map` override isolates list/enable edits; `SafeZoneStore.PrepareMapEdit` never auto-creates an
+override (`EditAutoIsolatesMap` removed); the switch follows the same scope
 (`ResolveEnabledSwitchScope`) and its tooltips `SafeZonesSwitchTip`/`SafeZonesSwitchTipMap`
-name the scope. `Reset overrides` is two-phase (first menu selection arms
-`Confirm reset overrides` for 5 seconds with `SafeZonesApplyAllArmed`; second confirms and
-calls `SafeZoneService.ResetAllOverrides`, clearing all map unique blocks, pawn per-map own
-lists and pawn enable overrides; the menu reports `SafeZonesApplyAllNone` when none exist).
-Rows remove by right-click or hover `×` (`SafeZoneRemoveTip`; double-click no longer removes).
+name the scope. Map-row widths use `MapRowFollowWidth`/`MapRowMapButtonWidth` so the follow
+switch keeps its full measured label while the map selector keeps `MapSelectorMinWidth` 120
+and the header constants `SafeZoneAddMaxRatio` 0.24/`SafeZoneSwitchMaxRatio` 0.36 bound Add
+(max 110) and switch (max 160). Rows remove by right-click only (hover `×` and
+`SafeZoneRemoveTip` removed; double-click no longer removes).
 `Add (n/5)` offers safe-zone names aggregated from every loaded map (deduped by name,
 already-present filtered, map labels as the second row line and in the wrapped tooltip).
 

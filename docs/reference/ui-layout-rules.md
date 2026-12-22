@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row with scope chip/source picker/fallback warning, hover × row remove; suite 278).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; suite 280).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -112,8 +112,8 @@ Margin is outside the background. Padding is inside it.
   with `UiRows`; right **Safe zones** (bold title + `Open Zone Manager` header button, then
   two state rows: list `Inherit`/`Own` and enable `Inherit default`/`On`/`Off`; Inherit shows
   the inherited effective list and enabled default inline read-only; up to 5 rows of 18 px
-  with 1 px gaps, single label with no per-row buttons: left-drag reorder and right-click or
-  hover `×` remove (double-click no longer removes), `Add (n/5)` in the mode row when Own, effective list defaults to Home when unset
+  with 1 px gaps, single label with no per-row buttons: left-drag reorder and right-click
+  remove (double-click no longer removes), `Add (n/5)` in the mode row when Own, effective list defaults to Home when unset
   and explicit empty stays empty). There is no `Apply to all pawns in map` button, zone list,
   search or delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
   (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
@@ -157,19 +157,24 @@ Margin is outside the background. Padding is inside it.
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 22 (single
   header/control row; round 42 removed `SafeZoneControlRows`/`SafeZoneControlsHeight` and made
   `SafeZoneAddHeight` an alias of `SafeZoneHeaderHeight`), `SafeZoneRowHeight` 20,
-  `SafeZoneRowGap` 1, `SafeZoneRemoveButtonSize` 16, `SafeZoneWarningIconSize` 14,
-  `SafeZoneRowRemoveSize(rowHeight)`/`SafeZoneRowLabelWidth(rowWidth, rowHeight)`/
-  `SafeZoneSourcePickerWidth(headerWidth, titleWidth, scopeWidth, addWidth, switchWidth, showWarning)`,
+  `SafeZoneRowGap` 1, `SafeZoneWarningIconSize` 14,
+  `SafeZoneTitleWidth(measuredTitleWidth, headerWidth)` (round 43 full measured title with ellipsis slack, no header fraction cap),
+  `SafeZoneScopeControlWidth(headerWidth, titleWidth, addWidth, switchWidth, showWarning)`,
+  `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36, `MapSelectorMinWidth` 120,
+  `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)`,
+  `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)`,
   `ActionCount` 6, `ActionsPerRow` 3,
   `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
   `ActionsHeight(contentWidth)` and `SafeZoneSectionHeightFor(entryCount)` (`Pad * 2 +
-  SafeZoneHeaderHeight 22 + rows × (20 + 1)`, capped at 5 rows). `ZoneManagerRects`
-  (`WorkPanelLayout.cs`) provides `SafeZoneHeaderSlots` returning `Title`/`Scope`/`Source`/
-  `Warning`/`Add`/`Switch` rects (the source picker takes the flexible remaining width),
-  `SafeZoneRowRemoveRect` and `SafeZoneRowLabelRect`; both Zone Manager and Details Own rows
-  use them for hover `×` removal and label width.
+  SafeZoneHeaderHeight 22 + rows × (20 + 1)`, capped at 5 rows). Round 43 removes the dead
+  `SafeZoneRemoveButtonSize`/`SafeZoneRowRemoveSize`/`SafeZoneRowLabelWidth`/
+  `SafeZoneSourcePickerWidth` metrics and `ZoneManagerRects.SafeZoneRowRemoveRect`. `ZoneManagerRects`
+  (`WorkPanelLayout.cs`) provides `SafeZoneHeaderSlots` returning `Title`/`ScopeControl`/
+  `Warning`/`Add`/`Switch` rects (the unified scope/source control takes the flexible
+  remaining width) and `SafeZoneRowLabelRect` (full padded row width); both Zone Manager and
+  Details Own rows use the label rect.
 - The window is **resizable and draggable** (`resizeable = true`, `draggable = true`) and
   non-modal: `absorbInputAroundWindow`, `forcePause`, `preventCameraMotion` and
   `focusWhenOpened` are `false`, so game camera and time keys stay active (the same
@@ -203,24 +208,30 @@ Margin is outside the background. Padding is inside it.
   `CanUseAreaActions`) gate the action buttons and menu entries.
 - The Safe zones section grows with its effective name count (`SafeZoneSectionHeightFor`,
   0..5 rows; `Pad * 2 + SafeZoneHeaderHeight 22 + rows * 21`), has a single 22 px
-  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (title, scope chip,
-  compact source-map picker, optional fallback warning, `Add (n/5)`, enable switch), then
+  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (full-width measured
+  title via `SafeZoneTitleWidth`, unified scope/source control via `SafeZoneScopeControlWidth`,
+  optional fallback `!` warning only while inheriting, `Add (n/5)`, enable switch), then
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
   when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
-  single label with a hover `×` remove control at the right edge (`SafeZoneRemoveTip`,
-  `ZoneManagerRects.SafeZoneRowRemoveRect`/`SafeZoneRowLabelRect`, `SafeZoneRemoveButtonSize`
-  16). The scope chip (`Original` / `Own for this map`) uses `SafeZoneRules.CanToggleMapOverride`:
-  left click toggles the map override (source map cannot enable one), right-click opens the
-  two-phase `Reset overrides` menu (`SafeZonesApplyAllArmed` warning, `ResetAllOverrides`); the
-  source-map picker opens the source-map menu and shows a 14 px `!` warning in
-  `SafeZoneWarningIconSize` when the stored source fell back (`SourceMapFallbackTip`); `Add
+  single label spanning the full padded row width (`ZoneManagerRects.SafeZoneRowLabelRect`).
+  Round 43 removes the hover `×` remove control and its dead metrics/`SafeZoneRemoveTip` for
+  both Zone Manager and Details Own rows. The unified scope/source control uses
+  `SafeZoneRules.ResolveScopeControlState`/`ScopeControlLabel`: inheriting shows the source
+  map name, override shows `Own for this map` without the source name, and no map shows
+  `No map`; clicking opens the deterministic `SafeZoneRules.BuildScopeMenuEntries` menu with
+  the override toggle (`CanToggleMapOverride`; source map cannot enable one), source-heir
+  options only while inheriting (`OrderSourceMapCandidates` with home/settlement maps first and the
+  current source marked) and three two-phase reset actions (`ResetCurrentMapOverride`/
+  `ResetAllMapOverrides`/`ResetAllOverrides`; armed by the first click for 5 s with
+  `SafeZonesReset*Armed` warnings). The 14 px `!` warning (`SafeZoneWarningIconSize`,
+  `SourceMapFallbackTip`) appears only while inheriting when the stored source fell back. `Add
   (n/5)` opens the standard `Dialog_SafeZoneCandidatePicker`; the always-interactive switch
   reads `Safe zones: On/Off`. Uniform inheritance (round 42): inheriting/source maps write the
   global default; only an active map override isolates edits (`SafeZoneStore.PrepareMapEdit`
   never auto-creates an override). There is no checkbox and no selected state; rows reorder
   through the shared `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged
-  label and tooltip (`UiDragState.DragThreshold`), and remove by right-click or hover `×`
+  label and tooltip (`UiDragState.DragThreshold`), and remove by right-click only
   (double-click no longer removes), with the list cache refreshed on store-version/map changes.
   Hovering a row previews its area cells on the map; the section sets `blockWindowDrag` while a
   row is hovered or dragged and applies `draggable = !blockWindowDrag` so row drags are not

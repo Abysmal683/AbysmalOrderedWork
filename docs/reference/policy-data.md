@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility; Round 40: map id 0 valid everywhere with -1 unset and the one-time legacy 0 sentinel migration, source map never keeps a map override; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, scope chip/single header row/source picker with fallback warning and hover × removal, no persisted changes; suite 278). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility; Round 40: map id 0 valid everywhere with -1 unset and the one-time legacy 0 sentinel migration, source map never keeps a map override; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, single header row; Round 43: unified scope/source control and deterministic menu (override toggle, contextual two-phase resets, source-heir choices only while inheriting), hover × removed; no persisted changes; suite 280). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -167,13 +167,15 @@ legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
   source map or map inherits; `MapOverride` only when an override is active), `ResolveEnabledSwitchScope`
   delegates to it, `SafeZoneStore.PrepareMapEdit` never auto-creates an override
   (`EditAutoIsolatesMap` removed), and the source map still cannot enable/keep one. The
-  Zone Manager scope chip toggles the override (`CanToggleMapOverride`) and right-click opens
-  the two-phase `Reset overrides` menu (`ResetAllOverrides`); `Follow map view` is session-only
+  Zone Manager's unified scope/source control shows the source map name while inheriting or
+  `Own for this map` while overriding (never the source name); clicking it opens the
+  deterministic menu with the override toggle (`CanToggleMapOverride`), source-heir choices
+  only while inheriting, and contextual two-phase resets (`ResetCurrentMapOverride`,
+  `ResetAllMapOverrides`, `ResetAllOverrides`); `Follow map view` is session-only
   (default OFF, `ShouldFollowMapView` → `CameraJumper.TryJump`) and not persisted. Label-only
   safe-zone rows in the Zone Manager and the Details Own list reorder with the shared
-  `UiDragState`/`UiDragGhost` body-gap ghost and tooltip, have a hover `×` remove control
-  (`ZoneManagerRects.SafeZoneRowRemoveRect`, `SafeZoneRemoveTip`) and right-click remove;
-  double-click no longer removes.
+  `UiDragState`/`UiDragGhost` body-gap ghost and tooltip and remove by right-click only
+  (hover `×` removed; double-click no longer removes). Round 43 adds no persisted fields.
 - Assignment is gated by `SafeZoneRules.ShouldAssign`: a missing candidate list or missing
   genuine threat need never applies, a matched safe current zone is a no-op, and a matched
   unsafe current zone or a pawn with no current safe-zone match only changes with a real
@@ -200,8 +202,12 @@ legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
   immediately and keeps the memory (`ShouldRestoreForDraft`/`ShouldClearMemoryAfterRestore`;
   calm clears, draft keeps), undraft reactivates under a present threat
   (`ShouldReactivateAfterDraft`), and the equal-score tie-break order is Food, then Comfort,
-  then list order. Zone Manager `Reset overrides` (`SafeZoneService.ResetAllOverrides`) clears
-  all map unique blocks, pawn per-map own lists, legacy own fields and pawn enable overrides.
+  then list order. The Zone Manager scope menu's contextual two-phase resets clear only the
+  chosen layer (`SafeZoneService.ResetCurrentMapOverride`/`ResetAllMapOverrides`), while
+  `ResetAllOverrides` clears all map unique blocks, pawn per-map own lists, legacy own fields
+  and pawn enable overrides.
+  Round 43 `SafeZoneService` adds `HasAnyMapOverrides`/`HasAnyPawnOverrides` and `ResetCurrentMapOverride`/
+  `ResetAllMapOverrides` for the contextual menu actions.
   The Details `Clipboard` is session-only (`PawnZoneClipboard`) and copies/pastes a pawn's
   full zone config (per-map bindings, per-map own safe lists, enable override).
 - The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneComfortWeight` 15 since round 36, `safeZoneDistanceWeight` 20, clamped 0..100, total 115), not in the zone files. `safeZonesEnabled` in ModSettings is now only the one-time seed for a save's `safeZoneDefaultEnabled`; the General checkbox and Zone Manager switch read/write the per-save value through `SafeZoneStore`.
