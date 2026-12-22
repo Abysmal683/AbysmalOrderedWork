@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance, Details controls with `Dialog_PawnZoneScopePicker` and Clipboard/Reset; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `UiMiniCheck` next to map selectors, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides (policy schema 8), Details cleanup and clipboard/reset changes; suite 288).
+Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; suite 287).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -105,26 +105,27 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module (`e71c2cb` + R47) is pawn-only and split into two `UiFlex.Columns`
+- The Zone module (`e71c2cb` + R48) is pawn-only and split into two `UiFlex.Columns`
   columns (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title measured
-  with `WorkPanel.MeasureBoldWidth`, map selector on the title row with a 16 px normal-zone
-  link `UiMiniCheck` next to it: `ZoneAssignmentService.IsNormalZoneLinked`/`ToggleNormalZoneLink`,
-  checked linked / unchecked unique, width from `ZoneManagerMetrics.DetailsMapButtonWidth`),
-  state selector row with a 16 px live-color swatch + state label `Linked: {0}` /
-  `Unique for this map: {0}` / live label or `Unrestricted` (click menu `Link to shared zone`
-  when overridden, `Unrestricted`, Home/player allowed areas; right-click relinks an override),
-  then a `Clipboard` + two-phase `Reset overrides` row (disabled when `PawnHasOverrides` is
-  false) and optional warning row, stacked with `UiRows`); right **Safe zones** (bold header
-  only, no `Open Zone Manager`, then the scope button `Inheriting` when inheriting or, when
-  Own, one row of three buttons: scope `Own`, `Safe zones: On/Off` switch and two-phase
-  `Reset` disabled when nothing can reset on the map; Inherit shows the effective list
-  read-only, with no `Inherited: On/Off` card; Own shows editable own rows up to 5 with
-  `Add (n/5)` / `Dialog_SafeZoneCandidatePicker`; rows are label-only with shared drag ghost
-  reorder and right-click remove, double-click no longer removes; the scope button opens
-  `Dialog_PawnZoneScopePicker` with the per-pawn per-map override toggle and two-phase Reset
-  this pawn's overrides on this map; effective list defaults to Home when unset and explicit
-  empty stays empty). There is no `Apply to all pawns in map` button, zone list, search,
-  delete or `Open Zone Manager` here anymore; the module keeps its
+  with `WorkPanel.MeasureBoldWidth`, map selector on the title row with no link check since
+  R48, width from `ZoneManagerMetrics.DetailsMapButtonWidth`), normal-zone per-map override
+  switch row `Unique for this map: On/Off` (`SafeZoneRules.ResolveNormalZoneOverrideSwitch`/
+  `FormatSwitchLabel`, `ZoneAssignmentService.ToggleNormalZoneLink`), state selector row
+  with a 16 px live-color swatch + state label `Linked: {0}` / `Unique for this map: {0}` /
+  live label or `Unrestricted` (click menu `Link to shared zone` when overridden,
+  `Unrestricted`, Home/player allowed areas; right-click relinks an override), then a
+  directly visible `Clipboard` + whole-pawn two-phase `Reset overrides` row (disabled when
+  `PawnHasOverrides` is false) and optional warning row, stacked with `UiRows`); right
+  **Safe zones** (bold header only, no `Open Zone Manager`, then the per-map own override
+  switch row `Own override: On/Off` via `SafeZoneStore.SetPawnMapMode` — `ResolvePawnSafeZoneOwnSwitch`/
+  `TogglePawnSafeZoneMode`/`FormatSwitchLabel`; when Own, the `Safe zones: On/Off` enable
+  switch and editable own rows share the layout; Inherit shows the effective list read-only,
+  with no `Inherited: On/Off` card; Own shows editable own rows up to 5 with `Add (n/5)` /
+  `Dialog_SafeZoneCandidatePicker`; rows are label-only with shared drag ghost reorder and
+  right-click remove; the per-map reset button and `Dialog_PawnZoneScopePicker` were
+  removed in R48; effective list defaults to Home when unset and explicit empty stays
+  empty). There is no `Apply to all pawns in map` button, zone list, search, delete or
+  `Open Zone Manager` here anymore; the module keeps its
   `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab. Round 45 adds the matching
@@ -171,8 +172,8 @@ Margin is outside the background. Padding is inside it.
 - `ZoneManagerMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers:
   `DefaultWindowWidth` 560, `DefaultWindowHeight` 540, `MinWindowWidth` 460,
   `MinWindowHeight` 420, `RowHeight` 28, `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64,
-  `SafeZoneHeaderHeight` 22, `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `MapRowCheckSize` 16
-  (R47), `SafeZoneTitleMinWidth` 56, `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36,
+  `SafeZoneHeaderHeight` 22, `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1,
+  `SafeZoneTitleMinWidth` 56, `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36,
   `MapSelectorMinWidth` 120, `ActionCount` 6, `ActionButtonMinWidth` 78, `ActionGap` 4,
   `MinimizedWidth` 440, `MinimizedHeight` 96, plus `ListContentHeight`,
   `ActionRowCount`, `ActionsHeight` and `SafeZoneSectionHeightFor(entryCount)`
@@ -190,20 +191,21 @@ Margin is outside the background. Padding is inside it.
   the bold title and `WorkPanel.MeasureRowWidth` for the normal control; the allocation rule
   is unchanged. Round 47 removed the optional fallback warning from the allocation/slots.
 - Map row geometry: `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)` and
-  `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)` reserve `MapRowCheckSize` 16
-  (plus `UiSpacing.Pad * 3`); `MapRowCheckX(rowWidth, followWidth)` gives the relative x of
-  the mini link check next to the map selector and `ZoneManagerRects.MapRowCheckRect(row,
-  followWidth)` builds its rect. `DetailsMapButtonWidth(rowWidth, titleWidth)` reserves the
-  check on the Details Zone title row. The map-row check is checked when the map is linked
-  (`SafeZoneRules.IsMapLinked`) and unchecked when it has a unique override; clicking toggles
-  it. The follow switch uses `CameraJumper.TryJump(map.Center, map)` via
-  `SafeZoneRules.ShouldFollowMapView` (session-only default OFF; ON jumps on panel selection or
-  when toggled ON while the selected map is not current; OFF leaves the camera untouched).
-- Vertical order: map row (measured `Map` label + map selector + map link check + session-only
-  default-OFF `Follow map view` switch), search row (search field with right `New` button),
-  six zone actions, zone list, then bottom-anchored **Safe zones** section. The action block is
-  above the list and wraps one row of six at content width >= 488 px (`ActionButtonMinWidth *
-  6 + ActionGap * 5`), otherwise two rows of three.
+  `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)` reserve `UiSpacing.Pad * 3`
+  (R48 removed `MapRowCheckSize` 16 and the link check reserve); `MapRowCheckX` and
+  `ZoneManagerRects.MapRowCheckRect` were removed. `DetailsMapButtonWidth(rowWidth,
+  titleWidth)` no longer reserves a check. Round 48 also removed `UiMiniCheck`; map safe-zone
+  configuration lives only behind the scope control/`Dialog_SafeZoneScopePicker`. The follow
+  switch uses `CameraJumper.TryJump(map.Center, map)` via `SafeZoneRules.ShouldFollowMapView`
+  (session-only default OFF; ON jumps on panel selection or when toggled ON while the
+  selected map is not current; OFF leaves the camera untouched).
+- Vertical order: map row (measured `Map` label + map selector + session-only default-OFF
+  `Follow map view` switch), search row (search field with right `New` button), six zone
+  actions, the global **Assign normal zone to all pawns** action row (opens modal
+  `Dialog_ZoneManagerApplyAllNormalZone`; link-aware assign or explicit unlink-and-assign),
+  zone list, then bottom-anchored **Safe zones** section. The action block is above the list
+  and wraps one row of six at content width >= 488 px (`ActionButtonMinWidth * 6 +
+  ActionGap * 5`), otherwise two rows of three.
 - Zone list rows are 28 px with a 6 px gap, 18 px live-color swatch (click opens the color
   picker), ellipsized label, used-by count and cell-size tooltip; list uses `UiScrollPane`
   with its own owner token. Clicking the selected row again (`ZoneListSelection.Toggle`),
