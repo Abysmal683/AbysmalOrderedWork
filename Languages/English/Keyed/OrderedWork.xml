@@ -732,8 +732,7 @@
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). Without a map override (Original) list and enable edits change the global default for every inheriting map; with an override (Own for this map) edits stay isolated to this map. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
-  <OrderedWork.Zone.Manager.SourceMapTip>Map whose safe-zone list and enabled default represent the global default for this save. Inheriting maps edit this global default; a map with its own override edits only itself. Click to choose the source map.</OrderedWork.Zone.Manager.SourceMapTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). Without a map override edits change the global default for every inheriting map; with an override edits stay isolated to this map. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SourceMapFallbackTip>The previously chosen source map is not loaded; using {0} instead.</OrderedWork.Zone.Manager.SourceMapFallbackTip>
   <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editing: this map's override (isolated to this map).</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editing: global default (shared by every inheriting map).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
@@ -743,10 +742,16 @@
   <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edits the global default enabled value shared by every inheriting map and pawn (current panel map: {0}). On: inheriting maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
   <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edits {0}'s per-map override enabled default. On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
   <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Safe zones: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
-  <OrderedWork.Zone.Manager.SafeZonesApplyAll>Reset overrides</OrderedWork.Zone.Manager.SafeZonesApplyAll>
-  <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirm reset overrides</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
-  <OrderedWork.Zone.Manager.SafeZonesApplyAllNone>No map or pawn has a safe-zone override.</OrderedWork.Zone.Manager.SafeZonesApplyAllNone>
-  <OrderedWork.Zone.Manager.SafeZonesApplyAllDone>Reset {0} safe-zone override(s) to the global default.</OrderedWork.Zone.Manager.SafeZonesApplyAllDone>
+  <OrderedWork.Zone.Manager.SafeZonesResetCurrent>Reset this map's override</OrderedWork.Zone.Manager.SafeZonesResetCurrent>
+  <OrderedWork.Zone.Manager.SafeZonesResetCurrentConfirm>Confirm reset this map's override</OrderedWork.Zone.Manager.SafeZonesResetCurrentConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetCurrentArmed>Open the control menu and click the same reset option again within 5 seconds to reset this map's override.</OrderedWork.Zone.Manager.SafeZonesResetCurrentArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetMaps>Reset all map overrides</OrderedWork.Zone.Manager.SafeZonesResetMaps>
+  <OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>Confirm reset all map overrides</OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>Open the control menu and click the same reset option again within 5 seconds to reset all map overrides.</OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetAll>Reset pawn and map overrides</OrderedWork.Zone.Manager.SafeZonesResetAll>
+  <OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirm reset pawn and map overrides</OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetAllArmed>Open the control menu and click the same reset option again within 5 seconds to reset pawn and map overrides.</OrderedWork.Zone.Manager.SafeZonesResetAllArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetDone>Reset {0} safe-zone override(s) to the global default.</OrderedWork.Zone.Manager.SafeZonesResetDone>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
   <OrderedWork.Zone.Manager.SafeZoneAddTip>Add a safe zone from any map to the edited safe-zone list (this map's override when active, otherwise the global default).</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
@@ -757,7 +762,7 @@
   <OrderedWork.Zone.Manager.SafeZoneStateOk>Area "{0}" exists on this map ({1} cell(s)); list entry OK.</OrderedWork.Zone.Manager.SafeZoneStateOk>
   <OrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: no area named "{0}" exists on this map.</OrderedWork.Zone.Manager.SafeZoneStateMissingZone>
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
-  <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click or hover × to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
+  <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
   <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. List mode Inherit/Own controls the zone list (up to 5); enable mode Inherit default/On/Off controls the per-pawn toggle. Inheriting shows the inherited configuration read-only.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.OpenManager>Open Zone Manager</OrderedWork.Zone.SafeZones.OpenManager>
@@ -798,14 +803,16 @@
   <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
   <OrderedWork.Zone.SafeZones.Home>Home</OrderedWork.Zone.SafeZones.Home>
   <OrderedWork.Zone.SafeZones.HomeTip>Home is the map's home area; removing it leaves the list empty until you add another zone.</OrderedWork.Zone.SafeZones.HomeTip>
-  <OrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click or hover × to remove.</OrderedWork.Zone.SafeZones.DragTip>
+  <OrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.SafeZones.DragTip>
   <OrderedWork.Zone.Manager.FollowMapLabel>Follow map view: {0}</OrderedWork.Zone.Manager.FollowMapLabel>
   <OrderedWork.Zone.Manager.FollowMapTip>When on, selecting another map in this panel moves the game view/camera to that map. Turning it on jumps to the currently selected panel map when it is not already the current map. Off leaves the camera untouched.</OrderedWork.Zone.Manager.FollowMapTip>
-  <OrderedWork.Zone.Manager.ScopeOriginal>Original</OrderedWork.Zone.Manager.ScopeOriginal>
+  <OrderedWork.Zone.Manager.ScopeUnavailable>No map</OrderedWork.Zone.Manager.ScopeUnavailable>
   <OrderedWork.Zone.Manager.ScopeOverride>Own for this map</OrderedWork.Zone.Manager.ScopeOverride>
-  <OrderedWork.Zone.Manager.ScopeSourceTip>Original: the source map always edits the global default and cannot use a per-map override. Right-click to reset overrides.</OrderedWork.Zone.Manager.ScopeSourceTip>
-  <OrderedWork.Zone.Manager.ScopeOverrideTip>Own for this map: list and enable edits stay isolated to this map. Click to return to inheriting the global default. Right-click to reset overrides.</OrderedWork.Zone.Manager.ScopeOverrideTip>
-  <OrderedWork.Zone.Manager.ScopeOriginalTip>Original: this map inherits the global default and edits change it for every inheriting map. Click to create this map's own override. Right-click to reset overrides.</OrderedWork.Zone.Manager.ScopeOriginalTip>
-  <OrderedWork.Zone.Manager.SafeZonesApplyAllArmed>Right-click the scope chip again within 5 seconds to confirm resetting every override.</OrderedWork.Zone.Manager.SafeZonesApplyAllArmed>
-  <OrderedWork.Zone.Manager.SafeZoneRemoveTip>Remove from the safe-zone list.</OrderedWork.Zone.Manager.SafeZoneRemoveTip>
+  <OrderedWork.Zone.Manager.ScopeSourceTip>Source map {0}: edits change the global default for every inheriting map and this map cannot use an override. Click to choose another source map or reset overrides.</OrderedWork.Zone.Manager.ScopeSourceTip>
+  <OrderedWork.Zone.Manager.ScopeInheritTip>Inheriting from {0}: edits change the global default for every inheriting map. Click to use an override for this map, choose another source map or reset overrides.</OrderedWork.Zone.Manager.ScopeInheritTip>
+  <OrderedWork.Zone.Manager.ScopeOverrideTip>Own for this map: list and enable edits stay isolated to this map and do not follow the source map. Click to return to inheriting the global default or reset overrides.</OrderedWork.Zone.Manager.ScopeOverrideTip>
+  <OrderedWork.Zone.Manager.ScopeEnableOverride>Use own override for this map</OrderedWork.Zone.Manager.ScopeEnableOverride>
+  <OrderedWork.Zone.Manager.ScopeDisableOverride>Disable override (inherit)</OrderedWork.Zone.Manager.ScopeDisableOverride>
+  <OrderedWork.Zone.Manager.ScopeSourceOverrideDisabled>Source map cannot use an override</OrderedWork.Zone.Manager.ScopeSourceOverrideDisabled>
+  <OrderedWork.Zone.Manager.ScopeNoMapOption>No map selected</OrderedWork.Zone.Manager.ScopeNoMapOption>
 </LanguageData>

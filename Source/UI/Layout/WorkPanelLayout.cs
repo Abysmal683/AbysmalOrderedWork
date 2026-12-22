@@ -257,8 +257,10 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = SafeZoneHeaderHeight;
-        public const float SafeZoneRemoveButtonSize = 16f;
         public const float SafeZoneWarningIconSize = 14f;
+        public const float SafeZoneAddMaxRatio = 0.24f;
+        public const float SafeZoneSwitchMaxRatio = 0.36f;
+        public const float MapSelectorMinWidth = 120f;
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
             + SafeZoneHeaderHeight
             + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap);
@@ -271,38 +273,55 @@ namespace OrderedWork.UI.Layout
                 + rows * (SafeZoneRowHeight + SafeZoneRowGap);
         }
 
-        /// <summary>S60: size of the hover-remove hit box for a row.</summary>
-        public static float SafeZoneRowRemoveSize(float rowHeight)
+        /// <summary>
+        /// R43 S63: safe-zone section title keeps its full measured label (with
+        /// ellipsis slack) instead of being capped to a header fraction, so it never
+        /// clips at minimum width or when the panel is stretched.
+        /// </summary>
+        public static float SafeZoneTitleWidth(float measuredTitleWidth,
+            float headerWidth)
         {
-            float available = rowHeight - UiSpacing.Micro;
-            if (available <= 0f)
-            {
-                return 0f;
-            }
-            return available < SafeZoneRemoveButtonSize ? available : SafeZoneRemoveButtonSize;
+            return UiSpacing.FitLabelWidth(measuredTitleWidth,
+                headerWidth > 0f ? headerWidth : 0f);
         }
 
-        /// <summary>S60: usable label width leaving room for the hover remove control.</summary>
-        public static float SafeZoneRowLabelWidth(float rowWidth, float rowHeight)
+        /// <summary>
+        /// R43 S62/S63: width left for the unified scope/source control after the
+        /// full title, source fallback warning and right-side Add/enable controls.
+        /// </summary>
+        public static float SafeZoneScopeControlWidth(float headerWidth,
+            float titleWidth, float addWidth, float switchWidth, bool showWarning)
         {
-            float remove = SafeZoneRowRemoveSize(rowHeight);
-            float right = rowWidth - UiSpacing.RowPadding - remove - UiSpacing.Micro;
-            float width = right - UiSpacing.RowPadding;
+            float reserved = titleWidth + addWidth + switchWidth
+                + UiSpacing.Pad * 3f
+                + (showWarning ? SafeZoneWarningIconSize + UiSpacing.Pad : 0f);
+            float width = headerWidth - reserved;
             return width > 0f ? width : 0f;
         }
 
         /// <summary>
-        /// S57: width left for the source-map picker after title, scope chip,
-        /// optional fallback warning and the right-side Add/enable controls.
+        /// R43 S63: follow-map-view switch keeps its full measured label while
+        /// leaving the map selector its minimum usable width.
         /// </summary>
-        public static float SafeZoneSourcePickerWidth(float headerWidth,
-            float titleWidth, float scopeWidth, float addWidth, float switchWidth,
-            bool showWarning)
+        public static float MapRowFollowWidth(float rowWidth, float mapLabelWidth,
+            float measuredFollowWidth)
         {
-            float reserved = titleWidth + scopeWidth + addWidth + switchWidth
-                + UiSpacing.Pad * 4f
-                + (showWarning ? SafeZoneWarningIconSize + UiSpacing.Pad : 0f);
-            float width = headerWidth - reserved;
+            float available = rowWidth - mapLabelWidth
+                - UiSpacing.Pad * 2f - MapSelectorMinWidth;
+            if (available < 0f)
+            {
+                available = 0f;
+            }
+            float wanted = UiSpacing.FitLabelWidth(measuredFollowWidth,
+                rowWidth > 0f ? rowWidth : 0f);
+            return wanted < available ? wanted : available;
+        }
+
+        public static float MapRowMapButtonWidth(float rowWidth, float mapLabelWidth,
+            float followWidth)
+        {
+            float width = rowWidth - mapLabelWidth
+                - UiSpacing.Pad * 2f - followWidth;
             return width > 0f ? width : 0f;
         }
 
@@ -347,40 +366,29 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     internal static class ZoneManagerRects
     {
-        /// <summary>S60: single-row header geometry (title, scope chip, source picker, warning, Add, switch).</summary>
+        /// <summary>S62: unified scope/source control header geometry.</summary>
         public struct SafeZoneHeaderLayout
         {
             public Rect Title;
-            public Rect Scope;
-            public Rect Source;
+            public Rect ScopeControl;
             public Rect Warning;
             public Rect Add;
             public Rect Switch;
         }
 
-        public static Rect SafeZoneRowRemoveRect(Rect row)
-        {
-            float size = ZoneManagerMetrics.SafeZoneRowRemoveSize(row.height);
-            return new Rect(row.xMax - UiSpacing.RowPadding - size,
-                row.y + Mathf.Max(0f, (row.height - size) * 0.5f), size, size);
-        }
-
         public static Rect SafeZoneRowLabelRect(Rect row)
         {
             return new Rect(row.x + UiSpacing.RowPadding, row.y,
-                ZoneManagerMetrics.SafeZoneRowLabelWidth(row.width, row.height),
-                row.height);
+                Mathf.Max(0f, row.width - UiSpacing.RowPadding * 2f), row.height);
         }
 
         /// <summary>
-        /// S57/S60: allocates the single safe-zone header row. The source map picker
-        /// takes the flexible remaining space to the left of the Add and enable
-        /// controls, so long map names are not truncated against the old short
-        /// fixed source-reference cap.
+        /// R43 S62/S63: allocates the single safe-zone header row around the full
+        /// title, the unified scope/source control (flexible remaining width),
+        /// optional fallback warning, Add and enable controls.
         /// </summary>
         public static SafeZoneHeaderLayout SafeZoneHeaderSlots(Rect header,
-            float titleWidth, float scopeWidth, float addWidth, float switchWidth,
-            bool showWarning)
+            float titleWidth, float addWidth, float switchWidth, bool showWarning)
         {
             SafeZoneHeaderLayout result = default(SafeZoneHeaderLayout);
             float gap = UiSpacing.Pad;
@@ -388,27 +396,25 @@ namespace OrderedWork.UI.Layout
             float title = Mathf.Clamp(titleWidth, 0f, Mathf.Max(0f, header.width));
             result.Title = new Rect(x, header.y, title, header.height);
             x += title + gap;
-            float scope = Mathf.Clamp(scopeWidth, 0f, Mathf.Max(0f, header.xMax - x));
-            result.Scope = new Rect(x, header.y, scope, header.height);
-            x += scope + gap;
-            float toggle = Mathf.Clamp(switchWidth, 0f, Mathf.Max(0f, header.xMax - x));
+            float toggle = Mathf.Clamp(switchWidth, 0f,
+                Mathf.Max(0f, header.xMax - x));
             result.Switch = new Rect(header.xMax - toggle, header.y, toggle, header.height);
             float add = Mathf.Clamp(addWidth, 0f,
                 Mathf.Max(0f, result.Switch.x - gap - x));
             result.Add = new Rect(result.Switch.x - gap - add, header.y, add,
                 header.height);
-            float sourceRight = result.Add.x - gap;
+            float controlRight = result.Add.x - gap;
             if (showWarning)
             {
                 float warning = Mathf.Min(ZoneManagerMetrics.SafeZoneWarningIconSize,
-                    Mathf.Max(0f, sourceRight - x));
-                result.Warning = new Rect(sourceRight - warning,
+                    Mathf.Max(0f, controlRight - x));
+                result.Warning = new Rect(controlRight - warning,
                     header.y + Mathf.Max(0f, (header.height - warning) * 0.5f),
                     warning, warning);
-                sourceRight = result.Warning.x - gap;
+                controlRight = result.Warning.x - gap;
             }
-            float source = Mathf.Max(0f, sourceRight - x);
-            result.Source = new Rect(x, header.y, source, header.height);
+            float control = Mathf.Max(0f, controlRight - x);
+            result.ScopeControl = new Rect(x, header.y, control, header.height);
             return result;
         }
     }

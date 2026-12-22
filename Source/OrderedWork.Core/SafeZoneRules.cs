@@ -160,6 +160,33 @@ namespace OrderedWork.Core
         MapOverride = 2
     }
 
+    /// <summary>R43 S62: two visual states of the unified scope/source control.</summary>
+    public enum SafeZoneScopeControlState
+    {
+        Unavailable = 0,
+        Inherits = 1,
+        Override = 2
+    }
+
+    /// <summary>R43 S62: entries offered by the unified scope/source control menu.</summary>
+    public enum SafeZoneScopeMenuEntryKind
+    {
+        ToggleOverride = 0,
+        SelectSourceMap = 1,
+        ResetCurrentMapOverride = 2,
+        ResetAllMapOverrides = 3,
+        ResetPawnAndMapOverrides = 4
+    }
+
+    /// <summary>R43 S62: one deterministic entry in the unified scope/source menu.</summary>
+    public sealed class SafeZoneScopeMenuEntry
+    {
+        public SafeZoneScopeMenuEntryKind Kind { get; set; }
+        public int MapUniqueId { get; set; } = -1;
+        public bool Enabled { get; set; }
+        public bool Selected { get; set; }
+    }
+
     /// <summary>R39: pure clipboard list override for one pawn+map snapshot.</summary>
     public sealed class SafeZoneClipboardList
     {
@@ -389,6 +416,129 @@ namespace OrderedWork.Core
         public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap)
         {
             return hasMap && AllowUniqueMapOverride(isSourceMap);
+        }
+
+        /// <summary>
+        /// R43 S62: unified control state. A map with an active override shows the
+        /// own/override state; an inheriting map (including the source map) shows
+        /// the source map it inherits from; no map is unavailable.
+        /// </summary>
+        public static SafeZoneScopeControlState ResolveScopeControlState(bool hasMap,
+            bool hasMapOverride, bool isSourceMap)
+        {
+            if (!hasMap)
+            {
+                return SafeZoneScopeControlState.Unavailable;
+            }
+            return UseMapOverride(isSourceMap, hasMapOverride)
+                ? SafeZoneScopeControlState.Override
+                : SafeZoneScopeControlState.Inherits;
+        }
+
+        /// <summary>
+        /// R43 S62: label text for the unified control. Inheriting shows the source
+        /// map name; override shows the own/override label and never the source name.
+        /// </summary>
+        public static string ScopeControlLabel(SafeZoneScopeControlState state,
+            string? sourceMapLabel, string? overrideLabel, string? unavailableLabel)
+        {
+            switch (state)
+            {
+                case SafeZoneScopeControlState.Override:
+                    return (overrideLabel ?? "").Trim();
+                case SafeZoneScopeControlState.Inherits:
+                    return (sourceMapLabel ?? "").Trim();
+                default:
+                    return (unavailableLabel ?? "").Trim();
+            }
+        }
+
+        /// <summary>R43 S62: source-map heir options appear only while inheriting.</summary>
+        public static bool ShouldShowSourceMapOptions(SafeZoneScopeControlState state)
+        {
+            return state == SafeZoneScopeControlState.Inherits;
+        }
+
+        /// <summary>
+        /// R43 S62: available maps ordered for source selection (home/settlement
+        /// priority, stable input order within a priority, invalid entries skipped).
+        /// </summary>
+        public static List<SafeZoneSourceMap> OrderSourceMapCandidates(
+            IEnumerable<SafeZoneSourceMap>? maps)
+        {
+            List<SafeZoneSourceMap> priority = new List<SafeZoneSourceMap>();
+            List<SafeZoneSourceMap> remaining = new List<SafeZoneSourceMap>();
+            if (maps != null)
+            {
+                foreach (SafeZoneSourceMap? map in maps)
+                {
+                    if (map == null || !map.Available || map.UniqueId < 0)
+                    {
+                        continue;
+                    }
+                    if (map.IsPlayerHome || map.IsSettlement)
+                    {
+                        priority.Add(map);
+                    }
+                    else
+                    {
+                        remaining.Add(map);
+                    }
+                }
+            }
+            priority.AddRange(remaining);
+            return priority;
+        }
+
+        /// <summary>
+        /// R43 S62: deterministic unified scope menu: override toggle, source-map
+        /// heir options only while inheriting, and the three two-phase reset actions.
+        /// </summary>
+        public static List<SafeZoneScopeMenuEntry> BuildScopeMenuEntries(
+            SafeZoneScopeControlState state, bool canToggleOverride,
+            bool hasCurrentMapOverride, bool hasAnyMapOverrides,
+            bool hasAnyPawnOverrides,
+            IEnumerable<SafeZoneSourceMap>? sourceMaps,
+            int resolvedSourceMapUniqueId)
+        {
+            List<SafeZoneScopeMenuEntry> result = new List<SafeZoneScopeMenuEntry>
+            {
+                new SafeZoneScopeMenuEntry
+                {
+                    Kind = SafeZoneScopeMenuEntryKind.ToggleOverride,
+                    Enabled = canToggleOverride,
+                    Selected = state == SafeZoneScopeControlState.Override
+                }
+            };
+            if (ShouldShowSourceMapOptions(state))
+            {
+                foreach (SafeZoneSourceMap map in OrderSourceMapCandidates(sourceMaps))
+                {
+                    result.Add(new SafeZoneScopeMenuEntry
+                    {
+                        Kind = SafeZoneScopeMenuEntryKind.SelectSourceMap,
+                        MapUniqueId = map.UniqueId,
+                        Enabled = true,
+                        Selected = map.UniqueId == resolvedSourceMapUniqueId
+                    });
+                }
+            }
+            result.Add(new SafeZoneScopeMenuEntry
+            {
+                Kind = SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride,
+                Enabled = hasCurrentMapOverride
+            });
+            result.Add(new SafeZoneScopeMenuEntry
+            {
+                Kind = SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
+                Enabled = hasAnyMapOverrides
+            });
+            result.Add(new SafeZoneScopeMenuEntry
+            {
+                Kind = SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides,
+                Enabled = hasAnyMapOverrides || hasAnyPawnOverrides
+            });
+            return result;
         }
 
         /// <summary>
@@ -634,13 +784,8 @@ namespace OrderedWork.Core
                 }
             }
             int firstAvailable = UnsetMapUniqueId;
-            for (int i = 0; i < maps.Count; i++)
+            foreach (SafeZoneSourceMap map in OrderSourceMapCandidates(maps))
             {
-                SafeZoneSourceMap? map = maps[i];
-                if (map == null || !map.Available || map.UniqueId < 0)
-                {
-                    continue;
-                }
                 if (map.IsPlayerHome || map.IsSettlement)
                 {
                     return map.UniqueId;

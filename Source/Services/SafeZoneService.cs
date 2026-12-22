@@ -630,24 +630,34 @@ namespace OrderedWork.Services
         /// </summary>
         public static bool HasAnyOverrides()
         {
+            return HasAnyMapOverrides() || HasAnyPawnOverrides();
+        }
+
+        /// <summary>R43 S62: whether any per-map safe-zone override block exists.</summary>
+        public static bool HasAnyMapOverrides()
+        {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
+            if (component?.safeZoneMapOverrides == null)
             {
                 return false;
             }
-            if (component.safeZoneMapOverrides != null)
+            for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
             {
-                for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
+                SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
+                if (mapOverride != null && mapOverride.mapUniqueId >= 0
+                    && SafeZoneStore.HasMapOverride(mapOverride.mapUniqueId))
                 {
-                    SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
-                    if (mapOverride != null && mapOverride.mapUniqueId >= 0
-                        && SafeZoneStore.HasMapOverride(mapOverride.mapUniqueId))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
-            if (component.entries == null)
+            return false;
+        }
+
+        /// <summary>R43 S62: whether any pawn has an explicit safe-zone override.</summary>
+        public static bool HasAnyPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
             {
                 return false;
             }
@@ -668,6 +678,42 @@ namespace OrderedWork.Services
                 }
             }
             return false;
+        }
+
+        /// <summary>R43 S62: resets one map's own override back to inheriting.</summary>
+        public static int ResetCurrentMapOverride(int mapUniqueId)
+        {
+            if (mapUniqueId < 0)
+            {
+                return 0;
+            }
+            return SafeZoneStore.DisableMapOverride(mapUniqueId) ? 1 : 0;
+        }
+
+        /// <summary>R43 S62: resets every per-map override block only.</summary>
+        public static int ResetAllMapOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.safeZoneMapOverrides == null
+                || component.safeZoneMapOverrides.Count == 0)
+            {
+                return 0;
+            }
+            int reset = 0;
+            for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
+            {
+                SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
+                if (mapOverride != null && mapOverride.mapUniqueId >= 0)
+                {
+                    reset++;
+                }
+            }
+            component.safeZoneMapOverrides.Clear();
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
         }
 
         /// <summary>

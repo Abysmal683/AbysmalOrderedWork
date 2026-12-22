@@ -216,7 +216,7 @@ namespace OrderedWork.Tests
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
-            Run("Zone manager safe-zone header gives the source picker flexible left space", TestSafeZoneHeaderLayoutMetrics);
+            Run("Zone manager safe-zone header fits unified scope control and full title", TestSafeZoneHeaderLayoutMetrics);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
                 TestWorkControlZoneColumnMetrics);
             Run("Work Control zone column defaults on and migrates older configs",
@@ -248,6 +248,8 @@ namespace OrderedWork.Tests
             Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
             Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
             Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
+            Run("Safe zone scope control resolves inherit and override states and labels", TestSafeZoneScopeControlRules);
+            Run("Safe zone scope menu lists source heirs only while inheriting", TestSafeZoneScopeMenuEntries);
             Run("Safe zone edit scope edits global while inheriting and isolates only active overrides", TestSafeZoneEditScope);
             Run("Safe zone source map fallback and priority order settlements and home maps", TestSafeZoneSourceMapFallback);
             Run("Safe zone follow map view moves only when enabled and panel map differs", TestSafeZoneFollowMapView);
@@ -6382,28 +6384,168 @@ namespace OrderedWork.Tests
 
         private static void TestSafeZoneHeaderLayoutMetrics()
         {
-            const float headerWidth = 540f;
-            float sourceWithWarning = ZoneManagerMetrics.SafeZoneSourcePickerWidth(
-                headerWidth, 70f, 110f, 64f, 110f, true);
-            Assert(sourceWithWarning >= 120f,
-                "S57: source map picker gets the flexible left space next to the controls");
-            float sourceNoWarning = ZoneManagerMetrics.SafeZoneSourcePickerWidth(
-                headerWidth, 70f, 110f, 64f, 110f, false);
-            AssertEqualFloat(sourceWithWarning
+            const float minHeaderWidth = 432f;
+            const float measuredTitle = 120f;
+            float titleAtMin = ZoneManagerMetrics.SafeZoneTitleWidth(
+                measuredTitle, minHeaderWidth);
+            Assert(titleAtMin >= measuredTitle + UiSpacing.EllipsisSlack,
+                "S63: safe-zone title gets its full measured width including ellipsis slack at min width");
+            AssertEqualFloat(titleAtMin,
+                ZoneManagerMetrics.SafeZoneTitleWidth(measuredTitle, 900f));
+            AssertEqualFloat(minHeaderWidth,
+                ZoneManagerMetrics.SafeZoneTitleWidth(500f, minHeaderWidth));
+            float titleWidth = ZoneManagerMetrics.SafeZoneTitleWidth(100f, minHeaderWidth);
+            float controlWithWarning = ZoneManagerMetrics.SafeZoneScopeControlWidth(
+                minHeaderWidth, titleWidth, 84f, 124f, true);
+            float controlNoWarning = ZoneManagerMetrics.SafeZoneScopeControlWidth(
+                minHeaderWidth, titleWidth, 84f, 124f, false);
+            Assert(controlWithWarning > 0f && controlWithWarning >= 60f,
+                "S62/S63: unified scope control keeps usable width at the minimum panel width");
+            AssertEqualFloat(controlWithWarning
                     + ZoneManagerMetrics.SafeZoneWarningIconSize + UiSpacing.Pad,
-                sourceNoWarning);
-            AssertEqualFloat(0f, ZoneManagerMetrics.SafeZoneSourcePickerWidth(
-                300f, 70f, 110f, 64f, 110f, true));
-            float removeSize = ZoneManagerMetrics.SafeZoneRowRemoveSize(
-                ZoneManagerMetrics.SafeZoneRowHeight);
-            Assert(removeSize > 0f
-                    && removeSize < ZoneManagerMetrics.SafeZoneRowHeight,
-                "S60: hover remove box fits inside the safe-zone row");
-            float labelWidth = ZoneManagerMetrics.SafeZoneRowLabelWidth(
-                220f, ZoneManagerMetrics.SafeZoneRowHeight);
-            Assert(labelWidth > 0f
-                    && labelWidth < 220f - UiSpacing.RowPadding * 2f,
-                "Safe-zone row label leaves room for the hover remove control");
+                controlNoWarning);
+            AssertEqualFloat(0f, ZoneManagerMetrics.SafeZoneScopeControlWidth(
+                200f, 100f, 84f, 124f, true));
+            float stretchedControl = ZoneManagerMetrics.SafeZoneScopeControlWidth(
+                900f, titleWidth, 84f, 124f, true);
+            Assert(stretchedControl > controlWithWarning,
+                "S63: stretched header gives extra width to the unified scope control");
+            const float followMeasured = 156f;
+            float followWidth = ZoneManagerMetrics.MapRowFollowWidth(
+                minHeaderWidth, 44f, followMeasured);
+            Assert(followWidth >= followMeasured + UiSpacing.EllipsisSlack,
+                "S63: follow map view switch gets its full measured label at min width");
+            float mapButtonWidth = ZoneManagerMetrics.MapRowMapButtonWidth(
+                minHeaderWidth, 44f, followWidth);
+            Assert(mapButtonWidth >= ZoneManagerMetrics.MapSelectorMinWidth,
+                "S63: map selector keeps its minimum width beside the follow switch");
+            float narrowFollow = ZoneManagerMetrics.MapRowFollowWidth(
+                260f, 44f, followMeasured);
+            Assert(narrowFollow > 0f
+                    && ZoneManagerMetrics.MapRowMapButtonWidth(
+                        260f, 44f, narrowFollow) >= ZoneManagerMetrics.MapSelectorMinWidth,
+                "S63: narrow map row shrinks the follow switch before the map selector");
+        }
+
+        private static void TestSafeZoneScopeControlRules()
+        {
+            Assert(SafeZoneRules.ResolveScopeControlState(false, false, false)
+                    == SafeZoneScopeControlState.Unavailable,
+                "No map has an unavailable scope control");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, false, false)
+                    == SafeZoneScopeControlState.Inherits,
+                "Inheriting map shows the inherited source state");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, true, false)
+                    == SafeZoneScopeControlState.Override,
+                "Active map override shows the override state");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, false, true)
+                    == SafeZoneScopeControlState.Inherits,
+                "Source map without override inherits");
+            Assert(SafeZoneRules.ResolveScopeControlState(true, true, true)
+                    == SafeZoneScopeControlState.Inherits,
+                "Source map ignores stale override data");
+            AssertEqual("Colony", SafeZoneRules.ScopeControlLabel(
+                SafeZoneScopeControlState.Inherits, " Colony ", "Own", "No map"));
+            AssertEqual("Own", SafeZoneRules.ScopeControlLabel(
+                SafeZoneScopeControlState.Override, "Colony", "Own", "No map"));
+            Assert(SafeZoneRules.ScopeControlLabel(SafeZoneScopeControlState.Override,
+                    "Colony", "Own", "No map") != "Colony",
+                "Override control label never displays the source map name");
+            AssertEqual("No map", SafeZoneRules.ScopeControlLabel(
+                SafeZoneScopeControlState.Unavailable, "Colony", "Own", "No map"));
+            Assert(SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Inherits),
+                "Inheriting control lists source map heirs");
+            Assert(!SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Override),
+                "Override control hides source map heirs");
+            Assert(!SafeZoneRules.ShouldShowSourceMapOptions(SafeZoneScopeControlState.Unavailable),
+                "Unavailable control hides source map heirs");
+        }
+
+        private static void TestSafeZoneScopeMenuEntries()
+        {
+            List<SafeZoneSourceMap> maps = new List<SafeZoneSourceMap>
+            {
+                new SafeZoneSourceMap { UniqueId = 3, Available = true },
+                new SafeZoneSourceMap { UniqueId = 2, IsPlayerHome = true, Available = true },
+                new SafeZoneSourceMap { UniqueId = 0, IsSettlement = true, Available = true },
+                new SafeZoneSourceMap { UniqueId = 1, Available = false },
+                new SafeZoneSourceMap { UniqueId = -1, Available = true },
+                null!
+            };
+            List<SafeZoneSourceMap> ordered = SafeZoneRules.OrderSourceMapCandidates(maps);
+            AssertEqual(3, ordered.Count);
+            AssertEqual(2, ordered[0].UniqueId);
+            AssertEqual(0, ordered[1].UniqueId);
+            AssertEqual(3, ordered[2].UniqueId);
+            AssertEqual(0, SafeZoneRules.OrderSourceMapCandidates(null).Count);
+
+            List<SafeZoneScopeMenuEntry> inherit = SafeZoneRules.BuildScopeMenuEntries(
+                SafeZoneScopeControlState.Inherits, true, false, true, true, maps, 0);
+            AssertEqual(7, inherit.Count);
+            Assert(inherit[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
+                    && inherit[0].Enabled && !inherit[0].Selected,
+                "Inheriting menu first offers enabling the override");
+            Assert(inherit[1].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
+                    && inherit[1].MapUniqueId == 2 && !inherit[1].Selected,
+                "Source heirs start with home or settlement maps");
+            Assert(inherit[2].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
+                    && inherit[2].MapUniqueId == 0 && inherit[2].Selected,
+                "Current source map is marked including map id 0");
+            Assert(inherit[3].Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap
+                    && inherit[3].MapUniqueId == 3 && !inherit[3].Selected,
+                "Other available maps remain selectable heirs");
+            Assert(inherit[4].Kind == SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride
+                    && !inherit[4].Enabled,
+                "Current-map reset is disabled without a map override");
+            Assert(inherit[5].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
+                    && inherit[5].Enabled,
+                "Map reset is enabled when any map override exists");
+            Assert(inherit[6].Kind == SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides
+                    && inherit[6].Enabled,
+                "Combined reset is enabled when pawn or map overrides exist");
+
+            List<SafeZoneScopeMenuEntry> pawnOnly = SafeZoneRules.BuildScopeMenuEntries(
+                SafeZoneScopeControlState.Inherits, true, false, false, true,
+                new[] { maps[0] }, SafeZoneRules.UnsetMapUniqueId);
+            AssertEqual(5, pawnOnly.Count);
+            Assert(pawnOnly[2].Kind == SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride
+                    && !pawnOnly[2].Enabled,
+                "Current-map reset stays disabled without a map override");
+            Assert(pawnOnly[3].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
+                    && !pawnOnly[3].Enabled,
+                "Map reset stays disabled without map overrides");
+            Assert(pawnOnly[4].Kind == SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides
+                    && pawnOnly[4].Enabled,
+                "Combined reset is enabled by a pawn override alone");
+
+            List<SafeZoneScopeMenuEntry> over = SafeZoneRules.BuildScopeMenuEntries(
+                SafeZoneScopeControlState.Override, true, true, true, false, maps, 0);
+            AssertEqual(4, over.Count);
+            Assert(over[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
+                    && over[0].Enabled && over[0].Selected,
+                "Override menu first offers disabling the override");
+            Assert(over[1].Kind == SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride
+                    && over[1].Enabled,
+                "Override menu offers resetting the current map override");
+            Assert(over[2].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides
+                    && over[2].Enabled,
+                "Override menu offers resetting all map overrides");
+            Assert(over[3].Kind == SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides
+                    && over[3].Enabled,
+                "Override menu offers resetting pawn and map overrides");
+            foreach (SafeZoneScopeMenuEntry entry in over)
+            {
+                Assert(entry.Kind != SafeZoneScopeMenuEntryKind.SelectSourceMap,
+                    "Override menu never lists source map heirs");
+            }
+
+            List<SafeZoneScopeMenuEntry> source = SafeZoneRules.BuildScopeMenuEntries(
+                SafeZoneScopeControlState.Inherits, false, false, false, false, null, 0);
+            AssertEqual(4, source.Count);
+            Assert(!source[0].Enabled,
+                "Source map override toggle is disabled");
+            Assert(!source[1].Enabled && !source[2].Enabled && !source[3].Enabled,
+                "All reset actions are disabled without overrides");
         }
 
         private static void TestWorkControlZoneColumnMetrics()

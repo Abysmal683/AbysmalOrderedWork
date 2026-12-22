@@ -423,35 +423,6 @@ namespace OrderedWork.UI
             Rect labelRect = ZoneManagerRects.SafeZoneRowLabelRect(row);
             WorkPanel.DrawRowText(labelRect, SafeZoneLabelFor(name, map));
             TooltipHandler.TipRegion(row, SafeZoneRowTooltip(name, map, true));
-            Rect removeRect = ZoneManagerRects.SafeZoneRowRemoveRect(row);
-            bool removeHovered = hovered
-                && removeRect.Contains(Event.current.mousePosition);
-            if (hovered)
-            {
-                Color previous = GUI.color;
-                GUI.color = removeHovered ? UiColors.ConfirmDanger : UiColors.WarningText;
-                TextAnchor previousAnchor = Text.Anchor;
-                bool previousWrap = Text.WordWrap;
-                Text.Anchor = TextAnchor.MiddleCenter;
-                Text.WordWrap = false;
-                Widgets.Label(removeRect, "×");
-                Text.Anchor = previousAnchor;
-                Text.WordWrap = previousWrap;
-                GUI.color = previous;
-                if (removeHovered)
-                {
-                    TooltipHandler.TipRegion(removeRect,
-                        T("OrderedWork.Zone.Manager.SafeZoneRemoveTip",
-                            "Remove from the safe-zone list."));
-                }
-            }
-            if (removeHovered && !pawnSafeZoneDrag.IsAny
-                && Event.current.type == EventType.MouseDown
-                && Event.current.button == 0)
-            {
-                Event.current.Use();
-                return true;
-            }
             if (Event.current.type == EventType.MouseDrag && pawnSafeZoneDrag.IsAny)
             {
                 Vector2 mouse = Event.current.mousePosition;
@@ -540,7 +511,7 @@ namespace OrderedWork.UI
             if (canReorder)
             {
                 tooltip += "\n" + T("OrderedWork.Zone.SafeZones.DragTip",
-                    "Left-drag to reorder; right-click or hover × to remove.");
+                    "Left-drag to reorder; right-click to remove.");
             }
             if (SafeZoneRules.IsHomeKey(name))
             {
