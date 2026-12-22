@@ -83,3 +83,9 @@ S41. Add "Enable safe zones" switch (toggle) default OFF: global default for all
 S42. Draft behavior: if safe mode active and pawn gets drafted, restore its pre-safe (remembered) zone immediately; when undrafted, re-enable safe system naturally (re-evaluate and re-apply safe zone if threat present) respecting the global switch. Keep memory so undraft can reactivate.
 S43. Selection tie-break order: Food first, then Comfort (higher Food -> higher Comfort -> list order).
 S44. Standardize remaining picker-like dialogs/windows (e.g. Work Control worktype filter combo/picker, skill filter, pawn picker, anchor search) on the shared picker standard (content-capped height up to 10 rows, scroll, no default selection, hover/zebra, movable, draggable, search where makes sense).
+
+## Round 38 — Global default switch + per-pawn override semantics
+
+S45. Global "Enable safe zones" switch is a DEFAULT for pawns: place it in the safe-zone Add control area (Zone Manager). Pawns without an explicit personal choice inherit the global default; changing global affects new and inheriting current pawns.
+S46. Per-pawn override: additive PawnWorkOrder field (Inherit default / On / Off) edited in Details Zone tab (3-state control); explicit personal choice keeps its value when global changes.
+S47. Explicit action to overwrite overrides: explicit button near global switch ("apply to all pawns", safe confirm) resets all pawns to inherit the global default; without it, overrides are preserved.
