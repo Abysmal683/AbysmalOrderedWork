@@ -220,7 +220,7 @@ namespace OrderedWork.Tests
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
             Run("Zone manager safe-zone header allocates title and chip widths dynamically", TestSafeZoneHeaderLayoutMetrics);
-            Run("Zone link checks mirror linked maps and reserve the mini check layout", TestZoneLinkCheckRules);
+            Run("Normal-zone link rules mirror per-map pawn overrides", TestNormalZoneLinkRules);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
                 TestWorkControlZoneColumnMetrics);
             Run("Work Control zone column defaults on and migrates older configs",
@@ -311,8 +311,10 @@ namespace OrderedWork.Tests
                 TestNormalZoneApplyAllRules);
             Run("Normal zone unlink/override apply-to-all only writes per-map overrides",
                 TestNormalZoneUnlinkOverrideRules);
-            Run("Pawn safe-zone scope entries offer the override toggle and pawn-map reset",
-                TestPawnScopeMenuEntries);
+            Run("Pawn zone switches mirror per-map overrides and toggle modes",
+                TestPawnZoneSwitchRules);
+            Run("Global apply-to-all normal-zone dialog follows the map link mode",
+                TestNormalZoneApplyAllModeRules);
             Run("Zone manager selection toggles off on the selected row",
                 TestZoneListSelectionToggle);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
@@ -6557,30 +6559,18 @@ namespace OrderedWork.Tests
                         260f, 44f, narrowFollow) >= ZoneManagerMetrics.MapSelectorMinWidth,
                 "S63: narrow map row shrinks the follow switch before the map selector");
 
-            // R47 S74: the map row reserves the mini link check between the map
-            // selector button and the follow switch; the Details map row reserves
-            // it after the map selector button.
-            float checkX = ZoneManagerMetrics.MapRowCheckX(minHeaderWidth, followWidth);
-            float mapButtonEnd = 44f + UiSpacing.Pad + mapButtonWidth;
-            AssertEqualFloat(mapButtonEnd + UiSpacing.Pad, checkX);
-            AssertEqualFloat(minHeaderWidth - followWidth - UiSpacing.Pad,
-                checkX + ZoneManagerMetrics.MapRowCheckSize);
+            // R48 S78/S79: the map rows no longer reserve a mini link check; the map
+            // selector uses the whole width up to the follow switch and the Details
+            // map selector uses the full width beside the measured title.
+            AssertEqualFloat(minHeaderWidth - 44f - UiSpacing.Pad * 3f - followWidth,
+                mapButtonWidth);
             float detailsMap = ZoneManagerMetrics.DetailsMapButtonWidth(400f, 80f);
-            AssertEqualFloat(400f - 80f - UiSpacing.Small
-                    - ZoneManagerMetrics.MapRowCheckSize - UiSpacing.Pad,
-                detailsMap);
+            AssertEqualFloat(400f - 80f - UiSpacing.Small - UiSpacing.Pad, detailsMap);
             AssertEqualFloat(0f, ZoneManagerMetrics.DetailsMapButtonWidth(100f, 200f));
         }
 
-        private static void TestZoneLinkCheckRules()
+        private static void TestNormalZoneLinkRules()
         {
-            Assert(!SafeZoneRules.IsMapLinked(false, false)
-                    && !SafeZoneRules.IsMapLinked(false, true),
-                "No map is never linked");
-            Assert(SafeZoneRules.IsMapLinked(true, false),
-                "Map without override is linked to the shared config");
-            Assert(!SafeZoneRules.IsMapLinked(true, true),
-                "Map with an override is unique/unlinked");
             List<ZoneBinding> overrides = new List<ZoneBinding>
             {
                 new ZoneBinding { MapUniqueId = 1, AreaLabel = "Barn", ZoneKey = "Barn" }
@@ -7428,44 +7418,44 @@ namespace OrderedWork.Tests
                 "Other linked maps keep resolving the shared normal zone");
         }
 
-        private static void TestPawnScopeMenuEntries()
+        private static void TestPawnZoneSwitchRules()
         {
-            List<SafeZoneScopeMenuEntry> noMap = SafeZoneRules.BuildPawnScopeMenuEntries(
-                false, false, false);
-            AssertEqual(2, noMap.Count);
-            Assert(noMap[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
-                    && !noMap[0].Enabled && !noMap[0].Selected,
-                "No map disables the pawn override toggle");
-            Assert(noMap[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
-                    && !noMap[1].Enabled,
-                "No map disables the pawn-map reset");
+            Assert(!SafeZoneRules.ResolvePawnSafeZoneOwnSwitch(false, false)
+                    && !SafeZoneRules.ResolvePawnSafeZoneOwnSwitch(false, true),
+                "No map never turns the safe-zone own switch on");
+            Assert(!SafeZoneRules.ResolvePawnSafeZoneOwnSwitch(true, false)
+                    && SafeZoneRules.ResolvePawnSafeZoneOwnSwitch(true, true),
+                "Safe-zone own switch mirrors the per-map pawn override");
+            Assert(SafeZoneRules.TogglePawnSafeZoneMode(false) == SafeZoneMode.Own
+                    && SafeZoneRules.TogglePawnSafeZoneMode(true) == SafeZoneMode.Inherit,
+                "Toggling the safe-zone own switch flips between inherit and own");
+            Assert(!SafeZoneRules.ResolveNormalZoneOverrideSwitch(false, true)
+                    && !SafeZoneRules.ResolveNormalZoneOverrideSwitch(false, false),
+                "No map never turns the normal-zone override switch on");
+            Assert(!SafeZoneRules.ResolveNormalZoneOverrideSwitch(true, true)
+                    && SafeZoneRules.ResolveNormalZoneOverrideSwitch(true, false),
+                "Normal-zone override switch is on only while the map is unlinked");
+            AssertEqual("Own override: On", SafeZoneRules.FormatSwitchLabel(
+                "Own override: {0}", true, "On", "Off"));
+            AssertEqual("Own override: Off", SafeZoneRules.FormatSwitchLabel(
+                "Own override: {0}", false, "On", "Off"));
+            AssertEqual("On", SafeZoneRules.FormatSwitchLabel("", true, "On", "Off"));
+        }
 
-            List<SafeZoneScopeMenuEntry> inheriting = SafeZoneRules.BuildPawnScopeMenuEntries(
-                true, false, false);
-            AssertEqual(2, inheriting.Count);
-            Assert(inheriting[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
-                    && inheriting[0].Enabled && !inheriting[0].Selected,
-                "Inheriting map enables the toggle without marking an override");
-            Assert(inheriting[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
-                    && !inheriting[1].Enabled,
-                "Inheriting map without overrides disables the pawn-map reset");
-
-            List<SafeZoneScopeMenuEntry> own = SafeZoneRules.BuildPawnScopeMenuEntries(
-                true, true, true);
-            AssertEqual(2, own.Count);
-            Assert(own[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
-                    && own[0].Enabled && own[0].Selected,
-                "Own override marks the toggle selected so it can return to inherit");
-            Assert(own[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
-                    && own[1].Enabled,
-                "Own override enables resetting the pawn-map overrides");
-
-            List<SafeZoneScopeMenuEntry> normalOnly = SafeZoneRules.BuildPawnScopeMenuEntries(
-                true, false, true);
-            Assert(normalOnly[0].Enabled && !normalOnly[0].Selected
-                    && normalOnly[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
-                    && normalOnly[1].Enabled,
-                "A normal-zone override enables the pawn-map reset while the safe list inherits");
+        private static void TestNormalZoneApplyAllModeRules()
+        {
+            Assert(SafeZoneRules.ResolveNormalZoneApplyAllMode(false)
+                    == NormalZoneApplyAllMode.SharedLinked,
+                "A linked map opens the apply-to-all dialog in shared-linked mode");
+            Assert(SafeZoneRules.ResolveNormalZoneApplyAllMode(true)
+                    == NormalZoneApplyAllMode.MapOverrideOnly,
+                "An unlinked map opens the apply-to-all dialog in map-only mode");
+            Assert(SafeZoneRules.ApplyAllNormalZoneAffectsLinkedMaps(false)
+                    && !SafeZoneRules.ApplyAllNormalZoneAffectsLinkedMaps(true),
+                "Only the linked map primary assign changes linked maps");
+            Assert(SafeZoneRules.ResolveNormalZoneApplyAllScope(false, true)
+                    == NormalZoneApplyAllScope.MapOverride,
+                "The explicit unlink-and-assign-here action always uses map overrides");
         }
 
         private static void TestSafeZoneWeights()

@@ -109,7 +109,7 @@
   <OrderedWork.Zone.ResetAllOverridesTip>Restablece las anulaciones de este peón en todos los mapas: anulaciones de zona normal, listas propias de zonas seguras y estados de activado.</OrderedWork.Zone.ResetAllOverridesTip>
   <OrderedWork.Zone.ResetAllOverridesDisabledTip>Este peón no tiene anulaciones de zona que restablecer.</OrderedWork.Zone.ResetAllOverridesDisabledTip>
   <OrderedWork.Zone.ResetDone>Se restablecieron {0} anulación(es) de zona de {1}.</OrderedWork.Zone.ResetDone>
-  <OrderedWork.Zone.PawnScopePickerTitle>Ámbito de zonas seguras del peón</OrderedWork.Zone.PawnScopePickerTitle>
+  <OrderedWork.Zone.NormalLinkSwitch>Único para este mapa: {0}</OrderedWork.Zone.NormalLinkSwitch>
   <OrderedWork.Zone.CopyConfig>Copiar configuración de zonas</OrderedWork.Zone.CopyConfig>
   <OrderedWork.Zone.PasteConfig>Pegar configuración de zonas</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Configuración de zonas copiada de {0}.</OrderedWork.Zone.CopyDone>
@@ -745,8 +745,6 @@
   <OrderedWork.Equipment.PersonalState.Carried>Cargada en la mano</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (el job Clean la descartaría)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Zonas seguras</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.MapLinkLinkedTip>Vinculado a la configuración compartida: este mapa usa la lista de zonas seguras y el activado compartidos; editarlos cambia la configuración compartida de todos los mapas vinculados. Haz clic para desvincular y crear una anulación única para este mapa.</OrderedWork.Zone.Manager.MapLinkLinkedTip>
-  <OrderedWork.Zone.Manager.MapLinkUnlinkedTip>Único para este mapa (desvinculado): usa la lista de zonas seguras y el activado propios de este mapa; las ediciones quedan aisladas. Haz clic para volver a vincularlo a la configuración compartida.</OrderedWork.Zone.Manager.MapLinkUnlinkedTip>
   <OrderedWork.Zone.Manager.SafeZonesTip>Lista de zonas seguras del mapa seleccionado (hasta 5). Los mapas vinculados usan la configuración compartida: las ediciones cambian la lista y el activado compartidos de todos los mapas vinculados. Desvincula este mapa (único) para aislar las ediciones en este mapa. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates favorecen más comida, después más comodidad y luego este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editando: configuración única de este mapa (aislada en este mapa).</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editando: configuración compartida (usada por todos los mapas vinculados).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
@@ -781,28 +779,14 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón en el mapa seleccionado. Sin anulación, este peón hereda la lista de zonas seguras y el estado de activado efectivos del mapa; Propio crea la anulación por mapa de este peón. Haz clic en el control de ámbito para alternar la anulación o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón en el mapa seleccionado. Sin anulación, este peón hereda la lista de zonas seguras y el estado de activado efectivos del mapa. El interruptor Anulación propia crea la anulación por mapa de este peón; cuando está encendido, el interruptor Zonas seguras activa o desactiva las zonas seguras en este mapa. Restablecer anulaciones en la columna Zona restablece todas las anulaciones de este peón.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Enabled>Encendido</OrderedWork.Zone.SafeZones.Enabled>
   <OrderedWork.Zone.SafeZones.Disabled>Apagado</OrderedWork.Zone.SafeZones.Disabled>
   <OrderedWork.Zone.SafeZones.EnabledSwitch>Zonas seguras: {0}</OrderedWork.Zone.SafeZones.EnabledSwitch>
   <OrderedWork.Zone.SafeZones.EnabledSwitchTip>Estado de activado propio de las zonas seguras de este peón en este mapa. Apagado pausa evaluaciones, disparadores y restauraciones sin borrar la lista.</OrderedWork.Zone.SafeZones.EnabledSwitchTip>
-  <OrderedWork.Zone.SafeZones.Inheriting>Heredando</OrderedWork.Zone.SafeZones.Inheriting>
-  <OrderedWork.Zone.SafeZones.Own>Propio</OrderedWork.Zone.SafeZones.Own>
-  <OrderedWork.Zone.SafeZones.InheritingTip>Heredando la configuración de zonas seguras de este mapa (vinculado). Haz clic para usar la anulación propia de este peón en este mapa o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.InheritingTip>
-  <OrderedWork.Zone.SafeZones.OwnTip>Anulación propia de este peón en este mapa (lista de zonas seguras y estado de activado). Haz clic para desactivar la anulación y volver a vincular a la configuración del mapa, o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.OwnTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeEnable>Usar anulación propia para este mapa</OrderedWork.Zone.SafeZones.PawnScopeEnable>
-  <OrderedWork.Zone.SafeZones.PawnScopeDisable>Desactivar anulación (heredar)</OrderedWork.Zone.SafeZones.PawnScopeDisable>
-  <OrderedWork.Zone.SafeZones.PawnScopeToggleTip>Activar copia la lista de zonas seguras y el estado de activado efectivos de este mapa en la anulación propia de este peón; desactivar la vuelve a vincular a la configuración del mapa.</OrderedWork.Zone.SafeZones.PawnScopeToggleTip>
-  <OrderedWork.Zone.SafeZones.Reset>Restablecer</OrderedWork.Zone.SafeZones.Reset>
-  <OrderedWork.Zone.SafeZones.ResetConfirm>Confirmar restablecer</OrderedWork.Zone.SafeZones.ResetConfirm>
-  <OrderedWork.Zone.SafeZones.ResetArmed>Haz clic de nuevo en el mismo botón en 5 segundos para restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.ResetArmed>
-  <OrderedWork.Zone.SafeZones.ResetTip>Restablece las anulaciones de este peón en este mapa: lista propia de zonas seguras y estado de activado, y anulación de zona normal.</OrderedWork.Zone.SafeZones.ResetTip>
-  <OrderedWork.Zone.SafeZones.ResetDisabledTip>Este peón no tiene nada que restablecer en este mapa.</OrderedWork.Zone.SafeZones.ResetDisabledTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeReset>Restablecer las anulaciones de este peón en este mapa</OrderedWork.Zone.SafeZones.PawnScopeReset>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>Confirmar restablecer las anulaciones de este peón en este mapa</OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para borrar las anulaciones de zonas seguras y zona normal de este peón en este mapa.</OrderedWork.Zone.SafeZones.PawnScopeResetArmed>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetTip>Requiere un segundo clic en 5 segundos para confirmar.</OrderedWork.Zone.SafeZones.PawnScopeResetTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetDisabledTip>Este peón no tiene nada que restablecer en este mapa.</OrderedWork.Zone.SafeZones.PawnScopeResetDisabledTip>
+  <OrderedWork.Zone.SafeZones.OwnSwitch>Anulación propia: {0}</OrderedWork.Zone.SafeZones.OwnSwitch>
+  <OrderedWork.Zone.SafeZones.OwnSwitchOnTip>Anulación propia activa para este mapa: este peón usa su propia lista de zonas seguras y su estado de activado. Haz clic para heredar de nuevo la configuración del mapa.</OrderedWork.Zone.SafeZones.OwnSwitchOnTip>
+  <OrderedWork.Zone.SafeZones.OwnSwitchOffTip>Heredando la configuración de zonas seguras del mapa. Haz clic para copiarla en la anulación propia de este peón para este mapa.</OrderedWork.Zone.SafeZones.OwnSwitchOffTip>
   <OrderedWork.Zone.SafeZones.Empty>Sin zonas seguras.</OrderedWork.Zone.SafeZones.Empty>
   <OrderedWork.Zone.SafeZones.Add>Añadir</OrderedWork.Zone.SafeZones.Add>
   <OrderedWork.Zone.SafeZones.AddTip>Añadir una zona de cualquier mapa a la lista propia de zonas seguras de este peón.</OrderedWork.Zone.SafeZones.AddTip>
@@ -840,5 +824,25 @@
   <OrderedWork.Zone.Manager.ScopeNoMapOption>Ningún mapa seleccionado</OrderedWork.Zone.Manager.ScopeNoMapOption>
   <OrderedWork.Zone.Manager.ScopePickerTitle>Ámbito de zonas seguras</OrderedWork.Zone.Manager.ScopePickerTitle>
   <OrderedWork.Zone.Manager.ScopePickerResetTip>Requiere un segundo clic en 5 segundos para confirmar.</OrderedWork.Zone.Manager.ScopePickerResetTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormal>Asignar zona normal a todos los peones</OrderedWork.Zone.Manager.ApplyAllNormal>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Elige una zona (o Sin restricciones) para todos los peones del mapa seleccionado.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>Este mapa está vinculado a la configuración compartida: asignar cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular este mapa y asignar solo aquí" para cambiar solo este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>Este mapa está desvinculado (único): asignar solo cambia las anulaciones de zona normal por peón de este mapa; los mapas vinculados no cambian.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Asignar zona normal a todos los peones</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalMap>Mapa: {0}</OrderedWork.Zone.Manager.ApplyAllNormalMap>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Aviso: este mapa está vinculado a la configuración compartida. "Asignar a todos los peones" cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular este mapa y asignar solo aquí" para cambiar solo este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>Este mapa está desvinculado (único): asignar solo cambia las anulaciones de zona normal por peón de este mapa; los mapas vinculados no cambian.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Zona:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Haz clic para elegir una zona de este mapa, incluida Sin restricciones (ninguna).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Elegir zona normal para todos los peones</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>Asignar a todos los peones (compartida: afecta a mapas vinculados)</OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>Asignar a todos los peones (solo este mapa)</OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Cambia la zona normal compartida de todos los peones del mapa, así que todos los mapas vinculados siguen el cambio.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>Escribe una anulación por peón y por mapa solo en este mapa; los mapas vinculados conservan su zona normal compartida.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Desvincular este mapa y asignar solo aquí</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Crea una anulación de zona normal por peón y por mapa solo en este mapa, así que los mapas vinculados conservan su zona normal compartida sin cambios.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>Este mapa ya está desvinculado: asignar solo aquí mantiene los mapas vinculados sin cambios.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalDone>Asignada {0} a {1} peón(es) en {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
+  <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No se actualizó ningún peón.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>No hay nada que restablecer.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
 </LanguageData>

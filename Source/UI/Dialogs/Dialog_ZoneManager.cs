@@ -216,26 +216,6 @@ namespace OrderedWork.UI
             {
                 ShowMapMenu();
             }
-            bool hasSelectedMap = selectedMap != null;
-            int selectedMapId = hasSelectedMap
-                ? selectedMap!.uniqueID
-                : SafeZoneRules.UnsetMapUniqueId;
-            bool mapHasOverride = hasSelectedMap
-                && SafeZoneStore.HasMapOverride(selectedMapId);
-            bool mapLinked = SafeZoneRules.IsMapLinked(hasSelectedMap, mapHasOverride);
-            Rect mapCheckRect = ZoneManagerRects.MapRowCheckRect(mapRow, followWidth);
-            string mapCheckTip = !hasSelectedMap
-                ? T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.")
-                : mapLinked
-                    ? T("OrderedWork.Zone.Manager.MapLinkLinkedTip",
-                        "Linked to shared config: this map uses the shared safe-zone list and enabled default; editing them changes the shared config for every linked map. Click to unlink and create a unique override for this map.")
-                    : T("OrderedWork.Zone.Manager.MapLinkUnlinkedTip",
-                        "Unique for this map (unlinked): uses this map's own safe-zone list and enabled default; edits stay isolated. Click to link back to the shared config.");
-            if (UiMiniCheck.Draw(mapCheckRect, mapLinked, hasSelectedMap, mapCheckTip))
-            {
-                ToggleMapLink(selectedMapId, mapHasOverride);
-                return;
-            }
             if (UiButtonBar.ButtonEllipsis(followRect, followLabel, true,
                 T("OrderedWork.Zone.Manager.FollowMapTip",
                     "When on, selecting another map in this panel moves the game view/camera to that map. Turning it on jumps to the currently selected panel map when it is not already the current map. Off leaves the camera untouched."),
@@ -291,11 +271,15 @@ namespace OrderedWork.UI
                 safeZoneNames.Count);
             Rect safeZoneRect = new Rect(content.x, content.yMax - safeZoneHeight,
                 content.width, safeZoneHeight);
-            Rect listRect = new Rect(content.x, actionsRect.yMax + RowGap, content.width,
-                Mathf.Max(0f, safeZoneRect.y - RowGap - actionsRect.yMax - RowGap));
+            // R48 S80: global apply-to-all normal-zone action row above the list.
+            Rect applyAllRect = new Rect(content.x, actionsRect.yMax + RowGap,
+                content.width, UiSpacing.ControlHeight);
+            Rect listRect = new Rect(content.x, applyAllRect.yMax + RowGap, content.width,
+                Mathf.Max(0f, safeZoneRect.y - RowGap - applyAllRect.yMax - RowGap));
             DrawZoneList(listRect, entries, selectedMap, selected, safeZoneNames);
             DrawSafeZoneSection(safeZoneRect, safeZoneNames, selectedMap);
             DrawActionButtons(actionsRect, selected, selectedArea);
+            DrawApplyAllNormalZoneButton(applyAllRect, selectedMap);
             previewArea?.MarkForDraw();
             draggable = !blockWindowDrag;
         }
@@ -1243,6 +1227,75 @@ namespace OrderedWork.UI
             CameraJumper.TryJump(map.Center, map);
         }
 
+        /// <summary>
+        /// R48 S80: global apply-to-all normal-zone button. The tooltip explains the
+        /// map link semantics; the dialog offers the link-aware assign action and the
+        /// explicit unlink-this-map-and-assign-only-here action.
+        /// </summary>
+        private void DrawApplyAllNormalZoneButton(Rect row, Map? map)
+        {
+            bool hasMap = map != null;
+            string label = T("OrderedWork.Zone.Manager.ApplyAllNormal",
+                "Assign normal zone to all pawns");
+            if (UiButtonBar.ButtonEllipsis(row, label, hasMap,
+                ApplyAllNormalZoneTooltip(map)))
+            {
+                OpenApplyAllNormalZoneDialog(map);
+            }
+        }
+
+        private static string ApplyAllNormalZoneTooltip(Map? map)
+        {
+            if (map == null)
+            {
+                return T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.");
+            }
+            string scopeTip = SafeZoneRules.ApplyAllNormalZoneAffectsLinkedMaps(
+                SafeZoneStore.HasMapOverride(map.uniqueID))
+                ? T("OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip",
+                    "This map is linked to the shared config: assigning changes the shared normal zone of every pawn, so every linked map follows. Use \"Unlink this map and assign only here\" to change only this map.")
+                : T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip",
+                    "This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.");
+            return T("OrderedWork.Zone.Manager.ApplyAllNormalTip",
+                "Choose a zone (or Unrestricted) for every pawn of the selected map.")
+                + "\n" + scopeTip;
+        }
+
+        private void OpenApplyAllNormalZoneDialog(Map? map)
+        {
+            if (map == null)
+            {
+                return;
+            }
+            Map captured = map;
+            Find.WindowStack.Add(new Dialog_ZoneManagerApplyAllNormalZone(captured,
+                delegate(Area? area, bool unlinkOnly)
+                {
+                    ApplyNormalZoneToAllPawns(captured, area, unlinkOnly);
+                }));
+        }
+
+        private void ApplyNormalZoneToAllPawns(Map map, Area? area, bool unlinkOnly)
+        {
+            string? areaName = area != null ? area.Label : null;
+            int count = unlinkOnly
+                ? SafeZoneApi.UnlinkMapAndAssignNormalZoneToAllPawns(map, areaName)
+                : SafeZoneApi.AssignNormalZoneToAllPawns(map, areaName);
+            if (count <= 0)
+            {
+                ShowTransientWarning(T("OrderedWork.Zone.Manager.ApplyAllNormalNoPawns",
+                    "No pawns were updated."));
+                return;
+            }
+            string zoneLabel = area != null && !string.IsNullOrEmpty(area.Label)
+                ? area.Label
+                : T("OrderedWork.Common.Unrestricted", "Unrestricted");
+            SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, map);
+            Messages.Message(string.Format(T("OrderedWork.Zone.Manager.ApplyAllNormalDone",
+                "Assigned {0} to {1} pawn(s) on {2}."), zoneLabel, count,
+                MapLabel(map)), MessageTypeDefOf.TaskCompletion, false);
+        }
+
         private void ToggleMapLink(int mapId, bool isUnique)
         {
             if (!SafeZoneRules.CanToggleMapOverride(mapId >= 0))
@@ -1772,6 +1825,221 @@ namespace OrderedWork.UI
         protected override void SaveColor(Color saved)
         {
             onSave?.Invoke(new Color(saved.r, saved.g, saved.b, 1f));
+        }
+    }
+
+    /// <summary>
+    /// R48 S80: modal dialog that assigns one normal zone (or Unrestricted) to
+    /// every pawn of the selected map. The primary action follows the map link
+    /// (linked map: shared normal zone, linked maps follow; unlinked map: only this
+    /// map) using ApplyNormalZoneToAllPawns. The explicit "Unlink this map and
+    /// assign only here" action calls UnlinkMapAndAssignNormalZoneToAllPawns so a
+    /// linked map never changes every linked map unintentionally.
+    /// </summary>
+    internal sealed class Dialog_ZoneManagerApplyAllNormalZone : Window
+    {
+        private const float WarningHeight = 44f;
+        private readonly Map map;
+        private readonly NormalZoneApplyAllMode mode;
+        private readonly Action<Area?, bool> onApply;
+        private Area? selectedArea;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
+
+        public Dialog_ZoneManagerApplyAllNormalZone(Map map,
+            Action<Area?, bool> onApply)
+        {
+            this.map = map;
+            this.onApply = onApply;
+            mode = SafeZoneRules.ResolveNormalZoneApplyAllMode(
+                SafeZoneStore.HasMapOverride(map.uniqueID));
+            doCloseX = true;
+            doCloseButton = false;
+            resizeable = false;
+            draggable = true;
+            absorbInputAroundWindow = true;
+            closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
+        }
+
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    float maxText = Math.Max(
+                        UiPresetDialog.MeasureTextWidth(Title()),
+                        UiPresetDialog.MeasureTextWidth(MapLine()));
+                    maxText = Math.Max(maxText, UiPresetDialog.MeasureTextWidth(WarningText()));
+                    maxText = Math.Max(maxText, UiPresetDialog.MeasureTextWidth(AssignLabel()));
+                    maxText = Math.Max(maxText, UiPresetDialog.MeasureTextWidth(UnlinkLabel()));
+                    maxText = Math.Max(maxText, UiPresetDialog.MeasureTextWidth(ZoneLabel()));
+                    float contentHeight = UiSpacing.CompactRowHeight
+                        + PresetDialogMetrics.Gap + WarningHeight
+                        + PresetDialogMetrics.Gap + UiSpacing.ControlHeight
+                        + PresetDialogMetrics.Gap + UiSpacing.ControlHeight
+                        + PresetDialogMetrics.Gap + UiSpacing.ControlHeight
+                        + PresetDialogMetrics.Gap + UiSpacing.ControlHeight;
+                    PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
+                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
+            }
+        }
+
+        public override void DoWindowContents(Rect inRect)
+        {
+            if (UiPresetDialog.TryConsumeConfirm())
+            {
+                Apply(false);
+                return;
+            }
+            Text.Font = GameFont.Small;
+            UiPresetDialog.DrawFrame(inRect, Title(), null, out Rect content);
+            UiRows rows = new UiRows(content, UiSpacing.ControlHeight,
+                PresetDialogMetrics.Gap);
+            Rect mapRow = rows.Next(UiSpacing.CompactRowHeight);
+            WorkPanel.DrawRowText(mapRow, MapLine());
+            Rect warningRow = rows.Next(WarningHeight);
+            DrawWrappedMessage(warningRow, WarningText());
+            Rect zoneRow = rows.Next();
+            DrawZoneChoice(zoneRow);
+            if (UiButtonBar.ButtonEllipsis(rows.Next(), AssignLabel(), true,
+                AssignTip()))
+            {
+                Apply(false);
+                return;
+            }
+            if (UiButtonBar.ButtonEllipsis(rows.Next(), UnlinkLabel(), true,
+                UnlinkTip()))
+            {
+                Apply(true);
+                return;
+            }
+            if (UiButtonBar.ButtonEllipsis(rows.Next(),
+                OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"), true, null))
+            {
+                Close();
+            }
+        }
+
+        private void DrawZoneChoice(Rect row)
+        {
+            string label = ZoneLabel();
+            float labelWidth = UiSpacing.FitLabelWidth(Text.CalcSize(label).x,
+                Mathf.Max(0f, row.width * 0.35f));
+            WorkPanel.DrawRowText(new Rect(row.x, row.y, labelWidth, row.height), label);
+            Rect buttonRect = new Rect(row.x + labelWidth + UiSpacing.Pad, row.y,
+                Mathf.Max(0f, row.width - labelWidth - UiSpacing.Pad), row.height);
+            string zoneName = selectedArea != null
+                && !string.IsNullOrEmpty(selectedArea.Label)
+                ? selectedArea.Label
+                : OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted");
+            if (UiButtonBar.ButtonEllipsis(buttonRect, zoneName, true,
+                OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalZoneTip",
+                    "Click to choose a zone of this map, including Unrestricted (none).")))
+            {
+                Find.WindowStack.Add(new Dialog_ZonePicker(map,
+                    OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle",
+                        "Choose normal zone for all pawns"),
+                    delegate(Area? picked)
+                    {
+                        selectedArea = picked;
+                    }));
+            }
+        }
+
+        private void Apply(bool unlinkOnly)
+        {
+            Action<Area?, bool> callback = onApply;
+            Area? area = selectedArea;
+            Close();
+            callback?.Invoke(area, unlinkOnly);
+        }
+
+        private static void DrawWrappedMessage(Rect row, string message)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                return;
+            }
+            TooltipHandler.TipRegion(row, message);
+            bool previousWrap = Text.WordWrap;
+            Text.WordWrap = true;
+            try
+            {
+                Widgets.Label(UiInset.All(row, UiSpacing.Pad), message);
+            }
+            finally
+            {
+                Text.WordWrap = previousWrap;
+            }
+        }
+
+        private string MapLine()
+        {
+            return string.Format(OrderedWorkText.T(
+                "OrderedWork.Zone.Manager.ApplyAllNormalMap", "Map: {0}"),
+                map.ToString());
+        }
+
+        private string WarningText()
+        {
+            return mode == NormalZoneApplyAllMode.SharedLinked
+                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning",
+                    "Warning: this map is linked to the shared config. \"Assign to all pawns\" changes the shared normal zone of every pawn, so every linked map follows. Use \"Unlink this map and assign only here\" to change only this map.")
+                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning",
+                    "This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.");
+        }
+
+        private string AssignLabel()
+        {
+            return mode == NormalZoneApplyAllMode.SharedLinked
+                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignShared",
+                    "Assign to all pawns (shared: affects linked maps)")
+                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignMap",
+                    "Assign to all pawns (only this map)");
+        }
+
+        private string AssignTip()
+        {
+            return mode == NormalZoneApplyAllMode.SharedLinked
+                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip",
+                    "Changes the shared normal zone of every pawn on the map, so every linked map follows.")
+                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip",
+                    "Writes a per-pawn per-map override on this map only; linked maps keep their shared normal zone.");
+        }
+
+        private static string UnlinkLabel()
+        {
+            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlink",
+                "Unlink this map and assign only here");
+        }
+
+        private string UnlinkTip()
+        {
+            return mode == NormalZoneApplyAllMode.SharedLinked
+                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip",
+                    "Creates a per-pawn per-map normal-zone override on this map only, so linked maps keep their shared normal zone unchanged.")
+                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip",
+                    "This map is already unlinked: assigning only here keeps linked maps unchanged.");
+        }
+
+        private static string ZoneLabel()
+        {
+            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel",
+                "Zone:");
+        }
+
+        private static string Title()
+        {
+            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalTitle",
+                "Assign normal zone to all pawns");
         }
     }
 

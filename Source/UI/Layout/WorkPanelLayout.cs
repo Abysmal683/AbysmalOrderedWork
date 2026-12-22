@@ -267,7 +267,6 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneHeaderHeight = 22f;
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
-        public const float MapRowCheckSize = 16f;
         public const float SafeZoneTitleMinWidth = 56f;
         public const float SafeZoneAddMaxRatio = 0.24f;
         public const float SafeZoneSwitchMaxRatio = 0.36f;
@@ -362,15 +361,15 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// R43 S63 / R47 S74: follow-map-view switch keeps its full measured label
-        /// while leaving the map selector its minimum usable width and reserving
-        /// the mini link check next to the map selector button.
+        /// R43 S63 / R48 S78: follow-map-view switch keeps its full measured label
+        /// while leaving the map selector its minimum usable width. The map row has
+        /// no link check any more; map safe-zone config stays behind the scope picker.
         /// </summary>
         public static float MapRowFollowWidth(float rowWidth, float mapLabelWidth,
             float measuredFollowWidth)
         {
             float available = rowWidth - mapLabelWidth
-                - UiSpacing.Pad * 3f - MapRowCheckSize - MapSelectorMinWidth;
+                - UiSpacing.Pad * 3f - MapSelectorMinWidth;
             if (available < 0f)
             {
                 available = 0f;
@@ -384,21 +383,14 @@ namespace OrderedWork.UI.Layout
             float followWidth)
         {
             float width = rowWidth - mapLabelWidth
-                - UiSpacing.Pad * 3f - MapRowCheckSize - followWidth;
+                - UiSpacing.Pad * 3f - followWidth;
             return width > 0f ? width : 0f;
         }
 
-        /// <summary>R47 S74: relative x of the mini link check next to the map selector button.</summary>
-        public static float MapRowCheckX(float rowWidth, float followWidth)
-        {
-            return rowWidth - followWidth - UiSpacing.Pad - MapRowCheckSize;
-        }
-
-        /// <summary>R47 S75: Details Zone map selector width leaving room for the normal-zone link check.</summary>
+        /// <summary>R48 S79: Details Zone map selector width beside the measured title.</summary>
         public static float DetailsMapButtonWidth(float rowWidth, float titleWidth)
         {
-            float width = rowWidth - titleWidth - UiSpacing.Small
-                - MapRowCheckSize - UiSpacing.Pad;
+            float width = rowWidth - titleWidth - UiSpacing.Small - UiSpacing.Pad;
             return width > 0f ? width : 0f;
         }
 
@@ -449,13 +441,6 @@ namespace OrderedWork.UI.Layout
             public Rect ScopeControl;
             public Rect Add;
             public Rect Switch;
-        }
-
-        public static Rect MapRowCheckRect(Rect row, float followWidth)
-        {
-            float size = ZoneManagerMetrics.MapRowCheckSize;
-            return new Rect(row.x + ZoneManagerMetrics.MapRowCheckX(row.width, followWidth),
-                row.y + Mathf.Max(0f, (row.height - size) * 0.5f), size, size);
         }
 
         public static Rect SafeZoneRowLabelRect(Rect row)

@@ -152,8 +152,7 @@ namespace OrderedWork.Core
         ResetAllOverrides = 2,
         ResetAllPawnOverrides = 3,
         ResetAllMapOverrides = 4,
-        ResetPawnOverridesOnMap = 5,
-        ResetPawnMapOverride = 6
+        ResetPawnOverridesOnMap = 5
     }
 
     /// <summary>R43 S62/R44 S64: one deterministic entry in the scope picker.</summary>
@@ -206,6 +205,13 @@ namespace OrderedWork.Core
     {
         Shared = 0,
         MapOverride = 1
+    }
+
+    /// <summary>R48 S80: UI mode of the global apply-to-all normal-zone dialog.</summary>
+    public enum NormalZoneApplyAllMode
+    {
+        SharedLinked = 0,
+        MapOverrideOnly = 1
     }
 
     /// <summary>
@@ -407,16 +413,6 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R47 S75: pure state of the map link mini check: checked means the map
-        /// is linked to the shared config (no map override), unchecked means it
-        /// has a unique per-map override; no map is never linked.
-        /// </summary>
-        public static bool IsMapLinked(bool hasMap, bool hasMapOverride)
-        {
-            return hasMap && !UseMapOverride(hasMapOverride);
-        }
-
-        /// <summary>
         /// R43 S62 / R47 S73: unified link/override control state. A map with an
         /// active override (unlinked) shows the unique state; a linked map shows
         /// the shared state; no map is unavailable.
@@ -492,31 +488,6 @@ namespace OrderedWork.Core
                 Enabled = hasAnyMapOverrides
             });
             return result;
-        }
-
-        /// <summary>
-        /// R46 S70: deterministic scope picker entries for one pawn+map: the
-        /// Inherit/Own toggle (enabling copies the effective map list and
-        /// enabled state into a pawn override) and resetting all of this pawn's
-        /// overrides on the map (safe-zone list/enable and normal zone).
-        /// </summary>
-        public static List<SafeZoneScopeMenuEntry> BuildPawnScopeMenuEntries(
-            bool hasMap, bool hasPawnMapOverride, bool hasAnyPawnOverrideOnMap)
-        {
-            return new List<SafeZoneScopeMenuEntry>
-            {
-                new SafeZoneScopeMenuEntry
-                {
-                    Kind = SafeZoneScopeMenuEntryKind.ToggleOverride,
-                    Enabled = hasMap,
-                    Selected = hasMap && hasPawnMapOverride
-                },
-                new SafeZoneScopeMenuEntry
-                {
-                    Kind = SafeZoneScopeMenuEntryKind.ResetPawnMapOverride,
-                    Enabled = hasMap && hasAnyPawnOverrideOnMap
-                }
-            };
         }
 
         /// <summary>
@@ -961,12 +932,74 @@ namespace OrderedWork.Core
             return false;
         }
 
-        /// <summary>R47 S75: pure state of the normal-zone link mini check for one map.</summary>
+        /// <summary>R47 S75: pure state of the normal-zone link check for one map.</summary>
         public static bool IsNormalZoneLinked(IEnumerable<ZoneBinding>? overrides,
             int mapUniqueId)
         {
             return mapUniqueId >= 0
                 && !HasNormalZoneOverrideForMap(overrides, mapUniqueId);
+        }
+
+        /// <summary>
+        /// R48 S79: switch state of a pawn's per-map safe-zone own override (on =
+        /// the pawn has its own safe-zone block for this map; no map is always off).
+        /// </summary>
+        public static bool ResolvePawnSafeZoneOwnSwitch(bool hasMap,
+            bool hasPawnMapOverride)
+        {
+            return hasMap && hasPawnMapOverride;
+        }
+
+        /// <summary>R48 S79: next list mode when the pawn safe-zone own switch is toggled.</summary>
+        public static SafeZoneMode TogglePawnSafeZoneMode(bool isOwn)
+        {
+            return isOwn ? SafeZoneMode.Inherit : SafeZoneMode.Own;
+        }
+
+        /// <summary>
+        /// R48 S79: switch state of a pawn's per-map normal-zone override (on = a
+        /// unique per-map override; off = linked to the pawn's shared normal zone).
+        /// </summary>
+        public static bool ResolveNormalZoneOverrideSwitch(bool hasMap, bool isLinked)
+        {
+            return hasMap && !isLinked;
+        }
+
+        /// <summary>
+        /// R48 S79: label of a two-state switch child row: the localized format
+        /// receives the localized On/Off token (for example "Own override: On").
+        /// </summary>
+        public static string FormatSwitchLabel(string? format, bool isOn,
+            string? onLabel, string? offLabel)
+        {
+            string state = isOn ? (onLabel ?? "").Trim() : (offLabel ?? "").Trim();
+            string pattern = format ?? "";
+            if (pattern.Contains("{0}"))
+            {
+                return string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture, pattern, state);
+            }
+            return pattern.Length > 0 ? pattern + " " + state : state;
+        }
+
+        /// <summary>
+        /// R48 S80: UI mode of the global apply-to-all normal-zone dialog. A linked
+        /// map (no map override) assigns into the shared config and warns that
+        /// linked maps follow; an unlinked map only touches its own overrides.
+        /// </summary>
+        public static NormalZoneApplyAllMode ResolveNormalZoneApplyAllMode(
+            bool mapHasOverride)
+        {
+            return UseMapOverride(mapHasOverride)
+                ? NormalZoneApplyAllMode.MapOverrideOnly
+                : NormalZoneApplyAllMode.SharedLinked;
+        }
+
+        /// <summary>R48 S80: whether the primary apply-to-all action changes linked maps.</summary>
+        public static bool ApplyAllNormalZoneAffectsLinkedMaps(bool mapHasOverride)
+        {
+            return ResolveNormalZoneApplyAllMode(mapHasOverride)
+                == NormalZoneApplyAllMode.SharedLinked;
         }
 
         /// <summary>

@@ -109,7 +109,7 @@
   <OrderedWork.Zone.ResetAllOverridesTip>Reset this pawn's overrides on every map: normal zone overrides, own safe-zone lists and enabled states.</OrderedWork.Zone.ResetAllOverridesTip>
   <OrderedWork.Zone.ResetAllOverridesDisabledTip>This pawn has no zone overrides to reset.</OrderedWork.Zone.ResetAllOverridesDisabledTip>
   <OrderedWork.Zone.ResetDone>Reset {0} zone override(s) for {1}.</OrderedWork.Zone.ResetDone>
-  <OrderedWork.Zone.PawnScopePickerTitle>Pawn safe-zone scope</OrderedWork.Zone.PawnScopePickerTitle>
+  <OrderedWork.Zone.NormalLinkSwitch>Unique for this map: {0}</OrderedWork.Zone.NormalLinkSwitch>
   <OrderedWork.Zone.CopyConfig>Copy zone config</OrderedWork.Zone.CopyConfig>
   <OrderedWork.Zone.PasteConfig>Paste zone config</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Zone configuration copied from {0}.</OrderedWork.Zone.CopyDone>
@@ -745,8 +745,6 @@
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.MapLinkLinkedTip>Linked to shared config: this map uses the shared safe-zone list and enabled default; editing them changes the shared config for every linked map. Click to unlink and create a unique override for this map.</OrderedWork.Zone.Manager.MapLinkLinkedTip>
-  <OrderedWork.Zone.Manager.MapLinkUnlinkedTip>Unique for this map (unlinked): uses this map's own safe-zone list and enabled default; edits stay isolated. Click to link back to the shared config.</OrderedWork.Zone.Manager.MapLinkUnlinkedTip>
   <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). Linked maps use the shared config: edits change the shared list and enabled default for every linked map. Unlink this map (unique) to isolate edits to this map. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editing: this map's unique config (isolated to this map).</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editing: shared config (used by every linked map).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
@@ -781,28 +779,14 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. Without an override this pawn inherits the map's effective safe-zone list and enabled state; Own creates this pawn's per-map override. Click the scope control to toggle the override or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. Without an override this pawn inherits the map's effective safe-zone list and enabled state. The Own override switch creates this pawn's per-map override; when it is on, the Safe zones switch enables or disables safe zones for this map. Reset overrides in the Zone column resets every override of this pawn.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.Enabled>On</OrderedWork.Zone.SafeZones.Enabled>
   <OrderedWork.Zone.SafeZones.Disabled>Off</OrderedWork.Zone.SafeZones.Disabled>
   <OrderedWork.Zone.SafeZones.EnabledSwitch>Safe zones: {0}</OrderedWork.Zone.SafeZones.EnabledSwitch>
   <OrderedWork.Zone.SafeZones.EnabledSwitchTip>Own safe-zone enabled state for this pawn on this map. Off pauses evaluations, triggers and restores without deleting the list.</OrderedWork.Zone.SafeZones.EnabledSwitchTip>
-  <OrderedWork.Zone.SafeZones.Inheriting>Inheriting</OrderedWork.Zone.SafeZones.Inheriting>
-  <OrderedWork.Zone.SafeZones.Own>Own</OrderedWork.Zone.SafeZones.Own>
-  <OrderedWork.Zone.SafeZones.InheritingTip>Inheriting this map's safe-zone config (linked). Click to use this pawn's own override for this map or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.InheritingTip>
-  <OrderedWork.Zone.SafeZones.OwnTip>Own override for this pawn on this map (safe-zone list and enabled state). Click to disable the override and link back to the map config, or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.OwnTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeEnable>Use own override for this map</OrderedWork.Zone.SafeZones.PawnScopeEnable>
-  <OrderedWork.Zone.SafeZones.PawnScopeDisable>Disable override (inherit)</OrderedWork.Zone.SafeZones.PawnScopeDisable>
-  <OrderedWork.Zone.SafeZones.PawnScopeToggleTip>Enabling copies this map's effective safe-zone list and enabled state into this pawn's own override; disabling links it back to the map config.</OrderedWork.Zone.SafeZones.PawnScopeToggleTip>
-  <OrderedWork.Zone.SafeZones.Reset>Reset</OrderedWork.Zone.SafeZones.Reset>
-  <OrderedWork.Zone.SafeZones.ResetConfirm>Confirm reset</OrderedWork.Zone.SafeZones.ResetConfirm>
-  <OrderedWork.Zone.SafeZones.ResetArmed>Click the same button again within 5 seconds to reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.ResetArmed>
-  <OrderedWork.Zone.SafeZones.ResetTip>Reset this pawn's overrides on this map: own safe-zone list and enabled state, and normal-zone override.</OrderedWork.Zone.SafeZones.ResetTip>
-  <OrderedWork.Zone.SafeZones.ResetDisabledTip>This pawn has nothing to reset on this map.</OrderedWork.Zone.SafeZones.ResetDisabledTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeReset>Reset this pawn's overrides on this map</OrderedWork.Zone.SafeZones.PawnScopeReset>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>Confirm reset this pawn's overrides on this map</OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetArmed>Click the same reset option again within 5 seconds to clear this pawn's safe-zone and normal-zone overrides on this map.</OrderedWork.Zone.SafeZones.PawnScopeResetArmed>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetTip>Requires a second click within 5 seconds to confirm.</OrderedWork.Zone.SafeZones.PawnScopeResetTip>
-  <OrderedWork.Zone.SafeZones.PawnScopeResetDisabledTip>This pawn has nothing to reset on this map.</OrderedWork.Zone.SafeZones.PawnScopeResetDisabledTip>
+  <OrderedWork.Zone.SafeZones.OwnSwitch>Own override: {0}</OrderedWork.Zone.SafeZones.OwnSwitch>
+  <OrderedWork.Zone.SafeZones.OwnSwitchOnTip>Own override active for this map: this pawn uses its own safe-zone list and enabled state. Click to inherit the map's config again.</OrderedWork.Zone.SafeZones.OwnSwitchOnTip>
+  <OrderedWork.Zone.SafeZones.OwnSwitchOffTip>Inheriting the map's safe-zone config. Click to copy it into this pawn's own override for this map.</OrderedWork.Zone.SafeZones.OwnSwitchOffTip>
   <OrderedWork.Zone.SafeZones.Empty>No safe zones.</OrderedWork.Zone.SafeZones.Empty>
   <OrderedWork.Zone.SafeZones.Add>Add</OrderedWork.Zone.SafeZones.Add>
   <OrderedWork.Zone.SafeZones.AddTip>Add a zone from any map to this pawn's own safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
@@ -840,5 +824,25 @@
   <OrderedWork.Zone.Manager.ScopeNoMapOption>No map selected</OrderedWork.Zone.Manager.ScopeNoMapOption>
   <OrderedWork.Zone.Manager.ScopePickerTitle>Safe zone scope</OrderedWork.Zone.Manager.ScopePickerTitle>
   <OrderedWork.Zone.Manager.ScopePickerResetTip>Requires a second click within 5 seconds to confirm.</OrderedWork.Zone.Manager.ScopePickerResetTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormal>Assign normal zone to all pawns</OrderedWork.Zone.Manager.ApplyAllNormal>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Choose a zone (or Unrestricted) for every pawn of the selected map.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>This map is linked to the shared config: assigning changes the shared normal zone of every pawn, so every linked map follows. Use "Unlink this map and assign only here" to change only this map.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Assign normal zone to all pawns</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalMap>Map: {0}</OrderedWork.Zone.Manager.ApplyAllNormalMap>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Warning: this map is linked to the shared config. "Assign to all pawns" changes the shared normal zone of every pawn, so every linked map follows. Use "Unlink this map and assign only here" to change only this map.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Zone:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Click to choose a zone of this map, including Unrestricted (none).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Choose normal zone for all pawns</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>Assign to all pawns (shared: affects linked maps)</OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>Assign to all pawns (only this map)</OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Changes the shared normal zone of every pawn on the map, so every linked map follows.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>Writes a per-pawn per-map override on this map only; linked maps keep their shared normal zone.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Unlink this map and assign only here</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Creates a per-pawn per-map normal-zone override on this map only, so linked maps keep their shared normal zone unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>This map is already unlinked: assigning only here keeps linked maps unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalDone>Assigned {0} to {1} pawn(s) on {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
+  <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No pawns were updated.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>There is nothing to reset.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
 </LanguageData>
