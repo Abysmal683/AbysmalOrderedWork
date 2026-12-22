@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility; Round 40: map id 0 valid everywhere with -1 unset and the one-time legacy 0 sentinel migration, source map never keeps a map override). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility; Round 40: map id 0 valid everywhere with -1 unset and the one-time legacy 0 sentinel migration, source map never keeps a map override; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, scope chip/single header row/source picker with fallback warning and hover × removal, no persisted changes; suite 278). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -162,9 +162,18 @@ legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
   and per-pawn own lists migrate to names (`MigrateLegacyNames`/`MigrateMapLists`), per-pawn
   legacy lists copy into loaded-map entries once (`MigrateLegacyPawnLists`), `RenameName`
   follows area renames in global, map override and pawn lists, and `ToggleName` backs
-  safe-zone membership toggling (max 5). Label-only safe-zone rows in the Zone Manager and
-  the Details Own list reorder with the shared `UiDragState`/`UiDragGhost` body-gap ghost and
-  tooltip, and right-click or double-click removes.
+  safe-zone membership toggling (max 5). Round 42 keeps the same persisted
+  fields: `ResolveEditScope(isUniqueMap, isSourceMap)` is uniform (`GlobalDefault` when the
+  source map or map inherits; `MapOverride` only when an override is active), `ResolveEnabledSwitchScope`
+  delegates to it, `SafeZoneStore.PrepareMapEdit` never auto-creates an override
+  (`EditAutoIsolatesMap` removed), and the source map still cannot enable/keep one. The
+  Zone Manager scope chip toggles the override (`CanToggleMapOverride`) and right-click opens
+  the two-phase `Reset overrides` menu (`ResetAllOverrides`); `Follow map view` is session-only
+  (default OFF, `ShouldFollowMapView` → `CameraJumper.TryJump`) and not persisted. Label-only
+  safe-zone rows in the Zone Manager and the Details Own list reorder with the shared
+  `UiDragState`/`UiDragGhost` body-gap ghost and tooltip, have a hover `×` remove control
+  (`ZoneManagerRects.SafeZoneRowRemoveRect`, `SafeZoneRemoveTip`) and right-click remove;
+  double-click no longer removes.
 - Assignment is gated by `SafeZoneRules.ShouldAssign`: a missing candidate list or missing
   genuine threat need never applies, a matched safe current zone is a no-op, and a matched
   unsafe current zone or a pawn with no current safe-zone match only changes with a real
