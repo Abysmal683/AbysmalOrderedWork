@@ -487,18 +487,6 @@ namespace OrderedWork.Config
             return true;
         }
 
-        /// <summary>Stored legacy source-map unique id; retired (always unset) under the linked maps model.</summary>
-        public static int CopySourceMapUniqueId()
-        {
-            return SafeZoneRules.UnsetMapUniqueId;
-        }
-
-        /// <summary>R47 S73: source map retired; stored selections are ignored (kept only for the compiling UI).</summary>
-        public static bool SaveSourceMapUniqueId(int mapUniqueId)
-        {
-            return false;
-        }
-
         private static SafeZoneMapOverride? FindMapOverrideRaw(
             OrderedWorkGameComponent? component, int mapUniqueId)
         {

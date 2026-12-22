@@ -581,9 +581,8 @@ namespace OrderedWork.Services
         /// <summary>R47 S75/S76: a map is linked to the pawn's shared normal-zone assignment when it has no override.</summary>
         public static bool IsNormalZoneLinked(PawnWorkOrder? entry, int mapUniqueId)
         {
-            return mapUniqueId >= 0
-                && !SafeZoneRules.HasNormalZoneOverrideForMap(
-                    ToCoreBindings(entry?.zones), mapUniqueId);
+            return SafeZoneRules.IsNormalZoneLinked(ToCoreBindings(entry?.zones),
+                mapUniqueId);
         }
 
         /// <summary>

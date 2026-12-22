@@ -901,12 +901,6 @@ namespace OrderedWork.Services
             return reset;
         }
 
-        /// <summary>R46 S71: explicit name for resetting map and pawn overrides across the save.</summary>
-        public static int ResetEverything()
-        {
-            return ResetAllOverrides();
-        }
-
         private static bool ShouldApply(InternalResult result, bool explicitApply)
         {
             SafeZoneDecision decision = result.Public.Decision;

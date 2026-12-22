@@ -267,7 +267,7 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneHeaderHeight = 22f;
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
-        public const float SafeZoneWarningIconSize = 14f;
+        public const float MapRowCheckSize = 16f;
         public const float SafeZoneTitleMinWidth = 56f;
         public const float SafeZoneAddMaxRatio = 0.24f;
         public const float SafeZoneSwitchMaxRatio = 0.36f;
@@ -316,13 +316,12 @@ namespace OrderedWork.UI.Layout
         /// unified scope control. The control keeps its complete text when the
         /// header has room for it, shrinking the title only down to its minimum;
         /// once the control fits completely, any extra space recovers the title up to its full
-        /// preferred width. Add/switch and optional warning keep their measured
-        /// widths. Pure float math for the plain test runner.
+        /// preferred width. Add/switch keep their measured widths. Pure float math
+        /// for the plain test runner.
         /// </summary>
         public static SafeZoneHeaderWidths AllocateSafeZoneHeaderWidths(
             float headerWidth, float measuredTitleWidth,
-            float measuredScopeTextWidth, float addWidth, float switchWidth,
-            bool showWarning)
+            float measuredScopeTextWidth, float addWidth, float switchWidth)
         {
             SafeZoneHeaderWidths result = default(SafeZoneHeaderWidths);
             if (headerWidth <= 0f)
@@ -331,11 +330,8 @@ namespace OrderedWork.UI.Layout
             }
             float add = addWidth > 0f ? addWidth : 0f;
             float toggle = switchWidth > 0f ? switchWidth : 0f;
-            float warning = showWarning
-                ? SafeZoneWarningIconSize + UiSpacing.Pad
-                : 0f;
             float available = headerWidth - add - toggle
-                - UiSpacing.Pad * 3f - warning;
+                - UiSpacing.Pad * 3f;
             if (available <= 0f)
             {
                 return result;
@@ -366,14 +362,15 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// R43 S63: follow-map-view switch keeps its full measured label while
-        /// leaving the map selector its minimum usable width.
+        /// R43 S63 / R47 S74: follow-map-view switch keeps its full measured label
+        /// while leaving the map selector its minimum usable width and reserving
+        /// the mini link check next to the map selector button.
         /// </summary>
         public static float MapRowFollowWidth(float rowWidth, float mapLabelWidth,
             float measuredFollowWidth)
         {
             float available = rowWidth - mapLabelWidth
-                - UiSpacing.Pad * 2f - MapSelectorMinWidth;
+                - UiSpacing.Pad * 3f - MapRowCheckSize - MapSelectorMinWidth;
             if (available < 0f)
             {
                 available = 0f;
@@ -387,7 +384,21 @@ namespace OrderedWork.UI.Layout
             float followWidth)
         {
             float width = rowWidth - mapLabelWidth
-                - UiSpacing.Pad * 2f - followWidth;
+                - UiSpacing.Pad * 3f - MapRowCheckSize - followWidth;
+            return width > 0f ? width : 0f;
+        }
+
+        /// <summary>R47 S74: relative x of the mini link check next to the map selector button.</summary>
+        public static float MapRowCheckX(float rowWidth, float followWidth)
+        {
+            return rowWidth - followWidth - UiSpacing.Pad - MapRowCheckSize;
+        }
+
+        /// <summary>R47 S75: Details Zone map selector width leaving room for the normal-zone link check.</summary>
+        public static float DetailsMapButtonWidth(float rowWidth, float titleWidth)
+        {
+            float width = rowWidth - titleWidth - UiSpacing.Small
+                - MapRowCheckSize - UiSpacing.Pad;
             return width > 0f ? width : 0f;
         }
 
@@ -431,14 +442,20 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     internal static class ZoneManagerRects
     {
-        /// <summary>S62: unified scope/source control header geometry.</summary>
+        /// <summary>S62: unified map link/scope control header geometry.</summary>
         public struct SafeZoneHeaderLayout
         {
             public Rect Title;
             public Rect ScopeControl;
-            public Rect Warning;
             public Rect Add;
             public Rect Switch;
+        }
+
+        public static Rect MapRowCheckRect(Rect row, float followWidth)
+        {
+            float size = ZoneManagerMetrics.MapRowCheckSize;
+            return new Rect(row.x + ZoneManagerMetrics.MapRowCheckX(row.width, followWidth),
+                row.y + Mathf.Max(0f, (row.height - size) * 0.5f), size, size);
         }
 
         public static Rect SafeZoneRowLabelRect(Rect row)
@@ -453,7 +470,7 @@ namespace OrderedWork.UI.Layout
         /// optional fallback warning, Add and enable controls.
         /// </summary>
         public static SafeZoneHeaderLayout SafeZoneHeaderSlots(Rect header,
-            float titleWidth, float addWidth, float switchWidth, bool showWarning)
+            float titleWidth, float addWidth, float switchWidth)
         {
             SafeZoneHeaderLayout result = default(SafeZoneHeaderLayout);
             float gap = UiSpacing.Pad;
@@ -469,15 +486,6 @@ namespace OrderedWork.UI.Layout
             result.Add = new Rect(result.Switch.x - gap - add, header.y, add,
                 header.height);
             float controlRight = result.Add.x - gap;
-            if (showWarning)
-            {
-                float warning = Mathf.Min(ZoneManagerMetrics.SafeZoneWarningIconSize,
-                    Mathf.Max(0f, controlRight - x));
-                result.Warning = new Rect(controlRight - warning,
-                    header.y + Mathf.Max(0f, (header.height - warning) * 0.5f),
-                    warning, warning);
-                controlRight = result.Warning.x - gap;
-            }
             float control = Mathf.Max(0f, controlRight - x);
             result.ScopeControl = new Rect(x, header.y, control, header.height);
             return result;

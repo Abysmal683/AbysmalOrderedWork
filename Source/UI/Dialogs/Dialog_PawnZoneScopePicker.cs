@@ -124,6 +124,10 @@ namespace OrderedWork.UI
 
         private void HandleActionClick(SafeZoneScopeMenuEntry entry)
         {
+            if (!entry.Enabled)
+            {
+                return;
+            }
             if (entry.Kind != SafeZoneScopeMenuEntryKind.ResetPawnMapOverride)
             {
                 onAction?.Invoke(entry.Kind);
@@ -153,9 +157,9 @@ namespace OrderedWork.UI
                             "No map selected");
                     }
                     return entry.Selected
-                        ? T("OrderedWork.Zone.Manager.ScopeDisableOverride",
+                        ? T("OrderedWork.Zone.SafeZones.PawnScopeDisable",
                             "Disable override (inherit)")
-                        : T("OrderedWork.Zone.Manager.ScopeEnableOverride",
+                        : T("OrderedWork.Zone.SafeZones.PawnScopeEnable",
                             "Use own override for this map");
                 case SafeZoneScopeMenuEntryKind.ResetPawnMapOverride:
                     return armed
@@ -174,8 +178,13 @@ namespace OrderedWork.UI
             {
                 case SafeZoneScopeMenuEntryKind.ToggleOverride:
                     return T("OrderedWork.Zone.SafeZones.PawnScopeToggleTip",
-                        "Enabling copies this map's effective safe-zone list and enabled state into this pawn's own override; disabling returns to inherit.");
+                        "Enabling copies this map's effective safe-zone list and enabled state into this pawn's own override; disabling links it back to the map config.");
                 case SafeZoneScopeMenuEntryKind.ResetPawnMapOverride:
+                    if (!entry.Enabled)
+                    {
+                        return T("OrderedWork.Zone.SafeZones.PawnScopeResetDisabledTip",
+                            "This pawn has nothing to reset on this map.");
+                    }
                     return armed
                         ? T("OrderedWork.Zone.SafeZones.PawnScopeResetArmed",
                             "Click the same reset option again within 5 seconds to clear this pawn's safe-zone and normal-zone overrides on this map.")

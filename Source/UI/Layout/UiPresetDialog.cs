@@ -969,4 +969,29 @@ namespace OrderedWork.UI.Layout
             cancelled = didCancel;
         }
     }
+
+    /// <summary>
+    /// R47 S74/S75: shared mini check control used next to map selectors. Draws
+    /// a compact checkbox without a label; disabled checks never toggle.
+    /// </summary>
+    internal static class UiMiniCheck
+    {
+        public static bool Draw(Rect rect, bool isChecked, bool enabled, string? tooltip)
+        {
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(rect, tooltip);
+            }
+            if (rect.width < UiSpacing.Micro || rect.height < UiSpacing.Micro)
+            {
+                return false;
+            }
+            bool value = isChecked;
+            float size = Mathf.Min(ZoneManagerMetrics.MapRowCheckSize,
+                Mathf.Min(rect.width, rect.height));
+            Widgets.Checkbox(new Vector2(rect.x, rect.y + (rect.height - size) * 0.5f),
+                ref value, size, !enabled);
+            return enabled && value != isChecked;
+        }
+    }
 }

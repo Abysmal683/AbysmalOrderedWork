@@ -269,6 +269,8 @@ namespace OrderedWork.UI
             detailZoneMissing = false;
             detailZoneResetArmed = false;
             detailZoneResetUntil = 0f;
+            safeZoneMapResetArmed = false;
+            safeZoneMapResetUntil = 0f;
             detailTabScroll = Vector2.zero;
             Find.Selector.ClearSelection();
             Find.Selector.Select(pawn, true, false);

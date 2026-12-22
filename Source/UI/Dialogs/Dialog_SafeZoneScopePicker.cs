@@ -9,74 +9,40 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// R44 S64: standard picker dialog for the safe-zone scope/source control.
-    /// The action area contains the per-map override toggle plus the two-phase
-    /// reset actions (all overrides, pawns only, maps only). Source-map heirs are
-    /// listed only while the current map inherits (no override); with an override
-    /// the actions stay available and the heir list is omitted. Clicking an
-    /// action or map closes the dialog (reset actions require a second click
-    /// within five seconds) and the Zone Manager refreshes from the callbacks.
+    /// R44 S64 / R47 S74: standard picker dialog for the safe-zone map link/scope
+    /// control. It contains the map link toggle (unlink this map or link it back
+    /// to the shared config) plus the two-phase reset actions (everything, pawns,
+    /// pawn overrides on this map, map overrides). Each reset is disabled while
+    /// its layer has nothing to reset. There is no source-map heir list. Clicking
+    /// an action closes the dialog and the Zone Manager refreshes from callbacks.
     /// </summary>
     internal sealed class Dialog_SafeZoneScopePicker : Window
     {
         private const float ResetConfirmSeconds = 5f;
         private const float ActionRowHeight = UiSpacing.ControlHeight;
-        private const float HeadingHeight = UiSpacing.CompactRowHeight;
-        private const float ListRowHeight = PresetDialogMetrics.RowHeight;
-        private const float ListRowGap = PresetDialogMetrics.RowGap;
 
         private readonly List<SafeZoneScopeMenuEntry> actions =
             new List<SafeZoneScopeMenuEntry>();
-        private readonly List<SafeZoneScopeEntry> sourceMaps =
-            new List<SafeZoneScopeEntry>();
         private readonly bool hasMap;
         private readonly Action<SafeZoneScopeMenuEntryKind> onAction;
-        private readonly Action<int> onSelectSourceMap;
-        private readonly object scrollOwner = new object();
-        private Vector2 scroll;
-        private int selectedIndex = -1;
         private SafeZoneScopeMenuEntryKind? armedReset;
         private float armedUntil;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
-        internal struct SafeZoneScopeEntry
-        {
-            public int UniqueId;
-            public string Label;
-            public bool Selected;
-        }
-
         public Dialog_SafeZoneScopePicker(
             List<SafeZoneScopeMenuEntry> entries,
             bool hasMap,
-            Func<int, string> mapLabel,
-            Action<SafeZoneScopeMenuEntryKind> onAction,
-            Action<int> onSelectSourceMap)
+            Action<SafeZoneScopeMenuEntryKind> onAction)
         {
             this.hasMap = hasMap;
             this.onAction = onAction;
-            this.onSelectSourceMap = onSelectSourceMap;
             if (entries != null)
             {
                 for (int i = 0; i < entries.Count; i++)
                 {
                     SafeZoneScopeMenuEntry? entry = entries[i];
-                    if (entry == null)
-                    {
-                        continue;
-                    }
-                    if (entry.Kind == SafeZoneScopeMenuEntryKind.SelectSourceMap)
-                    {
-                        string label = mapLabel != null ? mapLabel(entry.MapUniqueId) : "";
-                        sourceMaps.Add(new SafeZoneScopeEntry
-                        {
-                            UniqueId = entry.MapUniqueId,
-                            Label = label ?? "",
-                            Selected = entry.Selected
-                        });
-                    }
-                    else
+                    if (entry != null)
                     {
                         actions.Add(entry);
                     }
@@ -108,26 +74,19 @@ namespace OrderedWork.UI
                         maxLabel = Math.Max(maxLabel, UiPresetDialog.MeasureTextWidth(
                             ActionLabel(actions[i], true)));
                     }
-                    for (int i = 0; i < sourceMaps.Count; i++)
-                    {
-                        string label = sourceMaps[i].Label ?? "";
-                        maxLabel = Math.Max(maxLabel,
-                            UiPresetDialog.MeasureTextWidth(label));
-                        maxLabel = Math.Max(maxLabel,
-                            UiPresetDialog.MeasureTextWidth("✓ " + label));
-                    }
                     float rowWidth = PresetDialogMetrics.PickerRowWidth(maxLabel, null);
-                    float scrollbar = sourceMaps.Count > PresetDialogMetrics.MaxVisibleRows
-                        ? PresetDialogMetrics.ScrollbarGutter
-                        : 0f;
                     float contentWidth = rowWidth
-                        + PresetDialogMetrics.BodyPadding * 2f + scrollbar;
+                        + PresetDialogMetrics.BodyPadding * 2f;
                     float maxWidth = PresetDialogMetrics.MaxWindowWidthForScreen(
                         Verse.UI.screenWidth, PresetDialogMetrics.MaxWindowWidth);
                     float width = PresetDialogMetrics.WindowWidth(contentWidth,
                         StandardMargin, PresetDialogMetrics.MinWindowWidth, maxWidth);
+                    float actionsHeight = actions.Count <= 0
+                        ? 0f
+                        : actions.Count * ActionRowHeight
+                            + (actions.Count - 1) * PresetDialogMetrics.Gap;
                     float height = PresetDialogMetrics.HeaderHeight
-                        + PresetDialogMetrics.BodyPadding * 2f + ContentHeight()
+                        + PresetDialogMetrics.BodyPadding * 2f + actionsHeight
                         + StandardMargin * 2f;
                     if (height < PresetDialogMetrics.MinWindowHeight)
                     {
@@ -139,22 +98,6 @@ namespace OrderedWork.UI
             }
         }
 
-        private float ContentHeight()
-        {
-            float actionsHeight = actions.Count <= 0
-                ? 0f
-                : actions.Count * ActionRowHeight
-                    + (actions.Count - 1) * PresetDialogMetrics.Gap;
-            if (sourceMaps.Count == 0)
-            {
-                return actionsHeight;
-            }
-            float listHeight = PresetDialogMetrics.ListBodyHeight(sourceMaps.Count,
-                PresetDialogMetrics.MaxVisibleRows, ListRowHeight, ListRowGap);
-            return actionsHeight + PresetDialogMetrics.Gap + HeadingHeight
-                + PresetDialogMetrics.Gap + listHeight;
-        }
-
         public override void DoWindowContents(Rect inRect)
         {
             if (armedReset.HasValue && Time.realtimeSinceStartup >= armedUntil)
@@ -163,15 +106,6 @@ namespace OrderedWork.UI
             }
             Text.Font = GameFont.Small;
             UiPresetDialog.DrawFrame(inRect, Title(), null, out Rect content);
-            if (sourceMaps.Count > 0)
-            {
-                UiPresetDialog.HandleListKeys(sourceMaps.Count, ref selectedIndex);
-                if (UiPresetDialog.TryConsumeConfirm())
-                {
-                    PickSelectedMap();
-                    return;
-                }
-            }
             UiRows rows = new UiRows(content, ActionRowHeight,
                 PresetDialogMetrics.Gap);
             for (int i = 0; i < actions.Count; i++)
@@ -190,49 +124,14 @@ namespace OrderedWork.UI
                     return;
                 }
             }
-            if (sourceMaps.Count == 0)
-            {
-                return;
-            }
-            Rect heading = rows.Next(HeadingHeight);
-            WorkPanel.DrawRowText(heading,
-                T("OrderedWork.Zone.Manager.ScopePickerInheritFrom", "Source map"));
-            Rect listRect = rows.Remaining;
-            if (listRect.height <= 0f)
-            {
-                return;
-            }
-            UiScrollPane.Draw(listRect, ref scroll,
-                Mathf.Max(listRect.height,
-                    PresetDialogMetrics.ListContentHeight(sourceMaps.Count,
-                        ListRowHeight, ListRowGap)),
-                scrollOwner, delegate(Rect view)
-                {
-                    for (int i = 0; i < sourceMaps.Count; i++)
-                    {
-                        SafeZoneScopeEntry choice = sourceMaps[i];
-                        Rect row = new Rect(0f, i * (ListRowHeight + ListRowGap),
-                            view.width, ListRowHeight);
-                        string label = (choice.Selected ? "✓ " : "")
-                            + (choice.Label ?? "");
-                        PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
-                            label, null, i == selectedIndex,
-                            T("OrderedWork.Zone.Manager.ScopePickerMapTip",
-                                "Inherit safe-zone defaults from this map."),
-                            null);
-                        if (hit.Kind == PresetRowHitKind.Select
-                            || hit.Kind == PresetRowHitKind.Activate)
-                        {
-                            selectedIndex = i;
-                            PickMap(choice);
-                            return;
-                        }
-                    }
-                }, true, 0f, false);
         }
 
         private void HandleActionClick(SafeZoneScopeMenuEntry entry)
         {
+            if (!entry.Enabled)
+            {
+                return;
+            }
             switch (entry.Kind)
             {
                 case SafeZoneScopeMenuEntryKind.ToggleOverride:
@@ -257,21 +156,6 @@ namespace OrderedWork.UI
             }
         }
 
-        private void PickSelectedMap()
-        {
-            if (selectedIndex < 0 || selectedIndex >= sourceMaps.Count)
-            {
-                return;
-            }
-            PickMap(sourceMaps[selectedIndex]);
-        }
-
-        private void PickMap(SafeZoneScopeEntry choice)
-        {
-            onSelectSourceMap?.Invoke(choice.UniqueId);
-            Close();
-        }
-
         private string ActionLabel(SafeZoneScopeMenuEntry entry, bool armed)
         {
             switch (entry.Kind)
@@ -282,28 +166,23 @@ namespace OrderedWork.UI
                         return T("OrderedWork.Zone.Manager.ScopeNoMapOption",
                             "No map selected");
                     }
-                    if (!entry.Enabled)
-                    {
-                        return T("OrderedWork.Zone.Manager.ScopeSourceOverrideDisabled",
-                            "Source map cannot use an override");
-                    }
                     return entry.Selected
                         ? T("OrderedWork.Zone.Manager.ScopeDisableOverride",
-                            "Disable override (inherit)")
+                            "Link this map to shared config")
                         : T("OrderedWork.Zone.Manager.ScopeEnableOverride",
-                            "Use own override for this map");
+                            "Unlink this map (unique for this map)");
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
-                            "Confirm reset all overrides")
+                            "Confirm reset everything")
                         : T("OrderedWork.Zone.Manager.SafeZonesResetAll",
-                            "Reset all overrides");
+                            "Reset everything");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm",
-                            "Confirm reset pawns")
+                            "Confirm reset all pawn overrides")
                         : T("OrderedWork.Zone.Manager.SafeZonesResetPawns",
-                            "Reset pawns");
+                            "Reset all pawn overrides");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
@@ -326,24 +205,44 @@ namespace OrderedWork.UI
             switch (entry.Kind)
             {
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
+                    if (!entry.Enabled)
+                    {
+                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                            "There is nothing to reset.");
+                    }
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetAllArmed",
                             "Click the same reset option again within 5 seconds to reset all map and pawn overrides.")
                         : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
                             "Requires a second click within 5 seconds to confirm.");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
+                    if (!entry.Enabled)
+                    {
+                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                            "There is nothing to reset.");
+                    }
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed",
-                            "Click the same reset option again within 5 seconds to reset pawn own lists and enable overrides.")
+                            "Click the same reset option again within 5 seconds to reset all pawn overrides on every map.")
                         : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
                             "Requires a second click within 5 seconds to confirm.");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
+                    if (!entry.Enabled)
+                    {
+                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                            "There is nothing to reset.");
+                    }
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
                             "Click the same reset option again within 5 seconds to reset all map overrides.")
                         : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
                             "Requires a second click within 5 seconds to confirm.");
                 case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
+                    if (!entry.Enabled)
+                    {
+                        return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                            "There is nothing to reset.");
+                    }
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
                             "Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.")

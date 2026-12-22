@@ -127,15 +127,6 @@ namespace OrderedWork.Core
         public float ExternalBonus { get; set; }
     }
 
-    /// <summary>R39: pure description of one loaded map for source-map selection.</summary>
-    public sealed class SafeZoneSourceMap
-    {
-        public int UniqueId { get; set; }
-        public bool IsPlayerHome { get; set; }
-        public bool IsSettlement { get; set; }
-        public bool Available { get; set; } = true;
-    }
-
     /// <summary>R40: one map-local zone name before cross-map aggregation.</summary>
     public sealed class SafeZoneZoneSource
     {
@@ -160,7 +151,7 @@ namespace OrderedWork.Core
         MapOverride = 2
     }
 
-    /// <summary>R43 S62: two visual states of the unified scope/source control.</summary>
+    /// <summary>R43 S62 / R47 S73: visual states of the unified map link/scope control.</summary>
     public enum SafeZoneScopeControlState
     {
         Unavailable = 0,
@@ -172,7 +163,6 @@ namespace OrderedWork.Core
     public enum SafeZoneScopeMenuEntryKind
     {
         ToggleOverride = 0,
-        SelectSourceMap = 1,
         ResetAllOverrides = 2,
         ResetAllPawnOverrides = 3,
         ResetAllMapOverrides = 4,
@@ -393,8 +383,7 @@ namespace OrderedWork.Core
         /// writes its isolated block; a linked map (no override) edits the shared
         /// global default for every linked map. Any map can be unlinked.
         /// </summary>
-        public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
-            bool isSourceMap = false)
+        public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap)
         {
             return isUniqueMap ? SafeZoneEditScope.MapOverride
                 : SafeZoneEditScope.GlobalDefault;
@@ -405,10 +394,9 @@ namespace OrderedWork.Core
         /// edits: a linked map edits the shared global default; an unlinked map
         /// edits its isolated enabled default.
         /// </summary>
-        public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap,
-            bool isSourceMap = false)
+        public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap)
         {
-            return ResolveEditScope(isUniqueMap, isSourceMap);
+            return ResolveEditScope(isUniqueMap);
         }
 
         /// <summary>
@@ -424,21 +412,30 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R47 S73: any concrete map can link/unlink its own override; there is no
-        /// special source map restriction.
+        /// R47 S73: any concrete map can link/unlink its own override.
         /// </summary>
-        public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap = false)
+        public static bool CanToggleMapOverride(bool hasMap)
         {
             return hasMap;
         }
 
         /// <summary>
+        /// R47 S75: pure state of the map link mini check: checked means the map
+        /// is linked to the shared config (no map override), unchecked means it
+        /// has a unique per-map override; no map is never linked.
+        /// </summary>
+        public static bool IsMapLinked(bool hasMap, bool hasMapOverride)
+        {
+            return hasMap && !UseMapOverride(hasMapOverride);
+        }
+
+        /// <summary>
         /// R43 S62 / R47 S73: unified link/override control state. A map with an
-        /// active override (unlinked) shows the own/override state; a linked map
-        /// shows the shared/inherits state; no map is unavailable.
+        /// active override (unlinked) shows the unique state; a linked map shows
+        /// the shared state; no map is unavailable.
         /// </summary>
         public static SafeZoneScopeControlState ResolveScopeControlState(bool hasMap,
-            bool hasMapOverride, bool isSourceMap = false)
+            bool hasMapOverride)
         {
             if (!hasMap)
             {
@@ -467,25 +464,15 @@ namespace OrderedWork.Core
             }
         }
 
-        /// <summary>R47 S73: source-map heir options are retired; there is no source map.</summary>
-        public static bool ShouldShowSourceMapOptions(SafeZoneScopeControlState state)
-        {
-            return false;
-        }
-
         /// <summary>
-        /// R43 S62/R44 S64/R47 S73: deterministic scope picker entries: override
-        /// link toggle and the two-phase reset actions (all overrides, pawns only,
-        /// maps only, optionally pawn overrides on this map). Source-map heir
-        /// choices were removed with the linked maps model; the legacy sourceMaps
-        /// and resolvedSourceMapUniqueId parameters are kept only so the UI keeps
-        /// compiling until its linked-maps update.
+        /// R43 S62/R44 S64/R47 S74: deterministic scope picker entries: map link
+        /// toggle and the two-phase reset actions (all overrides, pawns only, pawn
+        /// overrides on this map, maps only). There is no source-map heir list;
+        /// each reset is enabled only while its layer has something to reset.
         /// </summary>
         public static List<SafeZoneScopeMenuEntry> BuildScopeMenuEntries(
             SafeZoneScopeControlState state, bool canToggleOverride,
             bool hasAnyMapOverrides, bool hasAnyPawnOverrides,
-            IEnumerable<SafeZoneSourceMap>? sourceMaps,
-            int resolvedSourceMapUniqueId, bool includeMapPawnReset = false,
             bool hasMapPawnOverrides = false)
         {
             List<SafeZoneScopeMenuEntry> result = new List<SafeZoneScopeMenuEntry>
@@ -507,14 +494,11 @@ namespace OrderedWork.Core
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides,
                 Enabled = hasAnyPawnOverrides
             });
-            if (includeMapPawnReset)
+            result.Add(new SafeZoneScopeMenuEntry
             {
-                result.Add(new SafeZoneScopeMenuEntry
-                {
-                    Kind = SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap,
-                    Enabled = hasMapPawnOverrides
-                });
-            }
+                Kind = SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap,
+                Enabled = hasMapPawnOverrides
+            });
             result.Add(new SafeZoneScopeMenuEntry
             {
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
@@ -1027,6 +1011,14 @@ namespace OrderedWork.Core
                 }
             }
             return false;
+        }
+
+        /// <summary>R47 S75: pure state of the normal-zone link mini check for one map.</summary>
+        public static bool IsNormalZoneLinked(IEnumerable<ZoneBinding>? overrides,
+            int mapUniqueId)
+        {
+            return mapUniqueId >= 0
+                && !HasNormalZoneOverrideForMap(overrides, mapUniqueId);
         }
 
         /// <summary>
@@ -1889,13 +1881,6 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return Clamp01(count / capacity);
-        }
-
-        /// <summary>R47 S73: source map retired; never a fallback.</summary>
-        public static bool IsSourceMapFallback(int storedSourceMapUniqueId,
-            int resolvedSourceMapUniqueId)
-        {
-            return false;
         }
 
         public static List<ZoneBinding> CopyClipboardBindings(
