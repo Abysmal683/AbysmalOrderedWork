@@ -91,8 +91,9 @@ namespace OrderedWork
     }
 
     /// <summary>
-    /// Split/Merge UI state. Drawing and host callbacks remain in OrderedWorkMod for now;
-    /// this component owns the draft, scroll, drag and metadata state.
+    /// Split/Merge/Order UI state, drawing and actions. The panel owns the drafts,
+    /// scroll, drag, metadata and persistence state; the host supplies profile
+    /// commits and the shared order-editor component.
     /// </summary>
     internal sealed partial class SplitMergePanel
     {
@@ -104,6 +105,7 @@ namespace OrderedWork
         private const float SplitMergeScrollbarWidth = UiSpacing.RowPadding;
         private const int MaxVisibleListRows = 10;
         private OrderedWorkMod host = null!;
+        private string activeProfile = "default";
 
         internal int EditorMode;
         internal string SplitOrigin = "";
@@ -136,6 +138,7 @@ namespace OrderedWork
         internal string MetaLabel = "";
         internal string MetaDescription = "";
         internal string MetaActionWord = "";
+        internal string SelectedGiverType = "";
         private string splitPendingDelete = "";
         private string mergePendingRevert = "";
         private string orderPendingRevert = "";
@@ -143,9 +146,10 @@ namespace OrderedWork
         private float mergeListScroll;
         private float orderListScroll;
 
-        internal void Draw(Listing_Standard list, OrderedWorkMod owner)
+        internal void Draw(Listing_Standard list, OrderedWorkMod owner, string profile)
         {
             host = owner;
+            activeProfile = profile;
             if (DragState.CancelIfReleased())
             {
                 ResetDrag();
@@ -183,7 +187,7 @@ namespace OrderedWork
                     DrawMergeEditor(list);
                     break;
                 case EditorOrder:
-                    host.DrawOrderEditor(list);
+                    DrawOrderEditor(list);
                     DrawOrderCandidates(list);
                     break;
                 default:
@@ -191,7 +195,6 @@ namespace OrderedWork
                     break;
             }
         }
-
 
         internal void ResetDrafts()
         {
@@ -239,6 +242,305 @@ namespace OrderedWork
             MetaLabel = "";
             MetaDescription = "";
             MetaActionWord = "";
+        }
+
+        internal void HandleSplitMergeDrag()
+        {
+            UiDragState drag = DragState;
+            if (!drag.IsAny)
+            {
+                return;
+            }
+            Event current = Event.current;
+            if (current == null)
+            {
+                return;
+            }
+            if (drag.CancelIfReleased())
+            {
+                ResetDrag();
+                return;
+            }
+            if (current.type == EventType.MouseDrag)
+            {
+                drag.UpdateMoved(current.mousePosition, UiSpacing.Pad);
+                if (drag.Moved)
+                {
+                    current.Use();
+                }
+            }
+            else if (current.type == EventType.MouseUp)
+            {
+                bool fromOrigin = DragFromOrigin;
+                bool mergeMode = DragMergeMode;
+                bool hadTarget = drag.Active;
+                drag.TryComplete(out UiDragResult result);
+                string giver = SplitMergeDragKeys.GiverName(result.SourceKey);
+                int insertIndex = hadTarget && SplitMergeDragKeys.IsDestTarget(result.TargetKey)
+                    ? UiDragGap.InsertIndex(result.TargetIndex, result.Before)
+                    : -1;
+                bool dropInOrigin = OriginArea.Contains(current.mousePosition);
+                bool dropInDest = DestArea.Contains(current.mousePosition);
+                SplitMergeDropResolution drop = SplitMergeDragRules.Resolve(fromOrigin, mergeMode,
+                    dropInOrigin, dropInDest, insertIndex >= 0);
+                if (drop.RemoveFromDraft)
+                {
+                    RemoveDraftGiver(giver, mergeMode);
+                }
+                else if (drop.AddToDraft)
+                {
+                    AddDraftGiver(giver, mergeMode);
+                    if (drop.ReorderMergeDraft)
+                    {
+                        ReorderMergeDraft(giver, insertIndex);
+                    }
+                }
+                else if (drop.ReorderMergeDraft)
+                {
+                    ReorderMergeDraft(giver, insertIndex);
+                }
+                ResetDrag();
+                current.Use();
+                return;
+            }
+
+            if (drag.IsAny && drag.Moved)
+            {
+                string previewLabel = DragPreviewLabel();
+                if (!string.IsNullOrEmpty(previewLabel))
+                {
+                    UiDragGhost.DrawFloating(null, previewLabel, current.mousePosition,
+                        new Vector2(0f, 24f - UiSpacing.Micro),
+                        delegate(Rect card) { DrawSplitMergeRowPreview(card, previewLabel); });
+                }
+            }
+        }
+
+        private void ReorderMergeDraft(string giverName, int insertionIndex)
+        {
+            int current = MergeDraft.IndexOf(giverName);
+            if (current < 0)
+            {
+                return;
+            }
+            int insert = UiDragGap.VisibleGapIndex(insertionIndex, current);
+            MergeDraft.RemoveAt(current);
+            MergeDraft.Insert(Mathf.Clamp(insert, 0, MergeDraft.Count), giverName);
+        }
+
+        private void AddDraftGiver(string giverName, bool mergeMode)
+        {
+            string origin = mergeMode ? MergeOrigin : SplitOrigin;
+            if (!GiverBelongsTo(giverName, origin))
+            {
+                return;
+            }
+            List<string> draft = mergeMode ? MergeDraft : SplitDraft;
+            if (!draft.Contains(giverName))
+            {
+                draft.Add(giverName);
+                if (mergeMode) MergeDirty = true; else SplitDirty = true;
+            }
+        }
+
+        private void RemoveDraftGiver(string giverName, bool mergeMode)
+        {
+            List<string> draft = mergeMode ? MergeDraft : SplitDraft;
+            if (draft.Remove(giverName))
+            {
+                if (mergeMode) MergeDirty = true; else SplitDirty = true;
+            }
+        }
+
+        internal void EnsureSplitMergeDefaults(string profile)
+        {
+            activeProfile = profile;
+            EnsureSplitMergeDefaults();
+        }
+
+        private void EnsureSplitMergeDefaults()
+        {
+            WorkConfigProfile? editing = LoadEditingProfile();
+            string fallback = editing != null
+                ? WorkConfigStore.GetOrderedVisibleWorkTypes(editing).FirstOrDefault()?.defName ?? ""
+                : "";
+            WorkTypeDef selectedGiverDef = DefDatabase<WorkTypeDef>.GetNamedSilentFail(SelectedGiverType);
+            if (selectedGiverDef == null || !selectedGiverDef.visible)
+            {
+                SelectedGiverType = "";
+            }
+            if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(SplitOrigin) == null)
+            {
+                SplitOrigin = fallback;
+                SplitDraft.Clear();
+            }
+            if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(MergeOrigin) == null)
+            {
+                MergeOrigin = fallback;
+                MergeDraft.Clear();
+            }
+            if (!string.IsNullOrEmpty(MergeTarget)
+                && (MergeTarget == MergeOrigin || DefDatabase<WorkTypeDef>.GetNamedSilentFail(MergeTarget) == null))
+            {
+                MergeTarget = "";
+            }
+            if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(SelectedGiverType) == null)
+            {
+                SelectedGiverType = fallback;
+            }
+            SplitDraft.RemoveAll(g => !GiverBelongsTo(g, SplitOrigin));
+            MergeDraft.RemoveAll(g => !GiverBelongsTo(g, MergeOrigin));
+        }
+
+        private WorkConfigProfile? LoadEditingProfile()
+        {
+            WorkConfigProfile? pending = WorkConfigStore.LoadPending(activeProfile);
+            if (pending != null)
+            {
+                return pending;
+            }
+            WorkConfigLoadResult active = WorkConfigStore.LoadActiveWithFallback(activeProfile);
+            return active != null ? active.Profile : null;
+        }
+
+        internal void SafeSplitMergeAction(Action action)
+        {
+            try
+            {
+                action?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                Log.Error("[Ordered Work] Split/Merge action failed: " + exception);
+                Messages.Message(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ApplyFailed",
+                    "Split/Merge could not be applied. Save your game, restart RimWorld and try again."),
+                    MessageTypeDefOf.RejectInput, false);
+            }
+        }
+
+        private static void DrawInlineWarning(Listing_Standard list, string warning)
+        {
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 0.74f, 0.40f, 1f);
+            list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningPrefix", "Warning: {0}"), warning));
+            GUI.color = previous;
+        }
+
+        private void DrawSplitMergeActions(Listing_Standard list, string actionLabel, string? warning, Action onSave, Action onCancel, bool canCancel, string? actionTooltip = null)
+        {
+            Rect actionsRect = list.GetRect(30f);
+            float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / UiSpacing.Pad);
+            Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
+            Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
+
+            if (UiButtonBar.Button(actionRect, actionLabel, string.IsNullOrEmpty(warning), actionTooltip))
+            {
+                SafeSplitMergeAction(onSave);
+            }
+            if (UiButtonBar.Button(cancelRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), canCancel, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
+            {
+                onCancel();
+            }
+            if (!string.IsNullOrEmpty(warning))
+            {
+                DrawInlineWarning(list, warning);
+            }
+        }
+
+        private void DrawOrderEditor(Listing_Standard list)
+        {
+            EnsureSplitMergeDefaults();
+            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Info", "Giver order: choose a WorkType, then drag the destination list. Top = first."));
+            Rect selectorRect = list.GetRect(28f);
+            DrawWorkTypeSelector(selectorRect, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.WorkType", "Work type: "), SelectedGiverType, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.SelectWorkType", "Select Work type"), delegate(string defName)
+            {
+                SelectedGiverType = defName;
+                host.OrderEditor.Reset();
+            });
+
+            host.OrderEditor.Draw(list, host, activeProfile,
+                delegate { return SelectedGiverType; },
+                delegate(string value) { SelectedGiverType = value; },
+                delegate(string value) { host.SetProfileStatus(value); });
+            DrawInlineWarning(list, string.IsNullOrEmpty(SelectedGiverType)
+                ? OrderedWorkMod.ConfigText("OrderedWork.Config.Order.NoSelectionWarning", "Select a WorkType with out-of-order Givers.")
+                : OrderedWorkMod.ConfigText("OrderedWork.Config.Order.ReorderWarning", "Apply reorders only the Givers already present."));
+            list.Gap(10f);
+        }
+
+        private void DrawWorkTypeSelector(Rect rect, string prefix, string? selectedDefName, string title, Action<string> onSelect, string? excludeDefName = null)
+        {
+            WorkTypeDef? selected = DefDatabase<WorkTypeDef>.GetNamedSilentFail(selectedDefName);
+            string label = selected != null ? WorkTypePaletteView.DisplayName(selected) : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectMarker", "(select)");
+            if (!Widgets.ButtonText(rect, prefix + label + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.DropdownArrow", "  ▼")))
+            {
+                return;
+            }
+
+            List<WorkTypeDef> options = DefDatabase<WorkTypeDef>.AllDefsListForReading
+                .Where(w => w != null && w.visible && (string.IsNullOrEmpty(excludeDefName) || w.defName != excludeDefName))
+                .OrderByDescending(w => w.naturalPriority)
+                .ToList();
+
+            Find.WindowStack.Add(new WorkTypeDropdownWindow(
+                title,
+                options,
+                selected,
+                delegate(WorkTypeDef wt)
+                {
+                    if (wt != null && onSelect != null)
+                    {
+                        onSelect(wt.defName);
+                    }
+                }));
+        }
+
+        private string BuildSplitDefName(string label)
+        {
+            string baseName = Sanitize(label ?? "");
+            if (string.IsNullOrEmpty(baseName))
+            {
+                baseName = "Split";
+            }
+
+            WorkConfigProfile? currentProfile = LoadEditingProfile();
+            int suffix = (currentProfile != null ? currentProfile.WorkTypes.Count : 0) + 1;
+            string defName = "OrderedWork_" + baseName + "_" + suffix;
+            while ((currentProfile != null && currentProfile.WorkTypes.ContainsKey(defName))
+                || DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName) != null)
+            {
+                suffix++;
+                defName = "OrderedWork_" + baseName + "_" + suffix;
+            }
+            return defName;
+        }
+
+        private static string Sanitize(string text)
+        {
+            char[] chars = text.Trim().Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray();
+            return new string(chars);
+        }
+
+        private static bool GiverBelongsTo(string giverName, string workTypeDefName)
+        {
+            if (string.IsNullOrEmpty(giverName) || string.IsNullOrEmpty(workTypeDefName))
+            {
+                return false;
+            }
+            WorkGiverDef giver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(giverName);
+            return giver != null && giver.workType != null && giver.workType.defName == workTypeDefName;
+        }
+
+        private static List<WorkGiverDef> GiversForWorkType(string workTypeDefName)
+        {
+            if (string.IsNullOrEmpty(workTypeDefName))
+            {
+                return new List<WorkGiverDef>();
+            }
+            return DefDatabase<WorkGiverDef>.AllDefsListForReading
+                .Where(g => g != null && g.workType != null && g.workType.defName == workTypeDefName)
+                .OrderByDescending(g => g.priorityInType)
+                .ToList();
         }
     }
 }

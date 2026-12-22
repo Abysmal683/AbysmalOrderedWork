@@ -46,7 +46,7 @@ namespace OrderedWork
 
         private void DrawExistingSplits(Listing_Standard list)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             if (profile == null)
             {
                 return;
@@ -92,7 +92,7 @@ namespace OrderedWork
                     else
                     {
                         string defName = pair.Key;
-                        host.SafeSplitMergeAction(delegate { DeleteSplit(defName); });
+                        SafeSplitMergeAction(delegate { DeleteSplit(defName); });
                     }
                 }
             });

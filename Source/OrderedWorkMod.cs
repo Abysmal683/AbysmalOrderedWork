@@ -21,18 +21,6 @@ namespace OrderedWork
         private const int TabRules = 0;
         private const int TabGeneral = 1;
 
-        // Split/Merge editor geometry: rows are whole multiples of the row height, so a
-        // column never draws a partially clipped row and needs no nested clipping group.
-        private const float SplitMergeRowHeight = 24f;
-        private const int SplitMergeVisibleRows = 10;
-        private const float SplitMergeColumnHeight = SplitMergeRowHeight * SplitMergeVisibleRows;
-        private const float SplitMergeScrollbarWidth = 6f;
-
-        // Split/Merge/Order editor modes are UI-only.
-        private const int EditorSplit = 0;
-        private const int EditorMerge = 1;
-        private const int EditorOrder = 2;
-
         private Vector2 scroll;
 
         // Measured from Listing_Standard.CurHeight after each draw and reused next frame so
@@ -42,10 +30,6 @@ namespace OrderedWork
         // Tab selection is intentionally UI-only; it is not scribed to settings.
         private int settingsTab = TabRules;
         private readonly SplitMergePanel splitMerge = new SplitMergePanel();
-
-        // Order mode origin. Kept as UI-only state; the saved order itself lives in settings.
-        private string selectedGiverType = "";
-        internal string SelectedGiverType { get { return selectedGiverType; } set { selectedGiverType = value; } }
 
 
         private int dragKind;
@@ -58,6 +42,9 @@ namespace OrderedWork
         private bool profileNameInitialized;
         private string profileStatus = "";
         private readonly ProfilesPanel profilesPanel = new ProfilesPanel();
+
+        internal OrderEditorPanel OrderEditor { get { return orderEditorPanel; } }
+        internal void SetProfileStatus(string status) { profileStatus = status; }
 
         public OrderedWorkMod(ModContentPack content) : base(content)
         {
@@ -149,7 +136,7 @@ namespace OrderedWork
 
         internal void ResetEditorUiState()
         {
-            ResetSplitMergeDrag();
+            splitMerge.ResetDrag();
         }
 
 
@@ -202,12 +189,12 @@ namespace OrderedWork
                     }
                     WorkConfigStore.SavePending(clean);
                     OrderedWorkStartup.ApplyProfileNow(clean, Settings, this);
-                    selectedGiverType = WorkConfigStore.GetOrderedVisibleWorkTypes(clean).FirstOrDefault()?.defName ?? "";
+                    splitMerge.SelectedGiverType = WorkConfigStore.GetOrderedVisibleWorkTypes(clean).FirstOrDefault()?.defName ?? "";
                 }
                 else
                 {
                     Log.Warning("[Ordered Work] Reset skipped active profile: reference.json is missing.");
-                    selectedGiverType = WorkConfigStore.GetOrderedVisibleWorkTypes(
+                    splitMerge.SelectedGiverType = WorkConfigStore.GetOrderedVisibleWorkTypes(
                         WorkConfigStore.LoadEditingProfile(activeProfileName)).FirstOrDefault()?.defName ?? "";
                 }
 
@@ -215,7 +202,7 @@ namespace OrderedWork
                 ResetEditorUiState();
                 dragKind = 0;
                 dragIndex = -1;
-                EnsureSplitMergeDefaults();
+                splitMerge.EnsureSplitMergeDefaults(activeProfileName);
                 Messages.Message(ConfigText("OrderedWork.Config.Reset.ConfigReset", "Ordered Work config reset."), MessageTypeDefOf.TaskCompletion, false);
             }
             catch (Exception exception)

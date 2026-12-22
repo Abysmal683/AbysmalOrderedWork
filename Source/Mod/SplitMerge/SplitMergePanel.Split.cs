@@ -19,8 +19,8 @@ namespace OrderedWork
                 return;
             }
 
-            string newDefName = host.BuildSplitDefName(SplitName);
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            string newDefName = BuildSplitDefName(SplitName);
+            WorkConfigProfile? profile = LoadEditingProfile();
             string mod = host.Content != null && host.Content.ModMetaData != null
                 ? host.Content.PackageId
                 : "nightmare123487.OrderedWork";
@@ -58,7 +58,7 @@ namespace OrderedWork
             Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);
             if (UiButtonBar.Button(cells[0], OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SaveMetadata", "Save metadata"), true))
             {
-                host.SafeSplitMergeAction(delegate { SaveSplitMetadata(); });
+                SafeSplitMergeAction(delegate { SaveSplitMetadata(); });
             }
             if (UiButtonBar.Button(cells[1], OrderedWorkMod.ConfigText("OrderedWork.Config.Common.Cancel", "Cancel"), true))
             {
@@ -68,7 +68,7 @@ namespace OrderedWork
 
         private void SaveSplitMetadata()
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             if (profile == null || string.IsNullOrEmpty(MetaDefName)
                 || !profile.WorkTypes.TryGetValue(MetaDefName, out WorkTypeConfig? split)
                 || split == null || split.Vanilla || string.IsNullOrEmpty(split.Base))
@@ -86,7 +86,7 @@ namespace OrderedWork
 
         private void DeleteSplit(string defName)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             if (profile == null || string.IsNullOrEmpty(defName)
                 || !profile.WorkTypes.TryGetValue(defName, out WorkTypeConfig? split)
                 || split == null || split.Vanilla || string.IsNullOrEmpty(split.Base))
@@ -141,10 +141,10 @@ namespace OrderedWork
 
         internal void DrawSplitEditor(Listing_Standard list)
         {
-            host.EnsureSplitMergeDefaults();
+            EnsureSplitMergeDefaults();
 
             Rect originRect = list.GetRect(28f);
-            host.DrawWorkTypeSelector(originRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginWorkType", "Origin work type: "), SplitOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
+            DrawWorkTypeSelector(originRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginWorkType", "Origin work type: "), SplitOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
             {
                 SplitOrigin = defName;
                 SplitDraft.Clear();
@@ -166,11 +166,11 @@ namespace OrderedWork
             SplitDescription = Widgets.TextField(new Rect(descRow.x + 114f, descRow.y, Mathf.Max(60f, descRow.width - 114f), 24f), SplitDescription ?? "");
             if (!string.IsNullOrWhiteSpace(SplitName))
             {
-                list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DefName", "defName: {0}"), host.BuildSplitDefName(SplitName)));
+                list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DefName", "defName: {0}"), BuildSplitDefName(SplitName)));
             }
 
             list.Gap(UiSpacing.Pad);
-            List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(SplitOrigin);
+            List<WorkGiverDef> originGivers = GiversForWorkType(SplitOrigin);
             List<string> originNames = originGivers.Select(g => g.defName).ToList();
             HashSet<string> draftSet = new HashSet<string>(SplitDraft);
 
@@ -193,7 +193,7 @@ namespace OrderedWork
             DrawGiverColumn(right, SplitDraft, draftSet, false, false, ref SplitDraftScroll, null, 2);
 
             string? warning = SplitValidationWarning();
-            host.DrawSplitMergeActions(list, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Add", "Add split"), warning,
+            DrawSplitMergeActions(list, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Add", "Add split"), warning,
                 delegate
                 {
                     SaveSplit();
@@ -208,7 +208,7 @@ namespace OrderedWork
                     SplitDirty = false;
                 }, SplitDirty, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.AddTip", "Create a new WorkType from the selected origin Givers."));
 
-            host.HandleSplitMergeDrag();
+            HandleSplitMergeDrag();
             list.Gap(UiSpacing.Small);
             DrawExistingSplits(list);
         }
@@ -229,14 +229,14 @@ namespace OrderedWork
             {
                 return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnDragOne", "Drag at least one origin giver into Split destination.");
             }
-            List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(SplitOrigin);
+            List<WorkGiverDef> originGivers = GiversForWorkType(SplitOrigin);
             if (!OrderedWorkMod.Settings.allowEmptyOrigin && originGivers.Count > 0 && SplitDraft.Count >= originGivers.Count)
             {
                 return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnLeaveOrigin", "This split would leave the origin empty. Leave at least one giver or enable 'Allow empty origin'.");
             }
             foreach (string giver in SplitDraft)
             {
-                if (!OrderedWorkMod.GiverBelongsTo(giver, SplitOrigin))
+                if (!GiverBelongsTo(giver, SplitOrigin))
                 {
                     return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnGiversBelong", "Every split giver must belong to the selected origin.");
                 }

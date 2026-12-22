@@ -23,7 +23,7 @@ namespace OrderedWork
                 return;
             }
 
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             if (profile == null
                 || !profile.WorkTypes.TryGetValue(MergeOrigin, out WorkTypeConfig? origin)
                 || origin == null
@@ -98,11 +98,11 @@ namespace OrderedWork
 
         internal void DrawMergeEditor(Listing_Standard list)
         {
-            host.EnsureSplitMergeDefaults();
+            EnsureSplitMergeDefaults();
 
             Rect selectorRect = list.GetRect(28f);
             float selectorHalf = (selectorRect.width - UiSpacing.Small) * 0.5f;
-            host.DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, 28f),
+            DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Origin", "Origin: "), MergeOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
                 {
                     MergeOrigin = defName;
@@ -114,7 +114,7 @@ namespace OrderedWork
                         MergeTarget = "";
                     }
                 });
-            host.DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, 28f),
+            DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, 28f),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Target", "Target: "), MergeTarget, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectTarget", "Select merge target"), delegate(string defName)
                 {
                     MergeTarget = defName;
@@ -123,10 +123,10 @@ namespace OrderedWork
                 MergeOrigin);
 
             list.Gap(UiSpacing.Pad);
-            List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(MergeOrigin);
+            List<WorkGiverDef> originGivers = GiversForWorkType(MergeOrigin);
             List<string> originNames = originGivers.Select(g => g.defName).ToList();
             HashSet<string> draftSet = new HashSet<string>(MergeDraft);
-            List<string> existingTarget = OrderedWorkMod.GiversForWorkType(MergeTarget).Select(g => g.defName).ToList();
+            List<string> existingTarget = GiversForWorkType(MergeTarget).Select(g => g.defName).ToList();
 
             Rect headerRect = list.GetRect(20f);
             float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
@@ -162,11 +162,11 @@ namespace OrderedWork
             string? allWarning = MergeValidationWarning(true);
             if (UiButtonBar.Button(selectedRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeSelected", "Merge selected"), string.IsNullOrEmpty(selectedWarning), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeSelectedTip", "Move the selected origin Givers into the target.")))
             {
-                host.SafeSplitMergeAction(delegate { SaveMerge(MergeDraft); });
+                SafeSplitMergeAction(delegate { SaveMerge(MergeDraft); });
             }
             if (UiButtonBar.Button(allRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeAll", "Merge all"), string.IsNullOrEmpty(allWarning), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeAllTip", "Move every origin Giver into the target.")))
             {
-                host.SafeSplitMergeAction(delegate { SaveMerge(originNames); });
+                SafeSplitMergeAction(delegate { SaveMerge(originNames); });
             }
             if (UiButtonBar.Button(cancelRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), MergeDirty, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
             {
@@ -176,14 +176,14 @@ namespace OrderedWork
             }
             if (!string.IsNullOrEmpty(selectedWarning))
             {
-                OrderedWorkMod.DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningSelected", "Merge selected: {0}"), selectedWarning));
+                DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningSelected", "Merge selected: {0}"), selectedWarning));
             }
             if (!string.IsNullOrEmpty(allWarning))
             {
-                OrderedWorkMod.DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningAll", "Merge all: {0}"), allWarning));
+                DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningAll", "Merge all: {0}"), allWarning));
             }
 
-            host.HandleSplitMergeDrag();
+            HandleSplitMergeDrag();
             list.Gap(UiSpacing.Small);
             DrawMergeCandidates(list);
         }
@@ -203,7 +203,7 @@ namespace OrderedWork
             {
                 return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnTargetDifferent", "Target must be a different work type.");
             }
-            List<WorkGiverDef> originGivers = OrderedWorkMod.GiversForWorkType(MergeOrigin);
+            List<WorkGiverDef> originGivers = GiversForWorkType(MergeOrigin);
             if (all)
             {
                 if (originGivers.Count == 0)
@@ -226,7 +226,7 @@ namespace OrderedWork
             }
             foreach (string giver in MergeDraft)
             {
-                if (!OrderedWorkMod.GiverBelongsTo(giver, MergeOrigin))
+                if (!GiverBelongsTo(giver, MergeOrigin))
                 {
                     return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnMergeGiversBelong", "Every merge giver must belong to the selected origin.");
                 }

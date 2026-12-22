@@ -14,7 +14,7 @@ namespace OrderedWork
     {
         private void DrawOrderCandidates(Listing_Standard list)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             if (profile == null || reference == null)
             {
@@ -67,7 +67,7 @@ namespace OrderedWork
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Select", "Select")))
                 {
-                    host.SelectedGiverType = pair.Key;
+                    SelectedGiverType = pair.Key;
                     host.ResetGiverOrderDraft();
                     orderPendingRevert = "";
                 }
@@ -84,14 +84,14 @@ namespace OrderedWork
                     else
                     {
                         string defName = pair.Key;
-                        host.SafeSplitMergeAction(delegate { RevertOrder(defName); });
+                        SafeSplitMergeAction(delegate { RevertOrder(defName); });
                     }
                 }
             });
         }
         private void DrawMergeCandidates(Listing_Standard list)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             if (profile == null || reference == null)
             {
@@ -175,7 +175,7 @@ namespace OrderedWork
                     else
                     {
                         string defName = pair.Key;
-                        host.SafeSplitMergeAction(delegate { RevertMerge(defName); });
+                        SafeSplitMergeAction(delegate { RevertMerge(defName); });
                     }
                 }
             });

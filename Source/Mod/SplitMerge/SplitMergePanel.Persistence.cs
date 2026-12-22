@@ -8,7 +8,7 @@ namespace OrderedWork
     {
         private void RevertMerge(string defName)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             if (profile == null || reference == null || !WorkConfigReconciler.RevertMerge(profile, reference, defName))
             {
@@ -22,7 +22,7 @@ namespace OrderedWork
 
         private void RevertOrder(string defName)
         {
-            WorkConfigProfile? profile = host.LoadEditingProfile();
+            WorkConfigProfile? profile = LoadEditingProfile();
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             if (profile == null || reference == null || !WorkConfigReconciler.RevertOrder(profile, reference, defName))
             {

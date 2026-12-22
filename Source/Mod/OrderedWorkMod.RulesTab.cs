@@ -46,7 +46,7 @@ namespace OrderedWork
 
         private void DrawRulesTab(Listing_Standard list)
         {
-            EnsureSplitMergeDefaults();
+            splitMerge.EnsureSplitMergeDefaults(activeProfileName);
 
             list.Label(ConfigText("OrderedWork.Config.Rules.RestartNotice",
                 "Ordered Work (Core) - changes apply on restart."));
@@ -178,7 +178,7 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.Rules.SplitNotice",
                     "Split copies work tags, skills, life stages and mech availability."));
                 DrawAllowEmptyOriginToggle(list);
-                splitMerge.Draw(list, this);
+                splitMerge.Draw(list, this, activeProfileName);
                 list.Label(ConfigText("OrderedWork.Config.Rules.RestartApply",
                     "Split/Merge changes take effect after a restart."));
             }

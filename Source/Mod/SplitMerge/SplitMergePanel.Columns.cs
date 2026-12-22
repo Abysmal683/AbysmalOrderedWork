@@ -55,16 +55,16 @@ namespace OrderedWork
             float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
             Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
 
-            OrderedWorkMod.HandleColumnWheel(area, track, maxScroll, ref scroll);
-            host.HandleColumnScrollbarInput(2, track, area.height, maxScroll, ref scroll);
-            OrderedWorkMod.ClampColumnScroll(maxScroll, ref scroll);
+            HandleColumnWheel(area, track, maxScroll, ref scroll);
+            HandleColumnScrollbarInput(2, track, area.height, maxScroll, ref scroll);
+            ClampColumnScroll(maxScroll, ref scroll);
 
             if (fixedCount + incomingCount == 0 && totalSlots == 0)
             {
                 Widgets.Label(
                     new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
-                host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
+                DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
                 MergeDropIndex = -1;
                 return;
             }
@@ -84,7 +84,7 @@ namespace OrderedWork
                 string name = existingNames![i] ?? "";
                 Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
                 UiZebra.Draw(row, i);
-                host.DrawSplitMergeRow(row, (i + 1) + ". " + name, true,
+                DrawSplitMergeRow(row, (i + 1) + ". " + name, true,
                     OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Fixed", "(fixed)"), false);
             }
 
@@ -136,7 +136,7 @@ namespace OrderedWork
                         && DragState.TargetIndex == j
                         && string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestKey(name), StringComparison.Ordinal);
                     int position = fixedCount + j + 1;
-                    host.DrawSplitMergeRow(row, position + ". " + name, false, null, true, source, lineTargetRow);
+                    DrawSplitMergeRow(row, position + ". " + name, false, null, true, source, lineTargetRow);
                     if (lineTargetRow)
                     {
                         UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
@@ -215,7 +215,7 @@ namespace OrderedWork
                 && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey)
                 ? UiDragGap.InsertIndex(DragState.TargetIndex, DragState.TargetBefore)
                 : -1;
-            host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
+            DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
         }
 
         internal void DrawGiverColumn(
@@ -275,16 +275,16 @@ namespace OrderedWork
             float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
             Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
 
-            OrderedWorkMod.HandleColumnWheel(area, track, maxScroll, ref scroll);
-            host.HandleColumnScrollbarInput(columnId, track, area.height, maxScroll, ref scroll);
-            OrderedWorkMod.ClampColumnScroll(maxScroll, ref scroll);
+            HandleColumnWheel(area, track, maxScroll, ref scroll);
+            HandleColumnScrollbarInput(columnId, track, area.height, maxScroll, ref scroll);
+            ClampColumnScroll(maxScroll, ref scroll);
 
             if (!hasRows && slots == 0)
             {
                 Widgets.Label(
                     new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
                     originSide ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
-                host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
+                DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
                 return;
             }
 
@@ -327,7 +327,7 @@ namespace OrderedWork
                         && DragState.TargetIndex == i
                         && string.Equals(DragState.TargetKey, SplitMergeDragKeys.OriginKey(name), StringComparison.Ordinal);
                     bool inDraft = originSide && draftNames.Contains(name);
-                    host.DrawSplitMergeRow(row, name, inDraft, inDraft ? draftMarker : null, true, source, dropTarget);
+                    DrawSplitMergeRow(row, name, inDraft, inDraft ? draftMarker : null, true, source, dropTarget);
 
                     if (!DragState.IsAny)
                     {
@@ -372,7 +372,7 @@ namespace OrderedWork
                 DragState.ClearTarget();
             }
 
-            host.DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
+            DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
         }
 
         internal string DragPreviewLabel()
@@ -400,11 +400,150 @@ namespace OrderedWork
             }
             if (dragMergeMode)
             {
-                int fixedCount = OrderedWorkMod.GiversForWorkType(MergeTarget).Count;
+                int fixedCount = GiversForWorkType(MergeTarget).Count;
                 int position = Mathf.Clamp(DragState.SourceIndex, 0, Mathf.Max(0, MergeDraft.Count - 1));
                 return (fixedCount + position + 1) + ". " + giver;
             }
             return giver;
+        }
+
+        private static void HandleColumnWheel(Rect area, Rect track, float maxScroll, ref float scroll)
+        {
+            if (maxScroll <= 0f)
+            {
+                return;
+            }
+
+            Event current = Event.current;
+            if (current.type != EventType.ScrollWheel)
+            {
+                return;
+            }
+
+            bool ctrl = current.control || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool overTrack = track.Contains(current.mousePosition);
+            bool ctrlOverColumn = ctrl && Mouse.IsOver(area);
+            if (!overTrack && !ctrlOverColumn)
+            {
+                // Not ours: leave the event alone so the outer settings scroll handles the wheel.
+                return;
+            }
+
+            OrderedWorkMod.ApplyWheelStep(current, maxScroll, ref scroll, SplitMergeRowHeight);
+            current.Use();
+        }
+
+        private void HandleColumnScrollbarInput(int columnId, Rect track, float visibleHeight, float maxScroll, ref float scroll)
+        {
+            if (maxScroll <= 0f)
+            {
+                if (ScrollDragColumn == columnId)
+                {
+                    ScrollDragColumn = 0;
+                }
+                return;
+            }
+
+            Event current = Event.current;
+            if (current.type == EventType.MouseDown && current.button == 0 && track.Contains(current.mousePosition))
+            {
+                ScrollDragColumn = columnId;
+                UpdateColumnScrollFromMouse(track, visibleHeight, maxScroll, current.mousePosition.y, ref scroll);
+                current.Use();
+            }
+            else if (ScrollDragColumn == columnId && current.type == EventType.MouseDrag)
+            {
+                UpdateColumnScrollFromMouse(track, visibleHeight, maxScroll, current.mousePosition.y, ref scroll);
+                current.Use();
+            }
+            else if (ScrollDragColumn == columnId && current.type == EventType.MouseUp)
+            {
+                ScrollDragColumn = 0;
+                current.Use();
+            }
+        }
+
+        private static void UpdateColumnScrollFromMouse(Rect track, float visibleHeight, float maxScroll, float mouseY, ref float scroll)
+        {
+            float contentHeight = visibleHeight + maxScroll;
+            float thumbHeight = Mathf.Clamp(track.height * (visibleHeight / contentHeight), 20f, track.height);
+            float travel = track.height - thumbHeight;
+            float t = travel <= 0f ? 0f : (mouseY - track.y - thumbHeight * 0.5f) / travel;
+            scroll = Mathf.Clamp01(t) * maxScroll;
+        }
+
+        private static void ClampColumnScroll(float maxScroll, ref float scroll)
+        {
+            // Keep scroll on whole rows so no row is ever drawn half-clipped.
+            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
+            scroll = Mathf.Floor(scroll / SplitMergeRowHeight) * SplitMergeRowHeight;
+            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
+        }
+
+        private void DrawColumnScrollbar(Rect track, float visibleHeight, float maxScroll, float scroll, int columnId)
+        {
+            if (maxScroll <= 0f)
+            {
+                return;
+            }
+
+            Widgets.DrawBoxSolid(track, new Color(0.05f, 0.05f, 0.06f, 0.80f));
+            float contentHeight = visibleHeight + maxScroll;
+            float thumbHeight = Mathf.Clamp(track.height * (visibleHeight / contentHeight), 20f, track.height);
+            float travel = track.height - thumbHeight;
+            float t = Mathf.Clamp01(scroll / maxScroll);
+            Rect thumb = new Rect(track.x + 1f, track.y + travel * t, track.width - UiSpacing.Micro, thumbHeight);
+            bool active = ScrollDragColumn == columnId;
+            Color color = active || Mouse.IsOver(thumb)
+                ? new Color(0.72f, 0.80f, 0.92f, 1f)
+                : new Color(0.48f, 0.53f, 0.60f, 0.95f);
+            Widgets.DrawBoxSolid(thumb, color);
+            TooltipHandler.TipRegion(track, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ScrollbarTip", "Scrollbar: drag it, or Ctrl+wheel over this column. A plain wheel scrolls the settings."));
+        }
+
+        private void DrawSplitMergeRow(Rect row, string giverName, bool inDraft, string? draftMarker,
+            bool showHandle = true, bool source = false, bool dropTarget = false)
+        {
+            if (Mouse.IsOver(row))
+            {
+                Widgets.DrawHighlight(row);
+            }
+            else if (inDraft)
+            {
+                Widgets.DrawBoxSolid(row, new Color(0.30f, 0.30f, 0.30f, 0.30f));
+            }
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, false,
+                source || dropTarget ? UiColors.SelectionGreen : (Color?)null);
+
+            string text = SplitMergeRowText(giverName, draftMarker);
+            Color previous = GUI.color;
+            if (inDraft && !source)
+            {
+                GUI.color = new Color(0.62f, 0.62f, 0.62f, 0.90f);
+            }
+            DrawSplitMergeRowLabel(row, text, showHandle);
+            GUI.color = previous;
+        }
+
+        private static void DrawSplitMergeRowPreview(Rect row, string text)
+        {
+            Widgets.DrawBoxSolid(row, UiColors.Card);
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, false);
+            DrawSplitMergeRowLabel(row, text, true);
+        }
+
+        private static string SplitMergeRowText(string giverName, string? draftMarker)
+        {
+            return string.IsNullOrEmpty(draftMarker) ? giverName : giverName + "  " + draftMarker;
+        }
+
+        private static void DrawSplitMergeRowLabel(Rect row, string text, bool showHandle)
+        {
+            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 26f, row.height), text);
+            if (showHandle)
+            {
+                Widgets.Label(new Rect(row.xMax - 20f, row.y, 16f, row.height), "≡");
+            }
         }
     }
 }
