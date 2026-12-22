@@ -9,7 +9,7 @@ status: stale
 
 # Localization boundaries
 
-Last reviewed: **2026-12-17** (Zone Manager Phase A and safe zone assigner Phase B).
+Last reviewed: **2026-12-21** (Zone Manager Phase A, safe zone assigner Phase B, and rounds 37-38 safe-zone switch/override keys plus `OrderedWork.WorkControl.AnyTip`).
 
 
 User-facing UI text is keyed. Technical identifiers and support data stay fixed.
@@ -44,7 +44,7 @@ All keyed XML files must be UTF-8 and declare `encoding="utf-8"`. A UTF-16 decla
 ## Key namespace
 
 - Equipment keys use `OrderedWork.Equipment.*`.
-- Zone Manager, Details Zone module and safe-zone keys use `OrderedWork.Zone.*` (including `OrderedWork.Zone.Manager.*` and `OrderedWork.Zone.SafeZones.*`); the safe-zone weight settings use `OrderedWork.Config.General.SafeZone*`.
+- Zone Manager, Details Zone module and safe-zone keys use `OrderedWork.Zone.*` (including `OrderedWork.Zone.Manager.*` and `OrderedWork.Zone.SafeZones.*`); the safe-zone weight settings use `OrderedWork.Config.General.SafeZone*`. Round 37/38 add `OrderedWork.Config.General.SafeZonesEnabled`/`SafeZonesEnabledTip`, `OrderedWork.Zone.Manager.SafeZonesDefaultLabel`/`SafeZonesSwitchOn`/`SafeZonesSwitchOff`/`SafeZonesSwitchTip`/`SafeZonesApplyAll`/`SafeZonesApplyAllConfirm`/`SafeZonesApplyAllTip`/`SafeZonesApplyAllConfirmTip`/`SafeZonesApplyAllNone`/`SafeZonesApplyAllDone`, `OrderedWork.Zone.SafeZones.InheritDefault`/`Enabled`/`Disabled` and their `*Tip` keys, and `OrderedWork.WorkControl.AnyTip`.
 - Legacy `OrderedWork.Clothing.*` keys were removed with the clothing code.
 - Do not reintroduce clothing keys for equipment copy.
 

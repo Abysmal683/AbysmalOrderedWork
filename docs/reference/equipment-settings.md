@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows, Round 35 strict threat gating plus expanded safe-zone log diagnostics, and Round 36 comfort weight plus calm-restore/threat_start log lines).
+Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows, Round 35 strict threat gating plus expanded safe-zone log diagnostics, Round 36 comfort weight plus calm-restore/threat_start log lines, and Round 37/38 safe-zone global default switch, per-pawn override, apply-to-all and draft restore/reactivate logs).
 
 ## Settings layout
 
@@ -38,7 +38,10 @@ and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are new.
 ## Safe zones
 
 Mod Settings → General → **Safe zones** (`general-safezones`,
-`OrderedWork.Config.General.SafeZoneSection`) contains an info label
+`OrderedWork.Config.General.SafeZoneSection`) contains the `Enable safe zones (global
+default)` checkbox (`OrderedWork.Config.General.SafeZonesEnabled` and its `Tip` key,
+scribed `safeZonesEnabled`, default **off**, round 37/38; toggling notifies
+`SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null)` immediately), an info label
 (`OrderedWork.Config.General.SafeZoneWeightsInfo`: weights are normalized into a 0..1
 safety score, 0..100 each) and five slider rows drawn with
 `OrderedWorkMod.DrawSafeZoneWeightSlider` (label `…Weight: {0}` and a row tooltip):
@@ -57,7 +60,14 @@ safe-zone assigner through `OrderedWorkSettings.CurrentSafeZoneWeights`. The wei
 sum into a 0..1 safety score; the legacy four-component overload keeps the `BaseTotal`
 denominator. The comfort component is `ComfortScore` = 0.30 × cells/120 + 0.25 ×
 buildings/12 + 0.15 × items/24 + 0.20 × food stacks/24 + 0.10 × beds/6, and a candidate with
-an enemy inside is multiplied by 0.25 and is never `IsSafe`.
+an enemy inside is multiplied by 0.25 and is never `IsSafe`. The switch is a global default:
+inheriting pawns follow it, while pawns with an explicit per-pawn `Enabled`/`Disabled`
+override (Details → Schedule → Zone → Safe zones, additive `PawnWorkOrder.safeZoneEnabledOverride`)
+keep their choice even when the global toggles; explicit `On` works with the global off.
+The Zone Manager **Safe zones** section carries the same `Enable safe zones: On/Off` switch in
+its Add control area plus the two-phase **Apply to all pawns** button that resets all
+overrides to `Inherit` (`SafeZoneService.ResetAllPawnOverrides`, 5-second confirm; disabled
+when `HasPawnOverrides()` is false).
 
 ## Safe-zone logging
 
@@ -71,7 +81,12 @@ inputs, and a per-trigger summary (`pawns`/`eligible`/`assigned`/`restored`/`ski
 `threats`/`hostile`/`manhunter`/`snapshotTick`/`cacheAge`/`threatNeed`) to `Player.log`.
 Round 36 adds `threat_start`, assign `previous`/`remembered`, `calm` (falling edge to zero
 threats) and `restore from=… to=…` lines, `restore_ineligible` skips, and `comfort`/`food`/
-`enemyInside` in the candidate scores. Only
+`enemyInside` in the candidate scores. Round 37/38 adds draft restore lines
+(`draft=true draft_restore=true … memoryKept=true`) and undraft `reactivate` lines
+(`trigger=Undraft reactivate pawn=… remembered=… threatNeed=true`), per-pawn `skip=disabled`
+(including explicit apply on a disabled pawn with `source=explicit`) and the trigger skip
+line `disabled=true reason=global_default` when the global switch is off and no pawn has an
+explicit `On` override (Round 37 logged `reason=master_switch`; Round 38 replaced it). Only
 live hostile enemy pawns and manhunter pawns count as threats; map fires and non-pawn
 colony-hostile attack targets are ignored. With it off, no safe-zone lines are written.
 

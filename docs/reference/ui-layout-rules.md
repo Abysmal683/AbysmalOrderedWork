@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability; Round 36: every list picker on the shared content-capped metrics and focus-scoped inline rename keys).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability; Round 36: every list picker on the shared content-capped metrics and focus-scoped inline rename keys; Round 37: custom row-height/gap picker metrics overloads, `DrawPickerRow` icon overload and remaining pickers; Round 38: safe-zone default switch and apply-to-all rows in the Zone Manager).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -154,11 +154,13 @@ Margin is outside the background. Padding is inside it.
   `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 18,
   `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `SafeZoneAddHeight` 20,
-  `ActionCount` 6, `ActionsPerRow` 3, `ActionButtonMinWidth` 78,
+  `SafeZoneControlsHeight` (`SafeZoneAddHeight * 2 + UiSpacing.Micro`, round 38: one Add/switch
+  row plus the 20 px Apply to all row), `ActionCount` 6, `ActionsPerRow` 3,
+  `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
   `ActionsHeight(contentWidth)` and `SafeZoneSectionHeightFor(entryCount)` (padding + header +
-  micro + rows × 21 + micro + add 20, capped at 5 rows).
+  micro + rows × 21 + micro + controls, capped at 5 rows).
 - The window is **resizable and draggable** (`resizeable = true`, `draggable = true`) and
   non-modal: `absorbInputAroundWindow`, `forcePause`, `preventCameraMotion` and
   `focusWhenOpened` are `false`, so game camera and time keys stay active (the same
@@ -190,7 +192,11 @@ Margin is outside the background. Padding is inside it.
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
   when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
-  single label (no per-row picker/remove buttons), then a 20 px `Add (n/5)` row. There is
+  single label (no per-row picker/remove buttons), then the control area: a 20 px Add row
+  split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`) into `Add (n/5)` and the
+  global `Enable safe zones: On/Off` switch, followed by a full-width 20 px `Apply to all
+  pawns` row (round 38; two-phase confirm within 5 seconds, red `ConfirmDanger` tint while
+  armed, disabled with a tooltip while no pawn has an explicit override). There is
   no checkbox and no selected state; rows reorder through the shared
   `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged label and
   tooltip (`UiDragState.DragThreshold`), and right-click or double-click removes, with the
@@ -285,6 +291,19 @@ Margin is outside the background. Padding is inside it.
   List rows draw through `UiPresetDialog.DrawPickerRow` (zebra background, hover/selected
   border, ellipsized `label · detail`, tooltip, right-aligned actions) and no picker selects a
   row on open (`selectedIndex = -1`): hover, zebra and keyboard Up/Down/Enter only.
+- Picker metrics overloads (round 37 S44): `ListContentHeight(rowCount, rowHeight, rowGap)`,
+  `ListBodyHeight(rowCount, maxVisible, rowHeight, rowGap)`,
+  `PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin, rowHeight, rowGap)`
+  and `PickerWindowSize(rowCount, rowWidth, hasSearch, footerHeight, windowMargin,
+  screenWidth, rowHeight, rowGap)` let a picker keep custom row metrics through the same
+  content-capped/capped-at-10-rows math; `UiPresetDialog.DrawPickerRow` adds an icon overload
+  (`Texture2D? icon` drawn at up to 24 px left of the label and shifting the text rect, used by
+  `Dialog_EquipmentInventoryPicker`). Migrated pickers: `WorkTypeComboWindow` (Work Control Work
+  filter, search by name or giver, `Any` row with `OrderedWork.WorkControl.AnyTip`),
+  `Dialog_SkillFilter` (searchless toggle picker on default rows), `Dialog_PawnPicker` (search),
+  `Dialog_AnchorSearch` (search, 44 px rows with 4 px gap, two-line rows) and
+  `Dialog_EquipmentInventoryPicker` (search, definition icon); all draggable, non-resizable,
+  content-capped at 10 rows with scroll beyond, no default selection and zebra/hover rows.
 - Inline rename keys (round 36 S38): `UiPresetDialog.InlineEditKey(keyDown, focused, acceptKey,
   cancelKey)` returns `PresetInlineEditKey` `None`/`Accept`/`Cancel` (accept wins over
   cancel, nothing happens while unfocused or without a key) and

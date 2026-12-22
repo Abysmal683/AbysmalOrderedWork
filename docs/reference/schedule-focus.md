@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview/interactions, camera wheel, safe-zone threat gating/logging, Work Control zone paint feedback and scrollable picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create default naming, rename focus, delete reassign disable, strict threat gating/diagnostics and picker sizing).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview/interactions, camera wheel, safe-zone threat gating/logging, Work Control zone paint feedback and scrollable picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create default naming, rename focus, delete reassign disable, strict threat gating/diagnostics and picker sizing; Round 36: picker standard, rename keys, calm restore and comfort scoring; Round 37: safe-zone master switch default off, draft restore/undraft reactivation, Food-first tie-break and remaining pickers; Round 38: switch as global default, per-pawn Inherit/On/Off override and apply-to-all reset).
 
 
 ## Runtime fields
@@ -87,8 +87,8 @@ valid focus entries in focus order (first N stored entries)
 | `ScheduleEditorView` | Schedule hours (`Horario`) module (`UiPanel`) on top of the Schedule tab mosaic; title, `Load`/`Save` and the assignment brush share one title row through `ScheduleTabMetrics.HoursTitleRow` (`ScheduleHoursTitleSlots`), measured 40-120 px label gutter (labels + `UiSpacing.EllipsisSlack`), flexible hour width, brush swatch 96..240 px wide, timetable drawing and current-hour bars; the inline paint hint label is gone (`OrderedWork.Schedule.Info` stays on the title tooltip) |
 | `ScheduleVisuals` | assignment labels and colors, current-hour bars from `ScheduleRules.HourColor`; width-aware `ShortLabel(TimeAssignmentDef, float)` only (round 25 removed the single-argument `ShortLabel(TimeAssignmentDef)` overload) |
 | `Dialog_WorkControlDetails.Schedule.cs` | Schedule tab mosaic: hours in its own `UiPanel` on top; Priorities and Remaining split below as two separate `UiPanel` modules (`UiFlex.Columns` 1.35:1); Zone in its own panel |
-| `Dialog_WorkControlDetails.Zone.cs` | Pawn-only Zone module inside the Schedule mosaic: two `UiFlex.Columns` 1.15:1 columns — left **Zone** (map selector, per-pawn zone selector for Home/player allowed areas with right-click clear, `Apply to all pawns in map`, missing-area warning), right **Safe zones** (Inherit global effective name list including default Home / Own list override up to 5 zone names; label-only rows reordered with the shared `UiDragState("pawn-safe-zone")`/`UiDragGhost` body-gap ghost plus tooltip, right-click or double-click remove, with an `Add (n/5)` row) |
-| `Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (`ZoneManagerMetrics` default 560x540, minimum 460x420, resizable/draggable and non-modal via window flags, `UiPresetDialog.DrawFrame`) with map selector, search+`New`, searchable list built live from the map's Home and player allowed areas (`ZonePolicyRules.BuildZoneList`; technical vanilla areas excluded, red only for an existing zero-cell area, same name allowed on other maps), selected/hovered cell preview (`Area.MarkForDraw`), right-click action FloatMenu and double-click safe-zone toggle, global `Safe zones` name list (default Home when unset, explicit empty preserved; label-only rows with shared `UiDragGhost` body-gap ghost + tooltip, default/red borders, right-click/double-click remove, `Add (n/5)` remains), inline rename, live area color picker, delete and the six action buttons, the minimized designator bar, the vanilla `Dialog_ColorPickerBase` subclass `Dialog_ZoneColorPicker`/`ZoneColorUi`, plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
+| `Dialog_WorkControlDetails.Zone.cs` | Pawn-only Zone module inside the Schedule mosaic: two `UiFlex.Columns` 1.15:1 columns — left **Zone** (map selector, per-pawn zone selector for Home/player allowed areas with right-click clear, `Apply to all pawns in map`, missing-area warning), right **Safe zones** (per-pawn 3-state `Inherit default`/`Enabled`/`Disabled` override row with tooltips, then Inherit global effective name list including default Home / Own list override up to 5 zone names; label-only rows reordered with the shared `UiDragState("pawn-safe-zone")`/`UiDragGhost` body-gap ghost plus tooltip, right-click or double-click remove, with an `Add (n/5)` row) |
+| `Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (`ZoneManagerMetrics` default 560x540, minimum 460x420, resizable/draggable and non-modal via window flags, `UiPresetDialog.DrawFrame`) with map selector, search+`New`, searchable list built live from the map's Home and player allowed areas (`ZonePolicyRules.BuildZoneList`; technical vanilla areas excluded, red only for an existing zero-cell area, same name allowed on other maps), selected/hovered cell preview (`Area.MarkForDraw`), right-click action FloatMenu and double-click safe-zone toggle, global `Safe zones` name list (default Home when unset, explicit empty preserved; label-only rows with shared `UiDragGhost` body-gap ghost + tooltip, default/red borders, right-click/double-click remove, `Add (n/5)` remains; round 38 adds the global default switch beside Add and the two-phase Apply to all pawns row below it), inline rename, live area color picker, delete and the six action buttons, the minimized designator bar, the vanilla `Dialog_ColorPickerBase` subclass `Dialog_ZoneColorPicker`/`ZoneColorUi`, plus the safe-delete `Dialog_ZoneDeleteConfirm` modal |
 | `UiPaintGesture` (`Source/UI/Layout/UiPaintBrush.cs`) | shared paint/erase drag gesture over `UiDragState`/`UiDragPaintGesture` |
 | `UiPaintPalette` (`Source/UI/Layout/UiPaintBrush.cs`) | shared brush swatch + float-menu picker |
 
@@ -192,8 +192,12 @@ and the 24 hour cells share the remaining width proportionally.
   selector clears the restriction), the one-shot `Apply to all pawns in map` button and the
   missing-area warning (the saved reference is preserved). There is no `Unrestricted`
   button, list, search or create/rename/delete control here.
-- Right column **Safe zones**: per-pawn safe-zone override (see Safe zone assigner below).
-  `Inherit global` displays the save's effective safe-zone name list (default `[Home]` when unset, an
+- Right column **Safe zones**: per-pawn safe-zone configuration (see Safe zone assigner below):
+  a 3-state toggle row `Inherit default` / `Enabled` / `Disabled` (round 38 S46, check mark on the
+  active choice, buttons disabled without an entry; `Inherit default` tooltip interpolates the
+  current global On/Off default, while Enabled/Disabled keep the explicit choice regardless of
+  the global switch) sits above the list mode. `Inherit global` displays the save's effective
+  safe-zone name list (default `[Home]` when unset, an
   explicit stored empty list stays empty) read-only; `Own list` shows label-only rows up to
   5 zone names with no per-row up/down/remove buttons: reorder uses the shared
   `UiDragState("pawn-safe-zone")`/`UiDragGhost` body-gap ghost plus tooltip and
@@ -341,7 +345,13 @@ and the 24 hour cells share the remaining width proportionally.
   save's effective safe-zone name list (default Home when unset); `Own` replaces it with the
   pawn's own name list. Per-pawn `Own` names are unchanged by Round 35 and stay in the save. Policy schema is now 5 (`PawnWorkOrder.CurrentPolicySchemaVersion`); older
   pawn records migrate `safeZoneKeys` from legacy definition keys to zone names once and then
-  normalize through `PolicyValidation.NormalizeSafeZoneNames`.
+  normalize through `PolicyValidation.NormalizeSafeZoneNames`. Round 38 S46 adds the additive
+  scribed `PawnWorkOrder.safeZoneEnabledOverride` (`SafeZoneEnabledOverride` enum `Inherit`
+  default / `On` / `Off`, normalized by `SafeZoneRules.NormalizeEnabledOverride`):
+  `SafeZoneRules.IsEnabled(globalDefault, pawnOverride)` resolves the effective enabled state
+  as the explicit override unless `Inherit` → the global setting, so an explicit `On` works
+  even with the global off and explicit choices persist across global toggles. Only the
+  explicit apply-to-all action resets overrides (`ShouldResetOverrideForApplyToAll`).
 - Weights: `OrderedWorkSettings.safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25,
   `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20 and (round 36 S40)
   `safeZoneComfortWeight` 15 (`SafeZoneWeights.DefaultComfort`), each clamped 0..100 by
@@ -362,8 +372,8 @@ and the 24 hour cells share the remaining width proportionally.
   buildings/12 + 0.15 × items/24 + 0.20 × `FoodScore(food, 24)` + 0.10 × beds/6 (each term
   clamped 0..1, monotonic in every count; `DefaultAreaCapacity` 120, `DefaultBuildingCapacity`
   12, `DefaultItemCapacity` 24, `DefaultFoodCapacity` 24, `DefaultBedCapacity` 6). `Select`
-  breaks an equal score (`ScoreTieEpsilon` 0.0001) by higher Comfort, then higher Food, then
-  list order. Round 36 S39 adds calm/memory rules: `IsCalmTransition(initialized,
+  breaks an equal score (`ScoreTieEpsilon` 0.0001) by higher Food, then higher Comfort, then
+  list order (round 37 S43 changed the order to Food first). Round 36 S39 adds calm/memory rules: `IsCalmTransition(initialized,
   previousThreatPresent, currentThreatPresent)` (falling edge only),
   `ShouldRememberPreviousArea(hasMemory)` (first assignment only),
   `ShouldRestoreRememberedArea(hasMemory, threatPresent)` (calm only) and
@@ -377,6 +387,12 @@ and the 24 hour cells share the remaining width proportionally.
   the fresh threat snapshot, or an explicit `SafeZoneApi.ApplySafeZone` call passing
   `explicitApply`), and a pawn with no current safe-zone match only enters a safe zone with
   that same threat need, so calm periodic/load checks never reassign pawns in bulk.
+  Round 37/38 switch and draft rules: `IsEnabled(masterEnabled, pawnEnabled = true)` (combined
+  master and already-resolved pawn flag), `NormalizeEnabledOverride`,
+  `IsEnabled(globalDefault, pawnOverride)`, `ShouldResetOverrideForApplyToAll`,
+  `ShouldRestoreForDraft(masterEnabled, drafted, hasMemory)`,
+  `ShouldReactivateAfterDraft(masterEnabled, drafted, hasMemory, threatPresent)` and
+  `ShouldClearMemoryAfterRestore(draftRestore)` (calm clears, draft restore keeps the memory).
   Name-list helpers: `NormalizeNames`/`EffectiveNames`/`DefaultNames`/`ContainsName`,
   `ToggleName` (present names removed, missing names appended up to the 5-zone cap, order and
   normalization preserved), `RenameName`, `MatchesAreaName`, `IsHomeKey`/`HomeName`/`HomeKey`,
@@ -403,7 +419,22 @@ and the 24 hour cells share the remaining width proportionally.
   `ShouldApply` (round 29, tightened in Round 32) only applies when `SafeZoneRules.ShouldAssign`
   allows it, using `ThreatPresent || explicitApply` so `SafeZoneApi.ApplySafeZone` still
   applies explicitly. `IsEligiblePawn` also rejects downed pawns (alongside dead,
-  drafted/mental/world/caravan/ineligible pawns). Logging runs only when
+  drafted/mental/world/caravan/ineligible pawns). Round 37/38 gating: `MasterEnabled` reads
+  `OrderedWorkSettings.safeZonesEnabled` (default off) and `IsPawnEnabled(entry)` resolves
+  `SafeZoneRules.IsEnabled(MasterEnabled, entry.safeZoneEnabledOverride)`. `HandleTrigger`
+  skips everything (logging `trigger=… disabled=true reason=global_default`) only when the
+  global is off and `HasExplicitEnabledOverride()` finds no pawn with an explicit `On`
+  override; otherwise it runs and each pawn with effective enabled false is skipped with
+  `skip=disabled` (`SafeZoneEvaluation.Disabled = true`; `Evaluate`/`ApplySafeZone` no longer
+  early-return on the switch, and explicit apply on a disabled pawn logs `skip=disabled
+  source=explicit`). `SafeZoneService.HasPawnOverrides()` and `ResetAllPawnOverrides()` back
+  the Zone Manager apply-to-all action. Draft restore runs before the eligibility check for an
+  effectively enabled drafted pawn with a remembered area (`ShouldRestoreForDraft`):
+  `RestorePawn(..., draftRestore: true)` restores the remembered area or unrestricted, keeps
+  the memory, raises `SafeZoneChanged` with `Restored = true` and logs `trigger=… draft=true
+  draft_restore=true … memoryKept=true`; on `Undraft` with a present threat
+  `ShouldReactivateAfterDraft` logs `trigger=Undraft reactivate pawn=… remembered=…
+  threatNeed=true` before the normal evaluation/apply. Logging runs only when
   `OrderedWorkLogCategory.SafeZone` (bit 128, included in `All`) is enabled in General →
   Diagnostics (`OrderedWork.Config.General.LogSafeZone`); `SafeZoneService` logs `[SafeZone]`
   trigger/evaluate/assign/skip details (pawn, trigger, source, current/target, selection/
@@ -477,10 +508,24 @@ and the 24 hour cells share the remaining width proportionally.
   areas are never offered. The section cache refreshes on store-version changes and map
   switches (`EnsureSafeZoneEntries`). Its tooltip shows the stored name and state detail
   (`SafeZoneStateOk`/`SafeZoneStateMissingZone`/`SafeZoneStateNoSpace`).
-  The Details Zone tab shows the pawn override (`Inherit global` reads the same effective
-  name list/empty state; `Own list` rows are label-only with the shared body-gap ghost
-  reorder, right-click or double-click remove, plus `Add (n/5)`); Mod Settings → General →
-  **Safe zones** holds the five weight sliders (danger, temperature, environment, comfort and
+  Round 38 adds the safe-zone control area: the global **Enable safe zones: On/Off** switch
+  sits beside `Add (n/5)` (`OrderedWork.Zone.Manager.SafeZonesDefaultLabel`,
+  `SafeZonesSwitchOn`/`Off`/`SwitchTip`, green `UiColors.SelectionGreen` tint while on;
+  toggling writes `OrderedWorkMod.Settings.safeZonesEnabled` and notifies
+  `SafeZoneTrigger.Manual` for the selected map) and an **Apply to all pawns** row sits below
+  it (two-phase confirm within `SafeZoneApplyAllConfirmSeconds` 5 seconds, red
+  `UiColors.ConfirmDanger` tint while armed, enabled only while `HasPawnOverrides()` or armed,
+  tooltip `SafeZonesApplyAllNone` otherwise; confirming calls `ResetAllPawnOverrides()`, notifies
+  the service and reports the reset count). `ZoneManagerMetrics.SafeZoneControlsHeight`
+  reserves both 20 px control rows. The Details Zone tab shows the per-pawn 3-state override
+  (`Inherit default`/`Enabled`/`Disabled`, tooltips `OrderedWork.Zone.SafeZones.InheritDefaultTip`
+  interpolating the current global On/Off value, `EnabledTip`/`DisabledTip`), then the list
+  override (`Inherit global` reads the same effective name list/empty state; `Own list` rows
+  are label-only with the shared body-gap ghost reorder, right-click or double-click remove,
+  plus `Add (n/5)`); changing the override normalizes the value and notifies the service for
+  the pawn's map. Mod Settings → General → **Safe zones** holds the bound checkbox `Enable
+  safe zones (global default)` (`safeZonesEnabled`, default off, notifies the service on
+  change) and the five weight sliders (danger, temperature, environment, comfort and
   distance).
 - Pure test coverage: `TestSafeZoneWeights`, `TestSafeZoneWeightedScore`,
   `TestSafeZoneScoreHelpers`, `TestSafeZoneSelectionKeepsSafeCurrent`,
@@ -500,7 +545,10 @@ and the 24 hour cells share the remaining width proportionally.
   `TestSafeZoneThreatRules` and `TestZonePickerWindowHeight` (suite 252 at `e5097ab`), plus
   Round 36 `TestSafeZoneComfortScore`, `TestSafeZoneComfortTieBreak`,
   `TestSafeZoneCalmRestoreRules` and `TestSafeZoneEnemyInsideRules` (suite 258 at
-  `a490e1b`), with
+  `a490e1b`), plus Round 37 `TestSafeZoneMasterSwitch`, `TestSafeZoneDraftRestoreRules`
+  and `TestMigratedPickerMetrics` (suite 261 at `5696f71`) and Round 38
+  `TestSafeZoneEnabledOverrideRules`, `TestSafeZoneOverridePersistence` and
+  `TestSafeZoneApplyToAllRule` (suite 264 at `da46410`), with
   `TestZoneDefinitionKeyAndColor`, `TestSafeZoneEffectiveList`,
   `TestSafeZoneKeyNormalization`, `TestSafeZoneMapStorage`, `TestSafeZoneHomeDefault`,
   `TestSafeZoneEntryState` and `TestSafeZoneToggle` updated for names.
@@ -523,20 +571,20 @@ and the 24 hour cells share the remaining width proportionally.
 | `Source/UI/Dialogs/Dialog_FocusPreset.cs` | Preset load/save dialog on the shared `UiPresetDialog` (measured compact size, title-safe frame, row hints, double-click/Enter/Esc, delete confirm bar, empty state) |
 | `Source/UI/Dialogs/Dialog_ZoneManager.cs` | `Dialog_ZoneManager` window (map selector, search+New with empty-text `Area N` default naming, live Home/player allowed-area list, the save's Safe zones name section with default Home and label-only drag-ghost/right-click rows, auto-focused inline rename, action buttons, minimized designator bar), `Dialog_ZoneColorPicker`/`ZoneColorUi` (vanilla `Dialog_ColorPickerBase` subclass) and `Dialog_ZoneDeleteConfirm` (reassign selector disabled with zero affected pawns) |
 | `Source/OrderedWork.Core/ZonePolicyRules.cs` | Pure zone rules: `CanCreateZoneArea`/`NextDefaultAreaName` (Area N default naming), `CanReassignOnDelete` (safe-delete selector disable), legacy `ZoneDefinition` (read only for migration), `ZoneAreaKind`/`ZoneAreaInfo` (`Allowed`/`Home`/`Technical`), `IsImportantArea`, `IsValidAreaLabel`, per-map `IsAreaLabelAvailable`, per-kind permissions (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), `ZoneListEntry` + `BuildZoneList`/`FindListEntry`/`AreaEntryKey`/`IsZoneEmpty` (live Home and player allowed areas only, technical excluded, sorted by label/unique id/area id, red only for existing zero-cell areas), color hex formatting, `ZoneColumnCell`/`ColumnCellForArea` helpers (live area label and color), `ZonePickerMatches`, `ZonePickerSelection`, `ResolveBindingZoneLabel`, area id/unique id/key matching, binding upsert, effective target, bulk assign, used-by count, affected pawns and safe-delete reassignment |
-| `Source/OrderedWork.Core/SafeZoneRules.cs` | Pure safe-zone evaluator: `SafeZoneMode`/`SafeZoneEntry`/`SafeZoneMapList` (legacy read-only migration shapes)/`SafeZoneEntryState`/`SafeZoneRestoreTarget`/`SafeZoneWeights`/`SafeZoneCandidate`/`SafeZoneDecision`, name normalization (max 5, `Home` canonical), `EffectiveNames`/`DefaultNames`/`ContainsName`/`ToggleName`/`RenameName`/`MatchesAreaName`, legacy migrations (`MigrateLegacyNames`/`MigrateMapLists`/`ResolveLegacyName`), reserved `HomeKey`/`HomeName`/`IsHomeKey`, threat-gated `ShouldAssign`, weighted score (legacy 4-component overload over `BaseTotal` and the 5-component overload with comfort/enemy-inside penalty), safe threshold, selection with score → comfort → food → list-order tie-break and fallback, draft/map guards, `ResolveEntryState`, calm/memory rules (`IsCalmTransition`/`ShouldRememberPreviousArea`/`ShouldRestoreRememberedArea`/`ResolveRestoreTarget`), danger/temperature/distance/environment score helpers and `ComfortScore`/`FoodScore` |
+| `Source/OrderedWork.Core/SafeZoneRules.cs` | Pure safe-zone evaluator: `SafeZoneMode`/`SafeZoneEnabledOverride`/`SafeZoneEntry`/`SafeZoneMapList` (legacy read-only migration shapes)/`SafeZoneEntryState`/`SafeZoneRestoreTarget`/`SafeZoneWeights`/`SafeZoneCandidate`/`SafeZoneDecision`, switch/override/draft rules (`IsEnabled`, `NormalizeEnabledOverride`, `ShouldResetOverrideForApplyToAll`, `ShouldRestoreForDraft`, `ShouldReactivateAfterDraft`, `ShouldClearMemoryAfterRestore`), name normalization (max 5, `Home` canonical), `EffectiveNames`/`DefaultNames`/`ContainsName`/`ToggleName`/`RenameName`/`MatchesAreaName`, legacy migrations (`MigrateLegacyNames`/`MigrateMapLists`/`ResolveLegacyName`), reserved `HomeKey`/`HomeName`/`IsHomeKey`, threat-gated `ShouldAssign`, weighted score (legacy 4-component overload over `BaseTotal` and the 5-component overload with comfort/enemy-inside penalty), safe threshold, selection with score → food → comfort → list-order tie-break and fallback, draft/map guards, `ResolveEntryState`, calm/memory rules (`IsCalmTransition`/`ShouldRememberPreviousArea`/`ShouldRestoreRememberedArea`/`ResolveRestoreTarget`), danger/temperature/distance/environment score helpers and `ComfortScore`/`FoodScore` |
 | `Source/Config/ZoneDefinitionStore.cs` | Read-only legacy zone definition cache (`Config/OrderedWork/zones/<key>.json` via `AtomicJsonRecordStore`, 250-tick `LoadCached`); only `LegacyKeyToNameMap()` feeds schema 1/2 and `zoneKey` migration; nothing writes definitions |
 | `Source/Config/SafeZoneStore.cs` | Per-save safe-zone name list backed by `OrderedWorkGameComponent.safeZoneNames` (up to 5 logical zone names, explicit empty preserved, default Home via `CopyEffectiveNames`, `EnsureInitialized` one-time read-only migration of the legacy `Config/OrderedWork/safe-zones.json` schemas 1/2/3, `Version`, `SaveNames`, `RenameName`) |
 | `Source/Game/OrderedWorkGameComponent.cs` | Save-scoped `GameComponent`: per-pawn entries, dressing anchors and the Round 35 safe-zone name list (`safeZoneNames` + `safeZoneNamesInitialized`, scribed; `EnsureInitialized` runs once on load/new game); clears `safeZoneRestore` of dead/destroyed pawns during prune |
 | `Source/Game/PolicyModels.cs` | Per-pawn policy records including `PawnSafeZoneMemory` `{ mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }` (round 36 S39) and `PolicyValidation.NormalizeSafeZoneMemories` (one record per map, cleared area fields when `hadArea` is false) |
-| `Source/Game/PawnWorkOrder.cs` | Per-pawn save record; round 36 S39 adds the additive scribed `safeZoneRestore` (`List<PawnSafeZoneMemory>`, `LookMode.Deep`) |
+| `Source/Game/PawnWorkOrder.cs` | Per-pawn save record; round 36 S39 adds the additive scribed `safeZoneRestore` (`List<PawnSafeZoneMemory>`, `LookMode.Deep`); round 38 S46 adds the additive scribed `safeZoneEnabledOverride` (`SafeZoneEnabledOverride`, default `Inherit`, normalized on load) |
 | `Source/Services/ZoneAssignmentService.cs` | RimWorld zone adapter: live map areas only (Home + player allowed), `KindOf`/`IsImportantArea` filtering, `DescribeMapAreas`/`CollectMapAreas`/`DescribeArea`, area create/rename/delete (`TryCreateZoneArea`/`DefaultAreaName`/`RenameArea`/`DeleteAreaSafe`, per-map duplicate checks; round 36 S39 `DeleteAreaSafe` neutralizes any `safeZoneRestore` record for the deleted area through `ClearSafeZoneMemoryForArea`), live color (`SetAreaColor`/`ToColorHex`), `ResolveEntryArea`, `ResolveSafeZoneArea` (safe-zone names resolved by trimmed case-insensitive area label; Home name matches `Area_Home`), `ResolveRememberedArea` (live-only match by area ID or unique load ID; deleted area returns null), `SafeZoneCandidates`, binding resolution `ResolveArea` (area id/unique id, zone name/legacy key, saved label), assign/bulk apply, usages/labels, expand/reduce activation through `CanUseAreaActions` and public `Designator_AreaAllowed.selectedArea` (`TryActivateAreaDesignator(..., out designator)`) and `Area.Invert()` (`TryInvertArea`) |
-| `Source/Services/SafeZoneService.cs` | Safe-zone assigner adapter: triggers (including `Calm = 8` from per-map `MapThreatState` falling-edge detection), per-map threat snapshot built only from live hostile/manhunter pawns and invalidated on every trigger (`InvalidateThreatSnapshot`) with cached per-area `AreaContentStats`, candidate scoring from resolved named areas of the current map (comfort/food/enemy-inside), threat-gated `ShouldApply`/`ApplySafeZone` (explicit apply forces a rebuild), allowed-area application and calm restore of `safeZoneRestore` memory for eligible pawns (downed/drafted/mental/ineligible skipped, ineligible keep memory), memory pruning, `OrderedWorkLogCategory.SafeZone` logging with trigger/threat counts/cache age/weights/scores/decision inputs plus `threat_start`/`calm`/`restore`, 250-tick periodic tick |
+| `Source/Services/SafeZoneService.cs` | Safe-zone assigner adapter: triggers (including `Calm = 8` from per-map `MapThreatState` falling-edge detection and `Draft`/`Undraft`), per-map threat snapshot built only from live hostile/manhunter pawns and invalidated on every trigger (`InvalidateThreatSnapshot`) with cached per-area `AreaContentStats`, candidate scoring from resolved named areas of the current map (comfort/food/enemy-inside), threat-gated `ShouldApply`/`ApplySafeZone` (explicit apply forces a rebuild), allowed-area application, calm restore of `safeZoneRestore` memory for eligible pawns, Round 37/38 per-pawn gating (`MasterEnabled`, `HasExplicitEnabledOverride`, `IsPawnEnabled`, trigger skip `reason=global_default`, skip `disabled`, `HasPawnOverrides`/`ResetAllPawnOverrides`) and draft restore (`draft_restore`, keeps memory) with undraft reactivation (`reactivate`), memory pruning, `OrderedWorkLogCategory.SafeZone` logging with trigger/threat counts/cache age/weights/scores/decision inputs plus `threat_start`/`calm`/`restore`/`reactivate`, 250-tick periodic tick |
 | `Source/Services/SafeZoneApi.cs` | Public safe-zone API: `Evaluate`/`ApplySafeZone`/`EffectiveKeys`/`RegisterRule`/`RegisterEvaluator`/`UnregisterRule`/`ClearRules` and the `SafeZoneChanged` event; round 36 S40 adds `Comfort`/`Food`/`EnemyInside`/`AreaSize`/`BuildingCount`/`ItemCount`/`FoodCount`/`BedCount` to the rule context and `Restored` to the event args |
 | `Languages/<locale>/Keyed/OrderedWork.ScheduleFocus.xml` | UI strings |
 
 ## Storage
 
-- Zone bindings: per-pawn `PawnWorkOrder.zones` in the colony save (one `PawnZoneBinding` per map, with the additive `zoneKey`); live zone identity is the map's RimWorld areas (no new global zone definition files; the old `Config/OrderedWork/zones/*.json` files are read-only legacy data). Safe zones are one ordered name list per save in `OrderedWorkGameComponent` (`safeZoneNames`/`safeZoneNamesInitialized`, up to 5 names; unset defaults to Home, explicit empty stays empty; the legacy shared `Config/OrderedWork/safe-zones.json` is read-only and migrated once into the save); per-pawn safe-zone override lives in `PawnWorkOrder.safeZoneMode`/`safeZoneKeys` (names since policy schema 5), and the per-pawn remembered previous area while safe mode owns the restriction lives in `PawnWorkOrder.safeZoneRestore` (one `PawnSafeZoneMemory` per map, round 36 S39). The Work Control quick zone column toggle is the scribed mod setting `workControlZoneColumn` (default true; older configs migrate to on; explicit off preserved).
+- Zone bindings: per-pawn `PawnWorkOrder.zones` in the colony save (one `PawnZoneBinding` per map, with the additive `zoneKey`); live zone identity is the map's RimWorld areas (no new global zone definition files; the old `Config/OrderedWork/zones/*.json` files are read-only legacy data). Safe zones are one ordered name list per save in `OrderedWorkGameComponent` (`safeZoneNames`/`safeZoneNamesInitialized`, up to 5 names; unset defaults to Home, explicit empty stays empty; the legacy shared `Config/OrderedWork/safe-zones.json` is read-only and migrated once into the save); per-pawn safe-zone override lives in `PawnWorkOrder.safeZoneMode`/`safeZoneKeys` (names since policy schema 5) plus the additive `safeZoneEnabledOverride` enum `Inherit`/`On`/`Off` (round 38 S46), and the per-pawn remembered previous area while safe mode owns the restriction lives in `PawnWorkOrder.safeZoneRestore` (one `PawnSafeZoneMemory` per map, round 36 S39). The global safe-zone default lives in ModSettings XML (`safeZonesEnabled`, `false` by default, round 37/38). The Work Control quick zone column toggle is the scribed mod setting `workControlZoneColumn` (default true; older configs migrate to on; explicit off preserved).
 - Focus presets: one JSON file per preset under `Config/OrderedWork/focus`.
 - Save path: temp file, then `File.Replace`; existing files get `.bak`.
 - Schema and normalization run on load and save.

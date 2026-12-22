@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive `safeZoneRestore` memory and the comfort weight). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive `safeZoneRestore` memory and the comfort weight; Round 37: safe-zone master switch default off, draft restore rules and Food-first tie-break; Round 38: switch as global default and additive per-pawn `safeZoneEnabledOverride`). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -70,6 +70,7 @@ PawnWorkOrder
   zones[]                    PawnZoneBinding (mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, source, zoneKey)
   safeZoneMode               Inherit | Own (default Inherit)
   safeZoneKeys[]             max 5 normalized zone names (used when Own)
+  safeZoneEnabledOverride    Inherit | On | Off (default Inherit, round 38 S46)
   safeZoneRestore[]          one PawnSafeZoneMemory per map (round 36 S39):
                              { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
   mandatoryEquipmentSetIds[]
@@ -89,6 +90,7 @@ Rules:
 - `inventoryOrder[]` is the persisted per-pawn Required-inventory order. It contains unique Def names and survives save/load.
 - `zones[]` is one `PawnZoneBinding` per map: `areaId`/`areaUniqueId`/`areaLabel` for the legacy resolution path plus the additive `zoneKey` (empty on legacy saves); resolution tries the live area id, unique load id, zone name or migrated legacy key, then the saved label fallback.
 - `safeZoneMode`/`safeZoneKeys` are additive safe-zone override fields (invalid modes reset to `Inherit`; names trimmed, deduped, `Home` canonicalized and capped at 5 by `PolicyValidation.NormalizeSafeZoneNames`). Records older than policy schema 5 migrate legacy `safeZoneKeys` keys to zone names through `SafeZoneRules.MigrateLegacyNames` and `ZoneDefinitionStore.LegacyKeyToNameMap`.
+- `safeZoneEnabledOverride` (additive, round 38 S46, Scribe key `safeZoneEnabledOverride`, policy schema stays 5; enum `SafeZoneEnabledOverride` `Inherit`=0/`On`=1/`Off`=2, default `Inherit`) is normalized on save/load by `SafeZoneRules.NormalizeEnabledOverride` (unknown values → `Inherit`). Effective enabled is `SafeZoneRules.IsEnabled(globalDefault, pawnOverride)` — explicit `On`/`Off` wins, `Inherit` follows `OrderedWorkSettings.safeZonesEnabled` (default `false`); global toggles never rewrite the field, and only the explicit apply-to-all action resets it (`ShouldResetOverrideForApplyToAll`/`SafeZoneService.ResetAllPawnOverrides`).
 - `safeZoneRestore[]` (additive, round 36 S39, Scribe key `safeZoneRestore`, `LookMode.Deep`, policy schema stays 5) is the previous allowed area remembered per pawn and map while safe mode owns the restriction: `PawnSafeZoneMemory { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }`. `PolicyValidation.NormalizeSafeZoneMemories` keeps one record per map (dropping `mapUniqueId == 0`), trims `areaUniqueId`/`areaLabel` and clears the area fields when `hadArea` is false. Records are saved before the first safe assignment, removed on calm restore, neutralized to `hadArea = false` when the remembered area is deleted, and pruned on dead/destroyed pawns and removed maps.
 
 ## Zones and safe zones
@@ -153,14 +155,16 @@ legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
   hostile enemy pawns or manhunter pawns only; fires and non-pawn colony-hostile attack
   targets no longer count), the per-map snapshot is invalidated on every trigger and checked
   for freshness (`IsThreatSnapshotFresh`), and explicit apply forces a rebuild. Downed pawns
-  are skipped alongside drafted, mental, world/caravan and ineligible pawns, and
+  are skipped alongside mental, world/caravan and ineligible pawns, and drafted pawns
+  are not assigned (draft restore returns a drafted pawn with a remembered area to its
+  pre-safe area while keeping the memory);
   `OrderedWorkLogCategory.SafeZone` (bit 128, in `All`) logs trigger/evaluation/assign/skip
   reasons with trigger, threat counts, cache age, weights, candidate scores and decision
   inputs. Round 36 S39: the falling edge of the map threat state becomes
   `SafeZoneTrigger.Calm` (= 8) and restores a remembered `safeZoneRestore` record (area or
   unrestricted) before any new assignment; a record only restores once `threatSeen` is set,
   is resolved live-only by area id/unique load id (missing → unrestricted), is cleared on
-  restore and neutralized on area deletion (`ClearSafeZoneMemoryForArea`).
+  restore and neutralized on area deletion (`ClearSafeZoneMemoryForArea`). Round 37/38: the global switch/default lives in ModSettings XML (`safeZonesEnabled`, default `false`) and is resolved per pawn through `SafeZoneEnabledOverride` (`IsEnabled(globalDefault, pawnOverride)`; explicit `On` works with the global off). Drafting an effectively enabled pawn with a remembered area restores its pre-safe area immediately and keeps the memory (`ShouldRestoreForDraft`/`ShouldClearMemoryAfterRestore`; calm clears, draft keeps), undraft reactivates under a present threat (`ShouldReactivateAfterDraft`), and the equal-score tie-break order is Food, then Comfort, then list order.
 - The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneComfortWeight` 15 since round 36, `safeZoneDistanceWeight` 20, clamped 0..100, total 115), not in the zone files.
 - Safe-zone evaluation is pure (`SafeZoneRules`); runtime triggers and the 250-tick tick live in `SafeZoneService`, with the public hooks in `SafeZoneApi`/`SafeZoneTriggers`.
 

@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive per-pawn `safeZoneRestore` memory and the `safeZoneComfortWeight` setting).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive per-pawn `safeZoneRestore` memory and the `safeZoneComfortWeight` setting; Round 37/38: `safeZonesEnabled` global default and additive per-pawn `safeZoneEnabledOverride`).
 
 ## Preset JSON stores
 
@@ -51,7 +51,9 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   save's names. The store keeps `CopyEffectiveNames()`, `SaveNames(names)` (writes the
   component, bumps `Version`) and `RenameName(oldName, newName)`.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
-  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]` now holding zone names). Policy schema is 5
+  `zoneKey`, `safeZoneMode`, `safeZoneKeys[]` now holding zone names and the additive
+  `safeZoneEnabledOverride` enum `Inherit`/`On`/`Off`, default `Inherit`, normalized by
+  `SafeZoneRules.NormalizeEnabledOverride`; round 38 S46). Policy schema is 5
   (`CurrentPolicySchemaVersion`): records older than 5 migrate `safeZoneKeys` from legacy
   definition keys to zone names once via `ZoneDefinitionStore.LegacyKeyToNameMap`, then
   normalize through `PolicyValidation.NormalizeSafeZoneNames`.
@@ -115,7 +117,8 @@ PawnWorkOrder
   thingIdNumberFallback
   zones[]: { mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, zoneKey }
   safeZoneMode: Inherit | Own
-  safeZoneKeys: [zoneKey...]   max 5, normalized
+  safeZoneKeys: [zoneName...]  max 5, normalized
+  safeZoneEnabledOverride: Inherit | On | Off   additive, default Inherit (Round 38 S46)
   safeZoneRestore: [           one per map, normalized (Round 36 S39)
     { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
   ]
@@ -284,6 +287,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   passionWeights
   prioritizeLowSkillPassion
   verboseDiagnostics
+  safeZonesEnabled            false by default (round 37/38 global safe-zone default; explicit per-pawn On/Off overrides preserved until apply-to-all)
   safeZoneDangerWeight        40 by default (0..100)
   safeZoneTemperatureWeight   25 by default (0..100)
   safeZoneEnvironmentWeight   15 by default (0..100)
