@@ -53,6 +53,7 @@ namespace OrderedWork.UI.Layout
         public const float MinWindowWidth = 414f;
         public const float MaxWindowWidth = 720f;
         public const float MinWindowHeight = 150f;
+        public const float PickerWindowWidth = 420f;
         public const float PrimaryButtonWidth = 92f;
         public const float FooterButtonWidth = 92f;
         public const float WideActionWidth = 78f;
@@ -145,6 +146,16 @@ namespace OrderedWork.UI.Layout
             }
             int visible = VisibleRows(rowCount, maxVisible);
             return visible * RowHeight + (visible > 1 ? (visible - 1) * RowGap : 0f);
+        }
+
+        /// <summary>
+        /// Height of a searchable picker window (R35 S36): title header, body
+        /// padding, search field and the list capped at MaxVisibleRows (10).
+        /// </summary>
+        public static float PickerWindowHeight(int itemCount)
+        {
+            return HeaderHeight + BodyPadding * 2f + UiSpacing.ControlHeight + Gap
+                + ListBodyHeight(itemCount);
         }
 
         public static float MaxWindowWidthForScreen(float screenWidth, float maxWidth)

@@ -17,12 +17,11 @@ namespace OrderedWork.UI
     /// plus every assignable area of the map, used by per-pawn cells and the header
     /// Apply to all action instead of a vanilla FloatMenu. R34 S29: no default
     /// selection, zebra/hover rows and live map preview of the hovered/selected area.
+    /// R35 S36: height fits the item count up to ten rows, caps with scroll beyond,
+    /// and the window is movable but not resizable.
     /// </summary>
     public sealed class Dialog_ZonePicker : Window
     {
-        private const float DefaultWidth = 420f;
-        private const float DefaultHeight = 460f;
-
         private sealed class PickerItem
         {
             public Area? Area;
@@ -47,7 +46,7 @@ namespace OrderedWork.UI
             this.onPick = onPick;
             doCloseX = true;
             doCloseButton = false;
-            resizeable = true;
+            resizeable = false;
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
@@ -57,7 +56,9 @@ namespace OrderedWork.UI
             BuildItems(map);
         }
 
-        public override Vector2 InitialSize => new Vector2(DefaultWidth, DefaultHeight);
+        public override Vector2 InitialSize => new Vector2(
+            PresetDialogMetrics.PickerWindowWidth,
+            PresetDialogMetrics.PickerWindowHeight(items.Count));
 
         public override void PostClose()
         {

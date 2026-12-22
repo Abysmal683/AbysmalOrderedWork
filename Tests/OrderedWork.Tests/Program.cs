@@ -230,6 +230,8 @@ namespace OrderedWork.Tests
                 TestZonePickerSearch);
             Run("Zone picker starts with no selection and clears out-of-range selection",
                 TestZonePickerSelection);
+            Run("Zone picker height fits up to ten rows and caps beyond",
+                TestZonePickerWindowHeight);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -6515,6 +6517,29 @@ namespace OrderedWork.Tests
             AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(3, 3, false));
             AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(-2, 3, false));
             AssertEqual(-1, ZonePolicyRules.ZonePickerSelection(0, 0, false));
+        }
+
+        private static void TestZonePickerWindowHeight()
+        {
+            float chrome = PresetDialogMetrics.HeaderHeight
+                + PresetDialogMetrics.BodyPadding * 2f
+                + UiSpacing.ControlHeight + PresetDialogMetrics.Gap;
+            AssertEqualFloat(chrome + PresetDialogMetrics.EmptyStateHeight,
+                PresetDialogMetrics.PickerWindowHeight(0));
+            AssertEqualFloat(chrome + PresetDialogMetrics.EmptyStateHeight,
+                PresetDialogMetrics.PickerWindowHeight(-3));
+            AssertEqualFloat(chrome + PresetDialogMetrics.RowHeight,
+                PresetDialogMetrics.PickerWindowHeight(1));
+            float threeRows = 3f * PresetDialogMetrics.RowHeight
+                + 2f * PresetDialogMetrics.RowGap;
+            AssertEqualFloat(chrome + threeRows, PresetDialogMetrics.PickerWindowHeight(3));
+            float tenRows = 10f * PresetDialogMetrics.RowHeight
+                + 9f * PresetDialogMetrics.RowGap;
+            AssertEqualFloat(chrome + tenRows, PresetDialogMetrics.PickerWindowHeight(10));
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10),
+                PresetDialogMetrics.PickerWindowHeight(11));
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10),
+                PresetDialogMetrics.PickerWindowHeight(40));
         }
 
         private static void TestSafeZoneWeights()
