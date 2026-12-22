@@ -412,13 +412,46 @@ namespace OrderedWork.UI
         {
             string name = ownKeys[index];
             Area? area = ZoneAssignmentService.ResolveSafeZoneArea(map, name);
+            bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
             Widgets.DrawBoxSolid(row, UiColors.Card);
+            if (hovered)
+            {
+                Widgets.DrawHighlight(row);
+            }
             Color? borderState = area == null ? UiColors.SafeZoneInvalid : (Color?)null;
-            UiBorder.Draw(row, UiBorderStyle.Standard, false, false, borderState);
-            Rect labelRect = new Rect(row.x + UiSpacing.Micro, row.y,
-                Mathf.Max(0f, row.width - UiSpacing.Micro * 2f), row.height);
+            UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered, borderState);
+            Rect labelRect = ZoneManagerRects.SafeZoneRowLabelRect(row);
             WorkPanel.DrawRowText(labelRect, SafeZoneLabelFor(name, map));
             TooltipHandler.TipRegion(row, SafeZoneRowTooltip(name, map, true));
+            Rect removeRect = ZoneManagerRects.SafeZoneRowRemoveRect(row);
+            bool removeHovered = hovered
+                && removeRect.Contains(Event.current.mousePosition);
+            if (hovered)
+            {
+                Color previous = GUI.color;
+                GUI.color = removeHovered ? UiColors.ConfirmDanger : UiColors.WarningText;
+                TextAnchor previousAnchor = Text.Anchor;
+                bool previousWrap = Text.WordWrap;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Text.WordWrap = false;
+                Widgets.Label(removeRect, "×");
+                Text.Anchor = previousAnchor;
+                Text.WordWrap = previousWrap;
+                GUI.color = previous;
+                if (removeHovered)
+                {
+                    TooltipHandler.TipRegion(removeRect,
+                        T("OrderedWork.Zone.Manager.SafeZoneRemoveTip",
+                            "Remove from the safe-zone list."));
+                }
+            }
+            if (removeHovered && !pawnSafeZoneDrag.IsAny
+                && Event.current.type == EventType.MouseDown
+                && Event.current.button == 0)
+            {
+                Event.current.Use();
+                return true;
+            }
             if (Event.current.type == EventType.MouseDrag && pawnSafeZoneDrag.IsAny)
             {
                 Vector2 mouse = Event.current.mousePosition;
@@ -434,8 +467,7 @@ namespace OrderedWork.UI
             if (!pawnSafeZoneDrag.IsAny && Event.current.type == EventType.MouseDown
                 && row.Contains(Event.current.mousePosition))
             {
-                if (Event.current.button == 1
-                    || (Event.current.button == 0 && Event.current.clickCount == 2))
+                if (Event.current.button == 1)
                 {
                     Event.current.Use();
                     return true;
@@ -508,7 +540,7 @@ namespace OrderedWork.UI
             if (canReorder)
             {
                 tooltip += "\n" + T("OrderedWork.Zone.SafeZones.DragTip",
-                    "Left-drag to reorder; right-click or double-click to remove.");
+                    "Left-drag to reorder; right-click or hover × to remove.");
             }
             if (SafeZoneRules.IsHomeKey(name))
             {

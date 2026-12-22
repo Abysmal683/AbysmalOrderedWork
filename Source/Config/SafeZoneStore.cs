@@ -542,10 +542,10 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// R41 S53: resolves the layer a list/enable edit writes to and auto-isolates
-        /// a non-source map that still inherits: its override is created first,
-        /// copying the inherited effective list and enabled default, so the edit is
-        /// applied to the map override and the Unique toggle stays in sync.
+        /// S58: resolves the layer a list/enable edit writes to. Inheriting maps
+        /// (including the source map) edit the global default; only a map whose own
+        /// override is already active edits its isolated override. Never auto-creates
+        /// a map override on edit.
         /// </summary>
         public static SafeZoneEditScope PrepareMapEdit(int mapUniqueId)
         {
@@ -562,13 +562,7 @@ namespace OrderedWork.Config
             int sourceId = SafeZoneService.ResolveSourceMapUniqueId();
             bool isSource = sourceId >= 0 && sourceId == mapUniqueId;
             bool isUnique = FindMapOverride(component, mapUniqueId) != null;
-            SafeZoneEditScope scope = SafeZoneRules.ResolveEditScope(isUnique, isSource);
-            if (scope == SafeZoneEditScope.MapOverride && !isUnique
-                && SafeZoneRules.EditAutoIsolatesMap(isUnique, isSource))
-            {
-                EnableMapOverride(mapUniqueId);
-            }
-            return scope;
+            return SafeZoneRules.ResolveEditScope(isUnique, isSource);
         }
 
         /// <summary>Map-level effective names: own map override when present, else global default.</summary>

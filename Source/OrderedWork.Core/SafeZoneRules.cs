@@ -344,36 +344,51 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R41 S53: bidirectional edit scoping. A list, enable, add or remove edit on
-        /// the source map writes the global default; an edit on any other map writes
-        /// that map's own override (auto-creating it on first edit).
+        /// S58: uniform inheritance scope. A map without an active per-map override
+        /// (inheriting, including the source map) edits the global default so every
+        /// inheriting map follows; only a map whose own override is active edits
+        /// that isolated map block. The source map can never activate an override.
         /// </summary>
         public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
             bool isSourceMap)
         {
-            return isSourceMap ? SafeZoneEditScope.GlobalDefault
-                : SafeZoneEditScope.MapOverride;
+            if (isSourceMap || !isUniqueMap)
+            {
+                return SafeZoneEditScope.GlobalDefault;
+            }
+            return SafeZoneEditScope.MapOverride;
         }
 
         /// <summary>
-        /// R41 S53: a non-source map that still inherits must create its per-map
-        /// override (copying the inherited effective list and enabled default)
-        /// before the edit is applied.
-        /// </summary>
-        public static bool EditAutoIsolatesMap(bool isUniqueMap, bool isSourceMap)
-        {
-            return !isSourceMap && !isUniqueMap;
-        }
-
-        /// <summary>
-        /// R40/R41 S53: the enable-safe-zones switch follows the same bidirectional
-        /// scoping as list edits: the source map edits the global default, every
-        /// other map edits (auto-isolating) its own override enabled default.
+        /// S58: the enable-safe-zones switch follows the same uniform scope as list
+        /// edits: inheriting/source maps edit the global default; an active map
+        /// override edits its isolated enabled default.
         /// </summary>
         public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap,
             bool isSourceMap)
         {
             return ResolveEditScope(isUniqueMap, isSourceMap);
+        }
+
+        /// <summary>
+        /// R39/R40 S59: follow-map-view toggle. Only moves the game view when the
+        /// toggle is on, a valid panel map is selected and it is not already the
+        /// current map; off or no panel map never moves the view.
+        /// </summary>
+        public static bool ShouldFollowMapView(bool followEnabled,
+            int currentMapUniqueId, int selectedMapUniqueId, bool hasSelectedMap)
+        {
+            return followEnabled && hasSelectedMap && selectedMapUniqueId >= 0
+                && currentMapUniqueId != selectedMapUniqueId;
+        }
+
+        /// <summary>
+        /// S60: the scope chip toggles the per-map override only on a concrete map
+        /// that is not the source map; the source map stays on the global default.
+        /// </summary>
+        public static bool CanToggleMapOverride(bool hasMap, bool isSourceMap)
+        {
+            return hasMap && AllowUniqueMapOverride(isSourceMap);
         }
 
         /// <summary>

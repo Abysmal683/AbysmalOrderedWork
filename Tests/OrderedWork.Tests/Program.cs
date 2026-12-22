@@ -216,6 +216,7 @@ namespace OrderedWork.Tests
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
+            Run("Zone manager safe-zone header gives the source picker flexible left space", TestSafeZoneHeaderLayoutMetrics);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
                 TestWorkControlZoneColumnMetrics);
             Run("Work Control zone column defaults on and migrates older configs",
@@ -247,8 +248,9 @@ namespace OrderedWork.Tests
             Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
             Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
             Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
-            Run("Safe zone edit scope edits the global default on the source map and auto-isolates other maps", TestSafeZoneEditScope);
+            Run("Safe zone edit scope edits global while inheriting and isolates only active overrides", TestSafeZoneEditScope);
             Run("Safe zone source map fallback and priority order settlements and home maps", TestSafeZoneSourceMapFallback);
+            Run("Safe zone follow map view moves only when enabled and panel map differs", TestSafeZoneFollowMapView);
             Run("Pawn zone clipboard snapshot copies normalized bindings lists and enabled override", TestPawnZoneClipboardSnapshot);
             Run("Safe zone legacy pawn list migrates as fallback own list and copies inherited", TestSafeZoneLegacyPawnListMigration);
             Run("Safe zone effective list uses own names or global names", TestSafeZoneEffectiveList);
@@ -292,7 +294,7 @@ namespace OrderedWork.Tests
                 TestSafeZoneSourceMapOverrideRules);
             Run("Safe zone candidate names aggregate deduped across maps with map details",
                 TestSafeZoneAggregatedCandidates);
-            Run("Safe zone enabled switch edits the map override on non-source maps else global default",
+            Run("Safe zone enabled switch follows the same uniform inheritance scope",
                 TestSafeZoneSwitchScopeRules);
             Run("Safe zone candidate picker formats two-line rows, tooltip rows and search",
                 TestSafeZoneCandidatePickerFormatting);
@@ -6339,23 +6341,23 @@ namespace OrderedWork.Tests
                 "Default window fits its minimum size");
             Assert(ZoneManagerMetrics.RowHeight >= 24f && ZoneManagerMetrics.RowGap >= 6f,
                 "Zone list rows have breathing room");
+            Assert(ZoneManagerMetrics.SafeZoneHeaderHeight
+                    >= ZoneManagerMetrics.SafeZoneRowHeight,
+                "Safe-zone header row fits the compact controls");
+            AssertEqualFloat(ZoneManagerMetrics.SafeZoneHeaderHeight,
+                ZoneManagerMetrics.SafeZoneAddHeight);
+            AssertEqualFloat(UiSpacing.Pad * 2f
+                    + ZoneManagerMetrics.SafeZoneHeaderHeight
+                    + SafeZoneRules.MaxZones
+                        * (ZoneManagerMetrics.SafeZoneRowHeight
+                            + ZoneManagerMetrics.SafeZoneRowGap),
+                ZoneManagerMetrics.SafeZoneSectionHeight);
             Assert(ZoneManagerMetrics.SafeZoneSectionHeight
                     >= ZoneManagerMetrics.SafeZoneHeaderHeight
-                        + SafeZoneRules.MaxZones
-                            * (ZoneManagerMetrics.SafeZoneRowHeight
-                                + ZoneManagerMetrics.SafeZoneRowGap)
-                        + ZoneManagerMetrics.SafeZoneAddHeight,
-                "Safe-zone section fits all rows and the add button");
-            AssertEqual(2, ZoneManagerMetrics.SafeZoneControlRows);
-            AssertEqualFloat(ZoneManagerMetrics.SafeZoneAddHeight * 2f + UiSpacing.Micro * 3f,
-                ZoneManagerMetrics.SafeZoneControlsHeight);
-            Assert(ZoneManagerMetrics.SafeZoneSectionHeight
-                    >= ZoneManagerMetrics.SafeZoneHeaderHeight
-                        + ZoneManagerMetrics.SafeZoneControlsHeight
                         + SafeZoneRules.MaxZones
                             * (ZoneManagerMetrics.SafeZoneRowHeight
                                 + ZoneManagerMetrics.SafeZoneRowGap),
-                "Safe-zone section fits the two button rows and every entry row");
+                "Safe-zone section fits the single header/control row and every entry row");
             AssertEqualFloat(ZoneManagerMetrics.SafeZoneSectionHeight,
                 ZoneManagerMetrics.SafeZoneSectionHeightFor(SafeZoneRules.MaxZones));
             Assert(ZoneManagerMetrics.SafeZoneSectionHeightFor(0)
@@ -6376,6 +6378,32 @@ namespace OrderedWork.Tests
             AssertEqualFloat(UiSpacing.ControlHeight * 2f
                 + ZoneManagerMetrics.ActionGap,
                 ZoneManagerMetrics.ActionsHeight(300f));
+        }
+
+        private static void TestSafeZoneHeaderLayoutMetrics()
+        {
+            const float headerWidth = 540f;
+            float sourceWithWarning = ZoneManagerMetrics.SafeZoneSourcePickerWidth(
+                headerWidth, 70f, 110f, 64f, 110f, true);
+            Assert(sourceWithWarning >= 120f,
+                "S57: source map picker gets the flexible left space next to the controls");
+            float sourceNoWarning = ZoneManagerMetrics.SafeZoneSourcePickerWidth(
+                headerWidth, 70f, 110f, 64f, 110f, false);
+            AssertEqualFloat(sourceWithWarning
+                    + ZoneManagerMetrics.SafeZoneWarningIconSize + UiSpacing.Pad,
+                sourceNoWarning);
+            AssertEqualFloat(0f, ZoneManagerMetrics.SafeZoneSourcePickerWidth(
+                300f, 70f, 110f, 64f, 110f, true));
+            float removeSize = ZoneManagerMetrics.SafeZoneRowRemoveSize(
+                ZoneManagerMetrics.SafeZoneRowHeight);
+            Assert(removeSize > 0f
+                    && removeSize < ZoneManagerMetrics.SafeZoneRowHeight,
+                "S60: hover remove box fits inside the safe-zone row");
+            float labelWidth = ZoneManagerMetrics.SafeZoneRowLabelWidth(
+                220f, ZoneManagerMetrics.SafeZoneRowHeight);
+            Assert(labelWidth > 0f
+                    && labelWidth < 220f - UiSpacing.RowPadding * 2f,
+                "Safe-zone row label leaves room for the hover remove control");
         }
 
         private static void TestWorkControlZoneColumnMetrics()
@@ -7271,21 +7299,13 @@ namespace OrderedWork.Tests
         private static void TestSafeZoneEditScope()
         {
             Assert(SafeZoneRules.ResolveEditScope(true, false) == SafeZoneEditScope.MapOverride,
-                "Unique map edits its override");
+                "Unique non-source map edits its override");
             Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.GlobalDefault,
                 "Source map edits the global default and ignores a map override");
             Assert(SafeZoneRules.ResolveEditScope(false, true) == SafeZoneEditScope.GlobalDefault,
                 "Non-unique source map edits the global default");
-            Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.MapOverride,
-                "R41 S53: any non-source map edits its own override (auto-isolated)");
-            Assert(SafeZoneRules.EditAutoIsolatesMap(false, false),
-                "An inheriting non-source map auto-creates its override on first edit");
-            Assert(!SafeZoneRules.EditAutoIsolatesMap(true, false),
-                "An existing map override needs no auto-isolation");
-            Assert(!SafeZoneRules.EditAutoIsolatesMap(false, true),
-                "The source map never auto-isolates");
-            Assert(!SafeZoneRules.EditAutoIsolatesMap(true, true),
-                "The source map with stale override data never auto-isolates");
+            Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.GlobalDefault,
+                "S58: an inheriting non-source map edits the global default, no auto-isolation");
             AssertEqual(1, SafeZoneRules.SourceMapPriority(false, false));
             AssertEqual(0, SafeZoneRules.SourceMapPriority(true, false));
             AssertEqual(0, SafeZoneRules.SourceMapPriority(false, true));
@@ -7392,6 +7412,30 @@ namespace OrderedWork.Tests
             AssertEqual(0, emptySnapshot.SafeLists.Count);
             Assert(emptySnapshot.EnabledOverride == SafeZoneEnabledOverride.Inherit,
                 "Unknown enable override normalizes to Inherit");
+        }
+
+        private static void TestSafeZoneFollowMapView()
+        {
+            Assert(!SafeZoneRules.ShouldFollowMapView(false, 1, 2, true),
+                "OFF never moves the map view");
+            Assert(SafeZoneRules.ShouldFollowMapView(true, 1, 2, true),
+                "ON moves when the panel map differs from the current map");
+            Assert(!SafeZoneRules.ShouldFollowMapView(true, 2, 2, true),
+                "ON does not move when already viewing the panel map");
+            Assert(!SafeZoneRules.ShouldFollowMapView(true, 1, 2, false),
+                "No panel map selected never moves");
+            Assert(!SafeZoneRules.ShouldFollowMapView(true, 1,
+                    SafeZoneRules.UnsetMapUniqueId, true),
+                "Unset panel map never moves");
+            Assert(SafeZoneRules.ShouldFollowMapView(true,
+                    SafeZoneRules.UnsetMapUniqueId, 2, true),
+                "No current map still allows jumping to the panel map");
+            Assert(SafeZoneRules.CanToggleMapOverride(true, false),
+                "A concrete non-source map can toggle its override");
+            Assert(!SafeZoneRules.CanToggleMapOverride(true, true),
+                "The source map cannot toggle an override");
+            Assert(!SafeZoneRules.CanToggleMapOverride(false, false),
+                "No map selected cannot toggle an override");
         }
 
         private static void TestSafeZoneMapZeroSentinel()
@@ -7582,8 +7626,8 @@ namespace OrderedWork.Tests
                     == SafeZoneEditScope.MapOverride,
                 "Unique non-source map edits its override enabled default");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, false)
-                    == SafeZoneEditScope.MapOverride,
-                "R41 S53: an inheriting non-source map auto-isolates on switch edit");
+                    == SafeZoneEditScope.GlobalDefault,
+                "S58: an inheriting non-source map edits the global default on switch edit");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, true)
                     == SafeZoneEditScope.GlobalDefault,
                 "Source map edits the global default");
