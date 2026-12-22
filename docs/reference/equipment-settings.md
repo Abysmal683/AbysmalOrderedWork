@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and layered map/pawn overrides, Round 40 source-map/override/candidate fixes, Round 41 candidate picker/zone deselect, Round 42 panel reorder, uniform inheritance scope, follow-map-view switch, single header row, Round 43 unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removal removed, full-width title and header/map-row widths; Round 44 scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`; suite 281).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and layered map/pawn overrides, Round 40 source-map/override/candidate fixes, Round 41 candidate picker/zone deselect, Round 42 panel reorder, uniform inheritance scope, follow-map-view switch, single header row, Round 43 unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removal removed, full-width title and header/map-row widths; Round 44 scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation; suite 281).
 
 ## Settings layout
 
@@ -78,8 +78,9 @@ selection/toggle when the selected map is not current, OFF leaves the camera unt
 allocated by `AllocateSafeZoneHeaderWidths` (`SafeZoneHeaderWidths`): the title takes its
 preferred width `SafeZoneTitlePreferredWidth` (minimum `SafeZoneTitleMinWidth` 56) and the
 unified scope/source control its preferred width `SafeZoneScopePreferredWidth`; the title
-shrinks only while a long chip needs room and recovers to preferred when the chip fits, with
-extra space going to the chip. The control (inheriting shows the source map name, override
+shrinks only while the long control text needs room and recovers to preferred when the control
+fits, with extra space going to the control (Round 45 measures the title with the bold style
+`WorkPanel.MeasureBoldWidth` and the control with `WorkPanel.MeasureRowWidth`). The control (inheriting shows the source map name, override
 shows `Own for this map`/`ScopeOverride` without the source name, no map shows
 `No map`/`ScopeUnavailable`) opens the standard `Dialog_SafeZoneScopePicker`
 (`ScopePickerTitle`; `SafeZoneRules.BuildScopeMenuEntries`). It shows action buttons for the

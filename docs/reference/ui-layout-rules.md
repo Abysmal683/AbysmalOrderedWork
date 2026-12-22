@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; suite 281).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation, dead safe-zone metrics/helpers removed; suite 281).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -118,7 +118,10 @@ Margin is outside the background. Padding is inside it.
   search or delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
   (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
-  `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab.
+  `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab. Round 45 adds the matching
+  internal measures `WorkPanel.MeasureBoldWidth(text)` (bold style) and
+  `WorkPanel.MeasureRowWidth(text)` (normal style), so measured allocation widths match the
+  drawn text.
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
@@ -155,8 +158,8 @@ Margin is outside the background. Padding is inside it.
   (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers: `DefaultWindowWidth` 560,
   `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 22 (single
-  header/control row; round 42 removed `SafeZoneControlRows`/`SafeZoneControlsHeight` and made
-  `SafeZoneAddHeight` an alias of `SafeZoneHeaderHeight`), `SafeZoneRowHeight` 20,
+  header/control row; round 42 removed `SafeZoneControlRows`/`SafeZoneControlsHeight` and round 45
+  removed the `SafeZoneAddHeight` alias of `SafeZoneHeaderHeight`), `SafeZoneRowHeight` 20,
   `SafeZoneRowGap` 1, `SafeZoneWarningIconSize` 14, `SafeZoneTitleMinWidth` 56,
   `SafeZoneTitlePreferredWidth(measuredTitleWidth)` (measured text + ellipsis slack + padding;
   0 when non-positive) and `SafeZoneScopePreferredWidth(measuredScopeTextWidth)` (measured text +
@@ -164,15 +167,17 @@ Margin is outside the background. Padding is inside it.
   `SafeZoneTitleWidth`/`SafeZoneScopeControlWidth`,
   `AllocateSafeZoneHeaderWidths(headerWidth, measuredTitleWidth, measuredScopeTextWidth, addWidth, switchWidth, showWarning)`
   returning `SafeZoneHeaderWidths { TitleWidth, ScopeControlWidth }`: available = header - Add -
-  switch - `UiSpacing.Pad * 3` - warning (0,0 when non-positive); when title preferred + chip
-  preferred fit the title keeps full preferred width and the chip absorbs extra space; when the
-  long chip needs room the title shrinks but stays at or above its minimum until the chip fits,
-  then recovers to preferred as space grows; when even minimum title + chip preferred do not
-  fit, the title stays at minimum and the chip truncates,
+  switch - `UiSpacing.Pad * 3` - warning (0,0 when non-positive); when title preferred + scope
+  control preferred fit the title keeps full preferred width and the control absorbs extra
+  space; when the long control text needs room the title shrinks but stays at or above its
+  minimum until the control fits, then recovers to preferred as space grows; when even minimum
+  title + control preferred do not fit, the title stays at minimum and the control truncates
+  (round 45 feeds `WorkPanel.MeasureBoldWidth` for the bold title and `WorkPanel.MeasureRowWidth`
+  for the normal scope control; the allocation rule itself is unchanged),
   `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36, `MapSelectorMinWidth` 120,
   `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)`,
   `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)`,
-  `ActionCount` 6, `ActionsPerRow` 3,
+  `ActionCount` 6,
   `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
@@ -217,11 +222,13 @@ Margin is outside the background. Padding is inside it.
   `CanUseAreaActions`) gate the action buttons and menu entries.
 - The Safe zones section grows with its effective name count (`SafeZoneSectionHeightFor`,
   0..5 rows; `Pad * 2 + SafeZoneHeaderHeight 22 + rows * 21`), has a single 22 px
-  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (title/chip widths
-  from `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`: title preferred width
-  `SafeZoneTitlePreferredWidth` with minimum `SafeZoneTitleMinWidth` 56, unified scope/source
-  control preferred width `SafeZoneScopePreferredWidth`; title shrinks only while the long chip
-  needs room and recovers to preferred when the chip fits; optional fallback `!` warning only
+  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (title/scope-control
+  widths from `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`: title preferred width
+  `SafeZoneTitlePreferredWidth` with minimum `SafeZoneTitleMinWidth` 56, measured with the bold
+  style (`WorkPanel.MeasureBoldWidth`) since round 45, unified scope/source control preferred
+  width `SafeZoneScopePreferredWidth` from the normal style (`WorkPanel.MeasureRowWidth`); title
+  shrinks only while the long control text needs room and recovers to preferred when the
+  control fits; optional fallback `!` warning only
   while inheriting, `Add (n/5)`, enable switch), then
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
