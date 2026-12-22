@@ -66,12 +66,14 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                         presets.Count,
-                        UiPresetDialog.MeasureMaxLabelWidth(presets.Select(preset => preset.Name)),
-                        !loadMode,
-                        loadMode ? LoadActions : SaveActions,
-                        0f,
+                        PresetDialogMetrics.PickerRowWidth(
+                            UiPresetDialog.MeasureMaxLabelWidth(
+                                presets.Select(preset => preset.Name)),
+                            loadMode ? LoadActions : SaveActions),
+                        false,
+                        loadMode ? 0f : PresetDialogMetrics.SaveRowHeight,
                         StandardMargin,
                         Verse.UI.screenWidth);
                     computedInitialSize = new Vector2(size.Width, size.Height);
@@ -165,8 +167,8 @@ namespace OrderedWork.UI
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
                                         OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
                                 };
-                            PresetRowHit hit = UiPresetDialog.DrawRow(row, preset.Name, detail,
-                                selected, tooltip, buttons);
+                            PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
+                                preset.Name, detail, selected, tooltip, buttons);
                             if (hit.Action == PresetRowAction.Load)
                             {
                                 toLoad = preset;

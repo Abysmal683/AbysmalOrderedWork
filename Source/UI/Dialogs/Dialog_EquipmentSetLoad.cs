@@ -56,12 +56,14 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                         sets.Count,
-                        UiPresetDialog.MeasureMaxLabelWidth(sets.Select(set => set.Name)),
-                        true,
-                        RowActions,
-                        0f,
+                        PresetDialogMetrics.PickerRowWidth(
+                            UiPresetDialog.MeasureMaxLabelWidth(
+                                sets.Select(set => set.Name)),
+                            RowActions),
+                        false,
+                        PresetDialogMetrics.SaveRowHeight,
                         StandardMargin,
                         Verse.UI.screenWidth);
                     computedInitialSize = new Vector2(size.Width, size.Height);
@@ -74,7 +76,14 @@ namespace OrderedWork.UI
         {
             if (pendingDelete == null && UiPresetDialog.TryConsumeConfirm())
             {
-                OpenNameDialog();
+                if (selectedIndex >= 0 && selectedIndex < sets.Count)
+                {
+                    Load(sets[selectedIndex]);
+                }
+                else
+                {
+                    OpenNameDialog();
+                }
                 return;
             }
 
@@ -119,8 +128,8 @@ namespace OrderedWork.UI
                                 UiPresetDialog.RowButton(PresetRowAction.Delete,
                                     OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
                             };
-                            PresetRowHit hit = UiPresetDialog.DrawRow(row, item.Name, null,
-                                i == selectedIndex, tooltip, buttons);
+                            PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i, item.Name,
+                                null, i == selectedIndex, tooltip, buttons);
                             if (hit.Action == PresetRowAction.Load)
                             {
                                 toLoad = item;

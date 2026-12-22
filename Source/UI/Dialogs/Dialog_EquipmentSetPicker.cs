@@ -54,13 +54,14 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    PresetDialogSize size = PresetDialogMetrics.ListWindowSize(
+                    float maxLabelWidth = Math.Max(
+                        UiPresetDialog.MeasureTextWidth(title),
+                        UiPresetDialog.MeasureMaxLabelWidth(sets.Select(set => set.Name)));
+                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                         sets.Count,
-                        Math.Max(UiPresetDialog.MeasureTextWidth(title),
-                            UiPresetDialog.MeasureMaxLabelWidth(sets.Select(set => set.Name))),
-                        false,
-                        RowActions,
-                        UiSpacing.ControlHeight + PresetDialogMetrics.Gap,
+                        PresetDialogMetrics.PickerRowWidth(maxLabelWidth, RowActions),
+                        true,
+                        0f,
                         StandardMargin,
                         Verse.UI.screenWidth);
                     computedInitialSize = new Vector2(size.Width, size.Height);
@@ -149,8 +150,8 @@ namespace OrderedWork.UI
                             UiPresetDialog.RowButton(PresetRowAction.Assign,
                                 OrderedWorkText.T("OrderedWork.Equipment.Assign", "Assign"), hint)
                         };
-                        PresetRowHit hit = UiPresetDialog.DrawRow(row, set.Name, null,
-                            i == selectedIndex, tooltip, buttons);
+                        PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i, set.Name,
+                            null, i == selectedIndex, tooltip, buttons);
                         if (hit.Action == PresetRowAction.Assign
                             || hit.Kind == PresetRowHitKind.Activate)
                         {

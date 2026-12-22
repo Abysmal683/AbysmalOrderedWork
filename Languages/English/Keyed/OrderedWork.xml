@@ -127,6 +127,7 @@
   <OrderedWork.Zone.Manager.NoMapTip>No map is available.</OrderedWork.Zone.Manager.NoMapTip>
   <OrderedWork.Zone.Manager.NameExistsTip>An area with that name already exists on this map.</OrderedWork.Zone.Manager.NameExistsTip>
   <OrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</OrderedWork.Zone.Manager.InvalidNameTip>
+  <OrderedWork.Zone.Manager.RenameKeysTip>Enter saves the rename; Esc cancels it.</OrderedWork.Zone.Manager.RenameKeysTip>
   <OrderedWork.Zone.Manager.CreateFailedTip>The operation could not be completed.</OrderedWork.Zone.Manager.CreateFailedTip>
   <OrderedWork.Zone.Manager.MakeSafeZone>Make safe zone</OrderedWork.Zone.Manager.MakeSafeZone>
   <OrderedWork.Zone.Manager.RemoveSafeZone>Remove safe zone</OrderedWork.Zone.Manager.RemoveSafeZone>

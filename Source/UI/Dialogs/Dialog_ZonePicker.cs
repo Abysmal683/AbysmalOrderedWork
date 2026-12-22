@@ -18,7 +18,8 @@ namespace OrderedWork.UI
     /// Apply to all action instead of a vanilla FloatMenu. R34 S29: no default
     /// selection, zebra/hover rows and live map preview of the hovered/selected area.
     /// R35 S36: height fits the item count up to ten rows, caps with scroll beyond,
-    /// and the window is movable but not resizable.
+    /// and the window is movable but not resizable. R36 S37: shares the compact
+    /// picker metrics (PickerWindowHeight + window margin) with every picker.
     /// </summary>
     public sealed class Dialog_ZonePicker : Window
     {
@@ -58,7 +59,8 @@ namespace OrderedWork.UI
 
         public override Vector2 InitialSize => new Vector2(
             PresetDialogMetrics.PickerWindowWidth,
-            PresetDialogMetrics.PickerWindowHeight(items.Count));
+            Mathf.Max(PresetDialogMetrics.MinWindowHeight,
+                PresetDialogMetrics.PickerWindowHeight(items.Count, true, 0f, StandardMargin)));
 
         public override void PostClose()
         {

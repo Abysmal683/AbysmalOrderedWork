@@ -84,6 +84,16 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            if (UiPresetDialog.CancelKeyCancelsInlineEdit(
+                !string.IsNullOrEmpty(inlineRenameKey), IsInlineRenameFocused()))
+            {
+                CancelInlineRename();
+                if (Event.current != null && Event.current.type == EventType.KeyDown)
+                {
+                    Event.current.Use();
+                }
+                return;
+            }
             base.OnCancelKeyPressed();
         }
 
@@ -140,6 +150,10 @@ namespace OrderedWork.UI
             blockWindowDrag = safeZoneDrag.IsAny;
             previewArea = null;
             EnforceMinimumWindowSize();
+            if (HandleInlineRenameShortcut())
+            {
+                return;
+            }
             Text.Font = GameFont.Small;
             string title = T("OrderedWork.Zone.Manager.Title", "Zone Manager");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
@@ -318,7 +332,7 @@ namespace OrderedWork.UI
                 }
                 else
                 {
-                    DrawInlineRename(row, left, entry, rowArea);
+                    DrawInlineRename(row, left, rowArea);
                     return;
                 }
             }
@@ -358,26 +372,8 @@ namespace OrderedWork.UI
             }
         }
 
-        private void DrawInlineRename(Rect row, float textLeft, ZoneListEntry entry,
-            Area? area)
+        private void DrawInlineRename(Rect row, float textLeft, Area? area)
         {
-            if (Event.current.type == EventType.KeyDown)
-            {
-                if (Event.current.keyCode == KeyCode.Return
-                    || Event.current.keyCode == KeyCode.KeypadEnter)
-                {
-                    CommitInlineRename(entry, area);
-                    Event.current.Use();
-                    return;
-                }
-                if (Event.current.keyCode == KeyCode.Escape)
-                {
-                    inlineRenameKey = null;
-                    inlineRenameFocusPending = false;
-                    Event.current.Use();
-                    return;
-                }
-            }
             float fieldHeight = Mathf.Min(UiSpacing.ControlHeight,
                 Mathf.Max(0f, row.height - UiSpacing.Pad));
             float fieldY = row.y + Mathf.Max(0f, (row.height - fieldHeight) * 0.5f);
@@ -387,6 +383,8 @@ namespace OrderedWork.UI
                 InlineButtonWidth, fieldHeight);
             Rect fieldRect = new Rect(textLeft, fieldY,
                 Mathf.Max(0f, saveRect.x - UiSpacing.Pad - textLeft), fieldHeight);
+            TooltipHandler.TipRegion(fieldRect, T("OrderedWork.Zone.Manager.RenameKeysTip",
+                "Enter saves the rename; Esc cancels it."));
             GUI.SetNextControlName(RenameFieldControl);
             inlineRenameText = Widgets.TextField(fieldRect, inlineRenameText);
             if (inlineRenameFocusPending)
@@ -397,14 +395,68 @@ namespace OrderedWork.UI
             if (UiButtonBar.ButtonEllipsis(saveRect,
                 T("OrderedWork.Common.Save", "Save"), true, null))
             {
-                CommitInlineRename(entry, area);
+                CommitInlineRename(area);
                 return;
             }
             if (UiButtonBar.ButtonEllipsis(cancelRect,
                 T("OrderedWork.Common.Cancel", "Cancel"), true, null))
             {
-                inlineRenameKey = null;
+                CancelInlineRename();
             }
+        }
+
+        private bool IsInlineRenameFocused()
+        {
+            return !string.IsNullOrEmpty(inlineRenameKey)
+                && (inlineRenameFocusPending
+                    || string.Equals(GUI.GetNameOfFocusedControl(), RenameFieldControl,
+                        StringComparison.Ordinal));
+        }
+
+        private bool HandleInlineRenameShortcut()
+        {
+            if (Event.current.type != EventType.KeyDown || !IsInlineRenameFocused())
+            {
+                return false;
+            }
+            bool accept = Event.current.keyCode == KeyCode.Return
+                || Event.current.keyCode == KeyCode.KeypadEnter;
+            bool cancel = Event.current.keyCode == KeyCode.Escape
+                || UiKeyBindings.IsEvent(Event.current, KeyBindingDefOf.Cancel);
+            PresetInlineEditKey action = UiPresetDialog.InlineEditKey(true, true,
+                accept, cancel);
+            if (action == PresetInlineEditKey.Accept)
+            {
+                CommitInlineRename(ResolveInlineRenameArea());
+                Event.current.Use();
+                return true;
+            }
+            if (action == PresetInlineEditKey.Cancel)
+            {
+                CancelInlineRename();
+                Event.current.Use();
+                return true;
+            }
+            return false;
+        }
+
+        private Area? ResolveInlineRenameArea()
+        {
+            if (selectedMap == null || string.IsNullOrEmpty(inlineRenameKey))
+            {
+                return null;
+            }
+            List<ZoneAreaInfo> areas = ZoneAssignmentService.DescribeMapAreas(selectedMap);
+            List<ZoneListEntry> entries = ZonePolicyRules.BuildZoneList(areas);
+            ZoneListEntry? entry = ZonePolicyRules.FindListEntry(entries, inlineRenameKey);
+            return ZoneAssignmentService.ResolveEntryArea(selectedMap, entry);
+        }
+
+        private void CancelInlineRename()
+        {
+            inlineRenameKey = null;
+            inlineRenameFocusPending = false;
+            GUI.FocusControl(null);
         }
 
         private void DrawActionButtons(Rect row, ZoneListEntry? selected, Area? area)
@@ -770,7 +822,7 @@ namespace OrderedWork.UI
             }
         }
 
-        private void CommitInlineRename(ZoneListEntry entry, Area? area)
+        private void CommitInlineRename(Area? area)
         {
             string? key = inlineRenameKey;
             inlineRenameKey = null;

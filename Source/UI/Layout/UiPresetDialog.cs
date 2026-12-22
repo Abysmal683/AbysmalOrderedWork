@@ -149,13 +149,55 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// Height of a searchable picker window (R35 S36): title header, body
-        /// padding, search field and the list capped at MaxVisibleRows (10).
+        /// Height of a picker window (R35 S36, R36 S37): title header, body
+        /// padding, optional search field, optional footer row, outer window
+        /// margin and the list capped at MaxVisibleRows (10) with scroll beyond.
         /// </summary>
-        public static float PickerWindowHeight(int itemCount)
+        public static float PickerWindowHeight(int itemCount, bool hasSearch = true,
+            float footerHeight = 0f, float windowMargin = 0f)
         {
-            return HeaderHeight + BodyPadding * 2f + UiSpacing.ControlHeight + Gap
+            float search = hasSearch ? UiSpacing.ControlHeight + Gap : 0f;
+            float footer = footerHeight > 0f ? footerHeight + Gap : 0f;
+            float margin = windowMargin > 0f ? windowMargin * 2f : 0f;
+            return HeaderHeight + BodyPadding * 2f + search + footer + margin
                 + ListBodyHeight(itemCount);
+        }
+
+        /// <summary>
+        /// Row width for a picker list row (label card plus right-aligned action
+        /// buttons), shared by every list picker window size (R36 S37).
+        /// </summary>
+        public static float PickerRowWidth(float maxLabelWidth,
+            IReadOnlyList<PresetRowAction>? rowActions)
+        {
+            float actionsWidth = ActionsWidth(rowActions, Gap);
+            float labelPart = maxLabelWidth > 0f
+                ? maxLabelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
+                    + LabelRightPadding
+                : 0f;
+            return labelPart + CardInset * 2f
+                + (actionsWidth > 0f ? actionsWidth + Gap : 0f);
+        }
+
+        /// <summary>
+        /// Compact picker window size shared by every picker (R36 S37): width from
+        /// the row content capped to the screen, height from PickerWindowHeight so
+        /// the list shows up to ten rows and scrolls beyond.
+        /// </summary>
+        public static PresetDialogSize PickerWindowSize(int rowCount, float rowWidth,
+            bool hasSearch, float footerHeight, float windowMargin, float screenWidth)
+        {
+            float scrollbar = rowCount > MaxVisibleRows ? ScrollbarGutter : 0f;
+            float contentWidth = (rowWidth > 0f ? rowWidth : 0f)
+                + BodyPadding * 2f + scrollbar;
+            float maxWidth = MaxWindowWidthForScreen(screenWidth, MaxWindowWidth);
+            float width = WindowWidth(contentWidth, windowMargin, MinWindowWidth, maxWidth);
+            float height = PickerWindowHeight(rowCount, hasSearch, footerHeight, windowMargin);
+            if (height < MinWindowHeight)
+            {
+                height = MinWindowHeight;
+            }
+            return new PresetDialogSize { Width = width, Height = height };
         }
 
         public static float MaxWindowWidthForScreen(float screenWidth, float maxWidth)
@@ -384,6 +426,13 @@ namespace OrderedWork.UI.Layout
         public PresetRowAction Action;
     }
 
+    public enum PresetInlineEditKey
+    {
+        None = 0,
+        Accept = 1,
+        Cancel = 2
+    }
+
     public struct PresetRowButton
     {
         public PresetRowAction Action;
@@ -490,6 +539,33 @@ namespace OrderedWork.UI.Layout
             }
             current.Use();
             return true;
+        }
+
+        /// <summary>
+        /// Pure key decision for an inline edit field (R36 S38): Return/KeypadEnter
+        /// accepts and Cancel/Escape cancels, but only while the field owns focus.
+        /// </summary>
+        public static PresetInlineEditKey InlineEditKey(bool keyDown, bool focused,
+            bool acceptKey, bool cancelKey)
+        {
+            if (!keyDown || !focused)
+            {
+                return PresetInlineEditKey.None;
+            }
+            if (acceptKey)
+            {
+                return PresetInlineEditKey.Accept;
+            }
+            return cancelKey ? PresetInlineEditKey.Cancel : PresetInlineEditKey.None;
+        }
+
+        /// <summary>
+        /// Esc cancels an inline rename only while its field is focused; otherwise
+        /// the window keeps its normal cancel behavior (R36 S38).
+        /// </summary>
+        public static bool CancelKeyCancelsInlineEdit(bool editing, bool focused)
+        {
+            return editing && focused;
         }
 
         /// <summary>Moves the list selection with Up/Down; consumes the key when handled.</summary>
@@ -647,6 +723,75 @@ namespace OrderedWork.UI.Layout
             Event? current = Event.current;
             if (current != null && current.type == EventType.MouseDown && current.button == 0
                 && cardRect.Contains(current.mousePosition))
+            {
+                hit.Kind = PresetDialogSelection.IsActivation(current.clickCount)
+                    ? PresetRowHitKind.Activate
+                    : PresetRowHitKind.Select;
+                current.Use();
+            }
+            float x = row.x + slots.ActionsX;
+            for (int i = 0; i < count; i++)
+            {
+                PresetRowButton button = list[i];
+                float width = PresetDialogMetrics.ActionWidth(button.Action);
+                Rect buttonRect = new Rect(x, row.y, width, row.height);
+                if (UiButtonBar.ButtonEllipsis(buttonRect, button.Label, button.Enabled,
+                    button.Tooltip, button.Tint))
+                {
+                    hit.Kind = PresetRowHitKind.None;
+                    hit.Action = button.Action;
+                }
+                x += width + PresetDialogMetrics.Gap;
+            }
+            return hit;
+        }
+
+        /// <summary>
+        /// Draws one picker list row (R36 S37): zebra background, hover/selected
+        /// border, ellipsized label (with optional detail) and right-aligned action
+        /// buttons. Nothing is selected by default; single click selects, double
+        /// click activates and action buttons win when hit.
+        /// </summary>
+        public static PresetRowHit DrawPickerRow(Rect row, int rowIndex, string label,
+            string? detail, bool selected, string? tooltip,
+            IReadOnlyList<PresetRowButton>? buttons)
+        {
+            PresetRowHit hit = default(PresetRowHit);
+            UiZebra.Draw(row, rowIndex);
+            IReadOnlyList<PresetRowButton> list = buttons ?? Array.Empty<PresetRowButton>();
+            int count = list.Count;
+            float actionsWidth = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                actionsWidth += PresetDialogMetrics.ActionWidth(list[i].Action);
+            }
+            if (count > 1)
+            {
+                actionsWidth += PresetDialogMetrics.Gap * (count - 1);
+            }
+            PresetRowSlots slots = PresetDialogMetrics.RowSlots(row.width, actionsWidth,
+                PresetDialogMetrics.Gap);
+            Rect labelRect = new Rect(row.x + slots.LabelX, row.y, slots.LabelWidth, row.height);
+            bool hovered = Mouse.IsOver(labelRect)
+                || labelRect.Contains(Event.current.mousePosition);
+            if (selected || hovered)
+            {
+                UiBorder.Draw(labelRect, UiBorderStyle.Standard, selected, hovered);
+            }
+            Rect textRect = new Rect(labelRect.x + PresetDialogMetrics.CardInset, labelRect.y,
+                Mathf.Max(0f, labelRect.width - PresetDialogMetrics.CardInset * 2f),
+                labelRect.height);
+            string text = string.IsNullOrEmpty(detail)
+                ? (label ?? "")
+                : (label ?? "") + " · " + detail;
+            WorkPanel.DrawRowText(textRect, text);
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(labelRect, tooltip);
+            }
+            Event? current = Event.current;
+            if (current != null && current.type == EventType.MouseDown && current.button == 0
+                && labelRect.Contains(current.mousePosition))
             {
                 hit.Kind = PresetDialogSelection.IsActivation(current.clickCount)
                     ? PresetRowHitKind.Activate

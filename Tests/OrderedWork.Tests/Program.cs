@@ -232,6 +232,10 @@ namespace OrderedWork.Tests
                 TestZonePickerSelection);
             Run("Zone picker height fits up to ten rows and caps beyond",
                 TestZonePickerWindowHeight);
+            Run("Picker window metrics stay consistent across picker dialogs",
+                TestPickerWindowMetrics);
+            Run("Inline rename keys accept and cancel only while focused",
+                TestInlineRenameKeys);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
             Run("Safe zone weighted score normalizes components and weights", TestSafeZoneWeightedScore);
             Run("Safe zone score helpers normalize danger temperature environment and distance", TestSafeZoneScoreHelpers);
@@ -6540,6 +6544,101 @@ namespace OrderedWork.Tests
                 PresetDialogMetrics.PickerWindowHeight(11));
             AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10),
                 PresetDialogMetrics.PickerWindowHeight(40));
+        }
+
+        private static void TestPickerWindowMetrics()
+        {
+            const int rows = 12;
+            float listTen = 10f * PresetDialogMetrics.RowHeight
+                + 9f * PresetDialogMetrics.RowGap;
+            AssertEqualFloat(
+                PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                    + listTen,
+                PresetDialogMetrics.PickerWindowHeight(rows, false, 0f, 0f));
+            AssertEqualFloat(
+                PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                    + UiSpacing.ControlHeight + PresetDialogMetrics.Gap + listTen,
+                PresetDialogMetrics.PickerWindowHeight(rows, true, 0f, 0f));
+            AssertEqualFloat(
+                PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                    + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap + listTen,
+                PresetDialogMetrics.PickerWindowHeight(rows, false,
+                    PresetDialogMetrics.SaveRowHeight, 0f));
+            AssertEqualFloat(
+                PresetDialogMetrics.HeaderHeight + PresetDialogMetrics.BodyPadding * 2f
+                    + UiSpacing.ControlHeight + PresetDialogMetrics.Gap
+                    + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap
+                    + PresetDialogMetrics.WindowMargin * 2f + listTen,
+                PresetDialogMetrics.PickerWindowHeight(rows, true,
+                    PresetDialogMetrics.SaveRowHeight, PresetDialogMetrics.WindowMargin));
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10, true, 0f, 0f),
+                PresetDialogMetrics.PickerWindowHeight(25, true, 0f, 0f));
+            AssertEqualFloat(
+                PresetDialogMetrics.PickerWindowHeight(rows, true, 0f, 0f) + 36f,
+                PresetDialogMetrics.PickerWindowHeight(rows, true, 0f, 18f));
+
+            PresetRowAction[] actions = { PresetRowAction.Load, PresetRowAction.Delete };
+            float rowWidth = PresetDialogMetrics.PickerRowWidth(180f, actions);
+            Assert(rowWidth > 180f + PresetDialogMetrics.CardInset * 2f,
+                "Picker row width keeps the measured label plus actions");
+            AssertEqualFloat(PresetDialogMetrics.CardInset * 2f,
+                PresetDialogMetrics.PickerRowWidth(0f, null));
+            AssertEqualFloat(PresetDialogMetrics.CardInset * 2f
+                    + PresetDialogMetrics.WideActionWidth + PresetDialogMetrics.Gap
+                    + PresetDialogMetrics.CompactActionWidth + PresetDialogMetrics.Gap,
+                PresetDialogMetrics.PickerRowWidth(0f, actions));
+
+            // R36 S37: the shared picker size matches the previous list-window size
+            // for the same picker (no regression) and derives height from
+            // PickerWindowHeight.
+            const float margin = PresetDialogMetrics.WindowMargin;
+            PresetDialogSize legacy = PresetDialogMetrics.ListWindowSize(
+                rows, 180f, false, actions, UiSpacing.ControlHeight + PresetDialogMetrics.Gap,
+                margin, 1920f);
+            PresetDialogSize picker = PresetDialogMetrics.PickerWindowSize(
+                rows, PresetDialogMetrics.PickerRowWidth(180f, actions), true, 0f,
+                margin, 1920f);
+            AssertEqualFloat(legacy.Width, picker.Width);
+            AssertEqualFloat(legacy.Height, picker.Height);
+            AssertEqualFloat(
+                PresetDialogMetrics.PickerWindowHeight(rows, true, 0f, margin),
+                picker.Height);
+            PresetDialogSize small = PresetDialogMetrics.PickerWindowSize(
+                0, PresetDialogMetrics.PickerRowWidth(0f, null), false, 0f, margin, 480f);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowHeight, small.Height);
+            AssertEqualFloat(PresetDialogMetrics.MinWindowWidth, small.Width);
+            PresetDialogSize capped = PresetDialogMetrics.PickerWindowSize(
+                40, 2000f, false, PresetDialogMetrics.SaveRowHeight, margin, 1920f);
+            AssertEqualFloat(PresetDialogMetrics.MaxWindowWidth, capped.Width);
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(40, false,
+                PresetDialogMetrics.SaveRowHeight, margin), capped.Height);
+        }
+
+        private static void TestInlineRenameKeys()
+        {
+            AssertEqual(1, (int)UiPresetDialog.InlineEditKey(true, true, true, false));
+            AssertEqual(2, (int)UiPresetDialog.InlineEditKey(true, true, false, true));
+            AssertEqual(1, (int)UiPresetDialog.InlineEditKey(true, true, true, true));
+            AssertEqual(0, (int)UiPresetDialog.InlineEditKey(true, false, true, true));
+            AssertEqual(0, (int)UiPresetDialog.InlineEditKey(false, true, true, true));
+            AssertEqual(0, (int)UiPresetDialog.InlineEditKey(true, true, false, false));
+
+            Assert(UiPresetDialog.CancelKeyCancelsInlineEdit(true, true),
+                "Esc cancels an active focused rename");
+            Assert(!UiPresetDialog.CancelKeyCancelsInlineEdit(true, false),
+                "Esc keeps normal window cancel when the rename field lost focus");
+            Assert(!UiPresetDialog.CancelKeyCancelsInlineEdit(false, true),
+                "Esc keeps normal window cancel without a rename");
+
+            Assert(UiSearchField.ShouldHandleCancel(true, ""),
+                "Search field clears focus when no named field owns it");
+            Assert(UiSearchField.ShouldHandleCancel(true, null),
+                "Search field handles Esc without a focused control name");
+            Assert(!UiSearchField.ShouldHandleCancel(true,
+                    "OrderedWork.ZoneManager.RenameField"),
+                "Search field yields Esc to the focused rename field");
+            Assert(!UiSearchField.ShouldHandleCancel(false, ""),
+                "Search field ignores non-cancel keys");
         }
 
         private static void TestSafeZoneWeights()
