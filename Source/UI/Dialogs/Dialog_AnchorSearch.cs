@@ -10,90 +10,172 @@ using Verse;
 
 namespace OrderedWork.UI
 {
+    /// <summary>
+    /// Dressing-anchor search on the shared picker standard (round 37 S44):
+    /// draggable, non-resizable window whose height fits up to ten rows and
+    /// scrolls beyond, search field, no default selection and zebra/hover rows.
+    /// </summary>
     internal sealed class Dialog_AnchorSearch : Window
     {
+        private const float RowHeight = 44f;
+        private const float RowGap = UiSpacing.Pad;
+
         private readonly List<Thing> anchors;
         private readonly Action<Thing> onSelect;
+        private readonly object scrollOwner = new object();
         private string search = "";
         private Vector2 scroll;
+        private int selectedIndex = -1;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_AnchorSearch(List<Thing> anchors, Action<Thing> onSelect)
         {
             this.anchors = anchors ?? new List<Thing>();
             this.onSelect = onSelect;
             doCloseX = true;
+            doCloseButton = false;
+            resizeable = false;
+            draggable = true;
             absorbInputAroundWindow = true;
+            closeOnClickedOutside = false;
             closeOnAccept = true;
             closeOnCancel = true;
-            optionalTitle = T("OrderedWork.Equipment.DressingAnchorSearchTitle",
-                "Dressing anchors");
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(480f, 520f);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    float maxLabel = UiPresetDialog.MeasureMaxLabelWidth(
+                        anchors.Where(anchor => anchor != null).Select(anchor =>
+                            anchor.LabelCap + "  ·  "
+                            + DressingAnchorService.AnchorGroupLabel(anchor)));
+                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
+                        anchors.Count,
+                        PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
+                        StandardMargin, Verse.UI.screenWidth, RowHeight, RowGap);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
-            const float gap = UiSpacing.RowPadding;
-            Rect searchRect = new Rect(inRect.x, inRect.y, inRect.width, 26f);
-            search = UiSearchField.Draw(searchRect, search,
+            Text.Font = GameFont.Small;
+            UiPresetDialog.DrawFrame(inRect, Title(), null, out Rect content);
+            UiRows rows = new UiRows(content, UiSpacing.ControlHeight,
+                PresetDialogMetrics.Gap);
+            Rect searchRow = rows.Next();
+            string previousSearch = search;
+            search = UiSearchField.Draw(searchRow, search,
                 T("OrderedWork.Equipment.DressingAnchorSearch", "Search anchors."));
-            Rect list = new Rect(inRect.x, searchRect.yMax + gap, inRect.width,
-                Mathf.Max(0f, inRect.height - searchRect.height - gap - UiSpacing.Medium));
+            if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
+            {
+                selectedIndex = -1;
+                scroll = Vector2.zero;
+            }
+
+            List<Thing> matches = FilteredAnchors();
+            UiPresetDialog.HandleListKeys(matches.Count, ref selectedIndex);
+            if (UiPresetDialog.TryConsumeConfirm())
+            {
+                PickSelected(matches);
+                return;
+            }
+
+            Rect listRect = rows.Remaining;
+            if (matches.Count == 0)
+            {
+                UiPresetDialog.DrawEmptyState(listRect,
+                    T("OrderedWork.Equipment.DressingAnchorNoMatches",
+                        "No active anchors match."));
+                return;
+            }
+
+            UiScrollPane.Draw(listRect, ref scroll,
+                Mathf.Max(listRect.height,
+                    PresetDialogMetrics.ListContentHeight(matches.Count, RowHeight,
+                        RowGap)),
+                scrollOwner, delegate(Rect view)
+                {
+                    for (int i = 0; i < matches.Count; i++)
+                    {
+                        Rect row = new Rect(0f, i * (RowHeight + RowGap), view.width,
+                            RowHeight);
+                        Thing anchor = matches[i];
+                        string group = DressingAnchorService.AnchorGroupLabel(anchor);
+                        bool selected = i == selectedIndex;
+                        bool hovered = Mouse.IsOver(row)
+                            || row.Contains(Event.current.mousePosition);
+                        UiZebra.Draw(row, i);
+                        if (selected || hovered)
+                        {
+                            UiBorder.Draw(row, UiBorderStyle.Standard, selected, hovered);
+                        }
+                        float iconSize = 28f;
+                        Rect iconRect = new Rect(row.x + PresetDialogMetrics.CardInset,
+                            row.y + Mathf.Max(0f, (row.height - iconSize) * 0.5f),
+                            iconSize, iconSize);
+                        Widgets.ThingIcon(iconRect, anchor);
+                        float textX = iconRect.xMax + PresetDialogMetrics.CardInset;
+                        float textWidth = Mathf.Max(0f,
+                            row.xMax - PresetDialogMetrics.CardInset - textX);
+                        WorkPanel.DrawRowText(new Rect(textX, row.y + 3f, textWidth, 18f),
+                            anchor.LabelCap + "  ·  " + group);
+                        WorkPanel.DrawRowText(new Rect(textX, row.y + 22f, textWidth, 18f),
+                            string.Format(
+                                T("OrderedWork.Equipment.DressingAnchorSearchDetail",
+                                    "{0} cells  ·  {1}"),
+                                DressingAnchorService.RadiusFor(anchor),
+                                DressingAnchorService.WorkTypeSummary(anchor)));
+                        TooltipHandler.TipRegion(row, BuildTooltip(anchor, group));
+                        if (Widgets.ButtonInvisible(row))
+                        {
+                            selectedIndex = i;
+                            Pick(anchor);
+                            return;
+                        }
+                    }
+                }, true, 0f, false);
+        }
+
+        private List<Thing> FilteredAnchors()
+        {
             string term = (search ?? "").Trim();
-            List<Thing> matches = anchors
-                .Where(anchor => Matches(anchor, term))
+            return anchors
+                .Where(anchor => anchor != null && Matches(anchor, term))
                 .OrderBy(anchor => DressingAnchorService.AnchorGroupLabel(anchor),
                     StringComparer.OrdinalIgnoreCase)
                 .ThenBy(anchor => anchor.LabelCap, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (matches.Count == 0)
+        }
+
+        private void PickSelected(List<Thing> matches)
+        {
+            if (selectedIndex < 0 || selectedIndex >= matches.Count)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.DressingAnchorNoMatches",
-                    "No active anchors match."));
                 return;
             }
+            Pick(matches[selectedIndex]);
+        }
 
-            float contentHeight = matches.Count * 56f + UiSpacing.Small;
-            UiScrollPane.Draw(list, ref scroll, contentHeight, this, delegate(Rect view)
-            {
-                UiRows rows = new UiRows(view, 56f, 0f);
-                bool zebra = false;
-                foreach (Thing anchor in matches)
-                {
-                    Rect row = rows.Next();
-                    if (zebra)
-                    {
-                        Widgets.DrawBoxSolid(row, UiColors.RowZebra);
-                    }
-                    zebra = !zebra;
-                    UiBorder.Draw(row);
-                    if (Mouse.IsOver(row))
-                    {
-                        Widgets.DrawHighlight(row);
-                    }
+        private void Pick(Thing anchor)
+        {
+            onSelect?.Invoke(anchor);
+            Close();
+        }
 
-                    string group = DressingAnchorService.AnchorGroupLabel(anchor);
-                    Widgets.ThingIcon(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Small, 40f, 40f),
-                        anchor);
-                    Widgets.Label(new Rect(row.x + 50f, row.y + UiSpacing.Pad,
-                        Mathf.Max(0f, row.width - 54f), 22f),
-                        anchor.LabelCap + "  ·  " + group);
-                    Widgets.Label(new Rect(row.x + 50f, row.y + 28f,
-                        Mathf.Max(0f, row.width - 54f), 20f),
-                        string.Format(
-                            T("OrderedWork.Equipment.DressingAnchorSearchDetail",
-                                "{0} cells  ·  {1}"),
-                            DressingAnchorService.RadiusFor(anchor),
-                            DressingAnchorService.WorkTypeSummary(anchor)));
-                    TooltipHandler.TipRegion(row, BuildTooltip(anchor, group));
-                    if (Widgets.ButtonInvisible(row))
-                    {
-                        onSelect?.Invoke(anchor);
-                        Close();
-                        return;
-                    }
-                }
-            }, true, 0f, false);
+        private static string Title()
+        {
+            return T("OrderedWork.Equipment.DressingAnchorSearchTitle",
+                "Dressing anchors");
         }
 
         private static string BuildTooltip(Thing anchor, string group)

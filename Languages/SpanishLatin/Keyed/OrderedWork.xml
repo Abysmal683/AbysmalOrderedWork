@@ -452,6 +452,7 @@
   <OrderedWork.Tab.Equipment>Equipo</OrderedWork.Tab.Equipment>
   <OrderedWork.Common.DropdownArrow>  ▼</OrderedWork.Common.DropdownArrow>
   <OrderedWork.WorkControl.Any>Cualquiera</OrderedWork.WorkControl.Any>
+  <OrderedWork.WorkControl.AnyTip>Quitar el filtro de trabajo.</OrderedWork.WorkControl.AnyTip>
   <OrderedWork.Stats.PercentLine>{0}: {1}%</OrderedWork.Stats.PercentLine>
   <OrderedWork.Equipment.WorkTypeHint>Conjunto global de WorkType.</OrderedWork.Equipment.WorkTypeHint>
   <OrderedWork.Equipment.Overrides>Overrides</OrderedWork.Equipment.Overrides>
@@ -726,7 +727,10 @@
   <OrderedWork.Equipment.PersonalState.Carried>Cargada en la mano</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (el job Clean la botaría)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Zonas seguras</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Orden de zonas seguras de esta partida guardado por nombre de zona (hasta 5). Los mapas de esta partida comparten la lista. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates respetan este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Orden de zonas seguras de esta partida guardado por nombre de zona (hasta 5). Los mapas de esta partida comparten la lista. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates favorecen más comida, después más comodidad y luego este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchOn>Sí</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchOff>No</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Activa o desactiva las asignaciones y disparadores de zonas seguras para todos los colonos. Desactivado conserva las listas de zonas.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Añadir</OrderedWork.Zone.Manager.SafeZoneAdd>
   <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade Hogar o una zona permitida de este mapa a la lista de zonas seguras de esta partida.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>La lista de zonas seguras está llena (5 zonas).</OrderedWork.Zone.Manager.SafeZoneMax>
@@ -751,6 +755,8 @@
   <OrderedWork.Zone.SafeZones.OwnFirstTip>Cambia a Lista propia para editar las zonas seguras de este colono.</OrderedWork.Zone.SafeZones.OwnFirstTip>
   <OrderedWork.Zone.SafeZones.AllAdded>Todas las zonas ya están en la lista de este colono.</OrderedWork.Zone.SafeZones.AllAdded>
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
+  <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras</OrderedWork.Config.General.SafeZonesEnabled>
+  <OrderedWork.Config.General.SafeZonesEnabledTip>Valor global para todos los colonos. Desactivado: pausa las evaluaciones, disparadores y restauraciones por reclutamiento/calma de zonas seguras sin borrar las listas de zonas. Activado: las zonas seguras se aplican a todos los colonos.</OrderedWork.Config.General.SafeZonesEnabledTip>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Los pesos se normalizan en una puntuación de seguridad 0..1 (0..100 cada uno).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Peso de peligro: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
   <OrderedWork.Config.General.SafeZoneDangerWeightTip>Peso de enemigos hostiles y manhunters cerca o dentro de la zona.</OrderedWork.Config.General.SafeZoneDangerWeightTip>

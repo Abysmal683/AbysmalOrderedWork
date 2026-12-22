@@ -899,13 +899,33 @@ namespace OrderedWork.UI
             UiBorder.Draw(rect);
             Rect inner = UiInset.All(rect, UiSpacing.Pad);
             Rect header = new Rect(inner.x, inner.y, inner.width, SafeZoneHeaderHeight);
-            WorkPanel.DrawBoldRowText(header,
+            float switchWidth = Mathf.Min(72f, Mathf.Max(0f, header.width * 0.35f));
+            Rect switchRect = new Rect(header.xMax - switchWidth, header.y, switchWidth,
+                header.height);
+            Rect titleHeader = new Rect(header.x, header.y,
+                Mathf.Max(0f, header.width - switchWidth - UiSpacing.Pad), header.height);
+            WorkPanel.DrawBoldRowText(titleHeader,
                 T("OrderedWork.Zone.Manager.SafeZonesTitle", "Safe zones"));
-            if (Mouse.IsOver(header))
+            bool safeZonesEnabled = OrderedWorkMod.Settings != null
+                && OrderedWorkMod.Settings.safeZonesEnabled;
+            string switchLabel = safeZonesEnabled
+                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
+                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
+            if (UiButtonBar.ButtonEllipsis(switchRect, switchLabel, true,
+                T("OrderedWork.Zone.Manager.SafeZonesSwitchTip",
+                    "Enable or disable safe-zone assignments and triggers for all pawns. Off keeps the zone lists."),
+                safeZonesEnabled ? UiColors.SelectionGreen : (Color?)null))
             {
-                TooltipHandler.TipRegion(header,
+                if (OrderedWorkMod.Settings != null)
+                {
+                    OrderedWorkMod.Settings.safeZonesEnabled = !safeZonesEnabled;
+                }
+            }
+            if (Mouse.IsOver(titleHeader))
+            {
+                TooltipHandler.TipRegion(titleHeader,
                     T("OrderedWork.Zone.Manager.SafeZonesTip",
-                        "Global safe-zone order stored by zone name (up to 5). All maps share this list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties keep this order."));
+                        "Safe-zone order for this save, stored by zone name (up to 5). Maps in this save share the list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order."));
             }
             safeZoneDrag.CancelIfReleased();
             float rowsTop = header.yMax + UiSpacing.Micro;

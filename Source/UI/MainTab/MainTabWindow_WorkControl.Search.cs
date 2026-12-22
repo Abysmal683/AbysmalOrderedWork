@@ -155,127 +155,182 @@ namespace OrderedWork.UI
         }
 
         /// <summary>
-        /// WorkType combo with at most 10 visible rows and a thin integrated scrollbar.
-        /// The selected WorkType is the filter; there is no separate text field.
+        /// WorkType picker (round 37 S44): shared picker standard with a draggable,
+        /// non-resizable content-capped window (up to 10 rows with scroll), search
+        /// by name or giver, no default selection, zebra/hover rows and keyboard
+        /// Up/Down/Enter. Clicking a row applies the filter immediately.
         /// </summary>
         private sealed class WorkTypeComboWindow : Window
         {
-            private const int MaxVisibleRows = 8;
-            private const float BarWidth = WorkGridScrollView.Thickness;
-
             private readonly MainTabWindow_WorkControl owner;
+            private readonly object scrollOwner = new object();
             private Vector2 scroll;
             private string searchText = "";
+            private int selectedIndex = -1;
             private static readonly Dictionary<WorkTypeDef, string> tooltipCache = new Dictionary<WorkTypeDef, string>();
-            private bool draggingBar;
-            private float barDragStartMouse;
-            private float barDragStartScroll;
+            private bool initialSizeComputed;
+            private Vector2 computedInitialSize;
 
             public WorkTypeComboWindow(MainTabWindow_WorkControl owner)
             {
                 this.owner = owner;
                 doCloseX = true;
+                doCloseButton = false;
                 closeOnClickedOutside = true;
                 absorbInputAroundWindow = true;
                 resizeable = false;
+                draggable = true;
+                closeOnCancel = true;
+                doWindowBackground = true;
+                drawShadow = true;
             }
 
             public override Vector2 InitialSize
             {
-                get { return new Vector2(208f, (MaxVisibleRows + 2) * UiSpacing.RowHeight + 40f); }
+                get
+                {
+                    if (!initialSizeComputed)
+                    {
+                        initialSizeComputed = true;
+                        List<WorkTypeDef> workTypes = WorkOrderService.GetAvailableWorkTypes();
+                        float maxLabel = UiPresetDialog.MeasureMaxLabelWidth(
+                            workTypes.Select(WorkTypePaletteView.DisplayName));
+                        maxLabel = Math.Max(maxLabel, UiPresetDialog.MeasureTextWidth(
+                            OrderedWork.Localization.OrderedWorkText.T(
+                                "OrderedWork.WorkControl.Any", "Any")));
+                        PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
+                            workTypes.Count + 1,
+                            PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
+                            StandardMargin, Verse.UI.screenWidth);
+                        computedInitialSize = new Vector2(size.Width, size.Height);
+                    }
+                    return computedInitialSize;
+                }
             }
 
             public override void DoWindowContents(Rect inRect)
             {
-                // Title stays in the window; background panel starts below it.
-                Widgets.Label(new Rect(UiSpacing.Pad, 0f, inRect.width - UiSpacing.Pad * UiSpacing.Micro, 22f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWork", "Filter Work"));
-
-                float pad = UiSpacing.Pad;
-                Rect contentRect = new Rect(pad, 24f, inRect.width - pad * UiSpacing.Micro, inRect.height - 24f);
-
-                // Search box (name or giver), language-aware placeholder via localization.
-                Rect searchRect = new Rect(contentRect.x, contentRect.y, contentRect.width, UiSpacing.RowHeight);
-                searchText = UiSearchField.Draw(searchRect, searchText,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterSearchTip", "Search by name or giver"));
+                Text.Font = GameFont.Small;
+                UiPresetDialog.DrawFrame(inRect,
+                    OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.WorkControl.FilterWork", "Filter Work"), null,
+                    out Rect content);
+                UiRows rows = new UiRows(content, UiSpacing.ControlHeight,
+                    PresetDialogMetrics.Gap);
+                Rect searchRow = rows.Next();
+                string previousSearch = searchText;
+                searchText = UiSearchField.Draw(searchRow, searchText,
+                    OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.WorkControl.FilterSearchTip",
+                        "Search by name or giver"));
+                if (!string.Equals(previousSearch, searchText, StringComparison.Ordinal))
+                {
+                    selectedIndex = -1;
+                    scroll = Vector2.zero;
+                }
 
                 string term = (searchText ?? "").Trim();
-
-                // Any only appears while a Work filter is active; the selected WorkType is excluded.
                 List<WorkTypeDef> matches = WorkOrderService.GetAvailableWorkTypes()
                     .Where(w => w != null && !owner.IsCurrentWorkFilter(w))
                     .Where(w => string.IsNullOrEmpty(term)
-                        || WorkTypePaletteView.DisplayName(w).IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
-                        || (w.workGiversByPriority != null && w.workGiversByPriority.Any(g => g != null && (g.defName ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)))
+                        || WorkTypePaletteView.DisplayName(w).IndexOf(term,
+                            StringComparison.OrdinalIgnoreCase) >= 0
+                        || (w.workGiversByPriority != null
+                            && w.workGiversByPriority.Any(g => g != null
+                                && (g.defName ?? "").IndexOf(term,
+                                    StringComparison.OrdinalIgnoreCase) >= 0)))
                     .ToList();
                 bool showAny = owner.WorkFilterActive;
-
-                Rect listOuter = new Rect(contentRect.x, contentRect.y + UiSpacing.RowHeight + UiSpacing.Gap, contentRect.width, contentRect.height - (UiSpacing.RowHeight + UiSpacing.Gap));
-                Widgets.DrawBoxSolid(listOuter, UiColors.PanelBody);
-                Rect viewport = new Rect(listOuter.x, listOuter.y, listOuter.width - BarWidth, listOuter.height);
-                int rows = matches.Count + (showAny ? 1 : 0);
-                Rect content = new Rect(0f, 0f, viewport.width, Mathf.Max(viewport.height, rows * UiSpacing.RowHeight));
-
-                Widgets.BeginScrollView(viewport, ref scroll, content, false);
-                try
+                int rowCount = matches.Count + (showAny ? 1 : 0);
+                UiPresetDialog.HandleListKeys(rowCount, ref selectedIndex);
+                if (UiPresetDialog.TryConsumeConfirm())
                 {
-                    int rowIndex = 0;
-                    if (showAny)
-                    {
-                        Rect anyRect = new Rect(0f, 0f, viewport.width, UiSpacing.RowHeight - UiSpacing.RowGap);
-                        DrawZebraRow(anyRect, 0, Mouse.IsOver(anyRect));
-                        if (Widgets.ButtonInvisible(anyRect))
-                        {
-                            owner.workFilterText = "";
-                            owner.workFilter = null;
-                            Close(true);
-                        }
-                        Widgets.Label(new Rect(anyRect.x + UiSpacing.RowPadding, anyRect.y, anyRect.width - UiSpacing.RowPadding * 2, anyRect.height), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Any", "Any"));
-                        rowIndex = 1;
-                    }
-
-                    for (int i = 0; i < matches.Count; i++)
-                    {
-                        WorkTypeDef workType = matches[i];
-                        Rect row = new Rect(0f, (i + rowIndex) * UiSpacing.RowHeight, viewport.width, UiSpacing.RowHeight - UiSpacing.RowGap);
-                        DrawZebraRow(row, i + rowIndex, Mouse.IsOver(row));
-                        if (Widgets.ButtonInvisible(row))
-                        {
-                            owner.workFilterText = workType.defName;
-                            owner.workFilter = workType;
-                            Close(true);
-                        }
-                        Widgets.Label(new Rect(row.x + UiSpacing.RowPadding, row.y, row.width - UiSpacing.RowPadding * 2, row.height), WorkTypePaletteView.DisplayName(workType));
-                        TooltipHandler.TipRegion(row, GetFilterTooltip(workType));
-                    }
-
-                    if (rows == 0)
-                    {
-                        Rect emptyRect = new Rect(0f, 0f, viewport.width, UiSpacing.RowHeight);
-                        Widgets.Label(emptyRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
-                    }
-                }
-                finally
-                {
-                    Widgets.EndScrollView();
+                    PickRow(selectedIndex, showAny, matches);
+                    return;
                 }
 
-                DrawThinScrollbar(
-                    new Rect(listOuter.xMax - BarWidth, listOuter.y, BarWidth, listOuter.height),
-                    viewport,
-                    content);
+                Rect listRect = rows.Remaining;
+                if (rowCount == 0)
+                {
+                    UiPresetDialog.DrawEmptyState(listRect,
+                        OrderedWork.Localization.OrderedWorkText.T(
+                            "OrderedWork.Common.NoMatches", "No matches"));
+                    return;
+                }
+                UiScrollPane.Draw(listRect, ref scroll,
+                    Mathf.Max(listRect.height,
+                        PresetDialogMetrics.ListContentHeight(rowCount)),
+                    scrollOwner, delegate(Rect view)
+                    {
+                        int offset = 0;
+                        if (showAny)
+                        {
+                            Rect anyRow = RowRect(view, 0);
+                            PresetRowHit hit = UiPresetDialog.DrawPickerRow(anyRow, 0,
+                                OrderedWork.Localization.OrderedWorkText.T(
+                                    "OrderedWork.WorkControl.Any", "Any"),
+                                null, selectedIndex == 0,
+                                OrderedWork.Localization.OrderedWorkText.T(
+                                    "OrderedWork.WorkControl.AnyTip",
+                                    "Clear the Work filter."),
+                                null, null);
+                            if (hit.Kind == PresetRowHitKind.Select
+                                || hit.Kind == PresetRowHitKind.Activate)
+                            {
+                                Apply(null);
+                                return;
+                            }
+                            offset = 1;
+                        }
+                        for (int i = 0; i < matches.Count; i++)
+                        {
+                            WorkTypeDef workType = matches[i];
+                            int index = i + offset;
+                            Rect row = RowRect(view, index);
+                            PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, index,
+                                WorkTypePaletteView.DisplayName(workType), null,
+                                selectedIndex == index, GetFilterTooltip(workType),
+                                null, null);
+                            if (hit.Kind == PresetRowHitKind.Select
+                                || hit.Kind == PresetRowHitKind.Activate)
+                            {
+                                Apply(workType);
+                                return;
+                            }
+                        }
+                    });
             }
 
-            private static void DrawZebraRow(Rect rect, int index, bool hovered)
+            private static Rect RowRect(Rect view, int index)
             {
-                if (index % 2 == 1)
+                return new Rect(0f,
+                    index * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
+                    view.width, PresetDialogMetrics.RowHeight);
+            }
+
+            private void PickRow(int index, bool showAny, List<WorkTypeDef> matches)
+            {
+                if (index < 0)
                 {
-                    Widgets.DrawBoxSolid(rect, UiColors.RowZebra);
+                    return;
                 }
-                if (hovered)
+                if (showAny && index == 0)
                 {
-                    Widgets.DrawHighlight(rect);
-                    UiBorder.Draw(rect);
+                    Apply(null);
+                    return;
                 }
+                int matchIndex = index - (showAny ? 1 : 0);
+                if (matchIndex >= 0 && matchIndex < matches.Count)
+                {
+                    Apply(matches[matchIndex]);
+                }
+            }
+
+            private void Apply(WorkTypeDef? workType)
+            {
+                owner.workFilterText = workType != null ? workType.defName : "";
+                owner.workFilter = workType;
+                Close(true);
             }
 
             private static string GetFilterTooltip(WorkTypeDef workType)
@@ -315,50 +370,6 @@ namespace OrderedWork.UI
                 return result;
             }
 
-            private void DrawThinScrollbar(Rect track, Rect viewport, Rect content)
-            {
-                float max = Mathf.Max(0f, content.height - viewport.height);
-                if (max <= 0f)
-                {
-                    draggingBar = false;
-                    return;
-                }
-
-                float thumbSize = Mathf.Clamp(track.height * (viewport.height / content.height), 24f, track.height);
-                float travel = track.height - thumbSize;
-                float thumbY = track.y + travel * Mathf.Clamp01(scroll.y / max);
-                Rect thumb = new Rect(track.x, thumbY, track.width, thumbSize);
-
-                Widgets.DrawBoxSolid(track, new Color(0.07f, 0.07f, 0.08f, 0.75f));
-                Widgets.DrawBoxSolid(thumb, Mouse.IsOver(thumb)
-                    ? new Color(0.62f, 0.70f, 0.78f, 0.95f)
-                    : new Color(0.45f, 0.50f, 0.56f, 0.90f));
-
-                Event current = Event.current;
-                if (current.type == EventType.MouseDown && current.button == 0 && Mouse.IsOver(thumb))
-                {
-                    draggingBar = true;
-                    barDragStartMouse = current.mousePosition.y;
-                    barDragStartScroll = scroll.y;
-                    current.Use();
-                }
-                else if (draggingBar && current.type == EventType.MouseDrag)
-                {
-                    float delta = current.mousePosition.y - barDragStartMouse;
-                    scroll.y = Mathf.Clamp(barDragStartScroll + (travel <= 0f ? 0f : delta / travel * max), 0f, max);
-                    current.Use();
-                }
-                else if (draggingBar && current.type == EventType.MouseUp)
-                {
-                    draggingBar = false;
-                    current.Use();
-                }
-                else if (current.type == EventType.MouseDown && current.button == 0 && Mouse.IsOver(track) && !Mouse.IsOver(thumb))
-                {
-                    scroll.y = Mathf.Clamp(scroll.y + (current.mousePosition.y < thumb.y ? -viewport.height : viewport.height), 0f, max);
-                    current.Use();
-                }
-            }
         }
 
         private bool IsSearchMatch(Pawn pawn)

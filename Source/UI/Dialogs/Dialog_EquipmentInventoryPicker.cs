@@ -10,84 +10,159 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Generic def picker for the pawn's required-inventory view. It deliberately
-    /// lists one row per ThingDef, unlike the real inventory view which keeps exact
-    /// copies and quality/material identity.
+    /// Generic def picker for the pawn's required-inventory view. On the shared
+    /// picker standard (round 37 S44): draggable, non-resizable content-capped
+    /// window (up to 10 rows with scroll), search, no default selection and
+    /// zebra/hover rows through the shared row helper.
     /// </summary>
     public sealed class Dialog_EquipmentInventoryPicker : Window
     {
         private readonly Action<string> onPick;
+        private readonly object scrollOwner = new object();
         private string search = "";
         private Vector2 scroll;
+        private int selectedIndex = -1;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_EquipmentInventoryPicker(Action<string> onPick)
         {
             this.onPick = onPick;
             doCloseX = true;
             doCloseButton = false;
-            resizeable = true;
+            resizeable = false;
             draggable = true;
             absorbInputAroundWindow = true;
             closeOnClickedOutside = false;
+            closeOnCancel = true;
+            doWindowBackground = true;
+            drawShadow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(560f, 460f);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    List<ThingDef> eligible = DefDatabase<ThingDef>.AllDefsListForReading
+                        .Where(def => def != null && def.EverHaulable && !def.IsCorpse)
+                        .Take(300)
+                        .ToList();
+                    float maxLabel = UiPresetDialog.MeasureMaxLabelWidth(
+                        eligible.Select(def => def.LabelCap.ToString()));
+                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
+                        eligible.Count,
+                        PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
+                        StandardMargin, Verse.UI.screenWidth);
+                    computedInitialSize = new Vector2(size.Width, size.Height);
+                }
+                return computedInitialSize;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
-            Rect content = UiInset.All(inRect, UiSpacing.Medium);
-            UiRows rows = new UiRows(content, 24f, UiSpacing.RowPadding);
-            Text.Font = GameFont.Medium;
-            Widgets.Label(rows.Next(28f),
-                OrderedWorkText.T("OrderedWork.Equipment.InventoryAddRequired",
-                    "Add required item"));
-            Text.Font = GameFont.Small;
-
-            search = UiSearchField.Draw(rows.Next(24f), search,
-                OrderedWorkText.T("OrderedWork.Equipment.InventorySearchRequired",
-                    "Search inventory items."));
-
-            string term = (search ?? "").Trim();
-            List<ThingDef> candidates = DefDatabase<ThingDef>.AllDefsListForReading
-                .Where(def => def.EverHaulable && !def.IsCorpse)
-                .Where(def => string.IsNullOrEmpty(term)
-                    || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
-                    || def.label.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                .OrderBy(def => def.label)
-                .ThenBy(def => def.defName, StringComparer.Ordinal)
-                .Take(300)
-                .ToList();
-
-            Rect list = rows.Remaining;
-            if (candidates.Count == 0)
+            List<ThingDef> candidates = FilteredCandidates();
+            UiPresetDialog.HandleListKeys(candidates.Count, ref selectedIndex);
+            if (UiPresetDialog.TryConsumeConfirm())
             {
-                Widgets.Label(list, OrderedWorkText.T("OrderedWork.Equipment.InventoryNoMatch",
-                    "No inventory items match."));
+                PickSelected(candidates);
                 return;
             }
 
-            float rowHeight = UiCard.RowHeight(false);
-            UiScrollPane.Draw(list, ref scroll,
-                Mathf.Max(list.height, candidates.Count * (rowHeight + UiSpacing.Pad) + UiSpacing.Pad), this,
-                delegate(Rect view)
+            Text.Font = GameFont.Small;
+            UiPresetDialog.DrawFrame(inRect, Title(), null, out Rect content);
+            UiRows rows = new UiRows(content, UiSpacing.ControlHeight,
+                PresetDialogMetrics.Gap);
+            Rect searchRow = rows.Next();
+            string previousSearch = search;
+            search = UiSearchField.Draw(searchRow, search,
+                OrderedWorkText.T("OrderedWork.Equipment.InventorySearchRequired",
+                    "Search inventory items."));
+            if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
+            {
+                selectedIndex = -1;
+                scroll = Vector2.zero;
+                candidates = FilteredCandidates();
+            }
+
+            Rect listRect = rows.Remaining;
+            if (candidates.Count == 0)
+            {
+                UiPresetDialog.DrawEmptyState(listRect,
+                    OrderedWorkText.T("OrderedWork.Equipment.InventoryNoMatch",
+                        "No inventory items match."));
+                return;
+            }
+
+            UiScrollPane.Draw(listRect, ref scroll,
+                Mathf.Max(listRect.height,
+                    PresetDialogMetrics.ListContentHeight(candidates.Count)),
+                scrollOwner, delegate(Rect view)
                 {
-                    UiRows listRows = new UiRows(view, rowHeight, UiSpacing.Pad);
-                    foreach (ThingDef def in candidates)
+                    for (int i = 0; i < candidates.Count; i++)
                     {
-                        Rect row = listRows.Next();
+                        ThingDef def = candidates[i];
+                        Rect row = new Rect(0f,
+                            i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
+                            view.width, PresetDialogMetrics.RowHeight);
                         string tip = def.LabelCap + "\n\n" + def.description
                             + "\n\n" + OrderedWorkText.T(
                                 "OrderedWork.Equipment.InventoryPickRequiredTip",
                                 "Add this item to the pawn's required inventory.");
-                        if (UiCard.Draw(row, def.LabelCap.ToString(), def.defName, false,
-                            def.uiIcon, tip))
+                        PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
+                            def.LabelCap.ToString(), def.defName, i == selectedIndex,
+                            tip, def.uiIcon, null);
+                        if (hit.Kind == PresetRowHitKind.Select)
                         {
-                            onPick?.Invoke(def.defName);
-                            Close();
+                            selectedIndex = i;
+                            Pick(def);
+                            return;
+                        }
+                        if (hit.Kind == PresetRowHitKind.Activate)
+                        {
+                            Pick(def);
                             return;
                         }
                     }
                 });
+        }
+
+        private static string Title()
+        {
+            return OrderedWorkText.T("OrderedWork.Equipment.InventoryAddRequired",
+                "Add required item");
+        }
+
+        private List<ThingDef> FilteredCandidates()
+        {
+            string term = (search ?? "").Trim();
+            return DefDatabase<ThingDef>.AllDefsListForReading
+                .Where(def => def != null && def.EverHaulable && !def.IsCorpse)
+                .Where(def => string.IsNullOrEmpty(term)
+                    || def.defName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                    || (def.label ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+                .OrderBy(def => def.label)
+                .ThenBy(def => def.defName, StringComparer.Ordinal)
+                .Take(300)
+                .ToList();
+        }
+
+        private void PickSelected(List<ThingDef> candidates)
+        {
+            if (selectedIndex < 0 || selectedIndex >= candidates.Count)
+            {
+                return;
+            }
+            Pick(candidates[selectedIndex]);
+        }
+
+        private void Pick(ThingDef def)
+        {
+            onPick?.Invoke(def.defName);
+            Close();
         }
     }
 }

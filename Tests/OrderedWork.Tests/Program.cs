@@ -234,6 +234,8 @@ namespace OrderedWork.Tests
                 TestZonePickerWindowHeight);
             Run("Picker window metrics stay consistent across picker dialogs",
                 TestPickerWindowMetrics);
+            Run("Migrated pickers use content-capped metrics with custom row heights",
+                TestMigratedPickerMetrics);
             Run("Inline rename keys accept and cancel only while focused",
                 TestInlineRenameKeys);
             Run("Safe zone weights default and clamp to the configured range", TestSafeZoneWeights);
@@ -266,6 +268,10 @@ namespace OrderedWork.Tests
                 TestSafeZoneComfortTieBreak);
             Run("Safe zone calm restore remembers previous area and clears on calm",
                 TestSafeZoneCalmRestoreRules);
+            Run("Safe zone master switch gates evaluation and draft restore",
+                TestSafeZoneMasterSwitch);
+            Run("Safe zone draft restore keeps memory and undraft reactivates",
+                TestSafeZoneDraftRestoreRules);
             Run("Safe zone enemy inside disqualifies and strongly penalizes an area",
                 TestSafeZoneEnemyInsideRules);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
@@ -6622,6 +6628,54 @@ namespace OrderedWork.Tests
                 PresetDialogMetrics.SaveRowHeight, margin), capped.Height);
         }
 
+        private static void TestMigratedPickerMetrics()
+        {
+            const float customRowHeight = 44f;
+            const float customRowGap = UiSpacing.Pad;
+            float customTenRows = 10f * customRowHeight + 9f * customRowGap;
+            AssertEqualFloat(customTenRows,
+                PresetDialogMetrics.ListBodyHeight(15, PresetDialogMetrics.MaxVisibleRows,
+                    customRowHeight, customRowGap));
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10, true, 0f, 0f,
+                    customRowHeight, customRowGap),
+                PresetDialogMetrics.PickerWindowHeight(20, true, 0f, 0f,
+                    customRowHeight, customRowGap));
+            AssertEqualFloat(customRowHeight * 3f + customRowGap * 2f,
+                PresetDialogMetrics.ListContentHeight(3, customRowHeight, customRowGap));
+            PresetDialogSize custom = PresetDialogMetrics.PickerWindowSize(
+                25, PresetDialogMetrics.PickerRowWidth(160f, null), true, 0f, 18f,
+                1920f, customRowHeight, customRowGap);
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(25, true, 0f, 18f,
+                customRowHeight, customRowGap), custom.Height);
+
+            // Searchless filter picker (Dialog_SkillFilter) without row actions.
+            PresetDialogSize filter = PresetDialogMetrics.PickerWindowSize(
+                4, PresetDialogMetrics.PickerRowWidth(120f, null), false, 0f, 18f,
+                1920f);
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(4, false, 0f, 18f),
+                filter.Height);
+            Assert(filter.Width >= PresetDialogMetrics.MinWindowWidth,
+                "Filter picker keeps the shared minimum width");
+
+            // Searchable pickers (WorkType, pawns, anchors, inventory) cap height
+            // at ten rows and reserve the scrollbar gutter only when overflowing.
+            PresetDialogSize overflowed = PresetDialogMetrics.PickerWindowSize(
+                11, PresetDialogMetrics.PickerRowWidth(400f, null), true, 0f, 18f,
+                1920f);
+            float expectedWidth = PresetDialogMetrics.PickerRowWidth(400f, null)
+                + PresetDialogMetrics.BodyPadding * 2f
+                + PresetDialogMetrics.ScrollbarGutter + 36f;
+            AssertEqualFloat(expectedWidth, overflowed.Width);
+            AssertEqualFloat(PresetDialogMetrics.PickerWindowHeight(10, true, 0f, 18f),
+                overflowed.Height);
+            PresetDialogSize fits = PresetDialogMetrics.PickerWindowSize(
+                3, PresetDialogMetrics.PickerRowWidth(400f, null), true, 0f, 18f,
+                1920f);
+            AssertEqualFloat(PresetDialogMetrics.PickerRowWidth(400f, null)
+                    + PresetDialogMetrics.BodyPadding * 2f + 36f,
+                fits.Width);
+        }
+
         private static void TestInlineRenameKeys()
         {
             AssertEqual(1, (int)UiPresetDialog.InlineEditKey(true, true, true, false));
@@ -6763,6 +6817,31 @@ namespace OrderedWork.Tests
             AssertEqual("foodie", food.Key);
             Assert(food.HasSelection, "Food breaks a richness tie");
 
+            // S43: food outranks comfort on an equal-score tie.
+            SafeZoneCandidate comfortHeavy = SafeCandidate("comfortHeavy", 1f, 1f, 1f, 1f);
+            comfortHeavy.Comfort = 0.9f;
+            comfortHeavy.Food = 0.1f;
+            SafeZoneCandidate foodHeavy = SafeCandidate("foodHeavy", 1f, 1f, 1f, 1f);
+            foodHeavy.Comfort = 0.1f;
+            foodHeavy.Food = 0.9f;
+            SafeZoneDecision foodFirst = SafeZoneRules.Select(null,
+                new[] { comfortHeavy, foodHeavy }, scoreOnly);
+            AssertEqual("foodHeavy", foodFirst.Key);
+            Assert(foodFirst.HasSelection,
+                "Food breaks an equal-score tie before comfort");
+
+            SafeZoneCandidate comfortA = SafeCandidate("comfortA", 1f, 1f, 1f, 1f);
+            comfortA.Comfort = 0.8f;
+            comfortA.Food = 0.5f;
+            SafeZoneCandidate comfortB = SafeCandidate("comfortB", 1f, 1f, 1f, 1f);
+            comfortB.Comfort = 0.2f;
+            comfortB.Food = 0.5f;
+            SafeZoneDecision comfortSecond = SafeZoneRules.Select(null,
+                new[] { comfortB, comfortA }, scoreOnly);
+            AssertEqual("comfortA", comfortSecond.Key);
+            Assert(comfortSecond.HasSelection,
+                "Comfort breaks a food tie before list order");
+
             SafeZoneCandidate first = SafeCandidate("first", 1f, 1f, 1f, 1f);
             first.Comfort = 0.5f;
             first.Food = 0.5f;
@@ -6831,6 +6910,47 @@ namespace OrderedWork.Tests
             Assert(SafeZoneRules.ResolveRestoreTarget(true, false)
                     == SafeZoneRestoreTarget.MissingArea,
                 "A deleted remembered area behaves like vanilla deletion");
+        }
+
+        private static void TestSafeZoneMasterSwitch()
+        {
+            Assert(!SafeZoneRules.IsEnabled(false),
+                "Master switch off disables safe zones by default");
+            Assert(SafeZoneRules.IsEnabled(true),
+                "Master switch on enables safe zones");
+            Assert(!SafeZoneRules.IsEnabled(true, false),
+                "A future per-pawn off toggle disables the pawn");
+            Assert(SafeZoneRules.IsEnabled(true, true),
+                "Master and pawn enabled allow safe zones");
+            Assert(!SafeZoneRules.IsEnabled(false, true),
+                "Master off overrides an enabled pawn toggle");
+            Assert(!SafeZoneRules.ShouldRestoreForDraft(false, true, true),
+                "Master switch off blocks draft restore");
+        }
+
+        private static void TestSafeZoneDraftRestoreRules()
+        {
+            Assert(SafeZoneRules.ShouldRestoreForDraft(true, true, true),
+                "Drafted remembered pawn restores its pre-safe zone immediately");
+            Assert(!SafeZoneRules.ShouldRestoreForDraft(true, false, true),
+                "Undrafted pawn is not draft-restored");
+            Assert(!SafeZoneRules.ShouldRestoreForDraft(true, true, false),
+                "Pawn without remembered safe mode is not draft-restored");
+            Assert(!SafeZoneRules.ShouldRestoreForDraft(false, true, true),
+                "Master off blocks draft restore");
+            Assert(SafeZoneRules.ShouldClearMemoryAfterRestore(false),
+                "Calm restore clears the memory");
+            Assert(!SafeZoneRules.ShouldClearMemoryAfterRestore(true),
+                "Draft restore keeps the memory for undraft");            Assert(SafeZoneRules.ShouldReactivateAfterDraft(true, false, true, true),
+                "Undraft re-evaluates safe mode when a threat is present");
+            Assert(!SafeZoneRules.ShouldReactivateAfterDraft(false, false, true, true),
+                "Master off blocks undraft reactivation");
+            Assert(!SafeZoneRules.ShouldReactivateAfterDraft(true, true, true, true),
+                "Drafted pawn does not reactivate");
+            Assert(!SafeZoneRules.ShouldReactivateAfterDraft(true, false, false, true),
+                "Pawn without memory does not reactivate");
+            Assert(!SafeZoneRules.ShouldReactivateAfterDraft(true, false, true, false),
+                "Calm map does not reactivate safe mode");
         }
 
         private static void TestSafeZoneScoreHelpers()

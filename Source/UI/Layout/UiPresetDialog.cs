@@ -126,11 +126,18 @@ namespace OrderedWork.UI.Layout
 
         public static float ListContentHeight(int rowCount)
         {
+            return ListContentHeight(rowCount, RowHeight, RowGap);
+        }
+
+        public static float ListContentHeight(int rowCount, float rowHeight, float rowGap)
+        {
             if (rowCount <= 0)
             {
                 return 0f;
             }
-            return rowCount * RowHeight + (rowCount - 1) * RowGap;
+            float height = rowHeight > 0f ? rowHeight : RowHeight;
+            float gap = rowGap > 0f ? rowGap : 0f;
+            return rowCount * height + (rowCount - 1) * gap;
         }
 
         public static float ListBodyHeight(int rowCount)
@@ -140,12 +147,20 @@ namespace OrderedWork.UI.Layout
 
         public static float ListBodyHeight(int rowCount, int maxVisible)
         {
+            return ListBodyHeight(rowCount, maxVisible, RowHeight, RowGap);
+        }
+
+        public static float ListBodyHeight(int rowCount, int maxVisible, float rowHeight,
+            float rowGap)
+        {
             if (rowCount <= 0)
             {
                 return EmptyStateHeight;
             }
             int visible = VisibleRows(rowCount, maxVisible);
-            return visible * RowHeight + (visible > 1 ? (visible - 1) * RowGap : 0f);
+            float height = rowHeight > 0f ? rowHeight : RowHeight;
+            float gap = rowGap > 0f ? rowGap : 0f;
+            return visible * height + (visible > 1 ? (visible - 1) * gap : 0f);
         }
 
         /// <summary>
@@ -156,11 +171,18 @@ namespace OrderedWork.UI.Layout
         public static float PickerWindowHeight(int itemCount, bool hasSearch = true,
             float footerHeight = 0f, float windowMargin = 0f)
         {
+            return PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin,
+                RowHeight, RowGap);
+        }
+
+        public static float PickerWindowHeight(int itemCount, bool hasSearch,
+            float footerHeight, float windowMargin, float rowHeight, float rowGap)
+        {
             float search = hasSearch ? UiSpacing.ControlHeight + Gap : 0f;
             float footer = footerHeight > 0f ? footerHeight + Gap : 0f;
             float margin = windowMargin > 0f ? windowMargin * 2f : 0f;
             return HeaderHeight + BodyPadding * 2f + search + footer + margin
-                + ListBodyHeight(itemCount);
+                + ListBodyHeight(itemCount, MaxVisibleRows, rowHeight, rowGap);
         }
 
         /// <summary>
@@ -187,12 +209,21 @@ namespace OrderedWork.UI.Layout
         public static PresetDialogSize PickerWindowSize(int rowCount, float rowWidth,
             bool hasSearch, float footerHeight, float windowMargin, float screenWidth)
         {
+            return PickerWindowSize(rowCount, rowWidth, hasSearch, footerHeight,
+                windowMargin, screenWidth, RowHeight, RowGap);
+        }
+
+        public static PresetDialogSize PickerWindowSize(int rowCount, float rowWidth,
+            bool hasSearch, float footerHeight, float windowMargin, float screenWidth,
+            float rowHeight, float rowGap)
+        {
             float scrollbar = rowCount > MaxVisibleRows ? ScrollbarGutter : 0f;
             float contentWidth = (rowWidth > 0f ? rowWidth : 0f)
                 + BodyPadding * 2f + scrollbar;
             float maxWidth = MaxWindowWidthForScreen(screenWidth, MaxWindowWidth);
             float width = WindowWidth(contentWidth, windowMargin, MinWindowWidth, maxWidth);
-            float height = PickerWindowHeight(rowCount, hasSearch, footerHeight, windowMargin);
+            float height = PickerWindowHeight(rowCount, hasSearch, footerHeight,
+                windowMargin, rowHeight, rowGap);
             if (height < MinWindowHeight)
             {
                 height = MinWindowHeight;
@@ -756,6 +787,14 @@ namespace OrderedWork.UI.Layout
             string? detail, bool selected, string? tooltip,
             IReadOnlyList<PresetRowButton>? buttons)
         {
+            return DrawPickerRow(row, rowIndex, label, detail, selected, tooltip, null,
+                buttons);
+        }
+
+        public static PresetRowHit DrawPickerRow(Rect row, int rowIndex, string label,
+            string? detail, bool selected, string? tooltip, Texture2D? icon,
+            IReadOnlyList<PresetRowButton>? buttons)
+        {
             PresetRowHit hit = default(PresetRowHit);
             UiZebra.Draw(row, rowIndex);
             IReadOnlyList<PresetRowButton> list = buttons ?? Array.Empty<PresetRowButton>();
@@ -781,6 +820,18 @@ namespace OrderedWork.UI.Layout
             Rect textRect = new Rect(labelRect.x + PresetDialogMetrics.CardInset, labelRect.y,
                 Mathf.Max(0f, labelRect.width - PresetDialogMetrics.CardInset * 2f),
                 labelRect.height);
+            if (icon != null)
+            {
+                float iconSize = Mathf.Min(24f, Mathf.Max(0f, labelRect.height - 8f));
+                float iconY = labelRect.y + Mathf.Max(0f, (labelRect.height - iconSize) * 0.5f);
+                Rect iconRect = new Rect(labelRect.x + PresetDialogMetrics.CardInset, iconY,
+                    iconSize, iconSize);
+                GUI.DrawTexture(iconRect, icon);
+                float textX = iconRect.xMax + PresetDialogMetrics.CardInset;
+                textRect = new Rect(textX, labelRect.y,
+                    Mathf.Max(0f, labelRect.xMax - PresetDialogMetrics.CardInset - textX),
+                    labelRect.height);
+            }
             string text = string.IsNullOrEmpty(detail)
                 ? (label ?? "")
                 : (label ?? "") + " · " + detail;

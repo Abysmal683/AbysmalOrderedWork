@@ -504,6 +504,41 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// S41: safe-zone master switch (global default for all pawns). The optional
+        /// pawn flag is the future per-pawn toggle: both must be on.
+        /// </summary>
+        public static bool IsEnabled(bool masterEnabled, bool pawnEnabled = true)
+        {
+            return masterEnabled && pawnEnabled;
+        }
+
+        /// <summary>
+        /// S42: a remembered pawn under safe mode restores its pre-safe area when
+        /// drafted (draft has no influence); the memory is kept for undraft.
+        /// </summary>
+        public static bool ShouldRestoreForDraft(bool masterEnabled, bool drafted,
+            bool hasMemory)
+        {
+            return IsEnabled(masterEnabled) && drafted && hasMemory;
+        }
+
+        /// <summary>
+        /// S42: after undraft, a remembered pawn reactivates safe mode when a threat
+        /// is present and the master switch is on.
+        /// </summary>
+        public static bool ShouldReactivateAfterDraft(bool masterEnabled, bool drafted,
+            bool hasMemory, bool threatPresent)
+        {
+            return IsEnabled(masterEnabled) && !drafted && hasMemory && threatPresent;
+        }
+
+        /// <summary>S42: a draft restore keeps the remembered area for undraft; calm clears it.</summary>
+        public static bool ShouldClearMemoryAfterRestore(bool draftRestore)
+        {
+            return !draftRestore;
+        }
+
+        /// <summary>
         /// S39b: calm trigger is the falling edge of the map threat state
         /// (initialized map had real threats and the fresh snapshot has none).
         /// </summary>
@@ -709,14 +744,14 @@ namespace OrderedWork.Core
                     currentSafe = safe;
                     decision.Score = score;
                 }
-                // Higher score wins; on an equal-distance tie a richer area, then
-                // more food, then the earlier list entry wins.
+                // Higher score wins; on an equal-score tie higher food wins, then
+                // richer comfort, then the earlier list entry wins (S43).
                 bool better = bestIndex < 0
                     || score > bestScore + ScoreTieEpsilon
                     || (Math.Abs(score - bestScore) <= ScoreTieEpsilon
-                        && (candidate.Comfort > bestComfort + ScoreTieEpsilon
-                            || (Math.Abs(candidate.Comfort - bestComfort) <= ScoreTieEpsilon
-                                && candidate.Food > bestFood + ScoreTieEpsilon)));
+                        && (candidate.Food > bestFood + ScoreTieEpsilon
+                            || (Math.Abs(candidate.Food - bestFood) <= ScoreTieEpsilon
+                                && candidate.Comfort > bestComfort + ScoreTieEpsilon)));
                 if (better)
                 {
                     bestIndex = i;

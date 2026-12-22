@@ -39,6 +39,7 @@ namespace OrderedWork
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
         public int passionDefaultsVersion;
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
+        public bool safeZonesEnabled;
         public int safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;
         public int safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;
         public int safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;
@@ -125,6 +126,7 @@ namespace OrderedWork
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
             Scribe_Values.Look(ref passionDefaultsVersion, "passionDefaultsVersion", 0);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
+            Scribe_Values.Look(ref safeZonesEnabled, "safeZonesEnabled", false);
             Scribe_Values.Look(ref safeZoneDangerWeight, "safeZoneDangerWeight", SafeZoneWeights.DefaultDanger);
             Scribe_Values.Look(ref safeZoneTemperatureWeight, "safeZoneTemperatureWeight", SafeZoneWeights.DefaultTemperature);
             Scribe_Values.Look(ref safeZoneEnvironmentWeight, "safeZoneEnvironmentWeight", SafeZoneWeights.DefaultEnvironment);

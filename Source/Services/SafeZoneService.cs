@@ -45,6 +45,7 @@ namespace OrderedWork.Services
     {
         public string CurrentKey { get; set; } = "";
         public bool Eligible { get; set; }
+        public bool Disabled { get; set; }
         public bool SkippedDraft { get; set; }
         public bool Applied { get; set; }
         public bool RememberedPrevious { get; set; }
@@ -136,6 +137,9 @@ namespace OrderedWork.Services
         private static bool LogEnabled => OrderedWorkMod.Settings != null
             && (OrderedWorkMod.Settings.logCategories
                 & (int)OrderedWorkLogCategory.SafeZone) != 0;
+
+        private static bool MasterEnabled => OrderedWorkMod.Settings != null
+            && OrderedWorkMod.Settings.safeZonesEnabled;
 
         private static void LogMessage(string message)
         {
@@ -243,6 +247,27 @@ namespace OrderedWork.Services
                 OrderedWorkLogCategory.SafeZone);
         }
 
+        private static void LogDraftRestore(Pawn pawn, Map map, SafeZoneTrigger trigger,
+            string fromLabel, string toLabel, PawnSafeZoneMemory memory, bool changed,
+            MapThreatSnapshot snapshot)
+        {
+            if (!LogEnabled)
+            {
+                return;
+            }
+            string detail = "pawn=" + PawnName(pawn) + " trigger=" + trigger
+                + " map=" + map.uniqueID + " draft=true draft_restore=true from="
+                + fromLabel + " to=" + toLabel + " hadArea=" + memory.hadArea
+                + " rememberedArea=" + MemoryLabel(memory)
+                + " memoryKept=true changed=" + changed
+                + " threats=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick;
+            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                OrderedWorkLogCategory.SafeZone);
+        }
+
         private static string ThreatDiagnostics(InternalResult result)
         {
             return " threatNeed=" + result.ThreatPresent
@@ -310,6 +335,10 @@ namespace OrderedWork.Services
 
         private static string SkipReason(InternalResult result, bool explicitApply)
         {
+            if (result.Public.Disabled)
+            {
+                return "disabled";
+            }
             if (!result.Public.Eligible)
             {
                 return "ineligible";
@@ -377,6 +406,13 @@ namespace OrderedWork.Services
 
         internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
         {
+            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            {
+                LogMessage("trigger=" + kind + " map="
+                    + (map != null ? map.uniqueID.ToString() : "all")
+                    + " disabled=true reason=master_switch");
+                return;
+            }
             LogMessage("trigger=" + kind + " map="
                 + (map != null ? map.uniqueID.ToString() : "all"));
             PruneSafeZoneMemories();
@@ -409,6 +445,15 @@ namespace OrderedWork.Services
 
         public static SafeZoneEvaluation? Evaluate(Pawn? pawn, bool force = false)
         {
+            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            {
+                if (pawn != null)
+                {
+                    LogMessage("evaluate pawn=" + PawnName(pawn)
+                        + " trigger=Api disabled=true reason=master_switch");
+                }
+                return null;
+            }
             InternalResult? result = EvaluateInternal(pawn, force);
             if (pawn != null && result != null)
             {
@@ -427,6 +472,15 @@ namespace OrderedWork.Services
 
         public static bool ApplySafeZone(Pawn? pawn)
         {
+            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            {
+                if (pawn != null)
+                {
+                    LogMessage("apply pawn=" + PawnName(pawn)
+                        + " trigger=Manual disabled=true reason=master_switch");
+                }
+                return false;
+            }
             InternalResult? result = EvaluateInternal(pawn, true);
             if (result == null || !ShouldApply(result, true))
             {
@@ -527,24 +581,51 @@ namespace OrderedWork.Services
             for (int i = 0; i < pawns.Count; i++)
             {
                 Pawn? pawn = pawns[i];
-                if (pawn == null || pawn.Map != map || !IsEligiblePawn(pawn, map))
+                if (pawn == null || pawn.Map != map)
                 {
                     ineligible++;
                     if (pawn != null)
                     {
-                        bool pendingRestore = !threatPresent
-                            && FindMemory(component?.GetEntry(pawn), map.uniqueID) != null;
-                        LogSkip(pawn, effectiveTrigger,
-                            pendingRestore ? "restore_ineligible" : "ineligible", null);
+                        LogSkip(pawn, effectiveTrigger, "ineligible", null);
                     }
                     continue;
                 }
-                eligible++;
                 PawnWorkOrder? entry = component?.GetEntry(pawn);
                 PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                // S42: a drafted pawn under safe mode immediately returns to its
+                // pre-safe remembered area without clearing the memory, so undraft
+                // can reactivate safe mode when a threat is still present.
+                if (SafeZoneRules.ShouldRestoreForDraft(MasterEnabled, pawn.Drafted,
+                        memory != null))
+                {
+                    if (RestorePawn(pawn, map, entry!, memory!, effectiveTrigger,
+                            snapshot, draftRestore: true))
+                    {
+                        restored++;
+                        continue;
+                    }
+                }
+                if (!IsEligiblePawn(pawn, map))
+                {
+                    ineligible++;
+                    bool pendingRestore = !threatPresent && memory != null;
+                    LogSkip(pawn, effectiveTrigger,
+                        pendingRestore ? "restore_ineligible" : "ineligible", null);
+                    continue;
+                }
+                eligible++;
                 if (memory != null && threatPresent)
                 {
                     memory.threatSeen = true;
+                }
+                if (trigger == SafeZoneTrigger.Undraft && memory != null
+                    && SafeZoneRules.ShouldReactivateAfterDraft(MasterEnabled,
+                        pawn.Drafted, true, threatPresent))
+                {
+                    LogMessage("trigger=" + effectiveTrigger + " reactivate pawn="
+                        + PawnName(pawn) + " map=" + map.uniqueID
+                        + " remembered=" + MemoryLabel(memory)
+                        + " threatNeed=true");
                 }
                 if (memory != null && memory.threatSeen
                     && SafeZoneRules.ShouldRestoreRememberedArea(true, threatPresent))
@@ -600,6 +681,14 @@ namespace OrderedWork.Services
             }
             InternalResult result = new InternalResult();
             Map? map = pawn.Map;
+            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            {
+                result.Public.Eligible = false;
+                result.Public.Disabled = true;
+                result.Public.SkippedDraft = pawn.Drafted;
+                result.Public.MapUniqueId = map != null ? map.uniqueID : -1;
+                return result;
+            }
             if (!SafeZoneRules.IsMapUsable(map != null, map?.Disposed == true)
                 || pawn.playerSettings == null)
             {
@@ -911,7 +1000,7 @@ namespace OrderedWork.Services
 
         private static bool RestorePawn(Pawn pawn, Map map, PawnWorkOrder entry,
             PawnSafeZoneMemory memory, SafeZoneTrigger trigger,
-            MapThreatSnapshot snapshot)
+            MapThreatSnapshot snapshot, bool draftRestore = false)
         {
             if (pawn.playerSettings == null)
             {
@@ -949,9 +1038,23 @@ namespace OrderedWork.Services
                     Restored = true
                 });
             }
-            entry.safeZoneRestore?.Remove(memory);
-            LogRestore(pawn, map, trigger, fromLabel, toLabel, memory, missingArea,
-                changed, snapshot);
+            if (SafeZoneRules.ShouldClearMemoryAfterRestore(draftRestore))
+            {
+                entry.safeZoneRestore?.Remove(memory);
+            }
+            if (draftRestore)
+            {
+                if (changed || trigger == SafeZoneTrigger.Draft)
+                {
+                    LogDraftRestore(pawn, map, trigger, fromLabel, toLabel, memory,
+                        changed, snapshot);
+                }
+            }
+            else
+            {
+                LogRestore(pawn, map, trigger, fromLabel, toLabel, memory, missingArea,
+                    changed, snapshot);
+            }
             return true;
         }
 
