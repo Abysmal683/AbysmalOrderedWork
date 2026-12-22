@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and layered map/pawn overrides, Round 40 source-map/override/candidate fixes, Round 41 candidate picker/zone deselect, Round 42 panel reorder, uniform inheritance scope, follow-map-view switch, single header row, Round 43 unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removal removed, full-width title and header/map-row widths; Round 44 scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation; Round 46: per-pawn per-map `PawnSafeZoneList` carries `enabledOverride`, legacy pawn-wide enable override migrates once to loaded-map entries and remains fallback, effective names/enabled resolve pawn-map then map then global, normal zones inherit the principal map by area name unless overridden, Details Zone controls use `Dialog_PawnZoneScopePicker` + `Safe zones: On/Off`, Zone Manager scope picker adds Reset pawn overrides on this map, map id 0 valid in zone binding upsert, and bold title measurement applies to Details Zone/Focus/Priorities/Schedule hours headers; suite 287).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 shared default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled` and map/pawn overrides, Round 40-45 scope picker/reset/dynamic width and bold title work; Round 46 per-pawn per-map `PawnSafeZoneList.enabledOverride`, legacy pawn-wide enable override migration fallback, normal-zone principal inheritance; Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `UiMiniCheck` next to map selectors, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides (policy schema 8), Details cleanup and clipboard/reset changes; suite 288).
 
 ## Settings layout
 
@@ -63,65 +63,63 @@ sum into a 0..1 safety score; the legacy four-component overload keeps the `Base
 denominator. The comfort component is `ComfortScore` = 0.30 × cells/120 + 0.25 ×
 buildings/12 + 0.15 × items/24 + 0.20 × food stacks/24 + 0.10 × beds/6, and a candidate with
 an enemy inside is multiplied by 0.25 and is never `IsSafe`. The effective enabled state is
-layered: a per-pawn per-map `PawnSafeZoneList` entry's `enabledOverride` (`Inherit`/`On`/`Off`)
+linked-maps layered: a per-pawn per-map `PawnSafeZoneList` entry's `enabledOverride` (`Inherit`/`On`/`Off`)
 wins (Inherit follows the effective map enabled); only when no per-map entry exists does the
 legacy pawn-wide `PawnWorkOrder.safeZoneEnabledOverride` (`Inherit`/`On`/`Off`) apply. The
-effective map enabled is the map's `SafeZoneMapOverride.enabledDefault` when its `Own for this
-map` override is active, otherwise the per-save global default (`safeZoneDefaultEnabled`); the
-source map never uses a map override and always follows the global default (round 40). Policy
-schema 7 migrates legacy pawn-wide `safeZoneKeys`/`safeZoneEnabledOverride` once into loaded-map
-entries (`SafeZoneStore.MigrateLegacyPawnLists`/`MigrateLegacyPawnEnabledOverrides`) and keeps
-them read-only fallback without a per-map entry. Toggling the global or map default never
-rewrites explicit pawn choices; explicit `On` works even when the inherited default is off.
-The Details **Safe zones** controls are the scope control (`Inherit`/`Own`; clicking opens
+effective map enabled is the map's `SafeZoneMapOverride.enabledDefault` when the map is
+unlinked (unique for this map), otherwise the per-save shared default (`safeZoneDefaultEnabled`).
+Policy schema 8 migrates legacy pawn-wide `safeZoneKeys`/`safeZoneEnabledOverride` once into
+loaded-map entries (`SafeZoneStore.MigrateLegacyPawnLists`/`MigrateLegacyPawnEnabledOverrides`)
+and keeps them read-only fallback without a per-map entry. Toggling the shared or map default
+never rewrites explicit pawn choices; explicit `On` works even when the inherited default is off.
+The Details **Safe zones** controls are the scope control (`Inheriting`/`Own`; clicking opens
 `Dialog_PawnZoneScopePicker` for the per-map override toggle and two-phase map-scoped pawn
-reset), a read-only `Inherited: On/Off` card while Inheriting or the `Safe zones: On/Off` switch
-while Own (writing the per-map `enabledOverride`), and the inherited effective list read-only or
-an editable own list up to 5 (round 46). Normal zones inherit the resolved principal/source map
-by area name unless the target map has a per-map override; the left `Clipboard` button
-copies/pastes the full pawn configuration and `Reset overrides` resets all
-normal-zone/safe-zone overrides of the pawn after a 5 s confirm.
-The Zone Manager map row also has a session-only default-OFF `Follow map view` switch
+reset), the read-only effective list while Inheriting and the `Safe zones: On/Off` switch plus
+editable own list (up to 5) while Own (round 46/47; the read-only `Inherited: On/Off` card and
+`Open Zone Manager` button were removed; when Own, scope, enable and reset share one row and
+reset is disabled when nothing can reset). Normal zones use the same linked model: one
+per-pawn shared assignment (`hasSharedNormalZone`/`sharedNormalZoneUnrestricted`/
+`sharedNormalZoneArea`, schema 8) inherited by linked maps plus per-map overrides (`zones[]`
+holds overrides only, explicit Unrestricted included); the Details mini link check next to the
+map selector links/unlinks the current map for the pawn. The left `Clipboard` button copies/
+pastes the shared normal zone + per-map overrides + safe per-map config and `Reset overrides`
+resets every override of the pawn after a 5 s confirm while keeping the shared base.
+The Zone Manager map row has a session-only default-OFF `Follow map view` switch
 (`CameraJumper.TryJump(map.Center, map)` via `SafeZoneRules.ShouldFollowMapView`; ON jumps on
-selection/toggle when the selected map is not current, OFF leaves the camera untouched). The
+selection/toggle when the selected map is not current, OFF leaves the camera untouched) and a
+16 px `UiMiniCheck` next to the map selector (`SafeZoneRules.IsMapLinked`; checked = linked to
+shared config, unchecked = unique for this map; click toggles via `ToggleMapLink`). The
 **Safe zones** section has one 22 px header/control row (`ZoneManagerRects.SafeZoneHeaderSlots`)
 allocated by `AllocateSafeZoneHeaderWidths` (`SafeZoneHeaderWidths`): the title takes its
 preferred width `SafeZoneTitlePreferredWidth` (minimum `SafeZoneTitleMinWidth` 56) and the
-unified scope/source control its preferred width `SafeZoneScopePreferredWidth`; the title
-shrinks only while the long control text needs room and recovers to preferred when the control
-fits, with extra space going to the control (Round 45 measures the title with the bold style
-`WorkPanel.MeasureBoldWidth` and the control with `WorkPanel.MeasureRowWidth`). The control (inheriting shows the source map name, override
-shows `Own for this map`/`ScopeOverride` without the source name, no map shows
-`No map`/`ScopeUnavailable`) opens the standard `Dialog_SafeZoneScopePicker`
-(`ScopePickerTitle`; `SafeZoneRules.BuildScopeMenuEntries`). It shows action buttons for the
-override toggle (`CanToggleMapOverride`, source map cannot enable one), `Reset everything`
-(`ResetAllOverrides`/`ResetEverything`), `Reset all pawn overrides`
+unified scope control its preferred width `SafeZoneScopePreferredWidth`; the title shrinks
+only while the long control text needs room and recovers to preferred when the control fits,
+with extra space going to the control (Round 45 measures the title with the bold style
+`WorkPanel.MeasureBoldWidth` and the control with `WorkPanel.MeasureRowWidth`). The control
+shows `Shared` or `Unique for this map` (`ScopeShared`/`ScopeOverride`, no map `No map`) and
+opens the standard `Dialog_SafeZoneScopePicker` (`ScopePickerTitle`;
+`SafeZoneRules.BuildScopeMenuEntries`). It shows only the link/override toggle
+(`CanToggleMapOverride`; source-map restriction removed) and action buttons for `Reset
+everything` (`ResetAllOverrides`/`ResetEverything`), `Reset all pawn overrides`
 (`SafeZoneService.ResetAllPawnOverrides`), `Reset pawn overrides on this map`
 (`ResetAllPawnOverridesOnMap`, R46 map-scoped pawn reset enabled by `HasPawnOverridesOnMap`)
 and `Reset all map overrides` (`ResetAllMapOverrides`), each enabled only when its layer has
-overrides (all = map or pawn, pawns = pawn, map pawns = per-pawn map override, maps = map)
-and two-phase inside the picker (same option clicked again within 5 seconds confirms, with
-confirm labels, `ScopePickerResetTip` and
+overrides and disabled with `ScopeResetDisabledTip` otherwise, and two-phase inside the
+picker (same option clicked again within 5 seconds confirms; `ScopePickerResetTip`,
 `SafeZonesResetAll*`/`SafeZonesResetPawns*`/`SafeZonesResetPawnMap*`/`SafeZonesResetMaps*`;
 `SafeZonesResetDone` reports the reset count); all resets clear normal-zone per-map overrides
-too and refresh live normal zones; the per-map reset action was removed because disabling the
-override returns to inherit. Source-heir choices appear only while inheriting (`OrderSourceMapCandidates` home/
-settlement first, current source marked; chosen source map stored, stored choice wins if
-accessible, else first settlement/player-home map then first available; -1 = automatic, map id
-0 valid). Optional 14 px fallback `!` warning only while inheriting (`SourceMapFallbackTip`),
-then `Add (n/5)` (opens `Dialog_SafeZoneCandidatePicker` with the aggregated candidates) and
-the `Safe zones: On/Off` switch. Uniform inheritance (Round 42): an inheriting map (including the
-source map) edits the global default for every inheriting map; only an active `Own for this
-map` override isolates list/enable edits; `SafeZoneStore.PrepareMapEdit` never auto-creates an
-override (`EditAutoIsolatesMap` removed); the switch follows the same scope
-(`ResolveEnabledSwitchScope`) and its tooltips `SafeZonesSwitchTip`/`SafeZonesSwitchTipMap`
-name the scope. Map-row widths use `MapRowFollowWidth`/`MapRowMapButtonWidth` so the follow
-switch keeps its full measured label while the map selector keeps `MapSelectorMinWidth` 120
-and the header constants `SafeZoneAddMaxRatio` 0.24/`SafeZoneSwitchMaxRatio` 0.36 bound Add
-(max 110) and switch (max 160). Rows remove by right-click only (hover `×` and
-`SafeZoneRemoveTip` removed; double-click no longer removes).
-`Add (n/5)` offers safe-zone names aggregated from every loaded map (deduped by name,
-already-present filtered, map labels as the second row line and in the wrapped tooltip).
+too and refresh live normal zones. There is no source-heir list and no fallback warning.
+`Add (n/5)` opens `Dialog_SafeZoneCandidatePicker` with candidates aggregated from every
+loaded map (two-line rows with map labels and wrapped tooltip, search, no default selection,
+draggable non-resizable, 10 rows then scroll), and the `Safe zones: On/Off` switch remains.
+Linked maps scope: a linked map edits the shared config for every linked map, only an unlinked
+map with its own override isolates list/enable edits (`ResolveEditScope(isUniqueMap)`/
+`ResolveEnabledSwitchScope(isUniqueMap)`); `SafeZoneStore.PrepareMapEdit` never auto-creates an
+override. Map-row widths use `MapRowFollowWidth`/`MapRowMapButtonWidth` (reserving
+`MapRowCheckSize` 16) so the follow switch label fits before the map selector shrinks; header
+constants `SafeZoneAddMaxRatio` 0.24/`SafeZoneSwitchMaxRatio` 0.36 bound Add (max 110) and
+switch (max 160). Rows remove by right-click only (double-click no longer removes; no hover
+×).
 
 ## Safe-zone logging
 

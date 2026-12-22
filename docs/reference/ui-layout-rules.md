@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation, dead safe-zone metrics/helpers removed; Round 46: pawn per-map safe-zone override blocks carry `enabledOverride`, normal zones inherit the principal map by area name unless overridden, Details Zone layout reduced to minimal pawn-scoped rows (state selector + Clipboard/Reset overrides; scope control + inherited/own rows), Zone Manager scope picker adds Reset pawn overrides on this map, and bold title measurement applies to Details Zone/Focus/Priorities/Schedule hours headers; suite 287).
+Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance, Details controls with `Dialog_PawnZoneScopePicker` and Clipboard/Reset; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `UiMiniCheck` next to map selectors, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides (policy schema 8), Details cleanup and clipboard/reset changes; suite 288).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -105,22 +105,26 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module (`e71c2cb` + R46) is pawn-only and split into two `UiFlex.Columns`
+- The Zone module (`e71c2cb` + R47) is pawn-only and split into two `UiFlex.Columns`
   columns (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title measured
-  with `WorkPanel.MeasureBoldWidth`, map selector on the title row, state selector row with
-  a 16 px live-color swatch + state label `Principal`/`Own override`/`Inherited`/area or
-  `Unrestricted` (click menu assign/Unrestricted/Return to inherit; right-click returns an
-  override to inherit), then a `Clipboard` + two-phase `Reset overrides` row and optional
-  warning row, stacked with `UiRows`); right **Safe zones** (bold header only, no
-  `Open Zone Manager`, then a scope row: full-width `Inherit` or `Own` + `Add (n/5)`, then
-  the enable row: read-only `Inherited: On/Off` card or `Safe zones: On/Off` switch, then up
-  to 5 rows of 18 px with 1 px gaps; Inherit shows the effective list read-only when
-  Inheriting; Own rows are label-only with shared drag reorder and right-click remove
-  (double-click no longer removes), `Add (n/5)` opens `Dialog_SafeZoneCandidatePicker`; the
-  scope control opens `Dialog_PawnZoneScopePicker` with the per-pawn per-map override toggle
-  and two-phase Reset this pawn's overrides on this map; effective list defaults to Home when
-  unset and explicit empty stays empty). There is no `Apply to all pawns in map` button, zone
-  list, search, delete or `Open Zone Manager` here anymore; the module keeps its
+  with `WorkPanel.MeasureBoldWidth`, map selector on the title row with a 16 px normal-zone
+  link `UiMiniCheck` next to it: `ZoneAssignmentService.IsNormalZoneLinked`/`ToggleNormalZoneLink`,
+  checked linked / unchecked unique, width from `ZoneManagerMetrics.DetailsMapButtonWidth`),
+  state selector row with a 16 px live-color swatch + state label `Linked: {0}` /
+  `Unique for this map: {0}` / live label or `Unrestricted` (click menu `Link to shared zone`
+  when overridden, `Unrestricted`, Home/player allowed areas; right-click relinks an override),
+  then a `Clipboard` + two-phase `Reset overrides` row (disabled when `PawnHasOverrides` is
+  false) and optional warning row, stacked with `UiRows`); right **Safe zones** (bold header
+  only, no `Open Zone Manager`, then the scope button `Inheriting` when inheriting or, when
+  Own, one row of three buttons: scope `Own`, `Safe zones: On/Off` switch and two-phase
+  `Reset` disabled when nothing can reset on the map; Inherit shows the effective list
+  read-only, with no `Inherited: On/Off` card; Own shows editable own rows up to 5 with
+  `Add (n/5)` / `Dialog_SafeZoneCandidatePicker`; rows are label-only with shared drag ghost
+  reorder and right-click remove, double-click no longer removes; the scope button opens
+  `Dialog_PawnZoneScopePicker` with the per-pawn per-map override toggle and two-phase Reset
+  this pawn's overrides on this map; effective list defaults to Home when unset and explicit
+  empty stays empty). There is no `Apply to all pawns in map` button, zone list, search,
+  delete or `Open Zone Manager` here anymore; the module keeps its
   `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab. Round 45 adds the matching
@@ -160,134 +164,96 @@ Margin is outside the background. Padding is inside it.
 
 ## Zone Manager window
 
-- `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`, round 29 `814a511`) draws
-  its title with `UiPresetDialog.DrawFrame` so the close X is never covered. `ZoneManagerMetrics`
-  (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers: `DefaultWindowWidth` 560,
-  `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
-  `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 22 (single
-  header/control row; round 42 removed `SafeZoneControlRows`/`SafeZoneControlsHeight` and round 45
-  removed the `SafeZoneAddHeight` alias of `SafeZoneHeaderHeight`), `SafeZoneRowHeight` 20,
-  `SafeZoneRowGap` 1, `SafeZoneWarningIconSize` 14, `SafeZoneTitleMinWidth` 56,
-  `SafeZoneTitlePreferredWidth(measuredTitleWidth)` (measured text + ellipsis slack + padding;
-  0 when non-positive) and `SafeZoneScopePreferredWidth(measuredScopeTextWidth)` (measured text +
-  ellipsis slack + padding + `UiSpacing.Pad * 2`), round 44 replacing round 43
-  `SafeZoneTitleWidth`/`SafeZoneScopeControlWidth`,
-  `AllocateSafeZoneHeaderWidths(headerWidth, measuredTitleWidth, measuredScopeTextWidth, addWidth, switchWidth, showWarning)`
-  returning `SafeZoneHeaderWidths { TitleWidth, ScopeControlWidth }`: available = header - Add -
-  switch - `UiSpacing.Pad * 3` - warning (0,0 when non-positive); when title preferred + scope
-  control preferred fit the title keeps full preferred width and the control absorbs extra
-  space; when the long control text needs room the title shrinks but stays at or above its
-  minimum until the control fits, then recovers to preferred as space grows; when even minimum
-  title + control preferred do not fit, the title stays at minimum and the control truncates
-  (round 45 feeds `WorkPanel.MeasureBoldWidth` for the bold title and `WorkPanel.MeasureRowWidth`
-  for the normal scope control; the allocation rule itself is unchanged),
-  `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36, `MapSelectorMinWidth` 120,
-  `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)`,
-  `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)`,
-  `ActionCount` 6,
-  `ActionButtonMinWidth` 78,
-  `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
-  `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
-  `ActionsHeight(contentWidth)` and `SafeZoneSectionHeightFor(entryCount)` (`Pad * 2 +
-  SafeZoneHeaderHeight 22 + rows × (20 + 1)`, capped at 5 rows). Round 43 removes the dead
-  `SafeZoneRemoveButtonSize`/`SafeZoneRowRemoveSize`/`SafeZoneRowLabelWidth`/
-  `SafeZoneSourcePickerWidth` metrics and `ZoneManagerRects.SafeZoneRowRemoveRect`. `ZoneManagerRects`
-  (`WorkPanelLayout.cs`) provides `SafeZoneHeaderSlots` returning `Title`/`ScopeControl`/
-  `Warning`/`Add`/`Switch` rects from the allocated `TitleWidth` (the unified scope/source
-  control takes the remaining width) and `SafeZoneRowLabelRect` (full padded row width); both
-  Zone Manager and Details Own rows use the label rect.
-- The window is **resizable and draggable** (`resizeable = true`, `draggable = true`) and
-  non-modal: `absorbInputAroundWindow`, `forcePause`, `preventCameraMotion` and
-  `focusWhenOpened` are `false`, so game camera and time keys stay active (the same
-  `preventCameraMotion`/`focusWhenOpened` false pair is set by `Dialog_EquipmentEditor` and
-  `Dialog_WorkControlDetails` so mouse-wheel camera zoom works while they are open). `PreOpen` clears
-  `GUI.FocusControl(null)` and assigns the vanilla `Window.resizer.minWindowSize` through
-  reflection (with a rect clamp fallback when the private field is missing); Esc is ignored
-  while the window is minimized.
-- Vertical order: map row (measured `Map` label + map selector + session-only default-OFF
-  `Follow map view` switch), search row (search field with a right `New` button measured from
-  its label), the six zone actions, the zone list, then the bottom-anchored **Safe zones**
-  section. The action block is above the list and wraps: one row of six when the content is at
-  least `ActionButtonMinWidth * 6 + ActionGap * 5` (488 px) wide, otherwise two rows of three
-  (`Rename`/`Color`/`Delete` above `Expand`/`Reduce`/`Invert`).
-- Zone list rows are 28 px with a 6 px gap, an 18 px swatch (clickable to open the color
-  picker), ellipsized label and used-by count; the list uses `UiScrollPane` with its own
-  owner token. Round 41 S55: clicking the selected row again clears the selection
-  (`ZoneListSelection.Toggle`), clicking the empty list area below the rows clears it
-  (`ClearZoneSelectionOnEmptyArea`), and Esc clears the selection before it would close the
-  window; with no selection the action buttons stay disabled with `SelectZoneTip`.
-  The list is built live from the map's Home and player allowed areas
-  (`ZonePolicyRules.BuildZoneList`; no global definitions); technical vanilla areas are
-  excluded and a row draws a red `UiColors.ConfirmDanger` border only when the area exists
-  with zero cells (`ZonePolicyRules.IsZoneEmpty`). Swatches read the live `area.Color`.
-  Selected and hovered rows preview their cells on the map through `Area.MarkForDraw`;
-  right-click opens the row action `FloatMenu` and double-click toggles safe-zone
-  membership. Inline rename replaces the label inside the row with a 24 px field and
-  Save/Cancel buttons that reach the row edges; there is no separate name label. Rename,
-  color and delete act on the actual area (per-map duplicate label check, `SetAreaColor` from
-  the live color); kind permissions (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/
-  `CanUseAreaActions`) gate the action buttons and menu entries.
-- The Safe zones section grows with its effective name count (`SafeZoneSectionHeightFor`,
-  0..5 rows; `Pad * 2 + SafeZoneHeaderHeight 22 + rows * 21`), has a single 22 px
-  header/control row allocated by `ZoneManagerRects.SafeZoneHeaderSlots` (title/scope-control
-  widths from `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`: title preferred width
-  `SafeZoneTitlePreferredWidth` with minimum `SafeZoneTitleMinWidth` 56, measured with the bold
-  style (`WorkPanel.MeasureBoldWidth`) since round 45, unified scope/source control preferred
-  width `SafeZoneScopePreferredWidth` from the normal style (`WorkPanel.MeasureRowWidth`); title
-  shrinks only while the long control text needs room and recovers to preferred when the
-  control fits; optional fallback `!` warning only
-  while inheriting, `Add (n/5)`, enable switch), then
-  hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
-  the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
-  when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
-  single label spanning the full padded row width (`ZoneManagerRects.SafeZoneRowLabelRect`).
-  Round 43 removes the hover `×` remove control and its dead metrics/`SafeZoneRemoveTip` for
-  both Zone Manager and Details Own rows. The unified scope/source control uses
-  `SafeZoneRules.ResolveScopeControlState`/`ScopeControlLabel`: inheriting shows the source
-  map name, override shows `Own for this map` without the source name, and no map shows
-  `No map`; clicking opens the standard `Dialog_SafeZoneScopePicker` (`ScopePickerTitle`)
-  with action buttons for the override toggle (`CanToggleMapOverride`; source map cannot
-  enable one), `Reset everything` (`ResetAllOverrides`/`ResetEverything`), `Reset all pawn
+- `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`) draws its title with
+  `UiPresetDialog.DrawFrame`, is resizable and draggable, and stays non-modal
+  (`absorbInputAroundWindow`/`forcePause`/`preventCameraMotion`/`focusWhenOpened` false);
+  `PreOpen` clears focus and sets the vanilla resizer minimum; camera/time keys stay active.
+- `ZoneManagerMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers:
+  `DefaultWindowWidth` 560, `DefaultWindowHeight` 540, `MinWindowWidth` 460,
+  `MinWindowHeight` 420, `RowHeight` 28, `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64,
+  `SafeZoneHeaderHeight` 22, `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `MapRowCheckSize` 16
+  (R47), `SafeZoneTitleMinWidth` 56, `SafeZoneAddMaxRatio` 0.24, `SafeZoneSwitchMaxRatio` 0.36,
+  `MapSelectorMinWidth` 120, `ActionCount` 6, `ActionButtonMinWidth` 78, `ActionGap` 4,
+  `MinimizedWidth` 440, `MinimizedHeight` 96, plus `ListContentHeight`,
+  `ActionRowCount`, `ActionsHeight` and `SafeZoneSectionHeightFor(entryCount)`
+  (`Pad * 2 + SafeZoneHeaderHeight 22 + rows * 21`, capped at 5 rows).
+- Safe zones header: `SafeZoneTitlePreferredWidth(measuredTitleWidth)` (measured text +
+  ellipsis slack, 0 when non-positive), `SafeZoneScopePreferredWidth(measuredScopeTextWidth)`
+  (measured text + slack + horizontal inset) and `AllocateSafeZoneHeaderWidths(headerWidth,
+  measuredTitleWidth, measuredScopeTextWidth, addWidth, switchWidth)` returning
+  `SafeZoneHeaderWidths { TitleWidth, ScopeControlWidth }`: available = header - Add - switch -
+  `UiSpacing.Pad * 3`; when title preferred + control preferred fit the title keeps full
+  preferred width and the control absorbs extra space; when the long control text needs room
+  the title shrinks but stays at or above its minimum until the control fits, then recovers to
+  preferred as space grows; when even minimum title + control preferred do not fit, the title
+  stays at minimum and the control truncates. Round 45 feeds `WorkPanel.MeasureBoldWidth` for
+  the bold title and `WorkPanel.MeasureRowWidth` for the normal control; the allocation rule
+  is unchanged. Round 47 removed the optional fallback warning from the allocation/slots.
+- Map row geometry: `MapRowFollowWidth(rowWidth, mapLabelWidth, measuredFollowWidth)` and
+  `MapRowMapButtonWidth(rowWidth, mapLabelWidth, followWidth)` reserve `MapRowCheckSize` 16
+  (plus `UiSpacing.Pad * 3`); `MapRowCheckX(rowWidth, followWidth)` gives the relative x of
+  the mini link check next to the map selector and `ZoneManagerRects.MapRowCheckRect(row,
+  followWidth)` builds its rect. `DetailsMapButtonWidth(rowWidth, titleWidth)` reserves the
+  check on the Details Zone title row. The map-row check is checked when the map is linked
+  (`SafeZoneRules.IsMapLinked`) and unchecked when it has a unique override; clicking toggles
+  it. The follow switch uses `CameraJumper.TryJump(map.Center, map)` via
+  `SafeZoneRules.ShouldFollowMapView` (session-only default OFF; ON jumps on panel selection or
+  when toggled ON while the selected map is not current; OFF leaves the camera untouched).
+- Vertical order: map row (measured `Map` label + map selector + map link check + session-only
+  default-OFF `Follow map view` switch), search row (search field with right `New` button),
+  six zone actions, zone list, then bottom-anchored **Safe zones** section. The action block is
+  above the list and wraps one row of six at content width >= 488 px (`ActionButtonMinWidth *
+  6 + ActionGap * 5`), otherwise two rows of three.
+- Zone list rows are 28 px with a 6 px gap, 18 px live-color swatch (click opens the color
+  picker), ellipsized label, used-by count and cell-size tooltip; list uses `UiScrollPane`
+  with its own owner token. Clicking the selected row again (`ZoneListSelection.Toggle`),
+  clicking the empty list area or pressing Esc clears the selection before close; actions stay
+  disabled with `SelectZoneTip` without a selection. List built live from Home and player
+  allowed areas (`ZonePolicyRules.BuildZoneList`; technical vanilla areas excluded); red
+  `UiColors.ConfirmDanger` border only for an existing zero-cell area (`IsZoneEmpty`); live
+  `area.Color` swatches; selected/hovered preview via `Area.MarkForDraw`; right-click action
+  FloatMenu; double-click safe-zone toggle. Inline rename is a 24 px field + Save/Cancel
+  reaching row edges; Enter commits and consumes the event, Esc cancels while focused. Rename,
+  color and delete act on the actual area (per-map duplicate label check, live color writes);
+  `CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions` gate actions.
+- Safe zones section: grows with effective name count (`SafeZoneSectionHeightFor`, 0..5 rows),
+  single 22 px header/control row allocated by `AllocateSafeZoneHeaderWidths` and built by
+  `ZoneManagerRects.SafeZoneHeaderSlots` returning `Title`/`ScopeControl`/`Add`/`Switch`
+  (no warning slot); scope control labels `Shared` / `Unique for this map` (`ResolveScopeControlState`/
+  `ScopeControlLabel`, no map `No map`) and clicking opens the standard
+  `Dialog_SafeZoneScopePicker` (`ScopePickerTitle`) with only the link/override toggle
+  (`Link this map to shared config` / `Unlink this map (unique for this map)`) and two-phase
+  resets `Reset everything` (`ResetAllOverrides`/`ResetEverything`), `Reset all pawn
   overrides` (`SafeZoneService.ResetAllPawnOverrides`), `Reset pawn overrides on this map`
-  (`ResetAllPawnOverridesOnMap`, R46: enabled by `HasPawnOverridesOnMap`, map-scoped) and
-  `Reset all map overrides` (`ResetAllMapOverrides`; `ResetCurrentMapOverride` removed)
-  plus source-heir map choices only while inheriting (`OrderSourceMapCandidates` with
-  home/settlement maps first and the current source marked). Reset actions are two-phase
-  within the picker (same option clicked again within 5 s; keys `SafeZonesResetAll*`/
-  `SafeZonesResetPawns*`/`SafeZonesResetPawnMap*`/`SafeZonesResetMaps*`/`SafeZonesResetDone`,
-  tooltip `ScopePickerResetTip`), each enabled only when its layer has overrides: all = map
-  or pawn, pawns = pawn, map pawns = per-pawn map override, maps = map. The 14 px `!` warning (`SafeZoneWarningIconSize`,
-  `SourceMapFallbackTip`) appears only while inheriting when the stored source fell back. `Add
-  (n/5)` opens the standard `Dialog_SafeZoneCandidatePicker`; the always-interactive switch
-  reads `Safe zones: On/Off`. Uniform inheritance (round 42): inheriting/source maps write the
-  global default; only an active map override isolates edits (`SafeZoneStore.PrepareMapEdit`
-  never auto-creates an override). There is no checkbox and no selected state; rows reorder
-  through the shared `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged
-  label and tooltip (`UiDragState.DragThreshold`), and remove by right-click only
-  (double-click no longer removes), with the list cache refreshed on store-version/map changes.
-  Hovering a row previews its area cells on the map; the section sets `blockWindowDrag` while a
-  row is hovered or dragged and applies `draggable = !blockWindowDrag` so row drags are not
-  captured by the parent window. The layer is the selected map's effective layer from
-  `OrderedWorkGameComponent` (global default `safeZoneNames`/`safeZoneDefaultEnabled`,
-  `safeZoneSourceMapUniqueId` -1 = automatic with the legacy 0 migration, per-map
-  `safeZoneMapOverrides`; unset shows the default Home entry, explicit empty stays empty) and
-  technical vanilla areas are never offered; the `Add (n/5)` opens the `Dialog_SafeZoneCandidatePicker`
-  (round 41 S52), whose 44 px two-line rows come from `UiPresetDialog.DrawPickerRowTwoLine`
-  and list one row per unique zone name aggregated from every loaded map
-  (`ZoneAssignmentService.SafeZoneCandidates`, `Name` over the map labels containing it).
-- Minimized state: `Expand`/`Reduce` buttons are enabled only when
-  `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
-  map) and activate the matching vanilla designators: allowed areas set the public
-  `Designator_AreaAllowed.selectedArea` field and use `Designator_AreaAllowedExpand`/
-  `Designator_AreaAllowedClear`, Home clears `selectedArea` and uses
-  `Designator_AreaHomeExpand`/`Designator_AreaHomeClear`, with selected-designator
-  verification; they keep the window open but shrink it to the 440x96
-  bar (`MinimizedWidth`/`MinimizedHeight`) clamped to the screen, drawing the
-  `OrderedWork.Zone.Manager.Minimized` status text over `UiColors.PanelBody`; the saved
-  `windowRect` returns automatically when the pooled designator is no longer
-  `Find.DesignatorManager.SelectedDesignator`.
-- `Dialog_ZoneDeleteConfirm` (same file) uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and
-  its own `UiScrollPane` owner for the affected-pawn list.
+  (`ResetAllPawnOverridesOnMap`, enabled by `HasPawnOverridesOnMap`) and `Reset all map
+  overrides` (`ResetAllMapOverrides`), each disabled with `ScopeResetDisabledTip` when its
+  layer has nothing to reset; no source-heir list and no fallback warning. Keys
+  `SafeZonesResetAll*`/`SafeZonesResetPawns*`/`SafeZonesResetPawnMap*`/`SafeZonesResetMaps*`/
+  `SafeZonesResetDone`, tooltip `ScopePickerResetTip`. `Add (n/5)` opens
+  `Dialog_SafeZoneCandidatePicker` (44 px two-line rows via `DrawPickerRowTwoLine`, wrapped
+  map tooltip three maps per row, aggregated unique names from every loaded map, search,
+  Up/Down, Enter, no initial selection, draggable, non-resizable, 10 rows then scroll); the
+  always-interactive switch reads `Safe zones: On/Off`. Rows are label-only (full padded width
+  `SafeZoneRowLabelRect`), hover-only 20 px with 1 px gaps, default border when the name
+  resolves on the map and red `UiColors.SafeZoneInvalid` when missing, shared drag reorder
+  (`UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost + tooltip, `DragThreshold`) and
+  right-click remove only (double-click no longer removes; hover × removed in R43); no checkbox
+  and no selected state; `blockWindowDrag`/`draggable = !blockWindowDrag` blocks parent drag
+  over rows. Storage is the linked-maps layer from `OrderedWorkGameComponent`: shared
+  `safeZoneNames`/`safeZoneDefaultEnabled` (unset defaults to Home, explicit empty stays
+  empty) plus optional per-map `safeZoneMapOverrides`; a linked map edits the shared config,
+  an unlinked map isolates its override (`PrepareMapEdit` never auto-creates); the retired
+  `safeZoneSourceMapUniqueId` is not read for layout/UI.
+- Minimized state: `Expand`/`Reduce` are enabled only when
+  `ZoneAssignmentService.CanUseAreaActions(area)` (allowed or Home area on the current map)
+  and activate the matching vanilla designators (Allowed: public
+  `Designator_AreaAllowed.selectedArea` + `Designator_AreaAllowedExpand`/`Clear`; Home:
+  `Designator_AreaHomeExpand`/`Clear`) with selected-designator verification; they shrink
+  the window to the 440x96 bar (`MinimizedWidth`/`MinimizedHeight`) clamped to the screen
+  and restore when the designator ends; `Invert` keeps the window open.
+- `Dialog_ZoneDeleteConfirm` uses `UiPresetDialog.DrawFrame`/`DrawActionRow` and its own
+  `UiScrollPane` owner for the affected-pawn list; with zero affected pawns the reassign
+  selector stays visible but disabled (`ZonePolicyRules.CanReassignOnDelete`).
 
 ## Work Control zone column
 
