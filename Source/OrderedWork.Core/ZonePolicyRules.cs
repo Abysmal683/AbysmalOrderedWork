@@ -1,38 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
 namespace OrderedWork.Core
 {
-    /// <summary>
-    /// Legacy global zone definition loaded read-only from old saves/configs for
-    /// backward-compatible key-to-label resolution and safe-zone migration. New
-    /// zone identity comes from each map's live RimWorld areas.
-    /// </summary>
-    public sealed class ZoneDefinition
-    {
-        public const int CurrentSchemaVersion = 1;
-
-        public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-        public string Key { get; set; } = "";
-        public string Label { get; set; } = "";
-        public string ColorHex { get; set; } = ZonePolicyRules.DefaultZoneColorHex;
-        public string ModifiedUtc { get; set; } = "";
-
-        public void Normalize()
-        {
-            SchemaVersion = CurrentSchemaVersion;
-            Label = (Label ?? "").Trim();
-            Key = ZonePolicyRules.NormalizeKey(string.IsNullOrWhiteSpace(Key) ? Label : Key);
-            if (Label.Length == 0)
-            {
-                Label = Key;
-            }
-            ColorHex = ZonePolicyRules.NormalizeColorHex(ColorHex);
-        }
-    }
-
     /// <summary>Kind of map area shown by the zone manager list.</summary>
     public enum ZoneAreaKind
     {
@@ -72,7 +44,7 @@ namespace OrderedWork.Core
     /// Pure target of a per-map zone assignment: either Unrestricted or one map area.
     /// Areas match by numeric id or by unique load id so a reloaded/rebuilt area still
     /// resolves through its stable identifier. An optional logical zone name/key lets a
-    /// rebuilt/renamed area still resolve through its label or legacy key.
+    /// rebuilt/renamed area still resolve through its label or zone key.
     /// </summary>
     public readonly struct ZoneTarget
     {
@@ -164,14 +136,7 @@ namespace OrderedWork.Core
             {
                 return true;
             }
-            if (target.MatchesArea(AreaId, AreaUniqueId))
-            {
-                return true;
-            }
-            // Legacy/label-only bindings fall back to the saved label as in S4.
-            return AreaId == 0 && string.IsNullOrEmpty(AreaUniqueId)
-                && !string.IsNullOrEmpty(AreaLabel) && !string.IsNullOrEmpty(target.AreaLabel)
-                && string.Equals(AreaLabel, target.AreaLabel, StringComparison.OrdinalIgnoreCase);
+            return target.MatchesArea(AreaId, AreaUniqueId);
         }
     }
 
@@ -236,7 +201,7 @@ namespace OrderedWork.Core
             return kind == ZoneAreaKind.Allowed || kind == ZoneAreaKind.Home;
         }
 
-        /// <summary>Home, its legacy key and empty labels are reserved and invalid.</summary>
+        /// <summary>Home, its key alias and empty labels are reserved and invalid.</summary>
         public static bool IsValidAreaLabel(string? label)
         {
             string trimmed = (label ?? "").Trim();
@@ -443,30 +408,6 @@ namespace OrderedWork.Core
             "#9AA5B1"
         };
 
-        /// <summary>Returns a key derived from legacy labels that does not collide with existing keys.</summary>
-        public static string NormalizeKey(string? value)
-        {
-            string text = (value ?? "").Trim().ToLowerInvariant();
-            System.Text.StringBuilder builder = new System.Text.StringBuilder();
-            bool lastDash = false;
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if (char.IsLetterOrDigit(c))
-                {
-                    builder.Append(c);
-                    lastDash = false;
-                }
-                else if (!lastDash && builder.Length > 0)
-                {
-                    builder.Append('-');
-                    lastDash = true;
-                }
-            }
-            string key = builder.ToString().Trim('-');
-            return key.Length == 0 ? "zone" : key;
-        }
-
         public static string NormalizeColorHex(string? value)
         {
             return TryCanonicalHex(value, out string canonical)
@@ -600,46 +541,6 @@ namespace OrderedWork.Core
             green = System.Convert.ToInt32(canonical.Substring(3, 2), 16);
             blue = System.Convert.ToInt32(canonical.Substring(5, 2), 16);
             return true;
-        }
-
-        public static ZoneDefinition? FindDefinition(IEnumerable<ZoneDefinition>? definitions,
-            string? key)
-        {
-            if (definitions == null || string.IsNullOrWhiteSpace(key))
-            {
-                return null;
-            }
-            string trimmed = key.Trim();
-            foreach (ZoneDefinition? definition in definitions)
-            {
-                if (definition != null && string.Equals(definition.Key ?? "", trimmed,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return definition;
-                }
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// Backward-compatible binding resolution: an old zoneKey resolves through
-        /// the legacy definition key to its label; a zoneKey that is already a zone
-        /// name/label is kept as-is; an empty key falls back to the saved area label.
-        /// </summary>
-        public static string ResolveBindingZoneLabel(IEnumerable<ZoneDefinition>? definitions,
-            string? zoneKey, string? areaLabel)
-        {
-            string trimmed = (zoneKey ?? "").Trim();
-            if (trimmed.Length == 0)
-            {
-                return (areaLabel ?? "").Trim();
-            }
-            ZoneDefinition? byKey = FindDefinition(definitions, trimmed);
-            if (byKey != null && !string.IsNullOrWhiteSpace(byKey.Label))
-            {
-                return byKey.Label!.Trim();
-            }
-            return trimmed;
         }
 
         private static bool TryCanonicalHex(string? value, out string canonical)
@@ -865,25 +766,22 @@ namespace OrderedWork.Core
 
         /// <summary>
         /// Quick zone column cell for one live map area: label, color and zone name
-        /// always come from the area itself; legacy definitions never override them.
+        /// always come from the area itself.
         /// </summary>
-        public static ZoneColumnCell ColumnCell(ZoneAreaInfo? area,
-            IEnumerable<ZoneDefinition>? definitions)
+        public static ZoneColumnCell ColumnCell(ZoneAreaInfo? area)
         {
             return area == null
                 ? UnrestrictedCell()
                 : ColumnCellForArea(area.Label, area.ColorHex, area.AreaId,
-                    area.AreaUniqueId, definitions);
+                    area.AreaUniqueId);
         }
 
         /// <summary>
         /// Quick zone column cell from raw live area fields, so the draw path needs no
-        /// intermediate area snapshot. Legacy definitions are accepted for call-site
-        /// compatibility and ignored.
+        /// intermediate area snapshot.
         /// </summary>
         public static ZoneColumnCell ColumnCellForArea(string? areaLabel,
-            string? areaColorHex, int areaId, string? areaUniqueId,
-            IEnumerable<ZoneDefinition>? definitions)
+            string? areaColorHex, int areaId, string? areaUniqueId)
         {
             string label = (areaLabel ?? "").Trim();
             return new ZoneColumnCell(false, label, NormalizeColorHex(areaColorHex),

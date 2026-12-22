@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -203,8 +203,8 @@ namespace OrderedWork.Tests
             Run("Zone used-by count unions bindings and live area without duplicates", TestZoneUsageCounts);
             Run("Zone affected pawns include bindings and live users", TestZoneAffectedPawns);
             Run("Zone delete reassignment replaces matching bindings only", TestZoneDeleteReassignment);
-            Run("Legacy zone definition normalizes key, label and color", TestZoneDefinitionKeyAndColor);
-            Run("Legacy zone key resolves to its area label", TestZoneLegacyBindingLabel);
+            Run("Zone color rules normalize hex and palette values", TestZoneColorRules);
+            Run("Zone binding no longer matches by legacy label-only fallback", TestZoneLegacyBindingRemoved);
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
             Run("Zone list uses live map areas with their own colors", TestZoneAreaList);
             Run("Zone area names check duplicates only within the current map", TestZoneAreaLabelRules);
@@ -6023,8 +6023,9 @@ namespace OrderedWork.Tests
                     new ZoneBinding { MapUniqueId = 1, AreaId = 0, AreaUniqueId = "", AreaLabel = "Legacy" }
                 },
                 1, ZoneTarget.ForArea(55, "U55", "Legacy"), ZoneTarget.UnrestrictedTarget);
-            Assert(labelOnly.Count == 1 && labelOnly[0].Unrestricted,
-                "Label-only binding is cleared when its area is deleted");
+            Assert(labelOnly.Count == 1 && !labelOnly[0].Unrestricted
+                    && labelOnly[0].AreaLabel == "Legacy",
+                "Label-only binding is not matched after legacy fallback removal");
 
             List<ZoneBinding> noMatch = ZonePolicyRules.ReassignForDelete(
                 bindings, 1, ZoneTarget.ForArea(55, "U55", "Missing"), ZoneTarget.UnrestrictedTarget);
@@ -6033,23 +6034,9 @@ namespace OrderedWork.Tests
             AssertEqual(0, ZonePolicyRules.ReassignForDelete(null, 1, deleted, ZoneTarget.UnrestrictedTarget).Count);
         }
 
-        private static void TestZoneDefinitionKeyAndColor()
+        private static void TestZoneColorRules()
         {
-            ZoneDefinition definition = new ZoneDefinition { Label = "  Farm Plot 2  " };
-            definition.Normalize();
-            AssertEqual("farm-plot-2", definition.Key);
-            AssertEqual("Farm Plot 2", definition.Label);
-            AssertEqual(ZonePolicyRules.DefaultZoneColorHex, definition.ColorHex);
-            AssertEqual("zone", ZonePolicyRules.NormalizeKey("  -- "));
-
-            ZoneDefinition colored = new ZoneDefinition
-            {
-                Key = "docs",
-                Label = "Docs",
-                ColorHex = "00ff7f"
-            };
-            colored.Normalize();
-            AssertEqual("#00FF7F", colored.ColorHex);
+            AssertEqual("#00FF7F", ZonePolicyRules.NormalizeColorHex("00ff7f"));
             AssertEqual("#22CC77", ZonePolicyRules.NormalizeColorHex("#2c7"));
             AssertEqual(ZonePolicyRules.DefaultZoneColorHex,
                 ZonePolicyRules.NormalizeColorHex("not-a-color"));
@@ -6068,29 +6055,40 @@ namespace OrderedWork.Tests
             }
         }
 
-        private static void TestZoneLegacyBindingLabel()
+        private static void TestZoneLegacyBindingRemoved()
         {
-            List<ZoneDefinition> definitions = new List<ZoneDefinition>
+            ZoneBinding labelOnly = new ZoneBinding
             {
-                new ZoneDefinition { Key = "docs", Label = "Docs", ColorHex = "#112233" },
-                new ZoneDefinition { Key = "farm", Label = "Farm", ColorHex = "#445566" }
+                MapUniqueId = 1,
+                AreaId = 0,
+                AreaUniqueId = "",
+                AreaLabel = "Legacy",
+                ZoneKey = ""
             };
-            foreach (ZoneDefinition definition in definitions)
+            Assert(!labelOnly.MatchesArea(ZoneTarget.ForArea(55, "U55", "Legacy")),
+                "Label-only binding no longer matches by legacy label fallback");
+            ZoneBinding keyOnly = new ZoneBinding
             {
-                definition.Normalize();
-            }
-            ZoneDefinition key = ZonePolicyRules.FindDefinition(definitions, "DOCS");
-            Assert(key != null && key.Key == "docs" && key.Label == "Docs",
-                "Legacy definition resolves by logical key ignoring case");
-            Assert(ZonePolicyRules.FindDefinition(definitions, "missing") == null,
-                "Unknown legacy key has no definition");
-            AssertEqual("Farm",
-                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "farm", "Other"));
-            AssertEqual("Farm Plot",
-                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "", " Farm Plot "));
-            AssertEqual("legacy-label",
-                ZonePolicyRules.ResolveBindingZoneLabel(definitions, "legacy-label", "Fallback"));
-            AssertEqual("", ZonePolicyRules.ResolveBindingZoneLabel(null, "", ""));
+                MapUniqueId = 1,
+                AreaId = 0,
+                AreaUniqueId = "",
+                AreaLabel = "Legacy",
+                ZoneKey = "Legacy"
+            };
+            Assert(keyOnly.MatchesArea(ZoneTarget.ForArea(0, "", "Legacy", "Legacy")),
+                "A logical zone key still matches when identifiers are absent");
+            Assert(!keyOnly.MatchesArea(ZoneTarget.ForArea(0, "", "Legacy", "Other")),
+                "A different logical key never matches");
+            ZoneBinding identity = new ZoneBinding
+            {
+                MapUniqueId = 1,
+                AreaId = 5,
+                AreaUniqueId = "U5",
+                AreaLabel = "Old",
+                ZoneKey = "old"
+            };
+            Assert(identity.MatchesArea(ZoneTarget.ForArea(5, "U5", "Renamed")),
+                "Live area identity still matches after a label change");
         }
 
         private static void TestZoneKeyMatching()
@@ -6380,10 +6378,6 @@ namespace OrderedWork.Tests
 
         private static void TestZoneColorSourceLive()
         {
-            List<ZoneDefinition> legacy = new List<ZoneDefinition>
-            {
-                new ZoneDefinition { Key = "barn", Label = "Old name", ColorHex = "#112233" }
-            };
             ZoneAreaInfo live = new ZoneAreaInfo
             {
                 AreaId = 5,
@@ -6398,10 +6392,10 @@ namespace OrderedWork.Tests
             AssertEqual("Barn", entry.Label);
             AssertEqual("#AABBCC", entry.ColorHex);
 
-            ZoneColumnCell cell = ZonePolicyRules.ColumnCell(live, legacy);
+            ZoneColumnCell cell = ZonePolicyRules.ColumnCell(live);
             AssertEqual("Barn", cell.Label);
             AssertEqual("#AABBCC", cell.ColorHex);
-            ZoneColumnCell raw = ZonePolicyRules.ColumnCellForArea("Barn", "#00FF7F", 5, "A5", legacy);
+            ZoneColumnCell raw = ZonePolicyRules.ColumnCellForArea("Barn", "#00FF7F", 5, "A5");
             AssertEqual("Barn", raw.Label);
             AssertEqual("#00FF7F", raw.ColorHex);
             AssertEqual("Barn", raw.ZoneKey);
@@ -6418,7 +6412,7 @@ namespace OrderedWork.Tests
             };
             ZoneListEntry updated = ZonePolicyRules.BuildZoneList(new[] { recolored })[0];
             AssertEqual("#FF0000", updated.ColorHex);
-            AssertEqual("#FF0000", ZonePolicyRules.ColumnCell(recolored, legacy).ColorHex);
+            AssertEqual("#FF0000", ZonePolicyRules.ColumnCell(recolored).ColorHex);
         }
 
         private static void TestZoneColorFormat()
@@ -6837,12 +6831,7 @@ namespace OrderedWork.Tests
 
         private static void TestZoneColumnCell()
         {
-            List<ZoneDefinition> definitions = new List<ZoneDefinition>
-            {
-                new ZoneDefinition { Key = "barn", Label = "Barn", ColorHex = "#5FD068" }
-            };
-
-            ZoneColumnCell none = ZonePolicyRules.ColumnCell(null, definitions);
+            ZoneColumnCell none = ZonePolicyRules.ColumnCell(null);
             Assert(none.Unrestricted, "No area resolves to Unrestricted");
             AssertEqual("", none.Label);
             AssertEqual("", none.ColorHex);
@@ -6855,7 +6844,7 @@ namespace OrderedWork.Tests
                 ColorHex = "#4FA3FF",
                 AreaIsAllowed = true
             };
-            ZoneColumnCell areaCell = ZonePolicyRules.ColumnCell(defined, definitions);
+            ZoneColumnCell areaCell = ZonePolicyRules.ColumnCell(defined);
             Assert(!areaCell.Unrestricted, "An area is not unrestricted");
             AssertEqual("barn", areaCell.Label);
             AssertEqual("#4FA3FF", areaCell.ColorHex);
@@ -6871,15 +6860,15 @@ namespace OrderedWork.Tests
                 ColorHex = "#abc",
                 AreaIsAllowed = true
             };
-            ZoneColumnCell yardCell = ZonePolicyRules.ColumnCell(areaOnly, definitions);
+            ZoneColumnCell yardCell = ZonePolicyRules.ColumnCell(areaOnly);
             AssertEqual("Yard", yardCell.Label);
             AssertEqual("#AABBCC", yardCell.ColorHex);
             AssertEqual("Yard", yardCell.ZoneKey);
             AssertEqual(7, yardCell.AreaId);
 
-            ZoneColumnCell noDefinitions = ZonePolicyRules.ColumnCell(areaOnly, null);
-            AssertEqual("Yard", noDefinitions.Label);
-            AssertEqual("#AABBCC", noDefinitions.ColorHex);
+            ZoneColumnCell unattached = ZonePolicyRules.ColumnCell(areaOnly);
+            AssertEqual("Yard", unattached.Label);
+            AssertEqual("#AABBCC", unattached.ColorHex);
         }
 
         private static void TestWorkControlZonePaintRowHit()

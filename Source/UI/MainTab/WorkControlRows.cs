@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -103,8 +103,7 @@ namespace OrderedWork.UI
         /// resolves first, like the details Zone module; without a usable binding the
         /// live map restriction is used.
         /// </summary>
-        internal static Area? ResolvePawnZoneArea(Pawn pawn, Map map,
-            List<ZoneDefinition> definitions)
+        internal static Area? ResolvePawnZoneArea(Pawn pawn, Map map)
         {
             if (pawn == null || map == null)
             {
@@ -130,7 +129,7 @@ namespace OrderedWork.UI
                 {
                     return null;
                 }
-                Area? resolved = ZoneAssignmentService.ResolveArea(map, binding, definitions);
+                Area? resolved = ZoneAssignmentService.ResolveArea(map, binding);
                 if (resolved != null)
                 {
                     return resolved;

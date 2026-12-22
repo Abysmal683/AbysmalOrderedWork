@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using OrderedWork.Core;
 using OrderedWork.Data;
@@ -149,7 +149,7 @@ namespace OrderedWork.Config
             return true;
         }
 
-        private static SafeZoneMapOverride? FindMapOverrideRaw(
+        private static SafeZoneMapOverride? FindMapOverride(
             OrderedWorkGameComponent? component, int mapUniqueId)
         {
             if (component?.safeZoneMapOverrides == null || mapUniqueId < 0)
@@ -165,12 +165,6 @@ namespace OrderedWork.Config
                 }
             }
             return null;
-        }
-
-        internal static SafeZoneMapOverride? FindMapOverride(
-            OrderedWorkGameComponent? component, int mapUniqueId)
-        {
-            return FindMapOverrideRaw(component, mapUniqueId);
         }
 
         public static bool HasMapOverride(int mapUniqueId)
@@ -197,7 +191,7 @@ namespace OrderedWork.Config
                 return false;
             }
             EnsureInitialized(component);
-            if (FindMapOverrideRaw(component, mapUniqueId) != null)
+            if (FindMapOverride(component, mapUniqueId) != null)
             {
                 return false;
             }
@@ -230,7 +224,7 @@ namespace OrderedWork.Config
             {
                 component.safeZoneMapOverrides = new List<SafeZoneMapOverride>();
             }
-            SafeZoneMapOverride? mapOverride = FindMapOverrideRaw(component, mapUniqueId);
+            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
             if (mapOverride == null)
             {
                 mapOverride = new SafeZoneMapOverride { mapUniqueId = mapUniqueId };
@@ -251,7 +245,7 @@ namespace OrderedWork.Config
                 return false;
             }
             EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverrideRaw(component, mapUniqueId);
+            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
             if (mapOverride == null)
             {
                 return false;
@@ -292,12 +286,7 @@ namespace OrderedWork.Config
                 return SafeZoneRules.DefaultNames();
             }
             EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
-            if (mapOverride != null)
-            {
-                return SafeZoneRules.NormalizeNames(mapOverride.names);
-            }
-            return SafeZoneRules.EffectiveNames(component.safeZoneNames);
+            return EffectiveMapNamesRaw(component, mapUniqueId);
         }
 
         /// <summary>Map-level effective enabled default: map override when present, else shared default.</summary>
@@ -310,10 +299,7 @@ namespace OrderedWork.Config
                     && OrderedWorkMod.Settings.safeZonesEnabled;
             }
             EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
-            return mapOverride != null
-                ? mapOverride.enabledDefault
-                : component.safeZoneDefaultEnabled;
+            return EffectiveMapEnabledRaw(component, mapUniqueId);
         }
 
         public static PawnSafeZoneList? FindPawnMapList(PawnWorkOrder? entry,
@@ -374,14 +360,6 @@ namespace OrderedWork.Config
                 mapOverride != null, mapOverride?.names, global);
         }
 
-        /// <summary>
-        /// R46 S69: whether the pawn has a per-map safe-zone override entry.
-        /// </summary>
-        public static bool HasPawnMapOverride(PawnWorkOrder? entry, int mapUniqueId)
-        {
-            return FindPawnMapList(entry, mapUniqueId) != null;
-        }
-
         /// <summary>R46 S69: effective enabled for this pawn+map (per-map entry, else effective map enabled).</summary>
         public static bool CopyEffectivePawnEnabled(OrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
@@ -391,18 +369,39 @@ namespace OrderedWork.Config
                 return EffectiveMapEnabledRaw(null, mapUniqueId);
             }
             EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
-            bool global = component.safeZoneDefaultEnabled;
-            bool hasMapOverride = mapOverride != null;
-            bool mapEnabled = mapOverride != null
-                ? mapOverride.enabledDefault
-                : global;
+            bool hasMapOverride = FindMapOverride(component, mapUniqueId) != null;
             PawnSafeZoneList? mapEntry = FindPawnMapList(entry, mapUniqueId);
-            SafeZoneEnabledOverride pawnMap = mapEntry != null
-                ? SafeZoneRules.NormalizeEnabledOverride(mapEntry.enabledOverride)
-                : SafeZoneEnabledOverride.Inherit;
-            return SafeZoneRules.EffectivePawnEnabled(global, hasMapOverride,
-                mapEnabled, mapEntry != null, pawnMap);
+            return SafeZoneRules.EffectivePawnEnabled(component.safeZoneDefaultEnabled,
+                hasMapOverride, EffectiveMapEnabledRaw(component, mapUniqueId),
+                mapEntry != null, ResolvePawnMapEnabledOverride(entry, mapUniqueId));
+        }
+
+        private static SafeZoneEnabledOverride EffectiveEnabledOverride(
+            OrderedWorkGameComponent? component, int mapUniqueId)
+        {
+            return SafeZoneRules.EnabledOverrideFor(
+                EffectiveMapEnabledRaw(component, mapUniqueId));
+        }
+
+        private static void EnsurePawnMapLists(PawnWorkOrder entry)
+        {
+            if (entry.safeZoneMapLists == null)
+            {
+                entry.safeZoneMapLists = new List<PawnSafeZoneList>();
+            }
+        }
+
+        private static PawnSafeZoneList CreatePawnMapEntryFromEffective(
+            OrderedWorkGameComponent? component, int mapUniqueId,
+            SafeZoneEnabledOverride enabledOverride)
+        {
+            return new PawnSafeZoneList
+            {
+                mapUniqueId = mapUniqueId,
+                names = SafeZoneRules.CopyNamesForOverride(
+                    EffectiveMapNamesRaw(component, mapUniqueId)),
+                enabledOverride = enabledOverride
+            };
         }
 
         /// <summary>R46 S69: enable override shown for a pawn+map (Inherit without a per-map entry).</summary>
@@ -431,10 +430,7 @@ namespace OrderedWork.Config
             {
                 EnsureInitialized(component);
             }
-            if (entry.safeZoneMapLists == null)
-            {
-                entry.safeZoneMapLists = new List<PawnSafeZoneList>();
-            }
+            EnsurePawnMapLists(entry);
             PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
             if (existing != null)
             {
@@ -442,19 +438,13 @@ namespace OrderedWork.Config
                 {
                     return false;
                 }
-                existing.enabledOverride = SafeZoneRules.EnabledOverrideFor(
-                    EffectiveMapEnabledRaw(component, mapUniqueId));
+                existing.enabledOverride = EffectiveEnabledOverride(component,
+                    mapUniqueId);
                 version++;
                 return true;
             }
-            entry.safeZoneMapLists.Add(new PawnSafeZoneList
-            {
-                mapUniqueId = mapUniqueId,
-                names = SafeZoneRules.CopyNamesForOverride(
-                    EffectiveMapNamesRaw(component, mapUniqueId)),
-                enabledOverride = SafeZoneRules.EnabledOverrideFor(
-                    EffectiveMapEnabledRaw(component, mapUniqueId))
-            });
+            entry.safeZoneMapLists.Add(CreatePawnMapEntryFromEffective(component,
+                mapUniqueId, EffectiveEnabledOverride(component, mapUniqueId)));
             version++;
             return true;
         }
@@ -504,17 +494,9 @@ namespace OrderedWork.Config
                 {
                     EnsureInitialized(component);
                 }
-                if (entry.safeZoneMapLists == null)
-                {
-                    entry.safeZoneMapLists = new List<PawnSafeZoneList>();
-                }
-                entry.safeZoneMapLists.Add(new PawnSafeZoneList
-                {
-                    mapUniqueId = mapUniqueId,
-                    names = SafeZoneRules.CopyNamesForOverride(
-                        EffectiveMapNamesRaw(component, mapUniqueId)),
-                    enabledOverride = normalized
-                });
+                EnsurePawnMapLists(entry);
+                entry.safeZoneMapLists.Add(CreatePawnMapEntryFromEffective(component,
+                    mapUniqueId, normalized));
                 version++;
                 return true;
             }
@@ -523,74 +505,6 @@ namespace OrderedWork.Config
                 return false;
             }
             existing.enabledOverride = normalized;
-            version++;
-            return true;
-        }
-
-        /// <summary>R46 S69 helper: adds a normalized own zone name to this pawn+map list.</summary>
-        public static bool AddPawnMapName(PawnWorkOrder? entry, int mapUniqueId,
-            string? name)
-        {
-            if (entry == null || mapUniqueId < 0)
-            {
-                return false;
-            }
-            string trimmed = (name ?? "").Trim();
-            if (trimmed.Length == 0)
-            {
-                return false;
-            }
-            if (SafeZoneRules.IsHomeKey(trimmed))
-            {
-                trimmed = SafeZoneRules.HomeName;
-            }
-            PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
-            if (existing == null)
-            {
-                CopyPawnMapOverride(entry, mapUniqueId);
-                existing = FindPawnMapList(entry, mapUniqueId);
-            }
-            if (existing == null)
-            {
-                return false;
-            }
-            existing.names = SafeZoneRules.NormalizeNames(existing.names);
-            if (existing.names.Count >= SafeZoneRules.MaxZones
-                || SafeZoneRules.ContainsName(existing.names, trimmed))
-            {
-                return false;
-            }
-            existing.names.Add(trimmed);
-            version++;
-            return true;
-        }
-
-        /// <summary>R46 S69 helper: removes a normalized own zone name from this pawn+map list.</summary>
-        public static bool RemovePawnMapName(PawnWorkOrder? entry, int mapUniqueId,
-            string? name)
-        {
-            PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
-            if (existing == null || string.IsNullOrWhiteSpace(name))
-            {
-                return false;
-            }
-            List<string> normalized = SafeZoneRules.NormalizeNames(existing.names);
-            string? removed = null;
-            List<string> result = new List<string>();
-            for (int i = 0; i < normalized.Count; i++)
-            {
-                if (removed == null && SafeZoneRules.NameEquals(normalized[i], name))
-                {
-                    removed = normalized[i];
-                    continue;
-                }
-                result.Add(normalized[i]);
-            }
-            if (removed == null)
-            {
-                return false;
-            }
-            existing.names = result;
             version++;
             return true;
         }
@@ -622,10 +536,7 @@ namespace OrderedWork.Config
             {
                 return false;
             }
-            if (entry.safeZoneMapLists == null)
-            {
-                entry.safeZoneMapLists = new List<PawnSafeZoneList>();
-            }
+            EnsurePawnMapLists(entry);
             PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
             if (existing == null)
             {
@@ -638,8 +549,7 @@ namespace OrderedWork.Config
                 {
                     mapUniqueId = mapUniqueId,
                     names = SafeZoneRules.NormalizeNames(names),
-                    enabledOverride = SafeZoneRules.EnabledOverrideFor(
-                        EffectiveMapEnabledRaw(component, mapUniqueId))
+                    enabledOverride = EffectiveEnabledOverride(component, mapUniqueId)
                 };
                 entry.safeZoneMapLists.Add(existing);
                 version++;

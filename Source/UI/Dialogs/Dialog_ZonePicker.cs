@@ -1,7 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Localization;
 using OrderedWork.Services;
@@ -169,7 +168,6 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
             foreach (Area area in ZoneAssignmentService.AssignableAreas(map))
             {
                 if (area == null)
@@ -178,7 +176,7 @@ namespace OrderedWork.UI
                 }
                 ZoneColumnCell cell = ZonePolicyRules.ColumnCellForArea(area.Label,
                     ZoneAssignmentService.ToColorHex(area.Color), area.ID,
-                    area.GetUniqueLoadID(), definitions);
+                    area.GetUniqueLoadID());
                 items.Add(new PickerItem
                 {
                     Area = area,

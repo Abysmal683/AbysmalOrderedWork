@@ -1,8 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
@@ -166,7 +165,6 @@ namespace OrderedWork.UI
             try
             {
                 Map? map = Find.CurrentMap;
-                List<ZoneDefinition> definitions = ZoneDefinitionStore.LoadCached();
                 interaction.UpdateZonePaint(colonists, viewport.height, scrollY);
                 for (int i = 0; i < colonists.Count; i++)
                 {
@@ -191,7 +189,7 @@ namespace OrderedWork.UI
                             WorkControlMetrics.RowHeight),
                         Mathf.Max(0f, columnWidth - WorkControlZoneColumnMetrics.CellInset * 2f),
                         WorkControlZoneColumnMetrics.CellHeight);
-                    DrawZoneCell(pawn, map, definitions, cellRect, i, interaction);
+                    DrawZoneCell(pawn, map, cellRect, i, interaction);
                 }
             }
             finally
@@ -202,19 +200,18 @@ namespace OrderedWork.UI
         }
 
         private static void DrawZoneCell(Pawn pawn, Map? map,
-            List<ZoneDefinition> definitions, Rect cellRect, int rowIndex,
-            WorkControlInteraction interaction)
+            Rect cellRect, int rowIndex, WorkControlInteraction interaction)
         {
             if (pawn == null || map == null)
             {
                 return;
             }
-            Area? area = ResolvePawnZoneArea(pawn, map, definitions);
+            Area? area = ResolvePawnZoneArea(pawn, map);
             ZoneColumnCell cell = area == null
                 ? ZonePolicyRules.UnrestrictedCell()
                 : ZonePolicyRules.ColumnCellForArea(area.Label,
                     ZoneAssignmentService.ToColorHex(area.Color), area.ID,
-                    area.GetUniqueLoadID(), definitions);
+                    area.GetUniqueLoadID());
             string label = cell.Unrestricted
                 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted")
                 : cell.Label;

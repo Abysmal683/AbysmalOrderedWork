@@ -1,0 +1,737 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Text;
+using OrderedWork.Config;
+using OrderedWork.Core;
+using OrderedWork.Data;
+using RimWorld;
+using RimWorld.Planet;
+using Verse;
+using Verse.AI;
+
+namespace OrderedWork.Services
+{
+    public static partial class SafeZoneService
+    {
+        public static void Reset()
+        {
+            threatSnapshots = new ConditionalWeakTable<Map, MapThreatSnapshot>();
+            threatStates = new ConditionalWeakTable<Map, MapThreatState>();
+            draftStates = new ConditionalWeakTable<Pawn, DraftState>();
+            lastMapSignature = int.MinValue;
+            lastTickProcessed = -1;
+        }
+
+        /// <summary>Periodic entry point; called by the game component every 250 ticks.</summary>
+        public static void Tick()
+        {
+            if (Find.TickManager == null || Find.Maps == null)
+            {
+                return;
+            }
+            int tick = Find.TickManager.TicksGame;
+            if (tick == lastTickProcessed)
+            {
+                return;
+            }
+            lastTickProcessed = tick;
+            int mapSignature = ComputeMapSignature();
+            if (lastMapSignature == int.MinValue)
+            {
+                lastMapSignature = mapSignature;
+            }
+            else if (mapSignature != lastMapSignature)
+            {
+                lastMapSignature = mapSignature;
+                HandleTrigger(SafeZoneTrigger.MapChange, null);
+                return;
+            }
+            if (DetectDraftChange(out Map? draftMap, out bool drafted))
+            {
+                HandleTrigger(drafted ? SafeZoneTrigger.Draft : SafeZoneTrigger.Undraft,
+                    draftMap);
+                return;
+            }
+            HandleTrigger(SafeZoneTrigger.Periodic, null);
+        }
+
+        internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
+        {
+            if (!HasAnyEnabledSource())
+            {
+                LogMessage("trigger=" + kind + " map="
+                    + (map != null ? map.uniqueID.ToString() : "all")
+                    + " disabled=true reason=global_default");
+                return;
+            }
+            LogMessage("trigger=" + kind + " map="
+                + (map != null ? map.uniqueID.ToString() : "all"));
+            PruneSafeZoneMemories();
+            // S35: every trigger evaluates live threats; never reuse a snapshot from
+            // a previous threat window (fires, dead hostiles or stale TTL).
+            InvalidateThreatSnapshot(map);
+            if (kind == SafeZoneTrigger.Load || kind == SafeZoneTrigger.Spawn
+                || kind == SafeZoneTrigger.MapChange)
+            {
+                lastMapSignature = ComputeMapSignature();
+            }
+            if (map != null)
+            {
+                ProcessMap(map, true, kind);
+                return;
+            }
+            if (Find.Maps == null)
+            {
+                return;
+            }
+            for (int i = 0; i < Find.Maps.Count; i++)
+            {
+                Map? current = Find.Maps[i];
+                if (current != null)
+                {
+                    ProcessMap(current, true, kind);
+                }
+            }
+        }
+
+        public static SafeZoneEvaluation? Evaluate(Pawn? pawn, bool force = false)
+        {
+            InternalResult? result = EvaluateInternal(pawn, force);
+            if (pawn != null && result != null)
+            {
+                LogMessage("evaluate pawn=" + PawnName(pawn) + " trigger=Api"
+                    + " current=" + (string.IsNullOrEmpty(result.Public.CurrentKey)
+                        ? "-" : result.Public.CurrentKey)
+                    + " target=" + (string.IsNullOrEmpty(result.Public.Decision.Key)
+                        ? "-" : result.Public.Decision.Key)
+                    + " hasSelection=" + result.Public.Decision.HasSelection
+                    + " score=" + result.Public.Decision.Score.ToString("0.000",
+                        System.Globalization.CultureInfo.InvariantCulture)
+                    + ThreatDiagnostics(result));
+            }
+            return result != null ? result.Public : null;
+        }
+
+        public static bool ApplySafeZone(Pawn? pawn)
+        {
+            InternalResult? result = EvaluateInternal(pawn, true);
+            if (result == null || !ShouldApply(result, true))
+            {
+                if (pawn != null)
+                {
+                    LogSkip(pawn, SafeZoneTrigger.Manual,
+                        result == null ? "no_evaluation" : SkipReason(result, true),
+                        result, "explicit");
+                }
+                return false;
+            }
+            bool changed = ApplyResult(pawn!, result);
+            if (changed)
+            {
+                LogAssign(pawn!, SafeZoneTrigger.Manual, result, "explicit");
+            }
+            else
+            {
+                LogSkip(pawn!, SafeZoneTrigger.Manual, "same_area", result, "explicit");
+            }
+            return changed;
+        }
+
+        public static List<string> EffectiveKeys(Pawn? pawn)
+        {
+            if (pawn == null)
+            {
+                return new List<string>();
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            int mapUniqueId = pawn.Map != null
+                ? pawn.Map.uniqueID
+                : SafeZoneRules.UnsetMapUniqueId;
+            return SafeZoneStore.CopyEffectivePawnNames(component, entry, mapUniqueId,
+                SafeZoneStore.CopyEffectiveNames());
+        }
+
+        /// <summary>R43 S62: whether any per-map safe-zone override block exists (unlinked map).</summary>
+        public static bool HasAnyMapOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.safeZoneMapOverrides == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
+            {
+                SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
+                if (mapOverride != null && mapOverride.mapUniqueId >= 0
+                    && SafeZoneStore.HasMapOverride(mapOverride.mapUniqueId))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>R43 S62: whether any pawn has an explicit safe-zone override.</summary>
+        public static bool HasAnyPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (EntryHasPawnOverrides(entry))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool EntryHasPawnOverrides(PawnWorkOrder? entry)
+        {
+            return entry != null
+                && ((entry.safeZoneMapLists != null
+                        && entry.safeZoneMapLists.Count > 0)
+                    || ZoneAssignmentService.HasNormalZoneOverrides(entry));
+        }
+
+        /// <summary>
+        /// R47 S75: whether this pawn has any override that a reset can clear
+        /// (safe-zone per-map lists/enable overrides and normal-zone per-map
+        /// overrides). Drives the Details reset button enabled state.
+        /// </summary>
+        public static bool PawnHasOverrides(Pawn? pawn)
+        {
+            if (pawn == null)
+            {
+                return false;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            return EntryHasPawnOverrides(component?.GetEntry(pawn));
+        }
+
+        /// <summary>R46 S71: whether any pawn has an override tied to one map.</summary>
+        public static bool HasPawnOverridesOnMap(int mapUniqueId)
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (SafeZoneStore.FindPawnMapList(entry, mapUniqueId) != null
+                    || SafeZoneRules.HasNormalZoneOverrideForMap(
+                        ToCoreBindings(entry.zones), mapUniqueId))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// R44 S64: resets every per-map override block only.
+        /// </summary>
+        public static int ResetAllMapOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            int reset = ClearAllMapOverrides(component);
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R44 S64/R46: resets every pawn override across all maps: safe-zone
+        /// per-map lists (including per-map enable overrides) and normal-zone
+        /// per-map overrides.
+        /// </summary>
+        public static int ResetAllPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            int reset = ResetAllPawnEntriesInternal(component);
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R46 S71: resets all overrides of the current pawn (safe-zone per-map
+        /// lists/enable states and normal-zone per-map overrides).
+        /// </summary>
+        public static int ResetPawnOverrides(Pawn? pawn)
+        {
+            if (pawn == null)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (entry == null)
+            {
+                return 0;
+            }
+            int reset = ResetPawnOverridesInternal(entry);
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R46 S70: resets all overrides of one pawn on one map (safe-zone
+        /// per-map list/enable entry and normal-zone per-map override) and
+        /// refreshes the pawn's live normal-zone restriction when it is on
+        /// that map. Other maps keep their overrides.
+        /// </summary>
+        public static int ResetPawnOverridesOnMap(Pawn? pawn, int mapUniqueId)
+        {
+            if (pawn == null || mapUniqueId < 0)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (entry == null)
+            {
+                return 0;
+            }
+            int reset = 0;
+            if (SafeZoneStore.ClearPawnSafeZoneOverrideForMap(entry, mapUniqueId))
+            {
+                reset++;
+            }
+            reset += ZoneAssignmentService.ResetNormalZoneOverrideForMap(entry,
+                mapUniqueId);
+            if (reset > 0)
+            {
+                if (pawn.Map != null && pawn.Map.uniqueID == mapUniqueId)
+                {
+                    ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, true);
+                }
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R46 S71: resets all pawn overrides tied to one map for every pawn
+        /// (the per-map safe-zone list/enable entry and that map's normal-zone
+        /// override); other maps keep their overrides.
+        /// </summary>
+        public static int ResetAllPawnOverridesOnMap(int mapUniqueId)
+        {
+            if (mapUniqueId < 0)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int reset = 0;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (SafeZoneStore.ClearPawnSafeZoneOverrideForMap(entry, mapUniqueId))
+                {
+                    reset++;
+                }
+                reset += ZoneAssignmentService.ResetNormalZoneOverrideForMap(entry,
+                    mapUniqueId);
+                Pawn? pawn = entry.pawn;
+                if (pawn != null && pawn.Map != null
+                    && pawn.Map.uniqueID == mapUniqueId)
+                {
+                    ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, true);
+                }
+            }
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        private static int ResetPawnOverridesInternal(PawnWorkOrder entry)
+        {
+            int reset = SafeZoneStore.ClearPawnSafeZoneOverrides(entry);
+            reset += ZoneAssignmentService.ResetNormalZoneOverrides(entry);
+            if (reset > 0 && entry.pawn != null)
+            {
+                ZoneAssignmentService.ApplyEffectiveNormalZone(entry.pawn, true);
+            }
+            return reset;
+        }
+
+        private static int ClearAllMapOverrides(OrderedWorkGameComponent? component)
+        {
+            if (component?.safeZoneMapOverrides == null
+                || component.safeZoneMapOverrides.Count == 0)
+            {
+                return 0;
+            }
+            int reset = 0;
+            for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
+            {
+                SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
+                if (mapOverride != null && mapOverride.mapUniqueId >= 0)
+                {
+                    reset++;
+                }
+            }
+            component.safeZoneMapOverrides.Clear();
+            return reset;
+        }
+
+        private static int ResetAllPawnEntriesInternal(
+            OrderedWorkGameComponent? component)
+        {
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int reset = 0;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry != null)
+                {
+                    reset += ResetPawnOverridesInternal(entry);
+                }
+            }
+            return reset;
+        }
+
+        private static List<ZoneBinding> ToCoreBindings(
+            List<PawnZoneBinding>? zones)
+        {
+            List<ZoneBinding> result = new List<ZoneBinding>();
+            if (zones == null)
+            {
+                return result;
+            }
+            for (int i = 0; i < zones.Count; i++)
+            {
+                PawnZoneBinding? binding = zones[i];
+                if (binding == null)
+                {
+                    continue;
+                }
+                result.Add(new ZoneBinding
+                {
+                    MapUniqueId = binding.mapUniqueId,
+                    AreaId = binding.areaId,
+                    AreaUniqueId = binding.areaUniqueId ?? "",
+                    AreaLabel = binding.areaLabel ?? "",
+                    Unrestricted = binding.unrestricted,
+                    ZoneKey = binding.zoneKey ?? ""
+                });
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// R39/R44/R46: explicit reset clears every layered override back to the
+        /// global default: map unique blocks, per-pawn safe-zone overrides and
+        /// normal-zone per-map overrides. Returns the number of cleared records.
+        /// </summary>
+        public static int ResetAllOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
+            {
+                return 0;
+            }
+            int reset = ClearAllMapOverrides(component);
+            reset += ResetAllPawnEntriesInternal(component);
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        private static void ProcessMap(Map map, bool forceThreatRefresh,
+            SafeZoneTrigger trigger)
+        {
+            if (!SafeZoneRules.IsMapUsable(true, map.Disposed) || map.mapPawns == null)
+            {
+                return;
+            }
+            ZoneAssignmentService.RefreshEffectiveNormalZones(map, false);
+            MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
+            int snapshotAge = CurrentTick() - snapshot.BuiltTick;
+            bool threatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);
+            MapThreatState state = GetThreatState(map);
+            bool threatStarted = state.Initialized && !state.LastThreatPresent && threatPresent;
+            bool calmTransition = SafeZoneRules.IsCalmTransition(state.Initialized,
+                state.LastThreatPresent, threatPresent);
+            state.Initialized = true;
+            state.LastThreatPresent = threatPresent;
+            SafeZoneTrigger effectiveTrigger = calmTransition
+                ? SafeZoneTrigger.Calm : trigger;
+            if (threatStarted)
+            {
+                LogMessage("threat_start map=" + map.uniqueID + " trigger=" + trigger
+                    + " hostile=" + snapshot.HostileCount
+                    + " manhunter=" + snapshot.ManhunterCount
+                    + " threats=" + snapshot.Points.Count);
+            }
+            if (calmTransition)
+            {
+                LogMessage("calm map=" + map.uniqueID + " trigger=Calm"
+                    + " hostile=0 manhunter=0"
+                    + " snapshotTick=" + snapshot.BuiltTick
+                    + " cacheAge=" + snapshotAge);
+            }
+            List<Pawn>? pawns = map.mapPawns.FreeColonists;
+            if (pawns == null || pawns.Count == 0)
+            {
+                return;
+            }
+            LogMessage("threat map=" + map.uniqueID + " points=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick
+                + " cacheAge=" + snapshotAge
+                + " threatNeed=" + threatPresent);
+            List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            int eligible = 0;
+            int assigned = 0;
+            int restored = 0;
+            int skipped = 0;
+            int ineligible = 0;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                Pawn? pawn = pawns[i];
+                if (pawn == null || pawn.Map != map)
+                {
+                    ineligible++;
+                    if (pawn != null)
+                    {
+                        LogSkip(pawn, effectiveTrigger, "ineligible", null);
+                    }
+                    continue;
+                }
+                PawnWorkOrder? entry = component?.GetEntry(pawn);
+                PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                bool enabled = IsPawnEnabled(component, entry, map.uniqueID);
+                if (!enabled)
+                {
+                    skipped++;
+                    LogSkip(pawn, effectiveTrigger, "disabled", null);
+                    continue;
+                }
+                // S42: a drafted pawn under safe mode immediately returns to its
+                // pre-safe remembered area without clearing the memory, so undraft
+                // can reactivate safe mode when a threat is still present.
+                if (SafeZoneRules.ShouldRestoreForDraft(enabled, pawn.Drafted,
+                        memory != null))
+                {
+                    if (RestorePawn(pawn, map, entry!, memory!, effectiveTrigger,
+                            snapshot, draftRestore: true))
+                    {
+                        restored++;
+                        continue;
+                    }
+                }
+                if (!IsEligiblePawn(pawn, map))
+                {
+                    ineligible++;
+                    bool pendingRestore = !threatPresent && memory != null;
+                    LogSkip(pawn, effectiveTrigger,
+                        pendingRestore ? "restore_ineligible" : "ineligible", null);
+                    continue;
+                }
+                eligible++;
+                if (memory != null && threatPresent)
+                {
+                    memory.threatSeen = true;
+                }
+                if (trigger == SafeZoneTrigger.Undraft && memory != null
+                    && SafeZoneRules.ShouldReactivateAfterDraft(enabled,
+                        pawn.Drafted, true, threatPresent))
+                {
+                    LogMessage("trigger=" + effectiveTrigger + " reactivate pawn="
+                        + PawnName(pawn) + " map=" + map.uniqueID
+                        + " remembered=" + MemoryLabel(memory)
+                        + " threatNeed=true");
+                }
+                if (memory != null && memory.threatSeen
+                    && SafeZoneRules.ShouldRestoreRememberedArea(true, threatPresent))
+                {
+                    if (RestorePawn(pawn, map, entry!, memory, effectiveTrigger, snapshot))
+                    {
+                        restored++;
+                        continue;
+                    }
+                }
+                InternalResult? result = EvaluateForMap(pawn, map, snapshot,
+                    globalNames, component);
+                if (result == null)
+                {
+                    skipped++;
+                    LogSkip(pawn, effectiveTrigger, "no_evaluation", null);
+                    continue;
+                }
+                if (!ShouldApply(result, false))
+                {
+                    skipped++;
+                    LogSkip(pawn, effectiveTrigger, SkipReason(result, false), result);
+                    continue;
+                }
+                if (ApplyResult(pawn, result))
+                {
+                    assigned++;
+                    LogAssign(pawn, effectiveTrigger, result);
+                }
+                else
+                {
+                    skipped++;
+                    LogSkip(pawn, effectiveTrigger, "same_area", result);
+                }
+            }
+            LogMessage("trigger=" + effectiveTrigger + " map=" + map.uniqueID
+                + " summary pawns=" + pawns.Count + " eligible=" + eligible
+                + " assigned=" + assigned + " restored=" + restored
+                + " skipped=" + skipped
+                + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick
+                + " cacheAge=" + snapshotAge
+                + " threatNeed=" + threatPresent);
+        }
+
+        private static void PruneSafeZoneMemories()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return;
+            }
+            HashSet<int>? liveMaps = null;
+            if (Find.Maps != null)
+            {
+                liveMaps = new HashSet<int>();
+                for (int i = 0; i < Find.Maps.Count; i++)
+                {
+                    Map? map = Find.Maps[i];
+                    if (map != null)
+                    {
+                        liveMaps.Add(map.uniqueID);
+                    }
+                }
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry?.safeZoneRestore == null || entry.safeZoneRestore.Count == 0)
+                {
+                    continue;
+                }
+                Pawn? pawn = entry.pawn;
+                if (pawn == null || pawn.Destroyed || pawn.Dead)
+                {
+                    entry.safeZoneRestore.Clear();
+                    continue;
+                }
+                if (liveMaps == null)
+                {
+                    continue;
+                }
+                entry.safeZoneRestore.RemoveAll(memory =>
+                    memory == null || !liveMaps.Contains(memory.mapUniqueId));
+            }
+        }
+
+        private static bool DetectDraftChange(out Map? changedMap, out bool drafted)
+        {
+            changedMap = null;
+            drafted = false;
+            if (Find.Maps == null)
+            {
+                return false;
+            }
+            for (int m = 0; m < Find.Maps.Count; m++)
+            {
+                Map? map = Find.Maps[m];
+                if (map?.mapPawns?.FreeColonists == null)
+                {
+                    continue;
+                }
+                List<Pawn> pawns = map.mapPawns.FreeColonists;
+                for (int i = 0; i < pawns.Count; i++)
+                {
+                    Pawn? pawn = pawns[i];
+                    if (pawn == null || pawn.Dead)
+                    {
+                        continue;
+                    }
+                    bool isDrafted = pawn.Drafted;
+                    DraftState? foundState;
+                    DraftState state;
+                    if (draftStates.TryGetValue(pawn, out foundState))
+                    {
+                        state = foundState;
+                    }
+                    else
+                    {
+                        state = new DraftState { Drafted = isDrafted };
+                        draftStates.Add(pawn, state);
+                        continue;
+                    }
+                    if (state.Drafted != isDrafted)
+                    {
+                        state.Drafted = isDrafted;
+                        changedMap = map;
+                        drafted = isDrafted;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static int ComputeMapSignature()
+        {
+            if (Find.Maps == null)
+            {
+                return 0;
+            }
+            int hash = 17;
+            for (int i = 0; i < Find.Maps.Count; i++)
+            {
+                Map? map = Find.Maps[i];
+                if (map != null)
+                {
+                    hash = unchecked(hash * 31 + map.uniqueID);
+                }
+            }
+            return hash;
+        }
+    }
+}
