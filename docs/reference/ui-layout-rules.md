@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-row Safe zones layout with the map reference beside the title, `SafeZoneControlRows` 2, two-line picker rows, `ZoneListSelection` deselect).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -156,9 +156,9 @@ Margin is outside the background. Padding is inside it.
   `DefaultWindowHeight` 540, `MinWindowWidth` 460, `MinWindowHeight` 420, `RowHeight` 28,
   `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64, `SafeZoneHeaderHeight` 18,
   `SafeZoneRowHeight` 20, `SafeZoneRowGap` 1, `SafeZoneAddHeight` 20,
-  `SafeZoneControlRows` 4 and `SafeZoneControlsHeight` = 4 × 20 px rows + 5 × `UiSpacing.Micro`
-  (round 39: source-map row, unique-map row, Add + layer enable switch row, Reset overrides
-  row), `ActionCount` 6, `ActionsPerRow` 3,
+  `SafeZoneControlRows` 2 and `SafeZoneControlsHeight` = 2 × 20 px rows + 3 × `UiSpacing.Micro`
+  (round 41 S54: row 1 Add + enable switch, row 2 unique + reset overrides; the source/map
+  reference moved beside the section title), `ActionCount` 6, `ActionsPerRow` 3,
   `ActionButtonMinWidth` 78,
   `ActionGap` 4, `MinimizedWidth` 440, `MinimizedHeight` 96, plus the helpers
   `ListContentHeight(count)`, `ActionRowCount(contentWidth)`,
@@ -179,7 +179,11 @@ Margin is outside the background. Padding is inside it.
   two rows of three (`Rename`/`Color`/`Delete` above `Expand`/`Reduce`/`Invert`).
 - Zone list rows are 28 px with a 6 px gap, an 18 px swatch (clickable to open the color
   picker), ellipsized label and used-by count; the list uses `UiScrollPane` with its own
-  owner token. The list is built live from the map's Home and player allowed areas
+  owner token. Round 41 S55: clicking the selected row again clears the selection
+  (`ZoneListSelection.Toggle`), clicking the empty list area below the rows clears it
+  (`ClearZoneSelectionOnEmptyArea`), and Esc clears the selection before it would close the
+  window; with no selection the action buttons stay disabled with `SelectZoneTip`.
+  The list is built live from the map's Home and player allowed areas
   (`ZonePolicyRules.BuildZoneList`; no global definitions); technical vanilla areas are
   excluded and a row draws a red `UiColors.ConfirmDanger` border only when the area exists
   with zero cells (`ZonePolicyRules.IsZoneEmpty`). Swatches read the live `area.Color`.
@@ -195,17 +199,18 @@ Margin is outside the background. Padding is inside it.
   hover-only rows of 20 px with 1 px gaps drawn as `UiColors.Card` + a default border when
   the named zone resolves to an area on this map or a red `UiColors.SafeZoneInvalid` border
   when that zone name is missing on this map (`UiColors.SafeZoneOk` blue removed) and a
-  single label (no per-row picker/remove buttons), then the four-row control area: `Inherits
-  from` source-map selector (`SafeZoneControlRows` 4; stored map wins if accessible, else
-  first settlement/player-home, then first available, fallback marked), `Unique for this map:
-  On/Off` (round 40: disabled on the source map, which always edits the global default),
-  a 20 px Add row split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`) into
-  `Add (n/5)` and the always-interactive `Enable safe zones ({0}): {1}` switch (round 40:
-  label carries the selected map label and On/Off state, tooltip switches between the map
-  override and global default scope), followed by a full-width
-  20 px `Reset overrides` row (round 39; two-phase confirm within 5 seconds, red
-  `ConfirmDanger` tint while armed, disabled with a tooltip while no map/pawn override exists;
-  inherited non-source maps are read-only). There is
+  single label (no per-row picker/remove buttons), then the two-row control area (`SafeZoneControlRows` 2): the
+  map/source reference label sits beside the section title (round 41 S54: clickable to open
+  the source-map menu, right-aligned, shows `{map} (source · global default)` on the source
+  map or `{map} · inherits from {source}` elsewhere and updates with the map selector), then a
+  20 px row split 42/58 (`UiFlex.Columns(row, UiSpacing.Pad, 0.42f, 0.58f)`) with `Add (n/5)`
+  (opens the standard `Dialog_SafeZoneCandidatePicker`) and the always-interactive
+  `Enable safe zones: On/Off` switch, followed by a second 20 px row split 1:1 with
+  `Unique for this map: On/Off` (round 40: disabled on the source map, which always edits the
+  global default) and two-phase `Reset overrides` (red `ConfirmDanger` tint while armed,
+  disabled with a tooltip while no map/pawn override exists). Round 41 S53 removed the
+  inherited-map read-only state: the source map edits the global default and any other map
+  auto-isolates its own override on first edit. There is
   no checkbox and no selected state; rows reorder through the shared
   `UiDragState("safe-zone")`/`UiDragGhost` body-gap ghost with the dragged label and
   tooltip (`UiDragState.DragThreshold`), and right-click or double-click removes, with the
@@ -216,9 +221,10 @@ Margin is outside the background. Padding is inside it.
   default `safeZoneNames`/`safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId` -1 = automatic
   with the legacy 0 migration, per-map `safeZoneMapOverrides`; unset shows the default Home
   entry, explicit empty stays empty) and technical vanilla areas are never offered; the
-  `Add (n/5)` FloatMenu lists one row per unique zone name aggregated from every loaded map
-  (`ZoneAssignmentService.SafeZoneCandidates`/`FormatSafeZoneCandidateLabel`, `Name (map,
-  map)` with the reference map labels as detail).
+  `Add (n/5)` opens the `Dialog_SafeZoneCandidatePicker` (round 41 S52), whose 44 px two-line
+  rows come from `UiPresetDialog.DrawPickerRowTwoLine` and list one row per unique zone name
+  aggregated from every loaded map (`ZoneAssignmentService.SafeZoneCandidates`, `Name` over
+  the map labels containing it).
 - Minimized state: `Expand`/`Reduce` buttons are enabled only when
   `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
   map) and activate the matching vanilla designators: allowed areas set the public
@@ -293,7 +299,7 @@ Margin is outside the background. Padding is inside it.
   (`DrawActionRow`, `PrimaryButtonWidth`/`FooterButtonWidth` 92, `ConfirmBarHeight` 60);
   buttons shrink proportionally when the row is too narrow (`FitActionWidths`).
 - Picker standard (round 36 S37): every list picker (Work/Focus/Schedule presets, equipment set
-  load and set picker, `Dialog_ZonePicker`) is a draggable, non-resizable window sized by
+  load and set picker, `Dialog_ZonePicker`, `Dialog_SafeZoneCandidatePicker`) is a draggable, non-resizable window sized by
   `PresetDialogMetrics.PickerWindowSize(rowCount, PickerRowWidth(maxLabelWidth, rowActions),
   hasSearch, footerHeight, windowMargin, screenWidth)`: width from the row content plus body
   padding and a `ScrollbarGutter` only above `MaxVisibleRows` 10, clamped between
@@ -304,6 +310,11 @@ Margin is outside the background. Padding is inside it.
   List rows draw through `UiPresetDialog.DrawPickerRow` (zebra background, hover/selected
   border, ellipsized `label · detail`, tooltip, right-aligned actions) and no picker selects a
   row on open (`selectedIndex = -1`): hover, zebra and keyboard Up/Down/Enter only.
+- Two-line picker rows (round 41 S52): `UiPresetDialog.DrawPickerRowTwoLine(row, rowIndex,
+  label, detail, selected, tooltip, lineHeight = 18f)` draws the shared zebra/hover/selected
+  card with a primary label over a secondary detail line and a tooltip on the whole row;
+  `Dialog_SafeZoneCandidatePicker` uses it with 44 px rows and a 4 px gap for the safe-zone
+  candidate list (wrapped tooltip `SafeZoneRules.CandidateMapsTooltip`, 3 maps per row).
 - Picker metrics overloads (round 37 S44): `ListContentHeight(rowCount, rowHeight, rowGap)`,
   `ListBodyHeight(rowCount, maxVisible, rowHeight, rowGap)`,
   `PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin, rowHeight, rowGap)`

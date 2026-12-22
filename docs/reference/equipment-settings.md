@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled`, layered map/pawn overrides and `Reset overrides`).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-38 global default and per-pawn override, Round 39 per-save safe-zone default seeded from `safeZonesEnabled`, layered map/pawn overrides and `Reset overrides`).
 
 ## Settings layout
 
@@ -70,19 +70,7 @@ source map never uses a map override and always follows the global default (roun
 Toggling the global or map default never rewrites explicit pawn choices; explicit `On` works
 even when the inherited default is off. The Details **Safe zones** control is
 `Inherit default`/`On`/`Off` with inline read-only inherited state when Inheriting (round 39),
-and the Zone Manager **Safe zones** section has four control rows: `Inherits from` source-map
-selector (stored choice wins if accessible, else first settlement/player-home map, else
-first available map; fallback marked; -1 = automatic, map id 0 is valid), `Unique for this
-map: On/Off` (copies inherited list + enabled default into its own block; disabling returns
-to inherit; round 40: disabled on the source map, and changing the source map clears the
-old/new source override), `Add (n/5)` + the always-interactive `Enable safe zones ({0}): {1}`
-switch (round 40: label shows the selected map label and state; a unique map's switch edits
-its map override `enabledDefault`, otherwise the global default, explained by the
-`SafeZonesSwitchTipMap`/`SafeZonesSwitchTip` tooltip), and two-phase `Reset overrides`
-(`SafeZoneService.ResetAllOverrides`, 5-second confirm; clears all map unique blocks, pawn
-per-map own lists and pawn enable overrides; disabled when none exist). The `Add (n/5)` menu
-offers safe-zone names aggregated from every loaded map (deduped by name, reference map
-labels as detail).
+and the Zone Manager **Safe zones** section keeps the source/map reference beside the `Safe zones` title (round 41: clickable, chosen source map stored; stored choice wins if accessible, else first settlement/player-home map, else first available map; fallback marked; -1 = automatic, map id 0 is valid) and has two 20 px button rows (`ZoneManagerMetrics.SafeZoneControlRows` 2): `Add (n/5)` (opens `Dialog_SafeZoneCandidatePicker` with the aggregated candidates) + the always-interactive `Enable safe zones: On/Off` switch, then `Unique for this map: On/Off` (copies inherited list + enabled default into its own block; disabling returns to inherit; round 40: disabled on the source map, and changing the source map clears the old/new source override) + two-phase `Reset overrides` (`SafeZoneService.ResetAllOverrides`, 5-second confirm; clears all map unique blocks, pawn per-map own lists and pawn enable overrides; disabled when none exist). Round 41 S53 makes scoping bidirectional: the source map writes the global default (list or `enabledDefault`), and any edit on another map auto-creates that map's override from the inherited effective list and the global enabled default first (`SafeZoneStore.PrepareMapEdit`, `SafeZoneRules.EditAutoIsolatesMap`), syncing `Unique for this map` to On; the switch tooltips `SafeZonesSwitchTip`/`SafeZonesSwitchTipMap` name the scope. `Add (n/5)` offers safe-zone names aggregated from every loaded map (deduped by name, already-present filtered, map labels as the second row line and in the wrapped tooltip).
 
 ## Safe-zone logging
 
