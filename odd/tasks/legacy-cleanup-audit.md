@@ -6,12 +6,16 @@ remaining legacy code found during the Round 48 health audit. These items are
 outside the zones/safe-zone module and were not removed; evaluate each before
 deleting its migration or fallback behavior.
 
+Resolved since the audit: the zone-module item (`ZoneDefinition` /
+`ZoneDefinitionStore.LoadCached` legacy key→label/color resolution, the legacy
+`ZoneAssignmentService.ResolveArea` `zoneKey` branch and its `Dialog_ZonePicker` /
+`WorkControlRows.Render` consumers) was removed in Round 50 (`97e3c9b`):
+`ZoneDefinitionStore.cs` is deleted, `ZoneDefinition`/`FindDefinition`/
+`ResolveBindingZoneLabel` and the label-only binding fallback are gone from
+`ZonePolicyRules`, and only the live-area `ResolveArea(map, binding)` remains.
+
 ## Remaining legacy list
 
-- `ZoneDefinition` / `ZoneDefinitionStore.LoadCached` legacy key→label/color
-  resolution: `ZoneAssignmentService.ResolveArea` legacy `zoneKey` branch and UI
-  consumers (`Dialog_ZonePicker`, `WorkControlRows.Render` via
-  `ZonePolicyRules.ColumnCellForArea` / `ResolveBindingZoneLabel`).
 - `SafeZoneRules.MatchesAreaName` `"home"` alias.
 - `PolicySource.Legacy`.
 - `EquipmentModels` `legacyInventory` schema < 3 normalization.

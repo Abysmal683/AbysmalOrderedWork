@@ -264,7 +264,6 @@ namespace OrderedWork.UI
             ResetFocusEditor();
             ResetEquipmentViewState();
             detailZoneMap = null;
-            detailZoneArea = null;
             detailZoneInitialized = false;
             detailZoneMissing = false;
             detailZoneResetArmed = false;

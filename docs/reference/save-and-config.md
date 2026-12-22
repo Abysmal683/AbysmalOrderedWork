@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, shared default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe zones per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save config independent of any map plus per-map link overrides, `SafeZoneApi.ResolveSourceMapUniqueId` legacy -1 shim, policy schema 8 shared normal-zone fields and `zones[]` overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, legacy pawn-wide fields removed, policy schema 9, retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding, removed map-selector link `UiMiniCheck`, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` + vanilla `AreaManager.TryMakeNewAllowed`); suite 288).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, shared default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe zones per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save config independent of any map plus per-map link overrides, `SafeZoneApi.ResolveSourceMapUniqueId` legacy -1 shim, policy schema 8 shared normal-zone fields and `zones[]` overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, legacy pawn-wide fields removed, policy schema 9, retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding, removed map-selector link `UiMiniCheck`, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288).
 
 ## Preset JSON stores
 
@@ -31,10 +31,10 @@ Zone data (Round 34 S26/S27, Round 35 S34, Round 48):
 - Zone identity is the map's live RimWorld areas (`Area_Home` + `Area_Allowed`), so zones
   are saved with the colony and vanilla maps; no new global zone files are written. The old
   `ZoneDefinitionStore` (`Config/OrderedWork/zones/<key>.json`, `AtomicJsonRecordStore`,
-  schema 1, fields `Key`, `Label`, `ColorHex`, `ModifiedUtc`; 250-tick `LoadCached`) is
-  retired to a read-only legacy cache for legacy `zoneKey` binding resolution; Round 48
-  removed `LegacyKeyToNameMap()` (remaining legacy tracked in
-  `odd/tasks/legacy-cleanup-audit.md`).
+  schema 1, fields `Key`, `Label`, `ColorHex`, `ModifiedUtc`; 250-tick `LoadCached`) was
+  retired to a read-only legacy cache in Round 48 (`LegacyKeyToNameMap()` removed) and
+  deleted in Round 50, so no zone definition file is read or written any more (remaining
+  legacy outside this module is tracked in `odd/tasks/legacy-cleanup-audit.md`).
 - Safe zones (Round 35 S34, linked maps Round 47/48): the configuration is stored per save
   in `OrderedWorkGameComponent` (`safeZoneNames` list; `safeZoneDefaultEnabled`; optional
   per-map `safeZoneMapOverrides`, per-map `SafeZoneMapOverride { mapUniqueId, names,
@@ -108,7 +108,7 @@ Config/OrderedWork/
   reference.json          captured vanilla/original state
   active-profile.txt      selected profile name
   zones/
-    <key>.json            legacy ZoneDefinition (read-only cache, no migration)
+    <key>.json            legacy ZoneDefinition data (no longer read or written since Round 50)
   backups/
 ```
 

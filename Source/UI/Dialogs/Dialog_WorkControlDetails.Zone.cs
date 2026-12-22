@@ -21,7 +21,6 @@ namespace OrderedWork.UI
         private const float ZoneResetConfirmSeconds = 5f;
 
         private Map? detailZoneMap;
-        private Area? detailZoneArea;
         private bool detailZoneInitialized;
         private bool detailZoneMissing;
         private bool detailZoneResetArmed;

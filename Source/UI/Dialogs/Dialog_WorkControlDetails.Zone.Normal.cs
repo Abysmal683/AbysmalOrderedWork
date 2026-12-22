@@ -51,7 +51,6 @@ namespace OrderedWork.UI
             {
                 effectiveArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
             }
-            detailZoneArea = effectiveArea;
             detailZoneMissing = missing;
 
             Rect selectorRow = rows.Next();
@@ -207,7 +206,6 @@ namespace OrderedWork.UI
 
         private void RefreshZoneAssignmentForMap()
         {
-            detailZoneArea = null;
             detailZoneMissing = false;
             if (detailZoneMap == null || pawn == null)
             {
@@ -215,13 +213,8 @@ namespace OrderedWork.UI
             }
             ResolveCurrentNormalZone(out NormalZoneResolution resolution,
                 out Area? effectiveArea, out bool hasResolution);
-            detailZoneArea = effectiveArea;
             detailZoneMissing = hasResolution && !resolution.Unrestricted
                 && effectiveArea == null;
-            if (detailZoneMissing && pawn.Map == detailZoneMap && pawn.playerSettings != null)
-            {
-                detailZoneArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
-            }
         }
 
         private void ResolveCurrentNormalZone(out NormalZoneResolution resolution,
