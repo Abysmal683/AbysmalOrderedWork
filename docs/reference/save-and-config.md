@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing).
 
 ## Preset JSON stores
 
@@ -26,7 +26,7 @@ Schedule, hourly focus and Work presets use the shared `AtomicJsonRecordStore<T>
 
 The store owns file mechanics; each preset type owns its schema, normalization, id policy and sort order.
 
-Zone data (Round 34 S26/S27):
+Zone data (Round 34 S26/S27, Round 35 S34):
 
 - Zone identity is the map's live RimWorld areas (`Area_Home` + `Area_Allowed`), so zones
   are saved with the colony and vanilla maps; no new global zone files are written. The old
@@ -35,17 +35,21 @@ Zone data (Round 34 S26/S27):
   retired to a read-only legacy cache that only feeds `LegacyKeyToNameMap()` for schema 1/2
   safe-zone and `zoneKey` migration (`Save`/`Delete` removed in Round 34, as are the dead
   aliases removed in Round 31).
-- Safe zones: `SafeZoneStore` writes `Config/OrderedWork/safe-zones.json` with schema 3,
-  `{ "schemaVersion": 3, "names": [ "Home", ... ] }` (written to `.tmp` then
-  `File.Replace`). `Names[]` is one global ordered list of at most 5 logical zone names
-  (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to `Home`). A missing
-  file or null list is unset and resolves through `SafeZoneRules.EffectiveNames` to the
-  default `[Home]`; an explicit stored empty list stays empty. Schema 1 (`entries` keys) and
-  schema 2 (`maps[] { mapName, entries[] }`) files migrate on load to names via
+- Safe zones (Round 35 S34): the list is stored per save in `OrderedWorkGameComponent`
+  (`safeZoneNames` list plus `safeZoneNamesInitialized` flag, scribed as `safeZoneNames`/
+  `safeZoneNamesInitialized`), so saves no longer share it. One ordered list of at most 5
+  logical zone names (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to
+  `Home`), normalized on load when the flag is set; unset resolves through
+  `SafeZoneRules.EffectiveNames` to the default `[Home]` and an explicit stored empty list
+  stays empty. `SafeZoneStore.EnsureInitialized` reads the legacy shared
+  `Config/OrderedWork/safe-zones.json` (schema 3 `names[]`, schema 2
+  `maps[] { mapName, entries[] }`, schema 1 `entries[]` keys) ONCE per save while the flag
+  is false, copies the resolved names into the component (legacy schemas migrate through
   `SafeZoneRules.MigrateLegacyNames`/`MigrateMapLists` with
-  `ZoneDefinitionStore.LegacyKeyToNameMap`; unsupported schemas are warned and ignored. The
-  store keeps an in-memory cache plus `CopyEffectiveNames()`, `SaveNames(names)` (refreshes
-  cache, bumps `Version`) and `RenameName(oldName, newName)`.
+  `ZoneDefinitionStore.LegacyKeyToNameMap`; unsupported schemas are warned and ignored), and
+  sets the flag; the legacy file is never written again and later saves never see another
+  save's names. The store keeps `CopyEffectiveNames()`, `SaveNames(names)` (writes the
+  component, bumps `Version`) and `RenameName(oldName, newName)`.
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
   `zoneKey`, `safeZoneMode`, `safeZoneKeys[]` now holding zone names). Policy schema is 5
   (`CurrentPolicySchemaVersion`): records older than 5 migrate `safeZoneKeys` from legacy
@@ -85,16 +89,23 @@ Config/OrderedWork/
   active-profile.txt      selected profile name
   zones/
     <key>.json            legacy ZoneDefinition (read-only cache for migration)
-  safe-zones.json         global safe-zone zone names (schema 3, max 5 names)
+  safe-zones.json         legacy shared safe-zone names (read-only, migrated once per save)
   backups/
 ```
 
 The active profile is selected globally. A colony save never stores the global profile contents. If a future requirement makes the profile per colony, add a `profileName` field to the colony save and resolve it at load; do not silently switch profiles.
 
 ### Per save / per pawn
-Only pawn-specific data lives inside the save:
+Per-save state lives in `OrderedWorkGameComponent` (`entries[]` per pawn, `dressingAnchors[]`
+and, since Round 35 S34, the save's `safeZoneNames` list plus `safeZoneNamesInitialized`).
+Pawn-specific data inside the save:
 
 ```text
+OrderedWorkGameComponent
+  entries[]: PawnWorkOrder
+  safeZoneNames: [zoneName...]      max 5, normalized (Round 35 S34)
+  safeZoneNamesInitialized: bool    legacy migration done for this save
+
 PawnWorkOrder
   Pawn reference
   order: [WorkTypeDefName...]

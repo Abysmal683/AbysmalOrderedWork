@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -21,7 +21,7 @@ Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone
 | Focus presets | `Config/OrderedWork/focus` | Named hourly focus presets |
 | Equipment sets | `Config/OrderedWork/EquipmentSets` | Global equipment sets |
 | Zone definitions | `Config/OrderedWork/zones/<key>.json` | Legacy read-only `ZoneDefinition` cache (key, label, color) used only for schema 1/2 and `zoneKey` migration; live zones are the map's RimWorld areas |
-| Safe zones | `Config/OrderedWork/safe-zones.json` | Global ordered logical zone names, max 5 (schema 3; unset effective `[Home]`, explicit empty preserved) |
+| Safe zones | Colony save via `OrderedWorkGameComponent` (`safeZoneNames`, `safeZoneNamesInitialized`) | Ordered logical zone names, max 5 (Round 35 S34; unset effective `[Home]`, explicit empty preserved); legacy `Config/OrderedWork/safe-zones.json` is read-only for one-time migration |
 | Pawn policy | Colony save via `OrderedWorkGameComponent` | Per-pawn order, overrides, schedule, zones, safe-zone override and equipment |
 
 ## Global profile
@@ -102,8 +102,12 @@ legacy SafeZoneEntry / SafeZoneMapList (schema 1/2, read only for migration)
   Key            legacy ZoneDefinition key or reserved "home"
   MapName        trimmed map name
 
-SafeZoneStore schema 3 (current)
-  Names[]        up to 5 logical zone names (trimmed, deduped, "Home" canonical)
+OrderedWorkGameComponent (current, per save, Round 35 S34)
+  safeZoneNames              up to 5 logical zone names (trimmed, deduped, "Home" canonical)
+  safeZoneNamesInitialized   legacy global list already migrated into this save
+
+legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
+  Names[]        up to 5 logical zone names, read once per save during migration
 ```
 
 - Zone identity is the live RimWorld area: each map lists its own `Area_Home` and
@@ -120,16 +124,21 @@ SafeZoneStore schema 3 (current)
   allow only `Allowed` zones while `CanUseAreaActions` allows `Allowed` and `Home`;
   `IsZoneEmpty` marks red only an existing zero-cell area. These are derived rules, not stored
   fields.
-- Safe zones are one global ordered name list (`SafeZoneStore` schema 3, `Names[]`, up to 5):
-  a missing file is unset and resolves to the default `[Home]`
-  (`SafeZoneRules.EffectiveNames`/`DefaultNames`), an explicit stored empty list stays empty,
-  and names resolve on the current map by trimmed case-insensitive area label
-  (`SafeZoneRules.MatchesAreaName`, `ZoneAssignmentService.ResolveSafeZoneArea`; the reserved
-  Home name/key also matches the map's `Area_Home`). A name with no area on the current map is
-  `MissingZone` (red row plus a tooltip naming it), an existing zero-cell area is `NoSpace`,
-  otherwise `Ok` (`SafeZoneRules.ResolveEntryState`). Schema 1/2 files and per-pawn own lists
-  migrate to names on load (`MigrateLegacyNames`/`MigrateMapLists`); `RenameName` follows area
-  renames and `ToggleName` backs safe-zone membership toggling (max 5). Label-only safe-zone
+- Safe zones are one ordered name list stored per save in `OrderedWorkGameComponent`
+  (`safeZoneNames` + `safeZoneNamesInitialized`, Round 35 S34; saves no longer share it):
+  an unset list resolves to the default `[Home]` (`SafeZoneRules.EffectiveNames`/
+  `DefaultNames`), an explicit stored empty list stays empty, and names resolve on the
+  current map by trimmed case-insensitive area label (`SafeZoneRules.MatchesAreaName`,
+  `ZoneAssignmentService.ResolveSafeZoneArea`; the reserved Home name/key also matches the
+  map's `Area_Home`). A name with no area on the current map is `MissingZone` (red row plus a
+  tooltip naming it), an existing zero-cell area is `NoSpace`, otherwise `Ok`
+  (`SafeZoneRules.ResolveEntryState`). `SafeZoneStore.EnsureInitialized` reads the legacy
+  shared `safe-zones.json` (schema 3 names / schema 2 per-map lists / schema 1 entries) once
+  per save while the flag is false and copies the resolved names into the component, then
+  sets the flag; legacy schemas and per-pawn own lists migrate to names
+  (`MigrateLegacyNames`/`MigrateMapLists`); `RenameName` follows area renames and
+  `ToggleName` backs safe-zone membership toggling (max 5). Per-pawn `Own` names are
+  unchanged. Label-only safe-zone
   rows in the Zone Manager and the Details Own list reorder with the shared
   `UiDragState`/`UiDragGhost` body-gap ghost and tooltip, and right-click or double-click
   removes.
@@ -137,9 +146,14 @@ SafeZoneStore schema 3 (current)
   genuine threat need never applies, a matched safe current zone is a no-op, and a matched
   unsafe current zone or a pawn with no current safe-zone match only changes with a real
   threat need (calm periodic/load checks do nothing; explicit `SafeZoneApi.ApplySafeZone`
-  still applies). Downed pawns are skipped alongside drafted, mental, world/caravan and
-  ineligible pawns, and `OrderedWorkLogCategory.SafeZone` (bit 128, in `All`) logs
-  trigger/evaluation/assign/skip reasons.
+  still applies). Round 35 S35: the threat set is strict (`SafeZoneRules.IsRealThreat`: live
+  hostile enemy pawns or manhunter pawns only; fires and non-pawn colony-hostile attack
+  targets no longer count), the per-map snapshot is invalidated on every trigger and checked
+  for freshness (`IsThreatSnapshotFresh`), and explicit apply forces a rebuild. Downed pawns
+  are skipped alongside drafted, mental, world/caravan and ineligible pawns, and
+  `OrderedWorkLogCategory.SafeZone` (bit 128, in `All`) logs trigger/evaluation/assign/skip
+  reasons with trigger, threat counts, cache age, weights, candidate scores and decision
+  inputs.
 - The safe-zone weights live in ModSettings XML (`safeZoneDangerWeight` 40, `safeZoneTemperatureWeight` 25, `safeZoneEnvironmentWeight` 15, `safeZoneDistanceWeight` 20, clamped 0..100), not in the zone files.
 - Safe-zone evaluation is pure (`SafeZoneRules`); runtime triggers and the 250-tick tick live in `SafeZoneService`, with the public hooks in `SafeZoneApi`/`SafeZoneTriggers`.
 

@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-34: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity and safe zones by name).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -197,8 +197,9 @@ Margin is outside the background. Padding is inside it.
   list cache refreshed on store-version/map changes. Hovering a row previews its area cells
   on the map; the section sets `blockWindowDrag` while a row is hovered or dragged and
   applies `draggable = !blockWindowDrag` so row drags are not captured by the parent window.
-  The list is one global name list (unset shows the default Home entry, explicit empty stays
-  empty) and technical vanilla areas are never offered.
+  The list is the save's ordered safe-zone name list (stored in `OrderedWorkGameComponent`;
+  unset shows the default Home entry, explicit empty stays empty) and technical vanilla
+  areas are never offered.
 - Minimized state: `Expand`/`Reduce` buttons are enabled only when
   `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
   map) and activate the matching vanilla designators: allowed areas set the public
@@ -237,7 +238,11 @@ Margin is outside the background. Padding is inside it.
   areas excluded). Pressing a cell starts a paint drag past the 4 px
   `PaintDragThreshold`; dragging across rows applies the source zone to every traversed
   row, while a plain click on the start row opens `Dialog_ZonePicker` on release. The
-  picker is a 420x460 resizable/draggable window on `UiPresetDialog.DrawFrame` with a
+  picker is a draggable, non-resizable (`resizeable = false`, `draggable = true`) window on
+  `UiPresetDialog.DrawFrame`, 420 px wide (`PresetDialogMetrics.PickerWindowWidth`) with a
+  content-capped height `PresetDialogMetrics.PickerWindowHeight(itemCount)` (title header,
+  body padding, search field and up to `MaxVisibleRows` 10 rows; fixed height with a
+  scrollbar beyond 10, round 35 S36), a
   `UiSearchField`, `UiScrollPane` list (private owner, `PresetDialogMetrics` row height/gap),
   `UiZebra.Draw` zebra rows, swatch/label/tooltip hover/selected rows with no default
   selection on open or after a search change (`ZonePolicyRules.ZonePickerSelection`), live map
@@ -274,7 +279,10 @@ Margin is outside the background. Padding is inside it.
   `closeOnCancel`. Migrated: `Dialog_WorkPreset`, `Dialog_FocusPreset`,
   `Dialog_SchedulePreset`, `Dialog_EquipmentSetLoad`, `Dialog_EquipmentSetName`,
   `Dialog_EquipmentSetPicker`, `Dialog_EquipmentUnsaved`, `ProfilesPanel`, and the
-  `WorkOrderRulesPanel`/`OrderEditorPanel` action rows.
+  `WorkOrderRulesPanel`/`OrderEditorPanel` action rows. All of these windows are draggable
+  (round 35 S36 added `draggable = true` to `Dialog_EquipmentUnsaved`; the others already
+  were), and `PresetDialogMetrics` gained `PickerWindowWidth` 420 and
+  `PickerWindowHeight(itemCount)` for the searchable picker height.
 
 ## Window edges
 

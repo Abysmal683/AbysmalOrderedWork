@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, and Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows).
+Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows, and Round 35 strict threat gating plus expanded safe-zone log diagnostics).
 
 ## Settings layout
 
@@ -45,7 +45,7 @@ safety score, 0..100 each) and four slider rows drawn with
 
 | Setting | Scribe key | Default | Range | Tooltip (EN) |
 |---|---|---:|---|---|
-| Danger weight | `safeZoneDangerWeight` | 40 | 0..100 | Weight of enemies, manhunters and fire near or inside the zone. |
+| Danger weight | `safeZoneDangerWeight` | 40 | 0..100 | Weight of hostile enemies and manhunters near or inside the zone. |
 | Temperature weight | `safeZoneTemperatureWeight` | 25 | 0..100 | Weight of the zone temperature compared with the pawn's comfort range. |
 | Environment weight | `safeZoneEnvironmentWeight` | 15 | 0..100 | Weight of roof cover, light and walkable terrain in the zone. |
 | Distance weight | `safeZoneDistanceWeight` | 20 | 0..100 | Weight of the distance between the pawn and the zone. |
@@ -60,9 +60,12 @@ Mod Settings → General → **Diagnostics** has a `Safe zones` log checkbox
 (`OrderedWork.Config.General.LogSafeZone`, `OrderedWorkLogCategory.SafeZone`, bit 128,
 included in `All`). When enabled, `SafeZoneService` logs `[SafeZone]` trigger/evaluate/assign
 and skip lines (pawn, trigger, source, current/target, selection/score/fallback/threat flags,
-eligibility state and skip reason) plus a per-trigger summary (`pawns`/`eligible`/`assigned`/
-`skipped`/`ineligible`/`threats`) to `Player.log`. With it off, no safe-zone lines are
-written.
+eligibility state and skip reason) plus the Round 35 diagnostics: `threatNeed`, `threats`,
+`hostile`, `manhunter`, `cacheTick`/`cacheAge`, `weights`, candidate `scores` and the decision
+inputs, and a per-trigger summary (`pawns`/`eligible`/`assigned`/`skipped`/`ineligible`/
+`threats`/`hostile`/`manhunter`/`snapshotTick`/`cacheAge`/`threatNeed`) to `Player.log`. Only
+live hostile enemy pawns and manhunter pawns count as threats; map fires and non-pawn
+colony-hostile attack targets are ignored. With it off, no safe-zone lines are written.
 
 ## Enable/disable
 
