@@ -15,19 +15,12 @@ namespace OrderedWork.Data
     {
         public List<PawnWorkOrder> entries = new List<PawnWorkOrder>();
         public List<DressingAnchorSettings> dressingAnchors = new List<DressingAnchorSettings>();
-        // S34: save-scoped safe-zone name list (up to 5). The initialized flag marks
-        // that legacy global names were already migrated into this save once.
-        public List<string> safeZoneNames = new List<string>();
-        public bool safeZoneNamesInitialized;
-        // R39: per-save global default enabled (per-save replacement for the legacy mod setting).
+        // R34/R48: save-scoped shared safe-zone name list (up to 5); unset resolves
+        // to the default [Home]. R48 S77: no legacy migration flag remains.
+        public List<string> safeZoneNames = SafeZoneRules.DefaultNames();
+        // R39: per-save shared safe-zone enabled default.
         public bool safeZoneDefaultEnabled;
-        public bool safeZoneDefaultEnabledInitialized;
-        // R39 legacy: retired with the R47 S73 linked maps model. Kept only so
-        // old saves scribe cleanly; no longer read for source-map selection and
-        // cleared by SafeZoneStore.EnsureInitialized migration.
-        public int safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
-        public bool safeZoneSourceMapSentinelMigrated = true;
-        // R39: optional per-map override blocks; absence inherits the global default.
+        // R39: optional per-map override blocks; absence inherits the shared default.
         public List<SafeZoneMapOverride> safeZoneMapOverrides = new List<SafeZoneMapOverride>();
         public bool initialized;
 
@@ -91,14 +84,7 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
             Scribe_Collections.Look(ref safeZoneNames, "safeZoneNames", LookMode.Value);
-            Scribe_Values.Look(ref safeZoneNamesInitialized, "safeZoneNamesInitialized", false);
             Scribe_Values.Look(ref safeZoneDefaultEnabled, "safeZoneDefaultEnabled", false);
-            Scribe_Values.Look(ref safeZoneDefaultEnabledInitialized,
-                "safeZoneDefaultEnabledInitialized", false);
-            Scribe_Values.Look(ref safeZoneSourceMapUniqueId,
-                "safeZoneSourceMapUniqueId", SafeZoneRules.UnsetMapUniqueId);
-            Scribe_Values.Look(ref safeZoneSourceMapSentinelMigrated,
-                "safeZoneSourceMapSentinelMigrated", false);
             Scribe_Collections.Look(ref safeZoneMapOverrides, "safeZoneMapOverrides",
                 LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
@@ -111,35 +97,17 @@ namespace OrderedWork.Data
             {
                 dressingAnchors = new List<DressingAnchorSettings>();
             }
-            if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneNames == null)
-            {
-                safeZoneNames = new List<string>();
-            }
             if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneMapOverrides == null)
             {
                 safeZoneMapOverrides = new List<SafeZoneMapOverride>();
             }
-            if (Scribe.mode == LoadSaveMode.LoadingVars && safeZoneNamesInitialized)
-            {
-                safeZoneNames = SafeZoneRules.NormalizeNames(safeZoneNames);
-            }
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
-                if (!safeZoneSourceMapSentinelMigrated)
-                {
-                    // Legacy saves stored 0 as the unset sentinel; a positive stored
-                    // id is kept so the normal-zone migration can read the old
-                    // principal map before the field is retired.
-                    if (safeZoneSourceMapUniqueId <= 0)
-                    {
-                        safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
-                    }
-                    safeZoneSourceMapSentinelMigrated = true;
-                }
-                else if (safeZoneSourceMapUniqueId < 0)
-                {
-                    safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
-                }
+                // R48 S77: a missing shared list resolves to the default [Home]; a
+                // stored explicit empty list stays empty.
+                safeZoneNames = safeZoneNames == null
+                    ? SafeZoneRules.DefaultNames()
+                    : SafeZoneRules.NormalizeNames(safeZoneNames);
                 PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OrderedWork.Config;
 using OrderedWork.Core;
 using RimWorld;
 using Verse;
@@ -12,15 +11,11 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 8;
-        private const int SafeZoneNamesSchemaVersion = 5;
+        public const int CurrentPolicySchemaVersion = 9;
 
         public Pawn pawn = null!;
         public string pawnId = "";
         public int policySchemaVersion = CurrentPolicySchemaVersion;
-        // Runtime-only: schema version observed on load, used by one-time migrations
-        // (R47 S76 normal-zone linked model migration). Not scribed.
-        public int loadedPolicySchemaVersion = CurrentPolicySchemaVersion;
         // Runtime-only revision used by UI view caches; intentionally not scribed.
         public int orderVersion;
 
@@ -42,12 +37,9 @@ namespace OrderedWork.Data
         public bool hasSharedNormalZone;
         public bool sharedNormalZoneUnrestricted;
         public string sharedNormalZoneArea = "";
-        // Safe-zone assigner override: inherit the global list or use this pawn's own names.
-        // Legacy pawn-wide list mode/keys kept for migration and fallback.
-        public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
-        // S46: per-pawn override of the global safe-zone default (additive, default Inherit).
-        public SafeZoneEnabledOverride safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
-        public List<string> safeZoneKeys = new List<string>();
+        // R48 S77: the legacy pawn-wide safe-zone mode/keys/enable override were
+        // removed and are no longer scribed or normalized; per-pawn safe-zone
+        // overrides live only in the per-map list below.
         // R39: additive per-map safe-zone list overrides (presence = Own for that map).
         public List<PawnSafeZoneList> safeZoneMapLists = new List<PawnSafeZoneList>();
         // S39a: previous allowed area per map while safe mode owns the restriction.
@@ -100,10 +92,6 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref sharedNormalZoneUnrestricted,
                 "sharedNormalZoneUnrestricted", false);
             Scribe_Values.Look(ref sharedNormalZoneArea, "sharedNormalZoneArea", "");
-            Scribe_Values.Look(ref safeZoneMode, "safeZoneMode", SafeZoneMode.Inherit);
-            Scribe_Values.Look(ref safeZoneEnabledOverride, "safeZoneEnabledOverride",
-                SafeZoneEnabledOverride.Inherit);
-            Scribe_Collections.Look(ref safeZoneKeys, "safeZoneKeys", LookMode.Value);
             Scribe_Collections.Look(ref safeZoneMapLists, "safeZoneMapLists", LookMode.Deep);
             Scribe_Collections.Look(ref safeZoneRestore, "safeZoneRestore", LookMode.Deep);
             Scribe_Collections.Look(ref mandatoryEquipmentSetIds, "mandatoryEquipmentSetIds", LookMode.Value);
@@ -115,14 +103,12 @@ namespace OrderedWork.Data
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
-                loadedPolicySchemaVersion = policySchemaVersion <= 0 ? 1 : policySchemaVersion;
                 if (sharedNormalZoneArea == null) sharedNormalZoneArea = "";
                 if (workTypeOrder == null) workTypeOrder = new List<string>();
                 if (workOverrides == null) workOverrides = new List<PawnWorkOverride>();
                 if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
                 if (scheduleOverrides == null) scheduleOverrides = new List<PawnScheduleOverride>();
                 if (hourFocusOverrides == null) hourFocusOverrides = new List<PawnHourFocusOverride>();
-                if (safeZoneKeys == null) safeZoneKeys = new List<string>();
                 if (safeZoneMapLists == null) safeZoneMapLists = new List<PawnSafeZoneList>();
                 if (safeZoneRestore == null) safeZoneRestore = new List<PawnSafeZoneMemory>();
                 if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
@@ -148,7 +134,6 @@ namespace OrderedWork.Data
             {
                 policySchemaVersion = 1;
             }
-            bool migrateSafeZones = policySchemaVersion < SafeZoneNamesSchemaVersion;
             if (workTypeOrder == null) workTypeOrder = new List<string>();
             if (workOverrides == null) workOverrides = new List<PawnWorkOverride>();
             if (workGiverOrders == null) workGiverOrders = new List<PawnWorkGiverOrder>();
@@ -173,15 +158,8 @@ namespace OrderedWork.Data
                     hasSharedNormalZone = false;
                 }
             }
-            if (safeZoneKeys == null) safeZoneKeys = new List<string>();
             if (safeZoneMapLists == null) safeZoneMapLists = new List<PawnSafeZoneList>();
             if (safeZoneRestore == null) safeZoneRestore = new List<PawnSafeZoneMemory>();
-            if (safeZoneMode != SafeZoneMode.Inherit && safeZoneMode != SafeZoneMode.Own)
-            {
-                safeZoneMode = SafeZoneMode.Inherit;
-            }
-            safeZoneEnabledOverride = SafeZoneRules.NormalizeEnabledOverride(
-                safeZoneEnabledOverride);
             if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
             if (emergencyEquipmentSetIds == null) emergencyEquipmentSetIds = new List<string>();
             if (principalEquipmentSetIds == null) principalEquipmentSetIds = new List<string>();
@@ -196,16 +174,6 @@ namespace OrderedWork.Data
             PolicyValidation.Normalize(zones);
             PolicyValidation.NormalizeSafeZoneMapLists(safeZoneMapLists);
             PolicyValidation.NormalizeSafeZoneMemories(safeZoneRestore);
-            if (migrateSafeZones)
-            {
-                // S27: legacy per-pawn keys become logical zone names.
-                safeZoneKeys = SafeZoneRules.MigrateLegacyNames(safeZoneKeys,
-                    ZoneDefinitionStore.LegacyKeyToNameMap());
-            }
-            else
-            {
-                PolicyValidation.NormalizeSafeZoneNames(safeZoneKeys);
-            }
             if (policySchemaVersion < CurrentPolicySchemaVersion)
             {
                 policySchemaVersion = CurrentPolicySchemaVersion;

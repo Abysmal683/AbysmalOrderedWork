@@ -911,10 +911,6 @@ namespace OrderedWork.Services
                         list.EnabledOverride)
                 });
             }
-            entry.safeZoneEnabledOverride = SafeZoneRules.NormalizeEnabledOverride(
-                snapshot.EnabledOverride);
-            entry.safeZoneMode = SafeZoneMode.Inherit;
-            entry.safeZoneKeys = new List<string>();
             SafeZoneStore.NotifyGameContextChanged();
             ApplyEffectiveNormalZone(pawn, true);
             return true;
@@ -1212,6 +1208,19 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
+            List<Pawn> pawns = CollectAssignablePawns(map, component);
+            int count = 0;
+            foreach (Pawn pawn in pawns)
+            {
+                AssignPawn(pawn, map, area);
+                count++;
+            }
+            return count;
+        }
+
+        private static List<Pawn> CollectAssignablePawns(Map map,
+            OrderedWorkGameComponent component)
+        {
             List<Pawn> pawns = new List<Pawn>();
             Dictionary<string, Pawn> pawnById = new Dictionary<string, Pawn>(StringComparer.Ordinal);
             if (map.mapPawns != null)
@@ -1233,10 +1242,75 @@ namespace OrderedWork.Services
                     AddPawn(pawns, pawnById, entry.pawn);
                 }
             }
+            return pawns;
+        }
+
+        /// <summary>
+        /// R48 S80: global apply-to-all normal-zone assignment by zone name (blank
+        /// or null = none/unrestricted) to every pawn on the map. A linked map (no
+        /// map override) edits each pawn's shared assignment so every linked map
+        /// follows; an unlinked map (map override present) edits only that map's
+        /// per-pawn overrides. Returns the number of pawns updated; an unknown area
+        /// name changes nothing and returns 0.
+        /// </summary>
+        public static int ApplyNormalZoneToAllPawns(Map? map, string? areaName)
+        {
+            return ApplyNormalZoneToAllPawns(map, areaName, false);
+        }
+
+        /// <summary>
+        /// R48 S80: explicit "unlink/override this map and assign zone" action:
+        /// creates or replaces a per-pawn per-map normal-zone override for every
+        /// pawn on the map and assigns the zone there, leaving the shared normal
+        /// zone of linked maps unchanged.
+        /// </summary>
+        public static int UnlinkMapAndApplyNormalZoneToAllPawns(Map? map,
+            string? areaName)
+        {
+            return ApplyNormalZoneToAllPawns(map, areaName, true);
+        }
+
+        private static int ApplyNormalZoneToAllPawns(Map? map, string? areaName,
+            bool forceMapOverride)
+        {
+            if (map == null || map.Disposed)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
+            {
+                return 0;
+            }
+            NormalZoneApplyAllPlan plan = SafeZoneRules.ResolveNormalZoneApplyAll(
+                SafeZoneStore.HasMapOverride(map.uniqueID), forceMapOverride, areaName);
+            Area? area = null;
+            if (!plan.Unrestricted)
+            {
+                area = ResolveSafeZoneArea(map, plan.AreaName);
+                if (area == null)
+                {
+                    return 0;
+                }
+            }
+            List<Pawn> pawns = CollectAssignablePawns(map, component);
             int count = 0;
             foreach (Pawn pawn in pawns)
             {
-                AssignPawn(pawn, map, area);
+                PawnWorkOrder? entry = component.GetOrCreateEntry(pawn);
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (plan.TouchesSharedConfig)
+                {
+                    SetSharedNormalZone(entry, area);
+                }
+                else
+                {
+                    SetNormalZoneOverride(entry, map.uniqueID, area);
+                }
+                ApplyEffectiveNormalZone(pawn, true);
                 count++;
             }
             return count;

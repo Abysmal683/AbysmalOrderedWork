@@ -105,6 +105,30 @@ namespace OrderedWork.Services
             return SafeZoneService.EffectiveKeys(pawn);
         }
 
+        /// <summary>
+        /// R48 S80: assigns a normal zone by area name (blank or null = none) to
+        /// every pawn on the map with link semantics. A linked map (no map
+        /// override) changes each pawn's shared normal zone so linked maps follow;
+        /// an unlinked map changes only that map's per-pawn overrides. Returns the
+        /// number of pawns updated.
+        /// </summary>
+        public static int AssignNormalZoneToAllPawns(Map? map, string? areaName)
+        {
+            return ZoneAssignmentService.ApplyNormalZoneToAllPawns(map, areaName);
+        }
+
+        /// <summary>
+        /// R48 S80: "unlink/override this map and assign zone": creates per-pawn
+        /// per-map normal-zone overrides for every pawn on the map and assigns the
+        /// zone there, so the shared config of linked maps is not changed.
+        /// </summary>
+        public static int UnlinkMapAndAssignNormalZoneToAllPawns(Map? map,
+            string? areaName)
+        {
+            return ZoneAssignmentService.UnlinkMapAndApplyNormalZoneToAllPawns(
+                map, areaName);
+        }
+
         internal static float InvokeRules(Pawn pawn, SafeZoneRuleContext context)
         {
             List<SafeZoneRule> snapshot;

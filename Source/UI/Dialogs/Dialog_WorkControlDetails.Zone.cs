@@ -662,27 +662,20 @@ namespace OrderedWork.UI
                 return;
             }
             SafeZoneEnabledOverride normalized = SafeZoneRules.NormalizeEnabledOverride(value);
-            if (mapUniqueId >= 0)
+            if (mapUniqueId < 0)
             {
-                if (SafeZoneStore.FindPawnMapList(entry, mapUniqueId) == null)
-                {
-                    SafeZoneStore.SavePawnMapNames(entry, mapUniqueId,
-                        SafeZoneStore.CopyPawnMapNames(entry, mapUniqueId));
-                }
-                if (SafeZoneStore.ResolvePawnMapEnabledOverride(entry, mapUniqueId)
-                        == normalized
-                    || !SafeZoneStore.SavePawnMapEnabled(entry, mapUniqueId, normalized))
-                {
-                    return;
-                }
+                return;
             }
-            else
+            if (SafeZoneStore.FindPawnMapList(entry, mapUniqueId) == null)
             {
-                if (entry.safeZoneEnabledOverride == normalized)
-                {
-                    return;
-                }
-                entry.safeZoneEnabledOverride = normalized;
+                SafeZoneStore.SavePawnMapNames(entry, mapUniqueId,
+                    SafeZoneStore.CopyPawnMapNames(entry, mapUniqueId));
+            }
+            if (SafeZoneStore.ResolvePawnMapEnabledOverride(entry, mapUniqueId)
+                    == normalized
+                || !SafeZoneStore.SavePawnMapEnabled(entry, mapUniqueId, normalized))
+            {
+                return;
             }
             NotifyPawnSafeZoneChanged();
         }
@@ -844,9 +837,7 @@ namespace OrderedWork.UI
                 entry != null && entry.hasSharedNormalZone,
                 entry != null && entry.sharedNormalZoneUnrestricted,
                 entry != null ? entry.sharedNormalZoneArea : "",
-                bindings, safeLists,
-                entry != null ? entry.safeZoneEnabledOverride
-                    : SafeZoneEnabledOverride.Inherit));
+                bindings, safeLists));
             Messages.Message(string.Format(T("OrderedWork.Zone.CopyDone",
                 "Zone configuration copied from {0}."), pawn.LabelShort),
                 MessageTypeDefOf.TaskCompletion, false);

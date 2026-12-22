@@ -33,20 +33,6 @@ namespace OrderedWork.Core
         MissingArea = 2
     }
 
-    /// <summary>Legacy schema 1/2 safe-zone entry (Key holds the old definition key). Read only for migration.</summary>
-    public sealed class SafeZoneEntry
-    {
-        public string Key { get; set; } = "";
-        public bool Enabled { get; set; } = true;
-    }
-
-    /// <summary>Legacy schema 2 safe-zone list stored for one map name. Read only for migration.</summary>
-    public sealed class SafeZoneMapList
-    {
-        public string MapName { get; set; } = "";
-        public List<SafeZoneEntry> Entries { get; set; } = new List<SafeZoneEntry>();
-    }
-
     /// <summary>Resolved state of one stored safe-zone entry on a concrete map.</summary>
     public enum SafeZoneEntryState
     {
@@ -215,13 +201,24 @@ namespace OrderedWork.Core
         public bool Unrestricted => Binding == null || Binding.Unrestricted;
     }
 
-    /// <summary>R47 S76: pure result of migrating legacy per-map bindings to the linked model.</summary>
-    public sealed class NormalZoneMigrationResult
+    /// <summary>R48 S80: which layer a global apply-to-all normal-zone action edits.</summary>
+    public enum NormalZoneApplyAllScope
     {
-        public bool HasShared { get; init; }
-        public bool SharedUnrestricted { get; init; }
-        public string SharedAreaName { get; init; } = "";
-        public List<ZoneBinding> Overrides { get; init; } = new List<ZoneBinding>();
+        Shared = 0,
+        MapOverride = 1
+    }
+
+    /// <summary>
+    /// R48 S80: pure plan for assigning one zone (by name or none) to every pawn
+    /// of a map. Shared scope writes each pawn's shared assignment (linked maps
+    /// follow); map-override scope writes only per-pawn per-map overrides.
+    /// </summary>
+    public sealed class NormalZoneApplyAllPlan
+    {
+        public NormalZoneApplyAllScope Scope { get; init; }
+        public bool Unrestricted { get; init; }
+        public string AreaName { get; init; } = "";
+        public bool TouchesSharedConfig { get; init; }
     }
 
     /// <summary>R39 / R47 S76: pure snapshot of one pawn's complete zone configuration.</summary>
@@ -234,8 +231,6 @@ namespace OrderedWork.Core
         public List<ZoneBinding> Bindings { get; set; } = new List<ZoneBinding>();
         public List<SafeZoneClipboardList> SafeLists { get; set; } =
             new List<SafeZoneClipboardList>();
-        public SafeZoneEnabledOverride EnabledOverride { get; set; } =
-            SafeZoneEnabledOverride.Inherit;
     }
 
     /// <summary>Selection result: chosen key, score and why it was chosen.</summary>
@@ -345,14 +340,6 @@ namespace OrderedWork.Core
             return storedNames == null
                 ? DefaultNames()
                 : NormalizeNames(storedNames);
-        }
-
-        public static List<string> EffectiveNames(SafeZoneMode mode,
-            IEnumerable<string>? ownNames, IEnumerable<string>? globalNames)
-        {
-            return mode == SafeZoneMode.Own
-                ? NormalizeNames(ownNames)
-                : EffectiveNames(globalNames);
         }
 
         /// <summary>
@@ -708,21 +695,16 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R39 layered names: pawn-map Own ?? legacy pawn-wide Own fallback ??
-        /// present map override ?? global default.
+        /// R39 / R47 S73 layered names: pawn-map Own ?? present map override
+        /// (unlinked map) ?? shared global default (linked map).
         /// </summary>
         public static List<string> EffectiveNames(bool hasPawnMapOwn,
-            IEnumerable<string>? pawnMapNames, bool legacyOwn,
-            IEnumerable<string>? legacyOwnNames, bool hasMapOverride,
+            IEnumerable<string>? pawnMapNames, bool hasMapOverride,
             IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames)
         {
             if (hasPawnMapOwn)
             {
                 return NormalizeNames(pawnMapNames);
-            }
-            if (legacyOwn)
-            {
-                return NormalizeNames(legacyOwnNames);
             }
             return MapEffectiveNames(hasMapOverride, mapOverrideNames, globalNames);
         }
@@ -730,25 +712,22 @@ namespace OrderedWork.Core
         /// <summary>
         /// R46 S68/S69 / R47 S73: effective enabled for one pawn on one map. A
         /// per-pawn per-map override entry wins (Inherit falls back to the
-        /// effective map enabled); only when no per-map entry exists does the
-        /// legacy pawn-wide enable override apply. A linked map uses the shared
-        /// global default; an unlinked map with an override uses its own.
+        /// effective map enabled); without a per-map entry the pawn inherits the
+        /// effective map enabled. A linked map uses the shared global default; an
+        /// unlinked map with an override uses its own.
         /// </summary>
         public static bool EffectivePawnEnabled(bool globalDefault,
             bool hasMapOverride, bool mapEnabledDefault, bool hasPawnMapOverride,
-            SafeZoneEnabledOverride pawnMapEnabledOverride,
-            SafeZoneEnabledOverride legacyPawnEnabledOverride)
+            SafeZoneEnabledOverride pawnMapEnabledOverride)
         {
             bool inheritedMapEnabled = IsEnabled(globalDefault, hasMapOverride,
                 mapEnabledDefault, SafeZoneEnabledOverride.Inherit);
-            SafeZoneEnabledOverride active = hasPawnMapOverride
-                ? NormalizeEnabledOverride(pawnMapEnabledOverride)
-                : NormalizeEnabledOverride(legacyPawnEnabledOverride);
-            if (active == SafeZoneEnabledOverride.Inherit)
+            if (!hasPawnMapOverride)
             {
                 return inheritedMapEnabled;
             }
-            return IsEnabled(inheritedMapEnabled, active);
+            return IsEnabled(inheritedMapEnabled,
+                NormalizeEnabledOverride(pawnMapEnabledOverride));
         }
 
         /// <summary>R46: explicit per-map enable override copied from an effective map state.</summary>
@@ -757,37 +736,6 @@ namespace OrderedWork.Core
             return effectiveEnabled
                 ? SafeZoneEnabledOverride.On
                 : SafeZoneEnabledOverride.Off;
-        }
-
-        /// <summary>
-        /// R46 migration: resolves the enabled override a loaded map entry gets
-        /// from legacy pawn-wide data without overwriting an explicit per-map value.
-        /// </summary>
-        public static SafeZoneEnabledOverride ResolveLegacyPawnEnabledOverride(
-            bool hasMapEntry, SafeZoneEnabledOverride mapEntryEnabled,
-            SafeZoneEnabledOverride legacyPawnEnabled)
-        {
-            SafeZoneEnabledOverride existing = NormalizeEnabledOverride(mapEntryEnabled);
-            if (hasMapEntry && existing != SafeZoneEnabledOverride.Inherit)
-            {
-                return existing;
-            }
-            SafeZoneEnabledOverride legacy = NormalizeEnabledOverride(legacyPawnEnabled);
-            return legacy != SafeZoneEnabledOverride.Inherit ? legacy : existing;
-        }
-
-        /// <summary>R46 migration: legacy pawn-wide enable migrates into loaded map entries that need it.</summary>
-        public static bool ShouldMigrateLegacyPawnEnabled(
-            SafeZoneEnabledOverride legacyPawnEnabled, bool hasMapEntry,
-            SafeZoneEnabledOverride mapEntryEnabled)
-        {
-            SafeZoneEnabledOverride legacy = NormalizeEnabledOverride(legacyPawnEnabled);
-            if (legacy == SafeZoneEnabledOverride.Inherit)
-            {
-                return false;
-            }
-            return !hasMapEntry
-                || NormalizeEnabledOverride(mapEntryEnabled) == SafeZoneEnabledOverride.Inherit;
         }
 
         /// <summary>
@@ -1022,99 +970,37 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R47 S76 migration: legacy per-map normal-zone bindings become one shared
-        /// binding plus explicit per-map overrides. The shared binding is derived
-        /// from the previous principal/source map binding when present, otherwise
-        /// from the first binding (preferring loaded maps); overrides equal to the
-        /// shared binding are dropped, differing ones stay as explicit overrides.
+        /// R48 S80: scope of a global apply-to-all normal-zone assignment on a map.
+        /// A linked map (no map override) edits each pawn's shared assignment so
+        /// linked maps follow; an unlinked map or a forced unlink/override action
+        /// only edits per-pawn per-map overrides so shared config stays untouched.
         /// </summary>
-        public static NormalZoneMigrationResult MigrateNormalZoneBindings(
-            IEnumerable<ZoneBinding>? bindings, int legacyPrincipalMapUniqueId,
-            IEnumerable<int>? availableMapIds = null)
+        public static NormalZoneApplyAllScope ResolveNormalZoneApplyAllScope(
+            bool mapHasOverride, bool forceMapOverride)
         {
-            List<ZoneBinding> legacy = new List<ZoneBinding>();
-            if (bindings != null)
+            return forceMapOverride || UseMapOverride(mapHasOverride)
+                ? NormalZoneApplyAllScope.MapOverride
+                : NormalZoneApplyAllScope.Shared;
+        }
+
+        /// <summary>
+        /// R48 S80: pure plan for assigning a zone by name (or none when blank) to
+        /// every pawn of a map. Shared scope writes the shared pawn assignment of
+        /// linked maps; map-override scope (unlinked map or the explicit
+        /// unlink/override action) writes only per-map overrides.
+        /// </summary>
+        public static NormalZoneApplyAllPlan ResolveNormalZoneApplyAll(
+            bool mapHasOverride, bool forceMapOverride, string? areaName)
+        {
+            NormalZoneApplyAllScope scope = ResolveNormalZoneApplyAllScope(
+                mapHasOverride, forceMapOverride);
+            string name = NormalizeSharedAreaName(areaName);
+            return new NormalZoneApplyAllPlan
             {
-                foreach (ZoneBinding? binding in bindings)
-                {
-                    if (binding != null && binding.MapUniqueId >= 0)
-                    {
-                        legacy.Add(CopyZoneBinding(binding, binding.MapUniqueId));
-                    }
-                }
-            }
-            if (legacy.Count == 0)
-            {
-                return new NormalZoneMigrationResult();
-            }
-            HashSet<int> available = new HashSet<int>();
-            if (availableMapIds != null)
-            {
-                foreach (int mapId in availableMapIds)
-                {
-                    if (mapId >= 0)
-                    {
-                        available.Add(mapId);
-                    }
-                }
-            }
-            ZoneBinding? source = null;
-            if (legacyPrincipalMapUniqueId >= 0)
-            {
-                for (int i = 0; i < legacy.Count; i++)
-                {
-                    if (legacy[i].MapUniqueId == legacyPrincipalMapUniqueId)
-                    {
-                        source = legacy[i];
-                        break;
-                    }
-                }
-            }
-            if (source == null && available.Count > 0)
-            {
-                for (int i = 0; i < legacy.Count; i++)
-                {
-                    if (available.Contains(legacy[i].MapUniqueId))
-                    {
-                        source = legacy[i];
-                        break;
-                    }
-                }
-            }
-            if (source == null)
-            {
-                source = legacy[0];
-            }
-            bool sharedUnrestricted = source.Unrestricted;
-            string sharedName = sharedUnrestricted ? "" : NormalZoneAreaName(source);
-            if (!sharedUnrestricted && sharedName.Length == 0)
-            {
-                return new NormalZoneMigrationResult
-                {
-                    HasShared = false,
-                    Overrides = legacy
-                };
-            }
-            List<ZoneBinding> overrides = new List<ZoneBinding>();
-            for (int i = 0; i < legacy.Count; i++)
-            {
-                ZoneBinding binding = legacy[i];
-                bool equalsShared = sharedUnrestricted
-                    ? binding.Unrestricted
-                    : !binding.Unrestricted
-                        && NameEquals(NormalZoneAreaName(binding), sharedName);
-                if (equalsShared)
-                {
-                    continue;
-                }
-                overrides.Add(CopyZoneBinding(binding, binding.MapUniqueId));
-            }
-            return new NormalZoneMigrationResult
-            {
-                HasShared = true,
-                SharedUnrestricted = sharedUnrestricted,
-                SharedAreaName = sharedName,
-                Overrides = overrides
+                Scope = scope,
+                Unrestricted = name.Length == 0,
+                AreaName = name,
+                TouchesSharedConfig = scope == NormalZoneApplyAllScope.Shared
             };
         }
 
@@ -1129,34 +1015,6 @@ namespace OrderedWork.Core
             return inheritedEffectiveNames == null
                 ? DefaultNames()
                 : NormalizeNames(inheritedEffectiveNames);
-        }
-
-        /// <summary>
-        /// R39: legacy pawn-wide Own names migrate only when that map has no
-        /// per-map list yet, and remain a fallback elsewhere.
-        /// </summary>
-        public static bool ShouldMigrateLegacyPawnList(bool legacyOwn,
-            bool hasMapList)
-        {
-            return legacyOwn && !hasMapList;
-        }
-
-        /// <summary>
-        /// S34: per-save safe-zone names. An initialized save always uses its own
-        /// stored list (including explicit empty), so legacy global names never
-        /// leak again; an older save without per-save data migrates the legacy
-        /// global stored list once (absent legacy = default Home).
-        /// </summary>
-        public static List<string> ResolveSavedNames(bool saveInitialized,
-            IEnumerable<string>? saveNames, IEnumerable<string>? legacyStoredNames)
-        {
-            if (saveInitialized)
-            {
-                return EffectiveNames(saveNames);
-            }
-            return legacyStoredNames == null
-                ? DefaultNames()
-                : NormalizeNames(legacyStoredNames);
         }
 
         public static bool ContainsName(IEnumerable<string>? names, string? name)
@@ -1247,107 +1105,6 @@ namespace OrderedWork.Core
             return NormalizeNames(result);
         }
 
-        public static string ResolveLegacyName(string? legacyKey,
-            IReadOnlyDictionary<string, string>? keyToLabel)
-        {
-            string key = (legacyKey ?? "").Trim();
-            if (key.Length == 0)
-            {
-                return "";
-            }
-            if (IsHomeKey(key))
-            {
-                return HomeName;
-            }
-            string label = LookupLegacyLabel(keyToLabel, key);
-            return label.Length > 0 ? label : key;
-        }
-
-        /// <summary>
-        /// S27 migration: legacy definition keys / Home key become global logical
-        /// zone names (definition label when known, the key itself otherwise).
-        /// </summary>
-        public static List<string> MigrateLegacyNames(IEnumerable<string>? legacyKeys,
-            IReadOnlyDictionary<string, string>? keyToLabel)
-        {
-            List<string> result = new List<string>();
-            if (legacyKeys == null)
-            {
-                return result;
-            }
-            foreach (string? raw in legacyKeys)
-            {
-                if (result.Count >= MaxZones)
-                {
-                    break;
-                }
-                string name = ResolveLegacyName(raw, keyToLabel);
-                if (name.Length > 0)
-                {
-                    result.Add(name);
-                }
-            }
-            return NormalizeNames(result);
-        }
-
-        /// <summary>
-        /// S27 migration: schema 2 per-map lists collapse into one global ordered
-        /// name list (union in stored map/entry order, first casing wins, max 5).
-        /// Returns null when no map list exists (unset); an explicit empty list
-        /// returns an empty name list.
-        /// </summary>
-        public static List<string>? MigrateMapLists(IEnumerable<SafeZoneMapList>? maps,
-            IReadOnlyDictionary<string, string>? keyToLabel)
-        {
-            if (maps == null)
-            {
-                return null;
-            }
-            bool hasMap = false;
-            List<string> keys = new List<string>();
-            foreach (SafeZoneMapList? map in maps)
-            {
-                if (map == null)
-                {
-                    continue;
-                }
-                hasMap = true;
-                if (map.Entries == null)
-                {
-                    continue;
-                }
-                foreach (SafeZoneEntry? entry in map.Entries)
-                {
-                    if (entry != null)
-                    {
-                        keys.Add(entry.Key ?? "");
-                    }
-                }
-            }
-            return hasMap ? MigrateLegacyNames(keys, keyToLabel) : null;
-        }
-
-        private static string LookupLegacyLabel(IReadOnlyDictionary<string, string>? map,
-            string key)
-        {
-            if (map == null)
-            {
-                return "";
-            }
-            if (map.TryGetValue(key, out string? direct))
-            {
-                return (direct ?? "").Trim();
-            }
-            foreach (KeyValuePair<string, string> pair in map)
-            {
-                if (string.Equals((pair.Key ?? "").Trim(), key,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return (pair.Value ?? "").Trim();
-                }
-            }
-            return "";
-        }
         public const float DefaultSafeThreshold = 0.5f;
         public const float DefaultDangerThreshold = 0.5f;
         public const float DefaultDangerCapacity = 3f;
@@ -1456,17 +1213,6 @@ namespace OrderedWork.Core
                 ? mapEnabledDefault
                 : globalDefault;
             return IsEnabled(inherited, pawnOverride);
-        }
-
-        /// <summary>
-        /// S47: resetting overrides resets an explicit per-pawn override back to
-        /// Inherit; toggling the global default leaves it intact.
-        /// </summary>
-        public static bool ShouldResetOverrideForApplyToAll(bool resetRequested,
-            SafeZoneEnabledOverride current)
-        {
-            return resetRequested
-                && NormalizeEnabledOverride(current) != SafeZoneEnabledOverride.Inherit;
         }
 
         /// <summary>
@@ -1959,26 +1705,17 @@ namespace OrderedWork.Core
             return result;
         }
 
-        public static PawnZoneClipboardSnapshot CopyClipboardSnapshot(
-            string? sourceLabel, IEnumerable<ZoneBinding>? bindings,
-            IEnumerable<SafeZoneClipboardList>? safeLists,
-            SafeZoneEnabledOverride enabledOverride)
-        {
-            return CopyClipboardSnapshot(sourceLabel, false, false, "", bindings,
-                safeLists, enabledOverride);
-        }
-
         /// <summary>
-        /// R47 S76: clipboard snapshot carrying the pawn's shared normal-zone
-        /// assignment (area name or explicit Unrestricted, distinct from "no shared
-        /// binding") plus its per-map normal-zone overrides.
+        /// R47 S76 / R48 S77: clipboard snapshot carrying the pawn's shared
+        /// normal-zone assignment (area name or explicit Unrestricted, distinct from
+        /// "no shared binding") plus its per-map normal-zone overrides and per-map
+        /// safe-zone lists (with their per-map enabled overrides).
         /// </summary>
         public static PawnZoneClipboardSnapshot CopyClipboardSnapshot(
             string? sourceLabel, bool hasSharedNormalZone,
             bool sharedNormalZoneUnrestricted, string? sharedNormalZoneArea,
             IEnumerable<ZoneBinding>? bindings,
-            IEnumerable<SafeZoneClipboardList>? safeLists,
-            SafeZoneEnabledOverride enabledOverride)
+            IEnumerable<SafeZoneClipboardList>? safeLists)
         {
             string sharedArea = hasSharedNormalZone && !sharedNormalZoneUnrestricted
                 ? NormalizeSharedAreaName(sharedNormalZoneArea)
@@ -1993,8 +1730,7 @@ namespace OrderedWork.Core
                     && sharedNormalZoneUnrestricted,
                 SharedNormalZoneArea = sharedArea,
                 Bindings = CopyClipboardBindings(bindings),
-                SafeLists = CopyClipboardSafeLists(safeLists),
-                EnabledOverride = NormalizeEnabledOverride(enabledOverride)
+                SafeLists = CopyClipboardSafeLists(safeLists)
             };
         }
     }

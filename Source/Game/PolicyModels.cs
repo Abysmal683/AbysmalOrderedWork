@@ -73,7 +73,8 @@ namespace OrderedWork.Data
         public string areaLabel = "";
         public bool unrestricted;
         public PolicySource source = PolicySource.Manual;
-        // Additive logical zone name/key of legacy saves; empty on new bindings without a key.
+        // Logical zone name/key kept for area-name resolution (shared normal-zone
+        // bindings store the area name here); empty when the binding has no name.
         public string zoneKey = "";
 
         public void ExposeData()
@@ -125,9 +126,9 @@ namespace OrderedWork.Data
 
     /// <summary>
     /// R39/R46: one per-pawn per-map safe-zone override block (presence = Own
-    /// list and enable override; Inherit enable keeps following the effective map
-    /// enabled for legacy list-only entries). Legacy pawn-wide fallback remains
-    /// only for maps without an entry.
+    /// list and enable override; Inherit enable follows the effective map enabled).
+    /// R48 S77: there is no pawn-wide fallback; maps without an entry inherit the
+    /// effective map config (map override or shared default).
     /// </summary>
     public class PawnSafeZoneList : IExposable
     {

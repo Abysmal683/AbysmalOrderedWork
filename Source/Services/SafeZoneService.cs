@@ -178,11 +178,6 @@ namespace OrderedWork.Services
                 {
                     continue;
                 }
-                if (SafeZoneRules.NormalizeEnabledOverride(
-                        entry.safeZoneEnabledOverride) == SafeZoneEnabledOverride.On)
-                {
-                    return true;
-                }
                 if (entry.safeZoneMapLists == null)
                 {
                     continue;
@@ -595,10 +590,7 @@ namespace OrderedWork.Services
                 {
                     continue;
                 }
-                if (SafeZoneRules.NormalizeEnabledOverride(
-                        entry.safeZoneEnabledOverride) != SafeZoneEnabledOverride.Inherit
-                    || entry.safeZoneMode == SafeZoneMode.Own
-                    || (entry.safeZoneMapLists != null
+                if ((entry.safeZoneMapLists != null
                         && entry.safeZoneMapLists.Count > 0)
                     || ZoneAssignmentService.HasNormalZoneOverrides(entry))
                 {
@@ -625,10 +617,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            return SafeZoneRules.NormalizeEnabledOverride(
-                    entry.safeZoneEnabledOverride) != SafeZoneEnabledOverride.Inherit
-                || entry.safeZoneMode == SafeZoneMode.Own
-                || (entry.safeZoneMapLists != null
+            return (entry.safeZoneMapLists != null
                     && entry.safeZoneMapLists.Count > 0)
                 || ZoneAssignmentService.HasNormalZoneOverrides(entry);
         }
@@ -688,8 +677,8 @@ namespace OrderedWork.Services
 
         /// <summary>
         /// R44 S64/R46: resets every pawn override across all maps: safe-zone
-        /// per-map lists (including per-map enable overrides), legacy fallback
-        /// fields and normal-zone per-map overrides.
+        /// per-map lists (including per-map enable overrides) and normal-zone
+        /// per-map overrides.
         /// </summary>
         public static int ResetAllPawnOverrides()
         {
@@ -716,7 +705,7 @@ namespace OrderedWork.Services
 
         /// <summary>
         /// R46 S71: resets all overrides of the current pawn (safe-zone per-map
-        /// lists/enable states, legacy fallback and normal-zone per-map overrides).
+        /// lists/enable states and normal-zone per-map overrides).
         /// </summary>
         public static int ResetPawnOverrides(Pawn? pawn)
         {

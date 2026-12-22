@@ -1,56 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Services;
-using Verse;
 
 namespace OrderedWork.Config
 {
     /// <summary>
     /// Per-save safe-zone configuration stored by logical zone names (up to five)
-    /// in the save's OrderedWorkGameComponent: a global default list and default
-    /// enabled flag, an optional per-map override block, and per-pawn per-map list
-    /// overrides (on PawnWorkOrder). The legacy shared JSON (schema 3 names /
-    /// schema 2 maps / schema 1 entries) is read only once for saves without
-    /// per-save data to migrate into that save, and is never written again, so
-    /// different saves no longer share the list.
+    /// in the save's OrderedWorkGameComponent: one shared default list and enabled
+    /// flag, optional per-map override blocks (unlinked maps) and per-pawn per-map
+    /// list overrides (on PawnWorkOrder). R48 S77: the retired shared safe-zone
+    /// config file (schema 1 entries, schema 2 map lists, schema 3 names) is no
+    /// longer read and no legacy save layout is migrated; this module no longer
+    /// accepts legacy saves.
     /// </summary>
     public static class SafeZoneStore
     {
-        // Legacy shared config schema read only for one-time migration.
-        public const int CurrentSchemaVersion = 3;
-        private const string LegacyFileName = "safe-zones.json";
-
-        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            PropertyNameCaseInsensitive = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        };
-
         private static int version;
 
-        public sealed class SafeZoneConfig
-        {
-            public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-            // Schema 3: logical zone names in priority order.
-            public List<string>? Names { get; set; }
-            // Legacy schema 2 per-map lists; read only for migration.
-            public List<SafeZoneMapList>? Maps { get; set; }
-            // Legacy schema 1 global entry list; read only for migration.
-            public List<SafeZoneEntry>? Entries { get; set; }
-        }
-
         public static int Version => version;
-
-        private static string LegacyConfigPath
-        {
-            get { return Path.Combine(WorkConfigStore.RootDirectory, LegacyFileName); }
-        }
 
         /// <summary>Bumps the store revision so UI caches refresh after game changes.</summary>
         public static void NotifyGameContextChanged()
@@ -59,10 +28,10 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// Initializes per-save safe-zone defaults once: legacy global names copy
-        /// into the save (default [Home]), the legacy mod-setting enabled flag seeds
-        /// the per-save default, and legacy pawn-wide own lists migrate into the
-        /// per-map collection.
+        /// Normalizes the per-save safe-zone containers on the component: the
+        /// shared name list defaults to [Home] only when it is unset (an explicit
+        /// empty list stays empty) and the per-map override list drops invalid or
+        /// duplicate blocks. R48 S77: no legacy migration runs here.
         /// </summary>
         public static void EnsureInitialized(OrderedWorkGameComponent? component)
         {
@@ -71,31 +40,9 @@ namespace OrderedWork.Config
                 return;
             }
             bool changed = false;
-            if (!component.safeZoneNamesInitialized)
+            if (component.safeZoneNames == null)
             {
-                List<string>? legacy = LoadLegacyStoredNames();
-                component.safeZoneNames = SafeZoneRules.ResolveSavedNames(
-                    false, null, legacy);
-                component.safeZoneNamesInitialized = true;
-                changed = true;
-            }
-            if (!component.safeZoneDefaultEnabledInitialized)
-            {
-                component.safeZoneDefaultEnabled = OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.safeZonesEnabled;
-                component.safeZoneDefaultEnabledInitialized = true;
-                changed = true;
-            }
-            // R47 S73: the source map is retired with the linked maps model. The
-            // stored id is read once for the normal-zone migration, then cleared.
-            int legacyPrincipalMapId = component.safeZoneSourceMapUniqueId < 0
-                ? SafeZoneRules.UnsetMapUniqueId
-                : component.safeZoneSourceMapUniqueId;
-            if (component.safeZoneSourceMapUniqueId != SafeZoneRules.UnsetMapUniqueId
-                || !component.safeZoneSourceMapSentinelMigrated)
-            {
-                component.safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
-                component.safeZoneSourceMapSentinelMigrated = true;
+                component.safeZoneNames = SafeZoneRules.DefaultNames();
                 changed = true;
             }
             if (component.safeZoneMapOverrides == null)
@@ -107,45 +54,10 @@ namespace OrderedWork.Config
             {
                 PolicyValidation.NormalizeSafeZoneMapOverrides(component.safeZoneMapOverrides);
             }
-            if (MigrateNormalZoneBindings(component, legacyPrincipalMapId))
-            {
-                changed = true;
-            }
-            if (MigrateLegacyPawnLists(component))
-            {
-                changed = true;
-            }
-            if (MigrateLegacyPawnEnabledOverrides(component))
-            {
-                changed = true;
-            }
             if (changed)
             {
                 version++;
             }
-        }
-
-        private static List<int> CollectLoadedMapIds(PawnWorkOrder? entry)
-        {
-            List<int> mapIds = new List<int>();
-            HashSet<int> seen = new HashSet<int>();
-            if (Find.Maps != null)
-            {
-                for (int m = 0; m < Find.Maps.Count; m++)
-                {
-                    Map? map = Find.Maps[m];
-                    if (map != null && !map.Disposed && seen.Add(map.uniqueID))
-                    {
-                        mapIds.Add(map.uniqueID);
-                    }
-                }
-            }
-            Map? pawnMap = entry?.pawn?.Map;
-            if (pawnMap != null && seen.Add(pawnMap.uniqueID))
-            {
-                mapIds.Add(pawnMap.uniqueID);
-            }
-            return mapIds;
         }
 
         private static List<string> EffectiveMapNamesRaw(
@@ -160,7 +72,7 @@ namespace OrderedWork.Config
             {
                 return SafeZoneRules.NormalizeNames(mapOverride.names);
             }
-            return SafeZoneRules.ResolveSavedNames(true, component.safeZoneNames, null);
+            return SafeZoneRules.EffectiveNames(component.safeZoneNames);
         }
 
         private static bool EffectiveMapEnabledRaw(
@@ -177,256 +89,7 @@ namespace OrderedWork.Config
                 : component.safeZoneDefaultEnabled;
         }
 
-        /// <summary>
-        /// R47 S76: migrates legacy per-map normal-zone bindings (principal base +
-        /// overrides) to the linked maps model: one shared assignment derived from
-        /// the old principal/source map binding (or the first available binding)
-        /// plus explicit overrides only where a legacy binding differed from the
-        /// shared one. Runs once per pawn entry (policy schema < 8).
-        /// </summary>
-        public static bool MigrateNormalZoneBindings(OrderedWorkGameComponent? component,
-            int legacyPrincipalMapUniqueId)
-        {
-            if (component?.entries == null)
-            {
-                return false;
-            }
-            bool changed = false;
-            for (int i = 0; i < component.entries.Count; i++)
-            {
-                PawnWorkOrder? entry = component.entries[i];
-                if (entry == null
-                    || entry.loadedPolicySchemaVersion >= PawnWorkOrder.CurrentPolicySchemaVersion)
-                {
-                    continue;
-                }
-                List<ZoneBinding> legacy = new List<ZoneBinding>();
-                if (entry.zones != null)
-                {
-                    for (int z = 0; z < entry.zones.Count; z++)
-                    {
-                        PawnZoneBinding? binding = entry.zones[z];
-                        if (binding == null || binding.mapUniqueId < 0)
-                        {
-                            continue;
-                        }
-                        legacy.Add(new ZoneBinding
-                        {
-                            MapUniqueId = binding.mapUniqueId,
-                            AreaId = binding.areaId,
-                            AreaUniqueId = binding.areaUniqueId ?? "",
-                            AreaLabel = binding.areaLabel ?? "",
-                            Unrestricted = binding.unrestricted,
-                            ZoneKey = binding.zoneKey ?? ""
-                        });
-                    }
-                }
-                NormalZoneMigrationResult result = SafeZoneRules.MigrateNormalZoneBindings(
-                    legacy, legacyPrincipalMapUniqueId, CollectLoadedMapIds(entry));
-                entry.hasSharedNormalZone = result.HasShared;
-                entry.sharedNormalZoneUnrestricted = result.HasShared
-                    && result.SharedUnrestricted;
-                entry.sharedNormalZoneArea = result.HasShared
-                    && !result.SharedUnrestricted ? result.SharedAreaName : "";
-                entry.zones = new List<PawnZoneBinding>();
-                for (int o = 0; o < result.Overrides.Count; o++)
-                {
-                    ZoneBinding binding = result.Overrides[o];
-                    entry.zones.Add(new PawnZoneBinding
-                    {
-                        mapUniqueId = binding.MapUniqueId,
-                        areaId = binding.AreaId,
-                        areaUniqueId = binding.AreaUniqueId ?? "",
-                        areaLabel = binding.AreaLabel ?? "",
-                        unrestricted = binding.Unrestricted,
-                        source = PolicySource.Manual,
-                        zoneKey = binding.ZoneKey ?? ""
-                    });
-                }
-                entry.loadedPolicySchemaVersion = PawnWorkOrder.CurrentPolicySchemaVersion;
-                changed = true;
-            }
-            return changed;
-        }
-
-        /// <summary>
-        /// R39: legacy pawn-wide Own lists copy into an entry per currently loaded
-        /// map once, then the legacy fallback fields are cleared so removing a
-        /// per-map Own list returns to Inherit. Keeps the fallback when no map exists.
-        /// </summary>
-        public static bool MigrateLegacyPawnLists(OrderedWorkGameComponent? component)
-        {
-            if (component?.entries == null)
-            {
-                return false;
-            }
-            bool changed = false;
-            for (int i = 0; i < component.entries.Count; i++)
-            {
-                PawnWorkOrder? entry = component.entries[i];
-                if (entry == null || entry.safeZoneMode != SafeZoneMode.Own)
-                {
-                    continue;
-                }
-                List<int> mapIds = CollectLoadedMapIds(entry);
-                if (mapIds.Count == 0)
-                {
-                    continue;
-                }
-                if (entry.safeZoneMapLists == null)
-                {
-                    entry.safeZoneMapLists = new List<PawnSafeZoneList>();
-                }
-                List<string> legacyNames = SafeZoneRules.CopyNamesForOverride(
-                    entry.safeZoneKeys);
-                for (int m = 0; m < mapIds.Count; m++)
-                {
-                    int mapId = mapIds[m];
-                    if (!SafeZoneRules.ShouldMigrateLegacyPawnList(true,
-                            FindPawnMapList(entry, mapId) != null))
-                    {
-                        continue;
-                    }
-                    entry.safeZoneMapLists.Add(new PawnSafeZoneList
-                    {
-                        mapUniqueId = mapId,
-                        names = new List<string>(legacyNames)
-                    });
-                    changed = true;
-                }
-                entry.safeZoneMode = SafeZoneMode.Inherit;
-                entry.safeZoneKeys = new List<string>();
-                changed = true;
-            }
-            return changed;
-        }
-
-        /// <summary>
-        /// R46 S69: legacy pawn-wide safeZoneEnabledOverride migrates into one
-        /// per-map override entry for each loaded map (copying the effective map
-        /// list when the map had no entry), then the legacy field is cleared.
-        /// With no loaded maps the legacy field stays as read-only fallback.
-        /// </summary>
-        public static bool MigrateLegacyPawnEnabledOverrides(
-            OrderedWorkGameComponent? component)
-        {
-            if (component?.entries == null)
-            {
-                return false;
-            }
-            bool changed = false;
-            for (int i = 0; i < component.entries.Count; i++)
-            {
-                PawnWorkOrder? entry = component.entries[i];
-                if (entry == null)
-                {
-                    continue;
-                }
-                SafeZoneEnabledOverride legacy = SafeZoneRules.NormalizeEnabledOverride(
-                    entry.safeZoneEnabledOverride);
-                if (legacy == SafeZoneEnabledOverride.Inherit)
-                {
-                    continue;
-                }
-                List<int> mapIds = CollectLoadedMapIds(entry);
-                if (mapIds.Count == 0)
-                {
-                    continue;
-                }
-                if (entry.safeZoneMapLists == null)
-                {
-                    entry.safeZoneMapLists = new List<PawnSafeZoneList>();
-                }
-                for (int m = 0; m < mapIds.Count; m++)
-                {
-                    int mapId = mapIds[m];
-                    PawnSafeZoneList? mapEntry = FindPawnMapList(entry, mapId);
-                    if (!SafeZoneRules.ShouldMigrateLegacyPawnEnabled(legacy,
-                            mapEntry != null,
-                            mapEntry != null ? mapEntry.enabledOverride
-                                : SafeZoneEnabledOverride.Inherit))
-                    {
-                        continue;
-                    }
-                    if (mapEntry == null)
-                    {
-                        mapEntry = new PawnSafeZoneList
-                        {
-                            mapUniqueId = mapId,
-                            names = SafeZoneRules.CopyNamesForOverride(
-                                EffectiveMapNamesRaw(component, mapId))
-                        };
-                        entry.safeZoneMapLists.Add(mapEntry);
-                    }
-                    mapEntry.enabledOverride = SafeZoneRules.ResolveLegacyPawnEnabledOverride(
-                        true, mapEntry.enabledOverride, legacy);
-                    changed = true;
-                }
-                entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
-                changed = true;
-            }
-            return changed;
-        }
-
-        /// <summary>
-        /// Legacy stored name list, or null when the legacy file/list is unset
-        /// (which resolves to the default [Home] during migration).
-        /// </summary>
-        private static List<string>? LoadLegacyStoredNames()
-        {
-            try
-            {
-                string path = LegacyConfigPath;
-                if (!File.Exists(path))
-                {
-                    return null;
-                }
-                SafeZoneConfig? config = JsonSerializer.Deserialize<SafeZoneConfig>(
-                    File.ReadAllText(path), JsonOptions);
-                if (config == null || config.SchemaVersion < 1
-                    || config.SchemaVersion > CurrentSchemaVersion)
-                {
-                    Log.Warning("[Ordered Work] Ignoring legacy safe-zone config with unsupported schema: "
-                        + path);
-                    return null;
-                }
-                if (config.SchemaVersion == 3)
-                {
-                    return config.Names == null
-                        ? null
-                        : SafeZoneRules.NormalizeNames(config.Names);
-                }
-                Dictionary<string, string> legacyNames =
-                    ZoneDefinitionStore.LegacyKeyToNameMap();
-                if (config.SchemaVersion == 2)
-                {
-                    return SafeZoneRules.MigrateMapLists(config.Maps, legacyNames);
-                }
-                return config.Entries == null
-                    ? null
-                    : SafeZoneRules.MigrateLegacyNames(
-                        EntriesToKeys(config.Entries), legacyNames);
-            }
-            catch (Exception exception)
-            {
-                Log.Warning("[Ordered Work] Could not read legacy safe-zone config: "
-                    + exception.Message);
-                return null;
-            }
-        }
-
-        private static IEnumerable<string> EntriesToKeys(List<SafeZoneEntry> entries)
-        {
-            foreach (SafeZoneEntry entry in entries)
-            {
-                if (entry != null)
-                {
-                    yield return entry.Key ?? "";
-                }
-            }
-        }
-
-        /// <summary>Effective names for this save: default [Home] when unset, explicit empty stays empty.</summary>
+        /// <summary>Effective shared names for this save: default [Home] when unset, explicit empty stays empty.</summary>
         public static List<string> CopyEffectiveNames()
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -435,10 +98,10 @@ namespace OrderedWork.Config
                 return SafeZoneRules.DefaultNames();
             }
             EnsureInitialized(component);
-            return SafeZoneRules.ResolveSavedNames(true, component.safeZoneNames, null);
+            return SafeZoneRules.EffectiveNames(component.safeZoneNames);
         }
 
-        /// <summary>Stores the normalized global default safe-zone names in the current save only.</summary>
+        /// <summary>Stores the normalized shared safe-zone names in the current save only.</summary>
         public static bool SaveNames(IEnumerable<string>? names)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -448,12 +111,11 @@ namespace OrderedWork.Config
             }
             EnsureInitialized(component);
             component.safeZoneNames = SafeZoneRules.NormalizeNames(names);
-            component.safeZoneNamesInitialized = true;
             version++;
             return true;
         }
 
-        /// <summary>Per-save global default enabled (falls back to legacy setting without a game).</summary>
+        /// <summary>Per-save shared enabled default (falls back to the mod setting without a game).</summary>
         public static bool CopyDefaultEnabled()
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -466,7 +128,7 @@ namespace OrderedWork.Config
             return component.safeZoneDefaultEnabled;
         }
 
-        /// <summary>Stores the per-save global default enabled flag.</summary>
+        /// <summary>Stores the per-save shared enabled default flag.</summary>
         public static bool SaveDefaultEnabled(bool enabled)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -505,18 +167,6 @@ namespace OrderedWork.Config
             return null;
         }
 
-        private static bool RemoveMapOverrideRaw(OrderedWorkGameComponent? component,
-            int mapUniqueId)
-        {
-            SafeZoneMapOverride? entry = FindMapOverrideRaw(component, mapUniqueId);
-            if (entry == null)
-            {
-                return false;
-            }
-            component!.safeZoneMapOverrides.Remove(entry);
-            return true;
-        }
-
         internal static SafeZoneMapOverride? FindMapOverride(
             OrderedWorkGameComponent? component, int mapUniqueId)
         {
@@ -536,8 +186,8 @@ namespace OrderedWork.Config
 
         /// <summary>
         /// R47 S73: unlinks a map by enabling its per-map override, copying the
-        /// shared global default names and enabled default into its own editable
-        /// block. Any map can be unlinked (no source map restriction).
+        /// shared default names and enabled default into its own editable block.
+        /// Any map can be unlinked (no source map restriction).
         /// </summary>
         public static bool EnableMapOverride(int mapUniqueId)
         {
@@ -559,7 +209,7 @@ namespace OrderedWork.Config
             {
                 mapUniqueId = mapUniqueId,
                 names = SafeZoneRules.CopyNamesForOverride(
-                    SafeZoneRules.ResolveSavedNames(true, component.safeZoneNames, null)),
+                    SafeZoneRules.EffectiveNames(component.safeZoneNames)),
                 enabledDefault = component.safeZoneDefaultEnabled
             });
             version++;
@@ -633,7 +283,7 @@ namespace OrderedWork.Config
             return SafeZoneRules.ResolveEditScope(isUnique);
         }
 
-        /// <summary>Map-level effective names: own map override when present, else global default.</summary>
+        /// <summary>Map-level effective names: own map override when present, else shared default.</summary>
         public static List<string> CopyEffectiveMapNames(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -647,10 +297,10 @@ namespace OrderedWork.Config
             {
                 return SafeZoneRules.NormalizeNames(mapOverride.names);
             }
-            return SafeZoneRules.ResolveSavedNames(true, component.safeZoneNames, null);
+            return SafeZoneRules.EffectiveNames(component.safeZoneNames);
         }
 
-        /// <summary>Map-level effective enabled default: map override when present, else global default.</summary>
+        /// <summary>Map-level effective enabled default: map override when present, else shared default.</summary>
         public static bool CopyEffectiveMapEnabled(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -684,7 +334,7 @@ namespace OrderedWork.Config
             return null;
         }
 
-        /// <summary>Per-pawn list mode for one map; presence in the map collection wins, legacy Own falls back.</summary>
+        /// <summary>Per-pawn list mode for one map: a stored per-map block means Own, otherwise Inherit.</summary>
         public static SafeZoneMode ResolvePawnListMode(PawnWorkOrder? entry,
             int mapUniqueId)
         {
@@ -692,52 +342,36 @@ namespace OrderedWork.Config
             {
                 return SafeZoneMode.Inherit;
             }
-            if (FindPawnMapList(entry, mapUniqueId) != null)
-            {
-                return SafeZoneMode.Own;
-            }
-            return entry.safeZoneMode == SafeZoneMode.Own
+            return FindPawnMapList(entry, mapUniqueId) != null
                 ? SafeZoneMode.Own
                 : SafeZoneMode.Inherit;
         }
 
-        /// <summary>Own names for one map (including the legacy pawn-wide fallback).</summary>
+        /// <summary>Own names for one map; an empty list when the pawn has no per-map override.</summary>
         public static List<string> CopyPawnMapNames(PawnWorkOrder? entry,
             int mapUniqueId)
         {
-            if (entry == null || mapUniqueId < 0)
-            {
-                return new List<string>();
-            }
             PawnSafeZoneList? list = FindPawnMapList(entry, mapUniqueId);
-            if (list != null)
-            {
-                return SafeZoneRules.NormalizeNames(list.names);
-            }
-            if (entry.safeZoneMode == SafeZoneMode.Own)
-            {
-                return SafeZoneRules.NormalizeNames(entry.safeZoneKeys);
-            }
-            return new List<string>();
+            return list != null
+                ? SafeZoneRules.NormalizeNames(list.names)
+                : new List<string>();
         }
 
         /// <summary>
         /// Effective safe-zone names for a pawn on a map:
-        /// pawn-map Own ?? legacy pawn-wide Own fallback ?? map override ?? global default.
+        /// pawn-map Own ?? present map override (unlinked map) ?? shared default.
         /// </summary>
         public static List<string> CopyEffectivePawnNames(
             OrderedWorkGameComponent? component, PawnWorkOrder? entry,
             int mapUniqueId, IEnumerable<string>? globalNames = null)
         {
             PawnSafeZoneList? pawnList = FindPawnMapList(entry, mapUniqueId);
-            bool legacyOwn = entry != null && entry.safeZoneMode == SafeZoneMode.Own;
             SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
             List<string> global = globalNames != null
                 ? SafeZoneRules.NormalizeNames(globalNames)
                 : CopyEffectiveNames();
             return SafeZoneRules.EffectiveNames(pawnList != null, pawnList?.names,
-                legacyOwn, entry?.safeZoneKeys, mapOverride != null,
-                mapOverride?.names, global);
+                mapOverride != null, mapOverride?.names, global);
         }
 
         /// <summary>
@@ -748,7 +382,7 @@ namespace OrderedWork.Config
             return FindPawnMapList(entry, mapUniqueId) != null;
         }
 
-        /// <summary>R46 S69: effective enabled for this pawn+map (per-map entry then legacy fallback).</summary>
+        /// <summary>R46 S69: effective enabled for this pawn+map (per-map entry, else effective map enabled).</summary>
         public static bool CopyEffectivePawnEnabled(OrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
         {
@@ -764,30 +398,20 @@ namespace OrderedWork.Config
                 ? mapOverride.enabledDefault
                 : global;
             PawnSafeZoneList? mapEntry = FindPawnMapList(entry, mapUniqueId);
-            SafeZoneEnabledOverride legacy = entry != null
-                ? SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
-                : SafeZoneEnabledOverride.Inherit;
             SafeZoneEnabledOverride pawnMap = mapEntry != null
                 ? SafeZoneRules.NormalizeEnabledOverride(mapEntry.enabledOverride)
                 : SafeZoneEnabledOverride.Inherit;
             return SafeZoneRules.EffectivePawnEnabled(global, hasMapOverride,
-                mapEnabled, mapEntry != null, pawnMap, legacy);
+                mapEnabled, mapEntry != null, pawnMap);
         }
 
-        /// <summary>
-        /// R46 S69: enable override shown for a pawn+map; a per-map entry wins
-        /// even when it is Inherit, otherwise legacy pawn-wide override is fallback.
-        /// </summary>
+        /// <summary>R46 S69: enable override shown for a pawn+map (Inherit without a per-map entry).</summary>
         public static SafeZoneEnabledOverride ResolvePawnMapEnabledOverride(
             PawnWorkOrder? entry, int mapUniqueId)
         {
             PawnSafeZoneList? mapEntry = FindPawnMapList(entry, mapUniqueId);
-            if (mapEntry != null)
-            {
-                return SafeZoneRules.NormalizeEnabledOverride(mapEntry.enabledOverride);
-            }
-            return entry != null
-                ? SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
+            return mapEntry != null
+                ? SafeZoneRules.NormalizeEnabledOverride(mapEntry.enabledOverride)
                 : SafeZoneEnabledOverride.Inherit;
         }
 
@@ -837,8 +461,7 @@ namespace OrderedWork.Config
 
         /// <summary>
         /// R46 S69: removes a per-pawn per-map override so the pawn inherits the
-        /// effective map config again. Legacy pawn-wide fallback fields are cleared
-        /// so they cannot resurface as a hidden override.
+        /// effective map config again.
         /// </summary>
         public static bool DisablePawnMapOverride(PawnWorkOrder? entry, int mapUniqueId)
         {
@@ -846,34 +469,14 @@ namespace OrderedWork.Config
             {
                 return false;
             }
-            bool changed = false;
             PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
-            if (existing != null && entry.safeZoneMapLists != null)
+            if (existing == null || entry.safeZoneMapLists == null)
             {
-                entry.safeZoneMapLists.Remove(existing);
-                changed = true;
+                return false;
             }
-            if (entry.safeZoneMode == SafeZoneMode.Own)
-            {
-                entry.safeZoneMode = SafeZoneMode.Inherit;
-                changed = true;
-            }
-            if (entry.safeZoneKeys != null && entry.safeZoneKeys.Count > 0)
-            {
-                entry.safeZoneKeys.Clear();
-                changed = true;
-            }
-            if (SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
-                != SafeZoneEnabledOverride.Inherit)
-            {
-                entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
-                changed = true;
-            }
-            if (changed)
-            {
-                version++;
-            }
-            return changed;
+            entry.safeZoneMapLists.Remove(existing);
+            version++;
+            return true;
         }
 
         /// <summary>
@@ -993,9 +596,9 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// Sets the per-pawn list mode for one map. Own is the full per-map
-        /// override toggle (copies effective map list + enabled); Inherit removes
-        /// the map entry (and clears legacy fallback) so it returns to inherit.
+        /// Sets the per-pawn list mode for one map. Own creates the per-map
+        /// override (copying the effective map list + enabled); Inherit removes
+        /// the per-map entry so the pawn inherits the effective map config again.
         /// </summary>
         public static bool SetPawnMapMode(PawnWorkOrder? entry, int mapUniqueId,
             SafeZoneMode mode)
@@ -1066,18 +669,6 @@ namespace OrderedWork.Config
                 }
                 entry.safeZoneMapLists.Clear();
             }
-            if (entry.safeZoneMode == SafeZoneMode.Own)
-            {
-                entry.safeZoneMode = SafeZoneMode.Inherit;
-                reset++;
-            }
-            entry.safeZoneKeys = new List<string>();
-            if (SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
-                != SafeZoneEnabledOverride.Inherit)
-            {
-                entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
-                reset++;
-            }
             if (reset > 0)
             {
                 version++;
@@ -1101,8 +692,8 @@ namespace OrderedWork.Config
 
         /// <summary>
         /// Follows an area rename in every stored safe-zone name list: the save's
-        /// global default, per-map overrides, per-pawn map lists and legacy pawn
-        /// lists. Writes only when the old name was stored.
+        /// shared default, per-map overrides and per-pawn map lists. Writes only
+        /// when the old name was stored.
         /// </summary>
         public static bool RenameName(string? oldName, string? newName)
         {
@@ -1146,28 +737,19 @@ namespace OrderedWork.Config
                 for (int i = 0; i < component.entries.Count; i++)
                 {
                     PawnWorkOrder? entry = component.entries[i];
-                    if (entry == null)
+                    if (entry?.safeZoneMapLists == null)
                     {
                         continue;
                     }
-                    if (entry.safeZoneMapLists != null)
+                    for (int m = 0; m < entry.safeZoneMapLists.Count; m++)
                     {
-                        for (int m = 0; m < entry.safeZoneMapLists.Count; m++)
+                        PawnSafeZoneList? list = entry.safeZoneMapLists[m];
+                        if (list == null
+                            || !SafeZoneRules.ContainsName(list.names, oldTrimmed))
                         {
-                            PawnSafeZoneList? list = entry.safeZoneMapLists[m];
-                            if (list == null
-                                || !SafeZoneRules.ContainsName(list.names, oldTrimmed))
-                            {
-                                continue;
-                            }
-                            list.names = SafeZoneRules.RenameName(list.names,
-                                oldTrimmed, newTrimmed);
-                            changed = true;
+                            continue;
                         }
-                    }
-                    if (SafeZoneRules.ContainsName(entry.safeZoneKeys, oldTrimmed))
-                    {
-                        entry.safeZoneKeys = SafeZoneRules.RenameName(entry.safeZoneKeys,
+                        list.names = SafeZoneRules.RenameName(list.names,
                             oldTrimmed, newTrimmed);
                         changed = true;
                     }
