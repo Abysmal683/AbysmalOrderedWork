@@ -112,7 +112,7 @@
   <OrderedWork.Zone.ScheduleTitleTip>This pawn's zone restriction for the selected map. Clipboard copies or pastes the pawn's full zone configuration. Global zone management lives in the Zone Manager.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Zone Manager</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>No zones yet. Press New to create one.</OrderedWork.Zone.Manager.Empty>
-  <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; click it again, click the empty list area or press Esc to clear the selection. Selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Right-click for zone actions; double-click toggles safe-zone membership.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>No area exists on this map for this zone.</OrderedWork.Zone.Manager.MissingArea>
@@ -732,22 +732,23 @@
   <OrderedWork.Equipment.PersonalState.Carried>Carried in hand</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). Maps inherit the global default unless marked Unique for this map; the source map edits the global default. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
-  <OrderedWork.Zone.Manager.SourceMapLabel>Inherits from</OrderedWork.Zone.Manager.SourceMapLabel>
-  <OrderedWork.Zone.Manager.SourceMapTip>Map whose safe-zone list and enabled default represent the global default for this save. Other maps inherit it unless marked Unique for this map.</OrderedWork.Zone.Manager.SourceMapTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). The source map edits the global default; edits on any other map auto-create that map's own override. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SourceMapSelfLabel>{0} (source · global default)</OrderedWork.Zone.Manager.SourceMapSelfLabel>
+  <OrderedWork.Zone.Manager.SourceMapInheritLabel>{0} · inherits from {1}</OrderedWork.Zone.Manager.SourceMapInheritLabel>
+  <OrderedWork.Zone.Manager.SourceMapTip>Map whose safe-zone list and enabled default represent the global default for this save. Edits on this map write the global default; edits on any other map auto-isolate into that map's own override. Click to choose the source map.</OrderedWork.Zone.Manager.SourceMapTip>
   <OrderedWork.Zone.Manager.SourceMapFallbackLabel>{0} (fallback)</OrderedWork.Zone.Manager.SourceMapFallbackLabel>
   <OrderedWork.Zone.Manager.SourceMapFallbackTip>The previously chosen source map is not loaded; using {0} instead.</OrderedWork.Zone.Manager.SourceMapFallbackTip>
   <OrderedWork.Zone.Manager.SafeZoneUnique>Unique for this map: {0}</OrderedWork.Zone.Manager.SafeZoneUnique>
-  <OrderedWork.Zone.Manager.SafeZoneUniqueTip>Enable a per-map override for the selected map: copies the inherited list and enabled default into its own editable block. Disable it to inherit the global default again.</OrderedWork.Zone.Manager.SafeZoneUniqueTip>
+  <OrderedWork.Zone.Manager.SafeZoneUniqueTip>Enable a per-map override for the selected map: copies the inherited list and enabled default into its own editable block. Any list or switch edit on this map creates it automatically. Disable it to inherit the global default again.</OrderedWork.Zone.Manager.SafeZoneUniqueTip>
   <OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>The source map always edits the global default and cannot use a per-map override.</OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>
-  <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editing: this map's override.</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
+  <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editing: this map's override (created automatically on first edit).</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editing: global default (source map).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
-  <OrderedWork.Zone.Manager.SafeZoneScopeInherited>Inheriting the global default (read-only). Enable Unique for this map or edit from the source map.</OrderedWork.Zone.Manager.SafeZoneScopeInherited>
+  <OrderedWork.Zone.Manager.SafeZoneScopeInherited>No map selected: safe-zone edits are unavailable.</OrderedWork.Zone.Manager.SafeZoneScopeInherited>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOn>On</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOff>Off</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edits the global default enabled value for inheriting maps and pawns (currently editing from {0}). On: inheriting maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edits {0}'s per-map override enabled default. On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
-  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Enable safe zones ({0}): {1}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edits the global default enabled value for inheriting maps and pawns (currently editing from the source map {0}). On: inheriting maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edits {0}'s per-map override enabled default (created automatically on first edit). On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
+  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Enable safe zones: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
   <OrderedWork.Zone.Manager.SafeZonesApplyAll>Reset overrides</OrderedWork.Zone.Manager.SafeZonesApplyAll>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirm reset overrides</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllTip>Reset every per-map and per-pawn safe-zone override back to the global default: map Unique blocks, pawn own lists and pawn On/Off overrides. Requires confirmation.</OrderedWork.Zone.Manager.SafeZonesApplyAllTip>
@@ -786,7 +787,9 @@
   <OrderedWork.Zone.SafeZones.AddTip>Add a zone from any map to this pawn's own safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
   <OrderedWork.Zone.SafeZones.Max>Maximum 5 safe zones.</OrderedWork.Zone.SafeZones.Max>
   <OrderedWork.Zone.SafeZones.AllAdded>Every zone from all maps is already in this pawn's list.</OrderedWork.Zone.SafeZones.AllAdded>
-  <OrderedWork.Zone.SafeZoneCandidateWithMaps>{0} ({1})</OrderedWork.Zone.SafeZoneCandidateWithMaps>
+  <OrderedWork.Zone.SafeZoneCandidatePickerTitle>Add safe zone</OrderedWork.Zone.SafeZoneCandidatePickerTitle>
+  <OrderedWork.Zone.SafeZoneCandidateSearchTip>Search safe zones by name or map.</OrderedWork.Zone.SafeZoneCandidateSearchTip>
+  <OrderedWork.Zone.SafeZoneCandidateMapsTip>Maps with this zone:</OrderedWork.Zone.SafeZoneCandidateMapsTip>
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZonesEnabled>Enable safe zones (global default)</OrderedWork.Config.General.SafeZonesEnabled>
   <OrderedWork.Config.General.SafeZonesEnabledTip>Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice.</OrderedWork.Config.General.SafeZonesEnabledTip>

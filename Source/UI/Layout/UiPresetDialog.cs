@@ -444,6 +444,37 @@ namespace OrderedWork.UI.Layout
 
     }
 
+    /// <summary>
+    /// R41 S55: pure single-selection toggle for the Zone Manager zone list.
+    /// Clicking a row selects it; clicking the selected row again clears the
+    /// selection so the list can stay with no selection.
+    /// </summary>
+    public static class ZoneListSelection
+    {
+        public static bool SameKey(string? left, string? right)
+        {
+            if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            {
+                return false;
+            }
+            return string.Equals(left!.Trim(), right!.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string? Toggle(string? currentKey, string? clickedKey)
+        {
+            if (string.IsNullOrWhiteSpace(clickedKey))
+            {
+                return currentKey;
+            }
+            if (SameKey(currentKey, clickedKey))
+            {
+                return null;
+            }
+            return clickedKey;
+        }
+    }
+
     public enum PresetRowHitKind
     {
         None = 0,
@@ -862,6 +893,52 @@ namespace OrderedWork.UI.Layout
                     hit.Action = button.Action;
                 }
                 x += width + PresetDialogMetrics.Gap;
+            }
+            return hit;
+        }
+
+        /// <summary>
+        /// R41 S52: two-line picker row (primary label over a secondary detail row)
+        /// using the shared picker visual contract: zebra background, hover/selected
+        /// border, tooltip and click hit. Used by the safe-zone candidate picker.
+        /// </summary>
+        public static PresetRowHit DrawPickerRowTwoLine(Rect row, int rowIndex,
+            string label, string? detail, bool selected, string? tooltip,
+            float lineHeight = 18f)
+        {
+            PresetRowHit hit = default(PresetRowHit);
+            UiZebra.Draw(row, rowIndex);
+            Rect labelRect = new Rect(row.x, row.y, row.width, row.height);
+            bool hovered = Mouse.IsOver(labelRect)
+                || labelRect.Contains(Event.current.mousePosition);
+            if (selected || hovered)
+            {
+                UiBorder.Draw(labelRect, UiBorderStyle.Standard, selected, hovered);
+            }
+            float inset = PresetDialogMetrics.CardInset;
+            float textX = labelRect.x + inset;
+            float textWidth = Mathf.Max(0f, labelRect.width - inset * 2f);
+            float line = lineHeight > 0f ? lineHeight : 18f;
+            float firstY = labelRect.y + Mathf.Max(0f,
+                (labelRect.height - line * 2f) * 0.5f);
+            WorkPanel.DrawRowText(new Rect(textX, firstY, textWidth, line), label ?? "");
+            if (!string.IsNullOrEmpty(detail))
+            {
+                WorkPanel.DrawRowText(
+                    new Rect(textX, firstY + line, textWidth, line), detail ?? "");
+            }
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(labelRect, tooltip);
+            }
+            Event? current = Event.current;
+            if (current != null && current.type == EventType.MouseDown && current.button == 0
+                && labelRect.Contains(current.mousePosition))
+            {
+                hit.Kind = PresetDialogSelection.IsActivation(current.clickCount)
+                    ? PresetRowHitKind.Activate
+                    : PresetRowHitKind.Select;
+                current.Use();
             }
             return hit;
         }

@@ -209,7 +209,7 @@ namespace OrderedWork.UI
                     + ownKeys.Count + "/" + SafeZoneRules.MaxZones + ")";
                 if (UiButtonBar.ButtonEllipsis(modeColumns[2], addLabel, canAdd, addTip))
                 {
-                    ShowOwnSafeZoneMenu(entry!, ownKeys, safeZoneMapId);
+                    ShowOwnSafeZonePicker(entry!, ownKeys, safeZoneMapId);
                 }
             }
             else
@@ -572,42 +572,34 @@ namespace OrderedWork.UI
             NotifyPawnSafeZoneChanged();
         }
 
-        private void ShowOwnSafeZoneMenu(PawnWorkOrder entry, List<string> ownKeys,
+        private void ShowOwnSafeZonePicker(PawnWorkOrder entry, List<string> ownKeys,
             int mapUniqueId)
         {
             if (mapUniqueId < 0)
             {
                 return;
             }
-            List<FloatMenuOption> options = new List<FloatMenuOption>();
             List<ZoneAssignmentService.SafeZoneCandidate> candidates =
                 ZoneAssignmentService.SafeZoneCandidates(ownKeys);
-            foreach (ZoneAssignmentService.SafeZoneCandidate candidate in candidates)
-            {
-                ZoneAssignmentService.SafeZoneCandidate captured = candidate;
-                options.Add(new FloatMenuOption(
-                    ZoneAssignmentService.FormatSafeZoneCandidateLabel(captured),
-                    delegate
-                    {
-                        string name = (captured.Name ?? "").Trim();
-                        if (name.Length == 0
-                            || SafeZoneRules.ContainsName(ownKeys, name)
-                            || ownKeys.Count >= SafeZoneRules.MaxZones)
-                        {
-                            return;
-                        }
-                        List<string> updated = new List<string>(ownKeys);
-                        updated.Add(name);
-                        SafeZoneStore.SavePawnMapNames(entry, mapUniqueId,
-                            updated);
-                        NotifyPawnSafeZoneChanged();
-                    }));
-            }
-            if (options.Count == 0)
+            if (candidates.Count == 0)
             {
                 return;
             }
-            Find.WindowStack.Add(new FloatMenu(options));
+            Find.WindowStack.Add(new Dialog_SafeZoneCandidatePicker(candidates,
+                delegate(ZoneAssignmentService.SafeZoneCandidate candidate)
+                {
+                    string name = (candidate.Name ?? "").Trim();
+                    if (name.Length == 0
+                        || SafeZoneRules.ContainsName(ownKeys, name)
+                        || ownKeys.Count >= SafeZoneRules.MaxZones)
+                    {
+                        return;
+                    }
+                    List<string> updated = new List<string>(ownKeys);
+                    updated.Add(name);
+                    SafeZoneStore.SavePawnMapNames(entry, mapUniqueId, updated);
+                    NotifyPawnSafeZoneChanged();
+                }));
         }
 
         private void OpenZoneClipboardMenu()

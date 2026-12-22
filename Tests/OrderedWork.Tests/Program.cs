@@ -247,7 +247,7 @@ namespace OrderedWork.Tests
             Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
             Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
             Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
-            Run("Safe zone edit scope follows unique map then source map then read-only", TestSafeZoneEditScope);
+            Run("Safe zone edit scope edits the global default on the source map and auto-isolates other maps", TestSafeZoneEditScope);
             Run("Safe zone source map fallback and priority order settlements and home maps", TestSafeZoneSourceMapFallback);
             Run("Pawn zone clipboard snapshot copies normalized bindings lists and enabled override", TestPawnZoneClipboardSnapshot);
             Run("Safe zone legacy pawn list migrates as fallback own list and copies inherited", TestSafeZoneLegacyPawnListMigration);
@@ -292,8 +292,12 @@ namespace OrderedWork.Tests
                 TestSafeZoneSourceMapOverrideRules);
             Run("Safe zone candidate names aggregate deduped across maps with map details",
                 TestSafeZoneAggregatedCandidates);
-            Run("Safe zone enabled switch edits map override for unique maps else global default",
+            Run("Safe zone enabled switch edits the map override on non-source maps else global default",
                 TestSafeZoneSwitchScopeRules);
+            Run("Safe zone candidate picker formats two-line rows, tooltip rows and search",
+                TestSafeZoneCandidatePickerFormatting);
+            Run("Zone manager selection toggles off on the selected row",
+                TestZoneListSelectionToggle);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -6342,6 +6346,16 @@ namespace OrderedWork.Tests
                                 + ZoneManagerMetrics.SafeZoneRowGap)
                         + ZoneManagerMetrics.SafeZoneAddHeight,
                 "Safe-zone section fits all rows and the add button");
+            AssertEqual(2, ZoneManagerMetrics.SafeZoneControlRows);
+            AssertEqualFloat(ZoneManagerMetrics.SafeZoneAddHeight * 2f + UiSpacing.Micro * 3f,
+                ZoneManagerMetrics.SafeZoneControlsHeight);
+            Assert(ZoneManagerMetrics.SafeZoneSectionHeight
+                    >= ZoneManagerMetrics.SafeZoneHeaderHeight
+                        + ZoneManagerMetrics.SafeZoneControlsHeight
+                        + SafeZoneRules.MaxZones
+                            * (ZoneManagerMetrics.SafeZoneRowHeight
+                                + ZoneManagerMetrics.SafeZoneRowGap),
+                "Safe-zone section fits the two button rows and every entry row");
             AssertEqualFloat(ZoneManagerMetrics.SafeZoneSectionHeight,
                 ZoneManagerMetrics.SafeZoneSectionHeightFor(SafeZoneRules.MaxZones));
             Assert(ZoneManagerMetrics.SafeZoneSectionHeightFor(0)
@@ -7262,8 +7276,16 @@ namespace OrderedWork.Tests
                 "Source map edits the global default and ignores a map override");
             Assert(SafeZoneRules.ResolveEditScope(false, true) == SafeZoneEditScope.GlobalDefault,
                 "Non-unique source map edits the global default");
-            Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.InheritedReadOnly,
-                "Other maps inherit read-only");
+            Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.MapOverride,
+                "R41 S53: any non-source map edits its own override (auto-isolated)");
+            Assert(SafeZoneRules.EditAutoIsolatesMap(false, false),
+                "An inheriting non-source map auto-creates its override on first edit");
+            Assert(!SafeZoneRules.EditAutoIsolatesMap(true, false),
+                "An existing map override needs no auto-isolation");
+            Assert(!SafeZoneRules.EditAutoIsolatesMap(false, true),
+                "The source map never auto-isolates");
+            Assert(!SafeZoneRules.EditAutoIsolatesMap(true, true),
+                "The source map with stale override data never auto-isolates");
             AssertEqual(1, SafeZoneRules.SourceMapPriority(false, false));
             AssertEqual(0, SafeZoneRules.SourceMapPriority(true, false));
             AssertEqual(0, SafeZoneRules.SourceMapPriority(false, true));
@@ -7560,14 +7582,87 @@ namespace OrderedWork.Tests
                     == SafeZoneEditScope.MapOverride,
                 "Unique non-source map edits its override enabled default");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, false)
-                    == SafeZoneEditScope.GlobalDefault,
-                "Inheriting map edits the global default");
+                    == SafeZoneEditScope.MapOverride,
+                "R41 S53: an inheriting non-source map auto-isolates on switch edit");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, true)
                     == SafeZoneEditScope.GlobalDefault,
                 "Source map edits the global default");
             Assert(SafeZoneRules.ResolveEnabledSwitchScope(true, true)
                     == SafeZoneEditScope.GlobalDefault,
                 "Source map never edits a map override even with stale data");
+        }
+
+        private static void TestSafeZoneCandidatePickerFormatting()
+        {
+            AssertEqual("Barn", SafeZoneRules.CandidateRowLabel(" Barn ", "barn"));
+            AssertEqual("barn", SafeZoneRules.CandidateRowLabel("  ", "barn"));
+            AssertEqual("", SafeZoneRules.CandidateRowLabel(null, null));
+
+            List<string> labels = new List<string>
+            {
+                "Colony", " Outpost ", "colony", "", null!, "Farm"
+            };
+            AssertEqual("Colony, Outpost, Farm",
+                SafeZoneRules.CandidateMapsDetail(labels));
+            AssertEqual("", SafeZoneRules.CandidateMapsDetail(null));
+            AssertEqual("Colony, Outpost, Farm",
+                SafeZoneRules.CandidateMapsTooltip(labels));
+            AssertEqual("Colony, Outpost\nFarm, Docs",
+                SafeZoneRules.CandidateMapsTooltip(
+                    new[] { "Colony", "Outpost", "Farm", "Docs" }, 2));
+            AssertEqual("Colony\nOutpost",
+                SafeZoneRules.CandidateMapsTooltip(new[] { "Colony", "Outpost" }, 1));
+            AssertEqual("", SafeZoneRules.CandidateMapsTooltip(new[] { " ", "" }));
+
+            AssertEqual("Barn\nMaps with this zone:\nColony, Outpost, Farm\nDocs",
+                SafeZoneRules.CandidateTooltip("Barn", "barn", "Maps with this zone:",
+                    new[] { "Colony", "Outpost", "Farm", "Docs" }));
+            AssertEqual("Barn\nColony, Outpost",
+                SafeZoneRules.CandidateTooltip("Barn", "barn", "",
+                    new[] { "Colony", "Outpost" }));
+            AssertEqual("Barn",
+                SafeZoneRules.CandidateTooltip("Barn", "barn", "Maps with this zone:",
+                    new string[0]));
+
+            Assert(SafeZoneRules.CandidateMatchesSearch("", "Barn", "barn", labels),
+                "Empty search matches every candidate");
+            Assert(SafeZoneRules.CandidateMatchesSearch("bar", "Barn", "barn", labels),
+                "Search matches the zone label case-insensitively");
+            Assert(SafeZoneRules.CandidateMatchesSearch("barn", "", "barn", labels),
+                "Search matches the stored name");
+            Assert(SafeZoneRules.CandidateMatchesSearch("outp", "Barn", "barn", labels),
+                "Search matches a map label containing the zone");
+            Assert(!SafeZoneRules.CandidateMatchesSearch("docs", "Barn", "barn", labels),
+                "Search rejects zones without a matching label, name or map");
+
+            PresetDialogSize tenRows = PresetDialogMetrics.PickerWindowSize(10, 200f,
+                true, 0f, 18f, 1920f, 44f, UiSpacing.Pad);
+            PresetDialogSize twentyRows = PresetDialogMetrics.PickerWindowSize(20, 200f,
+                true, 0f, 18f, 1920f, 44f, UiSpacing.Pad);
+            AssertEqualFloat(tenRows.Height, twentyRows.Height);
+        }
+
+        private static void TestZoneListSelectionToggle()
+        {
+            Assert(ZoneListSelection.SameKey(" barn ", "BARN"),
+                "Zone keys match trimmed and case-insensitively");
+            Assert(!ZoneListSelection.SameKey(null, "barn"),
+                "Null keys never match");
+            Assert(!ZoneListSelection.SameKey("", ""),
+                "Empty keys never match");
+            Assert(string.Equals(ZoneListSelection.Toggle(null, "barn"), "barn",
+                    StringComparison.Ordinal),
+                "Clicking a row selects it");
+            Assert(string.Equals(ZoneListSelection.Toggle("barn", "docs"), "docs",
+                    StringComparison.Ordinal),
+                "Clicking another row moves the selection");
+            Assert(ZoneListSelection.Toggle("barn", "barn") == null,
+                "Clicking the selected row again clears the selection");
+            Assert(ZoneListSelection.Toggle("barn", " BARN ") == null,
+                "Clearing ignores key case and whitespace");
+            Assert(string.Equals(ZoneListSelection.Toggle("barn", "  "), "barn",
+                    StringComparison.Ordinal),
+                "A blank click key keeps the current selection");
         }
 
         private static void TestSafeZoneLegacyPawnListMigration()

@@ -112,7 +112,7 @@
   <OrderedWork.Zone.ScheduleTitleTip>Restricción de zona de este colono para el mapa seleccionado. El portapapeles copia o pega la configuración completa de zonas del colono. La gestión global de zonas está en el Gestor de zonas.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Gestor de zonas</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Pulsa Nueva para crear una.</OrderedWork.Zone.Manager.Empty>
-  <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
+  <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; vuelve a hacer clic en ella, haz clic en el área vacía de la lista o pulsa Esc para quitar la selección. Seleccionar nunca la asigna a un colono.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Clic derecho para acciones de zona; doble clic alterna la pertenencia a zonas seguras.</OrderedWork.Zone.Manager.RowActionsTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe ningún área para esta zona.</OrderedWork.Zone.Manager.MissingArea>
@@ -732,22 +732,23 @@
   <OrderedWork.Equipment.PersonalState.Carried>Cargada en la mano</OrderedWork.Equipment.PersonalState.Carried>
   <OrderedWork.Equipment.PersonalState.Extra>Extra (el job Clean la botaría)</OrderedWork.Equipment.PersonalState.Extra>
   <OrderedWork.Zone.Manager.SafeZonesTitle>Zonas seguras</OrderedWork.Zone.Manager.SafeZonesTitle>
-  <OrderedWork.Zone.Manager.SafeZonesTip>Lista de zonas seguras del mapa seleccionado (hasta 5). Los mapas heredan el valor global salvo que se marquen Único para este mapa; el mapa de origen edita el valor global. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates favorecen más comida, después más comodidad y luego este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
-  <OrderedWork.Zone.Manager.SourceMapLabel>Hereda desde</OrderedWork.Zone.Manager.SourceMapLabel>
-  <OrderedWork.Zone.Manager.SourceMapTip>Mapa cuya lista de zonas seguras y activado predeterminado representan el valor global de esta partida. Los demás mapas lo heredan salvo que se marquen Único para este mapa.</OrderedWork.Zone.Manager.SourceMapTip>
+  <OrderedWork.Zone.Manager.SafeZonesTip>Lista de zonas seguras del mapa seleccionado (hasta 5). El mapa de origen edita el valor global; cualquier edición en otro mapa crea automáticamente la anulación de ese mapa. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates favorecen más comida, después más comodidad y luego este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
+  <OrderedWork.Zone.Manager.SourceMapSelfLabel>{0} (origen · valor global)</OrderedWork.Zone.Manager.SourceMapSelfLabel>
+  <OrderedWork.Zone.Manager.SourceMapInheritLabel>{0} · hereda de {1}</OrderedWork.Zone.Manager.SourceMapInheritLabel>
+  <OrderedWork.Zone.Manager.SourceMapTip>Mapa cuya lista de zonas seguras y activado predeterminado representan el valor global de esta partida. Editar en este mapa escribe el valor global; editar en cualquier otro mapa aísla automáticamente la anulación de ese mapa. Haz clic para elegir el mapa de origen.</OrderedWork.Zone.Manager.SourceMapTip>
   <OrderedWork.Zone.Manager.SourceMapFallbackLabel>{0} (alternativa)</OrderedWork.Zone.Manager.SourceMapFallbackLabel>
   <OrderedWork.Zone.Manager.SourceMapFallbackTip>El mapa de origen elegido ya no está cargado; se usa {0} en su lugar.</OrderedWork.Zone.Manager.SourceMapFallbackTip>
   <OrderedWork.Zone.Manager.SafeZoneUnique>Único para este mapa: {0}</OrderedWork.Zone.Manager.SafeZoneUnique>
-  <OrderedWork.Zone.Manager.SafeZoneUniqueTip>Activa una anulación por mapa para el mapa seleccionado: copia la lista heredada y el activado predeterminado en su propio bloque editable. Desactívala para heredar de nuevo el valor global.</OrderedWork.Zone.Manager.SafeZoneUniqueTip>
+  <OrderedWork.Zone.Manager.SafeZoneUniqueTip>Activa una anulación por mapa para el mapa seleccionado: copia la lista heredada y el activado predeterminado en su propio bloque editable. Cualquier edición de lista o interruptor en este mapa la crea automáticamente. Desactívala para heredar de nuevo el valor global.</OrderedWork.Zone.Manager.SafeZoneUniqueTip>
   <OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>El mapa de origen siempre edita el valor global y no puede usar una anulación por mapa.</OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>
-  <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editando: anulación de este mapa.</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
+  <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editando: anulación de este mapa (creada automáticamente en la primera edición).</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editando: valor global (mapa de origen).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
-  <OrderedWork.Zone.Manager.SafeZoneScopeInherited>Heredando el valor global (solo lectura). Activa Único para este mapa o edita desde el mapa de origen.</OrderedWork.Zone.Manager.SafeZoneScopeInherited>
+  <OrderedWork.Zone.Manager.SafeZoneScopeInherited>Ningún mapa seleccionado: las ediciones de zonas seguras no están disponibles.</OrderedWork.Zone.Manager.SafeZoneScopeInherited>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOn>Sí</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOff>No</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edita el valor predeterminado global de activado para mapas y colonos que heredan (editando actualmente desde {0}). Sí: los mapas y colonos que heredan usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por mapa y por colono conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edita el activado predeterminado de la anulación por mapa de {0}. Sí: los colonos que heredan en este mapa usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por colono conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
-  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Activar zonas seguras ({0}): {1}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edita el valor predeterminado global de activado para mapas y colonos que heredan (editando actualmente desde el mapa de origen {0}). Sí: los mapas y colonos que heredan usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por mapa y por colono conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edita el activado predeterminado de la anulación por mapa de {0} (creada automáticamente en la primera edición). Sí: los colonos que heredan en este mapa usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por colono conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
+  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Activar zonas seguras: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
   <OrderedWork.Zone.Manager.SafeZonesApplyAll>Restablecer anulaciones</OrderedWork.Zone.Manager.SafeZonesApplyAll>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirmar restablecer anulaciones</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllTip>Restablece todas las anulaciones de zonas seguras por mapa y por colono al valor global: bloques Único por mapa, listas propias de colonos y anulaciones Encendido/Apagado de colonos. Requiere confirmación.</OrderedWork.Zone.Manager.SafeZonesApplyAllTip>
@@ -786,7 +787,9 @@
   <OrderedWork.Zone.SafeZones.AddTip>Añadir una zona de cualquier mapa a la lista propia de zonas seguras de este colono.</OrderedWork.Zone.SafeZones.AddTip>
   <OrderedWork.Zone.SafeZones.Max>Máximo 5 zonas seguras.</OrderedWork.Zone.SafeZones.Max>
   <OrderedWork.Zone.SafeZones.AllAdded>Todas las zonas de todos los mapas ya están en la lista de este colono.</OrderedWork.Zone.SafeZones.AllAdded>
-  <OrderedWork.Zone.SafeZoneCandidateWithMaps>{0} ({1})</OrderedWork.Zone.SafeZoneCandidateWithMaps>
+  <OrderedWork.Zone.SafeZoneCandidatePickerTitle>Añadir zona segura</OrderedWork.Zone.SafeZoneCandidatePickerTitle>
+  <OrderedWork.Zone.SafeZoneCandidateSearchTip>Busca zonas seguras por nombre o mapa.</OrderedWork.Zone.SafeZoneCandidateSearchTip>
+  <OrderedWork.Zone.SafeZoneCandidateMapsTip>Mapas con esta zona:</OrderedWork.Zone.SafeZoneCandidateMapsTip>
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras (valor global)</OrderedWork.Config.General.SafeZonesEnabled>
   <OrderedWork.Config.General.SafeZonesEnabledTip>Valor predeterminado para colonos nuevos y colonos actuales que heredan. Desactivado: los colonos que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Los colonos con anulación explícita Activado/Desactivado conservan su elección.</OrderedWork.Config.General.SafeZonesEnabledTip>

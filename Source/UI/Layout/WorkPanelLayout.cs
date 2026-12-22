@@ -255,11 +255,11 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = 20f;
-        // R39 B2: source map row, unique-map row, add + enabled switch row and the
-        // explicit reset-overrides row, plus one micro gap between each block.
-        public const int SafeZoneControlRows = 4;
+        // R41 S54: two button rows (add + enable switch, unique + reset) and the
+        // source map reference moved into the section header.
+        public const int SafeZoneControlRows = 2;
         public const float SafeZoneControlsHeight = SafeZoneAddHeight * SafeZoneControlRows
-            + UiSpacing.Micro * 5f;
+            + UiSpacing.Micro * (SafeZoneControlRows + 1);
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
             + SafeZoneHeaderHeight
             + SafeZoneControlsHeight

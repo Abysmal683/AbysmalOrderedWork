@@ -344,18 +344,150 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R40: the enable-safe-zones switch edits the map override default when
-        /// the map has a unique override, otherwise the global default for
-        /// inheriting maps. The source map never has a map override.
+        /// R41 S53: bidirectional edit scoping. A list, enable, add or remove edit on
+        /// the source map writes the global default; an edit on any other map writes
+        /// that map's own override (auto-creating it on first edit).
+        /// </summary>
+        public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
+            bool isSourceMap)
+        {
+            return isSourceMap ? SafeZoneEditScope.GlobalDefault
+                : SafeZoneEditScope.MapOverride;
+        }
+
+        /// <summary>
+        /// R41 S53: a non-source map that still inherits must create its per-map
+        /// override (copying the inherited effective list and enabled default)
+        /// before the edit is applied.
+        /// </summary>
+        public static bool EditAutoIsolatesMap(bool isUniqueMap, bool isSourceMap)
+        {
+            return !isSourceMap && !isUniqueMap;
+        }
+
+        /// <summary>
+        /// R40/R41 S53: the enable-safe-zones switch follows the same bidirectional
+        /// scoping as list edits: the source map edits the global default, every
+        /// other map edits (auto-isolating) its own override enabled default.
         /// </summary>
         public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap,
             bool isSourceMap)
         {
-            if (!isSourceMap && isUniqueMap)
+            return ResolveEditScope(isUniqueMap, isSourceMap);
+        }
+
+        /// <summary>
+        /// R41 S52: primary line of a safe-zone candidate row: the trimmed zone
+        /// label, falling back to the stored name.
+        /// </summary>
+        public static string CandidateRowLabel(string? label, string? name)
+        {
+            string trimmed = (label ?? "").Trim();
+            return trimmed.Length > 0 ? trimmed : (name ?? "").Trim();
+        }
+
+        /// <summary>
+        /// R41 S52: secondary line of a candidate row: every map label that
+        /// contains the zone, deduped in order and comma-separated.
+        /// </summary>
+        public static string CandidateMapsDetail(IEnumerable<string>? mapLabels)
+        {
+            return string.Join(", ", DistinctLabels(mapLabels));
+        }
+
+        /// <summary>
+        /// R41 S52: candidate tooltip map list wrapped into rows of at most
+        /// <paramref name="perRow"/> labels so many maps stay readable.
+        /// </summary>
+        public static string CandidateMapsTooltip(IEnumerable<string>? mapLabels,
+            int perRow = 3)
+        {
+            List<string> labels = DistinctLabels(mapLabels);
+            if (labels.Count == 0)
             {
-                return SafeZoneEditScope.MapOverride;
+                return "";
             }
-            return SafeZoneEditScope.GlobalDefault;
+            int width = perRow > 0 ? perRow : 1;
+            List<string> rows = new List<string>();
+            for (int i = 0; i < labels.Count; i += width)
+            {
+                rows.Add(string.Join(", ",
+                    labels.GetRange(i, Math.Min(width, labels.Count - i))));
+            }
+            return string.Join("\n", rows);
+        }
+
+        /// <summary>
+        /// R41 S52: complete tooltip for a candidate row: zone name, maps heading
+        /// and every map label wrapped into readable rows.
+        /// </summary>
+        public static string CandidateTooltip(string? label, string? name,
+            string? mapsHeading, IEnumerable<string>? mapLabels, int perRow = 3)
+        {
+            string title = CandidateRowLabel(label, name);
+            string maps = CandidateMapsTooltip(mapLabels, perRow);
+            if (maps.Length == 0)
+            {
+                return title;
+            }
+            string heading = (mapsHeading ?? "").Trim();
+            return heading.Length == 0
+                ? title + "\n" + maps
+                : title + "\n" + heading + "\n" + maps;
+        }
+
+        /// <summary>
+        /// R41 S52: picker search matches the zone label, stored name or any map
+        /// label containing the zone.
+        /// </summary>
+        public static bool CandidateMatchesSearch(string? term, string? label,
+            string? name, IEnumerable<string>? mapLabels)
+        {
+            string query = (term ?? "").Trim();
+            if (query.Length == 0)
+            {
+                return true;
+            }
+            if ((label ?? "").Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if ((name ?? "").Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if (mapLabels != null)
+            {
+                foreach (string? map in mapLabels)
+                {
+                    if ((map ?? "").Contains(query,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static List<string> DistinctLabels(IEnumerable<string>? labels)
+        {
+            List<string> result = new List<string>();
+            if (labels == null)
+            {
+                return result;
+            }
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string? raw in labels)
+            {
+                string trimmed = (raw ?? "").Trim();
+                if (trimmed.Length == 0 || !seen.Add(trimmed))
+                {
+                    continue;
+                }
+                result.Add(trimmed);
+            }
+            return result;
         }
 
         public static List<SafeZoneZoneName> AggregateZoneNames(
@@ -1264,20 +1396,6 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return Clamp01(count / capacity);
-        }
-
-        public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
-            bool isSourceMap)
-        {
-            if (isSourceMap)
-            {
-                return SafeZoneEditScope.GlobalDefault;
-            }
-            if (isUniqueMap)
-            {
-                return SafeZoneEditScope.MapOverride;
-            }
-            return SafeZoneEditScope.InheritedReadOnly;
         }
 
         public static int SourceMapPriority(bool isPlayerHome, bool isSettlement)

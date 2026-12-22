@@ -4,7 +4,6 @@ using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
-using OrderedWork.Localization;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -578,26 +577,6 @@ namespace OrderedWork.Services
                 });
             }
             return result;
-        }
-
-        public static string FormatSafeZoneCandidateLabel(SafeZoneCandidate? candidate)
-        {
-            if (candidate == null)
-            {
-                return "";
-            }
-            string label = (candidate.Label ?? "").Trim();
-            if (label.Length == 0)
-            {
-                label = (candidate.Name ?? "").Trim();
-            }
-            if (candidate.MapLabels == null || candidate.MapLabels.Count == 0)
-            {
-                return label;
-            }
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Zone.SafeZoneCandidateWithMaps", "{0} ({1})"),
-                label, string.Join(", ", candidate.MapLabels));
         }
 
         private static string MapDisplayLabel(Map? map)
