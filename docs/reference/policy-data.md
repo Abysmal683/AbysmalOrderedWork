@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe-zone overrides per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map plus per-map link overrides, policy schema 8 added shared normal-zone fields and `zones[]` holds overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — `SafeZoneStore` legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, `PawnWorkOrder` legacy pawn-wide fields removed (policy schema 9), `OrderedWorkGameComponent` retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding; suite 287). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe-zone overrides per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map plus per-map link overrides, policy schema 8 added shared normal-zone fields and `zones[]` holds overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — `SafeZoneStore` legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, `PawnWorkOrder` legacy pawn-wide fields removed (policy schema 9), `OrderedWorkGameComponent` retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -134,7 +134,11 @@ PawnWorkOrder (per-pawn linked model, schema 9)
   `Area_Allowed` (`ZonePolicyRules.BuildZoneList`, sorted by label, unique id and area id).
   The same zone name is allowed on different maps; duplicate names are checked only within
   the current map (`ZonePolicyRules.IsAreaLabelAvailable`, `ZoneAssignmentService.RenameArea`/
-  `TryCreateZoneArea`). Rename/delete/color operate on the actual area (`SetLabel`/`Area.Delete`/
+  `TryCreateZoneArea`). Empty-name creation picks the next map-local free localized vanilla
+  default name from the vanilla `AreaDefaultLabel` base (`Area {0}`/`Área {0}`) through
+  `ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`
+  and `ZoneAssignmentService.DefaultAreaName`, creating the area through vanilla
+  `AreaManager.TryMakeNewAllowed`. Rename/delete/color operate on the actual area (`SetLabel`/`Area.Delete`/
   `SetAreaColor`), colors are always read live from `area.Color`, and `ZoneDefinitionStore` is
   a read-only legacy cache for legacy `zoneKey` binding resolution. Only Home and
   player-created allowed areas (including vanilla `Area 1`/`Area 2`/`Area 3`) are
@@ -169,8 +173,10 @@ PawnWorkOrder (per-pawn linked model, schema 9)
   `SafeZoneRules.ResolveNormalZoneApplyAllMode`/`ApplyAllNormalZoneAffectsLinkedMaps`,
   `NormalZoneApplyAllPlan`) plus an explicit unlink-and-assign action
   (`SafeZoneApi.UnlinkMapAndAssignNormalZoneToAllPawns`). The Zone Manager exposes this
-  through a global **Assign normal zone to all pawns** action opening modal
-  `Dialog_ZoneManagerApplyAllNormalZone`; map safe-zone config is only behind the unified
+  through a global **Assign Area to All Colonists** action opening modal
+  `Dialog_ZoneManagerApplyAllNormalZone` (no Cancel — X/Esc; side-by-side equal-width
+  **Assign all** / **Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`,
+  explicit scope tooltips); map safe-zone config is only behind the unified
   scope control (`Shared`/`Unique for this map`, `Dialog_SafeZoneScopePicker` with the
   link/override toggle and two-phase resets). Round 48 removed the map-selector link
   `UiMiniCheck` and its metrics. The Details Zone module uses switch rows (`Unique for this

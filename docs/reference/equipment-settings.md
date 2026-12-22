@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; suite 287).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288).
 
 ## Settings layout
 
@@ -90,12 +90,17 @@ The Zone Manager map row has a session-only default-OFF `Follow map view` switch
 selection/toggle when the selected map is not current, OFF leaves the camera untouched); Round
 48 removed the map-selector link mini check (`UiMiniCheck`, `MapRowCheckSize`/`MapRowCheckX`/
 `ZoneManagerRects.MapRowCheckRect`), so map safe-zone configuration is only behind the scope
-control. The Zone Manager actions include a global **Assign normal zone to all pawns** action
-opening modal `Dialog_ZoneManagerApplyAllNormalZone` (pick a zone of the current map incl.
-Unrestricted; link-aware `SafeZoneApi.AssignNormalZoneToAllPawns` changes shared pawn normal
-zones across linked maps on a linked map and only that map when unlinked; explicit **Unlink
-this map and assign only here** uses `UnlinkMapAndAssignNormalZoneToAllPawns`, with warnings/
-tooltips). The **Safe zones** section has one 22 px header/control row (`ZoneManagerRects.SafeZoneHeaderSlots`)
+control. The Zone Manager actions include a global **Assign Area to All Colonists** action
+opening modal `Dialog_ZoneManagerApplyAllNormalZone` (pick an area of the current map incl.
+Unrestricted; no Cancel button — close via X/Esc; shortened **Assign all** / **Unlink &
+assign all** buttons side by side at equal width via `PresetDialogMetrics.SideBySideWidths`
+with explicit scope tooltips; link-aware `SafeZoneApi.AssignNormalZoneToAllPawns` changes
+shared pawn normal zones across linked maps on a linked map and only that map when unlinked;
+explicit **Unlink & assign all** uses `UnlinkMapAndAssignNormalZoneToAllPawns`, with
+warnings/tooltips). `New` with empty text creates the next free localized vanilla-style
+default area name from the vanilla `AreaDefaultLabel` base (`Area {0}`/`Área {0}`) through
+`ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/
+`FormatDefaultAreaName`/`NormalizeAreaLabelFormat` via vanilla `AreaManager.TryMakeNewAllowed`. The **Safe zones** section has one 22 px header/control row (`ZoneManagerRects.SafeZoneHeaderSlots`)
 allocated by `AllocateSafeZoneHeaderWidths` (`SafeZoneHeaderWidths`): the title takes its
 preferred width `SafeZoneTitlePreferredWidth` (minimum `SafeZoneTitleMinWidth` 56) and the
 unified scope control its preferred width `SafeZoneScopePreferredWidth`; the title shrinks

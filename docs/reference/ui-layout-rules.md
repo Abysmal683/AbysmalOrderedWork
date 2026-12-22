@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; suite 287).
+Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -201,8 +201,11 @@ Margin is outside the background. Padding is inside it.
   selected map is not current; OFF leaves the camera untouched).
 - Vertical order: map row (measured `Map` label + map selector + session-only default-OFF
   `Follow map view` switch), search row (search field with right `New` button), six zone
-  actions, the global **Assign normal zone to all pawns** action row (opens modal
-  `Dialog_ZoneManagerApplyAllNormalZone`; link-aware assign or explicit unlink-and-assign),
+  actions, the global **Assign Area to All Colonists** action row (opens modal
+  `Dialog_ZoneManagerApplyAllNormalZone`; no Cancel — X/Esc; side-by-side equal-width
+  **Assign all** / **Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`,
+  explicit scope tooltips; link-aware assign or explicit unlink-and-assign; empty `New` uses
+  localized vanilla `AreaDefaultLabel` base),
   zone list, then bottom-anchored **Safe zones** section. The action block is above the list
   and wraps one row of six at content width >= 488 px (`ActionButtonMinWidth * 6 +
   ActionGap * 5`), otherwise two rows of three.
@@ -214,7 +217,10 @@ Margin is outside the background. Padding is inside it.
   allowed areas (`ZonePolicyRules.BuildZoneList`; technical vanilla areas excluded); red
   `UiColors.ConfirmDanger` border only for an existing zero-cell area (`IsZoneEmpty`); live
   `area.Color` swatches; selected/hovered preview via `Area.MarkForDraw`; right-click action
-  FloatMenu; double-click safe-zone toggle. Inline rename is a 24 px field + Save/Cancel
+  FloatMenu (`Assign to all pawns in map` remains its label); double-click safe-zone toggle.
+  `New` empty text uses the localized vanilla `AreaDefaultLabel` base (`Area {0}`/`Área {0}`)
+  via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/
+  `FormatDefaultAreaName`/`NormalizeAreaLabelFormat` and vanilla `AreaManager.TryMakeNewAllowed`. Inline rename is a 24 px field + Save/Cancel
   reaching row edges; Enter commits and consumes the event, Esc cancels while focused. Rename,
   color and delete act on the actual area (per-map duplicate label check, live color writes);
   `CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions` gate actions.
@@ -316,6 +322,11 @@ Margin is outside the background. Padding is inside it.
   activates, and row buttons win when hit. Action rows and confirm bars are right-aligned
   (`DrawActionRow`, `PrimaryButtonWidth`/`FooterButtonWidth` 92, `ConfirmBarHeight` 60);
   buttons shrink proportionally when the row is too narrow (`FitActionWidths`).
+- Side-by-side equal-width actions (round 49): `PresetDialogMetrics.SideBySideWidths(rowWidth,
+  count, gap)` returns `count` equal widths from `rowWidth - gap * (count - 1)` (each clamped at
+  0, empty array for `count <= 0`); `Dialog_ZoneManagerApplyAllNormalZone` uses it to place the
+  shortened **Assign all** / **Unlink & assign all** buttons in one row (sized from
+  `ActionRowWidth` over the two measured labels), closing only via X/Esc with no Cancel button.
 - Picker standard (round 36 S37): every list picker (Work/Focus/Schedule presets, equipment set
   load and set picker, `Dialog_ZonePicker`, `Dialog_SafeZoneCandidatePicker`) is a draggable, non-resizable window sized by
   `PresetDialogMetrics.PickerWindowSize(rowCount, PickerRowWidth(maxLabelWidth, rowActions),
