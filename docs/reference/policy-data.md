@@ -9,7 +9,7 @@ status: stale
 
 # Policy data model
 
-Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
+Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and additive per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `SafeZoneMapOverride` blocks, per-pawn `safeZoneMapLists`, policy schema 6, uncontrollable eligibility; Round 40: map id 0 valid everywhere with -1 unset and the one-time legacy 0 sentinel migration, source map never keeps a map override). Historical speculative model: [archive/policy-data-legacy.md](../explanation/archive/policy-data-legacy.md).
 
 ## Scopes
 
@@ -93,7 +93,7 @@ Rules:
 - `zones[]` is one `PawnZoneBinding` per map: `areaId`/`areaUniqueId`/`areaLabel` for the legacy resolution path plus the additive `zoneKey` (empty on legacy saves); resolution tries the live area id, unique load id, zone name or migrated legacy key, then the saved label fallback.
 - `safeZoneMode`/`safeZoneKeys` are the legacy pawn-wide additive safe-zone override fields (invalid modes reset to `Inherit`; names trimmed, deduped, `Home` canonicalized and capped at 5 by `PolicyValidation.NormalizeSafeZoneNames`). Records older than policy schema 5 migrate legacy `safeZoneKeys` keys to zone names through `SafeZoneRules.MigrateLegacyNames` and `ZoneDefinitionStore.LegacyKeyToNameMap`; Round 39 keeps them as read/migration fallback while per-map `safeZoneMapLists` (`PawnSafeZoneList { mapUniqueId, names }`, `LookMode.Deep`, normalized per map by `PolicyValidation.NormalizeSafeZoneMapLists`) become the main per-pawn list override. Legacy pawn-wide Own lists copy into entries for currently loaded maps once and clear the legacy fields (`SafeZoneStore.MigrateLegacyPawnLists`); effective names = pawn-map Own ?? legacy pawn-wide Own ?? map override ?? global default.
 - `safeZoneEnabledOverride` (additive, round 38 S46, Scribe key `safeZoneEnabledOverride`, policy schema stays 6 from round 39; enum `SafeZoneEnabledOverride` `Inherit`=0/`On`=1/`Off`=2, default `Inherit`) is normalized on load by `SafeZoneRules.NormalizeEnabledOverride` (unknown values → `Inherit`). Effective enabled is `SafeZoneRules.IsEnabled(globalDefault, hasMapOverride, mapEnabledDefault, pawnOverride)` — explicit `On`/`Off` wins, then the map's unique enabled default when the map has an override, then the per-save global default (`safeZoneDefaultEnabled`, seeded once from legacy `OrderedWorkSettings.safeZonesEnabled`, default `false`); global/map toggles never rewrite the field, and only the explicit reset clears it (`ShouldResetOverrideForApplyToAll`/`SafeZoneService.ResetAllOverrides`, which also clears map unique blocks and pawn per-map/legacy own lists).
-- `safeZoneRestore[]` (additive, round 36 S39, Scribe key `safeZoneRestore`, `LookMode.Deep`, policy schema stays 6 since round 39) is the previous allowed area remembered per pawn and map while safe mode owns the restriction: `PawnSafeZoneMemory { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }`. `PolicyValidation.NormalizeSafeZoneMemories` keeps one record per map (dropping `mapUniqueId == 0`), trims `areaUniqueId`/`areaLabel` and clears the area fields when `hadArea` is false. Records are saved before the first safe assignment, removed on calm restore, neutralized to `hadArea = false` when the remembered area is deleted, and pruned on dead/destroyed pawns and removed maps.
+- `safeZoneRestore[]` (additive, round 36 S39, Scribe key `safeZoneRestore`, `LookMode.Deep`, policy schema stays 6 since round 39) is the previous allowed area remembered per pawn and map while safe mode owns the restriction: `PawnSafeZoneMemory { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }`. `PolicyValidation.NormalizeSafeZoneMemories` keeps one record per map (round 40: drops only `mapUniqueId < 0`, map id 0 is valid like in `NormalizeSafeZoneMapLists`/`NormalizeSafeZoneMapOverrides`), trims `areaUniqueId`/`areaLabel` and clears the area fields when `hadArea` is false. Records are saved before the first safe assignment, removed on calm restore, neutralized to `hadArea = false` when the remembered area is deleted, and pruned on dead/destroyed pawns and removed maps.
 
 ## Zones and safe zones
 
@@ -114,8 +114,9 @@ OrderedWorkGameComponent (current, per save, Round 35 S34 + Round 39)
   safeZoneNamesInitialized   legacy global list already migrated into this save
   safeZoneDefaultEnabled     per-save global default enabled (Round 39)
   safeZoneDefaultEnabledInitialized  seeded once from legacy ModSettings.safeZonesEnabled
-  safeZoneSourceMapUniqueId  source map choice, 0 = automatic (Round 39)
-  safeZoneMapOverrides[]     optional per-map overrides (Round 39):
+  safeZoneSourceMapUniqueId  source map choice, -1 = automatic (Round 40; map id 0 is valid)
+  safeZoneSourceMapSentinelMigrated  legacy 0 sentinel migrated to -1 once (Round 40)
+  safeZoneMapOverrides[]     optional per-map overrides (Round 39), never kept for the source map:
                              SafeZoneMapOverride { mapUniqueId, names[], enabledDefault }
 
 PawnWorkOrder (represents per-pawn per-map lists in the save)
@@ -143,11 +144,13 @@ legacy SafeZoneStore schema 3 (Config/OrderedWork/safe-zones.json, read only)
   names (`safeZoneNames` + `safeZoneNamesInitialized`), the global default enabled
   (`safeZoneDefaultEnabled` + `safeZoneDefaultEnabledInitialized`, seeded once from the
   legacy ModSettings `safeZonesEnabled`), the source-map choice (`safeZoneSourceMapUniqueId`,
-  default 0 = automatic first settlement/player-home map; resolution uses `Find.Maps`,
-  `map.IsPlayerHome`, `map.Parent is Settlement` and `map.uniqueID`, prioritizing available
-  settlement/home maps then first available) and optional per-map override blocks
-  (`safeZoneMapOverrides`: `SafeZoneMapOverride { mapUniqueId, names, enabledDefault }`;
-  enabling copies inherited list + enabled default, disabling deletes the block). An unset
+  -1 = automatic first settlement/player-home map; a legacy stored 0 migrates once to -1 via
+  `safeZoneSourceMapSentinelMigrated`, and map id 0 is a valid source/override/list key;
+  resolution uses `Find.Maps`, `map.IsPlayerHome`, `map.Parent is Settlement` and
+  `map.uniqueID`, prioritizing available settlement/home maps then first available) and
+  optional per-map override blocks (`safeZoneMapOverrides`: `SafeZoneMapOverride { mapUniqueId,
+  names, enabledDefault }`; enabling copies inherited list + enabled default, disabling
+  deletes the block, and the source map never uses or keeps a block). An unset
   list resolves to the default `[Home]` (`SafeZoneRules.EffectiveNames`/`DefaultNames`), an
   explicit stored empty list stays empty, and names resolve on the current map by trimmed
   case-insensitive area label (`MatchesAreaName`/`ResolveSafeZoneArea`; reserved Home name

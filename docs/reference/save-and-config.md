@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration).
+Last reviewed: **2026-12-21** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration; Round 40: `safeZoneSourceMapUniqueId` unset sentinel -1 with the one-time `safeZoneSourceMapSentinelMigrated` migration, map id 0 valid, source map never keeps a map override, candidates aggregated across maps).
 
 ## Preset JSON stores
 
@@ -39,9 +39,12 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   `OrderedWorkGameComponent` (`safeZoneNames` list plus `safeZoneNamesInitialized` flag,
   scribed as `safeZoneNames`/`safeZoneNamesInitialized`; `safeZoneDefaultEnabled` plus
   `safeZoneDefaultEnabledInitialized`, seeded once from the legacy
-  `OrderedWorkSettings.safeZonesEnabled` setting; `safeZoneSourceMapUniqueId`, default 0 =
-  automatic first settlement/player-home map; and `safeZoneMapOverrides`, per-map
-  `SafeZoneMapOverride { mapUniqueId, names, enabledDefault }` blocks normalized per map), so
+  `OrderedWorkSettings.safeZonesEnabled` setting; `safeZoneSourceMapUniqueId`, round 40:
+  default -1 (`SafeZoneRules.UnsetMapUniqueId`) = automatic first settlement/player-home
+  map, with the scribed `safeZoneSourceMapSentinelMigrated` flag migrating a legacy stored 0
+  sentinel to -1 once so map id 0 stays a real selectable source map; and
+  `safeZoneMapOverrides`, per-map `SafeZoneMapOverride { mapUniqueId, names, enabledDefault }`
+  blocks normalized per map, never kept for the resolved source map since round 40), so
   saves no longer share configuration. The global default list holds at most 5 logical zone
   names (trimmed, deduped case-insensitively, `home`/`Home` canonicalized to `Home`), unset
   resolves through `SafeZoneRules.EffectiveNames` to `[Home]` and an explicit stored empty
@@ -65,7 +68,11 @@ Zone data (Round 34 S26/S27, Round 35 S34):
 - Round 39 runtime behavior/UI state (not separately persisted): source-map resolution via
   `Find.Maps`/`map.IsPlayerHome`/`map.Parent is Settlement`/`map.uniqueID` (no canonical
   first-map API), edit scopes (`SafeZoneEditScope`), eligible mental/downed/incapable pawns
-  receiving the area, and the session-only `PawnZoneClipboard` snapshot.
+  receiving the area, and the session-only `PawnZoneClipboard` snapshot. Round 40 adds the
+  one-time legacy 0 → -1 source-map sentinel migration (`safeZoneSourceMapSentinelMigrated`,
+  written on load/save), source-map override clearing (`SaveSourceMapUniqueId`,
+  `EnableMapOverride`/`SaveMapOverride`, `EnsureInitialized`) and the cross-map aggregated
+  candidate list (runtime UI only).
 - Round 32/33 persisted nothing new: permissions
   (`CanRenameZone`/`CanDeleteZone`/`CanColorZone`/`CanUseAreaActions`), the zero-cell red row
   state (`IsZoneEmpty`), Zone Manager preview/right-click/double-click interactions, the
@@ -120,7 +127,9 @@ OrderedWorkGameComponent
   safeZoneNamesInitialized: bool    legacy migration done for this save
   safeZoneDefaultEnabled: bool      per-save global default enabled (Round 39)
   safeZoneDefaultEnabledInitialized: bool  seeded once from ModSettings.safeZonesEnabled
-  safeZoneSourceMapUniqueId: int    0 = automatic first settlement/player-home (Round 39)
+  safeZoneSourceMapUniqueId: int    -1 = automatic first settlement/player-home (Round 40);
+                                    map id 0 is valid; legacy 0 migrated once to -1
+  safeZoneSourceMapSentinelMigrated: bool  legacy 0 sentinel migration done (Round 40)
   safeZoneMapOverrides: [           optional per-map override blocks (Round 39)
     { mapUniqueId, names: [zoneName...], enabledDefault }
   ]

@@ -65,17 +65,24 @@ buildings/12 + 0.15 × items/24 + 0.20 × food stacks/24 + 0.10 × beds/6, and a
 an enemy inside is multiplied by 0.25 and is never `IsSafe`. The effective enabled state is
 layered: per-pawn `PawnWorkOrder.safeZoneEnabledOverride` (`Inherit`/`On`/`Off`) overrides the
 selected map's default, which is the map's `SafeZoneMapOverride.enabledDefault` when marked
-`Unique for this map`, otherwise the per-save global default (`safeZoneDefaultEnabled`).
+`Unique for this map`, otherwise the per-save global default (`safeZoneDefaultEnabled`); the
+source map never uses a map override and always follows the global default (round 40).
 Toggling the global or map default never rewrites explicit pawn choices; explicit `On` works
 even when the inherited default is off. The Details **Safe zones** control is
 `Inherit default`/`On`/`Off` with inline read-only inherited state when Inheriting (round 39),
 and the Zone Manager **Safe zones** section has four control rows: `Inherits from` source-map
 selector (stored choice wins if accessible, else first settlement/player-home map, else
-first available map; fallback marked), `Unique for this map: On/Off` (copies inherited list +
-enabled default into its own block; disabling returns to inherit), `Add (n/5)` + the edited
-layer's `Enable safe zones: On/Off`, and two-phase `Reset overrides`
+first available map; fallback marked; -1 = automatic, map id 0 is valid), `Unique for this
+map: On/Off` (copies inherited list + enabled default into its own block; disabling returns
+to inherit; round 40: disabled on the source map, and changing the source map clears the
+old/new source override), `Add (n/5)` + the always-interactive `Enable safe zones ({0}): {1}`
+switch (round 40: label shows the selected map label and state; a unique map's switch edits
+its map override `enabledDefault`, otherwise the global default, explained by the
+`SafeZonesSwitchTipMap`/`SafeZonesSwitchTip` tooltip), and two-phase `Reset overrides`
 (`SafeZoneService.ResetAllOverrides`, 5-second confirm; clears all map unique blocks, pawn
-per-map own lists and pawn enable overrides; disabled when none exist).
+per-map own lists and pawn enable overrides; disabled when none exist). The `Add (n/5)` menu
+offers safe-zone names aggregated from every loaded map (deduped by name, reference map
+labels as detail).
 
 ## Safe-zone logging
 

@@ -198,8 +198,11 @@ Margin is outside the background. Padding is inside it.
   single label (no per-row picker/remove buttons), then the four-row control area: `Inherits
   from` source-map selector (`SafeZoneControlRows` 4; stored map wins if accessible, else
   first settlement/player-home, then first available, fallback marked), `Unique for this map:
-  On/Off`, a 20 px Add row split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`)
-  into `Add (n/5)` and the layer `Enable safe zones: On/Off` switch, followed by a full-width
+  On/Off` (round 40: disabled on the source map, which always edits the global default),
+  a 20 px Add row split 42/58 (`UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f)`) into
+  `Add (n/5)` and the always-interactive `Enable safe zones ({0}): {1}` switch (round 40:
+  label carries the selected map label and On/Off state, tooltip switches between the map
+  override and global default scope), followed by a full-width
   20 px `Reset overrides` row (round 39; two-phase confirm within 5 seconds, red
   `ConfirmDanger` tint while armed, disabled with a tooltip while no map/pawn override exists;
   inherited non-source maps are read-only). There is
@@ -210,9 +213,12 @@ Margin is outside the background. Padding is inside it.
   on the map; the section sets `blockWindowDrag` while a row is hovered or dragged and
   applies `draggable = !blockWindowDrag` so row drags are not captured by the parent window.
   The layer is the selected map's effective layer from `OrderedWorkGameComponent` (global
-  default `safeZoneNames`/`safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, per-map
-  `safeZoneMapOverrides`; unset shows the default Home entry, explicit empty stays empty) and
-  technical vanilla areas are never offered.
+  default `safeZoneNames`/`safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId` -1 = automatic
+  with the legacy 0 migration, per-map `safeZoneMapOverrides`; unset shows the default Home
+  entry, explicit empty stays empty) and technical vanilla areas are never offered; the
+  `Add (n/5)` FloatMenu lists one row per unique zone name aggregated from every loaded map
+  (`ZoneAssignmentService.SafeZoneCandidates`/`FormatSafeZoneCandidateLabel`, `Name (map,
+  map)` with the reference map labels as detail).
 - Minimized state: `Expand`/`Reduce` buttons are enabled only when
   `ZoneAssignmentService.CanUseAreaActions(area)` (an allowed or Home area on the current
   map) and activate the matching vanilla designators: allowed areas set the public
