@@ -730,7 +730,14 @@
   <OrderedWork.Zone.Manager.SafeZonesTip>Orden de zonas seguras de esta partida guardado por nombre de zona (hasta 5). Los mapas de esta partida comparten la lista. Cuando la zona actual deja de ser segura, los colonos libres no reclutados pasan a la mejor zona segura. Los empates favorecen más comida, después más comodidad y luego este orden.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOn>Sí</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOff>No</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Activa o desactiva las asignaciones y disparadores de zonas seguras para todos los colonos. Desactivado conserva las listas de zonas.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Valor predeterminado para colonos nuevos y colonos actuales que heredan. Sí: los colonos que heredan usan zonas seguras. No: los colonos que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por colono conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Activar zonas seguras: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAll>Aplicar a todos los colonos</OrderedWork.Zone.Manager.SafeZonesApplyAll>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirmar aplicar a todos los colonos</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllTip>Restablece la anulación explícita Sí/No de zonas seguras de cada colono a Heredar para que todos los colonos sigan el valor global. Requiere confirmación.</OrderedWork.Zone.Manager.SafeZonesApplyAllTip>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirmTip>Haz clic de nuevo en 5 segundos para restablecer la anulación explícita de cada colono a Heredar (valor global).</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirmTip>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllNone>Ningún colono tiene una anulación explícita de zonas seguras.</OrderedWork.Zone.Manager.SafeZonesApplyAllNone>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllDone>Se restablecieron {0} anulación(es) de zonas seguras de colonos al valor global.</OrderedWork.Zone.Manager.SafeZonesApplyAllDone>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Añadir</OrderedWork.Zone.Manager.SafeZoneAdd>
   <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade Hogar o una zona permitida de este mapa a la lista de zonas seguras de esta partida.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>La lista de zonas seguras está llena (5 zonas).</OrderedWork.Zone.Manager.SafeZoneMax>
@@ -743,7 +750,13 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho o doble clic para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este colono. Heredar usa la lista de esta partida (Hogar por defecto); Propia la reemplaza por la lista de este colono (hasta 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este colono. Heredar predeterminado/Activado/Desactivado controla el interruptor por colono; Heredar global/Lista propia controla la lista de zonas (hasta 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.InheritDefault>Heredar predeterminado</OrderedWork.Zone.SafeZones.InheritDefault>
+  <OrderedWork.Zone.SafeZones.Enabled>Activado</OrderedWork.Zone.SafeZones.Enabled>
+  <OrderedWork.Zone.SafeZones.Disabled>Desactivado</OrderedWork.Zone.SafeZones.Disabled>
+  <OrderedWork.Zone.SafeZones.InheritDefaultTip>Heredar predeterminado: usa el valor global de zonas seguras (actualmente {0}). Cambiar el interruptor global afecta a este colono.</OrderedWork.Zone.SafeZones.InheritDefaultTip>
+  <OrderedWork.Zone.SafeZones.EnabledTip>Activa explícitamente las zonas seguras para este colono sin importar el valor global.</OrderedWork.Zone.SafeZones.EnabledTip>
+  <OrderedWork.Zone.SafeZones.DisabledTip>Desactiva explícitamente las zonas seguras para este colono sin importar el valor global.</OrderedWork.Zone.SafeZones.DisabledTip>
   <OrderedWork.Zone.SafeZones.Inherit>Heredar global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Lista propia</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Usar la lista global de zonas seguras para este colono.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -755,8 +768,8 @@
   <OrderedWork.Zone.SafeZones.OwnFirstTip>Cambia a Lista propia para editar las zonas seguras de este colono.</OrderedWork.Zone.SafeZones.OwnFirstTip>
   <OrderedWork.Zone.SafeZones.AllAdded>Todas las zonas ya están en la lista de este colono.</OrderedWork.Zone.SafeZones.AllAdded>
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
-  <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras</OrderedWork.Config.General.SafeZonesEnabled>
-  <OrderedWork.Config.General.SafeZonesEnabledTip>Valor global para todos los colonos. Desactivado: pausa las evaluaciones, disparadores y restauraciones por reclutamiento/calma de zonas seguras sin borrar las listas de zonas. Activado: las zonas seguras se aplican a todos los colonos.</OrderedWork.Config.General.SafeZonesEnabledTip>
+  <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras (valor global)</OrderedWork.Config.General.SafeZonesEnabled>
+  <OrderedWork.Config.General.SafeZonesEnabledTip>Valor predeterminado para colonos nuevos y colonos actuales que heredan. Desactivado: los colonos que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Los colonos con anulación explícita Activado/Desactivado conservan su elección.</OrderedWork.Config.General.SafeZonesEnabledTip>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Los pesos se normalizan en una puntuación de seguridad 0..1 (0..100 cada uno).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Peso de peligro: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
   <OrderedWork.Config.General.SafeZoneDangerWeightTip>Peso de enemigos hostiles y manhunters cerca o dentro de la zona.</OrderedWork.Config.General.SafeZoneDangerWeightTip>

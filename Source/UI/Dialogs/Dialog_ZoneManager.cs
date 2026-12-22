@@ -28,6 +28,7 @@ namespace OrderedWork.UI
         private const float SafeZoneRowHeight = ZoneManagerMetrics.SafeZoneRowHeight;
         private const float SafeZoneRowGap = ZoneManagerMetrics.SafeZoneRowGap;
         private const float SafeZoneAddHeight = ZoneManagerMetrics.SafeZoneAddHeight;
+        private const float SafeZoneApplyAllConfirmSeconds = 5f;
         private const string RenameFieldControl = "OrderedWork.ZoneManager.RenameField";
 
         private Map? selectedMap;
@@ -42,6 +43,8 @@ namespace OrderedWork.UI
         private List<string> safeZoneNames = new List<string>();
         private int safeZoneStoreVersion = -1;
         private bool safeZoneLoaded;
+        private bool safeZoneApplyAllArmed;
+        private float safeZoneApplyAllUntil;
         private bool minimized;
         private Rect minimizedRestoreRect;
         private Designator? minimizedDesignator;
@@ -899,31 +902,11 @@ namespace OrderedWork.UI
             UiBorder.Draw(rect);
             Rect inner = UiInset.All(rect, UiSpacing.Pad);
             Rect header = new Rect(inner.x, inner.y, inner.width, SafeZoneHeaderHeight);
-            float switchWidth = Mathf.Min(72f, Mathf.Max(0f, header.width * 0.35f));
-            Rect switchRect = new Rect(header.xMax - switchWidth, header.y, switchWidth,
-                header.height);
-            Rect titleHeader = new Rect(header.x, header.y,
-                Mathf.Max(0f, header.width - switchWidth - UiSpacing.Pad), header.height);
-            WorkPanel.DrawBoldRowText(titleHeader,
+            WorkPanel.DrawBoldRowText(header,
                 T("OrderedWork.Zone.Manager.SafeZonesTitle", "Safe zones"));
-            bool safeZonesEnabled = OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.safeZonesEnabled;
-            string switchLabel = safeZonesEnabled
-                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
-                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
-            if (UiButtonBar.ButtonEllipsis(switchRect, switchLabel, true,
-                T("OrderedWork.Zone.Manager.SafeZonesSwitchTip",
-                    "Enable or disable safe-zone assignments and triggers for all pawns. Off keeps the zone lists."),
-                safeZonesEnabled ? UiColors.SelectionGreen : (Color?)null))
+            if (Mouse.IsOver(header))
             {
-                if (OrderedWorkMod.Settings != null)
-                {
-                    OrderedWorkMod.Settings.safeZonesEnabled = !safeZonesEnabled;
-                }
-            }
-            if (Mouse.IsOver(titleHeader))
-            {
-                TooltipHandler.TipRegion(titleHeader,
+                TooltipHandler.TipRegion(header,
                     T("OrderedWork.Zone.Manager.SafeZonesTip",
                         "Safe-zone order for this save, stored by zone name (up to 5). Maps in this save share the list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order."));
             }
@@ -1010,9 +993,11 @@ namespace OrderedWork.UI
                 UiDragGhost.DrawFloating(null, label, Event.current.mousePosition,
                     new Vector2(0f, SafeZoneRowHeight), null, tooltip);
             }
-            Rect addRect = new Rect(inner.x,
-                rowsTop + entries.Count * (SafeZoneRowHeight + SafeZoneRowGap)
-                    + UiSpacing.Micro, inner.width, SafeZoneAddHeight);
+            float controlsTop = rowsTop
+                + entries.Count * (SafeZoneRowHeight + SafeZoneRowGap)
+                + UiSpacing.Micro;
+            Rect addRow = new Rect(inner.x, controlsTop, inner.width, SafeZoneAddHeight);
+            Rect[] addColumns = UiFlex.Columns(addRow, UiSpacing.Pad, 0.42f, 0.58f);
             List<ZoneAssignmentService.SafeZoneCandidate> candidates = map != null
                 ? ZoneAssignmentService.SafeZoneCandidates(map, entries)
                 : new List<ZoneAssignmentService.SafeZoneCandidate>();
@@ -1030,9 +1015,73 @@ namespace OrderedWork.UI
                             "Every zone is already in the safe-zone list.")
                         : T("OrderedWork.Zone.Manager.SafeZoneAddTip",
                             "Add Home or an allowed zone of this map to the global safe-zone list.");
-            if (UiButtonBar.ButtonEllipsis(addRect, addLabel, canAdd, addTip))
+            if (UiButtonBar.ButtonEllipsis(addColumns[0], addLabel, canAdd, addTip))
             {
                 ShowAddSafeZoneMenu(entries, map);
+            }
+            bool safeZonesEnabled = OrderedWorkMod.Settings != null
+                && OrderedWorkMod.Settings.safeZonesEnabled;
+            string onOffLabel = safeZonesEnabled
+                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
+                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
+            string switchLabel = string.Format(T(
+                "OrderedWork.Zone.Manager.SafeZonesDefaultLabel",
+                "Enable safe zones: {0}"), onOffLabel);
+            if (UiButtonBar.ButtonEllipsis(addColumns[1], switchLabel, true,
+                T("OrderedWork.Zone.Manager.SafeZonesSwitchTip",
+                    "Default for new and current inheriting pawns. On: inheriting pawns use safe zones. Off: inheriting pawns pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value."),
+                safeZonesEnabled ? UiColors.SelectionGreen : (Color?)null))
+            {
+                if (OrderedWorkMod.Settings != null)
+                {
+                    OrderedWorkMod.Settings.safeZonesEnabled = !safeZonesEnabled;
+                }
+                SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
+            }
+            if (safeZoneApplyAllArmed
+                && Time.realtimeSinceStartup >= safeZoneApplyAllUntil)
+            {
+                safeZoneApplyAllArmed = false;
+            }
+            Rect applyAllRect = new Rect(inner.x, addRow.yMax + UiSpacing.Micro,
+                inner.width, SafeZoneAddHeight);
+            bool hasOverrides = SafeZoneService.HasPawnOverrides();
+            bool canApplyAll = hasOverrides || safeZoneApplyAllArmed;
+            string applyLabel = safeZoneApplyAllArmed
+                ? T("OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm",
+                    "Confirm apply to all pawns")
+                : T("OrderedWork.Zone.Manager.SafeZonesApplyAll",
+                    "Apply to all pawns");
+            string applyTip = safeZoneApplyAllArmed
+                ? T("OrderedWork.Zone.Manager.SafeZonesApplyAllConfirmTip",
+                    "Click again within 5 seconds to reset every pawn's explicit safe-zone override to Inherit (global default).")
+                : hasOverrides
+                    ? T("OrderedWork.Zone.Manager.SafeZonesApplyAllTip",
+                        "Reset every pawn's explicit safe-zone On/Off override back to Inherit so all pawns follow the global default. Requires confirmation.")
+                    : T("OrderedWork.Zone.Manager.SafeZonesApplyAllNone",
+                        "No pawn has an explicit safe-zone override.");
+            if (UiButtonBar.ButtonEllipsis(applyAllRect, applyLabel, canApplyAll, applyTip,
+                safeZoneApplyAllArmed ? UiColors.ConfirmDanger : (Color?)null))
+            {
+                if (safeZoneApplyAllArmed)
+                {
+                    safeZoneApplyAllArmed = false;
+                    int reset = SafeZoneService.ResetAllPawnOverrides();
+                    SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
+                    if (reset > 0)
+                    {
+                        ShowTransientWarning(string.Format(T(
+                            "OrderedWork.Zone.Manager.SafeZonesApplyAllDone",
+                            "Reset {0} pawn safe-zone override(s) to the global default."),
+                            reset));
+                    }
+                }
+                else if (canApplyAll)
+                {
+                    safeZoneApplyAllArmed = true;
+                    safeZoneApplyAllUntil = Time.realtimeSinceStartup
+                        + SafeZoneApplyAllConfirmSeconds;
+                }
             }
         }
 

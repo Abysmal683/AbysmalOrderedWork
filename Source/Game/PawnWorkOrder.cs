@@ -32,6 +32,8 @@ namespace OrderedWork.Data
         public List<PawnZoneBinding> zones = new List<PawnZoneBinding>();
         // Safe-zone assigner override: inherit the global list or use this pawn's own names.
         public SafeZoneMode safeZoneMode = SafeZoneMode.Inherit;
+        // S46: per-pawn override of the global safe-zone default (additive, default Inherit).
+        public SafeZoneEnabledOverride safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
         public List<string> safeZoneKeys = new List<string>();
         // S39a: previous allowed area per map while safe mode owns the restriction.
         public List<PawnSafeZoneMemory> safeZoneRestore = new List<PawnSafeZoneMemory>();
@@ -80,6 +82,8 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref hourFocusOverrides, "hourFocusOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref zones, "zones", LookMode.Deep);
             Scribe_Values.Look(ref safeZoneMode, "safeZoneMode", SafeZoneMode.Inherit);
+            Scribe_Values.Look(ref safeZoneEnabledOverride, "safeZoneEnabledOverride",
+                SafeZoneEnabledOverride.Inherit);
             Scribe_Collections.Look(ref safeZoneKeys, "safeZoneKeys", LookMode.Value);
             Scribe_Collections.Look(ref safeZoneRestore, "safeZoneRestore", LookMode.Deep);
             Scribe_Collections.Look(ref mandatoryEquipmentSetIds, "mandatoryEquipmentSetIds", LookMode.Value);
@@ -134,6 +138,8 @@ namespace OrderedWork.Data
             {
                 safeZoneMode = SafeZoneMode.Inherit;
             }
+            safeZoneEnabledOverride = SafeZoneRules.NormalizeEnabledOverride(
+                safeZoneEnabledOverride);
             if (mandatoryEquipmentSetIds == null) mandatoryEquipmentSetIds = new List<string>();
             if (emergencyEquipmentSetIds == null) emergencyEquipmentSetIds = new List<string>();
             if (principalEquipmentSetIds == null) principalEquipmentSetIds = new List<string>();

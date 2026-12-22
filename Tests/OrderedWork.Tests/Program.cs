@@ -274,6 +274,12 @@ namespace OrderedWork.Tests
                 TestSafeZoneDraftRestoreRules);
             Run("Safe zone enemy inside disqualifies and strongly penalizes an area",
                 TestSafeZoneEnemyInsideRules);
+            Run("Safe zone global default and per-pawn override resolve effective enabled",
+                TestSafeZoneEnabledOverrideRules);
+            Run("Safe zone per-pawn override persists when the global default toggles",
+                TestSafeZoneOverridePersistence);
+            Run("Safe zone apply-to-all resets pawn overrides only when explicit",
+                TestSafeZoneApplyToAllRule);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -6926,6 +6932,61 @@ namespace OrderedWork.Tests
                 "Master off overrides an enabled pawn toggle");
             Assert(!SafeZoneRules.ShouldRestoreForDraft(false, true, true),
                 "Master switch off blocks draft restore");
+        }
+
+        private static void TestSafeZoneEnabledOverrideRules()
+        {
+            Assert(SafeZoneRules.IsEnabled(true, SafeZoneEnabledOverride.Inherit),
+                "Inherit defaults on when the global default is on");
+            Assert(!SafeZoneRules.IsEnabled(false, SafeZoneEnabledOverride.Inherit),
+                "Inherit follows the global default when it is off");
+            Assert(SafeZoneRules.IsEnabled(false, SafeZoneEnabledOverride.On),
+                "Explicit On enables even when the global default is off");
+            Assert(!SafeZoneRules.IsEnabled(true, SafeZoneEnabledOverride.Off),
+                "Explicit Off disables even when the global default is on");
+            Assert(SafeZoneRules.IsEnabled(true, SafeZoneEnabledOverride.On),
+                "Explicit On stays enabled when the global default is on");
+            Assert(!SafeZoneRules.IsEnabled(false, SafeZoneEnabledOverride.Off),
+                "Explicit Off stays disabled when the global default is off");
+            Assert(SafeZoneRules.NormalizeEnabledOverride((SafeZoneEnabledOverride)99)
+                    == SafeZoneEnabledOverride.Inherit,
+                "Invalid override values normalize to Inherit");
+            Assert(SafeZoneRules.NormalizeEnabledOverride(SafeZoneEnabledOverride.On)
+                    == SafeZoneEnabledOverride.On,
+                "Normalization keeps On");
+            Assert(SafeZoneRules.NormalizeEnabledOverride(SafeZoneEnabledOverride.Off)
+                    == SafeZoneEnabledOverride.Off,
+                "Normalization keeps Off");
+        }
+
+        private static void TestSafeZoneOverridePersistence()
+        {
+            SafeZoneEnabledOverride on = SafeZoneEnabledOverride.On;
+            SafeZoneEnabledOverride off = SafeZoneEnabledOverride.Off;
+            Assert(SafeZoneRules.IsEnabled(true, on) && SafeZoneRules.IsEnabled(false, on),
+                "Explicit On keeps its effective value when the global default toggles");
+            Assert(!SafeZoneRules.IsEnabled(true, off) && !SafeZoneRules.IsEnabled(false, off),
+                "Explicit Off keeps its effective value when the global default toggles");
+            Assert(SafeZoneRules.IsEnabled(true, SafeZoneEnabledOverride.Inherit)
+                    && !SafeZoneRules.IsEnabled(false, SafeZoneEnabledOverride.Inherit),
+                "Inherit follows the global default across toggles");
+            Assert(SafeZoneRules.NormalizeEnabledOverride(on) == on
+                    && SafeZoneRules.NormalizeEnabledOverride(off) == off,
+                "Explicit overrides are never rewritten by a global toggle");
+        }
+
+        private static void TestSafeZoneApplyToAllRule()
+        {
+            Assert(SafeZoneRules.ShouldResetOverrideForApplyToAll(true, SafeZoneEnabledOverride.On),
+                "Apply-to-all resets an explicit On override");
+            Assert(SafeZoneRules.ShouldResetOverrideForApplyToAll(true, SafeZoneEnabledOverride.Off),
+                "Apply-to-all resets an explicit Off override");
+            Assert(!SafeZoneRules.ShouldResetOverrideForApplyToAll(true, SafeZoneEnabledOverride.Inherit),
+                "Apply-to-all leaves inherited pawns unchanged");
+            Assert(!SafeZoneRules.ShouldResetOverrideForApplyToAll(false, SafeZoneEnabledOverride.On),
+                "Without apply-to-all an explicit On override is preserved");
+            Assert(!SafeZoneRules.ShouldResetOverrideForApplyToAll(false, SafeZoneEnabledOverride.Off),
+                "Without apply-to-all an explicit Off override is preserved");
         }
 
         private static void TestSafeZoneDraftRestoreRules()

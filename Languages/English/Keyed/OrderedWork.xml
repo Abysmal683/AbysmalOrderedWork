@@ -730,7 +730,14 @@
   <OrderedWork.Zone.Manager.SafeZonesTip>Safe-zone order for this save, stored by zone name (up to 5). Maps in this save share the list. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</OrderedWork.Zone.Manager.SafeZonesTip>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOn>On</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOff>Off</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Enable or disable safe-zone assignments and triggers for all pawns. Off keeps the zone lists.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Default for new and current inheriting pawns. On: inheriting pawns use safe zones. Off: inheriting pawns pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Enable safe zones: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAll>Apply to all pawns</OrderedWork.Zone.Manager.SafeZonesApplyAll>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirm apply to all pawns</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllTip>Reset every pawn's explicit safe-zone On/Off override back to Inherit so all pawns follow the global default. Requires confirmation.</OrderedWork.Zone.Manager.SafeZonesApplyAllTip>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirmTip>Click again within 5 seconds to reset every pawn's explicit safe-zone override to Inherit (global default).</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirmTip>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllNone>No pawn has an explicit safe-zone override.</OrderedWork.Zone.Manager.SafeZonesApplyAllNone>
+  <OrderedWork.Zone.Manager.SafeZonesApplyAllDone>Reset {0} pawn safe-zone override(s) to the global default.</OrderedWork.Zone.Manager.SafeZonesApplyAllDone>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Add</OrderedWork.Zone.Manager.SafeZoneAdd>
   <OrderedWork.Zone.Manager.SafeZoneAddTip>Add Home or an allowed zone of this map to this save's safe-zone list.</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</OrderedWork.Zone.Manager.SafeZoneMax>
@@ -743,7 +750,13 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click or double-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit uses this save's list (Home by default); Own replaces it with this pawn's list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn. Inherit default/Enabled/Disabled controls the per-pawn toggle; Inherit global/Own list controls the zone list (up to 5).</OrderedWork.Zone.SafeZones.TitleTip>
+  <OrderedWork.Zone.SafeZones.InheritDefault>Inherit default</OrderedWork.Zone.SafeZones.InheritDefault>
+  <OrderedWork.Zone.SafeZones.Enabled>Enabled</OrderedWork.Zone.SafeZones.Enabled>
+  <OrderedWork.Zone.SafeZones.Disabled>Disabled</OrderedWork.Zone.SafeZones.Disabled>
+  <OrderedWork.Zone.SafeZones.InheritDefaultTip>Inherit default: use the global safe-zone default (currently {0}). Changing the global switch affects this pawn.</OrderedWork.Zone.SafeZones.InheritDefaultTip>
+  <OrderedWork.Zone.SafeZones.EnabledTip>Explicitly enable safe zones for this pawn regardless of the global default.</OrderedWork.Zone.SafeZones.EnabledTip>
+  <OrderedWork.Zone.SafeZones.DisabledTip>Explicitly disable safe zones for this pawn regardless of the global default.</OrderedWork.Zone.SafeZones.DisabledTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit global</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Own list</OrderedWork.Zone.SafeZones.Own>
   <OrderedWork.Zone.SafeZones.InheritTip>Use the global safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
@@ -755,8 +768,8 @@
   <OrderedWork.Zone.SafeZones.OwnFirstTip>Switch to Own list to edit this pawn's safe zones.</OrderedWork.Zone.SafeZones.OwnFirstTip>
   <OrderedWork.Zone.SafeZones.AllAdded>Every zone is already in this pawn's list.</OrderedWork.Zone.SafeZones.AllAdded>
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
-  <OrderedWork.Config.General.SafeZonesEnabled>Enable safe zones</OrderedWork.Config.General.SafeZonesEnabled>
-  <OrderedWork.Config.General.SafeZonesEnabledTip>Global default for all pawns. Off: pauses safe-zone evaluations, triggers and draft/calm restores without deleting the zone lists. On: safe zones apply to every pawn.</OrderedWork.Config.General.SafeZonesEnabledTip>
+  <OrderedWork.Config.General.SafeZonesEnabled>Enable safe zones (global default)</OrderedWork.Config.General.SafeZonesEnabled>
+  <OrderedWork.Config.General.SafeZonesEnabledTip>Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice.</OrderedWork.Config.General.SafeZonesEnabledTip>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Danger weight: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
   <OrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of hostile enemies and manhunters near or inside the zone.</OrderedWork.Config.General.SafeZoneDangerWeightTip>

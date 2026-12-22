@@ -150,8 +150,49 @@ namespace OrderedWork.UI
                 T("OrderedWork.Zone.SafeZones.Title", "Safe zones"));
             TooltipHandler.TipRegion(header,
                 T("OrderedWork.Zone.SafeZones.TitleTip",
-                    "Automatic safe zones for this pawn. Inherit uses the global list; Own replaces it with this pawn's list (up to 5)."));
+                    "Automatic safe zones for this pawn. Inherit default/Enabled/Disabled controls the per-pawn toggle; Inherit global/Own list controls the zone list (up to 5)."));
             y += SafeZoneHeaderHeight + SafeZoneGap;
+            Rect enabledRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
+            Rect[] enabledColumns = UiFlex.Columns(enabledRow, UiSpacing.Micro,
+                1.35f, 1f, 1f);
+            SafeZoneEnabledOverride enabledOverride = entry != null
+                ? SafeZoneRules.NormalizeEnabledOverride(entry.safeZoneEnabledOverride)
+                : SafeZoneEnabledOverride.Inherit;
+            string inheritDefaultLabel =
+                (enabledOverride == SafeZoneEnabledOverride.Inherit ? "✓ " : "")
+                + T("OrderedWork.Zone.SafeZones.InheritDefault", "Inherit default");
+            string enabledLabel = (enabledOverride == SafeZoneEnabledOverride.On ? "✓ " : "")
+                + T("OrderedWork.Zone.SafeZones.Enabled", "Enabled");
+            string disabledLabel = (enabledOverride == SafeZoneEnabledOverride.Off ? "✓ " : "")
+                + T("OrderedWork.Zone.SafeZones.Disabled", "Disabled");
+            bool globalDefault = OrderedWorkMod.Settings != null
+                && OrderedWorkMod.Settings.safeZonesEnabled;
+            string globalDefaultLabel = globalDefault
+                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
+                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
+            if (UiButtonBar.ButtonEllipsis(enabledColumns[0], inheritDefaultLabel,
+                entry != null,
+                string.Format(T("OrderedWork.Zone.SafeZones.InheritDefaultTip",
+                    "Inherit default: use the global safe-zone default (currently {0}). Changing the global switch affects this pawn."), globalDefaultLabel)))
+            {
+                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.Inherit);
+                return;
+            }
+            if (UiButtonBar.ButtonEllipsis(enabledColumns[1], enabledLabel, entry != null,
+                T("OrderedWork.Zone.SafeZones.EnabledTip",
+                    "Explicitly enable safe zones for this pawn regardless of the global default.")))
+            {
+                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.On);
+                return;
+            }
+            if (UiButtonBar.ButtonEllipsis(enabledColumns[2], disabledLabel, entry != null,
+                T("OrderedWork.Zone.SafeZones.DisabledTip",
+                    "Explicitly disable safe zones for this pawn regardless of the global default.")))
+            {
+                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.Off);
+                return;
+            }
+            y += SafeZoneRowHeight + SafeZoneGap;
             Rect modeRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
             Rect[] modeColumns = UiFlex.Columns(modeRow, UiSpacing.Micro, 1f, 1f);
             string inheritLabel = (mode == SafeZoneMode.Inherit ? "✓ " : "")
@@ -461,6 +502,22 @@ namespace OrderedWork.UI
                 return null;
             }
             return OrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
+        }
+
+        private void SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride value)
+        {
+            PawnWorkOrder? entry = PawnSafeZoneEntry();
+            if (entry == null)
+            {
+                return;
+            }
+            SafeZoneEnabledOverride normalized = SafeZoneRules.NormalizeEnabledOverride(value);
+            if (entry.safeZoneEnabledOverride == normalized)
+            {
+                return;
+            }
+            entry.safeZoneEnabledOverride = normalized;
+            NotifyPawnSafeZoneChanged();
         }
 
         private void SetPawnSafeZoneMode(SafeZoneMode mode)

@@ -141,6 +141,33 @@ namespace OrderedWork.Services
         private static bool MasterEnabled => OrderedWorkMod.Settings != null
             && OrderedWorkMod.Settings.safeZonesEnabled;
 
+        private static bool IsPawnEnabled(PawnWorkOrder? entry)
+        {
+            SafeZoneEnabledOverride value = entry != null
+                ? entry.safeZoneEnabledOverride
+                : SafeZoneEnabledOverride.Inherit;
+            return SafeZoneRules.IsEnabled(MasterEnabled, value);
+        }
+
+        private static bool HasExplicitEnabledOverride()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry != null && SafeZoneRules.NormalizeEnabledOverride(
+                        entry.safeZoneEnabledOverride) == SafeZoneEnabledOverride.On)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static void LogMessage(string message)
         {
             if (!LogEnabled)
@@ -406,11 +433,11 @@ namespace OrderedWork.Services
 
         internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
         {
-            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            if (!MasterEnabled && !HasExplicitEnabledOverride())
             {
                 LogMessage("trigger=" + kind + " map="
                     + (map != null ? map.uniqueID.ToString() : "all")
-                    + " disabled=true reason=master_switch");
+                    + " disabled=true reason=global_default");
                 return;
             }
             LogMessage("trigger=" + kind + " map="
@@ -445,15 +472,6 @@ namespace OrderedWork.Services
 
         public static SafeZoneEvaluation? Evaluate(Pawn? pawn, bool force = false)
         {
-            if (!SafeZoneRules.IsEnabled(MasterEnabled))
-            {
-                if (pawn != null)
-                {
-                    LogMessage("evaluate pawn=" + PawnName(pawn)
-                        + " trigger=Api disabled=true reason=master_switch");
-                }
-                return null;
-            }
             InternalResult? result = EvaluateInternal(pawn, force);
             if (pawn != null && result != null)
             {
@@ -472,15 +490,6 @@ namespace OrderedWork.Services
 
         public static bool ApplySafeZone(Pawn? pawn)
         {
-            if (!SafeZoneRules.IsEnabled(MasterEnabled))
-            {
-                if (pawn != null)
-                {
-                    LogMessage("apply pawn=" + PawnName(pawn)
-                        + " trigger=Manual disabled=true reason=master_switch");
-                }
-                return false;
-            }
             InternalResult? result = EvaluateInternal(pawn, true);
             if (result == null || !ShouldApply(result, true))
             {
@@ -514,6 +523,52 @@ namespace OrderedWork.Services
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
             return SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
                 SafeZoneStore.CopyEffectiveNames());
+        }
+
+        /// <summary>S47: whether any pawn has an explicit On/Off safe-zone override.</summary>
+        public static bool HasPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry != null && SafeZoneRules.NormalizeEnabledOverride(
+                        entry.safeZoneEnabledOverride) != SafeZoneEnabledOverride.Inherit)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// S47: explicit apply-to-all resets every pawn's safe-zone On/Off override
+        /// back to Inherit so it follows the global default. Returns the reset count.
+        /// </summary>
+        public static int ResetAllPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int reset = 0;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null || !SafeZoneRules.ShouldResetOverrideForApplyToAll(true,
+                        entry.safeZoneEnabledOverride))
+                {
+                    continue;
+                }
+                entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
+                reset++;
+            }
+            return reset;
         }
 
         private static bool ShouldApply(InternalResult result, bool explicitApply)
@@ -592,10 +647,17 @@ namespace OrderedWork.Services
                 }
                 PawnWorkOrder? entry = component?.GetEntry(pawn);
                 PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                bool enabled = IsPawnEnabled(entry);
+                if (!enabled)
+                {
+                    skipped++;
+                    LogSkip(pawn, effectiveTrigger, "disabled", null);
+                    continue;
+                }
                 // S42: a drafted pawn under safe mode immediately returns to its
                 // pre-safe remembered area without clearing the memory, so undraft
                 // can reactivate safe mode when a threat is still present.
-                if (SafeZoneRules.ShouldRestoreForDraft(MasterEnabled, pawn.Drafted,
+                if (SafeZoneRules.ShouldRestoreForDraft(enabled, pawn.Drafted,
                         memory != null))
                 {
                     if (RestorePawn(pawn, map, entry!, memory!, effectiveTrigger,
@@ -619,7 +681,7 @@ namespace OrderedWork.Services
                     memory.threatSeen = true;
                 }
                 if (trigger == SafeZoneTrigger.Undraft && memory != null
-                    && SafeZoneRules.ShouldReactivateAfterDraft(MasterEnabled,
+                    && SafeZoneRules.ShouldReactivateAfterDraft(enabled,
                         pawn.Drafted, true, threatPresent))
                 {
                     LogMessage("trigger=" + effectiveTrigger + " reactivate pawn="
@@ -681,7 +743,9 @@ namespace OrderedWork.Services
             }
             InternalResult result = new InternalResult();
             Map? map = pawn.Map;
-            if (!SafeZoneRules.IsEnabled(MasterEnabled))
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (!IsPawnEnabled(entry))
             {
                 result.Public.Eligible = false;
                 result.Public.Disabled = true;
@@ -706,7 +770,6 @@ namespace OrderedWork.Services
             }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, force);
             List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             InternalResult? evaluated = EvaluateForMap(pawn, map, snapshot, globalNames,
                 component, result);
             return evaluated ?? result;
@@ -731,6 +794,12 @@ namespace OrderedWork.Services
                 return result;
             }
             PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (!IsPawnEnabled(entry))
+            {
+                result.Public.Disabled = true;
+                result.Public.Eligible = false;
+                return result;
+            }
             SafeZoneMode mode = entry != null ? entry.safeZoneMode : SafeZoneMode.Inherit;
             List<string> names = SafeZoneRules.EffectiveNames(mode, entry?.safeZoneKeys,
                 globalNames);

@@ -94,11 +94,17 @@ namespace OrderedWork
             if (DrawSettingsSection(list, "general-safezones",
                 ConfigText("OrderedWork.Config.General.SafeZoneSection", "Safe zones")))
             {
+                bool previousSafeZonesEnabled = Settings.safeZonesEnabled;
                 list.CheckboxLabeled(
-                    ConfigText("OrderedWork.Config.General.SafeZonesEnabled", "Enable safe zones"),
+                    ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
+                        "Enable safe zones (global default)"),
                     ref Settings.safeZonesEnabled,
                     ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
-                        "Global default for all pawns. Off: pauses safe-zone evaluations, triggers and draft/calm restores without deleting the zone lists. On: safe zones apply to every pawn."));
+                        "Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
+                if (Settings.safeZonesEnabled != previousSafeZonesEnabled)
+                {
+                    SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
+                }
                 list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",
                     "Weights are normalized into a 0..1 safety score (0..100 each)."));
                 DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDangerWeight,

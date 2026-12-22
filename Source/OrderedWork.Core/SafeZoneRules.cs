@@ -10,6 +10,14 @@ namespace OrderedWork.Core
         Own = 1
     }
 
+    /// <summary>S46: per-pawn override of the global safe-zone default.</summary>
+    public enum SafeZoneEnabledOverride
+    {
+        Inherit = 0,
+        On = 1,
+        Off = 2
+    }
+
     /// <summary>Policy used when no candidate reaches the safe threshold.</summary>
     public enum SafeZoneFallbackPolicy
     {
@@ -504,12 +512,52 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// S41: safe-zone master switch (global default for all pawns). The optional
-        /// pawn flag is the future per-pawn toggle: both must be on.
+        /// S41: combined master and already-resolved per-pawn flag.
         /// </summary>
         public static bool IsEnabled(bool masterEnabled, bool pawnEnabled = true)
         {
             return masterEnabled && pawnEnabled;
+        }
+
+        /// <summary>S46: invalid override values fall back to Inherit.</summary>
+        public static SafeZoneEnabledOverride NormalizeEnabledOverride(
+            SafeZoneEnabledOverride value)
+        {
+            if (value == SafeZoneEnabledOverride.On || value == SafeZoneEnabledOverride.Off)
+            {
+                return value;
+            }
+            return SafeZoneEnabledOverride.Inherit;
+        }
+
+        /// <summary>
+        /// S45/S46: effective enabled state = explicit per-pawn override when not
+        /// Inherit, otherwise the global default. A global toggle never rewrites an
+        /// explicit override.
+        /// </summary>
+        public static bool IsEnabled(bool globalDefault,
+            SafeZoneEnabledOverride pawnOverride)
+        {
+            switch (NormalizeEnabledOverride(pawnOverride))
+            {
+                case SafeZoneEnabledOverride.On:
+                    return true;
+                case SafeZoneEnabledOverride.Off:
+                    return false;
+                default:
+                    return globalDefault;
+            }
+        }
+
+        /// <summary>
+        /// S47: only the explicit apply-to-all action resets an explicit per-pawn
+        /// override back to Inherit; toggling the global default leaves it intact.
+        /// </summary>
+        public static bool ShouldResetOverrideForApplyToAll(bool applyToAllRequested,
+            SafeZoneEnabledOverride current)
+        {
+            return applyToAllRequested
+                && NormalizeEnabledOverride(current) != SafeZoneEnabledOverride.Inherit;
         }
 
         /// <summary>

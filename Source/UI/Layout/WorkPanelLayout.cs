@@ -255,10 +255,14 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = 20f;
+        // R38 S45/S47: one row for Add + global default switch and one row for
+        // the explicit apply-to-all button.
+        public const float SafeZoneControlsHeight = SafeZoneAddHeight * 2f
+            + UiSpacing.Micro;
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
             + SafeZoneHeaderHeight + UiSpacing.Micro
             + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap)
-            + UiSpacing.Micro + SafeZoneAddHeight;
+            + UiSpacing.Micro + SafeZoneControlsHeight;
 
         public static float SafeZoneSectionHeightFor(int entryCount)
         {
@@ -266,7 +270,7 @@ namespace OrderedWork.UI.Layout
             return UiSpacing.Pad * 2f
                 + SafeZoneHeaderHeight + UiSpacing.Micro
                 + rows * (SafeZoneRowHeight + SafeZoneRowGap)
-                + UiSpacing.Micro + SafeZoneAddHeight;
+                + UiSpacing.Micro + SafeZoneControlsHeight;
         }
 
         public const int ActionCount = 6;
