@@ -119,3 +119,10 @@ S35. Safe-zone auto-assignment bug persists without real hostiles/predators: aud
 S36. Work Control zone picker (Dialog_ZonePicker): default height fits content up to 10 items + title + search; beyond 10 keeps fixed size with scroll; not resizable; movable/draggable. Other pickers (UiPresetDialog dialogs) also movable/draggable if cheap.
 
 Status: S31-S36 done in `068229a` (S31-S35) and `e5097ab` (S36); suite 252.
+
+## Round 36 — Picker standard everywhere, rename keys, safe-zone calm trigger + scoring
+
+S37. Standardize ALL pickers on the Dialog_ZonePicker model: content-capped height up to 10 rows + title/search where applicable, scroll beyond, no default selection (hover/zebra + keyboard), movable (draggable), non-resizable, consistent compact metrics. Apply to Work/Focus/Schedule preset dialogs, Equipment set load/picker/name/unsaved (list pickers) as appropriate, reusing UiPresetDialog metrics.
+S38. Zone Manager rename field: Enter accepts rename, Esc cancels rename (keyboard only; keep focus behavior).
+S39. Safe zones: add calm detonator — when danger ends (threat gone) re-evaluate/restore pawns to their previous/regular allowed area (remember pre-threat area at first assignment; restore on calm) with logs; periodic/trigger must detect threat-count drop to zero.
+S40. Scoring refinement: value comfort/contents — Home/bigger area with more elements (items/buildings/food) scores higher as long as no enemy is inside it; enemy inside an area penalizes/disqualifies it; distance stays but tie-break uses area richness (food/items/etc. from available vanilla APIs such as map lister/things/grid); capture in "comfort" component (configurable or folded into weights), tests.
