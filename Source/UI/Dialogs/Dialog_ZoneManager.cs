@@ -1322,9 +1322,11 @@ namespace OrderedWork.UI
             }
             bool hasMapOverrides = SafeZoneService.HasAnyMapOverrides();
             bool hasPawnOverrides = SafeZoneService.HasAnyPawnOverrides();
+            bool hasPawnOverridesOnMap = hasMap
+                && SafeZoneService.HasPawnOverridesOnMap(mapId);
             List<SafeZoneScopeMenuEntry> entries = SafeZoneRules.BuildScopeMenuEntries(
                 state, canToggle, hasMapOverrides, hasPawnOverrides,
-                sourceMaps, resolvedSourceId);
+                sourceMaps, resolvedSourceId, hasMap, hasPawnOverridesOnMap);
             Find.WindowStack.Add(new Dialog_SafeZoneScopePicker(entries, hasMap,
                 delegate(int sourceUniqueId)
                 {
@@ -1337,7 +1339,7 @@ namespace OrderedWork.UI
                         ToggleMapOverride(mapId, hasMapOverride, isSource);
                         return;
                     }
-                    HandleScopeReset(kind);
+                    HandleScopeReset(kind, mapId);
                 },
                 delegate(int sourceUniqueId)
                 {
@@ -1346,7 +1348,7 @@ namespace OrderedWork.UI
                 }));
         }
 
-        private void HandleScopeReset(SafeZoneScopeMenuEntryKind kind)
+        private void HandleScopeReset(SafeZoneScopeMenuEntryKind kind, int mapId)
         {
             int reset;
             switch (kind)
@@ -1359,6 +1361,9 @@ namespace OrderedWork.UI
                     break;
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
                     reset = SafeZoneService.ResetAllMapOverrides();
+                    break;
+                case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
+                    reset = SafeZoneService.ResetAllPawnOverridesOnMap(mapId);
                     break;
                 default:
                     return;

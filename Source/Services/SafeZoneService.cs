@@ -791,6 +791,42 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
+        /// R46 S70: resets all overrides of one pawn on one map (safe-zone
+        /// per-map list/enable entry and normal-zone per-map override) and
+        /// refreshes the pawn's live normal-zone restriction when it is on
+        /// that map. Other maps keep their overrides.
+        /// </summary>
+        public static int ResetPawnOverridesOnMap(Pawn? pawn, int mapUniqueId)
+        {
+            if (pawn == null || mapUniqueId < 0)
+            {
+                return 0;
+            }
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (entry == null)
+            {
+                return 0;
+            }
+            int reset = 0;
+            if (SafeZoneStore.ClearPawnSafeZoneOverrideForMap(entry, mapUniqueId))
+            {
+                reset++;
+            }
+            reset += ZoneAssignmentService.ResetNormalZoneOverrideForMap(entry,
+                mapUniqueId, ResolveSourceMapUniqueId());
+            if (reset > 0)
+            {
+                if (pawn.Map != null && pawn.Map.uniqueID == mapUniqueId)
+                {
+                    ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, true);
+                }
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
         /// R46 S71: resets all pawn overrides tied to one map for every pawn
         /// (the per-map safe-zone list/enable entry and that map's normal-zone
         /// override); other maps keep their overrides.

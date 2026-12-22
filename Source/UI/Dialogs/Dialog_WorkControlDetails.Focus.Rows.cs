@@ -26,7 +26,7 @@ namespace OrderedWork.UI
             // so the Priorities header uses the whole width for its title/tooltip.
             float labelsWidth = Mathf.Max(0f, header.width);
             Rect titleRect = new Rect(header.x, header.y,
-                UiSpacing.FitLabelWidth(Text.CalcSize(title).x, labelsWidth), header.height);
+                UiSpacing.FitLabelWidth(WorkPanel.MeasureBoldWidth(title), labelsWidth), header.height);
             WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(new Rect(header.x, header.y, labelsWidth, header.height),
                 T("OrderedWork.ScheduleFocus.PrioritiesTip",

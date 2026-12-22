@@ -242,6 +242,7 @@ namespace OrderedWork.UI
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
+                case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
                     if (armedReset.HasValue && armedReset.Value == entry.Kind
                         && Time.realtimeSinceStartup < armedUntil)
                     {
@@ -309,6 +310,12 @@ namespace OrderedWork.UI
                             "Confirm reset all map overrides")
                         : T("OrderedWork.Zone.Manager.SafeZonesResetMaps",
                             "Reset all map overrides");
+                case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
+                    return armed
+                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm",
+                            "Confirm reset pawn overrides on this map")
+                        : T("OrderedWork.Zone.Manager.SafeZonesResetPawnMap",
+                            "Reset pawn overrides on this map");
                 default:
                     return "";
             }
@@ -334,6 +341,12 @@ namespace OrderedWork.UI
                     return armed
                         ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
                             "Click the same reset option again within 5 seconds to reset all map overrides.")
+                        : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
+                            "Requires a second click within 5 seconds to confirm.");
+                case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
+                    return armed
+                        ? T("OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
+                            "Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.")
                         : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
                             "Requires a second click within 5 seconds to confirm.");
                 default:

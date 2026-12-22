@@ -196,6 +196,7 @@ namespace OrderedWork.Tests
             Run("Schedule hour gradient wraps and interpolates smoothly by hour", TestScheduleHourGradientWrapAndInterpolation);
             Run("Zone target matches by area id or unique id", TestZoneTargetMatching);
             Run("Zone binding upsert replaces one map and preserves others", TestZoneBindingUpsert);
+            Run("Zone binding normal-zone logic treats map 0 as a valid unique id", TestZoneBindingMapZero);
             Run("Zone binding resolution prefers saved binding over live area", TestZoneBindingResolution);
             Run("Zone bulk assignment updates every pawn and preserves other maps", TestZoneBulkAssignment);
             Run("Zone used-by count unions bindings and live area without duplicates", TestZoneUsageCounts);
@@ -310,6 +311,8 @@ namespace OrderedWork.Tests
                 TestNormalZoneInheritanceRules);
             Run("Normal zone reset rules clear overrides keep principal and extend scope resets",
                 TestNormalZoneResetAndScopeRules);
+            Run("Pawn safe-zone scope entries offer the override toggle and pawn-map reset",
+                TestPawnScopeMenuEntries);
             Run("Zone manager selection toggles off on the selected row",
                 TestZoneListSelectionToggle);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
@@ -5734,6 +5737,72 @@ namespace OrderedWork.Tests
             Assert(ZonePolicyRules.FindBinding(single, 5) != null, "Null list is treated as empty");
         }
 
+        private static void TestZoneBindingMapZero()
+        {
+            List<ZoneBinding> bindings = new List<ZoneBinding>
+            {
+                new ZoneBinding
+                {
+                    MapUniqueId = 0,
+                    AreaId = 10,
+                    AreaUniqueId = "A10",
+                    AreaLabel = "Barn",
+                    ZoneKey = "Barn"
+                },
+                new ZoneBinding
+                {
+                    MapUniqueId = 1,
+                    AreaId = 20,
+                    AreaUniqueId = "A20",
+                    AreaLabel = "Docs",
+                    ZoneKey = "Docs"
+                }
+            };
+            List<ZoneBinding> updated = ZonePolicyRules.UpsertBinding(
+                bindings, 0, ZoneTarget.ForArea(12, "A12", "New"));
+            AssertEqual(2, updated.Count);
+            ZoneBinding map0 = ZonePolicyRules.FindBinding(updated, 0);
+            Assert(map0 != null && map0.MapUniqueId == 0 && map0.AreaId == 12
+                    && map0.AreaUniqueId == "A12" && map0.AreaLabel == "New"
+                    && !map0.Unrestricted,
+                "Map 0 binding is replaced with the target");
+            ZoneBinding map1 = ZonePolicyRules.FindBinding(updated, 1);
+            Assert(map1 != null && map1.MapUniqueId == 1 && map1.AreaId == 20,
+                "Other map binding is preserved when upserting map 0");
+            Assert(ZonePolicyRules.FindBinding(bindings, 0)!.AreaId == 10,
+                "Input map 0 binding is not mutated");
+
+            List<ZoneBinding> cleared = ZonePolicyRules.UpsertBinding(
+                updated, 0, ZoneTarget.UnrestrictedTarget);
+            ZoneBinding clearedMap0 = ZonePolicyRules.FindBinding(cleared, 0);
+            Assert(clearedMap0 != null && clearedMap0.Unrestricted
+                    && clearedMap0.AreaId == 0 && clearedMap0.AreaLabel == "",
+                "Map 0 binding can be cleared to Unrestricted");
+            Assert(ZonePolicyRules.FindBinding(cleared, 1) != null,
+                "Map 1 survives clearing map 0");
+
+            List<ZoneBinding> none = ZonePolicyRules.UpsertBinding(
+                updated, SafeZoneRules.UnsetMapUniqueId,
+                ZoneTarget.ForArea(99, "A99", "Ignored"));
+            AssertEqual(2, none.Count);
+            Assert(ZonePolicyRules.FindBinding(none, SafeZoneRules.UnsetMapUniqueId) == null,
+                "Unset map sentinel never stores a binding");
+
+            NormalZoneResolution principal = SafeZoneRules.ResolveNormalZone(
+                new List<ZoneBinding> { ZonePolicyRules.FindBinding(updated, 0)! }, 0, 0);
+            Assert(principal.Kind == NormalZoneResolutionKind.Principal
+                    && principal.Binding != null && principal.Binding.MapUniqueId == 0
+                    && principal.Binding.AreaId == 12,
+                "Normal-zone resolution treats map 0 as the principal map");
+            NormalZoneResolution inherited = SafeZoneRules.ResolveNormalZone(
+                new List<ZoneBinding> { ZonePolicyRules.FindBinding(updated, 0)! }, 2, 0);
+            Assert(inherited.Kind == NormalZoneResolutionKind.Inherited
+                    && inherited.SourceMapUniqueId == 0
+                    && inherited.Binding != null && inherited.Binding.MapUniqueId == 2
+                    && inherited.Binding.AreaLabel == "New",
+                "Non-principal maps inherit map 0's normal-zone binding by name");
+        }
+
         private static void TestZoneBindingResolution()
         {
             List<ZoneBinding> bindings = new List<ZoneBinding>
@@ -7256,6 +7325,46 @@ namespace OrderedWork.Tests
             AssertEqual(4, legacyDefault.Count);
             Assert(legacyDefault[3].Kind == SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
                 "Default scope picker entries keep the previous order");
+        }
+
+        private static void TestPawnScopeMenuEntries()
+        {
+            List<SafeZoneScopeMenuEntry> noMap = SafeZoneRules.BuildPawnScopeMenuEntries(
+                false, false, false);
+            AssertEqual(2, noMap.Count);
+            Assert(noMap[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
+                    && !noMap[0].Enabled && !noMap[0].Selected,
+                "No map disables the pawn override toggle");
+            Assert(noMap[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
+                    && !noMap[1].Enabled,
+                "No map disables the pawn-map reset");
+
+            List<SafeZoneScopeMenuEntry> inheriting = SafeZoneRules.BuildPawnScopeMenuEntries(
+                true, false, false);
+            AssertEqual(2, inheriting.Count);
+            Assert(inheriting[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
+                    && inheriting[0].Enabled && !inheriting[0].Selected,
+                "Inheriting map enables the toggle without marking an override");
+            Assert(inheriting[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
+                    && !inheriting[1].Enabled,
+                "Inheriting map without overrides disables the pawn-map reset");
+
+            List<SafeZoneScopeMenuEntry> own = SafeZoneRules.BuildPawnScopeMenuEntries(
+                true, true, true);
+            AssertEqual(2, own.Count);
+            Assert(own[0].Kind == SafeZoneScopeMenuEntryKind.ToggleOverride
+                    && own[0].Enabled && own[0].Selected,
+                "Own override marks the toggle selected so it can return to inherit");
+            Assert(own[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
+                    && own[1].Enabled,
+                "Own override enables resetting the pawn-map overrides");
+
+            List<SafeZoneScopeMenuEntry> normalOnly = SafeZoneRules.BuildPawnScopeMenuEntries(
+                true, false, true);
+            Assert(normalOnly[0].Enabled && !normalOnly[0].Selected
+                    && normalOnly[1].Kind == SafeZoneScopeMenuEntryKind.ResetPawnMapOverride
+                    && normalOnly[1].Enabled,
+                "A normal-zone override enables the pawn-map reset while the safe list inherits");
         }
 
         private static void TestSafeZoneWeights()

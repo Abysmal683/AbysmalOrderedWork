@@ -93,10 +93,22 @@
   <OrderedWork.Zone.ReassignTo>Reasignar a:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Los peones que usan esta zona se reasignan a este destino antes de eliminarla.</OrderedWork.Zone.ReassignTip>
   <OrderedWork.Zone.ReassignDisabledTip>Ningún peón usa esta zona, así que no hace falta reasignar.</OrderedWork.Zone.ReassignDisabledTip>
-  <OrderedWork.Zone.SelectAreaTip>Elige la zona del peón seleccionado en este mapa. Clic derecho para quitar la restricción.</OrderedWork.Zone.SelectAreaTip>
-  <OrderedWork.Zone.Clear>Quitar restricción</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.Clipboard>Portapapeles</OrderedWork.Zone.Clipboard>
-  <OrderedWork.Zone.ClipboardTip>Copia o pega la configuración completa de zonas de este peón: asignaciones por mapa, listas propias de zonas seguras por mapa y anulación de activado.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.ClipboardTip>Copia o pega la configuración completa de zonas de este peón: asignaciones de zona normal por mapa, listas propias de zonas seguras por mapa y anulaciones de activado por mapa.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.InheritedZone>Heredado: {0}</OrderedWork.Zone.InheritedZone>
+  <OrderedWork.Zone.InheritedZoneTip>Heredado del mapa principal {0} por nombre de zona. Haz clic para asignar una anulación para este mapa.</OrderedWork.Zone.InheritedZoneTip>
+  <OrderedWork.Zone.OverrideZone>Anulación propia: {0}</OrderedWork.Zone.OverrideZone>
+  <OrderedWork.Zone.OverrideZoneTip>Anulación por mapa para este mapa. Haz clic para cambiar la zona, dejar Sin restricción o volver a heredar; clic derecho vuelve a heredar.</OrderedWork.Zone.OverrideZoneTip>
+  <OrderedWork.Zone.PrincipalZone>Principal: {0}</OrderedWork.Zone.PrincipalZone>
+  <OrderedWork.Zone.PrincipalZoneTip>Zona del mapa principal/origen. Haz clic para cambiarla, dejar Sin restricción o elegir otra área.</OrderedWork.Zone.PrincipalZoneTip>
+  <OrderedWork.Zone.NoBindingTip>No se aplica ninguna asignación de zona guardada en este mapa; haz clic para asignar una zona o una anulación por mapa.</OrderedWork.Zone.NoBindingTip>
+  <OrderedWork.Zone.ReturnToInherit>Volver a heredar</OrderedWork.Zone.ReturnToInherit>
+  <OrderedWork.Zone.ResetAllOverrides>Restablecer anulaciones</OrderedWork.Zone.ResetAllOverrides>
+  <OrderedWork.Zone.ResetAllOverridesConfirm>Confirmar restablecer</OrderedWork.Zone.ResetAllOverridesConfirm>
+  <OrderedWork.Zone.ResetAllOverridesArmed>Haz clic de nuevo en el mismo botón en 5 segundos para restablecer todas las anulaciones de zona de este peón.</OrderedWork.Zone.ResetAllOverridesArmed>
+  <OrderedWork.Zone.ResetAllOverridesTip>Restablece las anulaciones de este peón en todos los mapas: anulaciones de zona normal, listas propias de zonas seguras y estados de activado.</OrderedWork.Zone.ResetAllOverridesTip>
+  <OrderedWork.Zone.ResetDone>Se restablecieron {0} anulación(es) de zona de {1}.</OrderedWork.Zone.ResetDone>
+  <OrderedWork.Zone.PawnScopePickerTitle>Ámbito de zonas seguras del peón</OrderedWork.Zone.PawnScopePickerTitle>
   <OrderedWork.Zone.CopyConfig>Copiar configuración de zonas</OrderedWork.Zone.CopyConfig>
   <OrderedWork.Zone.PasteConfig>Pegar configuración de zonas</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Configuración de zonas copiada de {0}.</OrderedWork.Zone.CopyDone>
@@ -109,7 +121,7 @@
   <OrderedWork.Zone.UsedByTip>Usada por {0} peón(es)</OrderedWork.Zone.UsedByTip>
   <OrderedWork.Zone.Warning>Advertencia: el área guardada ya no existe en este mapa. Se conserva la referencia.</OrderedWork.Zone.Warning>
   <OrderedWork.Zone.ScheduleTitle>Zona</OrderedWork.Zone.ScheduleTitle>
-  <OrderedWork.Zone.ScheduleTitleTip>Restricción de zona de este peón para el mapa seleccionado. El portapapeles copia o pega la configuración completa de zonas del peón. La gestión global de zonas está en el Gestor de zonas.</OrderedWork.Zone.ScheduleTitleTip>
+  <OrderedWork.Zone.ScheduleTitleTip>Zona de este peón para el mapa seleccionado. La zona normal hereda la zona del mapa principal por nombre salvo que se anule aquí; las zonas seguras usan la anulación por mapa de este peón o heredan la configuración del mapa.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Gestor de zonas</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Pulsa Nueva para crear una.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; vuelve a hacer clic en ella, haz clic en el área vacía de la lista o pulsa Esc para quitar la selección. Seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
@@ -742,12 +754,15 @@
   <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edita el valor predeterminado global de activado compartido por mapas y peones que heredan (mapa del panel actual: {0}). Sí: los mapas y peones que heredan usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por mapa y por peón conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
   <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edita el activado predeterminado de la anulación por mapa de {0}. Sí: los peones que heredan en este mapa usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por peón conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
   <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Zonas seguras: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
-  <OrderedWork.Zone.Manager.SafeZonesResetAll>Restablecer todas las anulaciones</OrderedWork.Zone.Manager.SafeZonesResetAll>
-  <OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirmar restablecer todas las anulaciones</OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetAll>Restablecer todo</OrderedWork.Zone.Manager.SafeZonesResetAll>
+  <OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirmar restablecer todo</OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
   <OrderedWork.Zone.Manager.SafeZonesResetAllArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para restablecer todas las anulaciones de mapas y peones.</OrderedWork.Zone.Manager.SafeZonesResetAllArmed>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawns>Restablecer peones</OrderedWork.Zone.Manager.SafeZonesResetPawns>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>Confirmar restablecer peones</OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para restablecer las listas propias y anulaciones de activado de los peones.</OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawns>Restablecer todas las anulaciones de peones</OrderedWork.Zone.Manager.SafeZonesResetPawns>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>Confirmar restablecer todas las anulaciones de peones</OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para restablecer todas las anulaciones de peones en todos los mapas.</OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMap>Restablecer anulaciones de peones en este mapa</OrderedWork.Zone.Manager.SafeZonesResetPawnMap>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>Confirmar restablecer anulaciones de peones en este mapa</OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para restablecer todas las anulaciones de cada peón en este mapa.</OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>
   <OrderedWork.Zone.Manager.SafeZonesResetMaps>Restablecer todas las anulaciones de mapa</OrderedWork.Zone.Manager.SafeZonesResetMaps>
   <OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>Confirmar restablecer todas las anulaciones de mapa</OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>
   <OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para restablecer todas las anulaciones de mapa.</OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>
@@ -764,21 +779,22 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>El área de "{0}" en este mapa no tiene celdas (sin espacio).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Arrastra con el botón izquierdo para reordenar; clic derecho para quitar.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Zonas seguras</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón en el mapa seleccionado. El modo de lista Heredar/Propio controla la lista de zonas (hasta 5); el modo de activado Heredar default/Encendido/Apagado controla el interruptor por peón. Heredar muestra la configuración heredada en solo lectura.</OrderedWork.Zone.SafeZones.TitleTip>
-  <OrderedWork.Zone.SafeZones.OpenManager>Abrir gestor de zonas</OrderedWork.Zone.SafeZones.OpenManager>
-  <OrderedWork.Zone.SafeZones.OpenManagerTip>Abre la ventana del Gestor de zonas para el mapa seleccionado.</OrderedWork.Zone.SafeZones.OpenManagerTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Zonas seguras automáticas de este peón en el mapa seleccionado. Heredar usa la lista de zonas seguras y el estado de activado efectivos de este mapa en solo lectura; Propio crea la anulación por mapa de este peón. Haz clic en el control de ámbito para alternar la anulación o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.InheritedState>Heredado: {0}</OrderedWork.Zone.SafeZones.InheritedState>
-  <OrderedWork.Zone.SafeZones.InheritedStateTip>Configuración heredada de solo lectura: activado predeterminado de este mapa (actualmente {0}). Usa el control de activado para anularlo en este peón.</OrderedWork.Zone.SafeZones.InheritedStateTip>
-  <OrderedWork.Zone.SafeZones.InheritDefault>Heredar default</OrderedWork.Zone.SafeZones.InheritDefault>
+  <OrderedWork.Zone.SafeZones.InheritedStateTip>Estado heredado de solo lectura: activado predeterminado de este mapa (actualmente {0}). Usa el control de ámbito para crear la anulación propia de este peón.</OrderedWork.Zone.SafeZones.InheritedStateTip>
   <OrderedWork.Zone.SafeZones.Enabled>Encendido</OrderedWork.Zone.SafeZones.Enabled>
   <OrderedWork.Zone.SafeZones.Disabled>Apagado</OrderedWork.Zone.SafeZones.Disabled>
-  <OrderedWork.Zone.SafeZones.InheritDefaultTip>Heredar default: usa el valor predeterminado heredado del mapa seleccionado (actualmente {0}), que sigue el valor global salvo que este mapa sea único.</OrderedWork.Zone.SafeZones.InheritDefaultTip>
-  <OrderedWork.Zone.SafeZones.EnabledTip>Enciende explícitamente las zonas seguras para este peón sin importar el valor heredado.</OrderedWork.Zone.SafeZones.EnabledTip>
-  <OrderedWork.Zone.SafeZones.DisabledTip>Apaga explícitamente las zonas seguras para este peón sin importar el valor heredado.</OrderedWork.Zone.SafeZones.DisabledTip>
+  <OrderedWork.Zone.SafeZones.EnabledSwitch>Zonas seguras: {0}</OrderedWork.Zone.SafeZones.EnabledSwitch>
+  <OrderedWork.Zone.SafeZones.EnabledSwitchTip>Estado de activado propio de las zonas seguras de este peón en este mapa. Apagado pausa evaluaciones, disparadores y restauraciones sin borrar la lista.</OrderedWork.Zone.SafeZones.EnabledSwitchTip>
   <OrderedWork.Zone.SafeZones.Inherit>Heredar</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Propio</OrderedWork.Zone.SafeZones.Own>
-  <OrderedWork.Zone.SafeZones.InheritTip>Heredar la lista de zonas seguras del mapa seleccionado para este peón.</OrderedWork.Zone.SafeZones.InheritTip>
-  <OrderedWork.Zone.SafeZones.OwnTip>Usar la lista propia de zonas seguras de este peón para el mapa seleccionado.</OrderedWork.Zone.SafeZones.OwnTip>
+  <OrderedWork.Zone.SafeZones.InheritTip>Hereda en solo lectura la lista de zonas seguras y el estado de activado efectivos de este mapa. Haz clic para activar la anulación propia de este peón para este mapa o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.InheritTip>
+  <OrderedWork.Zone.SafeZones.OwnTip>Anulación propia de este peón en este mapa (lista de zonas seguras y estado de activado). Haz clic para desactivar la anulación y volver a heredar, o restablecer las anulaciones de este peón en este mapa.</OrderedWork.Zone.SafeZones.OwnTip>
+  <OrderedWork.Zone.SafeZones.PawnScopeToggleTip>Activar copia la lista de zonas seguras y el estado de activado efectivos de este mapa en la anulación propia de este peón; desactivar vuelve a heredar.</OrderedWork.Zone.SafeZones.PawnScopeToggleTip>
+  <OrderedWork.Zone.SafeZones.PawnScopeReset>Restablecer las anulaciones de este peón en este mapa</OrderedWork.Zone.SafeZones.PawnScopeReset>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>Confirmar restablecer las anulaciones de este peón en este mapa</OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetArmed>Haz clic de nuevo en la misma opción de restablecer en 5 segundos para borrar las anulaciones de zonas seguras y zona normal de este peón en este mapa.</OrderedWork.Zone.SafeZones.PawnScopeResetArmed>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetTip>Requiere un segundo clic en 5 segundos para confirmar.</OrderedWork.Zone.SafeZones.PawnScopeResetTip>
   <OrderedWork.Zone.SafeZones.Empty>Sin zonas seguras.</OrderedWork.Zone.SafeZones.Empty>
   <OrderedWork.Zone.SafeZones.Add>Añadir</OrderedWork.Zone.SafeZones.Add>
   <OrderedWork.Zone.SafeZones.AddTip>Añadir una zona de cualquier mapa a la lista propia de zonas seguras de este peón.</OrderedWork.Zone.SafeZones.AddTip>

@@ -65,9 +65,11 @@ namespace OrderedWork.UI
             string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule");
             // R22 S12: flexible title row: measure the actual font height instead of a
             // fixed 120x22 box. R26 S25: Load/Save and the brush share the title row.
+            // S72: width allocation uses the same bold style as DrawBoldRowText.
             Vector2 size = Text.CalcSize(title);
             float titleHeight = Mathf.Max(line, Mathf.Ceil(size.y));
-            ScheduleHoursTitleSlots slots = ScheduleTabMetrics.HoursTitleRow(width, size.x);
+            ScheduleHoursTitleSlots slots = ScheduleTabMetrics.HoursTitleRow(width,
+                WorkPanel.MeasureBoldWidth(title));
             Rect titleRect = new Rect(0f, 0f, slots.TitleWidth, titleHeight);
             WorkPanel.DrawBoldRowText(titleRect, title);
             // R24 S15/S18: the explanatory paint hint moved into the module title

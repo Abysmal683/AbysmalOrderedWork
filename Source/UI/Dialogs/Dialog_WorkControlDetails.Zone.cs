@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
@@ -17,6 +16,7 @@ namespace OrderedWork.UI
         private const float SafeZoneHeaderHeight = 18f;
         private const float SafeZoneRowHeight = 18f;
         private const float SafeZoneGap = 1f;
+        private const float ZoneResetConfirmSeconds = 5f;
         private readonly UiDragState pawnSafeZoneDrag = new UiDragState("pawn-safe-zone");
         private Pawn? pawnSafeZoneDragPawn;
 
@@ -24,6 +24,8 @@ namespace OrderedWork.UI
         private Area? detailZoneArea;
         private bool detailZoneInitialized;
         private bool detailZoneMissing;
+        private bool detailZoneResetArmed;
+        private float detailZoneResetUntil;
 
         private void DrawZoneModule(Rect moduleRect)
         {
@@ -57,13 +59,13 @@ namespace OrderedWork.UI
                 UiSpacing.ControlHeight, UiSpacing.Pad);
             Rect titleRow = rows.Next();
             string title = T("OrderedWork.Zone.ScheduleTitle", "Zone");
-            float titleWidth = UiSpacing.FitLabelWidth(Text.CalcSize(title).x,
+            float titleWidth = UiSpacing.FitLabelWidth(WorkPanel.MeasureBoldWidth(title),
                 Mathf.Max(0f, titleRow.width * 0.30f));
             Rect titleRect = new Rect(titleRow.x, titleRow.y, titleWidth, titleRow.height);
             WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(titleRect,
                 T("OrderedWork.Zone.ScheduleTitleTip",
-                    "This pawn's zone restriction for the selected map. Global zone management lives in the Zone Manager."));
+                    "This pawn's zone for the selected map. The normal zone inherits the principal map's zone by name unless overridden here; safe zones use this pawn's per-map override or inherit the map config."));
             Rect mapRect = new Rect(titleRect.xMax + UiSpacing.Small, titleRow.y,
                 Mathf.Max(0f, titleRow.xMax - titleRect.xMax - UiSpacing.Small), titleRow.height);
             if (UiButtonBar.ButtonEllipsis(mapRect, MapLabel(detailZoneMap), detailZoneMap != null,
@@ -72,48 +74,121 @@ namespace OrderedWork.UI
                 ShowMapMenu();
             }
 
+            ResolveCurrentNormalZone(out NormalZoneResolution resolution,
+                out Area? effectiveArea, out bool hasResolution);
+            bool missing = hasResolution && !resolution.Unrestricted && effectiveArea == null;
+            if (missing && detailZoneMap != null && pawn != null && pawn.Map == detailZoneMap
+                && pawn.playerSettings != null)
+            {
+                effectiveArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+            }
+            detailZoneArea = effectiveArea;
+            detailZoneMissing = missing;
+
             Rect selectorRow = rows.Next();
             const float swatchSize = 16f;
             Rect swatch = new Rect(selectorRow.x,
                 selectorRow.y + Mathf.Max(0f, (selectorRow.height - swatchSize) * 0.5f),
                 swatchSize, swatchSize);
-            if (detailZoneArea == null)
+            if (effectiveArea == null)
             {
                 Widgets.DrawBoxSolid(swatch, new Color(0.65f, 0.65f, 0.65f, 0.18f));
                 UiBorder.Draw(swatch);
             }
             else
             {
-                Widgets.DrawBoxSolid(swatch, detailZoneArea.Color);
+                Widgets.DrawBoxSolid(swatch, effectiveArea.Color);
                 UiBorder.Draw(swatch);
             }
-            string areaLabel = detailZoneArea == null
+            string areaLabel = effectiveArea == null
                 ? T("OrderedWork.Common.Unrestricted", "Unrestricted")
-                : (detailZoneArea.Label ?? "");
+                : (effectiveArea.Label ?? "");
+            string stateLabel;
+            string selectorTip;
+            switch (resolution.Kind)
+            {
+                case NormalZoneResolutionKind.Inherited:
+                    stateLabel = string.Format(T("OrderedWork.Zone.InheritedZone",
+                        "Inherited: {0}"), areaLabel);
+                    selectorTip = string.Format(T("OrderedWork.Zone.InheritedZoneTip",
+                        "Inherited from principal map {0} by zone name. Click to assign an override for this map."),
+                        MapLabel(FindDetailMapById(resolution.SourceMapUniqueId)));
+                    break;
+                case NormalZoneResolutionKind.Override:
+                    stateLabel = string.Format(T("OrderedWork.Zone.OverrideZone",
+                        "Own override: {0}"), areaLabel);
+                    selectorTip = T("OrderedWork.Zone.OverrideZoneTip",
+                        "Per-map override for this map. Click to change the zone, set Unrestricted or return to inherit; right-click returns to inherit.");
+                    break;
+                case NormalZoneResolutionKind.Principal:
+                    stateLabel = string.Format(T("OrderedWork.Zone.PrincipalZone",
+                        "Principal: {0}"), areaLabel);
+                    selectorTip = T("OrderedWork.Zone.PrincipalZoneTip",
+                        "Zone on the principal/source map. Click to change it, set Unrestricted or choose another area.");
+                    break;
+                default:
+                    stateLabel = areaLabel;
+                    selectorTip = T("OrderedWork.Zone.NoBindingTip",
+                        "No saved zone binding applies on this map; click to assign a zone or a per-map override.");
+                    break;
+            }
             Rect selectorRect = new Rect(swatch.xMax + UiSpacing.Pad, selectorRow.y,
                 Mathf.Max(0f, selectorRow.width - swatchSize - UiSpacing.Pad), selectorRow.height);
-            string selectorTip = T("OrderedWork.Zone.SelectAreaTip",
-                "Choose the selected pawn's zone on this map. Right-click to clear the restriction.");
             if (Event.current.type == EventType.MouseDown && Event.current.button == 1
-                && selectorRect.Contains(Event.current.mousePosition) && detailZoneMap != null)
+                && selectorRect.Contains(Event.current.mousePosition)
+                && detailZoneMap != null && resolution.IsOverride)
             {
-                AssignSelectedPawnToArea(null);
                 Event.current.Use();
+                ClearSelectedPawnNormalZoneOverride();
+                return;
             }
-            else if (UiButtonBar.ButtonEllipsis(selectorRect, areaLabel, detailZoneMap != null,
+            if (UiButtonBar.ButtonEllipsis(selectorRect, stateLabel, detailZoneMap != null,
                 selectorTip))
             {
                 ShowAreaMenu();
             }
 
+            if (detailZoneResetArmed && Time.realtimeSinceStartup >= detailZoneResetUntil)
+            {
+                detailZoneResetArmed = false;
+            }
             Rect bulkRow = rows.Next();
-            if (UiButtonBar.ButtonEllipsis(bulkRow,
+            Rect[] bulkColumns = UiFlex.Columns(bulkRow, UiSpacing.Micro, 1f, 1f);
+            if (UiButtonBar.ButtonEllipsis(bulkColumns[0],
                 T("OrderedWork.Zone.Clipboard", "Clipboard"),
                 pawn != null,
                 T("OrderedWork.Zone.ClipboardTip",
-                    "Copy or paste the full zone configuration of this pawn: per-map zone bindings, per-map own safe-zone lists and enabled override.")))
+                    "Copy or paste the full zone configuration of this pawn: per-map normal zone bindings, per-map own safe-zone lists and per-map enabled overrides.")))
             {
                 OpenZoneClipboardMenu();
+            }
+            string resetLabel = detailZoneResetArmed
+                ? T("OrderedWork.Zone.ResetAllOverridesConfirm", "Confirm reset")
+                : T("OrderedWork.Zone.ResetAllOverrides", "Reset overrides");
+            string resetTip = detailZoneResetArmed
+                ? T("OrderedWork.Zone.ResetAllOverridesArmed",
+                    "Click the same button again within 5 seconds to reset every zone override of this pawn.")
+                : T("OrderedWork.Zone.ResetAllOverridesTip",
+                    "Reset this pawn's overrides on every map: normal zone overrides, own safe-zone lists and enabled states.");
+            if (UiButtonBar.ButtonEllipsis(bulkColumns[1], resetLabel, pawn != null, resetTip,
+                detailZoneResetArmed ? UiColors.ConfirmDanger : (Color?)null))
+            {
+                if (detailZoneResetArmed)
+                {
+                    detailZoneResetArmed = false;
+                    int reset = SafeZoneService.ResetPawnOverrides(pawn);
+                    pawnSafeZoneDrag.Cancel();
+                    RefreshZoneAssignmentForMap();
+                    NotifyPawnSafeZoneChanged();
+                    Messages.Message(string.Format(T("OrderedWork.Zone.ResetDone",
+                        "Reset {0} zone override(s) for {1}."), reset, pawn!.LabelShort),
+                        MessageTypeDefOf.TaskCompletion, false);
+                }
+                else
+                {
+                    detailZoneResetArmed = true;
+                    detailZoneResetUntil = Time.realtimeSinceStartup + ZoneResetConfirmSeconds;
+                }
             }
 
             if (ZoneWarningVisible())
@@ -145,53 +220,37 @@ namespace OrderedWork.UI
                 ? safeZoneMap.uniqueID
                 : SafeZoneRules.UnsetMapUniqueId;
             SafeZoneMode mode = SafeZoneStore.ResolvePawnListMode(entry, safeZoneMapId);
+            bool isOwn = mode == SafeZoneMode.Own;
             List<string> ownKeys = SafeZoneStore.CopyPawnMapNames(entry, safeZoneMapId);
-            List<string> globalNames = SafeZoneStore.CopyEffectiveMapNames(safeZoneMapId);
-            bool inheritedDefault = SafeZoneStore.CopyEffectiveMapEnabled(safeZoneMapId);
+            List<string> effectiveNames = SafeZoneStore.CopyEffectiveMapNames(safeZoneMapId);
+            bool inheritedEnabled = SafeZoneStore.CopyEffectiveMapEnabled(safeZoneMapId);
             float y = area.y;
             Rect header = new Rect(area.x, y, area.width, SafeZoneHeaderHeight);
-            string managerLabel = T("OrderedWork.Zone.SafeZones.OpenManager",
-                "Open Zone Manager");
-            float managerWidth = Mathf.Min(area.width * 0.5f,
-                Mathf.Max(96f, Text.CalcSize(managerLabel).x + UiSpacing.Small));
-            Rect managerRect = new Rect(area.xMax - managerWidth, y, managerWidth,
-                SafeZoneHeaderHeight);
-            Rect headerLabel = new Rect(area.x, y,
-                Mathf.Max(0f, managerRect.x - UiSpacing.Pad - area.x), SafeZoneHeaderHeight);
-            WorkPanel.DrawBoldRowText(headerLabel,
+            WorkPanel.DrawBoldRowText(header,
                 T("OrderedWork.Zone.SafeZones.Title", "Safe zones"));
-            TooltipHandler.TipRegion(headerLabel,
+            TooltipHandler.TipRegion(header,
                 T("OrderedWork.Zone.SafeZones.TitleTip",
-                    "Automatic safe zones for this pawn on the selected map. List mode Inherit/Own controls the zone list (up to 5); enable mode Inherit default/On/Off controls the per-pawn toggle. Inheriting shows the inherited configuration read-only."));
-            if (UiButtonBar.ButtonEllipsis(managerRect, managerLabel, true,
-                T("OrderedWork.Zone.SafeZones.OpenManagerTip",
-                    "Open the Zone Manager window for the selected map.")))
-            {
-                Find.WindowStack.Add(new Dialog_ZoneManager(safeZoneMap));
-            }
+                    "Automatic safe zones for this pawn on the selected map. Inherit uses this map's effective safe-zone list and enabled state read-only; Own creates this pawn's per-map override. Click the scope control to toggle the override or reset this pawn's overrides on this map."));
             y += SafeZoneHeaderHeight + SafeZoneGap;
-            Rect modeRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
-            Rect[] modeColumns = UiFlex.Columns(modeRow, UiSpacing.Micro, 1f, 1f, 1.4f);
-            string inheritLabel = (mode == SafeZoneMode.Inherit ? "✓ " : "")
-                + T("OrderedWork.Zone.SafeZones.Inherit", "Inherit");
-            string ownLabel = (mode == SafeZoneMode.Own ? "✓ " : "")
-                + T("OrderedWork.Zone.SafeZones.Own", "Own");
-            bool canChangeMode = entry != null && safeZoneMapId >= 0;
-            if (UiButtonBar.ButtonEllipsis(modeColumns[0], inheritLabel, canChangeMode,
-                T("OrderedWork.Zone.SafeZones.InheritTip",
-                    "Inherit the selected map's safe-zone list for this pawn.")))
+            Rect scopeRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
+            Rect[] scopeColumns = UiFlex.Columns(scopeRow, UiSpacing.Micro, 1.6f, 1f);
+            Rect scopeRect = isOwn ? scopeColumns[0] : scopeRow;
+            string scopeLabel = isOwn
+                ? T("OrderedWork.Zone.SafeZones.Own", "Own")
+                : T("OrderedWork.Zone.SafeZones.Inherit", "Inherit");
+            string scopeTip = isOwn
+                ? T("OrderedWork.Zone.SafeZones.OwnTip",
+                    "Own override for this pawn on this map (safe-zone list and enabled state). Click to disable the override and return to inherit, or reset this pawn's overrides on this map.")
+                : T("OrderedWork.Zone.SafeZones.InheritTip",
+                    "Inherits this map's effective safe-zone list and enabled state read-only. Click to enable this pawn's own override for this map or reset this pawn's overrides on this map.");
+            bool canOpenScope = entry != null && safeZoneMapId >= 0;
+            if (UiButtonBar.ButtonEllipsis(scopeRect, scopeLabel, canOpenScope, scopeTip,
+                isOwn ? UiColors.SelectionGreen : (Color?)null))
             {
-                SetPawnSafeZoneMode(SafeZoneMode.Inherit, safeZoneMapId);
+                ShowPawnScopePicker(entry!, safeZoneMapId, isOwn);
                 return;
             }
-            if (UiButtonBar.ButtonEllipsis(modeColumns[1], ownLabel, canChangeMode,
-                T("OrderedWork.Zone.SafeZones.OwnTip",
-                    "Use this pawn's own safe-zone list for the selected map.")))
-            {
-                SetPawnSafeZoneMode(SafeZoneMode.Own, safeZoneMapId);
-                return;
-            }
-            if (mode == SafeZoneMode.Own)
+            if (isOwn)
             {
                 List<ZoneAssignmentService.SafeZoneCandidate> candidates =
                     ZoneAssignmentService.SafeZoneCandidates(ownKeys);
@@ -207,67 +266,54 @@ namespace OrderedWork.UI
                             "Add a zone from any map to this pawn's own safe-zone list.");
                 string addLabel = T("OrderedWork.Zone.SafeZones.Add", "Add") + " ("
                     + ownKeys.Count + "/" + SafeZoneRules.MaxZones + ")";
-                if (UiButtonBar.ButtonEllipsis(modeColumns[2], addLabel, canAdd, addTip))
+                if (UiButtonBar.ButtonEllipsis(scopeColumns[1], addLabel, canAdd, addTip))
                 {
                     ShowOwnSafeZonePicker(entry!, ownKeys, safeZoneMapId);
+                    return;
                 }
-            }
-            else
-            {
-                string inheritedLabel = inheritedDefault
-                    ? T("OrderedWork.Zone.SafeZones.Enabled", "On")
-                    : T("OrderedWork.Zone.SafeZones.Disabled", "Off");
-                Rect inheritedRect = modeColumns[2];
-                WorkPanel.DrawRowText(inheritedRect,
-                    string.Format(T("OrderedWork.Zone.SafeZones.InheritedState",
-                        "Inherited: {0}"), inheritedLabel));
-                TooltipHandler.TipRegion(inheritedRect,
-                    string.Format(T("OrderedWork.Zone.SafeZones.InheritedStateTip",
-                        "Read-only inherited configuration: this map's enabled default (currently {0}). Use the enable control to override it for this pawn."), inheritedLabel));
             }
             y += SafeZoneRowHeight + SafeZoneGap;
             Rect enabledRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
-            Rect[] enabledColumns = UiFlex.Columns(enabledRow, UiSpacing.Micro,
-                1.4f, 1f, 1f);
-            SafeZoneEnabledOverride enabledOverride =
-                SafeZoneStore.ResolvePawnMapEnabledOverride(entry, safeZoneMapId);
-            string inheritDefaultLabel =
-                (enabledOverride == SafeZoneEnabledOverride.Inherit ? "✓ " : "")
-                + T("OrderedWork.Zone.SafeZones.InheritDefault", "Inherit default");
-            string enabledLabel = (enabledOverride == SafeZoneEnabledOverride.On ? "✓ " : "")
-                + T("OrderedWork.Zone.SafeZones.Enabled", "On");
-            string disabledLabel = (enabledOverride == SafeZoneEnabledOverride.Off ? "✓ " : "")
-                + T("OrderedWork.Zone.SafeZones.Disabled", "Off");
-            string inheritedDefaultLabel = inheritedDefault
-                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
-                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
-            if (UiButtonBar.ButtonEllipsis(enabledColumns[0], inheritDefaultLabel,
-                entry != null,
-                string.Format(T("OrderedWork.Zone.SafeZones.InheritDefaultTip",
-                    "Inherit default: use the selected map's inherited default (currently {0}), which follows the global default unless this map is unique."), inheritedDefaultLabel)))
+            if (!isOwn)
             {
-                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.Inherit, safeZoneMapId);
-                return;
+                string inheritedOnOff = inheritedEnabled
+                    ? T("OrderedWork.Zone.SafeZones.Enabled", "On")
+                    : T("OrderedWork.Zone.SafeZones.Disabled", "Off");
+                Widgets.DrawBoxSolid(enabledRow, UiColors.Card);
+                UiBorder.Draw(enabledRow);
+                Rect enabledText = new Rect(enabledRow.x + UiSpacing.Pad, enabledRow.y,
+                    Mathf.Max(0f, enabledRow.width - UiSpacing.Pad * 2f), enabledRow.height);
+                WorkPanel.DrawRowText(enabledText,
+                    string.Format(T("OrderedWork.Zone.SafeZones.InheritedState",
+                        "Inherited: {0}"), inheritedOnOff));
+                TooltipHandler.TipRegion(enabledRow,
+                    string.Format(T("OrderedWork.Zone.SafeZones.InheritedStateTip",
+                        "Read-only inherited state: this map's enabled default (currently {0}). Use the scope control to create this pawn's own override."), inheritedOnOff));
             }
-            if (UiButtonBar.ButtonEllipsis(enabledColumns[1], enabledLabel, entry != null,
-                T("OrderedWork.Zone.SafeZones.EnabledTip",
-                    "Explicitly turn safe zones on for this pawn regardless of the inherited default.")))
+            else
             {
-                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.On, safeZoneMapId);
-                return;
-            }
-            if (UiButtonBar.ButtonEllipsis(enabledColumns[2], disabledLabel, entry != null,
-                T("OrderedWork.Zone.SafeZones.DisabledTip",
-                    "Explicitly turn safe zones off for this pawn regardless of the inherited default.")))
-            {
-                SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride.Off, safeZoneMapId);
-                return;
+                bool enabled = SafeZoneStore.CopyEffectivePawnEnabled(
+                    OrderedWorkGameComponent.GetOrCreate(), entry, safeZoneMapId);
+                string onOff = enabled
+                    ? T("OrderedWork.Zone.SafeZones.Enabled", "On")
+                    : T("OrderedWork.Zone.SafeZones.Disabled", "Off");
+                string switchLabel = string.Format(T(
+                    "OrderedWork.Zone.SafeZones.EnabledSwitch", "Safe zones: {0}"), onOff);
+                if (UiButtonBar.ButtonEllipsis(enabledRow, switchLabel, entry != null,
+                    T("OrderedWork.Zone.SafeZones.EnabledSwitchTip",
+                        "Own safe-zone enabled state for this pawn on this map. Off pauses evaluations, triggers and restores without deleting the list."),
+                    enabled ? UiColors.SelectionGreen : (Color?)null))
+                {
+                    SetPawnSafeZoneEnabledOverride(
+                        SafeZoneRules.EnabledOverrideFor(!enabled), safeZoneMapId);
+                    return;
+                }
             }
             y += SafeZoneRowHeight + SafeZoneGap;
             int rowSlots = SafeZoneRules.MaxZones;
-            if (mode == SafeZoneMode.Inherit)
+            if (!isOwn)
             {
-                if (globalNames.Count == 0)
+                if (effectiveNames.Count == 0)
                 {
                     Rect emptyRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
                     WorkPanel.DrawRowText(emptyRow,
@@ -275,11 +321,11 @@ namespace OrderedWork.UI
                 }
                 else
                 {
-                    for (int i = 0; i < rowSlots && i < globalNames.Count; i++)
+                    for (int i = 0; i < rowSlots && i < effectiveNames.Count; i++)
                     {
                         Rect row = new Rect(area.x, y + i * SafeZoneRowHeight,
                             area.width, SafeZoneRowHeight);
-                        DrawReadOnlySafeZoneRow(row, globalNames[i], safeZoneMap);
+                        DrawReadOnlySafeZoneRow(row, effectiveNames[i], safeZoneMap);
                     }
                 }
             }
@@ -540,7 +586,14 @@ namespace OrderedWork.UI
             SafeZoneEnabledOverride normalized = SafeZoneRules.NormalizeEnabledOverride(value);
             if (mapUniqueId >= 0)
             {
-                if (!SafeZoneStore.SavePawnMapEnabled(entry, mapUniqueId, normalized))
+                if (SafeZoneStore.FindPawnMapList(entry, mapUniqueId) == null)
+                {
+                    SafeZoneStore.SavePawnMapNames(entry, mapUniqueId,
+                        SafeZoneStore.CopyPawnMapNames(entry, mapUniqueId));
+                }
+                if (SafeZoneStore.ResolvePawnMapEnabledOverride(entry, mapUniqueId)
+                        == normalized
+                    || !SafeZoneStore.SavePawnMapEnabled(entry, mapUniqueId, normalized))
                 {
                     return;
                 }
@@ -556,17 +609,42 @@ namespace OrderedWork.UI
             NotifyPawnSafeZoneChanged();
         }
 
-        private void SetPawnSafeZoneMode(SafeZoneMode mode, int mapUniqueId)
+        private void ShowPawnScopePicker(PawnWorkOrder entry, int mapId, bool hasOwnMode)
         {
-            PawnWorkOrder? entry = PawnSafeZoneEntry();
-            if (entry == null
-                || SafeZoneStore.ResolvePawnListMode(entry, mapUniqueId) == mode)
+            if (mapId < 0)
             {
                 return;
             }
+            bool hasAnyOverrideOnMap = hasOwnMode
+                || SafeZoneStore.HasPawnMapOverride(entry, mapId)
+                || ZoneAssignmentService.HasNormalZoneOverrideForMap(entry, mapId);
+            List<SafeZoneScopeMenuEntry> entries = SafeZoneRules.BuildPawnScopeMenuEntries(
+                true, hasOwnMode, hasAnyOverrideOnMap);
+            Find.WindowStack.Add(new Dialog_PawnZoneScopePicker(entries,
+                delegate(SafeZoneScopeMenuEntryKind kind)
+                {
+                    HandlePawnScopeAction(entry, mapId, hasOwnMode, kind);
+                }));
+        }
+
+        private void HandlePawnScopeAction(PawnWorkOrder entry, int mapId,
+            bool hasOwnMode, SafeZoneScopeMenuEntryKind kind)
+        {
             pawnSafeZoneDrag.Cancel();
-            SafeZoneStore.SetPawnMapMode(entry, mapUniqueId, mode);
-            NotifyPawnSafeZoneChanged();
+            switch (kind)
+            {
+                case SafeZoneScopeMenuEntryKind.ToggleOverride:
+                    SafeZoneStore.SetPawnMapMode(entry, mapId,
+                        hasOwnMode ? SafeZoneMode.Inherit : SafeZoneMode.Own);
+                    RefreshZoneAssignmentForMap();
+                    NotifyPawnSafeZoneChanged();
+                    break;
+                case SafeZoneScopeMenuEntryKind.ResetPawnMapOverride:
+                    SafeZoneService.ResetPawnOverridesOnMap(pawn, mapId);
+                    RefreshZoneAssignmentForMap();
+                    NotifyPawnSafeZoneChanged();
+                    break;
+            }
         }
 
         private void MovePawnSafeZoneTo(PawnWorkOrder? entry, List<string> ownKeys,
@@ -727,18 +805,7 @@ namespace OrderedWork.UI
 
         private bool ZoneWarningVisible()
         {
-            if (detailZoneMissing)
-            {
-                return true;
-            }
-            if (detailZoneMap == null || pawn == null)
-            {
-                return false;
-            }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
-            PawnZoneBinding? binding = entry?.zones?.FirstOrDefault(z =>
-                z.mapUniqueId == detailZoneMap.uniqueID);
-            return binding != null && detailZoneArea == null && !binding.unrestricted;
+            return detailZoneMissing;
         }
 
         private void EnsureZoneState()
@@ -763,21 +830,36 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
-            PawnZoneBinding? binding = entry?.zones?.FirstOrDefault(z =>
-                z.mapUniqueId == detailZoneMap.uniqueID);
-            if (binding != null)
-            {
-                detailZoneArea = ZoneAssignmentService.ResolveArea(detailZoneMap, binding);
-                detailZoneMissing = !binding.unrestricted && detailZoneArea == null;
-                if (detailZoneMissing && pawn.Map == detailZoneMap && pawn.playerSettings != null)
-                {
-                    detailZoneArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
-                }
-            }
-            else if (pawn.Map == detailZoneMap && pawn.playerSettings != null)
+            ResolveCurrentNormalZone(out NormalZoneResolution resolution,
+                out Area? effectiveArea, out bool hasResolution);
+            detailZoneArea = effectiveArea;
+            detailZoneMissing = hasResolution && !resolution.Unrestricted
+                && effectiveArea == null;
+            if (detailZoneMissing && pawn.Map == detailZoneMap && pawn.playerSettings != null)
             {
                 detailZoneArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+            }
+        }
+
+        private void ResolveCurrentNormalZone(out NormalZoneResolution resolution,
+            out Area? effectiveArea, out bool hasResolution)
+        {
+            resolution = new NormalZoneResolution();
+            effectiveArea = null;
+            hasResolution = false;
+            if (detailZoneMap == null || pawn == null)
+            {
+                return;
+            }
+            PawnWorkOrder? entry = PawnSafeZoneEntry();
+            int principalId = SafeZoneService.ResolveSourceMapUniqueId();
+            resolution = ZoneAssignmentService.ResolveEffectiveNormalZone(entry,
+                detailZoneMap.uniqueID, principalId);
+            effectiveArea = ZoneAssignmentService.ResolveEffectiveNormalArea(detailZoneMap,
+                entry, principalId, out hasResolution);
+            if (!hasResolution && pawn.Map == detailZoneMap && pawn.playerSettings != null)
+            {
+                effectiveArea = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
             }
         }
 
@@ -786,10 +868,28 @@ namespace OrderedWork.UI
             return map == null ? "—" : map.ToString();
         }
 
+        private static Map? FindDetailMapById(int uniqueId)
+        {
+            if (uniqueId < 0 || Find.Maps == null)
+            {
+                return null;
+            }
+            for (int i = 0; i < Find.Maps.Count; i++)
+            {
+                Map? map = Find.Maps[i];
+                if (map != null && map.uniqueID == uniqueId)
+                {
+                    return map;
+                }
+            }
+            return null;
+        }
+
         private void SetZoneMap(Map map)
         {
             pawnSafeZoneDrag.Cancel();
             detailZoneMap = map;
+            detailZoneResetArmed = false;
             RefreshZoneAssignmentForMap();
         }
 
@@ -812,24 +912,49 @@ namespace OrderedWork.UI
 
         private void ShowAreaMenu()
         {
+            if (detailZoneMap == null)
+            {
+                return;
+            }
+            PawnWorkOrder? entry = PawnSafeZoneEntry();
+            int principalId = SafeZoneService.ResolveSourceMapUniqueId();
+            NormalZoneResolution resolution = ZoneAssignmentService.ResolveEffectiveNormalZone(
+                entry, detailZoneMap.uniqueID, principalId);
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            options.Add(new FloatMenuOption(T("OrderedWork.Zone.Clear", "Clear restriction"),
+            if (resolution.IsOverride)
+            {
+                options.Add(new FloatMenuOption(
+                    T("OrderedWork.Zone.ReturnToInherit", "Return to inherit"),
+                    delegate
+                    {
+                        ClearSelectedPawnNormalZoneOverride();
+                    }));
+            }
+            options.Add(new FloatMenuOption(
+                T("OrderedWork.Common.Unrestricted", "Unrestricted"),
                 delegate
                 {
                     AssignSelectedPawnToArea(null);
                 }));
-            if (detailZoneMap != null)
+            foreach (Area area in ZoneAssignmentService.AssignableAreas(detailZoneMap))
             {
-                foreach (Area area in ZoneAssignmentService.AssignableAreas(detailZoneMap))
+                Area captured = area;
+                options.Add(new FloatMenuOption(captured.Label ?? "", delegate
                 {
-                    Area captured = area;
-                    options.Add(new FloatMenuOption(captured.Label ?? "", delegate
-                    {
-                        AssignSelectedPawnToArea(captured);
-                    }));
-                }
+                    AssignSelectedPawnToArea(captured);
+                }));
             }
             Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private void ClearSelectedPawnNormalZoneOverride()
+        {
+            if (pawn == null || detailZoneMap == null)
+            {
+                return;
+            }
+            ZoneAssignmentService.ClearNormalZoneOverride(pawn, detailZoneMap.uniqueID);
+            RefreshZoneAssignmentForMap();
         }
 
         private void AssignSelectedPawnToArea(Area? area)
@@ -839,8 +964,7 @@ namespace OrderedWork.UI
                 return;
             }
             ZoneAssignmentService.AssignPawn(pawn, detailZoneMap, area);
-            detailZoneArea = area;
-            detailZoneMissing = false;
+            RefreshZoneAssignmentForMap();
         }
     }
 

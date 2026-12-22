@@ -176,7 +176,8 @@ namespace OrderedWork.Core
         ResetAllOverrides = 2,
         ResetAllPawnOverrides = 3,
         ResetAllMapOverrides = 4,
-        ResetPawnOverridesOnMap = 5
+        ResetPawnOverridesOnMap = 5,
+        ResetPawnMapOverride = 6
     }
 
     /// <summary>R43 S62/R44 S64: one deterministic entry in the scope picker.</summary>
@@ -578,6 +579,31 @@ namespace OrderedWork.Core
                 Enabled = hasAnyMapOverrides
             });
             return result;
+        }
+
+        /// <summary>
+        /// R46 S70: deterministic scope picker entries for one pawn+map: the
+        /// Inherit/Own toggle (enabling copies the effective map list and
+        /// enabled state into a pawn override) and resetting all of this pawn's
+        /// overrides on the map (safe-zone list/enable and normal zone).
+        /// </summary>
+        public static List<SafeZoneScopeMenuEntry> BuildPawnScopeMenuEntries(
+            bool hasMap, bool hasPawnMapOverride, bool hasAnyPawnOverrideOnMap)
+        {
+            return new List<SafeZoneScopeMenuEntry>
+            {
+                new SafeZoneScopeMenuEntry
+                {
+                    Kind = SafeZoneScopeMenuEntryKind.ToggleOverride,
+                    Enabled = hasMap,
+                    Selected = hasMap && hasPawnMapOverride
+                },
+                new SafeZoneScopeMenuEntry
+                {
+                    Kind = SafeZoneScopeMenuEntryKind.ResetPawnMapOverride,
+                    Enabled = hasMap && hasAnyPawnOverrideOnMap
+                }
+            };
         }
 
         /// <summary>

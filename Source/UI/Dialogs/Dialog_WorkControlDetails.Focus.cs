@@ -183,7 +183,7 @@ namespace OrderedWork.UI
             // R24 S15: the explanatory text lives in the title tooltip only; the header
             // keeps the hour arrows and the HH:00 label with breathing room.
             Rect titleRect = new Rect(header.x, header.y,
-                UiSpacing.FitLabelWidth(Text.CalcSize(title).x, header.width), header.height);
+                UiSpacing.FitLabelWidth(WorkPanel.MeasureBoldWidth(title), header.width), header.height);
             WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(titleRect, info);
 

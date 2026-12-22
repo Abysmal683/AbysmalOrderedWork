@@ -674,6 +674,7 @@ namespace OrderedWork.Core
             ZoneTarget target)
         {
             List<ZoneBinding> result = new List<ZoneBinding>();
+            bool hasMap = mapUniqueId >= 0;
             if (bindings != null)
             {
                 foreach (ZoneBinding? binding in bindings)
@@ -682,14 +683,14 @@ namespace OrderedWork.Core
                     {
                         continue;
                     }
-                    if (mapUniqueId != 0 && binding.MapUniqueId == mapUniqueId)
+                    if (hasMap && binding.MapUniqueId == mapUniqueId)
                     {
                         continue;
                     }
                     result.Add(Copy(binding));
                 }
             }
-            if (mapUniqueId != 0)
+            if (hasMap)
             {
                 result.Add(Create(mapUniqueId, target));
             }

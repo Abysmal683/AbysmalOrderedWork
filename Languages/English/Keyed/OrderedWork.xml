@@ -93,10 +93,22 @@
   <OrderedWork.Zone.ReassignTo>Reassign to:</OrderedWork.Zone.ReassignTo>
   <OrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</OrderedWork.Zone.ReassignTip>
   <OrderedWork.Zone.ReassignDisabledTip>No pawns use this zone, so reassignment is not needed.</OrderedWork.Zone.ReassignDisabledTip>
-  <OrderedWork.Zone.SelectAreaTip>Choose the selected pawn's zone on this map. Right-click to clear the restriction.</OrderedWork.Zone.SelectAreaTip>
-  <OrderedWork.Zone.Clear>Clear restriction</OrderedWork.Zone.Clear>
   <OrderedWork.Zone.Clipboard>Clipboard</OrderedWork.Zone.Clipboard>
-  <OrderedWork.Zone.ClipboardTip>Copy or paste the full zone configuration of this pawn: per-map zone bindings, per-map own safe-zone lists and enabled override.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.ClipboardTip>Copy or paste the full zone configuration of this pawn: per-map normal zone bindings, per-map own safe-zone lists and per-map enabled overrides.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.InheritedZone>Inherited: {0}</OrderedWork.Zone.InheritedZone>
+  <OrderedWork.Zone.InheritedZoneTip>Inherited from principal map {0} by zone name. Click to assign an override for this map.</OrderedWork.Zone.InheritedZoneTip>
+  <OrderedWork.Zone.OverrideZone>Own override: {0}</OrderedWork.Zone.OverrideZone>
+  <OrderedWork.Zone.OverrideZoneTip>Per-map override for this map. Click to change the zone, set Unrestricted or return to inherit; right-click returns to inherit.</OrderedWork.Zone.OverrideZoneTip>
+  <OrderedWork.Zone.PrincipalZone>Principal: {0}</OrderedWork.Zone.PrincipalZone>
+  <OrderedWork.Zone.PrincipalZoneTip>Zone on the principal/source map. Click to change it, set Unrestricted or choose another area.</OrderedWork.Zone.PrincipalZoneTip>
+  <OrderedWork.Zone.NoBindingTip>No saved zone binding applies on this map; click to assign a zone or a per-map override.</OrderedWork.Zone.NoBindingTip>
+  <OrderedWork.Zone.ReturnToInherit>Return to inherit</OrderedWork.Zone.ReturnToInherit>
+  <OrderedWork.Zone.ResetAllOverrides>Reset overrides</OrderedWork.Zone.ResetAllOverrides>
+  <OrderedWork.Zone.ResetAllOverridesConfirm>Confirm reset</OrderedWork.Zone.ResetAllOverridesConfirm>
+  <OrderedWork.Zone.ResetAllOverridesArmed>Click the same button again within 5 seconds to reset every zone override of this pawn.</OrderedWork.Zone.ResetAllOverridesArmed>
+  <OrderedWork.Zone.ResetAllOverridesTip>Reset this pawn's overrides on every map: normal zone overrides, own safe-zone lists and enabled states.</OrderedWork.Zone.ResetAllOverridesTip>
+  <OrderedWork.Zone.ResetDone>Reset {0} zone override(s) for {1}.</OrderedWork.Zone.ResetDone>
+  <OrderedWork.Zone.PawnScopePickerTitle>Pawn safe-zone scope</OrderedWork.Zone.PawnScopePickerTitle>
   <OrderedWork.Zone.CopyConfig>Copy zone config</OrderedWork.Zone.CopyConfig>
   <OrderedWork.Zone.PasteConfig>Paste zone config</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Zone configuration copied from {0}.</OrderedWork.Zone.CopyDone>
@@ -109,7 +121,7 @@
   <OrderedWork.Zone.UsedByTip>Used by {0} pawn(s)</OrderedWork.Zone.UsedByTip>
   <OrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</OrderedWork.Zone.Warning>
   <OrderedWork.Zone.ScheduleTitle>Zone</OrderedWork.Zone.ScheduleTitle>
-  <OrderedWork.Zone.ScheduleTitleTip>This pawn's zone restriction for the selected map. Clipboard copies or pastes the pawn's full zone configuration. Global zone management lives in the Zone Manager.</OrderedWork.Zone.ScheduleTitleTip>
+  <OrderedWork.Zone.ScheduleTitleTip>This pawn's zone for the selected map. The normal zone inherits the principal map's zone by name unless overridden here; safe zones use this pawn's per-map override or inherit the map config.</OrderedWork.Zone.ScheduleTitleTip>
   <OrderedWork.Zone.Manager.Title>Zone Manager</OrderedWork.Zone.Manager.Title>
   <OrderedWork.Zone.Manager.Empty>No zones yet. Press New to create one.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; click it again, click the empty list area or press Esc to clear the selection. Selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
@@ -742,12 +754,15 @@
   <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edits the global default enabled value shared by every inheriting map and pawn (current panel map: {0}). On: inheriting maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
   <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edits {0}'s per-map override enabled default. On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
   <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Safe zones: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
-  <OrderedWork.Zone.Manager.SafeZonesResetAll>Reset all overrides</OrderedWork.Zone.Manager.SafeZonesResetAll>
-  <OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirm reset all overrides</OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetAll>Reset everything</OrderedWork.Zone.Manager.SafeZonesResetAll>
+  <OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirm reset everything</OrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
   <OrderedWork.Zone.Manager.SafeZonesResetAllArmed>Click the same reset option again within 5 seconds to reset all map and pawn overrides.</OrderedWork.Zone.Manager.SafeZonesResetAllArmed>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawns>Reset pawns</OrderedWork.Zone.Manager.SafeZonesResetPawns>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>Confirm reset pawns</OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>
-  <OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>Click the same reset option again within 5 seconds to reset pawn own lists and enable overrides.</OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawns>Reset all pawn overrides</OrderedWork.Zone.Manager.SafeZonesResetPawns>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>Confirm reset all pawn overrides</OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>Click the same reset option again within 5 seconds to reset all pawn overrides on every map.</OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMap>Reset pawn overrides on this map</OrderedWork.Zone.Manager.SafeZonesResetPawnMap>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>Confirm reset pawn overrides on this map</OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>
+  <OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.</OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>
   <OrderedWork.Zone.Manager.SafeZonesResetMaps>Reset all map overrides</OrderedWork.Zone.Manager.SafeZonesResetMaps>
   <OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>Confirm reset all map overrides</OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>
   <OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>Click the same reset option again within 5 seconds to reset all map overrides.</OrderedWork.Zone.Manager.SafeZonesResetMapsArmed>
@@ -764,21 +779,22 @@
   <OrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</OrderedWork.Zone.Manager.SafeZoneStateNoSpace>
   <OrderedWork.Zone.Manager.SafeZoneDragTip>Left-drag to reorder; right-click to remove.</OrderedWork.Zone.Manager.SafeZoneDragTip>
   <OrderedWork.Zone.SafeZones.Title>Safe zones</OrderedWork.Zone.SafeZones.Title>
-  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. List mode Inherit/Own controls the zone list (up to 5); enable mode Inherit default/On/Off controls the per-pawn toggle. Inheriting shows the inherited configuration read-only.</OrderedWork.Zone.SafeZones.TitleTip>
-  <OrderedWork.Zone.SafeZones.OpenManager>Open Zone Manager</OrderedWork.Zone.SafeZones.OpenManager>
-  <OrderedWork.Zone.SafeZones.OpenManagerTip>Open the Zone Manager window for the selected map.</OrderedWork.Zone.SafeZones.OpenManagerTip>
+  <OrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. Inherit uses this map's effective safe-zone list and enabled state read-only; Own creates this pawn's per-map override. Click the scope control to toggle the override or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.TitleTip>
   <OrderedWork.Zone.SafeZones.InheritedState>Inherited: {0}</OrderedWork.Zone.SafeZones.InheritedState>
-  <OrderedWork.Zone.SafeZones.InheritedStateTip>Read-only inherited configuration: this map's enabled default (currently {0}). Use the enable control to override it for this pawn.</OrderedWork.Zone.SafeZones.InheritedStateTip>
-  <OrderedWork.Zone.SafeZones.InheritDefault>Inherit default</OrderedWork.Zone.SafeZones.InheritDefault>
+  <OrderedWork.Zone.SafeZones.InheritedStateTip>Read-only inherited state: this map's enabled default (currently {0}). Use the scope control to create this pawn's own override.</OrderedWork.Zone.SafeZones.InheritedStateTip>
   <OrderedWork.Zone.SafeZones.Enabled>On</OrderedWork.Zone.SafeZones.Enabled>
   <OrderedWork.Zone.SafeZones.Disabled>Off</OrderedWork.Zone.SafeZones.Disabled>
-  <OrderedWork.Zone.SafeZones.InheritDefaultTip>Inherit default: use the selected map's inherited default (currently {0}), which follows the global default unless this map is unique.</OrderedWork.Zone.SafeZones.InheritDefaultTip>
-  <OrderedWork.Zone.SafeZones.EnabledTip>Explicitly turn safe zones on for this pawn regardless of the inherited default.</OrderedWork.Zone.SafeZones.EnabledTip>
-  <OrderedWork.Zone.SafeZones.DisabledTip>Explicitly turn safe zones off for this pawn regardless of the inherited default.</OrderedWork.Zone.SafeZones.DisabledTip>
+  <OrderedWork.Zone.SafeZones.EnabledSwitch>Safe zones: {0}</OrderedWork.Zone.SafeZones.EnabledSwitch>
+  <OrderedWork.Zone.SafeZones.EnabledSwitchTip>Own safe-zone enabled state for this pawn on this map. Off pauses evaluations, triggers and restores without deleting the list.</OrderedWork.Zone.SafeZones.EnabledSwitchTip>
   <OrderedWork.Zone.SafeZones.Inherit>Inherit</OrderedWork.Zone.SafeZones.Inherit>
   <OrderedWork.Zone.SafeZones.Own>Own</OrderedWork.Zone.SafeZones.Own>
-  <OrderedWork.Zone.SafeZones.InheritTip>Inherit the selected map's safe-zone list for this pawn.</OrderedWork.Zone.SafeZones.InheritTip>
-  <OrderedWork.Zone.SafeZones.OwnTip>Use this pawn's own safe-zone list for the selected map.</OrderedWork.Zone.SafeZones.OwnTip>
+  <OrderedWork.Zone.SafeZones.InheritTip>Inherits this map's effective safe-zone list and enabled state read-only. Click to enable this pawn's own override for this map or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.InheritTip>
+  <OrderedWork.Zone.SafeZones.OwnTip>Own override for this pawn on this map (safe-zone list and enabled state). Click to disable the override and return to inherit, or reset this pawn's overrides on this map.</OrderedWork.Zone.SafeZones.OwnTip>
+  <OrderedWork.Zone.SafeZones.PawnScopeToggleTip>Enabling copies this map's effective safe-zone list and enabled state into this pawn's own override; disabling returns to inherit.</OrderedWork.Zone.SafeZones.PawnScopeToggleTip>
+  <OrderedWork.Zone.SafeZones.PawnScopeReset>Reset this pawn's overrides on this map</OrderedWork.Zone.SafeZones.PawnScopeReset>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>Confirm reset this pawn's overrides on this map</OrderedWork.Zone.SafeZones.PawnScopeResetConfirm>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetArmed>Click the same reset option again within 5 seconds to clear this pawn's safe-zone and normal-zone overrides on this map.</OrderedWork.Zone.SafeZones.PawnScopeResetArmed>
+  <OrderedWork.Zone.SafeZones.PawnScopeResetTip>Requires a second click within 5 seconds to confirm.</OrderedWork.Zone.SafeZones.PawnScopeResetTip>
   <OrderedWork.Zone.SafeZones.Empty>No safe zones.</OrderedWork.Zone.SafeZones.Empty>
   <OrderedWork.Zone.SafeZones.Add>Add</OrderedWork.Zone.SafeZones.Add>
   <OrderedWork.Zone.SafeZones.AddTip>Add a zone from any map to this pawn's own safe-zone list.</OrderedWork.Zone.SafeZones.AddTip>
