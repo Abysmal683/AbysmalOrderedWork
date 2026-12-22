@@ -92,6 +92,37 @@ namespace OrderedWork.Data
         }
     }
 
+    /// <summary>
+    /// S39a: previous allowed area remembered per pawn+map while safe mode owns
+    /// the pawn's restriction. A record with hadArea=false restores unrestricted.
+    /// </summary>
+    public class PawnSafeZoneMemory : IExposable
+    {
+        public int mapUniqueId;
+        public bool hadArea;
+        public int areaId;
+        public string areaUniqueId = "";
+        public string areaLabel = "";
+        // True once a real threat was seen while this memory was active, so an
+        // explicit calm apply is not immediately undone by the next periodic tick.
+        public bool threatSeen;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref mapUniqueId, "mapUniqueId", 0);
+            Scribe_Values.Look(ref hadArea, "hadArea", false);
+            Scribe_Values.Look(ref areaId, "areaId", 0);
+            Scribe_Values.Look(ref areaUniqueId, "areaUniqueId", "");
+            Scribe_Values.Look(ref areaLabel, "areaLabel", "");
+            Scribe_Values.Look(ref threatSeen, "threatSeen", false);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                if (areaUniqueId == null) areaUniqueId = "";
+                if (areaLabel == null) areaLabel = "";
+            }
+        }
+    }
+
     public class PawnHourFocusOverride : IExposable
     {
         public int hour;
@@ -287,6 +318,34 @@ namespace OrderedWork.Data
                 if (value == null || value.mapUniqueId == 0)
                 {
                     continue;
+                }
+                unique[value.mapUniqueId] = value;
+            }
+            values.Clear();
+            values.AddRange(unique.Values);
+        }
+
+        public static void NormalizeSafeZoneMemories(List<PawnSafeZoneMemory> values)
+        {
+            if (values == null)
+            {
+                return;
+            }
+            Dictionary<int, PawnSafeZoneMemory> unique =
+                new Dictionary<int, PawnSafeZoneMemory>();
+            foreach (PawnSafeZoneMemory value in values)
+            {
+                if (value == null || value.mapUniqueId == 0)
+                {
+                    continue;
+                }
+                value.areaUniqueId = (value.areaUniqueId ?? "").Trim();
+                value.areaLabel = (value.areaLabel ?? "").Trim();
+                if (!value.hadArea)
+                {
+                    value.areaId = 0;
+                    value.areaUniqueId = "";
+                    value.areaLabel = "";
                 }
                 unique[value.mapUniqueId] = value;
             }

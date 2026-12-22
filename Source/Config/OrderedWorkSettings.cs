@@ -43,6 +43,7 @@ namespace OrderedWork
         public int safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;
         public int safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;
         public int safeZoneDistanceWeight = SafeZoneWeights.DefaultDistance;
+        public int safeZoneComfortWeight = SafeZoneWeights.DefaultComfort;
 
         /// <summary>
         /// Configured focus priority column count (1..8). Runtime, policy and UI all
@@ -72,7 +73,8 @@ namespace OrderedWork
                     settings.safeZoneDangerWeight,
                     settings.safeZoneTemperatureWeight,
                     settings.safeZoneEnvironmentWeight,
-                    settings.safeZoneDistanceWeight);
+                    settings.safeZoneDistanceWeight,
+                    settings.safeZoneComfortWeight);
             }
         }
 
@@ -127,6 +129,7 @@ namespace OrderedWork
             Scribe_Values.Look(ref safeZoneTemperatureWeight, "safeZoneTemperatureWeight", SafeZoneWeights.DefaultTemperature);
             Scribe_Values.Look(ref safeZoneEnvironmentWeight, "safeZoneEnvironmentWeight", SafeZoneWeights.DefaultEnvironment);
             Scribe_Values.Look(ref safeZoneDistanceWeight, "safeZoneDistanceWeight", SafeZoneWeights.DefaultDistance);
+            Scribe_Values.Look(ref safeZoneComfortWeight, "safeZoneComfortWeight", SafeZoneWeights.DefaultComfort);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
@@ -144,6 +147,7 @@ namespace OrderedWork
                 safeZoneTemperatureWeight = SafeZoneWeights.Clamp(safeZoneTemperatureWeight);
                 safeZoneEnvironmentWeight = SafeZoneWeights.Clamp(safeZoneEnvironmentWeight);
                 safeZoneDistanceWeight = SafeZoneWeights.Clamp(safeZoneDistanceWeight);
+                safeZoneComfortWeight = SafeZoneWeights.Clamp(safeZoneComfortWeight);
             }
         }
     }

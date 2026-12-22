@@ -14,6 +14,14 @@ namespace OrderedWork.Services
         public float Temperature { get; internal set; }
         public float Environment { get; internal set; }
         public float Distance { get; internal set; }
+        public float Comfort { get; internal set; }
+        public float Food { get; internal set; }
+        public bool EnemyInside { get; internal set; }
+        public int AreaSize { get; internal set; }
+        public int BuildingCount { get; internal set; }
+        public int ItemCount { get; internal set; }
+        public int FoodCount { get; internal set; }
+        public int BedCount { get; internal set; }
         public float BaseScore { get; internal set; }
     }
 
@@ -29,6 +37,7 @@ namespace OrderedWork.Services
         public string NewKey { get; internal set; } = "";
         public float Score { get; internal set; }
         public bool Fallback { get; internal set; }
+        public bool Restored { get; internal set; }
     }
 
     /// <summary>

@@ -27,7 +27,8 @@ namespace OrderedWork.Services
         Spawned = Spawn,
         Load = 6,
         Loaded = Load,
-        Periodic = 7
+        Periodic = 7,
+        Calm = 8
     }
 
     /// <summary>Public trigger facade usable by other modules and Harmony patches.</summary>
@@ -46,6 +47,8 @@ namespace OrderedWork.Services
         public bool Eligible { get; set; }
         public bool SkippedDraft { get; set; }
         public bool Applied { get; set; }
+        public bool RememberedPrevious { get; set; }
+        public string PreviousArea { get; set; } = "";
         public int MapUniqueId { get; set; }
         public SafeZoneDecision Decision { get; set; } = new SafeZoneDecision();
     }
@@ -74,6 +77,25 @@ namespace OrderedWork.Services
             public int HostileCount;
             public int ManhunterCount;
             public List<ThreatPoint> Points = new List<ThreatPoint>();
+            public Dictionary<Area, AreaContentStats> AreaContents =
+                new Dictionary<Area, AreaContentStats>();
+        }
+
+        private sealed class MapThreatState
+        {
+            public bool Initialized;
+            public bool LastThreatPresent;
+        }
+
+        private sealed class AreaContentStats
+        {
+            public int CellCount;
+            public int BuildingCount;
+            public int ItemCount;
+            public int FoodCount;
+            public int BedCount;
+            public float Comfort;
+            public float Food;
         }
 
         private sealed class DraftState
@@ -104,6 +126,8 @@ namespace OrderedWork.Services
 
         private static ConditionalWeakTable<Map, MapThreatSnapshot> threatSnapshots =
             new ConditionalWeakTable<Map, MapThreatSnapshot>();
+        private static ConditionalWeakTable<Map, MapThreatState> threatStates =
+            new ConditionalWeakTable<Map, MapThreatState>();
         private static ConditionalWeakTable<Pawn, DraftState> draftStates =
             new ConditionalWeakTable<Pawn, DraftState>();
         private static int lastMapSignature = int.MinValue;
@@ -186,11 +210,35 @@ namespace OrderedWork.Services
                 + " hasSelection=" + result.Public.Decision.HasSelection
                 + " currentMatched=" + result.Public.Decision.CurrentMatched
                 + " currentSafe=" + result.Public.Decision.CurrentSafe
+                + " previous=" + (string.IsNullOrEmpty(result.Public.PreviousArea)
+                    ? "-" : result.Public.PreviousArea)
+                + " remembered=" + result.Public.RememberedPrevious
                 + ThreatDiagnostics(result);
             if (!string.IsNullOrEmpty(source))
             {
                 detail += " source=" + source;
             }
+            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static void LogRestore(Pawn pawn, Map map, SafeZoneTrigger trigger,
+            string fromLabel, string toLabel, PawnSafeZoneMemory memory, bool missingArea,
+            bool changed, MapThreatSnapshot snapshot)
+        {
+            if (!LogEnabled)
+            {
+                return;
+            }
+            string detail = "pawn=" + PawnName(pawn) + " trigger=" + trigger
+                + " map=" + map.uniqueID + " calm=true restore from=" + fromLabel
+                + " to=" + toLabel + " hadArea=" + memory.hadArea
+                + " rememberedArea=" + MemoryLabel(memory)
+                + " missingArea=" + missingArea + " changed=" + changed
+                + " threats=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " snapshotTick=" + snapshot.BuiltTick;
             OrderedWorkMod.DebugLog("[SafeZone] " + detail,
                 OrderedWorkLogCategory.SafeZone);
         }
@@ -217,7 +265,7 @@ namespace OrderedWork.Services
         private static string FormatWeights(SafeZoneWeights weights)
         {
             return weights.Danger + "/" + weights.Temperature + "/"
-                + weights.Environment + "/" + weights.Distance;
+                + weights.Environment + "/" + weights.Distance + "/" + weights.Comfort;
         }
 
         private static string AppendCandidateScores(List<CandidateArea> candidates,
@@ -247,6 +295,14 @@ namespace OrderedWork.Services
                 builder.Append(",dist=");
                 builder.Append(candidate.Distance.ToString("0.000",
                     System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",comfort=");
+                builder.Append(candidate.Comfort.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",food=");
+                builder.Append(candidate.Food.ToString("0.000",
+                    System.Globalization.CultureInfo.InvariantCulture));
+                builder.Append(",enemyInside=");
+                builder.Append(candidate.EnemyInside);
                 builder.Append(']');
             }
             return builder.ToString();
@@ -280,6 +336,7 @@ namespace OrderedWork.Services
         public static void Reset()
         {
             threatSnapshots = new ConditionalWeakTable<Map, MapThreatSnapshot>();
+            threatStates = new ConditionalWeakTable<Map, MapThreatState>();
             draftStates = new ConditionalWeakTable<Pawn, DraftState>();
             lastMapSignature = int.MinValue;
             lastTickProcessed = -1;
@@ -322,6 +379,7 @@ namespace OrderedWork.Services
         {
             LogMessage("trigger=" + kind + " map="
                 + (map != null ? map.uniqueID.ToString() : "all"));
+            PruneSafeZoneMemories();
             // S35: every trigger evaluates live threats; never reuse a snapshot from
             // a previous threat window (fires, dead hostiles or stale TTL).
             InvalidateThreatSnapshot(map);
@@ -423,23 +481,47 @@ namespace OrderedWork.Services
             {
                 return;
             }
+            MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
+            int snapshotAge = CurrentTick() - snapshot.BuiltTick;
+            bool threatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);
+            MapThreatState state = GetThreatState(map);
+            bool threatStarted = state.Initialized && !state.LastThreatPresent && threatPresent;
+            bool calmTransition = SafeZoneRules.IsCalmTransition(state.Initialized,
+                state.LastThreatPresent, threatPresent);
+            state.Initialized = true;
+            state.LastThreatPresent = threatPresent;
+            SafeZoneTrigger effectiveTrigger = calmTransition
+                ? SafeZoneTrigger.Calm : trigger;
+            if (threatStarted)
+            {
+                LogMessage("threat_start map=" + map.uniqueID + " trigger=" + trigger
+                    + " hostile=" + snapshot.HostileCount
+                    + " manhunter=" + snapshot.ManhunterCount
+                    + " threats=" + snapshot.Points.Count);
+            }
+            if (calmTransition)
+            {
+                LogMessage("calm map=" + map.uniqueID + " trigger=Calm"
+                    + " hostile=0 manhunter=0"
+                    + " snapshotTick=" + snapshot.BuiltTick
+                    + " cacheAge=" + snapshotAge);
+            }
             List<Pawn>? pawns = map.mapPawns.FreeColonists;
             if (pawns == null || pawns.Count == 0)
             {
                 return;
             }
-            MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
-            int snapshotAge = CurrentTick() - snapshot.BuiltTick;
             LogMessage("threat map=" + map.uniqueID + " points=" + snapshot.Points.Count
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
                 + " snapshotTick=" + snapshot.BuiltTick
                 + " cacheAge=" + snapshotAge
-                + " threatNeed=" + SafeZoneRules.HasThreatNeed(snapshot.Points.Count));
+                + " threatNeed=" + threatPresent);
             List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             int eligible = 0;
             int assigned = 0;
+            int restored = 0;
             int skipped = 0;
             int ineligible = 0;
             for (int i = 0; i < pawns.Count; i++)
@@ -450,45 +532,64 @@ namespace OrderedWork.Services
                     ineligible++;
                     if (pawn != null)
                     {
-                        LogSkip(pawn, trigger, "ineligible", null);
+                        bool pendingRestore = !threatPresent
+                            && FindMemory(component?.GetEntry(pawn), map.uniqueID) != null;
+                        LogSkip(pawn, effectiveTrigger,
+                            pendingRestore ? "restore_ineligible" : "ineligible", null);
                     }
                     continue;
                 }
                 eligible++;
+                PawnWorkOrder? entry = component?.GetEntry(pawn);
+                PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                if (memory != null && threatPresent)
+                {
+                    memory.threatSeen = true;
+                }
+                if (memory != null && memory.threatSeen
+                    && SafeZoneRules.ShouldRestoreRememberedArea(true, threatPresent))
+                {
+                    if (RestorePawn(pawn, map, entry!, memory, effectiveTrigger, snapshot))
+                    {
+                        restored++;
+                        continue;
+                    }
+                }
                 InternalResult? result = EvaluateForMap(pawn, map, snapshot,
                     globalNames, component);
                 if (result == null)
                 {
                     skipped++;
-                    LogSkip(pawn, trigger, "no_evaluation", null);
+                    LogSkip(pawn, effectiveTrigger, "no_evaluation", null);
                     continue;
                 }
                 if (!ShouldApply(result, false))
                 {
                     skipped++;
-                    LogSkip(pawn, trigger, SkipReason(result, false), result);
+                    LogSkip(pawn, effectiveTrigger, SkipReason(result, false), result);
                     continue;
                 }
                 if (ApplyResult(pawn, result))
                 {
                     assigned++;
-                    LogAssign(pawn, trigger, result);
+                    LogAssign(pawn, effectiveTrigger, result);
                 }
                 else
                 {
                     skipped++;
-                    LogSkip(pawn, trigger, "same_area", result);
+                    LogSkip(pawn, effectiveTrigger, "same_area", result);
                 }
             }
-            LogMessage("trigger=" + trigger + " map=" + map.uniqueID
+            LogMessage("trigger=" + effectiveTrigger + " map=" + map.uniqueID
                 + " summary pawns=" + pawns.Count + " eligible=" + eligible
-                + " assigned=" + assigned + " skipped=" + skipped
+                + " assigned=" + assigned + " restored=" + restored
+                + " skipped=" + skipped
                 + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
                 + " snapshotTick=" + snapshot.BuiltTick
                 + " cacheAge=" + snapshotAge
-                + " threatNeed=" + SafeZoneRules.HasThreatNeed(snapshot.Points.Count));
+                + " threatNeed=" + threatPresent);
         }
 
         private static InternalResult? EvaluateInternal(Pawn? pawn, bool force)
@@ -634,11 +735,15 @@ namespace OrderedWork.Services
             Area area = candidate.Area;
             List<IntVec3> cells = SampleAreaCells(area, SampleCells);
             float dangerLoad = ThreatLoad(snapshot, area, cells);
+            bool enemyInside = ThreatInside(snapshot, area);
             float danger = SafeZoneRules.DangerScore(dangerLoad);
             float temperature = TemperatureScore(pawn, map, cells);
             float environment = EnvironmentScore(map, cells);
             float distance = SafeZoneRules.DistanceScore(
                 DistanceToArea(pawn.Position, area, cells));
+            AreaContentStats content = GetAreaContentStats(map, area, snapshot);
+            float comfort = content.Comfort;
+            float food = content.Food;
             SafeZoneRuleContext context = new SafeZoneRuleContext
             {
                 Key = candidate.Key,
@@ -647,8 +752,16 @@ namespace OrderedWork.Services
                 Temperature = temperature,
                 Environment = environment,
                 Distance = distance,
+                Comfort = comfort,
+                Food = food,
+                EnemyInside = enemyInside,
+                AreaSize = content.CellCount,
+                BuildingCount = content.BuildingCount,
+                ItemCount = content.ItemCount,
+                FoodCount = content.FoodCount,
+                BedCount = content.BedCount,
                 BaseScore = SafeZoneRules.WeightedScore(danger, temperature, environment,
-                    distance, weights)
+                    distance, comfort, weights, 0f, enemyInside)
             };
             float bonus = SafeZoneApi.InvokeRules(pawn, context);
             return new SafeZoneCandidate
@@ -658,6 +771,9 @@ namespace OrderedWork.Services
                 Temperature = temperature,
                 Environment = environment,
                 Distance = distance,
+                Comfort = comfort,
+                Food = food,
+                EnemyInside = enemyInside,
                 ExternalBonus = bonus
             };
         }
@@ -673,6 +789,15 @@ namespace OrderedWork.Services
                 result.Public.Applied = true;
                 return false;
             }
+            Map? map = pawn.Map;
+            if (map == null)
+            {
+                return false;
+            }
+            RememberPreviousArea(pawn, map, result.ThreatPresent, out bool saved,
+                out string previousLabel);
+            result.Public.RememberedPrevious = saved;
+            result.Public.PreviousArea = previousLabel;
             string oldKey = result.Public.CurrentKey;
             pawn.playerSettings.AreaRestrictionInPawnCurrentMap = result.SelectedArea;
             result.Public.Applied = true;
@@ -680,13 +805,196 @@ namespace OrderedWork.Services
             SafeZoneApi.RaiseChanged(new SafeZoneChangedEventArgs
             {
                 Pawn = pawn,
-                Map = pawn.Map,
+                Map = map,
                 OldKey = oldKey,
                 NewKey = result.Public.Decision.Key,
                 Score = result.Public.Decision.Score,
                 Fallback = result.Public.Decision.Fallback
             });
             return true;
+        }
+
+        private static PawnSafeZoneMemory? FindMemory(PawnWorkOrder? entry, int mapUniqueId)
+        {
+            if (entry?.safeZoneRestore == null)
+            {
+                return null;
+            }
+            for (int i = 0; i < entry.safeZoneRestore.Count; i++)
+            {
+                PawnSafeZoneMemory memory = entry.safeZoneRestore[i];
+                if (memory != null && memory.mapUniqueId == mapUniqueId)
+                {
+                    return memory;
+                }
+            }
+            return null;
+        }
+
+        private static string MemoryLabel(PawnSafeZoneMemory? memory)
+        {
+            if (memory == null)
+            {
+                return "-";
+            }
+            if (!memory.hadArea)
+            {
+                return "Unrestricted";
+            }
+            string label = (memory.areaLabel ?? "").Trim();
+            if (label.Length > 0)
+            {
+                return label;
+            }
+            if (memory.areaId != 0)
+            {
+                return "Area_" + memory.areaId;
+            }
+            return string.IsNullOrEmpty(memory.areaUniqueId)
+                ? "Area" : memory.areaUniqueId;
+        }
+
+        private static string DescribeArea(Area? area)
+        {
+            if (area == null)
+            {
+                return "Unrestricted";
+            }
+            string label = (area.Label ?? "").Trim();
+            return label.Length > 0 ? label : "Area_" + area.ID;
+        }
+
+        private static PawnSafeZoneMemory? RememberPreviousArea(Pawn pawn, Map map,
+            bool threatPresent, out bool saved, out string previousLabel)
+        {
+            saved = false;
+            previousLabel = "Unrestricted";
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                return null;
+            }
+            if (entry.safeZoneRestore == null)
+            {
+                entry.safeZoneRestore = new List<PawnSafeZoneMemory>();
+            }
+            PawnSafeZoneMemory? existing = FindMemory(entry, map.uniqueID);
+            if (!SafeZoneRules.ShouldRememberPreviousArea(existing != null)
+                && existing != null)
+            {
+                if (threatPresent)
+                {
+                    existing.threatSeen = true;
+                }
+                previousLabel = MemoryLabel(existing);
+                return existing;
+            }
+            Area? previous = pawn.playerSettings?.AreaRestrictionInPawnCurrentMap;
+            PawnSafeZoneMemory memory = new PawnSafeZoneMemory
+            {
+                mapUniqueId = map.uniqueID,
+                hadArea = previous != null,
+                threatSeen = threatPresent
+            };
+            if (previous != null)
+            {
+                memory.areaId = previous.ID;
+                memory.areaUniqueId = previous.GetUniqueLoadID() ?? "";
+                memory.areaLabel = (previous.Label ?? "").Trim();
+            }
+            entry.safeZoneRestore.Add(memory);
+            saved = true;
+            previousLabel = MemoryLabel(memory);
+            return memory;
+        }
+
+        private static bool RestorePawn(Pawn pawn, Map map, PawnWorkOrder entry,
+            PawnSafeZoneMemory memory, SafeZoneTrigger trigger,
+            MapThreatSnapshot snapshot)
+        {
+            if (pawn.playerSettings == null)
+            {
+                return false;
+            }
+            Area? current = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+            string fromLabel = DescribeArea(current);
+            Area? target = null;
+            bool areaResolved = false;
+            if (memory.hadArea)
+            {
+                target = ZoneAssignmentService.ResolveRememberedArea(map, memory);
+                areaResolved = target != null;
+            }
+            SafeZoneRestoreTarget targetKind = SafeZoneRules.ResolveRestoreTarget(
+                memory.hadArea, areaResolved);
+            bool missingArea = targetKind == SafeZoneRestoreTarget.MissingArea;
+            if (targetKind != SafeZoneRestoreTarget.Area)
+            {
+                target = null;
+            }
+            string toLabel = DescribeArea(target);
+            bool changed = !SameArea(current, target);
+            if (changed)
+            {
+                pawn.playerSettings.AreaRestrictionInPawnCurrentMap = target;
+                SafeZoneApi.RaiseChanged(new SafeZoneChangedEventArgs
+                {
+                    Pawn = pawn,
+                    Map = map,
+                    OldKey = fromLabel,
+                    NewKey = toLabel,
+                    Score = 0f,
+                    Fallback = false,
+                    Restored = true
+                });
+            }
+            entry.safeZoneRestore?.Remove(memory);
+            LogRestore(pawn, map, trigger, fromLabel, toLabel, memory, missingArea,
+                changed, snapshot);
+            return true;
+        }
+
+        private static void PruneSafeZoneMemories()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return;
+            }
+            HashSet<int>? liveMaps = null;
+            if (Find.Maps != null)
+            {
+                liveMaps = new HashSet<int>();
+                for (int i = 0; i < Find.Maps.Count; i++)
+                {
+                    Map? map = Find.Maps[i];
+                    if (map != null)
+                    {
+                        liveMaps.Add(map.uniqueID);
+                    }
+                }
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry?.safeZoneRestore == null || entry.safeZoneRestore.Count == 0)
+                {
+                    continue;
+                }
+                Pawn? pawn = entry.pawn;
+                if (pawn == null || pawn.Destroyed || pawn.Dead)
+                {
+                    entry.safeZoneRestore.Clear();
+                    continue;
+                }
+                if (liveMaps == null)
+                {
+                    continue;
+                }
+                entry.safeZoneRestore.RemoveAll(memory =>
+                    memory == null || !liveMaps.Contains(memory.mapUniqueId));
+            }
         }
 
         private static bool IsEligiblePawn(Pawn pawn, Map map)
@@ -777,6 +1085,18 @@ namespace OrderedWork.Services
             return load;
         }
 
+        private static bool ThreatInside(MapThreatSnapshot snapshot, Area area)
+        {
+            for (int i = 0; i < snapshot.Points.Count; i++)
+            {
+                if (area[snapshot.Points[i].Cell])
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static float TemperatureScore(Pawn pawn, Map map, List<IntVec3> cells)
         {
             if (cells.Count == 0)
@@ -830,6 +1150,63 @@ namespace OrderedWork.Services
                 standable / cells.Count);
         }
 
+        private static AreaContentStats GetAreaContentStats(Map map, Area area,
+            MapThreatSnapshot snapshot)
+        {
+            if (snapshot.AreaContents == null)
+            {
+                snapshot.AreaContents = new Dictionary<Area, AreaContentStats>();
+            }
+            if (snapshot.AreaContents.TryGetValue(area, out AreaContentStats? cached)
+                && cached != null)
+            {
+                return cached;
+            }
+            AreaContentStats stats = new AreaContentStats
+            {
+                CellCount = Math.Max(0, area.TrueCount)
+            };
+            if (map.listerThings?.AllThings != null)
+            {
+                foreach (Thing thing in map.listerThings.AllThings)
+                {
+                    if (thing == null || thing.Destroyed || thing is Pawn
+                        || !area[thing.Position])
+                    {
+                        continue;
+                    }
+                    if (thing is Building building)
+                    {
+                        stats.BuildingCount++;
+                        if (building is Building_Bed)
+                        {
+                            stats.BedCount++;
+                        }
+                        continue;
+                    }
+                    ThingDef? def = thing.def;
+                    if (def == null)
+                    {
+                        continue;
+                    }
+                    int stack = Math.Max(1, thing.stackCount);
+                    if (def.IsIngestible)
+                    {
+                        stats.FoodCount += stack;
+                    }
+                    else if (def.category == ThingCategory.Item)
+                    {
+                        stats.ItemCount += stack;
+                    }
+                }
+            }
+            stats.Food = SafeZoneRules.FoodScore(stats.FoodCount);
+            stats.Comfort = SafeZoneRules.ComfortScore(stats.CellCount,
+                stats.BuildingCount, stats.ItemCount, stats.FoodCount, stats.BedCount);
+            snapshot.AreaContents[area] = stats;
+            return stats;
+        }
+
         private static float DistanceToArea(IntVec3 position, Area area,
             List<IntVec3> cells)
         {
@@ -853,11 +1230,22 @@ namespace OrderedWork.Services
             return nearest;
         }
 
+        private static MapThreatState GetThreatState(Map map)
+        {
+            if (threatStates.TryGetValue(map, out MapThreatState? found) && found != null)
+            {
+                return found;
+            }
+            MapThreatState state = new MapThreatState();
+            threatStates.Add(map, state);
+            return state;
+        }
+
         private static MapThreatSnapshot GetThreatSnapshot(Map map, bool force)
         {
             MapThreatSnapshot? found;
             MapThreatSnapshot snapshot;
-            if (threatSnapshots.TryGetValue(map, out found))
+            if (threatSnapshots.TryGetValue(map, out found) && found != null)
             {
                 snapshot = found;
             }
@@ -874,6 +1262,7 @@ namespace OrderedWork.Services
                     out int manhunterCount);
                 snapshot.HostileCount = hostileCount;
                 snapshot.ManhunterCount = manhunterCount;
+                snapshot.AreaContents = new Dictionary<Area, AreaContentStats>();
                 snapshot.BuiltTick = tick;
             }
             return snapshot;

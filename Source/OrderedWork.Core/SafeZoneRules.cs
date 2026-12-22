@@ -17,6 +17,14 @@ namespace OrderedWork.Core
         KeepCurrent = 1
     }
 
+    /// <summary>What a calm restore should apply for a remembered previous restriction.</summary>
+    public enum SafeZoneRestoreTarget
+    {
+        Area = 0,
+        Unrestricted = 1,
+        MissingArea = 2
+    }
+
     /// <summary>Legacy schema 1/2 safe-zone entry (Key holds the old definition key). Read only for migration.</summary>
     public sealed class SafeZoneEntry
     {
@@ -48,23 +56,26 @@ namespace OrderedWork.Core
         public const int DefaultTemperature = 25;
         public const int DefaultEnvironment = 15;
         public const int DefaultDistance = 20;
+        public const int DefaultComfort = 15;
 
         public int Danger { get; set; } = DefaultDanger;
         public int Temperature { get; set; } = DefaultTemperature;
         public int Environment { get; set; } = DefaultEnvironment;
         public int Distance { get; set; } = DefaultDistance;
+        public int Comfort { get; set; } = DefaultComfort;
 
         public static SafeZoneWeights Default => new SafeZoneWeights();
 
         public static SafeZoneWeights Clamped(int danger, int temperature, int environment,
-            int distance)
+            int distance, int comfort = DefaultComfort)
         {
             return new SafeZoneWeights
             {
                 Danger = Clamp(danger),
                 Temperature = Clamp(temperature),
                 Environment = Clamp(environment),
-                Distance = Clamp(distance)
+                Distance = Clamp(distance),
+                Comfort = Clamp(comfort)
             };
         }
 
@@ -83,10 +94,13 @@ namespace OrderedWork.Core
 
         public SafeZoneWeights Clamped()
         {
-            return Clamped(Danger, Temperature, Environment, Distance);
+            return Clamped(Danger, Temperature, Environment, Distance, Comfort);
         }
 
-        public int Total => Clamp(Danger) + Clamp(Temperature) + Clamp(Environment) + Clamp(Distance);
+        public int BaseTotal => Clamp(Danger) + Clamp(Temperature) + Clamp(Environment)
+            + Clamp(Distance);
+
+        public int Total => BaseTotal + Clamp(Comfort);
     }
 
     /// <summary>
@@ -99,6 +113,9 @@ namespace OrderedWork.Core
         public float Temperature { get; set; } = 1f;
         public float Environment { get; set; } = 1f;
         public float Distance { get; set; } = 1f;
+        public float Comfort { get; set; } = 1f;
+        public float Food { get; set; }
+        public bool EnemyInside { get; set; }
         public float ExternalBonus { get; set; }
     }
 
@@ -435,6 +452,18 @@ namespace OrderedWork.Core
         public const float EnvironmentRoofWeight = 0.4f;
         public const float EnvironmentLightWeight = 0.3f;
         public const float EnvironmentTerrainWeight = 0.3f;
+        public const float DefaultAreaCapacity = 120f;
+        public const float DefaultBuildingCapacity = 12f;
+        public const float DefaultItemCapacity = 24f;
+        public const float DefaultFoodCapacity = 24f;
+        public const float DefaultBedCapacity = 6f;
+        public const float ComfortAreaWeight = 0.30f;
+        public const float ComfortBuildingWeight = 0.25f;
+        public const float ComfortItemWeight = 0.15f;
+        public const float ComfortFoodWeight = 0.20f;
+        public const float ComfortBedWeight = 0.10f;
+        public const float EnemyInsideScoreMultiplier = 0.25f;
+        public const float ScoreTieEpsilon = 0.0001f;
 
         /// <summary>
         /// S27 entry state on the current map: missing area means the named zone is
@@ -472,6 +501,44 @@ namespace OrderedWork.Core
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// S39b: calm trigger is the falling edge of the map threat state
+        /// (initialized map had real threats and the fresh snapshot has none).
+        /// </summary>
+        public static bool IsCalmTransition(bool initialized, bool previousThreatPresent,
+            bool currentThreatPresent)
+        {
+            return initialized && previousThreatPresent && !currentThreatPresent;
+        }
+
+        /// <summary>S39a: only the first safe-mode assignment remembers the previous area.</summary>
+        public static bool ShouldRememberPreviousArea(bool hasMemory)
+        {
+            return !hasMemory;
+        }
+
+        /// <summary>S39a/S39b: a remembered pawn restores only while the map is calm.</summary>
+        public static bool ShouldRestoreRememberedArea(bool hasMemory, bool threatPresent)
+        {
+            return hasMemory && !threatPresent;
+        }
+
+        /// <summary>
+        /// S39a: no previous area -> unrestricted; deleted remembered area -> behave
+        /// like vanilla deletion (unrestricted); live remembered area -> restore it.
+        /// </summary>
+        public static SafeZoneRestoreTarget ResolveRestoreTarget(bool hadArea,
+            bool areaResolved)
+        {
+            if (!hadArea)
+            {
+                return SafeZoneRestoreTarget.Unrestricted;
+            }
+            return areaResolved
+                ? SafeZoneRestoreTarget.Area
+                : SafeZoneRestoreTarget.MissingArea;
         }
 
         public const int ThreatSnapshotMaxAgeTicks = 250;
@@ -531,8 +598,10 @@ namespace OrderedWork.Core
         public static float WeightedScore(float danger, float temperature, float environment,
             float distance, SafeZoneWeights? weights = null, float externalBonus = 0f)
         {
+            // Legacy four-component overload keeps its original normalization so
+            // callers without comfort input keep their previous scores.
             SafeZoneWeights normalized = (weights ?? SafeZoneWeights.Default).Clamped();
-            int total = normalized.Total;
+            int total = normalized.BaseTotal;
             if (total <= 0)
             {
                 return Clamp01(externalBonus);
@@ -544,6 +613,34 @@ namespace OrderedWork.Core
             return Clamp01(weighted / total + (float.IsNaN(externalBonus) ? 0f : externalBonus));
         }
 
+        public static float WeightedScore(float danger, float temperature, float environment,
+            float distance, float comfort, SafeZoneWeights? weights = null,
+            float externalBonus = 0f, bool enemyInside = false)
+        {
+            SafeZoneWeights normalized = (weights ?? SafeZoneWeights.Default).Clamped();
+            int total = normalized.Total;
+            float score;
+            if (total <= 0)
+            {
+                score = Clamp01(externalBonus);
+            }
+            else
+            {
+                float weighted = Clamp01(danger) * normalized.Danger
+                    + Clamp01(temperature) * normalized.Temperature
+                    + Clamp01(environment) * normalized.Environment
+                    + Clamp01(distance) * normalized.Distance
+                    + Clamp01(comfort) * normalized.Comfort;
+                score = Clamp01(weighted / total
+                    + (float.IsNaN(externalBonus) ? 0f : externalBonus));
+            }
+            if (enemyInside)
+            {
+                score = Clamp01(score * EnemyInsideScoreMultiplier);
+            }
+            return score;
+        }
+
         public static float WeightedScore(SafeZoneCandidate? candidate, SafeZoneWeights? weights)
         {
             if (candidate == null)
@@ -551,14 +648,15 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return WeightedScore(candidate.Danger, candidate.Temperature, candidate.Environment,
-                candidate.Distance, weights, candidate.ExternalBonus);
+                candidate.Distance, candidate.Comfort, weights, candidate.ExternalBonus,
+                candidate.EnemyInside);
         }
 
         public static bool IsSafe(SafeZoneCandidate? candidate, SafeZoneWeights? weights = null,
             float safeThreshold = DefaultSafeThreshold,
             float dangerThreshold = DefaultDangerThreshold)
         {
-            if (candidate == null)
+            if (candidate == null || candidate.EnemyInside)
             {
                 return false;
             }
@@ -590,6 +688,8 @@ namespace OrderedWork.Core
             int currentIndex = -1;
             int bestIndex = -1;
             float bestScore = -1f;
+            float bestComfort = -1f;
+            float bestFood = -1f;
             bool currentSafe = false;
             bool bestSafe = false;
             for (int i = 0; i < candidates.Count; i++)
@@ -609,11 +709,20 @@ namespace OrderedWork.Core
                     currentSafe = safe;
                     decision.Score = score;
                 }
-                // Strictly greater keeps the first list entry on equal scores.
-                if (bestIndex < 0 || score > bestScore)
+                // Higher score wins; on an equal-distance tie a richer area, then
+                // more food, then the earlier list entry wins.
+                bool better = bestIndex < 0
+                    || score > bestScore + ScoreTieEpsilon
+                    || (Math.Abs(score - bestScore) <= ScoreTieEpsilon
+                        && (candidate.Comfort > bestComfort + ScoreTieEpsilon
+                            || (Math.Abs(candidate.Comfort - bestComfort) <= ScoreTieEpsilon
+                                && candidate.Food > bestFood + ScoreTieEpsilon)));
+                if (better)
                 {
                     bestIndex = i;
                     bestScore = score;
+                    bestComfort = candidate.Comfort;
+                    bestFood = candidate.Food;
                     bestSafe = safe;
                 }
             }
@@ -757,6 +866,38 @@ namespace OrderedWork.Core
             return Clamp01(EnvironmentRoofWeight * Clamp01(roofedFraction)
                 + EnvironmentLightWeight * Clamp01(lightFraction)
                 + EnvironmentTerrainWeight * Clamp01(standableFraction));
+        }
+
+        public static float FoodScore(int foodCount, float capacity = DefaultFoodCapacity)
+        {
+            if (float.IsNaN(capacity) || capacity <= 0f || foodCount <= 0)
+            {
+                return 0f;
+            }
+            return Clamp01(foodCount / capacity);
+        }
+
+        /// <summary>
+        /// S40: values bigger and richer areas from cell count plus building, item,
+        /// food (ingestible/nutrition) and bed contents. Monotonic in every count.
+        /// </summary>
+        public static float ComfortScore(int cellCount, int buildingCount, int itemCount,
+            int foodCount, int bedCount)
+        {
+            return Clamp01(ComfortAreaWeight * CountFraction(cellCount, DefaultAreaCapacity)
+                + ComfortBuildingWeight * CountFraction(buildingCount, DefaultBuildingCapacity)
+                + ComfortItemWeight * CountFraction(itemCount, DefaultItemCapacity)
+                + ComfortFoodWeight * FoodScore(foodCount)
+                + ComfortBedWeight * CountFraction(bedCount, DefaultBedCapacity));
+        }
+
+        private static float CountFraction(int count, float capacity)
+        {
+            if (count <= 0 || capacity <= 0f)
+            {
+                return 0f;
+            }
+            return Clamp01(count / capacity);
         }
     }
 }

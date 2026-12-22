@@ -200,6 +200,18 @@ namespace OrderedWork.Data
             {
                 return;
             }
+            for (int i = 0; i < entries.Count; i++)
+            {
+                PawnWorkOrder entry = entries[i];
+                if (entry == null || entry.safeZoneRestore == null)
+                {
+                    continue;
+                }
+                if (entry.pawn == null || entry.pawn.Dead || entry.pawn.Destroyed)
+                {
+                    entry.safeZoneRestore.Clear();
+                }
+            }
             bool keepDestroyed = OrderedWorkMod.Settings != null
                 && OrderedWorkMod.Settings.keepDestroyedPawnOrders;
             entries.RemoveAll(e =>

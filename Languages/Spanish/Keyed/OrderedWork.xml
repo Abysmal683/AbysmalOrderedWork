@@ -758,6 +758,8 @@
   <OrderedWork.Config.General.SafeZoneTemperatureWeightTip>Peso de la temperatura de la zona respecto al rango de confort del peón.</OrderedWork.Config.General.SafeZoneTemperatureWeightTip>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeight>Peso de entorno: {0}</OrderedWork.Config.General.SafeZoneEnvironmentWeight>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>Peso de techo, luz y terreno transitable en la zona.</OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>
+  <OrderedWork.Config.General.SafeZoneComfortWeight>Peso de confort: {0}</OrderedWork.Config.General.SafeZoneComfortWeight>
+  <OrderedWork.Config.General.SafeZoneComfortWeightTip>Peso del tamaño y contenido del área (edificios, camas, objetos y comida).</OrderedWork.Config.General.SafeZoneComfortWeightTip>
   <OrderedWork.Config.General.SafeZoneDistanceWeight>Peso de distancia: {0}</OrderedWork.Config.General.SafeZoneDistanceWeight>
   <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Peso de la distancia entre el peón y la zona.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
   <OrderedWork.Zone.SafeZones.Home>Hogar</OrderedWork.Zone.SafeZones.Home>

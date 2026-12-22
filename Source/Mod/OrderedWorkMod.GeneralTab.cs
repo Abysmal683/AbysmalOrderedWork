@@ -111,6 +111,11 @@ namespace OrderedWork
                         "Environment weight: {0}"), Settings.safeZoneEnvironmentWeight),
                     ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeightTip",
                         "Weight of roof cover, light and walkable terrain in the zone."));
+                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneComfortWeight,
+                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneComfortWeight",
+                        "Comfort weight: {0}"), Settings.safeZoneComfortWeight),
+                    ConfigText("OrderedWork.Config.General.SafeZoneComfortWeightTip",
+                        "Weight of area size and contents (buildings, beds, items and food)."));
                 DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDistanceWeight,
                     string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeight",
                         "Distance weight: {0}"), Settings.safeZoneDistanceWeight),

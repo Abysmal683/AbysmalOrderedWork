@@ -575,6 +575,46 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
+        /// S39a: resolves a remembered safe-zone previous area by live area ID or
+        /// unique load ID only. A deleted area returns null so the caller restores
+        /// unrestricted, matching vanilla Notify_AreaRemoved.
+        /// </summary>
+        public static Area? ResolveRememberedArea(Map? map, PawnSafeZoneMemory? memory)
+        {
+            if (map?.areaManager == null || memory == null || !memory.hadArea)
+            {
+                return null;
+            }
+            if (map.areaManager.AllAreas != null)
+            {
+                foreach (Area area in map.areaManager.AllAreas)
+                {
+                    if (MatchesRememberedArea(area, memory))
+                    {
+                        return area;
+                    }
+                }
+            }
+            Area? home = map.areaManager.Home;
+            return home != null && MatchesRememberedArea(home, memory) ? home : null;
+        }
+
+        private static bool MatchesRememberedArea(Area? area, PawnSafeZoneMemory memory)
+        {
+            if (area == null)
+            {
+                return false;
+            }
+            if (memory.areaId != 0 && area.ID == memory.areaId)
+            {
+                return true;
+            }
+            return !string.IsNullOrEmpty(memory.areaUniqueId)
+                && string.Equals(area.GetUniqueLoadID(), memory.areaUniqueId,
+                    StringComparison.Ordinal);
+        }
+
+        /// <summary>
         /// Resolves a saved binding on a map by area ID, unique load ID, old zoneKey
         /// (legacy definition key or zone name) and finally the saved label (S4).
         /// </summary>
@@ -936,8 +976,47 @@ namespace OrderedWork.Services
                     ApplyBindings(entry, updated, PolicySource.Manual);
                 }
             }
+            // Vanilla Notify_AreaRemoved clears pawns restricted to the deleted area.
+            // A remembered previous area that is deleted becomes unrestricted too,
+            // so a calm restore never points at a dead area.
+            if (component?.entries != null)
+            {
+                foreach (PawnWorkOrder entry in component.entries)
+                {
+                    ClearSafeZoneMemoryForArea(entry, map, area);
+                }
+            }
             area.Delete();
             return affectedIds.Count;
+        }
+
+        private static void ClearSafeZoneMemoryForArea(PawnWorkOrder entry, Map map,
+            Area area)
+        {
+            if (entry?.safeZoneRestore == null || area == null)
+            {
+                return;
+            }
+            string uniqueId = area.GetUniqueLoadID() ?? "";
+            foreach (PawnSafeZoneMemory memory in entry.safeZoneRestore)
+            {
+                if (memory == null || memory.mapUniqueId != map.uniqueID || !memory.hadArea)
+                {
+                    continue;
+                }
+                bool matches = (memory.areaId != 0 && memory.areaId == area.ID)
+                    || (!string.IsNullOrEmpty(memory.areaUniqueId)
+                        && string.Equals(memory.areaUniqueId, uniqueId,
+                            StringComparison.Ordinal));
+                if (!matches)
+                {
+                    continue;
+                }
+                memory.hadArea = false;
+                memory.areaId = 0;
+                memory.areaUniqueId = "";
+                memory.areaLabel = "";
+            }
         }
 
         private static string EntryKey(PawnWorkOrder entry)

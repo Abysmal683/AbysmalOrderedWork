@@ -758,6 +758,8 @@
   <OrderedWork.Config.General.SafeZoneTemperatureWeightTip>Weight of the zone temperature compared with the pawn's comfort range.</OrderedWork.Config.General.SafeZoneTemperatureWeightTip>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeight>Environment weight: {0}</OrderedWork.Config.General.SafeZoneEnvironmentWeight>
   <OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>Weight of roof cover, light and walkable terrain in the zone.</OrderedWork.Config.General.SafeZoneEnvironmentWeightTip>
+  <OrderedWork.Config.General.SafeZoneComfortWeight>Comfort weight: {0}</OrderedWork.Config.General.SafeZoneComfortWeight>
+  <OrderedWork.Config.General.SafeZoneComfortWeightTip>Weight of area size and contents (buildings, beds, items and food).</OrderedWork.Config.General.SafeZoneComfortWeightTip>
   <OrderedWork.Config.General.SafeZoneDistanceWeight>Distance weight: {0}</OrderedWork.Config.General.SafeZoneDistanceWeight>
   <OrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</OrderedWork.Config.General.SafeZoneDistanceWeightTip>
   <OrderedWork.Zone.SafeZones.Home>Home</OrderedWork.Zone.SafeZones.Home>

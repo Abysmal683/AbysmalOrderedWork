@@ -260,6 +260,14 @@ namespace OrderedWork.Tests
                 TestSafeZonePerSaveMigration);
             Run("Safe zone threat need requires real hostile or manhunter pawns with fresh cache",
                 TestSafeZoneThreatRules);
+            Run("Safe zone comfort weight and richness score value bigger richer areas",
+                TestSafeZoneComfortScore);
+            Run("Safe zone selection prefers richer and food-rich areas on a distance tie",
+                TestSafeZoneComfortTieBreak);
+            Run("Safe zone calm restore remembers previous area and clears on calm",
+                TestSafeZoneCalmRestoreRules);
+            Run("Safe zone enemy inside disqualifies and strongly penalizes an area",
+                TestSafeZoneEnemyInsideRules);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -6648,11 +6656,17 @@ namespace OrderedWork.Tests
             AssertEqual(25, defaults.Temperature);
             AssertEqual(15, defaults.Environment);
             AssertEqual(20, defaults.Distance);
+            AssertEqual(15, defaults.Comfort);
+            AssertEqual(115, defaults.Total);
             SafeZoneWeights clamped = SafeZoneWeights.Clamped(-10, 140, 25, 99);
             AssertEqual(0, clamped.Danger);
             AssertEqual(100, clamped.Temperature);
             AssertEqual(25, clamped.Environment);
             AssertEqual(99, clamped.Distance);
+            AssertEqual(15, clamped.Comfort);
+            SafeZoneWeights clampedComfort = SafeZoneWeights.Clamped(10, 20, 30, 40, 150);
+            AssertEqual(100, clampedComfort.Comfort);
+            AssertEqual(0, SafeZoneWeights.Clamped(10, 20, 30, 40, -5).Comfort);
             AssertEqual(100, SafeZoneWeights.Clamp(100));
             AssertEqual(0, SafeZoneWeights.Clamp(-1));
         }
@@ -6674,9 +6688,149 @@ namespace OrderedWork.Tests
                 Temperature = 0f,
                 Environment = 0f,
                 Distance = 0f,
+                Comfort = 1f,
                 ExternalBonus = 0.2f
             };
-            AssertEqualFloat(0.6f, SafeZoneRules.WeightedScore(candidate, weights));
+            AssertEqualFloat(55f / 115f + 0.2f, SafeZoneRules.WeightedScore(candidate, weights));
+            candidate.Comfort = 0f;
+            AssertEqualFloat(40f / 115f + 0.2f, SafeZoneRules.WeightedScore(candidate, weights));
+        }
+
+        private static void TestSafeZoneComfortScore()
+        {
+            AssertEqualFloat(1f, SafeZoneRules.ComfortScore(120, 12, 24, 24, 6));
+            AssertEqualFloat(0.5f, SafeZoneRules.ComfortScore(60, 6, 12, 12, 3));
+            AssertEqualFloat(0.3f, SafeZoneRules.ComfortScore(120, 0, 0, 0, 0));
+            AssertEqualFloat(0.15f, SafeZoneRules.ComfortScore(60, 0, 0, 0, 0));
+            AssertEqualFloat(0f, SafeZoneRules.ComfortScore(-1, -1, -1, -1, -1));
+            Assert(SafeZoneRules.ComfortScore(240, 0, 0, 0, 0)
+                    >= SafeZoneRules.ComfortScore(60, 0, 0, 0, 0),
+                "A bigger area never scores lower than a smaller one");
+            Assert(SafeZoneRules.ComfortScore(60, 6, 12, 12, 3)
+                    > SafeZoneRules.ComfortScore(60, 0, 0, 0, 0),
+                "More contents raise the comfort score of an equal area");
+            AssertEqualFloat(0f, SafeZoneRules.FoodScore(0));
+            AssertEqualFloat(0.5f, SafeZoneRules.FoodScore(12));
+            AssertEqualFloat(1f, SafeZoneRules.FoodScore(24));
+            AssertEqualFloat(1f, SafeZoneRules.FoodScore(99));
+            AssertEqualFloat(0f, SafeZoneRules.FoodScore(-1));
+            AssertEqualFloat(0f, SafeZoneRules.FoodScore(12, 0f));
+
+            SafeZoneWeights defaults = SafeZoneWeights.Default;
+            AssertEqualFloat(1f, SafeZoneRules.WeightedScore(1f, 1f, 1f, 1f, 1f, defaults));
+            AssertEqualFloat(40f / 115f,
+                SafeZoneRules.WeightedScore(1f, 0f, 0f, 0f, 0f, defaults));
+            AssertEqualFloat(15f / 115f,
+                SafeZoneRules.WeightedScore(0f, 0f, 0f, 0f, 1f, defaults));
+            SafeZoneWeights comfortOnly = new SafeZoneWeights
+            {
+                Danger = 0, Temperature = 0, Environment = 0, Distance = 0, Comfort = 100
+            };
+            AssertEqualFloat(0.5f,
+                SafeZoneRules.WeightedScore(0f, 0f, 0f, 0f, 0.5f, comfortOnly));
+            SafeZoneWeights zero = new SafeZoneWeights
+            {
+                Danger = 0, Temperature = 0, Environment = 0, Distance = 0, Comfort = 0
+            };
+            AssertEqualFloat(0f, SafeZoneRules.WeightedScore(1f, 1f, 1f, 1f, 1f, zero));
+        }
+
+        private static void TestSafeZoneComfortTieBreak()
+        {
+            SafeZoneWeights scoreOnly = new SafeZoneWeights
+            {
+                Danger = 100, Temperature = 0, Environment = 0, Distance = 0, Comfort = 0
+            };
+            SafeZoneCandidate less = SafeCandidate("less", 1f, 1f, 1f, 1f);
+            less.Comfort = 0.2f;
+            less.Food = 0f;
+            SafeZoneCandidate richer = SafeCandidate("richer", 1f, 1f, 1f, 1f);
+            richer.Comfort = 0.8f;
+            richer.Food = 0.1f;
+            SafeZoneDecision decision = SafeZoneRules.Select(null,
+                new[] { less, richer }, scoreOnly);
+            AssertEqual("richer", decision.Key);
+            Assert(decision.HasSelection, "Richer area breaks an equal-distance tie");
+
+            SafeZoneCandidate lean = SafeCandidate("lean", 1f, 1f, 1f, 1f);
+            lean.Comfort = 0.5f;
+            lean.Food = 0.2f;
+            SafeZoneCandidate foodie = SafeCandidate("foodie", 1f, 1f, 1f, 1f);
+            foodie.Comfort = 0.5f;
+            foodie.Food = 0.9f;
+            SafeZoneDecision food = SafeZoneRules.Select(null,
+                new[] { lean, foodie }, scoreOnly);
+            AssertEqual("foodie", food.Key);
+            Assert(food.HasSelection, "Food breaks a richness tie");
+
+            SafeZoneCandidate first = SafeCandidate("first", 1f, 1f, 1f, 1f);
+            first.Comfort = 0.5f;
+            first.Food = 0.5f;
+            SafeZoneCandidate second = SafeCandidate("second", 1f, 1f, 1f, 1f);
+            second.Comfort = 0.5f;
+            second.Food = 0.5f;
+            SafeZoneDecision order = SafeZoneRules.Select(null,
+                new[] { first, second }, scoreOnly);
+            AssertEqual("first", order.Key);
+            Assert(order.HasSelection, "Fully equal candidates keep list order");
+        }
+
+        private static void TestSafeZoneEnemyInsideRules()
+        {
+            SafeZoneCandidate enemy = SafeCandidate("enemy", 1f, 1f, 1f, 1f);
+            enemy.Comfort = 1f;
+            enemy.EnemyInside = true;
+            SafeZoneCandidate safe = SafeCandidate("safe", 0.8f, 0.8f, 0.8f, 0.8f);
+            safe.Comfort = 0.8f;
+            AssertEqualFloat(0.25f,
+                SafeZoneRules.WeightedScore(enemy, SafeZoneWeights.Default));
+            Assert(!SafeZoneRules.IsSafe(enemy, SafeZoneWeights.Default),
+                "An enemy inside disqualifies the area");
+            Assert(SafeZoneRules.IsSafe(safe, SafeZoneWeights.Default),
+                "A clear area with good components stays safe");
+            SafeZoneDecision decision = SafeZoneRules.Select(null,
+                new[] { enemy, safe }, SafeZoneWeights.Default);
+            AssertEqual("safe", decision.Key);
+            Assert(decision.Safe && !decision.Fallback,
+                "Selection avoids an area with enemies inside");
+            AssertEqualFloat(0.25f,
+                SafeZoneRules.WeightedScore(1f, 1f, 1f, 1f, 1f,
+                    SafeZoneWeights.Default, 0f, true));
+        }
+
+        private static void TestSafeZoneCalmRestoreRules()
+        {
+            Assert(!SafeZoneRules.IsCalmTransition(false, true, false),
+                "An uninitialized map is not a calm transition");
+            Assert(SafeZoneRules.IsCalmTransition(true, true, false),
+                "Threat present dropping to zero is a calm transition");
+            Assert(!SafeZoneRules.IsCalmTransition(true, true, true),
+                "Ongoing threat is not a calm transition");
+            Assert(!SafeZoneRules.IsCalmTransition(true, false, false),
+                "Already calm is not a calm transition");
+            Assert(!SafeZoneRules.IsCalmTransition(true, false, true),
+                "Threat starting is not a calm transition");
+
+            Assert(SafeZoneRules.ShouldRememberPreviousArea(false),
+                "First safe assignment remembers the previous area");
+            Assert(!SafeZoneRules.ShouldRememberPreviousArea(true),
+                "Later safe assignments keep the original remembered area");
+            Assert(SafeZoneRules.ShouldRestoreRememberedArea(true, false),
+                "A remembered pawn restores on a calm map");
+            Assert(!SafeZoneRules.ShouldRestoreRememberedArea(true, true),
+                "A remembered pawn waits while a threat is present");
+            Assert(!SafeZoneRules.ShouldRestoreRememberedArea(false, false),
+                "A pawn without memory is not restored");
+
+            Assert(SafeZoneRules.ResolveRestoreTarget(true, true)
+                    == SafeZoneRestoreTarget.Area,
+                "A live remembered area restores that area");
+            Assert(SafeZoneRules.ResolveRestoreTarget(false, false)
+                    == SafeZoneRestoreTarget.Unrestricted,
+                "No previous area restores unrestricted");
+            Assert(SafeZoneRules.ResolveRestoreTarget(true, false)
+                    == SafeZoneRestoreTarget.MissingArea,
+                "A deleted remembered area behaves like vanilla deletion");
         }
 
         private static void TestSafeZoneScoreHelpers()
