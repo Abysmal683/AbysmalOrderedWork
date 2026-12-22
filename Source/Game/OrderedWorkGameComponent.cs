@@ -22,8 +22,11 @@ namespace OrderedWork.Data
         // R39: per-save global default enabled (per-save replacement for the legacy mod setting).
         public bool safeZoneDefaultEnabled;
         public bool safeZoneDefaultEnabledInitialized;
-        // R39: standard map presented for editing safe zones (0 = first settlement/home).
-        public int safeZoneSourceMapUniqueId;
+        // R40: standard map presented for editing safe zones (-1 = first settlement/home).
+        // Legacy saves stored 0 as the unset sentinel; migrated once to -1 so map 0
+        // stays a valid selectable source map.
+        public int safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
+        public bool safeZoneSourceMapSentinelMigrated = true;
         // R39: optional per-map override blocks; absence inherits the global default.
         public List<SafeZoneMapOverride> safeZoneMapOverrides = new List<SafeZoneMapOverride>();
         public bool initialized;
@@ -93,7 +96,9 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref safeZoneDefaultEnabledInitialized,
                 "safeZoneDefaultEnabledInitialized", false);
             Scribe_Values.Look(ref safeZoneSourceMapUniqueId,
-                "safeZoneSourceMapUniqueId", 0);
+                "safeZoneSourceMapUniqueId", SafeZoneRules.UnsetMapUniqueId);
+            Scribe_Values.Look(ref safeZoneSourceMapSentinelMigrated,
+                "safeZoneSourceMapSentinelMigrated", false);
             Scribe_Collections.Look(ref safeZoneMapOverrides, "safeZoneMapOverrides",
                 LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
@@ -120,6 +125,16 @@ namespace OrderedWork.Data
             }
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
+                if (!safeZoneSourceMapSentinelMigrated)
+                {
+                    safeZoneSourceMapUniqueId = SafeZoneRules.NormalizeSourceMapUniqueId(
+                        safeZoneSourceMapUniqueId, true);
+                    safeZoneSourceMapSentinelMigrated = true;
+                }
+                else if (safeZoneSourceMapUniqueId < 0)
+                {
+                    safeZoneSourceMapUniqueId = SafeZoneRules.UnsetMapUniqueId;
+                }
                 PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)

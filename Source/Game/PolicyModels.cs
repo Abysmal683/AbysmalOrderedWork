@@ -391,7 +391,7 @@ namespace OrderedWork.Data
                 new Dictionary<int, PawnSafeZoneMemory>();
             foreach (PawnSafeZoneMemory value in values)
             {
-                if (value == null || value.mapUniqueId == 0)
+                if (value == null || value.mapUniqueId < 0)
                 {
                     continue;
                 }
@@ -430,7 +430,7 @@ namespace OrderedWork.Data
                 new Dictionary<int, PawnSafeZoneList>();
             foreach (PawnSafeZoneList? value in values)
             {
-                if (value == null || value.mapUniqueId == 0)
+                if (value == null || value.mapUniqueId < 0)
                 {
                     continue;
                 }
@@ -451,7 +451,7 @@ namespace OrderedWork.Data
                 new Dictionary<int, SafeZoneMapOverride>();
             foreach (SafeZoneMapOverride? value in values)
             {
-                if (value == null || value.mapUniqueId == 0)
+                if (value == null || value.mapUniqueId < 0)
                 {
                     continue;
                 }

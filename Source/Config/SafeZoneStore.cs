@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OrderedWork.Core;
 using OrderedWork.Data;
+using OrderedWork.Services;
 using Verse;
 
 namespace OrderedWork.Config
@@ -85,6 +86,13 @@ namespace OrderedWork.Config
                 component.safeZoneDefaultEnabledInitialized = true;
                 changed = true;
             }
+            if (!component.safeZoneSourceMapSentinelMigrated)
+            {
+                component.safeZoneSourceMapUniqueId = SafeZoneRules.NormalizeSourceMapUniqueId(
+                    component.safeZoneSourceMapUniqueId, true);
+                component.safeZoneSourceMapSentinelMigrated = true;
+                changed = true;
+            }
             if (component.safeZoneMapOverrides == null)
             {
                 component.safeZoneMapOverrides = new List<SafeZoneMapOverride>();
@@ -93,6 +101,11 @@ namespace OrderedWork.Config
             else
             {
                 PolicyValidation.NormalizeSafeZoneMapOverrides(component.safeZoneMapOverrides);
+                if (RemoveMapOverrideRaw(component,
+                        SafeZoneService.ResolveSourceMapUniqueId()))
+                {
+                    changed = true;
+                }
             }
             if (MigrateLegacyPawnLists(component))
             {
@@ -290,39 +303,65 @@ namespace OrderedWork.Config
             return true;
         }
 
-        /// <summary>Stored per-save source-map unique id (0 = automatic first settlement/home).</summary>
+        /// <summary>Stored per-save source-map unique id (-1 = automatic first settlement/home).</summary>
         public static int CopySourceMapUniqueId()
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
-                return 0;
+                return SafeZoneRules.UnsetMapUniqueId;
             }
             EnsureInitialized(component);
-            return component.safeZoneSourceMapUniqueId;
+            return component.safeZoneSourceMapUniqueId < 0
+                ? SafeZoneRules.UnsetMapUniqueId
+                : component.safeZoneSourceMapUniqueId;
         }
 
-        /// <summary>Stores the chosen safe-zone source map unique id for this save.</summary>
+        /// <summary>
+        /// Stores the chosen safe-zone source map unique id for this save. The
+        /// source map cannot use a per-map override, so any override on the new
+        /// or old source map is cleared (the old source returns to inherit).
+        /// </summary>
         public static bool SaveSourceMapUniqueId(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
+            if (component == null || mapUniqueId < SafeZoneRules.UnsetMapUniqueId)
             {
                 return false;
             }
             EnsureInitialized(component);
+            int oldResolved = SafeZoneService.ResolveSourceMapUniqueId();
+            bool changed = false;
             if (component.safeZoneSourceMapUniqueId != mapUniqueId)
             {
                 component.safeZoneSourceMapUniqueId = mapUniqueId;
+                changed = true;
+            }
+            component.safeZoneSourceMapSentinelMigrated = true;
+            if (RemoveMapOverrideRaw(component, oldResolved))
+            {
+                changed = true;
+            }
+            if (RemoveMapOverrideRaw(component, mapUniqueId))
+            {
+                changed = true;
+            }
+            int newResolved = SafeZoneService.ResolveSourceMapUniqueId();
+            if (RemoveMapOverrideRaw(component, newResolved))
+            {
+                changed = true;
+            }
+            if (changed)
+            {
                 version++;
             }
             return true;
         }
 
-        internal static SafeZoneMapOverride? FindMapOverride(
+        private static SafeZoneMapOverride? FindMapOverrideRaw(
             OrderedWorkGameComponent? component, int mapUniqueId)
         {
-            if (component?.safeZoneMapOverrides == null || mapUniqueId == 0)
+            if (component?.safeZoneMapOverrides == null || mapUniqueId < 0)
             {
                 return null;
             }
@@ -335,6 +374,40 @@ namespace OrderedWork.Config
                 }
             }
             return null;
+        }
+
+        private static bool RemoveMapOverrideRaw(OrderedWorkGameComponent? component,
+            int mapUniqueId)
+        {
+            SafeZoneMapOverride? entry = FindMapOverrideRaw(component, mapUniqueId);
+            if (entry == null)
+            {
+                return false;
+            }
+            component!.safeZoneMapOverrides.Remove(entry);
+            return true;
+        }
+
+        private static bool IsSourceMap(OrderedWorkGameComponent? component,
+            int mapUniqueId)
+        {
+            if (component == null || mapUniqueId < 0)
+            {
+                return false;
+            }
+            int sourceId = SafeZoneService.ResolveSourceMapUniqueId();
+            return sourceId >= 0 && sourceId == mapUniqueId;
+        }
+
+        internal static SafeZoneMapOverride? FindMapOverride(
+            OrderedWorkGameComponent? component, int mapUniqueId)
+        {
+            if (component?.safeZoneMapOverrides == null || mapUniqueId < 0
+                || IsSourceMap(component, mapUniqueId))
+            {
+                return null;
+            }
+            return FindMapOverrideRaw(component, mapUniqueId);
         }
 
         public static bool HasMapOverride(int mapUniqueId)
@@ -383,12 +456,20 @@ namespace OrderedWork.Config
         public static bool EnableMapOverride(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null || mapUniqueId == 0)
+            if (component == null || mapUniqueId < 0)
             {
                 return false;
             }
             EnsureInitialized(component);
-            if (FindMapOverride(component, mapUniqueId) != null)
+            if (IsSourceMap(component, mapUniqueId))
+            {
+                if (RemoveMapOverrideRaw(component, mapUniqueId))
+                {
+                    version++;
+                }
+                return false;
+            }
+            if (FindMapOverrideRaw(component, mapUniqueId) != null)
             {
                 return false;
             }
@@ -412,16 +493,24 @@ namespace OrderedWork.Config
             bool enabledDefault)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null || mapUniqueId == 0)
+            if (component == null || mapUniqueId < 0)
             {
                 return false;
             }
             EnsureInitialized(component);
+            if (IsSourceMap(component, mapUniqueId))
+            {
+                if (RemoveMapOverrideRaw(component, mapUniqueId))
+                {
+                    version++;
+                }
+                return false;
+            }
             if (component.safeZoneMapOverrides == null)
             {
                 component.safeZoneMapOverrides = new List<SafeZoneMapOverride>();
             }
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
+            SafeZoneMapOverride? mapOverride = FindMapOverrideRaw(component, mapUniqueId);
             if (mapOverride == null)
             {
                 mapOverride = new SafeZoneMapOverride { mapUniqueId = mapUniqueId };
@@ -437,12 +526,12 @@ namespace OrderedWork.Config
         public static bool DisableMapOverride(int mapUniqueId)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (component == null)
+            if (component == null || mapUniqueId < 0)
             {
                 return false;
             }
             EnsureInitialized(component);
-            SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
+            SafeZoneMapOverride? mapOverride = FindMapOverrideRaw(component, mapUniqueId);
             if (mapOverride == null)
             {
                 return false;
@@ -488,7 +577,7 @@ namespace OrderedWork.Config
         internal static PawnSafeZoneList? FindPawnMapList(PawnWorkOrder? entry,
             int mapUniqueId)
         {
-            if (entry?.safeZoneMapLists == null || mapUniqueId == 0)
+            if (entry?.safeZoneMapLists == null || mapUniqueId < 0)
             {
                 return null;
             }
@@ -507,7 +596,7 @@ namespace OrderedWork.Config
         public static SafeZoneMode ResolvePawnListMode(PawnWorkOrder? entry,
             int mapUniqueId)
         {
-            if (entry == null)
+            if (entry == null || mapUniqueId < 0)
             {
                 return SafeZoneMode.Inherit;
             }
@@ -524,7 +613,7 @@ namespace OrderedWork.Config
         public static List<string> CopyPawnMapNames(PawnWorkOrder? entry,
             int mapUniqueId)
         {
-            if (entry == null)
+            if (entry == null || mapUniqueId < 0)
             {
                 return new List<string>();
             }
@@ -567,7 +656,7 @@ namespace OrderedWork.Config
         public static bool SetPawnMapMode(PawnWorkOrder? entry, int mapUniqueId,
             SafeZoneMode mode)
         {
-            if (entry == null || mapUniqueId == 0)
+            if (entry == null || mapUniqueId < 0)
             {
                 return false;
             }
@@ -614,7 +703,7 @@ namespace OrderedWork.Config
         public static bool SavePawnMapNames(PawnWorkOrder? entry, int mapUniqueId,
             IEnumerable<string>? names)
         {
-            if (entry == null || mapUniqueId == 0)
+            if (entry == null || mapUniqueId < 0)
             {
                 return false;
             }

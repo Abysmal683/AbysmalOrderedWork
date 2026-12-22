@@ -542,7 +542,9 @@ namespace OrderedWork.Services
             }
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            int mapUniqueId = pawn.Map != null ? pawn.Map.uniqueID : 0;
+            int mapUniqueId = pawn.Map != null
+                ? pawn.Map.uniqueID
+                : SafeZoneRules.UnsetMapUniqueId;
             return SafeZoneStore.CopyEffectivePawnNames(component, entry, mapUniqueId,
                 SafeZoneStore.CopyEffectiveNames());
         }
@@ -559,7 +561,11 @@ namespace OrderedWork.Services
                 return null;
             }
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            int saved = component != null ? component.safeZoneSourceMapUniqueId : 0;
+            int saved = component != null
+                ? SafeZoneRules.NormalizeSourceMapUniqueId(
+                    component.safeZoneSourceMapUniqueId,
+                    !component.safeZoneSourceMapSentinelMigrated)
+                : SafeZoneRules.UnsetMapUniqueId;
             List<SafeZoneSourceMap> candidates = new List<SafeZoneSourceMap>();
             List<Map> maps = new List<Map>();
             for (int i = 0; i < Find.Maps.Count; i++)
@@ -598,7 +604,7 @@ namespace OrderedWork.Services
                 maps.Add(map);
             }
             int uniqueId = SafeZoneRules.ResolveSourceMapUniqueId(saved, candidates);
-            if (uniqueId == 0)
+            if (uniqueId < 0)
             {
                 return null;
             }
@@ -615,7 +621,7 @@ namespace OrderedWork.Services
         public static int ResolveSourceMapUniqueId()
         {
             Map? map = ResolveSourceMap();
-            return map != null ? map.uniqueID : 0;
+            return map != null ? map.uniqueID : SafeZoneRules.UnsetMapUniqueId;
         }
 
         /// <summary>
@@ -634,7 +640,8 @@ namespace OrderedWork.Services
                 for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
                 {
                     SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
-                    if (mapOverride != null && mapOverride.mapUniqueId != 0)
+                    if (mapOverride != null && mapOverride.mapUniqueId >= 0
+                        && SafeZoneStore.HasMapOverride(mapOverride.mapUniqueId))
                     {
                         return true;
                     }
@@ -681,7 +688,7 @@ namespace OrderedWork.Services
                 for (int i = 0; i < component.safeZoneMapOverrides.Count; i++)
                 {
                     SafeZoneMapOverride? mapOverride = component.safeZoneMapOverrides[i];
-                    if (mapOverride != null && mapOverride.mapUniqueId != 0)
+                    if (mapOverride != null && mapOverride.mapUniqueId >= 0)
                     {
                         reset++;
                     }
@@ -900,13 +907,17 @@ namespace OrderedWork.Services
             Map? map = pawn.Map;
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            int initialMapId = map != null ? map.uniqueID : 0;
+            int initialMapId = map != null
+                ? map.uniqueID
+                : SafeZoneRules.UnsetMapUniqueId;
             if (!IsPawnEnabled(component, entry, initialMapId))
             {
                 result.Public.Eligible = false;
                 result.Public.Disabled = true;
                 result.Public.SkippedDraft = pawn.Drafted;
-                result.Public.MapUniqueId = map != null ? map.uniqueID : -1;
+                result.Public.MapUniqueId = map != null
+                    ? map.uniqueID
+                    : SafeZoneRules.UnsetMapUniqueId;
                 return result;
             }
             if (!SafeZoneRules.IsMapUsable(map != null, map?.Disposed == true)

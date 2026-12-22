@@ -136,6 +136,22 @@ namespace OrderedWork.Core
         public bool Available { get; set; } = true;
     }
 
+    /// <summary>R40: one map-local zone name before cross-map aggregation.</summary>
+    public sealed class SafeZoneZoneSource
+    {
+        public string Name { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string MapLabel { get; set; } = "";
+    }
+
+    /// <summary>R40: one unique zone name aggregated across all maps.</summary>
+    public sealed class SafeZoneZoneName
+    {
+        public string Name { get; set; } = "";
+        public string Label { get; set; } = "";
+        public List<string> MapLabels { get; set; } = new List<string>();
+    }
+
     /// <summary>R39: where safe-zone list/enable edits are written in the Zone Manager.</summary>
     public enum SafeZoneEditScope
     {
@@ -185,6 +201,7 @@ namespace OrderedWork.Core
         public const int MaxZones = 5;
         public const string HomeKey = "home";
         public const string HomeName = "Home";
+        public const int UnsetMapUniqueId = -1;
 
         public static bool IsHomeKey(string? key)
         {
@@ -283,11 +300,123 @@ namespace OrderedWork.Core
         /// empty list stays empty), otherwise the global default (unset = [Home]).
         /// </summary>
         public static List<string> MapEffectiveNames(bool hasMapOverride,
-            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames)
+            IEnumerable<string>? mapOverrideNames, IEnumerable<string>? globalNames,
+            bool isSourceMap = false)
         {
-            return hasMapOverride
+            return UseMapOverride(isSourceMap, hasMapOverride)
                 ? NormalizeNames(mapOverrideNames)
                 : EffectiveNames(globalNames);
+        }
+
+        /// <summary>
+        /// R40: the source map never uses a per-map override; it always resolves
+        /// to the global default. Other maps may use their override.
+        /// </summary>
+        public static bool UseMapOverride(bool isSourceMap, bool hasMapOverride)
+        {
+            return !isSourceMap && hasMapOverride;
+        }
+
+        public static bool ShouldClearMapOverrideForSource(bool isSourceMap,
+            bool hasMapOverride)
+        {
+            return isSourceMap && hasMapOverride;
+        }
+
+        public static bool AllowUniqueMapOverride(bool isSourceMap)
+        {
+            return !isSourceMap;
+        }
+
+        /// <summary>
+        /// R40: legacy saves used 0 as the unset source-map sentinel; migrate that
+        /// old 0 to -1 once so new saves can select the real map with uniqueID 0.
+        /// </summary>
+        public static int NormalizeSourceMapUniqueId(int storedSourceMapUniqueId,
+            bool migrateLegacyZero)
+        {
+            if (storedSourceMapUniqueId < 0
+                || (migrateLegacyZero && storedSourceMapUniqueId == 0))
+            {
+                return UnsetMapUniqueId;
+            }
+            return storedSourceMapUniqueId;
+        }
+
+        /// <summary>
+        /// R40: the enable-safe-zones switch edits the map override default when
+        /// the map has a unique override, otherwise the global default for
+        /// inheriting maps. The source map never has a map override.
+        /// </summary>
+        public static SafeZoneEditScope ResolveEnabledSwitchScope(bool isUniqueMap,
+            bool isSourceMap)
+        {
+            if (!isSourceMap && isUniqueMap)
+            {
+                return SafeZoneEditScope.MapOverride;
+            }
+            return SafeZoneEditScope.GlobalDefault;
+        }
+
+        public static List<SafeZoneZoneName> AggregateZoneNames(
+            IEnumerable<SafeZoneZoneSource>? sources,
+            IEnumerable<string>? presentNames = null)
+        {
+            List<SafeZoneZoneName> result = new List<SafeZoneZoneName>();
+            if (sources == null)
+            {
+                return result;
+            }
+            List<string> present = NormalizeNames(presentNames);
+            Dictionary<string, int> byName =
+                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (SafeZoneZoneSource? source in sources)
+            {
+                if (source == null)
+                {
+                    continue;
+                }
+                string name = (source.Name ?? "").Trim();
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+                if (IsHomeKey(name))
+                {
+                    name = HomeName;
+                }
+                if (ContainsName(present, name))
+                {
+                    continue;
+                }
+                string label = (source.Label ?? "").Trim();
+                string mapLabel = (source.MapLabel ?? "").Trim();
+                if (byName.TryGetValue(name, out int index))
+                {
+                    SafeZoneZoneName existing = result[index];
+                    if (existing.Label.Length == 0 && label.Length > 0)
+                    {
+                        existing.Label = label;
+                    }
+                    if (mapLabel.Length > 0 && !ContainsName(existing.MapLabels, mapLabel))
+                    {
+                        existing.MapLabels.Add(mapLabel);
+                    }
+                    continue;
+                }
+                SafeZoneZoneName entry = new SafeZoneZoneName
+                {
+                    Name = name,
+                    Label = label.Length > 0 ? label : name
+                };
+                if (mapLabel.Length > 0)
+                {
+                    entry.MapLabels.Add(mapLabel);
+                }
+                byName[name] = result.Count;
+                result.Add(entry);
+            }
+            return result;
         }
 
         /// <summary>
@@ -343,9 +472,9 @@ namespace OrderedWork.Core
         {
             if (maps == null || maps.Count == 0)
             {
-                return 0;
+                return UnsetMapUniqueId;
             }
-            if (savedSourceMapUniqueId != 0)
+            if (savedSourceMapUniqueId >= 0)
             {
                 for (int i = 0; i < maps.Count; i++)
                 {
@@ -357,11 +486,11 @@ namespace OrderedWork.Core
                     }
                 }
             }
-            int firstAvailable = 0;
+            int firstAvailable = UnsetMapUniqueId;
             for (int i = 0; i < maps.Count; i++)
             {
                 SafeZoneSourceMap? map = maps[i];
-                if (map == null || !map.Available || map.UniqueId == 0)
+                if (map == null || !map.Available || map.UniqueId < 0)
                 {
                     continue;
                 }
@@ -369,7 +498,7 @@ namespace OrderedWork.Core
                 {
                     return map.UniqueId;
                 }
-                if (firstAvailable == 0)
+                if (firstAvailable < 0)
                 {
                     firstAvailable = map.UniqueId;
                 }
@@ -688,9 +817,12 @@ namespace OrderedWork.Core
         /// ?? global default.
         /// </summary>
         public static bool IsEnabled(bool globalDefault, bool hasMapOverride,
-            bool mapEnabledDefault, SafeZoneEnabledOverride pawnOverride)
+            bool mapEnabledDefault, SafeZoneEnabledOverride pawnOverride,
+            bool isSourceMap = false)
         {
-            bool inherited = hasMapOverride ? mapEnabledDefault : globalDefault;
+            bool inherited = UseMapOverride(isSourceMap, hasMapOverride)
+                ? mapEnabledDefault
+                : globalDefault;
             return IsEnabled(inherited, pawnOverride);
         }
 
@@ -1137,12 +1269,15 @@ namespace OrderedWork.Core
         public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
             bool isSourceMap)
         {
+            if (isSourceMap)
+            {
+                return SafeZoneEditScope.GlobalDefault;
+            }
             if (isUniqueMap)
             {
                 return SafeZoneEditScope.MapOverride;
             }
-            return isSourceMap ? SafeZoneEditScope.GlobalDefault
-                : SafeZoneEditScope.InheritedReadOnly;
+            return SafeZoneEditScope.InheritedReadOnly;
         }
 
         public static int SourceMapPriority(bool isPlayerHome, bool isSettlement)
@@ -1153,7 +1288,7 @@ namespace OrderedWork.Core
         public static bool IsSourceMapFallback(int storedSourceMapUniqueId,
             int resolvedSourceMapUniqueId)
         {
-            return storedSourceMapUniqueId != 0
+            return storedSourceMapUniqueId >= 0
                 && storedSourceMapUniqueId != resolvedSourceMapUniqueId;
         }
 
@@ -1168,7 +1303,7 @@ namespace OrderedWork.Core
             Dictionary<int, int> positions = new Dictionary<int, int>();
             foreach (ZoneBinding? binding in bindings)
             {
-                if (binding == null || binding.MapUniqueId == 0)
+                if (binding == null || binding.MapUniqueId < 0)
                 {
                     continue;
                 }
@@ -1210,7 +1345,7 @@ namespace OrderedWork.Core
             Dictionary<int, int> positions = new Dictionary<int, int>();
             foreach (SafeZoneClipboardList? list in lists)
             {
-                if (list == null || list.MapUniqueId == 0)
+                if (list == null || list.MapUniqueId < 0)
                 {
                     continue;
                 }

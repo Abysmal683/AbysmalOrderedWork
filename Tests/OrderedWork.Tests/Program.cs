@@ -286,6 +286,14 @@ namespace OrderedWork.Tests
                 TestSafeZoneOverridePersistence);
             Run("Safe zone apply-to-all resets pawn overrides only when explicit",
                 TestSafeZoneApplyToAllRule);
+            Run("Safe zone map 0 is valid and legacy source 0 migrates to unset",
+                TestSafeZoneMapZeroSentinel);
+            Run("Safe zone source map ignores and clears map overrides",
+                TestSafeZoneSourceMapOverrideRules);
+            Run("Safe zone candidate names aggregate deduped across maps with map details",
+                TestSafeZoneAggregatedCandidates);
+            Run("Safe zone enabled switch edits map override for unique maps else global default",
+                TestSafeZoneSwitchScopeRules);
             Run("Work editor selection toggles on repeated click", TestWorkEditorSelectionToggle);
             Run("Work editor stats follow hover until selected", TestWorkEditorHoverFollow);
             Run("Work editor deselect clears the selection", TestWorkEditorDeselect);
@@ -7160,7 +7168,8 @@ namespace OrderedWork.Tests
                 Available = true
             };
             List<SafeZoneSourceMap> maps = new List<SafeZoneSourceMap> { first, settlement, home };
-            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(0, maps));
+            AssertEqual(2, SafeZoneRules.ResolveSourceMapUniqueId(
+                SafeZoneRules.UnsetMapUniqueId, maps));
             AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(1, maps));
             AssertEqual(3, SafeZoneRules.ResolveSourceMapUniqueId(99,
                 new List<SafeZoneSourceMap> { first, home, settlement }));
@@ -7176,13 +7185,18 @@ namespace OrderedWork.Tests
                     },
                     settlement
                 }));
-            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(0,
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(
+                SafeZoneRules.UnsetMapUniqueId,
                 new List<SafeZoneSourceMap> { first }));
             AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(99,
                 new List<SafeZoneSourceMap> { first }));
-            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0,
-                new List<SafeZoneSourceMap>()));
-            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0, null));
+            AssertEqual(SafeZoneRules.UnsetMapUniqueId,
+                SafeZoneRules.ResolveSourceMapUniqueId(
+                    SafeZoneRules.UnsetMapUniqueId,
+                    new List<SafeZoneSourceMap>()));
+            AssertEqual(SafeZoneRules.UnsetMapUniqueId,
+                SafeZoneRules.ResolveSourceMapUniqueId(
+                    SafeZoneRules.UnsetMapUniqueId, null));
             AssertEqual(4, SafeZoneRules.ResolveSourceMapUniqueId(4,
                 new List<SafeZoneSourceMap>
                 {
@@ -7244,8 +7258,8 @@ namespace OrderedWork.Tests
         {
             Assert(SafeZoneRules.ResolveEditScope(true, false) == SafeZoneEditScope.MapOverride,
                 "Unique map edits its override");
-            Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.MapOverride,
-                "Unique source map edits its override first");
+            Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.GlobalDefault,
+                "Source map edits the global default and ignores a map override");
             Assert(SafeZoneRules.ResolveEditScope(false, true) == SafeZoneEditScope.GlobalDefault,
                 "Non-unique source map edits the global default");
             Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.InheritedReadOnly,
@@ -7260,10 +7274,12 @@ namespace OrderedWork.Tests
         {
             Assert(SafeZoneRules.IsSourceMapFallback(99, 3),
                 "Missing stored source map flags the fallback");
-            Assert(SafeZoneRules.IsSourceMapFallback(3, 0),
+            Assert(SafeZoneRules.IsSourceMapFallback(3, SafeZoneRules.UnsetMapUniqueId),
                 "Missing stored source map with no map loaded flags the fallback");
-            Assert(!SafeZoneRules.IsSourceMapFallback(0, 3),
+            Assert(!SafeZoneRules.IsSourceMapFallback(SafeZoneRules.UnsetMapUniqueId, 3),
                 "Automatic source map is not a fallback");
+            Assert(SafeZoneRules.IsSourceMapFallback(0, 3),
+                "Saved map 0 that fell back to another map flags the fallback");
             Assert(!SafeZoneRules.IsSourceMapFallback(3, 3),
                 "Resolved stored source map is not a fallback");
         }
@@ -7295,7 +7311,7 @@ namespace OrderedWork.Tests
                 AreaLabel = " Barn",
                 ZoneKey = ""
             };
-            ZoneBinding invalid = new ZoneBinding { MapUniqueId = 0, AreaId = 9 };
+            ZoneBinding invalid = new ZoneBinding { MapUniqueId = -1, AreaId = 9 };
             List<ZoneBinding> bindings = SafeZoneRules.CopyClipboardBindings(
                 new[] { first, unrestricted, duplicate, invalid, null });
             AssertEqual(2, bindings.Count);
@@ -7328,7 +7344,7 @@ namespace OrderedWork.Tests
             };
             SafeZoneClipboardList invalidList = new SafeZoneClipboardList
             {
-                MapUniqueId = 0,
+                MapUniqueId = -1,
                 Names = new List<string> { "x" }
             };
             List<SafeZoneClipboardList> lists = SafeZoneRules.CopyClipboardSafeLists(
@@ -7354,6 +7370,204 @@ namespace OrderedWork.Tests
             AssertEqual(0, emptySnapshot.SafeLists.Count);
             Assert(emptySnapshot.EnabledOverride == SafeZoneEnabledOverride.Inherit,
                 "Unknown enable override normalizes to Inherit");
+        }
+
+        private static void TestSafeZoneMapZeroSentinel()
+        {
+            AssertEqual(-1, SafeZoneRules.UnsetMapUniqueId);
+            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(0, true));
+            AssertEqual(0, SafeZoneRules.NormalizeSourceMapUniqueId(0, false));
+            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(-1, false));
+            AssertEqual(-1, SafeZoneRules.NormalizeSourceMapUniqueId(-7, true));
+            AssertEqual(5, SafeZoneRules.NormalizeSourceMapUniqueId(5, true));
+
+            SafeZoneSourceMap mapZero = new SafeZoneSourceMap
+            {
+                UniqueId = 0,
+                Available = true
+            };
+            SafeZoneSourceMap mapZeroSettlement = new SafeZoneSourceMap
+            {
+                UniqueId = 0,
+                IsSettlement = true,
+                Available = true
+            };
+            SafeZoneSourceMap mapHome = new SafeZoneSourceMap
+            {
+                UniqueId = 1,
+                IsPlayerHome = true,
+                Available = true
+            };
+            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(
+                SafeZoneRules.UnsetMapUniqueId,
+                new List<SafeZoneSourceMap> { mapZeroSettlement }));
+            AssertEqual(0, SafeZoneRules.ResolveSourceMapUniqueId(0,
+                new List<SafeZoneSourceMap> { mapZero, mapHome }));
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(
+                SafeZoneRules.UnsetMapUniqueId,
+                new List<SafeZoneSourceMap> { mapZero, mapHome }));
+            AssertEqual(1, SafeZoneRules.ResolveSourceMapUniqueId(0,
+                new List<SafeZoneSourceMap>
+                {
+                    new SafeZoneSourceMap { UniqueId = 0, Available = false },
+                    mapHome
+                }));
+
+            List<ZoneBinding> bindings = SafeZoneRules.CopyClipboardBindings(
+                new[]
+                {
+                    new ZoneBinding { MapUniqueId = 0, AreaId = 4 },
+                    new ZoneBinding { MapUniqueId = -1, AreaId = 9 }
+                });
+            AssertEqual(1, bindings.Count);
+            AssertEqual(0, bindings[0].MapUniqueId);
+            List<SafeZoneClipboardList> lists = SafeZoneRules.CopyClipboardSafeLists(
+                new[]
+                {
+                    new SafeZoneClipboardList
+                    {
+                        MapUniqueId = 0,
+                        Names = new List<string> { "Home" }
+                    },
+                    new SafeZoneClipboardList
+                    {
+                        MapUniqueId = -1,
+                        Names = new List<string> { "Ignored" }
+                    }
+                });
+            AssertEqual(1, lists.Count);
+            AssertEqual(0, lists[0].MapUniqueId);
+        }
+
+        private static void TestSafeZoneSourceMapOverrideRules()
+        {
+            Assert(!SafeZoneRules.UseMapOverride(true, true),
+                "Source map ignores a stored map override");
+            Assert(SafeZoneRules.UseMapOverride(false, true),
+                "Non-source map uses its override");
+            Assert(!SafeZoneRules.UseMapOverride(false, false),
+                "Map without override inherits");
+            Assert(SafeZoneRules.ShouldClearMapOverrideForSource(true, true),
+                "Source map clears a stored override");
+            Assert(!SafeZoneRules.ShouldClearMapOverrideForSource(true, false),
+                "Source map without override needs no clear");
+            Assert(!SafeZoneRules.ShouldClearMapOverrideForSource(false, true),
+                "Other maps keep their override");
+            Assert(!SafeZoneRules.AllowUniqueMapOverride(true),
+                "Source map cannot enable Unique for this map");
+            Assert(SafeZoneRules.AllowUniqueMapOverride(false),
+                "Other maps can enable Unique for this map");
+
+            List<string> global = new List<string> { "Home", "Barn" };
+            List<string> map = new List<string> { "Docs" };
+            AssertSequence(new[] { "Home", "Barn" },
+                SafeZoneRules.MapEffectiveNames(true, map, global, true));
+            AssertSequence(new[] { "Docs" },
+                SafeZoneRules.MapEffectiveNames(true, map, global, false));
+            Assert(SafeZoneRules.ResolveEditScope(true, true)
+                    == SafeZoneEditScope.GlobalDefault,
+                "Source map edits the global default even if unique data exists");
+            Assert(SafeZoneRules.IsEnabled(true, true, false,
+                    SafeZoneEnabledOverride.Inherit, true),
+                "Source map ignores its override enabled default (global on wins)");
+            Assert(!SafeZoneRules.IsEnabled(false, true, true,
+                    SafeZoneEnabledOverride.Inherit, true),
+                "Source map ignores its override enabled default (global off wins)");
+            Assert(!SafeZoneRules.IsEnabled(true, true, false,
+                    SafeZoneEnabledOverride.Inherit, false),
+                "Non-source map override enabled default still applies");
+        }
+
+        private static void TestSafeZoneAggregatedCandidates()
+        {
+            List<SafeZoneZoneSource> sources = new List<SafeZoneZoneSource>
+            {
+                new SafeZoneZoneSource
+                {
+                    Name = "home",
+                    Label = "Hogar",
+                    MapLabel = "Colony"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "Barn",
+                    Label = "Barn",
+                    MapLabel = "Colony"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "Docs",
+                    Label = "Docs",
+                    MapLabel = "Colony"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "Home",
+                    Label = "Home",
+                    MapLabel = "Outpost"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "barn",
+                    Label = "barn",
+                    MapLabel = "Outpost"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "Farm",
+                    Label = "Farm",
+                    MapLabel = "Outpost"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = " barn ",
+                    Label = "Barn",
+                    MapLabel = "Colony"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "",
+                    Label = "Blank",
+                    MapLabel = "Ignored"
+                },
+                new SafeZoneZoneSource
+                {
+                    Name = "Docs",
+                    Label = "Docs",
+                    MapLabel = "Outpost"
+                },
+                null!
+            };
+            List<SafeZoneZoneName> names = SafeZoneRules.AggregateZoneNames(
+                sources, new[] { "docs" });
+            AssertEqual(3, names.Count);
+            AssertSequence(new[] { "Home", "Barn", "Farm" },
+                names.Select(entry => entry.Name));
+            AssertEqual("Hogar", names[0].Label);
+            AssertSequence(new[] { "Colony", "Outpost" }, names[0].MapLabels);
+            AssertEqual("Barn", names[1].Label);
+            AssertSequence(new[] { "Colony", "Outpost" }, names[1].MapLabels);
+            AssertEqual("Farm", names[2].Label);
+            AssertSequence(new[] { "Outpost" }, names[2].MapLabels);
+            AssertEqual(0, SafeZoneRules.AggregateZoneNames(null).Count);
+            AssertEqual(0, SafeZoneRules.AggregateZoneNames(sources,
+                new[] { "Home", "Barn", "Farm", "Docs" }).Count);
+        }
+
+        private static void TestSafeZoneSwitchScopeRules()
+        {
+            Assert(SafeZoneRules.ResolveEnabledSwitchScope(true, false)
+                    == SafeZoneEditScope.MapOverride,
+                "Unique non-source map edits its override enabled default");
+            Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, false)
+                    == SafeZoneEditScope.GlobalDefault,
+                "Inheriting map edits the global default");
+            Assert(SafeZoneRules.ResolveEnabledSwitchScope(false, true)
+                    == SafeZoneEditScope.GlobalDefault,
+                "Source map edits the global default");
+            Assert(SafeZoneRules.ResolveEnabledSwitchScope(true, true)
+                    == SafeZoneEditScope.GlobalDefault,
+                "Source map never edits a map override even with stale data");
         }
 
         private static void TestSafeZoneLegacyPawnListMigration()

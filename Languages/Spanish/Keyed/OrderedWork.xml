@@ -739,13 +739,15 @@
   <OrderedWork.Zone.Manager.SourceMapFallbackTip>El mapa de origen elegido ya no está cargado; se usa {0} en su lugar.</OrderedWork.Zone.Manager.SourceMapFallbackTip>
   <OrderedWork.Zone.Manager.SafeZoneUnique>Único para este mapa: {0}</OrderedWork.Zone.Manager.SafeZoneUnique>
   <OrderedWork.Zone.Manager.SafeZoneUniqueTip>Activa una anulación por mapa para el mapa seleccionado: copia la lista heredada y el activado predeterminado en su propio bloque editable. Desactívala para heredar de nuevo el valor global.</OrderedWork.Zone.Manager.SafeZoneUniqueTip>
+  <OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>El mapa de origen siempre edita el valor global y no puede usar una anulación por mapa.</OrderedWork.Zone.Manager.SafeZoneUniqueSourceTip>
   <OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editando: anulación de este mapa.</OrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
   <OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editando: valor global (mapa de origen).</OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
   <OrderedWork.Zone.Manager.SafeZoneScopeInherited>Heredando el valor global (solo lectura). Activa Único para este mapa o edita desde el mapa de origen.</OrderedWork.Zone.Manager.SafeZoneScopeInherited>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOn>Sí</OrderedWork.Zone.Manager.SafeZonesSwitchOn>
   <OrderedWork.Zone.Manager.SafeZonesSwitchOff>No</OrderedWork.Zone.Manager.SafeZonesSwitchOff>
-  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Valor predeterminado de activado para la capa editada y los peones que heredan. Sí: los peones que heredan usan zonas seguras. No: los peones que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por peón conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
-  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Activar zonas seguras: {0}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTip>Edita el valor predeterminado global de activado para mapas y peones que heredan (editando actualmente desde {0}). Sí: los mapas y peones que heredan usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por mapa y por peón conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edita el activado predeterminado de la anulación por mapa de {0}. Sí: los peones que heredan en este mapa usan zonas seguras. No: pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Las anulaciones explícitas por peón conservan su valor.</OrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
+  <OrderedWork.Zone.Manager.SafeZonesDefaultLabel>Activar zonas seguras ({0}): {1}</OrderedWork.Zone.Manager.SafeZonesDefaultLabel>
   <OrderedWork.Zone.Manager.SafeZonesApplyAll>Restablecer anulaciones</OrderedWork.Zone.Manager.SafeZonesApplyAll>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>Confirmar restablecer anulaciones</OrderedWork.Zone.Manager.SafeZonesApplyAllConfirm>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllTip>Restablece todas las anulaciones de zonas seguras por mapa y por peón al valor global: bloques Único por mapa, listas propias de peones y anulaciones Encendido/Apagado de peones. Requiere confirmación.</OrderedWork.Zone.Manager.SafeZonesApplyAllTip>
@@ -753,9 +755,9 @@
   <OrderedWork.Zone.Manager.SafeZonesApplyAllNone>Ningún mapa o peón tiene una anulación de zonas seguras.</OrderedWork.Zone.Manager.SafeZonesApplyAllNone>
   <OrderedWork.Zone.Manager.SafeZonesApplyAllDone>Se restablecieron {0} anulación(es) de zonas seguras al valor global.</OrderedWork.Zone.Manager.SafeZonesApplyAllDone>
   <OrderedWork.Zone.Manager.SafeZoneAdd>Añadir</OrderedWork.Zone.Manager.SafeZoneAdd>
-  <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade Hogar o una zona permitida de este mapa a la lista de zonas seguras editada (anulación de este mapa o valor global).</OrderedWork.Zone.Manager.SafeZoneAddTip>
+  <OrderedWork.Zone.Manager.SafeZoneAddTip>Añade una zona segura de cualquier mapa a la lista de zonas seguras editada (anulación de este mapa o valor global).</OrderedWork.Zone.Manager.SafeZoneAddTip>
   <OrderedWork.Zone.Manager.SafeZoneMax>La lista de zonas seguras está llena (5 zonas).</OrderedWork.Zone.Manager.SafeZoneMax>
-  <OrderedWork.Zone.Manager.SafeZoneAllAdded>Todas las zonas de este mapa ya están en la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
+  <OrderedWork.Zone.Manager.SafeZoneAllAdded>Todas las zonas de todos los mapas ya están en la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneAllAdded>
   <OrderedWork.Zone.Manager.SafeZoneSaveFailed>No se pudo guardar la lista de zonas seguras.</OrderedWork.Zone.Manager.SafeZoneSaveFailed>
   <OrderedWork.Zone.Manager.SafeZoneNameLine>Nombre guardado: {0}</OrderedWork.Zone.Manager.SafeZoneNameLine>
   <OrderedWork.Zone.Manager.SafeZoneStateTip>Predeterminado = el área existe en este mapa. Rojo = no existe un área con este nombre en este mapa.</OrderedWork.Zone.Manager.SafeZoneStateTip>
@@ -781,9 +783,10 @@
   <OrderedWork.Zone.SafeZones.OwnTip>Usar la lista propia de zonas seguras de este peón para el mapa seleccionado.</OrderedWork.Zone.SafeZones.OwnTip>
   <OrderedWork.Zone.SafeZones.Empty>Sin zonas seguras.</OrderedWork.Zone.SafeZones.Empty>
   <OrderedWork.Zone.SafeZones.Add>Añadir</OrderedWork.Zone.SafeZones.Add>
-  <OrderedWork.Zone.SafeZones.AddTip>Añadir una zona a la lista propia de zonas seguras de este peón.</OrderedWork.Zone.SafeZones.AddTip>
+  <OrderedWork.Zone.SafeZones.AddTip>Añadir una zona de cualquier mapa a la lista propia de zonas seguras de este peón.</OrderedWork.Zone.SafeZones.AddTip>
   <OrderedWork.Zone.SafeZones.Max>Máximo 5 zonas seguras.</OrderedWork.Zone.SafeZones.Max>
-  <OrderedWork.Zone.SafeZones.AllAdded>Todas las zonas ya están en la lista de este peón.</OrderedWork.Zone.SafeZones.AllAdded>
+  <OrderedWork.Zone.SafeZones.AllAdded>Todas las zonas de todos los mapas ya están en la lista de este peón.</OrderedWork.Zone.SafeZones.AllAdded>
+  <OrderedWork.Zone.SafeZoneCandidateWithMaps>{0} ({1})</OrderedWork.Zone.SafeZoneCandidateWithMaps>
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
   <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras (valor global)</OrderedWork.Config.General.SafeZonesEnabled>
   <OrderedWork.Config.General.SafeZonesEnabledTip>Valor predeterminado para peones nuevos y peones actuales que heredan. Desactivado: los peones que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Los peones con anulación explícita Activado/Desactivado conservan su elección.</OrderedWork.Config.General.SafeZonesEnabledTip>

@@ -4,6 +4,7 @@ using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
+using OrderedWork.Localization;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -502,71 +503,106 @@ namespace OrderedWork.Services
             return null;
         }
 
-        /// <summary>One option of the safe-zone add menu: Home or an allowed area.</summary>
+        /// <summary>One option of the safe-zone add menu, aggregated across all maps.</summary>
         public sealed class SafeZoneCandidate
         {
             public string Name { get; init; } = "";
             public string Label { get; init; } = "";
-            public Area? Area { get; init; }
+            public List<string> MapLabels { get; init; } = new List<string>();
         }
 
         /// <summary>
-        /// Safe-zone add candidates for a map: Home when missing plus every allowed
-        /// area whose label is not already present. Technical vanilla areas are never offered.
+        /// R40: safe-zone add candidates aggregated from every loaded map, one row
+        /// per unique zone name (trimmed case-insensitive, Home canonicalized) with
+        /// the reference map labels as detail. Technical vanilla areas are never offered.
         /// </summary>
-        public static List<SafeZoneCandidate> SafeZoneCandidates(Map? map,
+        public static List<SafeZoneCandidate> SafeZoneCandidates(
             IEnumerable<string>? presentNames)
         {
-            List<SafeZoneCandidate> result = new List<SafeZoneCandidate>();
-            List<string> present = SafeZoneRules.NormalizeNames(presentNames);
-            Area_Home? home = map?.areaManager?.Home as Area_Home;
-            if (home != null && !SafeZoneRules.ContainsName(present, SafeZoneRules.HomeName))
+            List<SafeZoneZoneSource> sources = new List<SafeZoneZoneSource>();
+            if (Find.Maps != null)
             {
-                string homeLabel = (home.Label ?? "").Trim();
-                result.Add(new SafeZoneCandidate
+                for (int m = 0; m < Find.Maps.Count; m++)
                 {
-                    Name = SafeZoneRules.HomeName,
-                    Label = homeLabel.Length > 0 ? homeLabel : SafeZoneRules.HomeName,
-                    Area = home
-                });
-            }
-            if (map != null)
-            {
-                foreach (Area area in AssignableAreas(map))
-                {
-                    if (!(area is Area_Allowed allowed))
+                    Map? map = Find.Maps[m];
+                    if (map == null || map.Disposed)
                     {
                         continue;
                     }
-                    string areaLabel = (allowed.Label ?? "").Trim();
-                    if (areaLabel.Length == 0
-                        || !ZonePolicyRules.IsValidAreaLabel(areaLabel)
-                        || SafeZoneRules.ContainsName(present, areaLabel))
+                    string mapLabel = MapDisplayLabel(map);
+                    Area_Home? home = map.areaManager?.Home as Area_Home;
+                    if (home != null)
                     {
-                        continue;
-                    }
-                    bool duplicate = false;
-                    for (int i = 0; i < result.Count; i++)
-                    {
-                        if (SafeZoneRules.NameEquals(result[i].Name, areaLabel))
+                        string homeLabel = (home.Label ?? "").Trim();
+                        sources.Add(new SafeZoneZoneSource
                         {
-                            duplicate = true;
-                            break;
+                            Name = SafeZoneRules.HomeName,
+                            Label = homeLabel.Length > 0
+                                ? homeLabel
+                                : SafeZoneRules.HomeName,
+                            MapLabel = mapLabel
+                        });
+                    }
+                    foreach (Area area in AssignableAreas(map))
+                    {
+                        if (!(area is Area_Allowed allowed))
+                        {
+                            continue;
                         }
+                        string areaLabel = (allowed.Label ?? "").Trim();
+                        if (areaLabel.Length == 0
+                            || !ZonePolicyRules.IsValidAreaLabel(areaLabel))
+                        {
+                            continue;
+                        }
+                        sources.Add(new SafeZoneZoneSource
+                        {
+                            Name = areaLabel,
+                            Label = areaLabel,
+                            MapLabel = mapLabel
+                        });
                     }
-                    if (duplicate)
-                    {
-                        continue;
-                    }
-                    result.Add(new SafeZoneCandidate
-                    {
-                        Name = areaLabel,
-                        Label = areaLabel,
-                        Area = allowed
-                    });
                 }
             }
+            List<SafeZoneZoneName> aggregated = SafeZoneRules.AggregateZoneNames(
+                sources, presentNames);
+            List<SafeZoneCandidate> result = new List<SafeZoneCandidate>(aggregated.Count);
+            for (int i = 0; i < aggregated.Count; i++)
+            {
+                SafeZoneZoneName entry = aggregated[i];
+                result.Add(new SafeZoneCandidate
+                {
+                    Name = entry.Name,
+                    Label = entry.Label,
+                    MapLabels = entry.MapLabels
+                });
+            }
             return result;
+        }
+
+        public static string FormatSafeZoneCandidateLabel(SafeZoneCandidate? candidate)
+        {
+            if (candidate == null)
+            {
+                return "";
+            }
+            string label = (candidate.Label ?? "").Trim();
+            if (label.Length == 0)
+            {
+                label = (candidate.Name ?? "").Trim();
+            }
+            if (candidate.MapLabels == null || candidate.MapLabels.Count == 0)
+            {
+                return label;
+            }
+            return string.Format(OrderedWorkText.T(
+                "OrderedWork.Zone.SafeZoneCandidateWithMaps", "{0} ({1})"),
+                label, string.Join(", ", candidate.MapLabels));
+        }
+
+        private static string MapDisplayLabel(Map? map)
+        {
+            return map == null ? "—" : map.ToString();
         }
 
         /// <summary>

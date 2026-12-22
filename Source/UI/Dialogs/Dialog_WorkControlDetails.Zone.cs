@@ -141,7 +141,9 @@ namespace OrderedWork.UI
             pawnSafeZoneDrag.CancelIfReleased();
             PawnWorkOrder? entry = PawnSafeZoneEntry();
             Map? safeZoneMap = detailZoneMap ?? pawn?.Map;
-            int safeZoneMapId = safeZoneMap?.uniqueID ?? 0;
+            int safeZoneMapId = safeZoneMap != null
+                ? safeZoneMap.uniqueID
+                : SafeZoneRules.UnsetMapUniqueId;
             SafeZoneMode mode = SafeZoneStore.ResolvePawnListMode(entry, safeZoneMapId);
             List<string> ownKeys = SafeZoneStore.CopyPawnMapNames(entry, safeZoneMapId);
             List<string> globalNames = SafeZoneStore.CopyEffectiveMapNames(safeZoneMapId);
@@ -174,7 +176,7 @@ namespace OrderedWork.UI
                 + T("OrderedWork.Zone.SafeZones.Inherit", "Inherit");
             string ownLabel = (mode == SafeZoneMode.Own ? "✓ " : "")
                 + T("OrderedWork.Zone.SafeZones.Own", "Own");
-            bool canChangeMode = entry != null && safeZoneMapId != 0;
+            bool canChangeMode = entry != null && safeZoneMapId >= 0;
             if (UiButtonBar.ButtonEllipsis(modeColumns[0], inheritLabel, canChangeMode,
                 T("OrderedWork.Zone.SafeZones.InheritTip",
                     "Inherit the selected map's safe-zone list for this pawn.")))
@@ -191,23 +193,23 @@ namespace OrderedWork.UI
             }
             if (mode == SafeZoneMode.Own)
             {
-                List<ZoneAssignmentService.SafeZoneCandidate> candidates = safeZoneMap != null
-                    ? ZoneAssignmentService.SafeZoneCandidates(safeZoneMap, ownKeys)
-                    : new List<ZoneAssignmentService.SafeZoneCandidate>();
-                bool canAdd = entry != null && ownKeys.Count < SafeZoneRules.MaxZones
+                List<ZoneAssignmentService.SafeZoneCandidate> candidates =
+                    ZoneAssignmentService.SafeZoneCandidates(ownKeys);
+                bool canAdd = entry != null && safeZoneMapId >= 0
+                    && ownKeys.Count < SafeZoneRules.MaxZones
                     && candidates.Count > 0;
                 string addTip = ownKeys.Count >= SafeZoneRules.MaxZones
                     ? T("OrderedWork.Zone.SafeZones.Max", "Maximum 5 safe zones.")
                     : candidates.Count == 0
                         ? T("OrderedWork.Zone.SafeZones.AllAdded",
-                            "Every zone is already in this pawn's list.")
+                            "Every zone from all maps is already in this pawn's list.")
                         : T("OrderedWork.Zone.SafeZones.AddTip",
-                            "Add a zone to this pawn's own safe-zone list.");
+                            "Add a zone from any map to this pawn's own safe-zone list.");
                 string addLabel = T("OrderedWork.Zone.SafeZones.Add", "Add") + " ("
                     + ownKeys.Count + "/" + SafeZoneRules.MaxZones + ")";
                 if (UiButtonBar.ButtonEllipsis(modeColumns[2], addLabel, canAdd, addTip))
                 {
-                    ShowOwnSafeZoneMenu(entry!, ownKeys, safeZoneMap);
+                    ShowOwnSafeZoneMenu(entry!, ownKeys, safeZoneMapId);
                 }
             }
             else
@@ -571,15 +573,20 @@ namespace OrderedWork.UI
         }
 
         private void ShowOwnSafeZoneMenu(PawnWorkOrder entry, List<string> ownKeys,
-            Map? map)
+            int mapUniqueId)
         {
+            if (mapUniqueId < 0)
+            {
+                return;
+            }
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             List<ZoneAssignmentService.SafeZoneCandidate> candidates =
-                ZoneAssignmentService.SafeZoneCandidates(map, ownKeys);
+                ZoneAssignmentService.SafeZoneCandidates(ownKeys);
             foreach (ZoneAssignmentService.SafeZoneCandidate candidate in candidates)
             {
                 ZoneAssignmentService.SafeZoneCandidate captured = candidate;
-                options.Add(new FloatMenuOption(captured.Label,
+                options.Add(new FloatMenuOption(
+                    ZoneAssignmentService.FormatSafeZoneCandidateLabel(captured),
                     delegate
                     {
                         string name = (captured.Name ?? "").Trim();
@@ -591,7 +598,7 @@ namespace OrderedWork.UI
                         }
                         List<string> updated = new List<string>(ownKeys);
                         updated.Add(name);
-                        SafeZoneStore.SavePawnMapNames(entry, map?.uniqueID ?? 0,
+                        SafeZoneStore.SavePawnMapNames(entry, mapUniqueId,
                             updated);
                         NotifyPawnSafeZoneChanged();
                     }));
