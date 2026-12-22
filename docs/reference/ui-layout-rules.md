@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 picker sizing/draggability; Round 36: every list picker on the shared content-capped metrics and focus-scoped inline rename keys).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -240,7 +240,8 @@ Margin is outside the background. Padding is inside it.
   row, while a plain click on the start row opens `Dialog_ZonePicker` on release. The
   picker is a draggable, non-resizable (`resizeable = false`, `draggable = true`) window on
   `UiPresetDialog.DrawFrame`, 420 px wide (`PresetDialogMetrics.PickerWindowWidth`) with a
-  content-capped height `PresetDialogMetrics.PickerWindowHeight(itemCount)` (title header,
+  content-capped height `Max(MinWindowHeight, PresetDialogMetrics.PickerWindowHeight(itemCount,
+  true, 0f, StandardMargin))` (title header,
   body padding, search field and up to `MaxVisibleRows` 10 rows; fixed height with a
   scrollbar beyond 10, round 35 S36), a
   `UiSearchField`, `UiScrollPane` list (private owner, `PresetDialogMetrics` row height/gap),
@@ -272,6 +273,24 @@ Margin is outside the background. Padding is inside it.
   activates, and row buttons win when hit. Action rows and confirm bars are right-aligned
   (`DrawActionRow`, `PrimaryButtonWidth`/`FooterButtonWidth` 92, `ConfirmBarHeight` 60);
   buttons shrink proportionally when the row is too narrow (`FitActionWidths`).
+- Picker standard (round 36 S37): every list picker (Work/Focus/Schedule presets, equipment set
+  load and set picker, `Dialog_ZonePicker`) is a draggable, non-resizable window sized by
+  `PresetDialogMetrics.PickerWindowSize(rowCount, PickerRowWidth(maxLabelWidth, rowActions),
+  hasSearch, footerHeight, windowMargin, screenWidth)`: width from the row content plus body
+  padding and a `ScrollbarGutter` only above `MaxVisibleRows` 10, clamped between
+  `MinWindowWidth` and `MaxWindowWidthForScreen`; height from
+  `PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin)` (title header, body
+  padding, optional search field, optional footer row, outer window margin plus the list capped
+  at 10 rows) floored at `MinWindowHeight`, so more than 10 rows scroll inside a fixed height.
+  List rows draw through `UiPresetDialog.DrawPickerRow` (zebra background, hover/selected
+  border, ellipsized `label · detail`, tooltip, right-aligned actions) and no picker selects a
+  row on open (`selectedIndex = -1`): hover, zebra and keyboard Up/Down/Enter only.
+- Inline rename keys (round 36 S38): `UiPresetDialog.InlineEditKey(keyDown, focused, acceptKey,
+  cancelKey)` returns `PresetInlineEditKey` `None`/`Accept`/`Cancel` (accept wins over
+  cancel, nothing happens while unfocused or without a key) and
+  `CancelKeyCancelsInlineEdit(editing, focused)` lets Esc cancel only a focused rename;
+  `UiSearchField.ShouldHandleCancel(cancelKeyDown, focusedControlName)` makes the search field
+  yield Esc while another named control owns focus.
 - `DrawFrame` is title-safe, `DrawSaveRow`/`DrawNameField` render the name field plus primary
   action, `DrawEmptyState`/`DrawMessage` render shared empty/message text,
   `TryConsumeConfirm` consumes Enter/KeypadEnter, `HandleListKeys` moves selection with
@@ -282,7 +301,10 @@ Margin is outside the background. Padding is inside it.
   `WorkOrderRulesPanel`/`OrderEditorPanel` action rows. All of these windows are draggable
   (round 35 S36 added `draggable = true` to `Dialog_EquipmentUnsaved`; the others already
   were), and `PresetDialogMetrics` gained `PickerWindowWidth` 420 and
-  `PickerWindowHeight(itemCount)` for the searchable picker height.
+  `PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin)` plus
+  `PickerRowWidth`/`PickerWindowSize` for the shared picker height and width (round 35 S36,
+  extended in round 36 S37); `Dialog_EquipmentSetLoad` Enter loads the selected set or opens
+  the `New` name prompt when nothing is selected.
 
 ## Window edges
 

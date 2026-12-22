@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows, and Round 35 strict threat gating plus expanded safe-zone log diagnostics).
+Last reviewed: **2026-12-21** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, the Round 30-31 Work Control zone column setting/default, Round 32-34 safe-zone logging, zone permissions, zone-column paint feedback/picker and shared drag threshold/ghost for safe-zone rows, Round 35 strict threat gating plus expanded safe-zone log diagnostics, and Round 36 comfort weight plus calm-restore/threat_start log lines).
 
 ## Settings layout
 
@@ -40,7 +40,7 @@ and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are new.
 Mod Settings → General → **Safe zones** (`general-safezones`,
 `OrderedWork.Config.General.SafeZoneSection`) contains an info label
 (`OrderedWork.Config.General.SafeZoneWeightsInfo`: weights are normalized into a 0..1
-safety score, 0..100 each) and four slider rows drawn with
+safety score, 0..100 each) and five slider rows drawn with
 `OrderedWorkMod.DrawSafeZoneWeightSlider` (label `…Weight: {0}` and a row tooltip):
 
 | Setting | Scribe key | Default | Range | Tooltip (EN) |
@@ -48,11 +48,16 @@ safety score, 0..100 each) and four slider rows drawn with
 | Danger weight | `safeZoneDangerWeight` | 40 | 0..100 | Weight of hostile enemies and manhunters near or inside the zone. |
 | Temperature weight | `safeZoneTemperatureWeight` | 25 | 0..100 | Weight of the zone temperature compared with the pawn's comfort range. |
 | Environment weight | `safeZoneEnvironmentWeight` | 15 | 0..100 | Weight of roof cover, light and walkable terrain in the zone. |
+| Comfort weight (round 36) | `safeZoneComfortWeight` | 15 | 0..100 | Weight of area size and contents (buildings, beds, items and food). |
 | Distance weight | `safeZoneDistanceWeight` | 20 | 0..100 | Weight of the distance between the pawn and the zone. |
 
 Values are clamped on load and on draw (`SafeZoneWeights.Clamp`, 0..100) and read by the
 safe-zone assigner through `OrderedWorkSettings.CurrentSafeZoneWeights`. The weight total
-is used to normalize the weighted sum into a 0..1 safety score.
+(`SafeZoneWeights.Total` = `BaseTotal` + comfort, 115 by default) normalizes the weighted
+sum into a 0..1 safety score; the legacy four-component overload keeps the `BaseTotal`
+denominator. The comfort component is `ComfortScore` = 0.30 × cells/120 + 0.25 ×
+buildings/12 + 0.15 × items/24 + 0.20 × food stacks/24 + 0.10 × beds/6, and a candidate with
+an enemy inside is multiplied by 0.25 and is never `IsSafe`.
 
 ## Safe-zone logging
 
@@ -62,8 +67,11 @@ included in `All`). When enabled, `SafeZoneService` logs `[SafeZone]` trigger/ev
 and skip lines (pawn, trigger, source, current/target, selection/score/fallback/threat flags,
 eligibility state and skip reason) plus the Round 35 diagnostics: `threatNeed`, `threats`,
 `hostile`, `manhunter`, `cacheTick`/`cacheAge`, `weights`, candidate `scores` and the decision
-inputs, and a per-trigger summary (`pawns`/`eligible`/`assigned`/`skipped`/`ineligible`/
-`threats`/`hostile`/`manhunter`/`snapshotTick`/`cacheAge`/`threatNeed`) to `Player.log`. Only
+inputs, and a per-trigger summary (`pawns`/`eligible`/`assigned`/`restored`/`skipped`/`ineligible`/
+`threats`/`hostile`/`manhunter`/`snapshotTick`/`cacheAge`/`threatNeed`) to `Player.log`.
+Round 36 adds `threat_start`, assign `previous`/`remembered`, `calm` (falling edge to zero
+threats) and `restore from=… to=…` lines, `restore_ineligible` skips, and `comfort`/`food`/
+`enemyInside` in the candidate scores. Only
 live hostile enemy pawns and manhunter pawns count as threats; map fires and non-pawn
 colony-hostile attack targets are ignored. With it off, no safe-zone lines are written.
 

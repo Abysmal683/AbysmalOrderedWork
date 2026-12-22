@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing).
+Last reviewed: **2026-12-21** (rounds 22-35: zone permissions/preview, safe-zone threat gating/logging, Work Control zone paint feedback, scrollable zone picker without default selection, live-area zone identity, per-save safe zones, and Round 35 zone create naming, rename focus, delete reassign disable, strict threat gating and picker sizing; Round 36: additive per-pawn `safeZoneRestore` memory and the `safeZoneComfortWeight` setting).
 
 ## Preset JSON stores
 
@@ -116,6 +116,9 @@ PawnWorkOrder
   zones[]: { mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, zoneKey }
   safeZoneMode: Inherit | Own
   safeZoneKeys: [zoneKey...]   max 5, normalized
+  safeZoneRestore: [           one per map, normalized (Round 36 S39)
+    { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
+  ]
 ```
 
 `Pawn` uses `Scribe_References.Look`, which is the unique save-scoped identity and survives resurrection. `ThingIDNumber` is diagnostic/failure fallback only; names are never identities.
@@ -284,6 +287,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   safeZoneDangerWeight        40 by default (0..100)
   safeZoneTemperatureWeight   25 by default (0..100)
   safeZoneEnvironmentWeight   15 by default (0..100)
+  safeZoneComfortWeight       15 by default (0..100, round 36)
   safeZoneDistanceWeight      20 by default (0..100)
   workControlZoneColumn       true by default (round 30 quick zone column; Round 31 default on with settings migration, explicit off preserved)
   UI preferences (height, colors, auto settings)
