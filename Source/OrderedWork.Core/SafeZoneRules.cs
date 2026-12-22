@@ -136,6 +136,32 @@ namespace OrderedWork.Core
         public bool Available { get; set; } = true;
     }
 
+    /// <summary>R39: where safe-zone list/enable edits are written in the Zone Manager.</summary>
+    public enum SafeZoneEditScope
+    {
+        InheritedReadOnly = 0,
+        GlobalDefault = 1,
+        MapOverride = 2
+    }
+
+    /// <summary>R39: pure clipboard list override for one pawn+map snapshot.</summary>
+    public sealed class SafeZoneClipboardList
+    {
+        public int MapUniqueId { get; set; }
+        public List<string> Names { get; set; } = new List<string>();
+    }
+
+    /// <summary>R39: pure snapshot of one pawn's complete zone configuration.</summary>
+    public sealed class PawnZoneClipboardSnapshot
+    {
+        public string SourceLabel { get; set; } = "";
+        public List<ZoneBinding> Bindings { get; set; } = new List<ZoneBinding>();
+        public List<SafeZoneClipboardList> SafeLists { get; set; } =
+            new List<SafeZoneClipboardList>();
+        public SafeZoneEnabledOverride EnabledOverride { get; set; } =
+            SafeZoneEnabledOverride.Inherit;
+    }
+
     /// <summary>Selection result: chosen key, score and why it was chosen.</summary>
     public sealed class SafeZoneDecision
     {
@@ -1106,6 +1132,118 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return Clamp01(count / capacity);
+        }
+
+        public static SafeZoneEditScope ResolveEditScope(bool isUniqueMap,
+            bool isSourceMap)
+        {
+            if (isUniqueMap)
+            {
+                return SafeZoneEditScope.MapOverride;
+            }
+            return isSourceMap ? SafeZoneEditScope.GlobalDefault
+                : SafeZoneEditScope.InheritedReadOnly;
+        }
+
+        public static int SourceMapPriority(bool isPlayerHome, bool isSettlement)
+        {
+            return isPlayerHome || isSettlement ? 0 : 1;
+        }
+
+        public static bool IsSourceMapFallback(int storedSourceMapUniqueId,
+            int resolvedSourceMapUniqueId)
+        {
+            return storedSourceMapUniqueId != 0
+                && storedSourceMapUniqueId != resolvedSourceMapUniqueId;
+        }
+
+        public static List<ZoneBinding> CopyClipboardBindings(
+            IEnumerable<ZoneBinding>? bindings)
+        {
+            List<ZoneBinding> result = new List<ZoneBinding>();
+            if (bindings == null)
+            {
+                return result;
+            }
+            Dictionary<int, int> positions = new Dictionary<int, int>();
+            foreach (ZoneBinding? binding in bindings)
+            {
+                if (binding == null || binding.MapUniqueId == 0)
+                {
+                    continue;
+                }
+                ZoneBinding copy = binding.Unrestricted
+                    ? new ZoneBinding
+                    {
+                        MapUniqueId = binding.MapUniqueId,
+                        Unrestricted = true
+                    }
+                    : new ZoneBinding
+                    {
+                        MapUniqueId = binding.MapUniqueId,
+                        AreaId = binding.AreaId,
+                        AreaUniqueId = (binding.AreaUniqueId ?? "").Trim(),
+                        AreaLabel = (binding.AreaLabel ?? "").Trim(),
+                        ZoneKey = (binding.ZoneKey ?? "").Trim()
+                    };
+                if (positions.TryGetValue(copy.MapUniqueId, out int at))
+                {
+                    result[at] = copy;
+                }
+                else
+                {
+                    positions[copy.MapUniqueId] = result.Count;
+                    result.Add(copy);
+                }
+            }
+            return result;
+        }
+
+        public static List<SafeZoneClipboardList> CopyClipboardSafeLists(
+            IEnumerable<SafeZoneClipboardList>? lists)
+        {
+            List<SafeZoneClipboardList> result = new List<SafeZoneClipboardList>();
+            if (lists == null)
+            {
+                return result;
+            }
+            Dictionary<int, int> positions = new Dictionary<int, int>();
+            foreach (SafeZoneClipboardList? list in lists)
+            {
+                if (list == null || list.MapUniqueId == 0)
+                {
+                    continue;
+                }
+                SafeZoneClipboardList copy = new SafeZoneClipboardList
+                {
+                    MapUniqueId = list.MapUniqueId,
+                    Names = NormalizeNames(list.Names)
+                };
+                if (positions.TryGetValue(copy.MapUniqueId, out int at))
+                {
+                    result[at] = copy;
+                }
+                else
+                {
+                    positions[copy.MapUniqueId] = result.Count;
+                    result.Add(copy);
+                }
+            }
+            return result;
+        }
+
+        public static PawnZoneClipboardSnapshot CopyClipboardSnapshot(
+            string? sourceLabel, IEnumerable<ZoneBinding>? bindings,
+            IEnumerable<SafeZoneClipboardList>? safeLists,
+            SafeZoneEnabledOverride enabledOverride)
+        {
+            return new PawnZoneClipboardSnapshot
+            {
+                SourceLabel = (sourceLabel ?? "").Trim(),
+                Bindings = CopyClipboardBindings(bindings),
+                SafeLists = CopyClipboardSafeLists(safeLists),
+                EnabledOverride = NormalizeEnabledOverride(enabledOverride)
+            };
         }
     }
 }

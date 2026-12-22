@@ -247,6 +247,9 @@ namespace OrderedWork.Tests
             Run("Safe zone guards skip drafted prisoners unspawned and world pawns but allow mental downed incapable", TestSafeZoneGuards);
             Run("Safe zone source map prefers saved then settlement or home then first available", TestSafeZoneSourceMapSelection);
             Run("Safe zone layered overrides resolve pawn map then map then global names and enabled", TestSafeZoneLayeredOverrides);
+            Run("Safe zone edit scope follows unique map then source map then read-only", TestSafeZoneEditScope);
+            Run("Safe zone source map fallback and priority order settlements and home maps", TestSafeZoneSourceMapFallback);
+            Run("Pawn zone clipboard snapshot copies normalized bindings lists and enabled override", TestPawnZoneClipboardSnapshot);
             Run("Safe zone legacy pawn list migrates as fallback own list and copies inherited", TestSafeZoneLegacyPawnListMigration);
             Run("Safe zone effective list uses own names or global names", TestSafeZoneEffectiveList);
             Run("Safe zone names normalize trims dedupes caps and canonicalizes Home", TestSafeZoneKeyNormalization);
@@ -7235,6 +7238,122 @@ namespace OrderedWork.Tests
             Assert(!SafeZoneRules.IsEnabled(true, true, true,
                 SafeZoneEnabledOverride.Off),
                 "Pawn Off overrides map and global on");
+        }
+
+        private static void TestSafeZoneEditScope()
+        {
+            Assert(SafeZoneRules.ResolveEditScope(true, false) == SafeZoneEditScope.MapOverride,
+                "Unique map edits its override");
+            Assert(SafeZoneRules.ResolveEditScope(true, true) == SafeZoneEditScope.MapOverride,
+                "Unique source map edits its override first");
+            Assert(SafeZoneRules.ResolveEditScope(false, true) == SafeZoneEditScope.GlobalDefault,
+                "Non-unique source map edits the global default");
+            Assert(SafeZoneRules.ResolveEditScope(false, false) == SafeZoneEditScope.InheritedReadOnly,
+                "Other maps inherit read-only");
+            AssertEqual(1, SafeZoneRules.SourceMapPriority(false, false));
+            AssertEqual(0, SafeZoneRules.SourceMapPriority(true, false));
+            AssertEqual(0, SafeZoneRules.SourceMapPriority(false, true));
+            AssertEqual(0, SafeZoneRules.SourceMapPriority(true, true));
+        }
+
+        private static void TestSafeZoneSourceMapFallback()
+        {
+            Assert(SafeZoneRules.IsSourceMapFallback(99, 3),
+                "Missing stored source map flags the fallback");
+            Assert(SafeZoneRules.IsSourceMapFallback(3, 0),
+                "Missing stored source map with no map loaded flags the fallback");
+            Assert(!SafeZoneRules.IsSourceMapFallback(0, 3),
+                "Automatic source map is not a fallback");
+            Assert(!SafeZoneRules.IsSourceMapFallback(3, 3),
+                "Resolved stored source map is not a fallback");
+        }
+
+        private static void TestPawnZoneClipboardSnapshot()
+        {
+            ZoneBinding first = new ZoneBinding
+            {
+                MapUniqueId = 1,
+                AreaId = 10,
+                AreaUniqueId = " area-1 ",
+                AreaLabel = " Docs ",
+                ZoneKey = " docs "
+            };
+            ZoneBinding unrestricted = new ZoneBinding
+            {
+                MapUniqueId = 2,
+                AreaId = 5,
+                AreaUniqueId = "old-area",
+                AreaLabel = "Old",
+                ZoneKey = "old",
+                Unrestricted = true
+            };
+            ZoneBinding duplicate = new ZoneBinding
+            {
+                MapUniqueId = 1,
+                AreaId = 11,
+                AreaUniqueId = "area-2",
+                AreaLabel = " Barn",
+                ZoneKey = ""
+            };
+            ZoneBinding invalid = new ZoneBinding { MapUniqueId = 0, AreaId = 9 };
+            List<ZoneBinding> bindings = SafeZoneRules.CopyClipboardBindings(
+                new[] { first, unrestricted, duplicate, invalid, null });
+            AssertEqual(2, bindings.Count);
+            AssertEqual(11, bindings[0].AreaId);
+            AssertEqual("area-2", bindings[0].AreaUniqueId);
+            AssertEqual("Barn", bindings[0].AreaLabel);
+            Assert(!bindings[0].Unrestricted, "Duplicate map binding is replaced by the last one");
+            Assert(!ReferenceEquals(first, bindings[0]),
+                "Clipboard binding is an independent copy");
+            Assert(bindings[1].Unrestricted, "Unrestricted binding stays unrestricted");
+            AssertEqual(0, bindings[1].AreaId);
+            AssertEqual("", bindings[1].AreaUniqueId);
+            AssertEqual("", bindings[1].AreaLabel);
+            AssertEqual("", bindings[1].ZoneKey);
+
+            SafeZoneClipboardList crowded = new SafeZoneClipboardList
+            {
+                MapUniqueId = 1,
+                Names = new List<string> { " home ", "Docs", "DOCS", "", "a", "b", "c" }
+            };
+            SafeZoneClipboardList empty = new SafeZoneClipboardList
+            {
+                MapUniqueId = 2,
+                Names = new List<string>()
+            };
+            SafeZoneClipboardList replacement = new SafeZoneClipboardList
+            {
+                MapUniqueId = 1,
+                Names = new List<string> { "Barn" }
+            };
+            SafeZoneClipboardList invalidList = new SafeZoneClipboardList
+            {
+                MapUniqueId = 0,
+                Names = new List<string> { "x" }
+            };
+            List<SafeZoneClipboardList> lists = SafeZoneRules.CopyClipboardSafeLists(
+                new[] { crowded, empty, replacement, invalidList, null });
+            replacement.Names.Add("Injected");
+            AssertEqual(2, lists.Count);
+            AssertEqual(1, lists[0].MapUniqueId);
+            AssertSequence(new[] { "Barn" }, lists[0].Names);
+            AssertEqual(2, lists[1].MapUniqueId);
+            AssertEqual(0, lists[1].Names.Count);
+
+            PawnZoneClipboardSnapshot snapshot = SafeZoneRules.CopyClipboardSnapshot(
+                " Alice ", bindings, lists, SafeZoneEnabledOverride.Off);
+            AssertEqual("Alice", snapshot.SourceLabel);
+            AssertEqual(2, snapshot.Bindings.Count);
+            AssertEqual(2, snapshot.SafeLists.Count);
+            Assert(snapshot.EnabledOverride == SafeZoneEnabledOverride.Off,
+                "Explicit enable override is copied");
+            PawnZoneClipboardSnapshot emptySnapshot = SafeZoneRules.CopyClipboardSnapshot(
+                null, null, null, (SafeZoneEnabledOverride)99);
+            AssertEqual("", emptySnapshot.SourceLabel);
+            AssertEqual(0, emptySnapshot.Bindings.Count);
+            AssertEqual(0, emptySnapshot.SafeLists.Count);
+            Assert(emptySnapshot.EnabledOverride == SafeZoneEnabledOverride.Inherit,
+                "Unknown enable override normalizes to Inherit");
         }
 
         private static void TestSafeZoneLegacyPawnListMigration()

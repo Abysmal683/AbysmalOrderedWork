@@ -255,22 +255,23 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowHeight = 20f;
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = 20f;
-        // R38 S45/S47: one row for Add + global default switch and one row for
-        // the explicit apply-to-all button.
-        public const float SafeZoneControlsHeight = SafeZoneAddHeight * 2f
-            + UiSpacing.Micro;
+        // R39 B2: source map row, unique-map row, add + enabled switch row and the
+        // explicit reset-overrides row, plus one micro gap between each block.
+        public const int SafeZoneControlRows = 4;
+        public const float SafeZoneControlsHeight = SafeZoneAddHeight * SafeZoneControlRows
+            + UiSpacing.Micro * 5f;
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
-            + SafeZoneHeaderHeight + UiSpacing.Micro
-            + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap)
-            + UiSpacing.Micro + SafeZoneControlsHeight;
+            + SafeZoneHeaderHeight
+            + SafeZoneControlsHeight
+            + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap);
 
         public static float SafeZoneSectionHeightFor(int entryCount)
         {
             int rows = entryCount < 0 ? 0 : (entryCount > SafeZoneRows ? SafeZoneRows : entryCount);
             return UiSpacing.Pad * 2f
-                + SafeZoneHeaderHeight + UiSpacing.Micro
-                + rows * (SafeZoneRowHeight + SafeZoneRowGap)
-                + UiSpacing.Micro + SafeZoneControlsHeight;
+                + SafeZoneHeaderHeight
+                + SafeZoneControlsHeight
+                + rows * (SafeZoneRowHeight + SafeZoneRowGap);
         }
 
         public const int ActionCount = 6;
