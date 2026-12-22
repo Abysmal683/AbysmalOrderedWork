@@ -680,17 +680,9 @@ namespace OrderedWork.Services
             return false;
         }
 
-        /// <summary>R43 S62: resets one map's own override back to inheriting.</summary>
-        public static int ResetCurrentMapOverride(int mapUniqueId)
-        {
-            if (mapUniqueId < 0)
-            {
-                return 0;
-            }
-            return SafeZoneStore.DisableMapOverride(mapUniqueId) ? 1 : 0;
-        }
-
-        /// <summary>R43 S62: resets every per-map override block only.</summary>
+        /// <summary>
+        /// R44 S64: resets every per-map override block only.
+        /// </summary>
         public static int ResetAllMapOverrides()
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
@@ -712,6 +704,63 @@ namespace OrderedWork.Services
             if (reset > 0)
             {
                 SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        /// <summary>
+        /// R44 S64: resets every pawn safe-zone override only: per-pawn own lists
+        /// (per-map own lists and legacy own mode) and explicit enable overrides.
+        /// </summary>
+        public static int ResetAllPawnOverrides()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
+            {
+                return 0;
+            }
+            int reset = ResetPawnOverrides(component);
+            if (reset > 0)
+            {
+                SafeZoneStore.NotifyGameContextChanged();
+            }
+            return reset;
+        }
+
+        private static int ResetPawnOverrides(OrderedWorkGameComponent component)
+        {
+            int reset = 0;
+            if (component.entries == null)
+            {
+                return 0;
+            }
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (SafeZoneRules.ShouldResetOverrideForApplyToAll(true,
+                        entry.safeZoneEnabledOverride))
+                {
+                    entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
+                    reset++;
+                }
+                if (entry.safeZoneMapLists != null && entry.safeZoneMapLists.Count > 0)
+                {
+                    reset += entry.safeZoneMapLists.Count;
+                    entry.safeZoneMapLists.Clear();
+                }
+                if (entry.safeZoneMode == SafeZoneMode.Own)
+                {
+                    entry.safeZoneMode = SafeZoneMode.Inherit;
+                    reset++;
+                }
+                if (entry.safeZoneKeys != null && entry.safeZoneKeys.Count > 0)
+                {
+                    entry.safeZoneKeys.Clear();
+                }
             }
             return reset;
         }
@@ -741,37 +790,7 @@ namespace OrderedWork.Services
                 }
                 component.safeZoneMapOverrides.Clear();
             }
-            if (component.entries != null)
-            {
-                for (int i = 0; i < component.entries.Count; i++)
-                {
-                    PawnWorkOrder? entry = component.entries[i];
-                    if (entry == null)
-                    {
-                        continue;
-                    }
-                    if (SafeZoneRules.ShouldResetOverrideForApplyToAll(true,
-                            entry.safeZoneEnabledOverride))
-                    {
-                        entry.safeZoneEnabledOverride = SafeZoneEnabledOverride.Inherit;
-                        reset++;
-                    }
-                    if (entry.safeZoneMapLists != null && entry.safeZoneMapLists.Count > 0)
-                    {
-                        reset += entry.safeZoneMapLists.Count;
-                        entry.safeZoneMapLists.Clear();
-                    }
-                    if (entry.safeZoneMode == SafeZoneMode.Own)
-                    {
-                        entry.safeZoneMode = SafeZoneMode.Inherit;
-                        reset++;
-                    }
-                    if (entry.safeZoneKeys != null && entry.safeZoneKeys.Count > 0)
-                    {
-                        entry.safeZoneKeys.Clear();
-                    }
-                }
-            }
+            reset += ResetPawnOverrides(component);
             if (reset > 0)
             {
                 SafeZoneStore.NotifyGameContextChanged();

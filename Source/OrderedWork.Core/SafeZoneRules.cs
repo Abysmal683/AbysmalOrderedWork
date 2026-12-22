@@ -168,17 +168,17 @@ namespace OrderedWork.Core
         Override = 2
     }
 
-    /// <summary>R43 S62: entries offered by the unified scope/source control menu.</summary>
+    /// <summary>R43 S62/R44 S64: entries offered by the scope picker dialog.</summary>
     public enum SafeZoneScopeMenuEntryKind
     {
         ToggleOverride = 0,
         SelectSourceMap = 1,
-        ResetCurrentMapOverride = 2,
-        ResetAllMapOverrides = 3,
-        ResetPawnAndMapOverrides = 4
+        ResetAllOverrides = 2,
+        ResetAllPawnOverrides = 3,
+        ResetAllMapOverrides = 4
     }
 
-    /// <summary>R43 S62: one deterministic entry in the unified scope/source menu.</summary>
+    /// <summary>R43 S62/R44 S64: one deterministic entry in the scope picker.</summary>
     public sealed class SafeZoneScopeMenuEntry
     {
         public SafeZoneScopeMenuEntryKind Kind { get; set; }
@@ -491,13 +491,15 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// R43 S62: deterministic unified scope menu: override toggle, source-map
-        /// heir options only while inheriting, and the three two-phase reset actions.
+        /// R43 S62/R44 S64: deterministic scope picker entries: override toggle,
+        /// source-map heir options only while inheriting, and the three two-phase
+        /// reset actions (all overrides, pawns only, maps only). The per-map
+        /// reset action is intentionally absent: disabling the override returns
+        /// the map to inheritance.
         /// </summary>
         public static List<SafeZoneScopeMenuEntry> BuildScopeMenuEntries(
             SafeZoneScopeControlState state, bool canToggleOverride,
-            bool hasCurrentMapOverride, bool hasAnyMapOverrides,
-            bool hasAnyPawnOverrides,
+            bool hasAnyMapOverrides, bool hasAnyPawnOverrides,
             IEnumerable<SafeZoneSourceMap>? sourceMaps,
             int resolvedSourceMapUniqueId)
         {
@@ -525,18 +527,18 @@ namespace OrderedWork.Core
             }
             result.Add(new SafeZoneScopeMenuEntry
             {
-                Kind = SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride,
-                Enabled = hasCurrentMapOverride
+                Kind = SafeZoneScopeMenuEntryKind.ResetAllOverrides,
+                Enabled = hasAnyMapOverrides || hasAnyPawnOverrides
+            });
+            result.Add(new SafeZoneScopeMenuEntry
+            {
+                Kind = SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides,
+                Enabled = hasAnyPawnOverrides
             });
             result.Add(new SafeZoneScopeMenuEntry
             {
                 Kind = SafeZoneScopeMenuEntryKind.ResetAllMapOverrides,
                 Enabled = hasAnyMapOverrides
-            });
-            result.Add(new SafeZoneScopeMenuEntry
-            {
-                Kind = SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides,
-                Enabled = hasAnyMapOverrides || hasAnyPawnOverrides
             });
             return result;
         }

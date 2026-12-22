@@ -233,6 +233,17 @@ namespace OrderedWork.UI.Layout
     }
 
     /// <summary>
+    /// R44 S65: allocated widths for the safe-zone header title and scope/chip
+    /// control, produced by <see cref="ZoneManagerMetrics.AllocateSafeZoneHeaderWidths"/>.
+    /// Pure data so the allocation rule is testable without Unity.
+    /// </summary>
+    public struct SafeZoneHeaderWidths
+    {
+        public float TitleWidth;
+        public float ScopeControlWidth;
+    }
+
+    /// <summary>
     /// Pure layout metrics (px) for the Zone Manager window (R29 S5/S6/S9): reduced
     /// base size, roomier list rows and inline rename, six actions in one row when
     /// there is width and two rows of three when narrow, plus the collapsed bar size
@@ -258,6 +269,7 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneRowGap = 1f;
         public const float SafeZoneAddHeight = SafeZoneHeaderHeight;
         public const float SafeZoneWarningIconSize = 14f;
+        public const float SafeZoneTitleMinWidth = 56f;
         public const float SafeZoneAddMaxRatio = 0.24f;
         public const float SafeZoneSwitchMaxRatio = 0.36f;
         public const float MapSelectorMinWidth = 120f;
@@ -274,29 +286,84 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// R43 S63: safe-zone section title keeps its full measured label (with
-        /// ellipsis slack) instead of being capped to a header fraction, so it never
-        /// clips at minimum width or when the panel is stretched.
+        /// R44 S65: full preferred width of the safe-zone section title: measured
+        /// text plus the ellipsis slack so the title renders complete when it fits.
         /// </summary>
-        public static float SafeZoneTitleWidth(float measuredTitleWidth,
-            float headerWidth)
+        public static float SafeZoneTitlePreferredWidth(float measuredTitleWidth)
         {
-            return UiSpacing.FitLabelWidth(measuredTitleWidth,
-                headerWidth > 0f ? headerWidth : 0f);
+            if (measuredTitleWidth <= 0f)
+            {
+                return 0f;
+            }
+            return measuredTitleWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding;
         }
 
         /// <summary>
-        /// R43 S62/S63: width left for the unified scope/source control after the
-        /// full title, source fallback warning and right-side Add/enable controls.
+        /// R44 S65: full preferred width of the scope/chip control text, including
+        /// its horizontal text inset and the ellipsis slack.
         /// </summary>
-        public static float SafeZoneScopeControlWidth(float headerWidth,
-            float titleWidth, float addWidth, float switchWidth, bool showWarning)
+        public static float SafeZoneScopePreferredWidth(float measuredScopeTextWidth)
         {
-            float reserved = titleWidth + addWidth + switchWidth
-                + UiSpacing.Pad * 3f
-                + (showWarning ? SafeZoneWarningIconSize + UiSpacing.Pad : 0f);
-            float width = headerWidth - reserved;
-            return width > 0f ? width : 0f;
+            if (measuredScopeTextWidth <= 0f)
+            {
+                return 0f;
+            }
+            return measuredScopeTextWidth + UiSpacing.EllipsisSlack
+                + UiSpacing.EllipsisPadding + UiSpacing.Pad * 2f;
+        }
+
+        /// <summary>
+        /// R44 S65: allocates the safe-zone header width between the title and the
+        /// scope/chip control. The chip keeps its complete text when the header has
+        /// room for it, shrinking the title only down to its minimum; once the chip
+        /// fits completely, any extra space recovers the title up to its full
+        /// preferred width. Add/switch and optional warning keep their measured
+        /// widths. Pure float math for the plain test runner.
+        /// </summary>
+        public static SafeZoneHeaderWidths AllocateSafeZoneHeaderWidths(
+            float headerWidth, float measuredTitleWidth,
+            float measuredScopeTextWidth, float addWidth, float switchWidth,
+            bool showWarning)
+        {
+            SafeZoneHeaderWidths result = default(SafeZoneHeaderWidths);
+            if (headerWidth <= 0f)
+            {
+                return result;
+            }
+            float add = addWidth > 0f ? addWidth : 0f;
+            float toggle = switchWidth > 0f ? switchWidth : 0f;
+            float warning = showWarning
+                ? SafeZoneWarningIconSize + UiSpacing.Pad
+                : 0f;
+            float available = headerWidth - add - toggle
+                - UiSpacing.Pad * 3f - warning;
+            if (available <= 0f)
+            {
+                return result;
+            }
+            float titlePreferred = SafeZoneTitlePreferredWidth(measuredTitleWidth);
+            float titleMinimum = SafeZoneTitleMinWidth;
+            if (titleMinimum > titlePreferred)
+            {
+                titleMinimum = titlePreferred;
+            }
+            float scopePreferred = SafeZoneScopePreferredWidth(measuredScopeTextWidth);
+            float titleWidth;
+            if (titlePreferred + scopePreferred <= available)
+            {
+                titleWidth = titlePreferred;
+            }
+            else if (titleMinimum + scopePreferred <= available)
+            {
+                titleWidth = available - scopePreferred;
+            }
+            else
+            {
+                titleWidth = titleMinimum < available ? titleMinimum : available;
+            }
+            result.TitleWidth = titleWidth > 0f ? titleWidth : 0f;
+            result.ScopeControlWidth = available - result.TitleWidth;
+            return result;
         }
 
         /// <summary>

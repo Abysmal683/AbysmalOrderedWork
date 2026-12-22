@@ -28,7 +28,6 @@ namespace OrderedWork.UI
         private const float SafeZoneHeaderHeight = ZoneManagerMetrics.SafeZoneHeaderHeight;
         private const float SafeZoneRowHeight = ZoneManagerMetrics.SafeZoneRowHeight;
         private const float SafeZoneRowGap = ZoneManagerMetrics.SafeZoneRowGap;
-        private const float SafeZoneResetConfirmSeconds = 5f;
         private const string RenameFieldControl = "OrderedWork.ZoneManager.RenameField";
 
         private Map? selectedMap;
@@ -44,8 +43,6 @@ namespace OrderedWork.UI
         private int safeZoneStoreVersion = -1;
         private int safeZoneMapId = -1;
         private bool safeZoneLoaded;
-        private SafeZoneScopeMenuEntryKind? safeZoneResetKind;
-        private float safeZoneResetUntil;
         private bool followMapView;
         private bool minimized;
         private Rect minimizedRestoreRect;
@@ -984,11 +981,6 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (safeZoneResetKind.HasValue
-                && Time.realtimeSinceStartup >= safeZoneResetUntil)
-            {
-                safeZoneResetKind = null;
-            }
             Widgets.DrawBoxSolid(rect, UiColors.PanelBody);
             UiBorder.Draw(rect);
             Rect inner = UiInset.All(rect, UiSpacing.Pad);
@@ -1081,8 +1073,6 @@ namespace OrderedWork.UI
                     switchMapLabel);
             Rect header = new Rect(inner.x, inner.y, inner.width, SafeZoneHeaderHeight);
             string title = T("OrderedWork.Zone.Manager.SafeZonesTitle", "Safe zones");
-            float titleWidth = ZoneManagerMetrics.SafeZoneTitleWidth(
-                Text.CalcSize(title).x, inner.width);
             float addMax = Mathf.Max(0f,
                 inner.width * ZoneManagerMetrics.SafeZoneAddMaxRatio);
             float addWidth = Mathf.Clamp(UiSpacing.FitLabelWidth(
@@ -1091,8 +1081,12 @@ namespace OrderedWork.UI
                 inner.width * ZoneManagerMetrics.SafeZoneSwitchMaxRatio);
             float switchWidth = Mathf.Clamp(UiSpacing.FitLabelWidth(
                 Text.CalcSize(switchLabel).x, switchMax), Mathf.Min(64f, switchMax), 160f);
+            SafeZoneHeaderWidths headerWidths =
+                ZoneManagerMetrics.AllocateSafeZoneHeaderWidths(inner.width,
+                    Text.CalcSize(title).x, Text.CalcSize(scopeLabel).x,
+                    addWidth, switchWidth, showSourceWarning);
             ZoneManagerRects.SafeZoneHeaderLayout slots =
-                ZoneManagerRects.SafeZoneHeaderSlots(header, titleWidth,
+                ZoneManagerRects.SafeZoneHeaderSlots(header, headerWidths.TitleWidth,
                     addWidth, switchWidth, showSourceWarning);
             WorkPanel.DrawBoldRowText(slots.Title, title);
             TooltipHandler.TipRegion(slots.Title,
@@ -1116,7 +1110,7 @@ namespace OrderedWork.UI
                 {
                     blockWindowDrag = true;
                     Event.current.Use();
-                    ShowScopeMenu();
+                    ShowScopePicker();
                     return;
                 }
             }
@@ -1280,7 +1274,6 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            safeZoneDrag.Cancel();
             if (isUnique)
             {
                 SafeZoneStore.DisableMapOverride(mapId);
@@ -1289,11 +1282,10 @@ namespace OrderedWork.UI
             {
                 SafeZoneStore.EnableMapOverride(mapId);
             }
-            safeZoneLoaded = false;
-            SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
+            RefreshSafeZonesAfterChange();
         }
 
-        private void ShowScopeMenu()
+        private void ShowScopePicker()
         {
             Map? panelMap = selectedMap;
             int mapId = panelMap != null
@@ -1328,156 +1320,47 @@ namespace OrderedWork.UI
             bool hasMapOverrides = SafeZoneService.HasAnyMapOverrides();
             bool hasPawnOverrides = SafeZoneService.HasAnyPawnOverrides();
             List<SafeZoneScopeMenuEntry> entries = SafeZoneRules.BuildScopeMenuEntries(
-                state, canToggle, hasMapOverride, hasMapOverrides, hasPawnOverrides,
+                state, canToggle, hasMapOverrides, hasPawnOverrides,
                 sourceMaps, resolvedSourceId);
-            List<FloatMenuOption> options = new List<FloatMenuOption>();
-            for (int i = 0; i < entries.Count; i++)
-            {
-                SafeZoneScopeMenuEntry entry = entries[i];
-                switch (entry.Kind)
+            Find.WindowStack.Add(new Dialog_SafeZoneScopePicker(entries, hasMap,
+                delegate(int sourceUniqueId)
                 {
-                    case SafeZoneScopeMenuEntryKind.ToggleOverride:
+                    return MapLabel(FindMapById(sourceUniqueId));
+                },
+                delegate(SafeZoneScopeMenuEntryKind kind)
+                {
+                    if (kind == SafeZoneScopeMenuEntryKind.ToggleOverride)
                     {
-                        string label = !hasMap
-                            ? T("OrderedWork.Zone.Manager.ScopeNoMapOption",
-                                "No map selected")
-                            : !entry.Enabled
-                                ? T("OrderedWork.Zone.Manager.ScopeSourceOverrideDisabled",
-                                    "Source map cannot use an override")
-                                : entry.Selected
-                                    ? T("OrderedWork.Zone.Manager.ScopeDisableOverride",
-                                        "Disable override (inherit)")
-                                    : T("OrderedWork.Zone.Manager.ScopeEnableOverride",
-                                        "Use own override for this map");
-                        int capturedMapId = mapId;
-                        bool capturedOverride = entry.Selected;
-                        bool capturedSource = isSource;
-                        options.Add(entry.Enabled
-                            ? new FloatMenuOption(label, delegate
-                            {
-                                ToggleMapOverride(capturedMapId, capturedOverride,
-                                    capturedSource);
-                            })
-                            : new FloatMenuOption(label, null));
-                        break;
+                        ToggleMapOverride(mapId, hasMapOverride, isSource);
+                        return;
                     }
-                    case SafeZoneScopeMenuEntryKind.SelectSourceMap:
-                    {
-                        Map? candidate = FindMapById(entry.MapUniqueId);
-                        if (candidate == null)
-                        {
-                            continue;
-                        }
-                        int capturedMapId = entry.MapUniqueId;
-                        string label = (entry.Selected ? "✓ " : "") + MapLabel(candidate);
-                        options.Add(new FloatMenuOption(label, delegate
-                        {
-                            SafeZoneStore.SaveSourceMapUniqueId(capturedMapId);
-                            safeZoneLoaded = false;
-                            safeZoneDrag.Cancel();
-                            SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
-                        }));
-                        break;
-                    }
-                    case SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride:
-                    case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
-                    case SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides:
-                    {
-                        bool confirm = safeZoneResetKind == entry.Kind
-                            && Time.realtimeSinceStartup < safeZoneResetUntil;
-                        string label = ResetActionLabel(entry.Kind, confirm);
-                        if (!entry.Enabled)
-                        {
-                            options.Add(new FloatMenuOption(label, null));
-                            break;
-                        }
-                        SafeZoneScopeMenuEntryKind capturedKind = entry.Kind;
-                        int capturedMapId = mapId;
-                        options.Add(new FloatMenuOption(label, delegate
-                        {
-                            HandleResetAction(capturedKind, capturedMapId);
-                        }));
-                        break;
-                    }
-                }
-            }
-            if (options.Count > 0)
-            {
-                Find.WindowStack.Add(new FloatMenu(options));
-            }
+                    HandleScopeReset(kind);
+                },
+                delegate(int sourceUniqueId)
+                {
+                    SafeZoneStore.SaveSourceMapUniqueId(sourceUniqueId);
+                    RefreshSafeZonesAfterChange();
+                }));
         }
 
-        private static string ResetActionLabel(SafeZoneScopeMenuEntryKind kind,
-            bool confirm)
+        private void HandleScopeReset(SafeZoneScopeMenuEntryKind kind)
         {
-            switch (kind)
-            {
-                case SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride:
-                    return confirm
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetCurrentConfirm",
-                            "Confirm reset this map's override")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetCurrent",
-                            "Reset this map's override");
-                case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
-                    return confirm
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
-                            "Confirm reset all map overrides")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetMaps",
-                            "Reset all map overrides");
-                default:
-                    return confirm
-                        ? T("OrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
-                            "Confirm reset pawn and map overrides")
-                        : T("OrderedWork.Zone.Manager.SafeZonesResetAll",
-                            "Reset pawn and map overrides");
-            }
-        }
-
-        private static string ResetArmedText(SafeZoneScopeMenuEntryKind kind)
-        {
-            switch (kind)
-            {
-                case SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride:
-                    return T("OrderedWork.Zone.Manager.SafeZonesResetCurrentArmed",
-                        "Open the control menu and click the same reset option again within 5 seconds to reset this map's override.");
-                case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
-                    return T("OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
-                        "Open the control menu and click the same reset option again within 5 seconds to reset all map overrides.");
-                default:
-                    return T("OrderedWork.Zone.Manager.SafeZonesResetAllArmed",
-                        "Open the control menu and click the same reset option again within 5 seconds to reset pawn and map overrides.");
-            }
-        }
-
-        private void HandleResetAction(SafeZoneScopeMenuEntryKind kind, int mapId)
-        {
-            if (!safeZoneResetKind.HasValue || safeZoneResetKind.Value != kind
-                || Time.realtimeSinceStartup >= safeZoneResetUntil)
-            {
-                safeZoneResetKind = kind;
-                safeZoneResetUntil = Time.realtimeSinceStartup + SafeZoneResetConfirmSeconds;
-                ShowTransientWarning(ResetArmedText(kind));
-                return;
-            }
-            safeZoneResetKind = null;
             int reset;
             switch (kind)
             {
-                case SafeZoneScopeMenuEntryKind.ResetCurrentMapOverride:
-                    reset = SafeZoneService.ResetCurrentMapOverride(mapId);
+                case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
+                    reset = SafeZoneService.ResetAllOverrides();
+                    break;
+                case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
+                    reset = SafeZoneService.ResetAllPawnOverrides();
                     break;
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
                     reset = SafeZoneService.ResetAllMapOverrides();
                     break;
-                case SafeZoneScopeMenuEntryKind.ResetPawnAndMapOverrides:
-                    reset = SafeZoneService.ResetAllOverrides();
-                    break;
                 default:
                     return;
             }
-            safeZoneLoaded = false;
-            safeZoneDrag.Cancel();
-            SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
+            RefreshSafeZonesAfterChange();
             if (reset > 0)
             {
                 ShowTransientWarning(string.Format(T(
@@ -1485,6 +1368,13 @@ namespace OrderedWork.UI
                     "Reset {0} safe-zone override(s) to the global default."),
                     reset));
             }
+        }
+
+        private void RefreshSafeZonesAfterChange()
+        {
+            safeZoneLoaded = false;
+            safeZoneDrag.Cancel();
+            SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, selectedMap);
         }
 
         private static Rect SafeZoneRowRect(Rect inner, float rowsTop, int index)
