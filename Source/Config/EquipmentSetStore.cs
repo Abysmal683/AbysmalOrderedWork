@@ -6,7 +6,7 @@ using Verse;
 namespace OrderedWork.Config
 {
     /// <summary>
-    /// New equipment-set storage. Legacy ClothingPreset files are ignored.
+    /// Equipment-set storage under Config/OrderedWork/EquipmentSets.
     /// </summary>
     public static class EquipmentSetStore
     {

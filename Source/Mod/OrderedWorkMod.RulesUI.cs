@@ -19,19 +19,6 @@ namespace OrderedWork
     {
         private readonly WorkOrderRulesPanel workOrderRulesPanel = new WorkOrderRulesPanel();
         private readonly OrderEditorPanel orderEditorPanel = new OrderEditorPanel();
-        private readonly HashSet<string> expandedSections = new HashSet<string>();
-
-        internal bool DrawCollapsibleSection(Listing_Standard list, string key, string title)
-        {
-            bool expanded = expandedSections.Contains(key);
-            bool next = UiCollapsibleSection.Header(list, title, expanded);
-            if (next != expanded)
-            {
-                if (next) expandedSections.Add(key);
-                else expandedSections.Remove(key);
-            }
-            return next;
-        }
 
         private void EnsureProfileNameInitialized()
         {
@@ -54,13 +41,6 @@ namespace OrderedWork
                         ResetEditorUiState();
                     }
                 });
-        }
-
-        private static void DrawTabMarker(Rect rect)
-        {
-            Widgets.DrawBoxSolid(
-                new Rect(rect.x, rect.yMax - 3f, rect.width, 3f),
-                new Color(0.45f, 0.72f, 0.95f, 0.95f));
         }
 
     }

@@ -9,7 +9,7 @@ status: stale
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288).
 
 ## Settings layout
 
@@ -68,8 +68,8 @@ wins (Inherit follows the effective map enabled). The effective map enabled is t
 `SafeZoneMapOverride.enabledDefault` when the map is unlinked (unique for this map),
 otherwise the per-save shared default (`safeZoneDefaultEnabled`). Policy schema 9 has no
 legacy pawn-wide fields or migrations: the zones/safe-zone module no longer accepts legacy
-saves (breaking) and remaining legacy outside the module is tracked in
-`odd/tasks/legacy-cleanup-audit.md`. Toggling the shared or map default
+saves (breaking), and the remaining legacy follow-up audit items outside the module were
+resolved in Round 51 (see `odd/tasks/legacy-cleanup-audit.md`). Toggling the shared or map default
 never rewrites explicit pawn choices; explicit `On` works even when the inherited default is off.
 The Details **Safe zones** controls are a per-map own override switch row
 (`Own override: On/Off` via `SafeZoneRules.ResolvePawnSafeZoneOwnSwitch`/`TogglePawnSafeZoneMode`/
@@ -171,16 +171,18 @@ This is the real fallback to vanilla apparel policy/other mods.
 
 ## Search area
 
-`equipmentSearchAreaEnabled` requires `equipmentEnabled`.
+`equipmentIdleWholeMap` (default `false`) requires `equipmentEnabled`; General settings
+shows it as `Search whole map outside work`.
 
-When enabled, `Equip now` filters available apparel/equipment by distance from:
+- Off: idle/autonomous equipment search stays in the configured local radius, centered
+  on the current job worktable when the job targets one and otherwise on the pawn.
+- On: idle/autonomous equipment search (and `Equip now` without an active WorkType) may
+  use the whole map. Work and anchors always use their local search areas.
 
-- the current job worktable, if the current job targets one;
-- otherwise the pawn position.
-
-When disabled, search uses the whole map. It still finds stockpiles, outfit stands and ground items.
-
-The editor catalog is not radius-filtered.
+Whole-map search still finds stockpiles, outfit stands and ground items. The legacy
+`equipmentSearchAreaEnabled` key, `equipmentSearchSettingsVersion` and their one-time
+migration were removed in Round 51 (breaking config: old configs keep the default
+`equipmentIdleWholeMap=false`). The editor catalog is not radius-filtered.
 
 ## Drag destination preview
 

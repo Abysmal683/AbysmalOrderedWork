@@ -194,22 +194,8 @@ namespace OrderedWork.Core
                 rule.Normalize();
             }
 
-            // Schema v2 and older held def-based inventory and primary lists.
-            // Migration is destructive: those lists are dropped.
-            bool legacyInventory = SchemaVersion < 3;
-            if (legacyInventory)
-            {
-                Inventory = new List<InventoryGroup>();
-                // Migrate once: later Normalize calls (for example the pre-save
-                // normalize in the editor) must not wipe groups added after load.
-                SchemaVersion = CurrentSchemaVersion;
-            }
-            else
-            {
-                NormalizeInventory();
-            }
-
-            NormalizeExecutionOrder(legacyInventory);
+            NormalizeInventory();
+            NormalizeExecutionOrder();
         }
 
         private void NormalizeInventory()
@@ -273,14 +259,13 @@ namespace OrderedWork.Core
             Inventory = uniqueGroups;
         }
 
-        private void NormalizeExecutionOrder(bool legacyInventory)
+        private void NormalizeExecutionOrder()
         {
             ExecutionOrder = (ExecutionOrder ?? new List<EquipmentEntry>())
                 .Where(entry => entry != null)
                 .Select(entry => { entry.Normalize(); return entry; })
                 .Where(entry => entry.Kind == EquipmentEntryKind.ApparelCell
-                    || (!legacyInventory
-                        && entry.Kind == EquipmentEntryKind.InventoryGroup
+                    || (entry.Kind == EquipmentEntryKind.InventoryGroup
                         && !string.IsNullOrWhiteSpace(entry.GroupId)
                         && Inventory.Any(group => group != null
                             && string.Equals(group.Id, entry.GroupId, StringComparison.Ordinal))))
@@ -304,10 +289,6 @@ namespace OrderedWork.Core
                 {
                     ExecutionOrder.Add(entry);
                 }
-            }
-            if (legacyInventory)
-            {
-                return;
             }
             foreach (InventoryGroup group in Inventory)
             {

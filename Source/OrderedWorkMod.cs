@@ -19,7 +19,6 @@ namespace OrderedWork
         public static OrderedWorkSettings Settings = null!;
 
         private const int TabRules = 0;
-        private const int TabGeneral = 1;
 
         private Vector2 scroll;
 
@@ -164,7 +163,6 @@ namespace OrderedWork
                 Settings.allowEmptyOrigin = false;
                 Settings.workControlHeight = 0f;
                 Settings.prioritizeLowSkillPassion = true;
-                Settings.verboseLogging = false;
                 Settings.logCategories = 0;
                 Settings.skillFilterLevel = true;
                 Settings.skillFilterPassion = true;

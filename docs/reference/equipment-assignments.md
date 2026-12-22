@@ -9,7 +9,7 @@ status: stale
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-22** (Round 51: persisted `forced_apparel` override support removed; equipment sets accept current schema only).
 
 
 Persistence split:
@@ -104,11 +104,12 @@ tag must not remove an item owned by another tag.
 
 Kinds:
 
-- `forced_apparel`: requires body, group, layer and def.
 - `primary_equipment`: requires def.
-- `inventory`: requires def; `count` may be negative for forbidden.
+- `inventoryGroup` (groupId + signed count delta) and `inventoryGroupAdd`/`inventoryGroupRemove`/`inventoryGroupOrder` (groupId + defName).
 
-Overrides are normalized by kind + body/group/layer + def; the last value wins.
+Legacy def-based `inventory` and persisted `forced_apparel` overrides are dropped on
+normalize; forced apparel comes only from vanilla `OutfitForcedHandler`. Overrides are
+normalized by kind + groupId + def; the last value wins.
 
 ## Pawn Equipment workspace
 
@@ -124,7 +125,8 @@ Overrides are normalized by kind + body/group/layer + def; the last value wins.
 ## Save behavior
 
 - Fields are additive to `PawnWorkOrder`; old saves load with empty lists.
-- No legacy clothing preset migration.
+- Equipment sets accept only the current schema (3); older set files are rejected and
+  legacy `ClothingPresets` are not read.
 - The pawn Equipment tab manages Mandatory/Emergency/Principal and overrides. The WorkType palette manages the global `EquipmentSetId`.
 
 ## WorkType palette

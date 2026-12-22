@@ -98,7 +98,7 @@ namespace OrderedWork.Tests
             Run("Inventory groups keep one homogeneous hand group", TestInventoryGroupHandMark);
             Run("Inventory group OR arithmetic reports demand available missing", TestInventoryGroupOrMath);
             Run("Inventory resolver deactivates duplicate group claims", TestInventoryGroupDuplicateClaim);
-            Run("Equipment set schema 2 migration drops legacy inventory", TestEquipmentSetSchemaTwoMigration);
+            Run("Equipment set schema 2 legacy JSON is rejected", TestEquipmentSetSchemaTwoJsonRejected);
             Run("Inventory group picks an alternative by local priority", TestInventoryGroupPickPriority);
             Run("Inventory group upgrade replaces a worse carried alternative", TestInventoryGroupUpgrade);
             Run("Inventory group weight reports min max and average", TestInventoryGroupWeightRange);
@@ -132,8 +132,8 @@ namespace OrderedWork.Tests
             Run("Equipment resolver reports unavailable mandatory coverage", TestEquipmentResolverCoverageUnavailable);
             Run("Equipment resolver falls back to Principal", TestEquipmentResolverPrincipalFallback);
             Run("Equipment set JSON store roundtrips and deletes", TestEquipmentSetJsonStoreRoundtrip);
-            Run("Equipment set JSON store upgrades schema 1", TestEquipmentSetJsonStoreLoadsSchemaOne);
-            Run("Equipment set schema 2 migration keeps newly added groups", TestEquipmentSetLegacyMigrationKeepsAddedGroups);
+            Run("Equipment set JSON store rejects schema 1", TestEquipmentSetJsonStoreRejectsSchemaOne);
+            Run("Equipment set JSON store rejects schema 2", TestEquipmentSetJsonStoreRejectsSchemaTwo);
             Run("Equipment set naming picks a unique default", TestEquipmentSetNamingUnique);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
@@ -1817,13 +1817,13 @@ namespace OrderedWork.Tests
         private static void TestEquipmentAssignmentRulesGroupListKinds()
         {
             Assert(EquipmentAssignmentRules.IsValidOverride(
-                EquipmentAssignmentRules.InventoryGroupAddKind, "", "", "", "Meal", "food"),
+                EquipmentAssignmentRules.InventoryGroupAddKind, "Meal", "food"),
                 "add kind needs group id and def");
             Assert(!EquipmentAssignmentRules.IsValidOverride(
-                EquipmentAssignmentRules.InventoryGroupAddKind, "", "", "", "Meal", ""),
+                EquipmentAssignmentRules.InventoryGroupAddKind, "Meal", ""),
                 "add kind without a group id is invalid");
             Assert(!EquipmentAssignmentRules.IsValidOverride(
-                EquipmentAssignmentRules.InventoryGroupRemoveKind, "", "", "", "", "food"),
+                EquipmentAssignmentRules.InventoryGroupRemoveKind, "", "food"),
                 "remove kind without a def is invalid");
             Assert(EquipmentAssignmentRules.IsInventoryGroupListKind(EquipmentAssignmentRules.InventoryGroupAddKind),
                 "add kind is a list kind");
@@ -2027,10 +2027,10 @@ namespace OrderedWork.Tests
         private static void TestEquipmentAssignmentRulesOrderKind()
         {
             Assert(EquipmentAssignmentRules.IsValidOverride(
-                EquipmentAssignmentRules.InventoryGroupOrderKind, "", "", "", "Club", "hand"),
+                EquipmentAssignmentRules.InventoryGroupOrderKind, "Club", "hand"),
                 "order kind needs a group id and def");
             Assert(!EquipmentAssignmentRules.IsValidOverride(
-                EquipmentAssignmentRules.InventoryGroupOrderKind, "", "", "", "", "hand"),
+                EquipmentAssignmentRules.InventoryGroupOrderKind, "", "hand"),
                 "order kind without a def is invalid");
             Assert(EquipmentAssignmentRules.IsInventoryGroupListKind(
                 EquipmentAssignmentRules.InventoryGroupOrderKind),
@@ -2595,7 +2595,7 @@ namespace OrderedWork.Tests
                 }
             }
         }
-        private static void TestEquipmentSetJsonStoreLoadsSchemaOne()
+        private static void TestEquipmentSetJsonStoreRejectsSchemaOne()
         {
             string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests", Guid.NewGuid().ToString("N"));
             try
@@ -2606,14 +2606,8 @@ namespace OrderedWork.Tests
                 File.WriteAllText(store.PathFor("legacy"), json);
 
                 EquipmentSet? loaded = store.TryLoadById("legacy");
-                Assert(loaded != null, "schema 1 set loads");
-                Assert(loaded!.Name == "Legacy set", "schema 1 name kept");
-                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, loaded.SchemaVersion);
-
-                Assert(store.Save(loaded), "schema 1 set saves");
-                EquipmentSet? upgraded = store.TryLoadById("legacy");
-                Assert(upgraded != null, "upgraded set loads");
-                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, upgraded!.SchemaVersion);
+                Assert(loaded == null, "schema 1 set is rejected");
+                AssertEqual(0, store.LoadAll().Count);
             }
             finally
             {
@@ -2624,7 +2618,7 @@ namespace OrderedWork.Tests
             }
         }
 
-        private static void TestEquipmentSetLegacyMigrationKeepsAddedGroups()
+        private static void TestEquipmentSetJsonStoreRejectsSchemaTwo()
         {
             string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests", Guid.NewGuid().ToString("N"));
             try
@@ -2634,22 +2628,8 @@ namespace OrderedWork.Tests
                 string json = "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"legacy2\",\n  \"Name\": \"Legacy v2\"\n}";
                 File.WriteAllText(store.PathFor("legacy2"), json);
 
-                EquipmentSet? loaded = store.TryLoadById("legacy2");
-                Assert(loaded != null, "schema 2 set loads");
-                loaded!.Inventory.Add(new InventoryGroup
-                {
-                    Count = 2,
-                    Alternatives = new List<InventoryAlternative> { new InventoryAlternative { DefName = "Food" } }
-                });
-                // The editor normalizes before saving; this must not wipe the new group.
-                loaded.Normalize();
-                AssertEqual(1, loaded.Inventory.Count);
-                Assert(store.Save(loaded), "migrated set saves");
-
-                EquipmentSet? reloaded = store.TryLoadById("legacy2");
-                Assert(reloaded != null, "migrated set reloads");
-                AssertEqual(1, reloaded!.Inventory.Count);
-                AssertEqual(2, reloaded.Inventory[0].Count);
+                Assert(store.TryLoadById("legacy2") == null, "schema 2 set is rejected");
+                AssertEqual(0, store.LoadAll().Count);
             }
             finally
             {
@@ -2952,14 +2932,14 @@ namespace OrderedWork.Tests
                 new[] { "B", " A ", "A", "", null });
             AssertSequence(new[] { "B", "A" }, ids);
 
-            Assert(EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "", "", "", "", "group-a"),
+            Assert(EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "", "group-a"),
                 "inventory group override is keyed by group id");
-            Assert(!EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "", "", "", "Food"),
+            Assert(!EquipmentAssignmentRules.IsValidOverride("inventoryGroup", "Food"),
                 "inventory group override needs a group id");
-            Assert(EquipmentAssignmentRules.IsValidOverride("inventory", "", "", "", "Food"), "legacy inventory override valid");
-            Assert(!EquipmentAssignmentRules.IsValidOverride("forced_apparel", "Human", "Torso", "", "Robe"), "forced needs layer");
-            Assert(EquipmentAssignmentRules.IsValidOverride("forced_apparel", "Human", "Torso", "Shell", "Robe"), "forced valid");
-            Assert(EquipmentAssignmentRules.OverrideKey("inventoryGroup", "", "", "", "group-a") == "inventoryGroup||||group-a", "override key");
+            Assert(EquipmentAssignmentRules.IsValidOverride("inventory", "Food"), "legacy inventory kind is validated by def");
+            Assert(EquipmentAssignmentRules.IsValidOverride("primary_equipment", "Rifle"),
+                "primary override is validated by def");
+            Assert(EquipmentAssignmentRules.OverrideKey("inventoryGroup", "group-a") == "inventoryGroup|group-a", "override key");
         }
         private static void TestEquipmentPreWorkRules()
         {
@@ -3629,7 +3609,7 @@ namespace OrderedWork.Tests
             Assert(plan.InventoryEntries[2].DefName == "Water", "entry label follows the active alternative");
         }
 
-        private static void TestEquipmentSetSchemaTwoMigration()
+        private static void TestEquipmentSetSchemaTwoJsonRejected()
         {
             string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests", Guid.NewGuid().ToString("N"));
             try
@@ -3647,16 +3627,8 @@ namespace OrderedWork.Tests
                 File.WriteAllText(store.PathFor("legacy2"), json);
 
                 EquipmentSet? loaded = store.TryLoadById("legacy2");
-                Assert(loaded != null, "schema 2 set loads");
-                AssertEqual(0, loaded!.Inventory.Count);
-                AssertEqual(0, loaded.ExecutionOrder.Count);
-                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, loaded.SchemaVersion);
-
-                Assert(store.Save(loaded), "migrated set saves");
-                EquipmentSet? upgraded = store.TryLoadById("legacy2");
-                Assert(upgraded != null, "upgraded set loads");
-                AssertEqual((int)EquipmentSet.CurrentSchemaVersion, upgraded!.SchemaVersion);
-                AssertEqual(0, upgraded.Inventory.Count);
+                Assert(loaded == null, "schema 2 legacy JSON is rejected");
+                AssertEqual(0, store.LoadAll().Count);
             }
             finally
             {
@@ -8402,7 +8374,7 @@ namespace OrderedWork.Tests
             Assert(SafeZoneRules.MatchesAreaName("Home", "Home", true),
                 "Home name matches the Home area");
             Assert(SafeZoneRules.MatchesAreaName("home", "Hogar", true),
-                "Legacy home key matches the Home area regardless of its label");
+                "Reserved Home name matches the Home area regardless of its label");
             Assert(!SafeZoneRules.MatchesAreaName("Barn", "Farm", false),
                 "Different area labels do not match");
             Assert(!SafeZoneRules.MatchesAreaName("Home", "Barn", false),

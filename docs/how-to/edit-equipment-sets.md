@@ -32,7 +32,7 @@ Names are edited only in `New` or `Save As...`. The current set name is read-onl
 
 The load list, name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: loads the selected set, or opens the bottom name row as `New` when nothing is selected; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages. Both list pickers use the shared picker standard (round 36): draggable, non-resizable, width from the row content, height content-capped to 10 rows plus title/search/footer with scroll beyond, no default selection (`selectedIndex = -1`, hover/keyboard only) and `UiPresetDialog.DrawPickerRow` rows.
 
-Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Legacy `ClothingPresets` are ignored.
+Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Only the current schema version (3) is accepted; older schema files are rejected and legacy `ClothingPresets` are not read.
 
 ## Unsaved prompt
 

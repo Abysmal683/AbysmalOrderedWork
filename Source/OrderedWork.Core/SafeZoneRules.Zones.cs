@@ -21,7 +21,8 @@ namespace OrderedWork.Core
 
         /// <summary>
         /// S27: a safe-zone name matches a map area by trimmed case-insensitive
-        /// label; the reserved Home name/key also matches the map's Home area.
+        /// label; the reserved Home name also matches the map's Home area
+        /// regardless of the localized Home area label.
         /// </summary>
         public static bool MatchesAreaName(string? name, string? areaLabel, bool isHomeArea)
         {

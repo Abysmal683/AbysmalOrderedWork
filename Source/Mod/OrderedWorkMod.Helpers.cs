@@ -243,30 +243,6 @@ namespace OrderedWork
             }
         }
 
-        private void MoveWorkTypeProfile(List<WorkTypeDef> ordered, int from, int to)
-        {
-            if (ordered == null || from < 0 || from >= ordered.Count || to < 0 || to >= ordered.Count || from == to)
-            {
-                return;
-            }
-            WorkTypeDef item = ordered[from];
-            ordered.RemoveAt(from);
-            ordered.Insert(to, item);
-            WorkConfigProfile profile = WorkConfigStore.LoadEditingProfile(activeProfileName);
-            if (profile == null)
-            {
-                return;
-            }
-            for (int i = 0; i < ordered.Count; i++)
-            {
-                if (profile.WorkTypes.TryGetValue(ordered[i].defName, out WorkTypeConfig? config) && config != null)
-                {
-                    config.Order = i;
-                }
-            }
-            CommitProfile(profile);
-        }
-
         internal void CommitProfile(WorkConfigProfile profile)
         {
             if (profile == null)

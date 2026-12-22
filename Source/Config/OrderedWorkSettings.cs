@@ -18,7 +18,6 @@ namespace OrderedWork
         public int workControlZoneColumnVersion;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
-        public bool verboseLogging;
         public bool equipmentEnabled = true;
         public bool equipmentIdleWholeMap;
         public int equipmentSearchRadius = DefaultEquipmentSearchRadius;
@@ -26,7 +25,6 @@ namespace OrderedWork
         public int equipmentAnchorSearchCount = 3;
         public bool equipmentDeferWeaponsToSidearms = true;
         public bool allowMeleeUnarmedHunting;
-        public int equipmentSearchSettingsVersion;
         public bool equipmentAnchorOverlapWarning = true;
         public bool equipmentDebugSearchAreas;
         public bool equipmentApparelDragGap = true;
@@ -37,7 +35,6 @@ namespace OrderedWork
         public bool skillFilterMods = true;
         public List<string> recommendationPins = new List<string> { "Patient", "PatientBedRest", "Firefighter" };
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
-        public int passionDefaultsVersion;
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
         public bool safeZonesEnabled;
         public int safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;
@@ -92,18 +89,8 @@ namespace OrderedWork
             Scribe_Values.Look(ref workControlZoneColumnVersion, "workControlZoneColumnVersion", 0);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
-            Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
             Scribe_Values.Look(ref equipmentEnabled, "equipmentEnabled", true);
-            Scribe_Values.Look(ref equipmentSearchSettingsVersion, "equipmentSearchSettingsVersion", 0);
             Scribe_Values.Look(ref equipmentIdleWholeMap, "equipmentIdleWholeMap", false);
-            bool legacySearchAreaEnabled = true;
-            Scribe_Values.Look(ref legacySearchAreaEnabled, "equipmentSearchAreaEnabled", true);
-            if (Scribe.mode == LoadSaveMode.LoadingVars
-                && equipmentSearchSettingsVersion < 1)
-            {
-                equipmentIdleWholeMap = !legacySearchAreaEnabled;
-                equipmentSearchSettingsVersion = 1;
-            }
             Scribe_Values.Look(ref equipmentSearchRadius, "equipmentSearchRadius",
                 DefaultEquipmentSearchRadius);
             Scribe_Values.Look(ref equipmentAnchorSearchMarginPercent,
@@ -124,7 +111,6 @@ namespace OrderedWork
             Scribe_Values.Look(ref skillFilterMods, "skillFilterMods", true);
             Scribe_Collections.Look(ref recommendationPins, "recommendationPins", LookMode.Value);
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
-            Scribe_Values.Look(ref passionDefaultsVersion, "passionDefaultsVersion", 0);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
             Scribe_Values.Look(ref safeZonesEnabled, "safeZonesEnabled", false);
             Scribe_Values.Look(ref safeZoneDangerWeight, "safeZoneDangerWeight", SafeZoneWeights.DefaultDanger);
@@ -135,10 +121,6 @@ namespace OrderedWork
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
-                if (verboseLogging && logCategories == 0)
-                {
-                    logCategories = (int)OrderedWorkLogCategory.All;
-                }
                 if (recommendationPins == null) recommendationPins = new List<string>();
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();

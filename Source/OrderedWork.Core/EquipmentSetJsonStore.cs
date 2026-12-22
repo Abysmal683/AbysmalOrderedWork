@@ -5,8 +5,8 @@ using System.IO;
 namespace OrderedWork.Core
 {
     /// <summary>
-    /// JSON persistence for the new equipment-set schema.
-    /// Legacy ClothingPreset files are intentionally not read or migrated.
+    /// JSON persistence for the equipment-set schema. Only records at the current
+    /// schema version are accepted; older records are rejected on load.
     /// </summary>
     public sealed class EquipmentSetJsonStore
     {
@@ -20,7 +20,7 @@ namespace OrderedWork.Core
             store = new AtomicJsonRecordStore<EquipmentSet>(
                 directory,
                 set => set.SchemaVersion,
-                1,
+                EquipmentSet.CurrentSchemaVersion,
                 EquipmentSet.CurrentSchemaVersion,
                 set => set.Normalize(),
                 BeforeSave,

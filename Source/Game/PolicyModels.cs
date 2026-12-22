@@ -11,8 +11,7 @@ namespace OrderedWork.Data
         Preset,
         Manual,
         Schedule,
-        Emergency,
-        Legacy
+        Emergency
     }
 
     public class PawnWorkGiverOrder : IExposable
@@ -207,24 +206,16 @@ namespace OrderedWork.Data
     public class PawnEquipmentOverride : IExposable
     {
         public string kind = "";
-        public string bodyDefName = "";
-        public string bodyPartGroupDefName = "";
-        public string apparelLayerDefName = "";
         public string defName = "";
         public string groupId = "";
         public int count;
-        public bool forbidden;
 
         public void ExposeData()
         {
             Scribe_Values.Look(ref kind, "kind", "");
-            Scribe_Values.Look(ref bodyDefName, "bodyDefName", "");
-            Scribe_Values.Look(ref bodyPartGroupDefName, "bodyPartGroupDefName", "");
-            Scribe_Values.Look(ref apparelLayerDefName, "apparelLayerDefName", "");
             Scribe_Values.Look(ref defName, "defName", "");
             Scribe_Values.Look(ref groupId, "groupId", "");
             Scribe_Values.Look(ref count, "count", 0);
-            Scribe_Values.Look(ref forbidden, "forbidden", false);
         }
     }
 
@@ -520,22 +511,18 @@ namespace OrderedWork.Data
                     continue;
                 }
                 value.kind = (value.kind ?? "").Trim();
-                value.bodyDefName = (value.bodyDefName ?? "").Trim();
-                value.bodyPartGroupDefName = (value.bodyPartGroupDefName ?? "").Trim();
-                value.apparelLayerDefName = (value.apparelLayerDefName ?? "").Trim();
                 value.defName = (value.defName ?? "").Trim();
                 value.groupId = (value.groupId ?? "").Trim();
-                // Legacy def-based inventory overrides are dropped: inventory
-                // overrides now target groups (groupId + count delta).
-                if (string.Equals(value.kind, "inventory", StringComparison.Ordinal))
+                // Legacy def-based inventory overrides are dropped (inventory targets
+                // groups); persisted forced_apparel overrides are dropped because
+                // vanilla OutfitForcedHandler is the only source of forced apparel.
+                if (string.Equals(value.kind, "inventory", StringComparison.Ordinal)
+                    || string.Equals(value.kind, "forced_apparel", StringComparison.Ordinal))
                 {
                     continue;
                 }
                 if (!EquipmentAssignmentRules.IsValidOverride(
                     value.kind,
-                    value.bodyDefName,
-                    value.bodyPartGroupDefName,
-                    value.apparelLayerDefName,
                     value.defName,
                     value.groupId))
                 {
@@ -545,7 +532,7 @@ namespace OrderedWork.Data
                 if (string.Equals(value.kind, EquipmentAssignmentRules.InventoryGroupKind,
                         StringComparison.Ordinal))
                 {
-                    key = EquipmentAssignmentRules.OverrideKey(value.kind, "", "", "", value.groupId);
+                    key = EquipmentAssignmentRules.OverrideKey(value.kind, value.groupId);
                 }
                 else if (EquipmentAssignmentRules.IsInventoryGroupListKind(value.kind))
                 {
@@ -554,12 +541,7 @@ namespace OrderedWork.Data
                 }
                 else
                 {
-                    key = EquipmentAssignmentRules.OverrideKey(
-                        value.kind,
-                        value.bodyDefName,
-                        value.bodyPartGroupDefName,
-                        value.apparelLayerDefName,
-                        value.defName);
+                    key = EquipmentAssignmentRules.OverrideKey(value.kind, value.defName);
                 }
                 unique[key] = value;
             }

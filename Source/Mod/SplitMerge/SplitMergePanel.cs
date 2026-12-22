@@ -107,7 +107,7 @@ namespace OrderedWork
         private OrderedWorkMod host = null!;
         private string activeProfile = "default";
 
-        internal int EditorMode;
+        internal int EditorMode = EditorSplit;
         internal string SplitOrigin = "";
         internal string SplitName = "";
         internal string SplitDescription = "";

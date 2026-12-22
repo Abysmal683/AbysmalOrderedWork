@@ -124,10 +124,7 @@ namespace OrderedWork.Services
         private static void ApplyVanillaForcedApparel(Pawn pawn,
             EquipmentCatalogSnapshot catalog, EquipmentOverrides overrides)
         {
-            // Vanilla owns the forced-apparel list. Persisted forced_apparel
-            // overrides are legacy data; using them after an unlock would keep
-            // the old piece reserved forever.
-            overrides.ForcedApparel.Clear();
+            // Vanilla owns the forced-apparel list.
             foreach (Apparel apparel in pawn.outfits?.forcedHandler?.ForcedApparel
                 ?? Enumerable.Empty<Apparel>())
             {

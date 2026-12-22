@@ -549,46 +549,8 @@ namespace OrderedWork.Services
                 .Where(map => map != null)
                 .Select(map => map.uniqueID));
             component.dressingAnchors.RemoveAll(value =>
-                value.mapUniqueId != DressingAnchorSettings.UnknownMapId
-                && !liveMaps.Contains(value.mapUniqueId));
-
-            List<DressingAnchorSettings> legacy = component.dressingAnchors
-                .Where(value => value.mapUniqueId == DressingAnchorSettings.UnknownMapId)
-                .ToList();
-            foreach (DressingAnchorSettings anchor in legacy)
-            {
-                Map? matchedMap = null;
-                bool ambiguous = false;
-                foreach (Map map in Find.Maps)
-                {
-                    if (map?.listerBuildings == null)
-                    {
-                        continue;
-                    }
-                    if (!map.listerBuildings.allBuildingsColonist.Any(building =>
-                        building != null
-                        && building.thingIDNumber == anchor.thingId
-                        && IsEligible(building)))
-                    {
-                        continue;
-                    }
-                    if (matchedMap != null)
-                    {
-                        ambiguous = true;
-                        break;
-                    }
-                    matchedMap = map;
-                }
-
-                if (!ambiguous && matchedMap != null)
-                {
-                    anchor.mapUniqueId = matchedMap.uniqueID;
-                }
-                else
-                {
-                    component.dressingAnchors.Remove(anchor);
-                }
-            }
+                value.mapUniqueId == DressingAnchorSettings.UnknownMapId
+                || !liveMaps.Contains(value.mapUniqueId));
 
             HashSet<long> seen = new HashSet<long>();
             component.dressingAnchors.RemoveAll(value =>
@@ -611,8 +573,8 @@ namespace OrderedWork.Services
             component.dressingAnchors.RemoveAll(value =>
                 value == null
                 || value.thingId <= 0
-                || (value.mapUniqueId != DressingAnchorSettings.UnknownMapId
-                    && !liveMaps.Contains(value.mapUniqueId)));
+                || value.mapUniqueId == DressingAnchorSettings.UnknownMapId
+                || !liveMaps.Contains(value.mapUniqueId));
         }
 
         private static long AnchorKey(int mapUniqueId, int thingId)

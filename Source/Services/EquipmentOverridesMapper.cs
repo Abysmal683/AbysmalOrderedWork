@@ -40,28 +40,13 @@ namespace OrderedWork.Services
                 string kind = (value.kind ?? "").Trim();
                 string defName = (value.defName ?? "").Trim();
                 string groupId = (value.groupId ?? "").Trim();
-                string bodyDefName = (value.bodyDefName ?? "").Trim();
-                string bodyPartGroupDefName = (value.bodyPartGroupDefName ?? "").Trim();
-                string apparelLayerDefName = (value.apparelLayerDefName ?? "").Trim();
-                if (!EquipmentAssignmentRules.IsValidOverride(
-                    kind,
-                    bodyDefName,
-                    bodyPartGroupDefName,
-                    apparelLayerDefName,
-                    defName,
-                    groupId))
+                if (!EquipmentAssignmentRules.IsValidOverride(kind, defName, groupId))
                 {
                     continue;
                 }
 
                 switch (kind)
                 {
-                    case "forced_apparel":
-                        result.ForcedApparel[new ApparelSlotKey(
-                            bodyDefName,
-                            bodyPartGroupDefName,
-                            apparelLayerDefName)] = defName;
-                        break;
                     case "primary_equipment":
                         result.PrimaryEquipmentDefName = defName;
                         break;

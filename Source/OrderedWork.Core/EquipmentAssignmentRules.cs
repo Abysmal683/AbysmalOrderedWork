@@ -44,9 +44,6 @@ namespace OrderedWork.Core
 
         public static bool IsValidOverride(
             string? kind,
-            string? bodyDefName,
-            string? bodyPartGroupDefName,
-            string? apparelLayerDefName,
             string? defName,
             string? groupId = null)
         {
@@ -64,28 +61,12 @@ namespace OrderedWork.Core
                 return !string.IsNullOrWhiteSpace(groupId)
                     && !string.IsNullOrWhiteSpace(defName);
             }
-            if (string.IsNullOrWhiteSpace(defName))
-            {
-                return false;
-            }
-            if (!string.Equals(trimmedKind, "forced_apparel", StringComparison.Ordinal))
-            {
-                return true;
-            }
-            return !string.IsNullOrWhiteSpace(bodyDefName)
-                && !string.IsNullOrWhiteSpace(bodyPartGroupDefName)
-                && !string.IsNullOrWhiteSpace(apparelLayerDefName);
+            return !string.IsNullOrWhiteSpace(defName);
         }
 
-        public static string OverrideKey(
-            string kind,
-            string bodyDefName,
-            string bodyPartGroupDefName,
-            string apparelLayerDefName,
-            string defName)
+        public static string OverrideKey(string kind, string defName)
         {
-            return kind + "|" + bodyDefName + "|" + bodyPartGroupDefName + "|"
-                + apparelLayerDefName + "|" + defName;
+            return kind + "|" + defName;
         }
     }
 }

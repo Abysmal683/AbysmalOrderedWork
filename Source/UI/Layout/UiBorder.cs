@@ -101,12 +101,11 @@ namespace OrderedWork.UI.Layout
     public static class UiBorder
     {
         /// <summary>
-        /// Draws the border with the standard style. Legacy overload kept for
-        /// callers that only know selection and force/lock state.
+        /// Draws the border with the standard style and no state color.
         /// </summary>
-        public static void Draw(Rect rect, bool selected = false, bool forced = false)
+        public static void Draw(Rect rect, bool selected = false)
         {
-            Draw(rect, UiBorderStyle.Standard, selected, false, forced ? UiColors.Forced : (Color?)null);
+            Draw(rect, UiBorderStyle.Standard, selected);
         }
 
         public static void Draw(Rect rect, UiBorderStyle style, bool selected = false,

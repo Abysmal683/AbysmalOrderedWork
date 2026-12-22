@@ -36,10 +36,12 @@ namespace OrderedWork.UI
             originalWorkTypes = settings?.workTypes != null
                 ? new List<string>(settings.workTypes)
                 : new List<string>();
-            bool legacyAll = settings != null && !settings.allowCleanupDrop
+            // An anchor with no explicit WorkTypes and cleanup drops off means all
+            // WorkTypes, so the draft starts with every WorkType selected.
+            bool emptyMeansAll = settings != null && !settings.allowCleanupDrop
                 && (settings.workTypes == null || settings.workTypes.Count == 0);
             draftRadius = originalRadius;
-            draftWorkTypes = legacyAll
+            draftWorkTypes = emptyMeansAll
                 ? AllWorkTypeNames()
                 : new List<string>(originalWorkTypes);
             doCloseX = true;

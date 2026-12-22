@@ -7,13 +7,11 @@ using Verse;
 namespace OrderedWork.Services
 {
     /// <summary>
-    /// Owns passion-weight defaults, one-time migration and persistence helpers.
+    /// Owns passion-weight defaults and persistence helpers.
     /// The actual passion registry and metadata live in <see cref="PassionSource"/>.
     /// </summary>
     public static class PassionWeightPolicy
     {
-        private const int DefaultsVersion = 3;
-
         public static void EnsureDefaults(OrderedWorkSettings? settings)
         {
             if (settings == null)
@@ -24,7 +22,6 @@ namespace OrderedWork.Services
             {
                 settings.passionWeights = new List<PassionWeightEntry>();
             }
-            bool migrate = settings.passionDefaultsVersion < DefaultsVersion;
             foreach (PassionSource.PassionInfo info in PassionSource.Registered)
             {
                 PassionWeightEntry entry = settings.passionWeights
@@ -32,16 +29,8 @@ namespace OrderedWork.Services
                 if (entry == null)
                 {
                     settings.passionWeights.Add(DefaultEntry(info));
-                    continue;
-                }
-                if (migrate
-                    && !IsVanillaName(info.DefName)
-                    && IsLegacyNeutral(entry))
-                {
-                    ApplyWeights(entry, DefaultEntry(info));
                 }
             }
-            settings.passionDefaultsVersion = DefaultsVersion;
         }
 
         public static bool HasChangesFromDefaults(OrderedWorkSettings settings)
@@ -78,7 +67,6 @@ namespace OrderedWork.Services
                 return;
             }
             settings.passionWeights = PassionSource.Registered.Select(DefaultEntry).ToList();
-            settings.passionDefaultsVersion = DefaultsVersion;
         }
 
         public static PassionWeightEntry? Find(OrderedWorkSettings? settings, Passion passion)
@@ -146,41 +134,5 @@ namespace OrderedWork.Services
             return new PassionWeightEntry { defName = name, level0Score = 0, perLevelBonus = 0, minLevel = 0 };
         }
 
-        private static bool IsVanillaName(string defName)
-        {
-            return defName == "None" || defName == "Minor" || defName == "Major";
-        }
-
-        private static bool IsLegacyNeutral(PassionWeightEntry entry)
-        {
-            return entry != null
-                && entry.level0Score == 0
-                && entry.perLevelBonus == 0
-                && entry.minLevel == 0;
-        }
-
-        private static bool LooksLikePreviousDefault(PassionSource.PassionInfo info, PassionWeightEntry entry)
-        {
-            if (entry == null || entry.minLevel != 0)
-            {
-                return false;
-            }
-            float learnRate = PassionSource.LearnRateOf(info.Passion);
-            if (learnRate <= 0f)
-            {
-                return false;
-            }
-            int oldLevel0 = Mathf.Clamp(Mathf.RoundToInt(learnRate * 4f - 3f), -20, 20);
-            int oldPerLevel = Mathf.Clamp(Mathf.RoundToInt(learnRate * 4f - 2f), -20, 20);
-            return entry.level0Score == oldLevel0 && entry.perLevelBonus == oldPerLevel;
-        }
-
-        private static void ApplyWeights(PassionWeightEntry target, PassionWeightEntry source)
-        {
-            target.level0Score = source.level0Score;
-            target.perLevelBonus = source.perLevelBonus;
-            target.minLevel = source.minLevel;
-            target.SyncBuffers();
-        }
     }
 }
