@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation, dead safe-zone metrics/helpers removed; suite 281).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, global default and per-pawn overrides; Round 39: layered safe-zone rows in Zone Manager, source-map/unique/reset controls, Details two-control layout with inherited preview and Clipboard; Round 41: two-line picker rows, `ZoneListSelection` deselect; Round 42: Zone Manager panel reorder, uniform inheritance scope, follow-map-view switch, single 22 px safe-zone header row; Round 43: unified scope/source control, full-width safe-zone title with header/map-row width rules, hover × row removal removed; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting and current-map reset removed; dynamic title/chip width allocation via `AllocateSafeZoneHeaderWidths`/`SafeZoneHeaderWidths`; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) and the scope control with the normal row style (`WorkPanel.MeasureRowWidth`) before allocation, dead safe-zone metrics/helpers removed; Round 46: pawn per-map safe-zone override blocks carry `enabledOverride`, normal zones inherit the principal map by area name unless overridden, Details Zone layout reduced to minimal pawn-scoped rows (state selector + Clipboard/Reset overrides; scope control + inherited/own rows), Zone Manager scope picker adds Reset pawn overrides on this map, and bold title measurement applies to Details Zone/Focus/Priorities/Schedule hours headers; suite 287).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -105,23 +105,30 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module (`e71c2cb`) is pawn-only and split into two `UiFlex.Columns` columns
-  (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title with the Zone Manager
-  tooltip, map selector on the title row, selector row with a 16 px swatch + zone button
-  limited to Home/player allowed areas, `Clipboard` button, optional warning row) stacked
-  with `UiRows`; right **Safe zones** (bold title + `Open Zone Manager` header button, then
-  two state rows: list `Inherit`/`Own` and enable `Inherit default`/`On`/`Off`; Inherit shows
-  the inherited effective list and enabled default inline read-only; up to 5 rows of 18 px
-  with 1 px gaps, single label with no per-row buttons: left-drag reorder and right-click
-  remove (double-click no longer removes), `Add (n/5)` in the mode row when Own, effective list defaults to Home when unset
-  and explicit empty stays empty). There is no `Apply to all pawns in map` button, zone list,
-  search or delete here anymore; the module keeps its `ScheduleTabMetrics.ZoneModuleHeight`
-  (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
+- The Zone module (`e71c2cb` + R46) is pawn-only and split into two `UiFlex.Columns`
+  columns (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title measured
+  with `WorkPanel.MeasureBoldWidth`, map selector on the title row, state selector row with
+  a 16 px live-color swatch + state label `Principal`/`Own override`/`Inherited`/area or
+  `Unrestricted` (click menu assign/Unrestricted/Return to inherit; right-click returns an
+  override to inherit), then a `Clipboard` + two-phase `Reset overrides` row and optional
+  warning row, stacked with `UiRows`); right **Safe zones** (bold header only, no
+  `Open Zone Manager`, then a scope row: full-width `Inherit` or `Own` + `Add (n/5)`, then
+  the enable row: read-only `Inherited: On/Off` card or `Safe zones: On/Off` switch, then up
+  to 5 rows of 18 px with 1 px gaps; Inherit shows the effective list read-only when
+  Inheriting; Own rows are label-only with shared drag reorder and right-click remove
+  (double-click no longer removes), `Add (n/5)` opens `Dialog_SafeZoneCandidatePicker`; the
+  scope control opens `Dialog_PawnZoneScopePicker` with the per-pawn per-map override toggle
+  and two-phase Reset this pawn's overrides on this map; effective list defaults to Home when
+  unset and explicit empty stays empty). There is no `Apply to all pawns in map` button, zone
+  list, search, delete or `Open Zone Manager` here anymore; the module keeps its
+  `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab. Round 45 adds the matching
   internal measures `WorkPanel.MeasureBoldWidth(text)` (bold style) and
   `WorkPanel.MeasureRowWidth(text)` (normal style), so measured allocation widths match the
-  drawn text.
+  drawn text. Round 46 applies `MeasureBoldWidth` to the Details Zone header, Focus header,
+  Priorities header and Schedule hours title (Zone Manager already measured in Round 45;
+  equipment headers are full-width/fixed-ratio and unchanged).
 - The current-hour indicator is drawn as vertical edge bars on the current-hour cell
   (timetable row and Focus hour row) using the pure `ScheduleRules.HourColor` gradient; there
   is no translucent overlay and no `?` hint sign.
@@ -240,14 +247,16 @@ Margin is outside the background. Padding is inside it.
   map name, override shows `Own for this map` without the source name, and no map shows
   `No map`; clicking opens the standard `Dialog_SafeZoneScopePicker` (`ScopePickerTitle`)
   with action buttons for the override toggle (`CanToggleMapOverride`; source map cannot
-  enable one), `Reset all overrides`, `Reset pawns` (`SafeZoneService.ResetAllPawnOverrides`)
-  and `Reset all map overrides` (`ResetAllMapOverrides`; `ResetCurrentMapOverride` removed)
+  enable one), `Reset everything` (`ResetAllOverrides`/`ResetEverything`), `Reset all pawn
+  overrides` (`SafeZoneService.ResetAllPawnOverrides`), `Reset pawn overrides on this map`
+  (`ResetAllPawnOverridesOnMap`, R46: enabled by `HasPawnOverridesOnMap`, map-scoped) and
+  `Reset all map overrides` (`ResetAllMapOverrides`; `ResetCurrentMapOverride` removed)
   plus source-heir map choices only while inheriting (`OrderSourceMapCandidates` with
   home/settlement maps first and the current source marked). Reset actions are two-phase
   within the picker (same option clicked again within 5 s; keys `SafeZonesResetAll*`/
-  `SafeZonesResetPawns*`/`SafeZonesResetMaps*`/`SafeZonesResetDone`, tooltip
-  `ScopePickerResetTip`), each enabled only when its layer has overrides: all = map or pawn,
-  pawns = pawn, maps = map. The 14 px `!` warning (`SafeZoneWarningIconSize`,
+  `SafeZonesResetPawns*`/`SafeZonesResetPawnMap*`/`SafeZonesResetMaps*`/`SafeZonesResetDone`,
+  tooltip `ScopePickerResetTip`), each enabled only when its layer has overrides: all = map
+  or pawn, pawns = pawn, map pawns = per-pawn map override, maps = map. The 14 px `!` warning (`SafeZoneWarningIconSize`,
   `SourceMapFallbackTip`) appears only while inheriting when the stored source fell back. `Add
   (n/5)` opens the standard `Dialog_SafeZoneCandidatePicker`; the always-interactive switch
   reads `Safe zones: On/Off`. Uniform inheritance (round 42): inheriting/source maps write the

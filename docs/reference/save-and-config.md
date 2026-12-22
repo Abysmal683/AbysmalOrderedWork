@@ -11,7 +11,7 @@ status: stale
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration; Round 40: `safeZoneSourceMapUniqueId` unset sentinel -1 with the one-time `safeZoneSourceMapSentinelMigrated` migration, map id 0 valid, source map never keeps a map override, candidates aggregated across maps; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, single header row; Round 43: unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removed, no persisted schema changes; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) before allocation, dead safe-zone helpers removed; no persisted schema changes; suite 281).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, global default and per-pawn `safeZoneEnabledOverride`; Round 39: layered safe zones per save — `safeZoneDefaultEnabled`, `safeZoneSourceMapUniqueId`, `safeZoneMapOverrides`, per-pawn `safeZoneMapLists`, policy schema 6, read-only legacy migration; Round 40: `safeZoneSourceMapUniqueId` unset sentinel -1 with the one-time `safeZoneSourceMapSentinelMigrated` migration, map id 0 valid, source map never keeps a map override, candidates aggregated across maps; Round 41: candidate picker/zone deselect; Round 42: uniform inheritance scope, follow-map-view session switch, single header row; Round 43: unified scope/source control and deterministic menu with override toggle, contextual two-phase resets and source-heir choices only while inheriting, hover × removed, no persisted schema changes; Round 44: scope/source control opens the standard `Dialog_SafeZoneScopePicker` with action buttons (override toggle, Reset all overrides, Reset pawns, Reset maps), source-heir list only while inheriting, current-map reset removed and `ResetAllPawnOverrides` added; dynamic title/chip width allocation; Round 45: safe-zone title measured with the bold style (`WorkPanel.MeasureBoldWidth`) before allocation, dead safe-zone helpers removed; no persisted schema changes; Round 46: policy schema 7 (`PawnSafeZoneList` adds `enabledOverride`), legacy pawn-wide safe-zone fields migrate once into loaded-map entries and remain read-only fallback, normal zones inherit the principal map by area name unless overridden, map id 0 valid in normal-zone bindings, Details Clipboard/Reset overrides and `Dialog_PawnZoneScopePicker`, Zone Manager scope picker adds Reset pawn overrides on this map, and bold title measurement applied to Details Zone/Focus/Priorities/Schedule hours; suite 287).
 
 ## Preset JSON stores
 
@@ -58,13 +58,16 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   and `RenameName` (follows renames in global, map override and pawn lists).
 - Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (`zones[]` with the additive
   `zoneKey`, legacy `safeZoneMode`/`safeZoneKeys[]`, per-map `safeZoneMapLists`
-  (`PawnSafeZoneList { mapUniqueId, names }`, presence = Own, legacy pawn-wide Own migrates to
-  loaded maps and stays fallback), the additive `safeZoneEnabledOverride` enum
+  (`PawnSafeZoneList { mapUniqueId, names, enabledOverride }`, presence = Own, normalized per
+  map with `enabledOverride`; legacy pawn-wide `safeZoneMode`/`safeZoneKeys`/`safeZoneEnabledOverride`
+  migrate to loaded-map entries once (`MigrateLegacyPawnLists`/`MigrateLegacyPawnEnabledOverrides`)
+  and stay read-only fallback), the legacy `safeZoneEnabledOverride` enum
   `Inherit`/`On`/`Off` default `Inherit` normalized by `SafeZoneRules.NormalizeEnabledOverride`,
-  and `safeZoneRestore` memory from Round 36). Policy schema is 6
-  (`CurrentPolicySchemaVersion`): records older than 6 migrate `safeZoneKeys` from legacy
+  and `safeZoneRestore` memory from Round 36. Policy schema is 7
+  (`CurrentPolicySchemaVersion`): records older than 5 migrate `safeZoneKeys` from legacy
   definition keys to zone names once (`PolicyValidation.NormalizeSafeZoneNames`), and
-  `safeZoneMapLists` normalize per map via `PolicyValidation.NormalizeSafeZoneMapLists`.
+  `safeZoneMapLists` normalize per map via `PolicyValidation.NormalizeSafeZoneMapLists`
+  (drops only `< 0` map ids, normalizes `names` and `enabledOverride`).
 - Round 39 runtime behavior/UI state (not separately persisted): source-map resolution via
   `Find.Maps`/`map.IsPlayerHome`/`map.Parent is Settlement`/`map.uniqueID` (no canonical
   first-map API), edit scopes (`SafeZoneEditScope`), eligible mental/downed/incapable pawns
@@ -81,11 +84,15 @@ Zone data (Round 34 S26/S27, Round 35 S34):
   search/selection are runtime behavior and session-only UI state. Round 42/43 add no persisted
   fields: the `Follow map view` switch is session-only (default OFF), and the unified
   scope/source control, `Dialog_SafeZoneScopePicker` (override toggle, two-phase resets Reset
-  all overrides / Reset pawns / Reset all map overrides, source-heir choices only while
-  inheriting), single safe-zone header row with dynamic title/scope-control allocation (title
-  measured bold) and fallback
+  everything / Reset all pawn overrides / Reset pawn overrides on this map R46 / Reset all map
+  overrides, source-heir choices only while inheriting), single safe-zone header row with
+  dynamic title/scope-control allocation (title measured bold) and fallback
   warning, uniform inheritance (no auto-create override) and right-click-only row removal are
-  UI/behavior changes over the existing override blocks.
+  UI/behavior changes over the existing override blocks. Round 46 adds the persisted
+  `PawnSafeZoneList.enabledOverride`, migrates legacy pawn-wide `safeZoneKeys`/`safeZoneEnabledOverride`
+  to loaded-map entries (`MigrateLegacyPawnEnabledOverrides`) and adds normal-zone per-map
+  inheritance bindings (map id 0 valid) with `ResetPawnOverrides`/`ResetPawnOverridesOnMap`
+  clearing normal-zone overrides too.
 
 ## Work configuration services
 
@@ -151,10 +158,10 @@ PawnWorkOrder
   zones[]: { mapUniqueId, areaId, areaUniqueId, areaLabel, unrestricted, zoneKey }
   safeZoneMode: Inherit | Own   legacy fallback/migration (Round 39)
   safeZoneKeys: [zoneName...]  max 5 legacy fallback/migration (Round 39)
-  safeZoneMapLists: [           per-map own lists, presence = Own (Round 39)
-    { mapUniqueId, names: [zoneName...] }
+  safeZoneMapLists: [           per-map own override blocks, presence = Own (Round 39 + R46)
+    { mapUniqueId, names: [zoneName...], enabledOverride: Inherit | On | Off }
   ]
-  safeZoneEnabledOverride: Inherit | On | Off   additive, default Inherit (Round 38 S46)
+  safeZoneEnabledOverride: Inherit | On | Off   additive default Inherit; legacy fallback/migration (R38/R46)
   safeZoneRestore: [           one per map, normalized (Round 36 S39)
     { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
   ]
