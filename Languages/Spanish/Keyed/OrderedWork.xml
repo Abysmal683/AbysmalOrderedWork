@@ -80,7 +80,7 @@
   <OrderedWork.Zone.SelectMapTip>Elige el mapa cuyas zonas quieres gestionar.</OrderedWork.Zone.SelectMapTip>
   <OrderedWork.Zone.SearchTip>Buscar zonas o escribe un nombre nuevo.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>Nueva</OrderedWork.Zone.New>
-  <OrderedWork.Zone.NewTip>Crear una nueva zona permitida en este mapa. Sin texto crea el siguiente nombre por defecto libre (Area N); con texto usa ese nombre si está libre en este mapa.</OrderedWork.Zone.NewTip>
+  <OrderedWork.Zone.NewTip>Crear una nueva zona permitida en este mapa. Sin texto crea el siguiente nombre por defecto libre; con texto usa ese nombre si está libre en este mapa.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>Este mapa ha alcanzado el número máximo de zonas permitidas.</OrderedWork.Zone.MaxZonesTip>
   <OrderedWork.Zone.Rename>Renombrar</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Renombrar la zona seleccionada.</OrderedWork.Zone.RenameTip>
@@ -824,24 +824,23 @@
   <OrderedWork.Zone.Manager.ScopeNoMapOption>Ningún mapa seleccionado</OrderedWork.Zone.Manager.ScopeNoMapOption>
   <OrderedWork.Zone.Manager.ScopePickerTitle>Ámbito de zonas seguras</OrderedWork.Zone.Manager.ScopePickerTitle>
   <OrderedWork.Zone.Manager.ScopePickerResetTip>Requiere un segundo clic en 5 segundos para confirmar.</OrderedWork.Zone.Manager.ScopePickerResetTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormal>Asignar zona normal a todos los peones</OrderedWork.Zone.Manager.ApplyAllNormal>
-  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Elige una zona (o Sin restricciones) para todos los peones del mapa seleccionado.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>Este mapa está vinculado a la configuración compartida: asignar cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular este mapa y asignar solo aquí" para cambiar solo este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormal>Asignar Area a Todos los Colonos</OrderedWork.Zone.Manager.ApplyAllNormal>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Elige un área (o Sin restricciones) para todos los colonos del mapa seleccionado.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>Este mapa está vinculado a la configuración compartida: asignar cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular y asignar a todos" para crear una anulación solo para este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
   <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>Este mapa está desvinculado (único): asignar solo cambia las anulaciones de zona normal por peón de este mapa; los mapas vinculados no cambian.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Asignar zona normal a todos los peones</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Asignar Area a Todos los Colonos</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
   <OrderedWork.Zone.Manager.ApplyAllNormalMap>Mapa: {0}</OrderedWork.Zone.Manager.ApplyAllNormalMap>
-  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Aviso: este mapa está vinculado a la configuración compartida. "Asignar a todos los peones" cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular este mapa y asignar solo aquí" para cambiar solo este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Aviso: este mapa está vinculado a la configuración compartida. "Asignar a todos" cambia la zona normal compartida de todos los peones, así que todos los mapas vinculados siguen el cambio. Usa "Desvincular y asignar a todos" para crear una anulación solo para este mapa.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
   <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>Este mapa está desvinculado (único): asignar solo cambia las anulaciones de zona normal por peón de este mapa; los mapas vinculados no cambian.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>
-  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Zona:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
-  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Haz clic para elegir una zona de este mapa, incluida Sin restricciones (ninguna).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Elegir zona normal para todos los peones</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>Asignar a todos los peones (compartida: afecta a mapas vinculados)</OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>Asignar a todos los peones (solo este mapa)</OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Cambia la zona normal compartida de todos los peones del mapa, así que todos los mapas vinculados siguen el cambio.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>Escribe una anulación por peón y por mapa solo en este mapa; los mapas vinculados conservan su zona normal compartida.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Desvincular este mapa y asignar solo aquí</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Crea una anulación de zona normal por peón y por mapa solo en este mapa, así que los mapas vinculados conservan su zona normal compartida sin cambios.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>Este mapa ya está desvinculado: asignar solo aquí mantiene los mapas vinculados sin cambios.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Área:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Haz clic para elegir un área de este mapa, incluida Sin restricciones (ninguna).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Elegir área para todos los peones</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssign>Asignar a todos</OrderedWork.Zone.Manager.ApplyAllNormalAssign>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Ámbito compartido: asigna esta área a todos los peones del mapa y cambia la zona normal compartida, así que todos los mapas vinculados siguen el cambio.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>Solo este mapa: escribe anulaciones de zona normal por peón y por mapa en este mapa; los mapas vinculados conservan su zona normal compartida.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Desvincular y asignar a todos</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Desvincula este mapa y crea anulaciones de zona normal por peón y por mapa solo en este mapa; los mapas vinculados conservan su zona normal compartida sin cambios.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>Este mapa ya está desvinculado: esto solo escribe anulaciones en este mapa; los mapas vinculados no cambian.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Asignada {0} a {1} peón(es) en {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No se actualizó ningún peón.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>No hay nada que restablecer.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>

@@ -208,7 +208,7 @@ namespace OrderedWork.Tests
             Run("Zone key matching drives usage, affected pawns and reassignment", TestZoneKeyMatching);
             Run("Zone list uses live map areas with their own colors", TestZoneAreaList);
             Run("Zone area names check duplicates only within the current map", TestZoneAreaLabelRules);
-            Run("Zone default create name picks the next free Area N", TestZoneDefaultAreaName);
+            Run("Zone default create name picks the next free localized Area N", TestZoneDefaultAreaName);
             Run("Zone create allows empty text and validates names within the map",
                 TestZoneCreateAvailability);
             Run("Zone delete reassignment stays disabled with zero affected pawns",
@@ -339,6 +339,7 @@ namespace OrderedWork.Tests
             Run("Preset dialog rows right-align compact actions and keep the label space",
                 TestPresetDialogRowLayout);
             Run("Preset dialog action bars fit and right-align their buttons", TestPresetDialogActionRow);
+            Run("Apply-all dialog buttons share one side-by-side row", TestApplyAllDialogSideBySideLayout);
             Run("Preset dialog selection clamps movement and detects activation",
                 TestPresetDialogSelection);
             Run("Border precedence keeps the state color at selected thickness", TestUiBorderStateSelection);
@@ -5380,6 +5381,29 @@ namespace OrderedWork.Tests
             AssertEqual(0, PresetDialogMetrics.FitActionWidths(null, 300f, 4f).Length);
         }
 
+        private static void TestApplyAllDialogSideBySideLayout()
+        {
+            float gap = PresetDialogMetrics.Gap;
+            float[] widths = PresetDialogMetrics.SideBySideWidths(260f, 2, gap);
+            AssertEqual(2, widths.Length);
+            AssertEqualFloat((260f - gap) * 0.5f, widths[0]);
+            AssertEqualFloat(widths[0], widths[1]);
+            AssertEqualFloat(260f, widths[0] + gap + widths[1]);
+            Assert(widths[0] > 0f && widths[1] > 0f,
+                "Both side-by-side buttons keep usable width");
+            float[] single = PresetDialogMetrics.SideBySideWidths(110f, 1, gap);
+            AssertEqual(1, single.Length);
+            AssertEqualFloat(110f, single[0]);
+            float[] tiny = PresetDialogMetrics.SideBySideWidths(gap, 2, gap);
+            AssertEqual(2, tiny.Length);
+            AssertEqualFloat(0f, tiny[0]);
+            AssertEqualFloat(0f, tiny[1]);
+            AssertEqual(0, PresetDialogMetrics.SideBySideWidths(260f, 0, gap).Length);
+            float[] negative = PresetDialogMetrics.SideBySideWidths(-20f, 2, gap);
+            AssertEqualFloat(0f, negative[0]);
+            AssertEqualFloat(0f, negative[1]);
+        }
+
         private static void TestPresetDialogSelection()
         {
             AssertEqual(-1, PresetDialogSelection.Clamp(0, 0));
@@ -6242,6 +6266,17 @@ namespace OrderedWork.Tests
                 new[] { "AREA 1", " Area 3 " }));
             AssertEqual("Area 1", ZonePolicyRules.NextDefaultAreaName(
                 new[] { "Area 2", "Home", "No roof" }));
+            AssertEqual("Área 1", ZonePolicyRules.NextDefaultAreaName(null, "Área {0}"));
+            AssertEqual("Área 3", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Área 1", "Área 2" }, "Área {0}"));
+            AssertEqual("Área 2", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "ÁREA 1", "Yard" }, "Área {0}"));
+            AssertEqual("Área 1", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 1" }, " Área {0} "));
+            AssertEqual("Area 1", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 2" }, " "));
+            AssertEqual("Area 2", ZonePolicyRules.NextDefaultAreaName(
+                new[] { "Area 1" }, "Area"));
         }
 
         private static void TestZoneCreateAvailability()

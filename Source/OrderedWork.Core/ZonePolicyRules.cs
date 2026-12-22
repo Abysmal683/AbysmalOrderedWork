@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
 namespace OrderedWork.Core
 {
@@ -260,10 +262,20 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// S31: vanilla-style default allowed-area name (Area 1, Area 2, ...), using
+        /// S85: localized vanilla-style default base format used when no RimWorld
+        /// translation is available (English Area 1, Area 2, ...).
+        /// </summary>
+        public const string DefaultAreaLabelFormat = "Area {0}";
+        private static readonly CompositeFormat DefaultAreaNameComposite =
+            CompositeFormat.Parse(DefaultAreaLabelFormat);
+
+        /// <summary>
+        /// S31/S85: vanilla-style default allowed-area name built from the provided
+        /// localized base format (for example "Area {0}" or "Área {0}"), using
         /// the lowest free number not already present in the map's area labels.
         /// </summary>
-        public static string NextDefaultAreaName(IEnumerable<string>? existingLabels)
+        public static string NextDefaultAreaName(IEnumerable<string>? existingLabels,
+            string? localizedBaseFormat = null)
         {
             HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (existingLabels != null)
@@ -279,14 +291,46 @@ namespace OrderedWork.Core
             }
             for (int number = 1; number < int.MaxValue; number++)
             {
-                string candidate = "Area " + number.ToString(
-                    System.Globalization.CultureInfo.InvariantCulture);
+                string candidate = FormatDefaultAreaName(localizedBaseFormat, number);
                 if (!taken.Contains(candidate))
                 {
                     return candidate;
                 }
             }
-            return "Area 1";
+            return FormatDefaultAreaName(localizedBaseFormat, 1);
+        }
+
+        /// <summary>
+        /// S85: normalizes a localized default-area format so it always has the
+        /// numeric placeholder, then formats one candidate with invariant digits.
+        /// </summary>
+        public static string FormatDefaultAreaName(string? localizedBaseFormat, int number)
+        {
+            string format = NormalizeAreaLabelFormat(localizedBaseFormat);
+            try
+            {
+                CompositeFormat composite = CompositeFormat.Parse(format);
+                return string.Format(CultureInfo.InvariantCulture, composite, number).Trim();
+            }
+            catch (FormatException)
+            {
+                return string.Format(CultureInfo.InvariantCulture,
+                    DefaultAreaNameComposite, number);
+            }
+        }
+
+        public static string NormalizeAreaLabelFormat(string? localizedBaseFormat)
+        {
+            string format = (localizedBaseFormat ?? "").Trim();
+            if (format.Length == 0)
+            {
+                return DefaultAreaLabelFormat;
+            }
+            if (format.IndexOf("{0}", StringComparison.Ordinal) < 0)
+            {
+                format += " {0}";
+            }
+            return format;
         }
 
         /// <summary>

@@ -80,7 +80,7 @@
   <OrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</OrderedWork.Zone.SelectMapTip>
   <OrderedWork.Zone.SearchTip>Search zones or type a new name.</OrderedWork.Zone.SearchTip>
   <OrderedWork.Zone.New>New</OrderedWork.Zone.New>
-  <OrderedWork.Zone.NewTip>Create a new allowed zone on this map. Empty text creates the next free default name (Area N); entered text uses that name when it is free on this map.</OrderedWork.Zone.NewTip>
+  <OrderedWork.Zone.NewTip>Create a new allowed zone on this map. Empty text creates the next free default name; entered text uses that name when it is free on this map.</OrderedWork.Zone.NewTip>
   <OrderedWork.Zone.MaxZonesTip>This map has reached the maximum number of allowed zones.</OrderedWork.Zone.MaxZonesTip>
   <OrderedWork.Zone.Rename>Rename</OrderedWork.Zone.Rename>
   <OrderedWork.Zone.RenameTip>Rename the selected zone.</OrderedWork.Zone.RenameTip>
@@ -824,24 +824,23 @@
   <OrderedWork.Zone.Manager.ScopeNoMapOption>No map selected</OrderedWork.Zone.Manager.ScopeNoMapOption>
   <OrderedWork.Zone.Manager.ScopePickerTitle>Safe zone scope</OrderedWork.Zone.Manager.ScopePickerTitle>
   <OrderedWork.Zone.Manager.ScopePickerResetTip>Requires a second click within 5 seconds to confirm.</OrderedWork.Zone.Manager.ScopePickerResetTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormal>Assign normal zone to all pawns</OrderedWork.Zone.Manager.ApplyAllNormal>
-  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Choose a zone (or Unrestricted) for every pawn of the selected map.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>This map is linked to the shared config: assigning changes the shared normal zone of every pawn, so every linked map follows. Use "Unlink this map and assign only here" to change only this map.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormal>Assign Area to All Colonists</OrderedWork.Zone.Manager.ApplyAllNormal>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTip>Choose an area (or Unrestricted) for every colonist of the selected map.</OrderedWork.Zone.Manager.ApplyAllNormalTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>This map is linked to the shared config: assigning changes the shared normal zone of every colonist, so every linked map follows. Use "Unlink &amp; assign all" to create a per-map override only here.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
   <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Assign normal zone to all pawns</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalTitle>Assign Area to All Colonists</OrderedWork.Zone.Manager.ApplyAllNormalTitle>
   <OrderedWork.Zone.Manager.ApplyAllNormalMap>Map: {0}</OrderedWork.Zone.Manager.ApplyAllNormalMap>
-  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Warning: this map is linked to the shared config. "Assign to all pawns" changes the shared normal zone of every pawn, so every linked map follows. Use "Unlink this map and assign only here" to change only this map.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
+  <OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Warning: this map is linked to the shared config. "Assign all" changes the shared normal zone of every colonist, so every linked map follows. Use "Unlink &amp; assign all" to create a per-map override only here.</OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
   <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>
-  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Zone:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
-  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Click to choose a zone of this map, including Unrestricted (none).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Choose normal zone for all pawns</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>Assign to all pawns (shared: affects linked maps)</OrderedWork.Zone.Manager.ApplyAllNormalAssignShared>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>Assign to all pawns (only this map)</OrderedWork.Zone.Manager.ApplyAllNormalAssignMap>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Changes the shared normal zone of every pawn on the map, so every linked map follows.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>Writes a per-pawn per-map override on this map only; linked maps keep their shared normal zone.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Unlink this map and assign only here</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Creates a per-pawn per-map normal-zone override on this map only, so linked maps keep their shared normal zone unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
-  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>This map is already unlinked: assigning only here keeps linked maps unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Area:</OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
+  <OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Click to choose an area of this map, including Unrestricted (none).</OrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Choose area for all colonists</OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssign>Assign all</OrderedWork.Zone.Manager.ApplyAllNormalAssign>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Shared scope: assigns this area to every colonist of this map and changes the shared normal zone, so every linked map follows.</OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>This map only: writes per-pawn per-map overrides on this map; linked maps keep their shared normal zone.</OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlink>Unlink &amp; assign all</OrderedWork.Zone.Manager.ApplyAllNormalUnlink>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Unlinks this map and creates per-pawn per-map normal-zone overrides on this map only; linked maps keep their shared normal zone unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
+  <OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>This map is already unlinked: this only writes overrides on this map; linked maps stay unchanged.</OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Assigned {0} to {1} pawn(s) on {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No pawns were updated.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>There is nothing to reset.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>

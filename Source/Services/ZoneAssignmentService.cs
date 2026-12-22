@@ -34,6 +34,7 @@ namespace OrderedWork.Services
 
     public static class ZoneAssignmentService
     {
+        private const string AreaDefaultLabelKey = "AreaDefaultLabel";
         public static bool IsAssignableArea(Area? area)
         {
             return area is Area_Allowed || area is Area_Home;
@@ -228,8 +229,9 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// S31: next free vanilla-style default allowed-area name (Area 1, Area 2, ...)
-        /// scanning the current map's listed area labels.
+        /// S31/S85: next free vanilla-style default allowed-area name using
+        /// RimWorld's localized AreaDefaultLabel base (for example Area 1 or
+        /// Área 1), scanning the current map's listed area labels.
         /// </summary>
         public static string DefaultAreaName(Map? map)
         {
@@ -238,13 +240,20 @@ namespace OrderedWork.Services
             {
                 labels.Add(info.Label);
             }
-            return ZonePolicyRules.NextDefaultAreaName(labels);
+            return ZonePolicyRules.NextDefaultAreaName(labels, DefaultAreaLabelFormat());
+        }
+
+        private static string DefaultAreaLabelFormat()
+        {
+            string localized = AreaDefaultLabelKey.Translate("{0}");
+            return ZonePolicyRules.NormalizeAreaLabelFormat(localized);
         }
 
         /// <summary>
-        /// S26/S31: creates only the map's Area_Allowed, checking duplicate names only
-        /// within that map. Empty text creates the next free default name (Area N).
-        /// No global definition store is written.
+        /// S26/S31/S85: creates only the map's Area_Allowed through vanilla
+        /// AreaManager.TryMakeNewAllowed, checking duplicate names only within that
+        /// map. Empty text uses the next free localized default name. No global
+        /// definition store is written.
         /// </summary>
         public static bool TryCreateZoneArea(Map? map, string? label,
             out Area_Allowed? created, out ZoneCreateFailure failure)

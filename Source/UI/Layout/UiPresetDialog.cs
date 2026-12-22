@@ -363,6 +363,29 @@ namespace OrderedWork.UI.Layout
             }
             return result;
         }
+
+        /// <summary>R49 S84: equal-width columns for actions placed side by side.</summary>
+        public static float[] SideBySideWidths(float rowWidth, int count, float gap)
+        {
+            if (count <= 0)
+            {
+                return new float[0];
+            }
+            float width = rowWidth > 0f ? rowWidth : 0f;
+            float spacing = gap > 0f ? gap : 0f;
+            float available = width - spacing * (count - 1);
+            if (available < 0f)
+            {
+                available = 0f;
+            }
+            float each = available / count;
+            float[] result = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                result[i] = each;
+            }
+            return result;
+        }
     }
 
     /// <summary>Pure selection rules for preset lists (single click selects, double click activates).</summary>
