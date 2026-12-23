@@ -15,25 +15,29 @@ namespace OrderedWork.UI
     {
         private bool IsAddableThingAvailable(Thing thing)
         {
-            Thing? container = EquipmentStockService.ContainerThing(thing);
-            bool stored = container != null;
             if (thing == null || thing.Destroyed || thing is Corpse
-                || thing is Pawn || thing is Building
-                || (!stored && (!thing.Spawned || thing.Map != pawn.Map))
-                || thing.ParentHolder is Pawn_InventoryTracker
-                || thing.ParentHolder is Pawn_EquipmentTracker
-                || thing.ParentHolder is Pawn_ApparelTracker
-                || pawn.inventory.innerContainer.Contains(thing))
+                || thing is Pawn || thing is Building)
             {
                 return false;
             }
-            if (stored
-                && (!EquipmentStockService.CanUseContainer(pawn, container,
-                        requireRemovalEnabled: false)
-                    || !pawn.CanReach(container!,
-                        EquipmentStockService.ContainerPathEndMode(container!),
-                        Danger.Deadly)
-                    || !pawn.CanReserve(container!)))
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                thing, out Thing? container);
+            if (source == EquipmentItemSource.Inventory)
+            {
+                return false;
+            }
+            bool stored = EquipmentContainerRules.IsHeldSource(source);
+            if (stored)
+            {
+                if (container == null
+                    || !EquipmentStockService.CanUseStoredContainer(pawn, container,
+                        requireRemovalEnabled: false, requireReserve: true,
+                        Danger.Deadly))
+                {
+                    return false;
+                }
+            }
+            else if (!thing.Spawned || thing.Map != pawn.Map)
             {
                 return false;
             }
@@ -376,32 +380,37 @@ namespace OrderedWork.UI
 
         private void ScanAddableThing(Thing? thing)
         {
-            Thing? container = EquipmentStockService.ContainerThing(thing);
-            bool stored = container != null;
             if (thing == null || thing.Destroyed || thing is Corpse
                 || thing is Pawn || thing is Building
-                || (!stored && (!thing.Spawned || thing.Map != pawn.Map))
-                || thing.ParentHolder is Pawn_InventoryTracker
-                || thing.ParentHolder is Pawn_EquipmentTracker
-                || thing.ParentHolder is Pawn_ApparelTracker
-                || pawn.inventory.innerContainer.Contains(thing)
                 || (thing is Apparel worn && worn.Wearer != null))
             {
                 return;
             }
-            if (stored
-                && (!EquipmentStockService.CanUseContainer(pawn, container,
-                        requireRemovalEnabled: false)
-                    || !pawn.CanReach(container!,
-                        EquipmentStockService.ContainerPathEndMode(container!),
-                        Danger.Deadly)))
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                thing, out Thing? container);
+            if (source == EquipmentItemSource.Inventory)
             {
                 return;
             }
-            if (!stored && (!pawn.CanReserve(thing)
-                || !pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly)))
+            bool stored = EquipmentContainerRules.IsHeldSource(source);
+            if (stored)
             {
-                return;
+                if (container == null
+                    || !EquipmentStockService.CanUseStoredContainer(pawn, container,
+                        requireRemovalEnabled: false, requireReserve: false,
+                        Danger.Deadly))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                if (!thing.Spawned || thing.Map != pawn.Map
+                    || !pawn.CanReserve(thing)
+                    || !pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly))
+                {
+                    return;
+                }
             }
 
             bool isWeapon = thing is ThingWithComps equipment
@@ -441,7 +450,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Thing? storedContainer = container;
+            Thing? storedContainer = stored ? container : null;
             if (storedContainer is Pawn || storedContainer is Corpse)
             {
                 storedContainer = null;

@@ -289,14 +289,92 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
-        /// Vanilla JobDriver_Equip handles a spawned weapon and a weapon held by
-        /// Building_OutfitStand only; every other holder needs the take to
-        /// inventory step before equipping.
+        /// Vanilla JobDriver_Equip handles a spawned weapon, a weapon in pawn
+        /// inventory and a weapon held by Building_OutfitStand only; every other
+        /// holder needs the take to inventory step before equipping.
         /// </summary>
         public static bool NeedsTakeStepBeforeEquip(EquipmentItemSource source)
         {
             return source == EquipmentItemSource.ApparelSource
                 || source == EquipmentItemSource.Container;
+        }
+
+        /// <summary>
+        /// Vanilla JobDriver_Wear natively handles apparel held by any Thing
+        /// implementing IApparelSource (Building_OutfitStand, kid stand and DLC
+        /// or mod apparel sources): it reserves the parent holder, walks to its
+        /// InteractionCell, calls IApparelSource.RemoveApparel and wears the
+        /// piece with vanilla replacement behavior. Ordered Work must use the
+        /// vanilla Wear job for these sources instead of a custom container wear.
+        /// </summary>
+        public static bool UsesVanillaWearJob(EquipmentItemSource source)
+        {
+            return source == EquipmentItemSource.OutfitStand
+                || source == EquipmentItemSource.ApparelSource;
+        }
+
+        /// <summary>
+        /// Generic ThingOwner buildings (bookcase or other IThingHolder without
+        /// IApparelSource) need a take-to-inventory job before the inventory
+        /// wear job because vanilla Wear only extracts from IApparelSource.
+        /// </summary>
+        public static bool NeedsTakeStepBeforeWear(EquipmentItemSource source)
+        {
+            return source == EquipmentItemSource.Container;
+        }
+    }
+
+    public enum OutfitStandSwapAction
+    {
+        AutomaticWear = 0,
+        ExplicitWear = 1,
+        ExplicitEquip = 2,
+        ExplicitSwapOutfit = 3
+    }
+
+    /// <summary>
+    /// Pure swap rules verified against the installed RimWorld/Odyssey assembly.
+    /// Building_OutfitStand implements IApparelSource, IHaulSource, IThingHolder,
+    /// ISearchableContents, IStoreSettingsParent and IHaulDestination (not
+    /// ISlotGroupParent); Building_KidOutfitStand derives from it. Vanilla
+    /// JobDriver_Wear and JobDriver_Equip extract one piece and never swap the
+    /// replaced item onto the stand: replaced apparel drops on the ground and
+    /// the old primary drops through Pawn_EquipmentTracker.MakeRoomFor. Only the
+    /// explicit JobDriver_UseOutfitStand action (float menu "Swap outfit" or the
+    /// stand gizmo, JobDefOf.UseOutfitStand) transfers the pawn's worn apparel
+    /// and held weapon to the stand and puts the stand's compatible set on the
+    /// pawn. The automatic apparel optimizer uses JobDefOf.Wear and never swaps.
+    /// </summary>
+    public static class OutfitStandSwapRules
+    {
+        public const string VanillaSwapJobDefName = "UseOutfitStand";
+
+        public static bool MovesWornApparelToStand(OutfitStandSwapAction action)
+        {
+            return action == OutfitStandSwapAction.ExplicitSwapOutfit;
+        }
+
+        public static bool MovesWornWeaponToStand(OutfitStandSwapAction action)
+        {
+            return action == OutfitStandSwapAction.ExplicitSwapOutfit;
+        }
+
+        public static bool DropsReplacedApparel(OutfitStandSwapAction action)
+        {
+            return action == OutfitStandSwapAction.AutomaticWear
+                || action == OutfitStandSwapAction.ExplicitWear;
+        }
+
+        public static OutfitStandSwapAction Resolve(bool explicitAction,
+            bool swapOutfit)
+        {
+            if (swapOutfit)
+            {
+                return OutfitStandSwapAction.ExplicitSwapOutfit;
+            }
+            return explicitAction
+                ? OutfitStandSwapAction.ExplicitWear
+                : OutfitStandSwapAction.AutomaticWear;
         }
     }
 

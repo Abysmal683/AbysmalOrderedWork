@@ -27,16 +27,50 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
-        /// Wear job for an apparel held by a building that owns inventory
-        /// (IApparelSource: outfit stands, DLC/mod containers). The job targets
-        /// the apparel inside the container plus the container building, as
-        /// vanilla JobDriver_Wear does with its ApparelSource target.
+        /// Vanilla Wear job for an apparel held by an IApparelSource building
+        /// (Building_OutfitStand, Building_KidOutfitStand and DLC/mod sources).
+        /// Vanilla JobDriver_Wear reserves the apparel's ParentHolder, walks to
+        /// its InteractionCell, removes the piece through
+        /// IApparelSource.RemoveApparel and wears it with vanilla replacement
+        /// (replaced apparel drops on the ground; it is never swapped onto the
+        /// stand). This is the same job shape as Building_OutfitStand's own
+        /// "Wear" float menu option.
         /// </summary>
-        internal static Job WearFromContainer(Apparel apparel, Thing container,
-            bool store)
+        internal static Job WearFromApparelSource(Apparel apparel)
         {
-            return JobMaker.MakeJob(EquipmentJobDefs.ForOutfitStand(store),
-                apparel, container);
+            return JobMaker.MakeJob(JobDefOf.Wear, apparel);
+        }
+
+        /// <summary>
+        /// Shared apparel source job shape: vanilla Wear for IApparelSource
+        /// buildings, take-to-inventory plus inventory Wear for generic
+        /// ThingOwner containers, Ordered Work inventory/ground wear otherwise.
+        /// </summary>
+        internal static List<Job> WearJobsForSource(Apparel apparel,
+            EquipmentItemSource source, Thing? container, bool store)
+        {
+            List<Job> jobs = new List<Job>();
+            AddWearJobs(jobs, apparel, source, container, store);
+            return jobs;
+        }
+
+        internal static void AddWearJobs(List<Job> jobs, Apparel apparel,
+            EquipmentItemSource source, Thing? container, bool store)
+        {
+            if (EquipmentContainerRules.UsesVanillaWearJob(source))
+            {
+                jobs.Add(WearFromApparelSource(apparel));
+                return;
+            }
+            if (EquipmentContainerRules.NeedsTakeStepBeforeWear(source)
+                && container != null)
+            {
+                jobs.Add(TakeFromContainer(apparel, container,
+                    apparel.stackCount < 1 ? 1 : apparel.stackCount));
+                jobs.Add(Wear(apparel, fromInventory: true, store));
+                return;
+            }
+            jobs.Add(Wear(apparel, source == EquipmentItemSource.Inventory, store));
         }
 
         internal static Job Equip(ThingWithComps weapon, bool fromInventory,
@@ -81,8 +115,9 @@ namespace OrderedWork.Services
         /// </summary>
         internal static Job TakeJob(Thing thing, int count)
         {
-            Thing? container = EquipmentStockService.ContainerThing(thing);
-            return container != null
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                thing, out Thing? container);
+            return EquipmentContainerRules.IsHeldSource(source) && container != null
                 ? TakeFromContainer(thing, container, count)
                 : TakeStack(thing, count);
         }
@@ -96,12 +131,8 @@ namespace OrderedWork.Services
         internal static void AddEquipJobs(List<Job> jobs, ThingWithComps equipment,
             bool autonomous)
         {
-            Thing? container = EquipmentStockService.ContainerThing(equipment);
-            EquipmentItemSource source = EquipmentContainerRules.Classify(
-                equipment.Spawned,
-                equipment.ParentHolder is Pawn_InventoryTracker,
-                container is IApparelSource,
-                container is Building_OutfitStand);
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                equipment, out _);
             if (EquipmentContainerRules.NeedsTakeStepBeforeEquip(source))
             {
                 jobs.Add(TakeJob(equipment, equipment.stackCount < 1 ? 1 : equipment.stackCount));

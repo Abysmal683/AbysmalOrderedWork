@@ -83,8 +83,7 @@ namespace OrderedWork.UI
         private void OpenAddableMenu(Thing copy)
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            Thing? container = copy.ParentHolder as Thing
-                ?? (copy.ParentHolder as ThingOwner)?.Owner as Thing;
+            Thing? container = EquipmentStockService.ContainerThing(copy);
             if (container is Pawn || container is Corpse)
             {
                 container = null;

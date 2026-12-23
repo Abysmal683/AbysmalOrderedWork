@@ -290,14 +290,20 @@ namespace OrderedWork.Services
                 bool fromInventory = apparel != null && ReferenceEquals(apparel, inventory);
                 bool fromContainer = apparel != null && ReferenceEquals(apparel, stored)
                     && container != null;
+                EquipmentItemSource source = apparel == null
+                    ? EquipmentItemSource.Ground
+                    : fromContainer
+                        ? EquipmentStockService.ClassifySource(apparel, out _)
+                        : fromInventory
+                            ? EquipmentItemSource.Inventory
+                            : EquipmentItemSource.Ground;
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
                     EquipmentDiagnostics.Verbose("[OrderedWork][EquipProbe] selection="
                         + selection.DefName
                         + " set=" + selection.SetId
                         + " priority=" + selection.Source
-                        + " source=" + (fromInventory ? "inventory"
-                            : fromContainer ? "container" : "ground")
+                        + " source=" + source
                         + " inventoryQ=" + ApparelComparer.Quality(inventory)
                         + " storedQ=" + ApparelComparer.Quality(stored)
                         + " groundQ=" + ApparelComparer.Quality(ground));
@@ -325,10 +331,8 @@ namespace OrderedWork.Services
                     continue;
                 }
                 usedTargets.Add(apparel.thingIDNumber);
-                jobs.Add(fromContainer
-                    ? EquipmentJobFactory.WearFromContainer(apparel, container!,
-                        storeReplaced)
-                    : EquipmentJobFactory.Wear(apparel, fromInventory, storeReplaced));
+                EquipmentJobFactory.AddWearJobs(jobs, apparel, source,
+                    fromContainer ? container : null, storeReplaced);
             }
         }
     }

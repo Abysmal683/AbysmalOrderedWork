@@ -255,16 +255,19 @@ namespace OrderedWork.Services
             {
                 // A held apparel is reached through the building that owns it;
                 // vanilla float menu checks the apparel and resolves its
-                // PositionHeld to that container building.
-                Thing? container = EquipmentStockService.ContainerThing(apparel);
-                bool fromInventory = apparel.ParentHolder is Pawn_InventoryTracker;
+                // PositionHeld to that container building. IApparelSource
+                // buildings use vanilla JobDefOf.Wear directly (the same path
+                // vanilla uses for outfit stands), generic ThingOwner
+                // containers take-then-wear, and pawn/ground sources use the
+                // Ordered Work wear driver.
+                EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                    apparel, out Thing? container);
+                bool fromInventory = source == EquipmentItemSource.Inventory;
                 if (container != null)
                 {
-                    if (!EquipmentStockService.CanUseContainer(pawn, container,
-                            requireRemovalEnabled: false)
-                        || !pawn.CanReach(container,
-                            EquipmentStockService.ContainerPathEndMode(container),
-                            Danger.Deadly))
+                    if (!EquipmentStockService.CanUseStoredContainer(pawn,
+                            container, requireRemovalEnabled: false,
+                            requireReserve: false))
                     {
                         return false;
                     }
@@ -278,27 +281,29 @@ namespace OrderedWork.Services
                 }
 
                 EquipmentJobScheduler.StopCurrentWork(pawn);
-                if (container != null && container is not IApparelSource)
+                List<Job> jobs = EquipmentJobFactory.WearJobsForSource(apparel,
+                    source, container, store: true);
+                if (jobs.Count == 0)
                 {
-                    // Generic ThingOwner building: empty it into the inventory
-                    // first, then wear it with the inventory wear driver.
-                    Job take = EquipmentJobFactory.TakeFromContainer(apparel, container,
-                        Mathf.Max(1, apparel.stackCount));
-                    take.playerForced = true;
-                    Job wear = EquipmentJobFactory.Wear(apparel, fromInventory: true,
-                        store: true);
-                    wear.playerForced = true;
-                    EquipmentDressTracker.Register(pawn, new[] { take, wear });
-                    pawn.jobs.StartJob(take, JobCondition.InterruptForced);
-                    pawn.jobs.jobQueue.EnqueueLast(wear, JobTag.Misc);
-                    return true;
+                    return false;
                 }
-                Job job = container != null
-                    ? EquipmentJobFactory.WearFromContainer(apparel, container, true)
-                    : EquipmentJobFactory.Wear(apparel, fromInventory, true);
-                job.playerForced = true;
-                EquipmentDressTracker.Register(pawn, new[] { job });
-                EquipmentJobScheduler.StartOrQueue(pawn, job, false);
+                foreach (Job job in jobs)
+                {
+                    job.playerForced = true;
+                }
+                EquipmentDressTracker.Register(pawn, jobs);
+                if (jobs.Count == 1)
+                {
+                    EquipmentJobScheduler.StartOrQueue(pawn, jobs[0], false);
+                }
+                else
+                {
+                    pawn.jobs.StartJob(jobs[0], JobCondition.InterruptForced);
+                    for (int i = 1; i < jobs.Count; i++)
+                    {
+                        pawn.jobs.jobQueue.EnqueueLast(jobs[i], JobTag.Misc);
+                    }
+                }
                 return true;
             }
             catch (Exception exception)
@@ -317,28 +322,28 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            Thing? container = EquipmentStockService.ContainerThing(equipment);
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                equipment, out Thing? container);
             if (container != null)
             {
-                if (!EquipmentStockService.CanUseContainer(pawn, container,
-                        requireRemovalEnabled: false)
-                    || !pawn.CanReach(container,
-                        EquipmentStockService.ContainerPathEndMode(container),
-                        Danger.Deadly))
+                if (!EquipmentStockService.CanUseStoredContainer(pawn, container,
+                        requireRemovalEnabled: false, requireReserve: false))
                 {
                     return false;
                 }
                 // Vanilla JobDriver_Equip reserves Building_OutfitStand and
                 // removes the held weapon itself, so the stand uses the single
-                // vanilla Equip job below. Other ThingOwner buildings are
-                // emptied first and then equipped from inventory.
-                if (container is not Building_OutfitStand)
+                // vanilla Equip job below. Every other ThingOwner building
+                // (including generic IApparelSource buildings) is emptied first
+                // and then equipped from inventory.
+                if (EquipmentContainerRules.NeedsTakeStepBeforeEquip(source))
                 {
                     return EquipPrimaryFromContainer(pawn, equipment, container, queue,
                         lockAfterEquip);
                 }
             }
-            else if (!equipment.Spawned || equipment.Map != pawn.Map
+            else if (source == EquipmentItemSource.Inventory
+                || !equipment.Spawned || equipment.Map != pawn.Map
                 || !pawn.CanReach(equipment, PathEndMode.ClosestTouch, Danger.Deadly))
             {
                 return false;

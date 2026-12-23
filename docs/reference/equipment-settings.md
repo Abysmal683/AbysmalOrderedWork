@@ -209,7 +209,50 @@ vanilla APIs instead of hardcoded building types:
   `Map.haulDestinationManager.AllHaulSourcesListForReading` — the same list vanilla
   `JobGiver_OptimizeApparel.TryGiveJob` iterates — and their items come from
   `IThingHolder.GetDirectlyHeldThings()`. No hard dependency on a DLC: only the runtime
-  types are used.
+  types are used. `EquipmentStockService.ClassifySource` maps every item to one
+  `EquipmentItemSource` (`Ground`/`Inventory`/`OutfitStand`/`ApparelSource`/`Container`)
+  through the pure `EquipmentContainerRules.Classify`; apparel, primary, inventory and
+  the Addable list share that helper and `CanUseStoredContainer`/`RemovalEnabled`.
+
+Vanilla assembly evidence (installed `D:/SteamLibrary/steamapps/common/RimWorld/Assembly-CSharp.dll`;
+base and DLC types share this assembly, with no per-DLC managed DLL under `Data/*`
+and some options gated by `ModsConfig.OdysseyActive`):
+
+- `RimWorld.Building_OutfitStand : Verse.Building` implements `IApparelSource`,
+  `IThingHolder`, `IHaulSource`, `IHaulDestination`, `IStoreSettingsParent`,
+  `ISearchableContents`, `IStorageGroupMember`, `IHaulEnroute`, `ILoadReferenceable`
+  and `IBeautyContainer` (not `ISlotGroupParent`); `Building_KidOutfitStand` derives
+  from it. `IApparelSource : IThingHolder` exposes `Map`, `ApparelSourceEnabled` and
+  `RemoveApparel(Apparel)`.
+- `Building_OutfitStand.GetFloatMenuOptions` yields explicit `Swap outfit`
+  (`JobDefOf.UseOutfitStand`), per-apparel `JobDefOf.Wear` (targetA apparel only; the
+  same shape as vanilla's own Wear option), force-wear (`PutApparelOnOutfitStand` when
+  targeting a stand) and per-weapon `JobDefOf.Equip` (`GetFloatMenuOptionToEquipWeapon`).
+  `GetGizmos` adds the colonist-targeted swap plus
+  `CommandAllowRemovingApparel` (`allowRemovingItems`, default false).
+- `JobDriver_UseOutfitStand` is the **only** swap: reserves the stand, builds
+  compatible `standApparelToTransferToPawn`/`wornApparelToTransferToStand` lists, removes
+  pawn worn apparel, removes stand apparel, wears and forces the stand item, puts the old
+  worn apparel onto the stand, and swaps the held weapon with the pawn primary. Only this
+  explicit job moves old clothing to the mannequin.
+- `JobDriver_Wear` natively supports any held apparel whose `ParentHolder` is a Thing
+  `IApparelSource`: reserves the parent holder, `Notify_Starting` sets
+  `targetB = ParentHolder`, `MakeNewToils` walks with
+  `Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.InteractionCell)`, removes with
+  `IApparelSource.RemoveApparel(apparel)`, then `Pawn_ApparelTracker.Wear(apparel,
+  dropReplacedApparel: true)` and `SetForced` only when `job.playerForced`. Replaced
+  apparel drops on the ground; it is never swapped onto the stand. Vanilla explicit Wear
+  does not check `ApparelSourceEnabled`.
+- `JobDriver_Equip` supports only `Building_OutfitStand` (`ParentHolder is
+  Building_OutfitStand`): reserves the stand, `GotoThing(TargetIndex.B,
+  InteractionCell)`, `RemoveHeldWeapon`, `Pawn_EquipmentTracker.MakeRoomFor` drops the old
+  primary on the ground and `AddEquipment`; no stand swap.
+- `JobGiver_OptimizeApparel.TryGiveJob` enumerates
+  `AllHaulSourcesListForReading`/`GetDirectlyHeldThings`, requires
+  `IApparelSource.ApparelSourceEnabled` for automatic held-apparel picks, checks
+  `CanReserveAndReach` on the source and issues `JobDefOf.Wear` targetA apparel; automatic
+  wear never swaps onto the stand. `OutfitStandSwapRules` pins this explicit-only swap
+  contract in pure tests.
 
 Rules applied to every held item (evaluated on the container building, never on the
 unspawned item):
@@ -229,15 +272,21 @@ unspawned item):
 
 Job shapes follow vanilla:
 
-- apparel in an `IApparelSource` building: `OrderedWork_WearFromOutfitStand_*` walks to
-  the container interaction cell (vanilla `JobDriver_Wear` uses
-  `Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.InteractionCell)`) and removes the
-  piece through `IApparelSource.RemoveApparel` before wearing; replaced apparel keeps
-  the drop/store flag;
+- apparel in an `IApparelSource` building: one **vanilla `JobDefOf.Wear`** job with
+  targetA apparel (`EquipmentJobFactory.WearFromApparelSource`; `UsesVanillaWearJob`
+  gates `OutfitStand`/`ApparelSource` sources). Vanilla `JobDriver_Wear` reserves the
+  apparel's parent holder, walks to its `InteractionCell`, removes the piece through
+  `IApparelSource.RemoveApparel` and wears it with vanilla drop of replaced apparel;
+  it does not check `ApparelSourceEnabled` and never swaps old clothing onto the
+  stand. `OrderedWork_WearFromOutfitStand_*` defs remain recognized for old saves and
+  the legacy driver mirrors vanilla reservation/GotoCell/removal, but new jobs never
+  emit them. Generic `ThingOwner` containers without `IApparelSource` take into
+  inventory first (`NeedsTakeStepBeforeWear`) then queue the inventory wear job;
 - weapons in `Building_OutfitStand`: one vanilla `JobDefOf.Equip` job, which
-  `JobDriver_Equip` completes (`RemoveHeldWeapon`, `MakeRoomFor`, `AddEquipment`).
-  Weapons in any other `IThingHolder` building use `OrderedWork_TakeFromContainer`
-  then `OrderedWork_EquipFromInventory`;
+  `JobDriver_Equip` completes (`RemoveHeldWeapon`, `MakeRoomFor`, `AddEquipment`), with
+  no stand swap. Weapons in any other `IThingHolder` building (including generic
+  `IApparelSource` holders, `NeedsTakeStepBeforeEquip`) use
+  `OrderedWork_TakeFromContainer` then `OrderedWork_EquipFromInventory`;
 - inventory stock held by a building (for example books in a bookcase):
   `OrderedWork_TakeFromContainer` instead of `TakeInventory`. These container take
   jobs are reported by `EquipmentDressTracker.PendingInventory`, so the pawn
@@ -354,9 +403,13 @@ inventory from saturating.
   pure gate (PUAH available, WorkType compatibility, reachability, route /
   destination proximity and drop cell), and the fallback is the pawn cell.
   The worn-apparel handoff feeds the same drop.
-- Replace + drop is vanilla-style: `Equip now` keeps `storeReplaced: true` while
-  pre-work and post-work restore pass `storeReplaced: false`, so replaced
-  apparel and the old primary drop on the ground and stay available naturally.
+- Replace + drop is vanilla-style: `Equip now` keeps `storeReplaced: true` for
+  inventory/ground wear while pre-work and post-work restore pass `storeReplaced: false`,
+  so replaced apparel and the old primary drop on the ground and stay available
+  naturally. Held `IApparelSource` apparel always uses vanilla `JobDefOf.Wear`, whose
+  replaced apparel drops on the ground regardless of the store flag; only the explicit
+  vanilla `UseOutfitStand` swap (not emitted automatically) would move old clothing to the
+  stand.
 - What cleanup keeps is the single pure rule `InventoryCleanupRules.RequiredDefs`
   (`InventoryCleanupService.RequiredDefsFor` delegates to it): every active
   alternative of a positive inventory target, plan selections, primary

@@ -50,7 +50,11 @@ namespace OrderedWork.Jobs
             }
             if (FromContainer)
             {
-                Thing? container = job.targetB.Thing;
+                // Mirror vanilla JobDriver_Wear: reserve the apparel's
+                // IApparelSource parent holder (the outfit stand or other
+                // source building), fall back to targetB for old saved jobs.
+                // Explicit vanilla Wear does not require ApparelSourceEnabled.
+                Thing? container = target.ParentHolder as Thing ?? job.targetB.Thing;
                 return container != null && container.Spawned
                     && container is IApparelSource
                     && pawn.Reserve(container, job, 1, -1, null, errorOnFailed);
@@ -66,6 +70,12 @@ namespace OrderedWork.Jobs
                 // Inventory wear is a stationary action. Do not retain a path
                 // from the interrupted job.
                 pawn.pather?.StopDead();
+            }
+            if (FromContainer && Apparel?.ParentHolder is Thing sourceThing)
+            {
+                // Vanilla JobDriver_Wear establishes targetB from the apparel's
+                // parent holder in Notify_Starting.
+                job.targetB = new LocalTargetInfo(sourceThing);
             }
             EquipmentDiagnostics.Log("[OrderedWork][WearJob] start " + pawn.LabelShort
                 + " source=" + (StartedInInventory ? "inventory"
@@ -105,13 +115,10 @@ namespace OrderedWork.Jobs
             }
             else if (FromContainer)
             {
-                // Vanilla JobDriver_Wear walks to the IApparelSource container
-                // interaction spot and removes the apparel through the source.
-                Thing? container = job.targetB.Thing;
-                yield return Toils_Goto.GotoThing(ContainerInd,
-                        container != null
-                            ? EquipmentStockService.ContainerPathEndMode(container)
-                            : PathEndMode.InteractionCell)
+                // Vanilla JobDriver_Wear uses GotoCell with InteractionCell for
+                // an IApparelSource holder and then removes through the source.
+                yield return Toils_Goto.GotoCell(ContainerInd,
+                        PathEndMode.InteractionCell)
                     .FailOnDespawnedNullOrForbidden(ContainerInd);
                 yield return Toils_General.Do(TakeFromContainer);
             }
@@ -150,11 +157,14 @@ namespace OrderedWork.Jobs
             }
             if (FromContainer)
             {
-                return pawn?.inventory?.innerContainer?.Contains(target) == true
-                    || (job.targetB.Thing is IApparelSource source
-                        && source.ApparelSourceEnabled
-                        && source is IThingHolder holder
-                        && holder.GetDirectlyHeldThings()?.Contains(target) == true);
+                if (pawn?.inventory?.innerContainer?.Contains(target) == true)
+                {
+                    return true;
+                }
+                IApparelSource? source = target.ParentHolder as IApparelSource
+                    ?? job.targetB.Thing as IApparelSource;
+                return source is IThingHolder holder
+                    && holder.GetDirectlyHeldThings()?.Contains(target) == true;
             }
             return target.Spawned && target.Map == pawn?.Map;
         }

@@ -9,16 +9,17 @@ namespace OrderedWork.Jobs
     public partial class JobDriver_WearFromInventory
     {
         /// <summary>
-        /// Vanilla JobDriver_Wear completion for an IApparelSource: call
-        /// RemoveApparel on the source, keep the apparel in pawn inventory for
-        /// the shared wear toils and stop the current path. Generic across
-        /// outfit stands and any other building that owns apparel.
+        /// Legacy IApparelSource wear defs (old saves) mirror vanilla
+        /// JobDriver_Wear: remove through IApparelSource.RemoveApparel, keep
+        /// the apparel in pawn inventory for the shared wear toils and stop the
+        /// current path. New jobs use vanilla JobDefOf.Wear instead.
         /// </summary>
         private void TakeFromContainer()
         {
             Apparel? target = Apparel;
-            if (target == null || job.targetB.Thing is not IApparelSource source
-                || source is not IThingHolder holder || !source.ApparelSourceEnabled)
+            IApparelSource? source = target?.ParentHolder as IApparelSource
+                ?? job.targetB.Thing as IApparelSource;
+            if (target == null || source is not IThingHolder holder)
             {
                 EndJobWith(JobCondition.Incompletable);
                 return;

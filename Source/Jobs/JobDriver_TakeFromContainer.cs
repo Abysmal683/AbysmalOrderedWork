@@ -29,7 +29,7 @@ namespace OrderedWork.Jobs
             return container != null && container.Spawned
                 && container is IThingHolder
                 && StillHeld()
-                && RemovalEnabled(container)
+                && EquipmentStockService.RemovalEnabled(container)
                 && pawn.Reserve(container, job, 1, -1, null, errorOnFailed);
         }
 
@@ -47,20 +47,6 @@ namespace OrderedWork.Jobs
             yield return take;
         }
 
-        private static bool RemovalEnabled(Thing container)
-        {
-            if (container is IHaulSource haulSource && !haulSource.HaulSourceEnabled)
-            {
-                return false;
-            }
-            if (container is IApparelSource apparelSource
-                && !apparelSource.ApparelSourceEnabled)
-            {
-                return false;
-            }
-            return true;
-        }
-
         private bool StillHeld()
         {
             Thing? target = TargetThing;
@@ -73,7 +59,7 @@ namespace OrderedWork.Jobs
         {
             Thing target = TargetThing;
             if (target == null || Container is not IThingHolder holder
-                || !RemovalEnabled(Container!))
+                || !EquipmentStockService.RemovalEnabled(Container!))
             {
                 EndJobWith(JobCondition.Incompletable);
                 return;

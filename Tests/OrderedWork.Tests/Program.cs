@@ -153,6 +153,7 @@ namespace OrderedWork.Tests
             Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
             Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
             Run("Container extraction rules gate building use and classify item sources", TestEquipmentContainerRules);
+            Run("Outfit stand swap rules match vanilla explicit-only swap", TestOutfitStandSwapRules);
             Run("Equipment route rules measure the container cell for held items", TestEquipmentRouteRules);
             Run("Primary control rules resolve Order, Sidearms and Off with conflict flags", TestPrimaryControlRules);
             Run("Primary control rules gate automatic and explicit primary planning", TestPrimaryControlPlanningGate);
@@ -3664,6 +3665,83 @@ namespace OrderedWork.Tests
                 "generic apparel source weapon needs take then equip");
             Assert(EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Container),
                 "generic container weapon needs take then equip");
+            // Vanilla JobDriver_Wear handles any held apparel whose ParentHolder is
+            // a Thing IApparelSource (outfit stand, kid stand, DLC/mod source); only
+            // other ThingOwner containers need take-then-wear from inventory.
+            Assert(EquipmentContainerRules.UsesVanillaWearJob(EquipmentItemSource.OutfitStand),
+                "vanilla JobDriver_Wear handles an outfit stand apparel");
+            Assert(EquipmentContainerRules.UsesVanillaWearJob(EquipmentItemSource.ApparelSource),
+                "vanilla JobDriver_Wear handles a generic IApparelSource apparel");
+            Assert(!EquipmentContainerRules.UsesVanillaWearJob(EquipmentItemSource.Ground),
+                "ground apparel keeps the OrderedWork ground wear job");
+            Assert(!EquipmentContainerRules.UsesVanillaWearJob(EquipmentItemSource.Inventory),
+                "inventory apparel keeps the OrderedWork inventory wear job");
+            Assert(!EquipmentContainerRules.UsesVanillaWearJob(EquipmentItemSource.Container),
+                "generic container apparel cannot use vanilla Wear directly");
+            Assert(EquipmentContainerRules.NeedsTakeStepBeforeWear(EquipmentItemSource.Container),
+                "generic container apparel needs take then inventory wear");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeWear(EquipmentItemSource.OutfitStand),
+                "outfit stand apparel needs no take step");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeWear(EquipmentItemSource.ApparelSource),
+                "apparel source needs no take step");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeWear(EquipmentItemSource.Ground),
+                "ground apparel needs no take step");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeWear(EquipmentItemSource.Inventory),
+                "inventory apparel needs no take step");
+        }
+
+        private static void TestOutfitStandSwapRules()
+        {
+            // Vanilla building/outfit-stand investigation: only the explicit
+            // UseOutfitStand action (Swap outfit float menu / gizmo) exchanges
+            // worn apparel and the held weapon with the stand. Automatic wear,
+            // explicit per-item Wear and explicit Equip never move the replaced
+            // item onto the stand; replaced apparel drops on the ground.
+            Assert(OutfitStandSwapRules.MovesWornApparelToStand(
+                OutfitStandSwapAction.ExplicitSwapOutfit),
+                "explicit Swap outfit moves worn apparel to the stand");
+            Assert(OutfitStandSwapRules.MovesWornWeaponToStand(
+                OutfitStandSwapAction.ExplicitSwapOutfit),
+                "explicit Swap outfit moves the worn weapon to the stand");
+            Assert(!OutfitStandSwapRules.MovesWornApparelToStand(
+                OutfitStandSwapAction.AutomaticWear),
+                "automatic wear never swaps old apparel onto the stand");
+            Assert(!OutfitStandSwapRules.MovesWornApparelToStand(
+                OutfitStandSwapAction.ExplicitWear),
+                "explicit Wear never swaps old apparel onto the stand");
+            Assert(!OutfitStandSwapRules.MovesWornApparelToStand(
+                OutfitStandSwapAction.ExplicitEquip),
+                "explicit Equip never swaps old apparel onto the stand");
+            Assert(!OutfitStandSwapRules.MovesWornWeaponToStand(
+                OutfitStandSwapAction.AutomaticWear),
+                "automatic equip never swaps old weapon onto the stand");
+            Assert(!OutfitStandSwapRules.MovesWornWeaponToStand(
+                OutfitStandSwapAction.ExplicitWear),
+                "explicit Wear never swaps old weapon onto the stand");
+            Assert(!OutfitStandSwapRules.MovesWornWeaponToStand(
+                OutfitStandSwapAction.ExplicitEquip),
+                "explicit Equip never swaps old weapon onto the stand");
+            Assert(OutfitStandSwapRules.DropsReplacedApparel(
+                OutfitStandSwapAction.AutomaticWear),
+                "automatic wear drops replaced apparel like vanilla Wear");
+            Assert(OutfitStandSwapRules.DropsReplacedApparel(
+                OutfitStandSwapAction.ExplicitWear),
+                "explicit wear drops replaced apparel like vanilla Wear");
+            Assert(!OutfitStandSwapRules.DropsReplacedApparel(
+                OutfitStandSwapAction.ExplicitSwapOutfit),
+                "explicit Swap outfit stores old apparel on the stand instead of dropping");
+            Assert(OutfitStandSwapRules.Resolve(true, false)
+                    == OutfitStandSwapAction.ExplicitWear,
+                "explicit wear resolves to ExplicitWear");
+            Assert(OutfitStandSwapRules.Resolve(false, false)
+                    == OutfitStandSwapAction.AutomaticWear,
+                "automatic wear resolves to AutomaticWear");
+            Assert(OutfitStandSwapRules.Resolve(false, true)
+                    == OutfitStandSwapAction.ExplicitSwapOutfit,
+                "swap outfit flag always resolves to ExplicitSwapOutfit");
+            Assert(OutfitStandSwapRules.Resolve(true, true)
+                    == OutfitStandSwapAction.ExplicitSwapOutfit,
+                "explicit swap wins over explicit wear");
         }
 
         private static void TestEquipmentRouteRules()

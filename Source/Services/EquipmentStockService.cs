@@ -275,10 +275,59 @@ namespace OrderedWork.Services
         }
 
         /// <summary>
+        /// Shared item source classification for apparel, primary equipment,
+        /// inventory stock and the UI Addable list. Pawn carriers (inventory,
+        /// equipment, apparel, carried thing) collapse to Inventory; spawned
+        /// map items are Ground; unspawned items owned by a building are
+        /// OutfitStand, ApparelSource or Container according to the vanilla
+        /// interfaces implemented by that building.
+        /// </summary>
+        internal static EquipmentItemSource ClassifySource(Thing? thing,
+            out Thing? container)
+        {
+            container = ContainerThing(thing);
+            return EquipmentContainerRules.Classify(
+                thing?.Spawned == true,
+                IsHeldByPawn(thing),
+                container is IApparelSource,
+                container is Building_OutfitStand);
+        }
+
+        internal static bool IsHeldByPawn(Thing? thing)
+        {
+            if (thing == null)
+            {
+                return false;
+            }
+            return thing.ParentHolder is Pawn_InventoryTracker
+                || thing.ParentHolder is Pawn_EquipmentTracker
+                || thing.ParentHolder is Pawn_ApparelTracker
+                || thing.ParentHolder is Pawn_CarryTracker;
+        }
+
+        /// <summary>
+        /// Vanilla removal gate for a building that owns inventory:
+        /// IHaulSource.HaulSourceEnabled and IApparelSource.ApparelSourceEnabled
+        /// (allowRemovingItems on Building_OutfitStand).
+        /// </summary>
+        internal static bool RemovalEnabled(Thing? container)
+        {
+            if (container is IHaulSource haulSource && !haulSource.HaulSourceEnabled)
+            {
+                return false;
+            }
+            if (container is IApparelSource apparelSource
+                && !apparelSource.ApparelSourceEnabled)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Vanilla ownership/forbidden/removal gate for a building that owns
-        /// inventory. Player-owned buildings only; IHaulSource.HaulSourceEnabled
-        /// and IApparelSource.ApparelSourceEnabled (allowRemovingItems on
-        /// Building_OutfitStand) gate whether pawns may remove items.
+        /// inventory. Player-owned buildings only; removal is gated only when
+        /// the caller requires it (automatic search/hauling vs explicit actions).
         /// </summary>
         internal static bool CanUseContainer(Pawn pawn, Thing? container,
             bool requireRemovalEnabled)
@@ -287,34 +336,35 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            bool removalEnabled = true;
-            if (container is IHaulSource haulSource && !haulSource.HaulSourceEnabled)
-            {
-                removalEnabled = false;
-            }
-            if (container is IApparelSource apparelSource
-                && !apparelSource.ApparelSourceEnabled)
-            {
-                removalEnabled = false;
-            }
             return EquipmentContainerRules.CanExtractFromBuilding(
                 container.Spawned,
                 container.Map == pawn.Map,
                 container.Faction == Faction.OfPlayer,
                 IsForbiddenForEquipment(container, pawn),
-                requireRemovalEnabled ? removalEnabled : true);
+                requireRemovalEnabled ? RemovalEnabled(container) : true);
         }
 
-        internal static bool CanUseContainer(Pawn pawn, Thing? container,
-            bool requireRemovalEnabled, Danger maxDanger)
+        internal static bool CanUseStoredContainer(Pawn pawn, Thing? container,
+            bool requireRemovalEnabled, bool requireReserve,
+            Danger maxDanger = Danger.Deadly)
         {
             if (!CanUseContainer(pawn, container, requireRemovalEnabled)
                 || container == null)
             {
                 return false;
             }
-            return pawn.CanReach(container, ContainerPathEndMode(container), maxDanger)
-                && pawn.CanReserve(container);
+            if (!pawn.CanReach(container, ContainerPathEndMode(container), maxDanger))
+            {
+                return false;
+            }
+            return !requireReserve || pawn.CanReserve(container);
+        }
+
+        internal static bool CanUseContainer(Pawn pawn, Thing? container,
+            bool requireRemovalEnabled, Danger maxDanger)
+        {
+            return CanUseStoredContainer(pawn, container, requireRemovalEnabled,
+                requireReserve: true, maxDanger);
         }
 
         internal static PathEndMode ContainerPathEndMode(Thing container)

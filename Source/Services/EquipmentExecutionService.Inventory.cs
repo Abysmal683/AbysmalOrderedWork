@@ -138,8 +138,6 @@ namespace OrderedWork.Services
         }
         public static bool TakeInventoryNow(Pawn pawn, Thing thing, int count, bool queue = false)
         {
-            Thing? container = EquipmentStockService.ContainerThing(thing);
-            bool stored = container != null;
             if (pawn?.jobs == null || pawn.inventory?.innerContainer == null
                 || pawn.Map == null
                 || thing == null || thing.Destroyed || thing is Corpse
@@ -148,18 +146,20 @@ namespace OrderedWork.Services
             {
                 return false;
             }
+            EquipmentItemSource source = EquipmentStockService.ClassifySource(
+                thing, out Thing? container);
+            bool stored = EquipmentContainerRules.IsHeldSource(source)
+                && container != null;
             if (stored)
             {
-                if (!EquipmentStockService.CanUseContainer(pawn, container,
-                        requireRemovalEnabled: false)
-                    || !pawn.CanReach(container!,
-                        EquipmentStockService.ContainerPathEndMode(container!),
-                        Danger.Deadly))
+                if (!EquipmentStockService.CanUseStoredContainer(pawn, container,
+                        requireRemovalEnabled: false, requireReserve: false))
                 {
                     return false;
                 }
             }
-            else if (!thing.Spawned || thing.Map != pawn.Map
+            else if (source == EquipmentItemSource.Inventory
+                || !thing.Spawned || thing.Map != pawn.Map
                 || !pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly))
             {
                 return false;
