@@ -16,7 +16,6 @@ namespace OrderedWork.Jobs
     /// </summary>
     internal sealed class JobDriver_TakeFromContainer : JobDriver
     {
-        private const TargetIndex ThingInd = TargetIndex.A;
         private const TargetIndex ContainerInd = TargetIndex.B;
 
         private Thing TargetThing => job.targetA.Thing;

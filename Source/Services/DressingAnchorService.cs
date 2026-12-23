@@ -71,16 +71,6 @@ namespace OrderedWork.Services
                 ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
         }
 
-        internal static void SetRadius(Thing anchor, int radius)
-        {
-            DressingAnchorSettings? settings = Get(anchor);
-            if (settings == null)
-            {
-                return;
-            }
-            settings.radius = Math.Max(0, Math.Min(80, radius));
-        }
-
         internal static void Toggle(Thing thing)
         {
             if (thing?.Map == null)

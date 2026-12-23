@@ -19,7 +19,6 @@ namespace OrderedWork.Services
         private static bool initialized;
         private static bool loaded;
         private static MethodInfo? hasExplicitIntent;
-        private static MethodInfo? isCarrier;
 
         internal static bool IsLoaded
         {
@@ -42,12 +41,6 @@ namespace OrderedWork.Services
         {
             Initialize();
             return InvokeBool(hasExplicitIntent, pawn);
-        }
-
-        internal static bool IsCarrier(Pawn pawn)
-        {
-            Initialize();
-            return InvokeBool(isCarrier, pawn);
         }
 
         internal static bool ShouldYieldPrimaryToSidearms(Pawn pawn)
@@ -96,9 +89,6 @@ namespace OrderedWork.Services
                     loaded = true;
                     hasExplicitIntent = candidate.GetMethod(
                         "HasExplicitWeaponIntent",
-                        BindingFlags.Public | BindingFlags.Static);
-                    isCarrier = candidate.GetMethod(
-                        "IsSidearmCarrier",
                         BindingFlags.Public | BindingFlags.Static);
                 }
                 catch
