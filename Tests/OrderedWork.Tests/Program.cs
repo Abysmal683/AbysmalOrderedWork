@@ -146,6 +146,8 @@ namespace OrderedWork.Tests
             Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
             Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
             Run("Container extraction rules gate building use and classify item sources", TestEquipmentContainerRules);
+            Run("Primary control rules resolve Order, Sidearms and Off with conflict flags", TestPrimaryControlRules);
+            Run("Primary control rules gate automatic and explicit primary planning", TestPrimaryControlPlanningGate);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
             Run("Equipment editor context cell selection clears weapon and inventory", TestEquipmentEditorContextCellClearsPickers);
             Run("Equipment editor context keeps modes exclusive", TestEquipmentEditorContextModesExclusive);
@@ -3352,6 +3354,92 @@ namespace OrderedWork.Tests
                 "generic apparel source weapon needs take then equip");
             Assert(EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Container),
                 "generic container weapon needs take then equip");
+        }
+
+        private static void TestPrimaryControlRules()
+        {
+            PrimaryControlState order = PrimaryControlRules.Resolve(true, false, false);
+            Assert(order.Owner == PrimaryControlOwner.Order,
+                "auto on without Sidearms is owned by Order");
+            Assert(order.OrderedWorkOwnsPrimary && order.AllowAutomaticPrimary,
+                "auto on without Sidearms lets Ordered Work plan primary");
+            Assert(!order.Conflict && !order.Warning && !order.AutoPrimaryDisabled,
+                "auto on without Sidearms has no conflict or warning");
+            Assert(!order.SidearmsOwnsPrimary,
+                "Sidearms does not own the hand when it is not loaded");
+
+            PrimaryControlState sidearms = PrimaryControlRules.Resolve(true, true, true);
+            Assert(sidearms.Owner == PrimaryControlOwner.Sidearms,
+                "defer on with Sidearms loaded yields to Sidearms");
+            Assert(sidearms.SidearmsOwnsPrimary && !sidearms.OrderedWorkOwnsPrimary,
+                "Sidearms owns the primary choice while defer is on");
+            Assert(!sidearms.Conflict && !sidearms.Warning && !sidearms.AutoPrimaryDisabled,
+                "yielding to Sidearms has no conflict or warning");
+            Assert(!sidearms.AllowAutomaticPrimary,
+                "yielding to Sidearms disables Ordered Work automatic primary");
+
+            PrimaryControlState conflict = PrimaryControlRules.Resolve(true, false, true);
+            Assert(conflict.Owner == PrimaryControlOwner.Order,
+                "defer off with Sidearms loaded leaves automatic primary to Order");
+            Assert(conflict.Conflict && conflict.Warning,
+                "defer off with auto on and Sidearms loaded raises the conflict warning");
+            Assert(!conflict.SidearmsOwnsPrimary && conflict.OrderedWorkOwnsPrimary,
+                "defer off means Sidearms does not own the hand in our rule");
+            Assert(!conflict.AutoPrimaryDisabled,
+                "conflict requires automatic primary to be on");
+
+            PrimaryControlState off = PrimaryControlRules.Resolve(false, false, false);
+            Assert(off.Owner == PrimaryControlOwner.Off, "auto off resolves to Off");
+            Assert(off.AutoPrimaryDisabled && !off.AllowAutomaticPrimary,
+                "auto off disables automatic primary");
+            Assert(!off.Conflict && !off.Warning,
+                "auto off without Sidearms has no conflict");
+
+            PrimaryControlState offSidearms = PrimaryControlRules.Resolve(false, true, true);
+            Assert(offSidearms.Owner == PrimaryControlOwner.Sidearms,
+                "defer on still yields the hand to Sidearms when auto is off");
+            Assert(offSidearms.AutoPrimaryDisabled && offSidearms.SidearmsOwnsPrimary,
+                "auto off and defer on report both flags");
+            Assert(!offSidearms.Conflict && !offSidearms.Warning,
+                "auto off cannot conflict with Sidearms");
+
+            PrimaryControlState offDeferOffSidearms = PrimaryControlRules.Resolve(false, false, true);
+            Assert(offDeferOffSidearms.Owner == PrimaryControlOwner.Off,
+                "auto off with defer off leaves the hand to neither mod");
+            Assert(offDeferOffSidearms.AutoPrimaryDisabled
+                && !offDeferOffSidearms.Conflict && !offDeferOffSidearms.Warning,
+                "auto off with defer off has no conflict warning");
+
+            PrimaryControlState deferWithoutSidearms = PrimaryControlRules.Resolve(true, true, false);
+            Assert(deferWithoutSidearms.Owner == PrimaryControlOwner.Order,
+                "defer without Sidearms keeps normal Ordered Work primary");
+            Assert(!deferWithoutSidearms.Conflict && !deferWithoutSidearms.Warning,
+                "defer without Sidearms has no warning");
+        }
+
+        private static void TestPrimaryControlPlanningGate()
+        {
+            PrimaryControlState order = PrimaryControlRules.Resolve(true, false, false);
+            Assert(order.ShouldPlanPrimary(false),
+                "automatic flow plans primary when Order owns the hand");
+            Assert(order.ShouldPlanPrimary(true),
+                "explicit intent plans primary when Order owns the hand");
+
+            PrimaryControlState sidearms = PrimaryControlRules.Resolve(true, true, true);
+            Assert(!sidearms.ShouldPlanPrimary(false),
+                "automatic flow yields primary to Sidearms");
+            Assert(!sidearms.ShouldPlanPrimary(true),
+                "explicit intent still yields primary to Sidearms");
+
+            PrimaryControlState off = PrimaryControlRules.Resolve(false, false, false);
+            Assert(!off.ShouldPlanPrimary(false),
+                "automatic flow skips primary when auto is off");
+            Assert(off.ShouldPlanPrimary(true),
+                "explicit intent still plans primary when auto is off");
+
+            PrimaryControlState offSidearms = PrimaryControlRules.Resolve(false, true, true);
+            Assert(!offSidearms.ShouldPlanPrimary(true),
+                "defer on keeps Sidearms ownership even with explicit intent");
         }
 
         private static void TestEquipmentJobDefStoreFlags()

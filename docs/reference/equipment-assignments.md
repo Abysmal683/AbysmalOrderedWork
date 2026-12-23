@@ -53,6 +53,30 @@ reserve. Secondary alternatives never contribute a reserve. The default for
 the switch is still open; the player must be able to see whether the tag is
 reserving an item.
 
+## Automatic primary control and Simple Sidearms
+
+- `equipmentAutoPrimary` (General → Equipment system → `Automatic primary
+  weapon/tool switching`, default on) gates automatic primary/tool jobs from
+  `EquipmentPrimaryPlanner` for pre-work, autonomy, post-work restore and
+  equipment plans.
+- With it off, automatic flows leave the hand primary/tool alone; `Equip now`,
+  the `Equip` primary button, `EquipPrimaryNow` and manual equips still run as
+  explicit intent (including a queued `Equip now` intent job).
+- `equipmentDeferWeaponsToSidearms` (default on) keeps yielding the hand to
+  Simple Sidearms when loaded. `SimpleSidearmsCompat.IsLoaded` is a
+  reflection-only check with no hard dependency; `HasExplicitWeaponIntent` and
+  `IsSidearmCarrier` remain optional API V1 queries.
+- The pure rule `PrimaryControlRules.Resolve(autoPrimaryEnabled,
+  deferToSidearms, sidearmsLoaded)` resolves `Owner` (`Order`/`Sidearms`/`Off`)
+  plus conflict/warning flags. A conflict is raised only when Simple Sidearms
+  is loaded, defer is off and automatic primary is on; the General settings and
+  the Equipment gizmo tooltip show the warning with advice. Defer on reports
+  that Simple Sidearms owns the primary choice; automatic off reports that
+  automatic primary is disabled.
+- Simple Sidearms' own tool/weapon mod setting is not reliably detectable via
+  its API V1 or type reflection, so the warning is based on the documented
+  loaded + defer assumption (see `docs/reference/equipment-settings.md`).
+
 ## Tag status
 
 The pawn set list shows a read-only status next to each assigned tag:

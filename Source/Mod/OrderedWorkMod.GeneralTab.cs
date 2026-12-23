@@ -40,6 +40,34 @@ namespace OrderedWork
             value = SafeZoneWeights.Clamp(value);
         }
 
+        /// <summary>
+        /// Shared primary/tool control status for the settings tab and the
+        /// Equipment gizmo tooltip. The pure rule owns the decision; this only
+        /// maps its flags to localized lines.
+        /// </summary>
+        internal static string PrimaryControlStatusText()
+        {
+            PrimaryControlState state =
+                SimpleSidearmsCompat.CurrentPrimaryControlState();
+            List<string> lines = new List<string>();
+            if (state.Conflict)
+            {
+                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlConflict",
+                    "Warning: Ordered Work and Simple Sidearms can both switch the primary weapon/tool. Turn on 'Let Simple Sidearms choose primary weapon/tool', turn off automatic primary switching, or disable Simple Sidearms' tool/weapon switching."));
+            }
+            else if (state.SidearmsOwnsPrimary)
+            {
+                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlSidearms",
+                    "Simple Sidearms owns the primary weapon/tool choice (defer is on)."));
+            }
+            if (state.AutoPrimaryDisabled)
+            {
+                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlAutoOff",
+                    "Automatic primary weapon/tool switching is off: Ordered Work will not change the primary automatically. Equip now and manual equips still work."));
+            }
+            return string.Join("\n", lines);
+        }
+
         private void DrawGeneralTab(Listing_Standard list)
         {
             if (DrawSettingsSection(list, "general-core",
@@ -188,11 +216,22 @@ namespace OrderedWork
                         ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip",
                             "Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists."));
                     list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.EquipmentAutoPrimary",
+                            "Automatic primary weapon/tool switching"),
+                        ref Settings.equipmentAutoPrimary,
+                        ConfigText("OrderedWork.Config.General.EquipmentAutoPrimaryTip",
+                            "On: Ordered Work selects and switches the primary weapon or work tool for work, autonomy and equipment plans. Off: automatic flows leave the primary weapon/tool alone; Equip now, the equip primary button and manual equips still work."));
+                    list.CheckboxLabeled(
                         ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms",
                             "Let Simple Sidearms choose primary weapon/tool"),
                         ref Settings.equipmentDeferWeaponsToSidearms,
                         ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip",
-                            "When Simple Sidearms is loaded, Ordered Work keeps the requirement and lets Simple Sidearms choose the weapon or tool in hand. Without Simple Sidearms, the normal Ordered Work primary rules apply."));
+                            "When Simple Sidearms is loaded, Ordered Work keeps the requirement and lets Simple Sidearms choose the weapon or tool in hand. Without Simple Sidearms, the normal Ordered Work primary rules apply. If Simple Sidearms is loaded and this is off while automatic primary switching is on, both mods may switch the primary and a warning is shown."));
+                    string primaryControlStatus = PrimaryControlStatusText();
+                    if (!string.IsNullOrEmpty(primaryControlStatus))
+                    {
+                        list.Label(primaryControlStatus);
+                    }
                     list.CheckboxLabeled(
                         ConfigText("OrderedWork.Config.General.LockManualPrimary",
                             "Lock manually equipped primary"),

@@ -30,7 +30,8 @@ namespace OrderedWork.Services
             bool primaryOnly = false,
             Job? sourceJob = null,
             Thing? anchorOverride = null,
-            IntVec3? originOverride = null)
+            IntVec3? originOverride = null,
+            bool explicitPrimaryIntent = false)
         {
             List<Job> jobs = new List<Job>();
             plan = new EquipmentPlan();
@@ -92,9 +93,15 @@ namespace OrderedWork.Services
                     jobs.Add(vanillaApparel);
                 }
             }
+            // A deferred Equip now intent job is also explicit player intent:
+            // BuildCurrentEquipmentJobs rebuilds its plan while that job is current.
+            bool explicitIntent = explicitPrimaryIntent
+                || string.Equals(pawn.jobs?.curJob?.def?.defName,
+                    EquipmentJobDefs.EquipmentIntent, StringComparison.Ordinal);
             EquipmentPrimaryPlanner.BuildPrimaryJobs(pawn, entry!, plan,
                 build.ActiveSets, activeWorkOverride, sourceJob,
-                searchRadiusOverride, wholeMap, pathCosts, jobs, searchOrigin);
+                searchRadiusOverride, wholeMap, pathCosts, jobs, searchOrigin,
+                explicitIntent);
             if (!primaryOnly)
             {
                 EquipmentInventoryPlanner.AddInventoryJobs(pawn, plan,

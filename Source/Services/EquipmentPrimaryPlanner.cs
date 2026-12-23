@@ -15,11 +15,23 @@ namespace OrderedWork.Services
             EquipmentPlan plan, IReadOnlyList<EquipmentSet> activeSets,
             WorkTypeDef? activeWork, Job? sourceJob, int? searchRadiusOverride,
             bool wholeMap, PathCostCache pathCosts, List<Job> jobs,
-            EquipmentSearchOrigin? searchOrigin = null)
+            EquipmentSearchOrigin? searchOrigin = null,
+            bool explicitIntent = false)
         {
-            if (SimpleSidearmsCompat.ShouldYieldPrimaryToSidearms(pawn)
+            PrimaryControlState control =
+                SimpleSidearmsCompat.CurrentPrimaryControlState();
+            if (!control.ShouldPlanPrimary(explicitIntent)
                 || SimpleSidearmsCompat.HasExplicitWeaponIntent(pawn))
             {
+                if (EquipmentDiagnostics.Enabled)
+                {
+                    EquipmentDiagnostics.Log("[OrderedWork][PrimaryControl] skip pawn="
+                        + pawn.LabelShort + " owner=" + control.Owner
+                        + " auto=" + control.AutoPrimaryEnabled
+                        + " defer=" + control.DeferToSidearms
+                        + " sidearms=" + control.SidearmsLoaded
+                        + " explicit=" + explicitIntent);
+                }
                 return;
             }
             List<string> primaryAlternatives = plan.PrimaryEquipmentAlternatives.Count > 0

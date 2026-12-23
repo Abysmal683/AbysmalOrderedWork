@@ -73,7 +73,8 @@ namespace OrderedWork.Services
                     wholeMap,
                     storeReplaced: true,
                     out plan,
-                    primaryOnly);
+                    primaryOnly,
+                    explicitPrimaryIntent: true);
                 jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan,
                     sets, activeWork, dressJobs: jobs));
                 if (jobs.Count == 0)

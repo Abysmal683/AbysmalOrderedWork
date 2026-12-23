@@ -129,6 +129,76 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>
+    /// Who owns the hand primary weapon/tool for automatic flows. Ordered Work
+    /// can switch it, Simple Sidearms can own it while defer is on, or automatic
+    /// switching can be off (explicit player actions still work).
+    /// </summary>
+    public enum PrimaryControlOwner
+    {
+        Off = 0,
+        Order = 1,
+        Sidearms = 2
+    }
+
+    public sealed class PrimaryControlState
+    {
+        internal PrimaryControlState(PrimaryControlOwner owner,
+            bool autoPrimaryEnabled, bool deferToSidearms, bool sidearmsLoaded,
+            bool conflict)
+        {
+            Owner = owner;
+            AutoPrimaryEnabled = autoPrimaryEnabled;
+            DeferToSidearms = deferToSidearms;
+            SidearmsLoaded = sidearmsLoaded;
+            Conflict = conflict;
+        }
+
+        public PrimaryControlOwner Owner { get; }
+        public bool AutoPrimaryEnabled { get; }
+        public bool DeferToSidearms { get; }
+        public bool SidearmsLoaded { get; }
+        public bool Conflict { get; }
+        public bool Warning => Conflict;
+        public bool AutoPrimaryDisabled => !AutoPrimaryEnabled;
+        public bool SidearmsOwnsPrimary => Owner == PrimaryControlOwner.Sidearms;
+        public bool OrderedWorkOwnsPrimary => Owner == PrimaryControlOwner.Order;
+        public bool AllowAutomaticPrimary => Owner == PrimaryControlOwner.Order;
+
+        /// <summary>
+        /// Automatic flows plan primary only when Ordered Work owns the hand.
+        /// Explicit player actions (Equip now, equip primary, manual equip) still
+        /// plan when automatic switching is off, but never when Sidearms owns it.
+        /// </summary>
+        public bool ShouldPlanPrimary(bool explicitIntent)
+        {
+            return Owner == PrimaryControlOwner.Order
+                || (Owner == PrimaryControlOwner.Off && explicitIntent);
+        }
+    }
+
+    /// <summary>
+    /// Pure coordination table between the automatic primary/tool toggle and the
+    /// Simple Sidearms defer setting. Simple Sidearms exposes no reliable API for
+    /// its own tool/weapon setting, so loaded + defer is the documented assumption.
+    /// </summary>
+    public static class PrimaryControlRules
+    {
+        public static PrimaryControlState Resolve(bool autoPrimaryEnabled,
+            bool deferToSidearms, bool sidearmsLoaded)
+        {
+            bool sidearmsOwns = sidearmsLoaded && deferToSidearms;
+            PrimaryControlOwner owner = sidearmsOwns
+                ? PrimaryControlOwner.Sidearms
+                : autoPrimaryEnabled
+                    ? PrimaryControlOwner.Order
+                    : PrimaryControlOwner.Off;
+            bool conflict = sidearmsLoaded && autoPrimaryEnabled && !deferToSidearms;
+            return new PrimaryControlState(owner, autoPrimaryEnabled,
+                deferToSidearms, sidearmsLoaded, conflict);
+        }
+    }
+
     public enum PendingWorkRestoreWorkDecision
     {
         Restore = 0,

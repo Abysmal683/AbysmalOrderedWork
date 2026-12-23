@@ -54,11 +54,18 @@ namespace OrderedWork.Harmony
                 });
             }
 
+            string gizmoTip = OrderedWorkText.T("OrderedWork.Equipment.GizmoTip",
+                "Equip now; right-click for radius/whole map or open the pawn equipment tab.");
+            string primaryControl = OrderedWorkMod.PrimaryControlStatusText();
+            if (!string.IsNullOrEmpty(primaryControl))
+            {
+                gizmoTip += "\n\n" + primaryControl;
+            }
+
             result.Add(new EquipmentCommand
             {
                 defaultLabel = OrderedWorkText.T("OrderedWork.Equipment.Gizmo", "Equipment"),
-                defaultDesc = OrderedWorkText.T("OrderedWork.Equipment.GizmoTip",
-                    "Equip now; right-click for radius/whole map or open the pawn equipment tab."),
+                defaultDesc = gizmoTip,
                 icon = EquipmentGizmoIcon(),
                 onHover = delegate
                 {

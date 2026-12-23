@@ -24,7 +24,9 @@ non-persisted set on the mod instance). Integer sliders share
   scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone
   column`), `Safe zones` (`Enable safe zones (global default)` checkbox plus the five
   safe-zone weight sliders), `Equipment system`
-  (equipment toggles, radius/margin/anchors sliders, apparel drag slot body),
+  (equipment toggles including `Automatic primary weapon/tool switching` and
+  `Let Simple Sidearms choose primary weapon/tool`, radius/margin/anchors sliders,
+  apparel drag slot body),
   `Profiles`, `Diagnostics` (log categories including `Safe zones`,
   and the dense-rank spike), `Danger
   zone` (`Reset config mod all` with two-step confirmation).
@@ -414,16 +416,63 @@ Hunting compatibility:
 - the WorkType Hunting set's primary ranged alternative is promoted ahead of the normal primary plan; if it is unavailable, a valid ranged weapon already in inventory is used;
 - if no hunting weapon exists, the pawn may hunt with melee or unarmed, depending on the vanilla job driver.
 
-Simple Sidearms compatibility:
+Primary control and Simple Sidearms compatibility:
 
-- optional API bridge, no hard dependency;
-- when Simple Sidearms is loaded and the setting is on, Ordered Work leaves **all hand/primary weapon and tool choice** to Simple Sidearms; Ordered Work still records and displays the requirement, but does not fight it with equip jobs;
-- an explicit Simple Sidearms forced weapon/unarmed intent also suppresses Ordered Work primary changes;
-- without Simple Sidearms, the normal Ordered Work primary rules apply;
-- without Sidearms, the work-tool pass runs before forced/mandatory/tag primary, checks inventory-only items for positive equipped offsets using the same dynamic `StatIndex` as Work Control, keeps a qualifying tool already in hand, and otherwise equips the highest relevant score;
-- normal cooking removes `Butcher*`/`Meat*` stats from the scoring set, while `DoBillsButcher*` jobs keep them, so a butcher cleaver is not chosen for ordinary meals;
-- when no work tool applies, forced/mandatory/tag primary resumes; after work, the normal non-work primary path restores the forced choice;
-- the Sidearms guard Harmony patch also yields when the setting is on, so it cannot keep blocking Sidearms' automatic switch.
+- `equipmentAutoPrimary` (default `true`, General → Equipment system →
+  `Automatic primary weapon/tool switching`) controls automatic primary/tool
+  selection in automatic flows (pre-work, autonomy, post-work restore and
+  equipment plans). When off, `EquipmentPrimaryPlanner` emits no primary/tool
+  jobs for those flows; explicit player actions (`Equip now`, the `Equip`
+  primary button, `EquipPrimaryNow` and manual equips) still run as explicit
+  intent, including a queued `Equip now` intent job.
+- `equipmentDeferWeaponsToSidearms` (default `true`, `Let Simple Sidearms choose
+  primary weapon/tool`) keeps its previous behavior: when Simple Sidearms is
+  loaded and this is on, Ordered Work leaves **all hand/primary weapon and tool
+  choice** to Simple Sidearms; Ordered Work still records and displays the
+  requirement, but does not fight it with equip jobs. An explicit Simple
+  Sidearms forced weapon/unarmed intent also suppresses Ordered Work primary
+  changes.
+- Simple Sidearms is detected by reflection only (`SimpleSidearmsCompat.IsLoaded`);
+  there is no assembly reference or hard dependency. `HasExplicitWeaponIntent`
+  and `IsSidearmCarrier` remain optional API V1 queries. The Sidearms guard
+  Harmony patch (`SimpleSidearmsLockPatch`) stays consistent: it yields when
+  defer is on and skips sidearm switches when a manual primary lock is set.
+- Simple Sidearms' own tool/weapon mod setting is not reliably detectable through
+  its API V1 or type reflection (no setting accessor is exposed and the mod is
+  not present in the development environment to verify internal types). The
+  coordination warning therefore uses the documented assumption
+  `loaded + defer setting` instead of reading that setting.
+- Pure rule `PrimaryControlRules.Resolve(autoPrimaryEnabled, deferToSidearms,
+  sidearmsLoaded)` returns `Owner` (`Order`/`Sidearms`/`Off`) plus `Conflict`,
+  `Warning`, `AutoPrimaryDisabled`, `SidearmsOwnsPrimary` and
+  `OrderedWorkOwnsPrimary`:
+
+| Auto primary | Defer to Sidearms | Sidearms loaded | Owner | Conflict/Warning | UI message |
+|---|---|---|---|---|---|
+| on | off | no | Order | no | none |
+| on | on | no | Order | no | none (defer is inert) |
+| on | on | yes | Sidearms | no | Simple Sidearms owns the primary choice |
+| on | off | yes | Order | **yes** | conflict warning with advice |
+| off | any | no | Off | no | automatic primary disabled |
+| off | on | yes | Sidearms | no | Sidearms owns the choice + automatic primary disabled |
+| off | off | yes | Off | no | automatic primary disabled |
+
+- The conflict warning advises turning on `Let Simple Sidearms choose primary
+  weapon/tool`, turning off `Automatic primary weapon/tool switching`, or
+  disabling Simple Sidearms' tool/weapon switching.
+- The warning/info is shown in General settings under the equipment toggles and
+  appended to the Equipment gizmo tooltip (`OrderedWorkMod.PrimaryControlStatusText`
+  is shared by both).
+- Without Simple Sidearms, the normal Ordered Work primary rules apply; the
+  work-tool pass runs before forced/mandatory/tag primary, checks inventory-only
+  items for positive equipped offsets using the same dynamic `StatIndex` as Work
+  Control, keeps a qualifying tool already in hand, and otherwise equips the
+  highest relevant score;
+- normal cooking removes `Butcher*`/`Meat*` stats from the scoring set, while
+  `DoBillsButcher*` jobs keep them, so a butcher cleaver is not chosen for
+  ordinary meals;
+- when no work tool applies, forced/mandatory/tag primary resumes; after work,
+  the normal non-work primary path restores the forced choice.
 
 Missing mods and Defs:
 

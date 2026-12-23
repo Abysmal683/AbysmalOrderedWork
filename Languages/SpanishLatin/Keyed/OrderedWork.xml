@@ -509,8 +509,10 @@
   <OrderedWork.Config.General.EquipmentAnchorSearchCount>Anclas exploradas: {0}</OrderedWork.Config.General.EquipmentAnchorSearchCount>
   <OrderedWork.Config.General.AllowMeleeUnarmedHunting>Permitir caza con melee o sin arma</OrderedWork.Config.General.AllowMeleeUnarmedHunting>
   <OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>Permite que un cazador sin arma a distancia válida acepte trabajos de caza, para que el pre-work equipare el arma de caza del WorkType, o cace sin arma si no hay ninguna.</OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>
+  <OrderedWork.Config.General.EquipmentAutoPrimary>Cambio automático de arma/herramienta primaria</OrderedWork.Config.General.EquipmentAutoPrimary>
+  <OrderedWork.Config.General.EquipmentAutoPrimaryTip>Activado: Ordered Work elige y cambia el arma primaria o la herramienta de trabajo para el trabajo, la autonomía y los planes de equipo. Desactivado: los flujos automáticos no tocan el arma/herramienta primaria; Equipar ahora, el botón de equipar primaria y los equipamientos manuales siguen funcionando.</OrderedWork.Config.General.EquipmentAutoPrimaryTip>
   <OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms>Dejar a Simple Sidearms elegir arma/herramienta primaria</OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms>
-  <OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>Con Simple Sidearms cargado, Ordered Work mantiene el requisito y deja que Simple Sidearms elija el arma o herramienta en mano. Sin Simple Sidearms, se aplican las reglas normales de primaria de Ordered Work.</OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>
+  <OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>Con Simple Sidearms cargado, Ordered Work mantiene el requisito y deja que Simple Sidearms elija el arma o herramienta en mano. Sin Simple Sidearms, se aplican las reglas normales de primaria de Ordered Work. Si Simple Sidearms está cargado y esto está desactivado mientras el cambio automático de primaria está activado, ambos mods pueden cambiar la primaria y se muestra un aviso.</OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>
   <OrderedWork.Config.General.EquipmentAnchorOverlapWarning>Avisar sobre anclas de vestir superpuestas</OrderedWork.Config.General.EquipmentAnchorOverlapWarning>
   <OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>Muestra una alerta persistente cuando dos anclas comparten un WorkType y están lo bastante cerca para competir. Desactívalo para ocultar la alerta.</OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>
   <OrderedWork.Config.General.EquipmentDebugSearchAreas>Mostrar áreas de búsqueda al vestir</OrderedWork.Config.General.EquipmentDebugSearchAreas>
@@ -525,6 +527,9 @@
   <OrderedWork.Equipment.CancelGizmoTip>Cancela solo los trabajos de equipamiento iniciados por el jugador.</OrderedWork.Equipment.CancelGizmoTip>
   <OrderedWork.Equipment.Gizmo>Equipo</OrderedWork.Equipment.Gizmo>
   <OrderedWork.Equipment.GizmoTip>Equipar ahora; clic derecho para radio/mapa completo o abrir la pestaña de equipo del colono.</OrderedWork.Equipment.GizmoTip>
+  <OrderedWork.Equipment.PrimaryControlConflict>Aviso: Ordered Work y Simple Sidearms pueden cambiar ambos el arma/herramienta primaria. Activa 'Dejar a Simple Sidearms elegir arma/herramienta primaria', desactiva el cambio automático de primaria o desactiva el cambio de herramientas/armas de Simple Sidearms.</OrderedWork.Equipment.PrimaryControlConflict>
+  <OrderedWork.Equipment.PrimaryControlSidearms>Simple Sidearms controla la elección de arma/herramienta primaria (la cesión está activada).</OrderedWork.Equipment.PrimaryControlSidearms>
+  <OrderedWork.Equipment.PrimaryControlAutoOff>El cambio automático de arma/herramienta primaria está desactivado: Ordered Work no cambiará la primaria automáticamente. Equipar ahora y los equipamientos manuales siguen funcionando.</OrderedWork.Equipment.PrimaryControlAutoOff>
   <OrderedWork.Equipment.GizmoCurrent>Equipar ahora · radio {0}</OrderedWork.Equipment.GizmoCurrent>
   <OrderedWork.Equipment.GizmoRadius50>Equipar ahora · radio +50% ({0})</OrderedWork.Equipment.GizmoRadius50>
   <OrderedWork.Equipment.GizmoRadius100>Equipar ahora · radio +100% ({0})</OrderedWork.Equipment.GizmoRadius100>

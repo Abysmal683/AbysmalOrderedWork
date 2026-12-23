@@ -23,6 +23,7 @@ namespace OrderedWork
         public int equipmentSearchRadius = DefaultEquipmentSearchRadius;
         public int equipmentAnchorSearchMarginPercent;
         public int equipmentAnchorSearchCount = 3;
+        public bool equipmentAutoPrimary = true;
         public bool equipmentDeferWeaponsToSidearms = true;
         public bool allowMeleeUnarmedHunting;
         public bool equipmentAnchorOverlapWarning = true;
@@ -97,6 +98,8 @@ namespace OrderedWork
                 "equipmentAnchorSearchMarginPercent", 0);
             Scribe_Values.Look(ref equipmentAnchorSearchCount,
                 "equipmentAnchorSearchCount", 3);
+            Scribe_Values.Look(ref equipmentAutoPrimary,
+                "equipmentAutoPrimary", true);
             Scribe_Values.Look(ref equipmentDeferWeaponsToSidearms,
                 "equipmentDeferWeaponsToSidearms", true);
             Scribe_Values.Look(ref allowMeleeUnarmedHunting,
