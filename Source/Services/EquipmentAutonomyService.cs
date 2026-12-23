@@ -82,6 +82,24 @@ namespace OrderedWork.Services
                 return;
             }
 
+            string? workTypeName = ActiveWorkService.GetActiveWorkType(pawn)?.defName;
+            EquipmentCycleDecision cycle = EquipmentDressTracker.DecidePlanCycle(
+                pawn, workTypeName, now, manualAction: false, out _);
+            if (cycle == EquipmentCycleDecision.DeferToPendingPlan)
+            {
+                state.NextAllowedTick = now + FailureCooldownTicks;
+                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] wait "
+                    + pawn.LabelShort + ": equipment plan pending");
+                return;
+            }
+            if (cycle == EquipmentCycleDecision.SkipNoOp)
+            {
+                state.NextAllowedTick = now + FailureCooldownTicks;
+                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] idle "
+                    + pawn.LabelShort + ": same no-op plan cached");
+                return;
+            }
+
             try
             {
                 EquipmentCatalogSnapshot catalog = EquipmentCatalogBuilder.Build(pawn);
@@ -97,6 +115,8 @@ namespace OrderedWork.Services
                 if (jobs.Count == 0)
                 {
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
+                    EquipmentDressTracker.RememberNoOpPlan(pawn, workTypeName, now,
+                        EquipmentCycleRules.NoOpBackoffTicks);
                     state.NextAllowedTick = now + FailureCooldownTicks;
                     EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] idle "
                         + pawn.LabelShort + ": no jobs, retry in "
@@ -134,8 +154,7 @@ namespace OrderedWork.Services
                 EquipmentExecutionService.ClearPendingWorkRestore(entry);
                 return;
             }
-            if (EquipmentDressTracker.HasQueued(pawn)
-                || EquipmentDressTracker.HasCurrent(pawn))
+            if (EquipmentDressTracker.HasPendingPlan(pawn))
             {
                 EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait equipment busy pawn="
                     + pawn.LabelShort);
@@ -244,12 +263,7 @@ namespace OrderedWork.Services
                 }
             }
             if (workQueued) return "work-queued";
-            if (EquipmentDressTracker.HasQueued(pawn)) return "equipment-queued";
-            if (pawn.jobs.curJob != null
-                && EquipmentDressTracker.IsTracked(pawn, pawn.jobs.curJob))
-            {
-                return "equipment-current";
-            }
+            if (EquipmentDressTracker.HasPendingPlan(pawn)) return "equipment-pending";
             if (pawn.jobs.curJob?.workGiverDef != null)
             {
                 // Autonomy must not replace a work tool with the idle/tag

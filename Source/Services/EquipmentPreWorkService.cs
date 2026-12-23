@@ -192,6 +192,7 @@ namespace OrderedWork.Services
 
             int now = Find.TickManager?.TicksGame ?? 0;
             PreWorkState state = earlyState ?? states.GetOrCreateValue(pawn);
+            string? workTypeName = newJob.workGiverDef.workType?.defName;
             string allowedKey = (newJob.workGiverDef.workType?.defName ?? "-")
                 + "|" + newJob.workGiverDef.defName;
             LogPreWorkState(state.AllowedSummary, allowedKey,
@@ -206,18 +207,40 @@ namespace OrderedWork.Services
                 return false;
             }
 
-            // A dress or cleanup job already queued or running owns the pawn:
-            // keep the work job behind it instead of letting work start first.
-            // StartJob(fromQueue) may still leave its copy in the queue.
-            if (EquipmentDressTracker.HasQueued(pawn)
-                || EquipmentDressTracker.HasCurrent(pawn))
+            // One plan per cycle: pending equipment jobs from any source own
+            // the pawn; the work job waits behind them instead of starting a
+            // second plan. StartJob(fromQueue) may still leave its copy queued.
+            if (EquipmentDressTracker.HasPendingPlan(pawn))
             {
                 pawn.jobs.jobQueue.RemoveAll(pawn, job => ReferenceEquals(job, newJob));
                 pawn.jobs.jobQueue.EnqueueLast(newJob, null);
                 EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] wait pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
-                    + " equipment already queued");
+                    + " equipment plan pending");
                 return true;
+            }
+
+            // The work job planned for by the previous attempt starts from the
+            // queue after its equipment jobs: it is already dressed for the
+            // cycle and must not plan twice.
+            if (EquipmentDressTracker.ConsumeCoveredWorkJob(pawn, newJob))
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] covered pawn=" + pawn.LabelShort
+                    + " work=" + newJob.workGiverDef.defName
+                    + " workType=" + (workTypeName ?? "-"));
+                return false;
+            }
+
+            EquipmentCycleDecision cycle = EquipmentDressTracker.DecidePlanCycle(
+                pawn, workTypeName, now, manualAction: false, out string signature);
+            if (cycle == EquipmentCycleDecision.SkipNoOp)
+            {
+                LogPreWorkState(state.NoJobsSummary, NoJobsKey(newJob, signature),
+                    "[OrderedWork][PreWork] noop pawn=" + pawn.LabelShort
+                    + " work=" + newJob.workGiverDef.defName
+                    + " workType=" + (workTypeName ?? "-")
+                    + " signature=" + signature);
+                return false;
             }
 
             if (!TryConsumePlanBudget(state, now))
@@ -290,7 +313,9 @@ namespace OrderedWork.Services
                     .NeedsInventoryReleaseBeforeWork(transitioning, hasSurplus);
                 if (jobs.Count == 0 && !shouldRelease)
                 {
-                    LogNoDressJobs(state, pawn, newJob, workType, plan);
+                    EquipmentDressTracker.RememberNoOpPlan(pawn, workTypeName, now,
+                        EquipmentCycleRules.NoOpBackoffTicks);
+                    LogNoDressJobs(state, pawn, newJob, workType, plan, signature);
                     return false;
                 }
 
@@ -319,7 +344,9 @@ namespace OrderedWork.Services
                     {
                         PickUpAndHaulCompat.TryQueueUnload(pawn);
                     }
-                    LogNoDressJobs(state, pawn, newJob, workType, plan);
+                    EquipmentDressTracker.RememberNoOpPlan(pawn, workTypeName, now,
+                        EquipmentCycleRules.NoOpBackoffTicks);
+                    LogNoDressJobs(state, pawn, newJob, workType, plan, signature);
                     return false;
                 }
 
@@ -336,6 +363,9 @@ namespace OrderedWork.Services
                 {
                     pawn.jobs.jobQueue.EnqueueFirst(jobs[index], JobTag.Misc);
                 }
+                // The queued work job is covered by this plan cycle: when it
+                // starts from the queue it must not build a second plan.
+                EquipmentDressTracker.NoteCoveredWorkJob(pawn, newJob);
                 if (cleanupAttempted)
                 {
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
@@ -365,12 +395,9 @@ namespace OrderedWork.Services
         }
 
         private static void LogNoDressJobs(PreWorkState state, Pawn pawn,
-            Job newJob, WorkTypeDef? workType, EquipmentPlan plan)
+            Job newJob, WorkTypeDef? workType, EquipmentPlan plan, string signature)
         {
-            string key = (workType?.defName ?? "-")
-                + "|" + newJob.workGiverDef.defName
-                + "|" + plan.Selections.Count
-                + "|" + plan.InventoryEntries.Count;
+            string key = NoJobsKey(newJob, signature);
             LogPreWorkState(state.NoJobsSummary, key,
                 "[OrderedWork][PreWork] no jobs pawn="
                 + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
@@ -379,6 +406,11 @@ namespace OrderedWork.Services
                 + " defs=" + string.Join(",", plan.Selections.Select(value => value.DefName))
                 + " inventory=" + string.Join(",", plan.InventoryEntries.Select(value =>
                     value.DefName + ":" + value.Missing + "/" + value.Target)));
+        }
+
+        private static string NoJobsKey(Job newJob, string signature)
+        {
+            return signature + "|" + newJob.workGiverDef.defName;
         }
 
         private static void LogPreWorkState(OrderedWorkLogThrottle throttle,

@@ -16,6 +16,23 @@ cleanup is implemented for Equip Now, autonomous Equip Now, post-work session
 end and the minimal pre-work release. Post-work restore and session-end
 inventory trim are implemented; runtime in-game validation remains pending.
 
+## One plan per cycle (L2)
+
+- `EquipmentDressTracker.HasPendingPlan` is the single truth for pending
+  equipment jobs, including untracked vanilla `Wear`, `Equip`, `TakeInventory`
+  and our `TakeFromContainer`/`EquipmentIntent`/clean defs. Pre-work and
+  autonomy defer while a plan is pending: the work job is queued behind it and
+  marked covered so starting it from the queue does not build a second plan.
+- Every job list registers in `EquipmentDressTracker` before the first job is
+  started or queued, so reentrant `StartJob`/pre-work cannot plan twice.
+- Pending-as-worn: apparel, primary and inventory planners treat a pending
+  wear/equip/take target as already worn/equipped/carried and never queue a
+  second item for the same slot.
+- No-op gating: the last no-op plan signature (`WorkType` + equipment state
+  hash) is remembered with a 600-tick backoff; repeat pre-work for short jobs of
+  the same WorkType skips rebuilding until the cycle changes (new WorkType,
+  changed worn/equipment state, explicit manual action or backoff elapsed).
+
 ## Current state
 
 - `EquipmentPreWorkService` prepares apparel, primary and inventory before direct

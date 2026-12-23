@@ -41,12 +41,14 @@ namespace OrderedWork.Services
                 {
                     return 0;
                 }
+                // Register before the first job starts: StartJob can reenter
+                // pre-work, which must see the pending plan and not plan twice.
+                EquipmentDressTracker.Register(pawn, jobs);
                 bool first = true;
                 foreach (Job job in jobs)
                 {
                     EquipmentJobScheduler.Queue(pawn, job, ref first, true);
                 }
-                EquipmentDressTracker.Register(pawn, jobs);
                 return jobs.Count;
             }
             catch (Exception exception)

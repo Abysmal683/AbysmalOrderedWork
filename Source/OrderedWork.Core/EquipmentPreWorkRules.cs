@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 
 namespace OrderedWork.Core
 {
@@ -45,7 +47,8 @@ namespace OrderedWork.Core
 
             if (string.IsNullOrWhiteSpace(workGiverDefName)
                 || string.IsNullOrWhiteSpace(jobDefName)
-                || excludedJobDefs.Contains(jobDefName))
+                || excludedJobDefs.Contains(jobDefName)
+                || EquipmentPlanJobRules.IsPlanJobDefName(jobDefName))
             {
                 return false;
             }
@@ -57,6 +60,174 @@ namespace OrderedWork.Core
             bool hasSurplus)
         {
             return transitioningSession || hasSurplus;
+        }
+    }
+
+    /// <summary>
+    /// Def-name rules for the jobs that belong to one equipment plan cycle.
+    /// Name-based so the tracker and tests never need a live DefDatabase.
+    /// </summary>
+    public static class EquipmentPlanJobRules
+    {
+        private static readonly HashSet<string> planJobDefNames = new HashSet<string>(
+            new[]
+            {
+                "Wear",
+                "Equip",
+                "TakeInventory",
+                "TakeCountToInventory",
+                "OrderedWork_WearFromInventory_Drop",
+                "OrderedWork_WearFromInventory_Store",
+                "OrderedWork_WearFromGround_Drop",
+                "OrderedWork_WearFromGround_Store",
+                "OrderedWork_WearFromOutfitStand_Drop",
+                "OrderedWork_WearFromOutfitStand_Store",
+                "OrderedWork_EquipmentIntent",
+                "OrderedWork_EquipFromInventory",
+                "OrderedWork_TakeFromContainer",
+                "OrderedWork_CleanInventory",
+                "OrderedWork_RemoveAllWorn_Drop",
+                "OrderedWork_RemoveAllWorn_Store"
+            },
+            StringComparer.Ordinal);
+
+        public static bool IsPlanJobDefName(string? defName)
+        {
+            return !string.IsNullOrWhiteSpace(defName)
+                && planJobDefNames.Contains(defName);
+        }
+
+        public static bool HasPendingPlan(bool trackedCurrent, bool trackedQueued,
+            bool equipmentJobCurrent, bool equipmentJobQueued)
+        {
+            return trackedCurrent || trackedQueued
+                || equipmentJobCurrent || equipmentJobQueued;
+        }
+    }
+
+    public enum EquipmentCycleDecision
+    {
+        StartPlan = 0,
+        DeferToPendingPlan = 1,
+        SkipNoOp = 2
+    }
+
+    /// <summary>
+    /// Pure one-plan-per-cycle gate. A pending plan owns the pawn until its
+    /// equipment jobs finish. Afterwards a new cycle starts on a different
+    /// WorkType, a changed equipment state, an explicit manual action or when
+    /// the no-op backoff elapsed; the same workType + state inside the backoff
+    /// is skipped so short jobs do not rebuild the same no-op plan.
+    /// </summary>
+    public static class EquipmentCycleRules
+    {
+        public const int NoOpBackoffTicks = 600;
+
+        public static string NoOpSignature(string? workTypeDefName,
+            string? equipmentStateHash)
+        {
+            string workType = string.IsNullOrWhiteSpace(workTypeDefName)
+                ? "-" : workTypeDefName!.Trim();
+            return workType + "|" + (equipmentStateHash ?? "");
+        }
+
+        public static int NoOpBackoffUntil(int now, int backoffTicks)
+        {
+            return now + Math.Max(0, backoffTicks);
+        }
+
+        public static bool IsNoOpCovered(string? lastSignature,
+            string? currentSignature, int now, int backoffUntil)
+        {
+            return !string.IsNullOrEmpty(lastSignature)
+                && string.Equals(lastSignature, currentSignature, StringComparison.Ordinal)
+                && now < backoffUntil;
+        }
+
+        public static bool StartsNewCycle(string? cycleWorkType,
+            string? workTypeDefName, string? cycleStateHash,
+            string? equipmentStateHash)
+        {
+            return !string.Equals(cycleWorkType ?? "", workTypeDefName ?? "",
+                    StringComparison.Ordinal)
+                || !string.Equals(cycleStateHash ?? "", equipmentStateHash ?? "",
+                    StringComparison.Ordinal);
+        }
+
+        public static EquipmentCycleDecision Decide(bool pendingPlan,
+            bool manualAction, bool newCycle, bool noOpCovered)
+        {
+            if (pendingPlan)
+            {
+                return EquipmentCycleDecision.DeferToPendingPlan;
+            }
+            if (manualAction || newCycle)
+            {
+                return EquipmentCycleDecision.StartPlan;
+            }
+            return noOpCovered
+                ? EquipmentCycleDecision.SkipNoOp
+                : EquipmentCycleDecision.StartPlan;
+        }
+
+        public static string HashState(IEnumerable<string>? tokens)
+        {
+            if (tokens == null)
+            {
+                return "empty";
+            }
+            List<string> sorted = tokens
+                .Where(token => !string.IsNullOrWhiteSpace(token))
+                .OrderBy(token => token, StringComparer.Ordinal)
+                .ToList();
+            if (sorted.Count == 0)
+            {
+                return "empty";
+            }
+            uint hash = 2166136261;
+            foreach (string token in sorted)
+            {
+                foreach (char value in token)
+                {
+                    hash ^= value;
+                    hash *= 16777619;
+                }
+                hash ^= '\n';
+                hash *= 16777619;
+            }
+            return hash.ToString("x8", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>
+    /// Pure pending-as-worn rules. A pending wear/equip target is treated as if
+    /// it were already worn/equipped for its slot: the planner compares tag
+    /// priority, Def and quality against it and never queues a second item for
+    /// a slot that already has a pending target.
+    /// </summary>
+    public static class EquipmentPendingWearRules
+    {
+        public static bool BlocksSlot(bool sameDef, bool footprintOverlaps)
+        {
+            return sameDef || footprintOverlaps;
+        }
+
+        public static bool PendingMatchesOrBeats(int candidateRank, int candidateOrder,
+            int pendingRank, int pendingOrder, bool sameDef, int candidateQualityDelta)
+        {
+            if (candidateRank != pendingRank)
+            {
+                return candidateRank > pendingRank;
+            }
+            if (candidateOrder != pendingOrder)
+            {
+                return candidateOrder > pendingOrder;
+            }
+            if (!sameDef)
+            {
+                return false;
+            }
+            return candidateQualityDelta <= 0;
         }
     }
 

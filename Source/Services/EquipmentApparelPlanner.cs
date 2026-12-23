@@ -154,6 +154,59 @@ namespace OrderedWork.Services
             return best;
         }
 
+        /// <summary>
+        /// Pending-as-worn: a wear job already selected for the same slot (from
+        /// inventory, ground, a container or an outfit stand) owns that slot.
+        /// Compare it against the candidate with the worn priority/quality rules
+        /// and never queue a second piece for the same slot.
+        /// </summary>
+        private static bool PendingBlocksSelection(Pawn pawn, EquipmentSelection selection,
+            Apparel? candidate, IReadOnlyList<Apparel> pending,
+            IReadOnlyList<EquipmentSet> activeSets, EquipmentCatalogSnapshot catalog)
+        {
+            if (pending == null || pending.Count == 0)
+            {
+                return false;
+            }
+            foreach (Apparel item in pending)
+            {
+                if (item?.def == null || item.Destroyed)
+                {
+                    continue;
+                }
+                bool sameDef = string.Equals(item.def.defName, selection.DefName,
+                    StringComparison.Ordinal);
+                bool overlaps = sameDef || Overlaps(item, selection, catalog);
+                if (!EquipmentPendingWearRules.BlocksSlot(sameDef, overlaps))
+                {
+                    continue;
+                }
+                (int Rank, int Order) candidatePriority = SelectionPriority(selection, activeSets);
+                (int Rank, int Order) pendingPriority = WornPriority(item, activeSets, catalog);
+                bool sameCandidateDef = candidate?.def != null
+                    && string.Equals(item.def.defName, candidate.def.defName,
+                        StringComparison.Ordinal);
+                int qualityDelta = candidate == null ? 0 : ApparelComparer.Compare(candidate, item);
+                bool pendingDominates = EquipmentPendingWearRules.PendingMatchesOrBeats(
+                    candidatePriority.Rank, candidatePriority.Order,
+                    pendingPriority.Rank, pendingPriority.Order,
+                    sameCandidateDef, qualityDelta);
+                if (EquipmentDiagnostics.VerboseEnabled)
+                {
+                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] pendingWorn "
+                        + selection.DefName
+                        + " pending=" + item.def.defName
+                        + " candidatePriority=" + candidatePriority.Rank + ":" + candidatePriority.Order
+                        + " pendingPriority=" + pendingPriority.Rank + ":" + pendingPriority.Order
+                        + " sameDef=" + sameCandidateDef
+                        + " qualityDelta=" + qualityDelta
+                        + " pendingDominates=" + pendingDominates);
+                }
+                return true;
+            }
+            return false;
+        }
+
         private static bool Overlaps(Apparel worn, EquipmentSelection selection,
             EquipmentCatalogSnapshot catalog)
         {
@@ -208,6 +261,7 @@ namespace OrderedWork.Services
             EquipmentSearchOrigin? searchOrigin = null)
         {
             HashSet<int> usedTargets = new HashSet<int>();
+            List<Apparel> pending = EquipmentDressTracker.PendingApparel(pawn);
             foreach (EquipmentSelection selection in plan.Selections)
             {
                 if (ConflictsWithForced(pawn, selection, catalog))
@@ -249,6 +303,11 @@ namespace OrderedWork.Services
                         + " groundQ=" + ApparelComparer.Quality(ground));
                 }
                 if (apparel == null || usedTargets.Contains(apparel.thingIDNumber))
+                {
+                    continue;
+                }
+                if (PendingBlocksSelection(pawn, selection, apparel, pending,
+                    activeSets, catalog))
                 {
                     continue;
                 }

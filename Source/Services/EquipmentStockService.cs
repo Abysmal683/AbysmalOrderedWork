@@ -87,7 +87,8 @@ namespace OrderedWork.Services
                     if (apparel == null || apparel.Destroyed || apparel.def != def
                         || apparel.Wearer != null || IsForbiddenForEquipment(apparel, pawn)
                         || !PolicyAllows(pawn, apparel)
-                        || !CanUseByBiocode(pawn, apparel))
+                        || !CanUseByBiocode(pawn, apparel)
+                        || EquipmentDressTracker.IsPendingThing(pawn, apparel))
                     {
                         continue;
                     }
@@ -123,6 +124,7 @@ namespace OrderedWork.Services
                 // forbidden flag is irrelevant here and must not block wearing.
                 .Where(value => PolicyAllows(pawn, value))
                 .Where(value => CanUseByBiocode(pawn, value))
+                .Where(value => !EquipmentDressTracker.IsPendingThing(pawn, value))
                 .Where(value => excluded == null || !excluded.Contains(value.thingIDNumber))
                 .OrderByDescending(ApparelArmor)
                 .ThenByDescending(ApparelComfort)
@@ -142,7 +144,8 @@ namespace OrderedWork.Services
             IEnumerable<ThingWithComps> candidates = pawn.inventory.innerContainer
                 .OfType<ThingWithComps>()
                 .Where(value => value.def == def && !value.Destroyed)
-                .Where(value => CanEquipByBiocode(pawn, value));
+                .Where(value => CanEquipByBiocode(pawn, value))
+                .Where(value => !EquipmentDressTracker.IsPendingThing(pawn, value));
             return qualityFirst
                 ? candidates.OrderByDescending(ThingQuality)
                     .ThenByDescending(WeaponDps)
@@ -170,6 +173,12 @@ namespace OrderedWork.Services
             // is unnecessary, and falling back to it must not be a hole.
             if (pawn.apparel?.WornApparel?.Any(value => value?.def != null
                 && string.Equals(value.def.defName, defName, StringComparison.Ordinal)) == true)
+            {
+                return true;
+            }
+            // A pending wear/equip target is treated as virtually worn for its
+            // def so no second plan reports a hole or queues another piece.
+            if (EquipmentDressTracker.HasPendingApparelDef(pawn, defName))
             {
                 return true;
             }
@@ -320,6 +329,7 @@ namespace OrderedWork.Services
         {
             return pawn.Map.listerThings.ThingsOfDef(def)
                 .Where(value => value.Spawned && !IsForbiddenForEquipment(value, pawn))
+                .Where(value => !EquipmentDressTracker.IsPendingThing(pawn, value))
                 .Where(value => InSearchArea(pawn, value.Position, searchRadiusOverride,
                     wholeMap, origin))
                 .Where(value => pawn.CanReserve(value));
@@ -350,7 +360,8 @@ namespace OrderedWork.Services
                 foreach (Thing thing in held)
                 {
                     if (thing == null || thing.Destroyed || thing.def != def
-                        || IsForbiddenForEquipment(thing, pawn))
+                        || IsForbiddenForEquipment(thing, pawn)
+                        || EquipmentDressTracker.IsPendingThing(pawn, thing))
                     {
                         continue;
                     }

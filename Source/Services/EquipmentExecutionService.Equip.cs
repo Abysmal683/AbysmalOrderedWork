@@ -90,12 +90,14 @@ namespace OrderedWork.Services
                     return 0;
                 }
 
+                // Register before the first job starts: StartJob can reenter
+                // pre-work, which must see the pending plan and not plan twice.
+                EquipmentDressTracker.Register(pawn, jobs);
                 bool first = true;
                 foreach (Job job in jobs)
                 {
                     EquipmentJobScheduler.Queue(pawn, job, ref first, true);
                 }
-                EquipmentDressTracker.Register(pawn, jobs);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);
 
                 if (plan.MandatoryUncovered.Count > 0)
@@ -175,6 +177,11 @@ namespace OrderedWork.Services
                 {
                     EquipmentDressTracker.Register(pawn, jobs, manual: false);
                     EquipmentJobScheduler.EnqueueAutonomous(pawn, jobs);
+                }
+                else
+                {
+                    EquipmentDressTracker.RememberNoOpPlan(pawn, null, now,
+                        EquipmentCycleRules.NoOpBackoffTicks);
                 }
                 ClearPendingWorkRestore(entry);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);

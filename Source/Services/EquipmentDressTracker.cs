@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using OrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -21,6 +23,14 @@ namespace OrderedWork.Services
             public readonly HashSet<Job> ManualJobs = new HashSet<Job>();
         }
 
+        private sealed class PlanCycleState
+        {
+            public string? LastNoOpWorkType;
+            public string? LastNoOpStateHash;
+            public int NoOpBackoffUntil;
+            public Job? CoveredWorkJob;
+        }
+
         internal static int Version { get; private set; }
 
         internal static void NotifyApparelChanged()
@@ -30,6 +40,8 @@ namespace OrderedWork.Services
 
         private static readonly ConditionalWeakTable<Pawn, State> states =
             new ConditionalWeakTable<Pawn, State>();
+        private static readonly ConditionalWeakTable<Pawn, PlanCycleState> planCycles =
+            new ConditionalWeakTable<Pawn, PlanCycleState>();
 
         public static void Register(Pawn? pawn, IEnumerable<Job>? jobs, bool manual = true)
         {
@@ -39,6 +51,7 @@ namespace OrderedWork.Services
             }
 
             State state = states.GetOrCreateValue(pawn);
+            bool added = false;
             foreach (Job job in jobs)
             {
                 if (job == null)
@@ -46,12 +59,216 @@ namespace OrderedWork.Services
                     continue;
                 }
                 state.Jobs.Add(job);
+                added = true;
                 if (manual)
                 {
                     state.ManualJobs.Add(job);
                 }
             }
+            if (added)
+            {
+                // A new plan is a new cycle: any remembered no-op signature or
+                // covered work job from the previous cycle is stale.
+                PlanCycleState cycle = planCycles.GetOrCreateValue(pawn);
+                cycle.LastNoOpWorkType = null;
+                cycle.LastNoOpStateHash = null;
+                cycle.NoOpBackoffUntil = 0;
+                cycle.CoveredWorkJob = null;
+            }
             Version++;
+        }
+
+        private static bool IsPlanJob(Job? job)
+        {
+            return job?.def != null
+                && EquipmentPlanJobRules.IsPlanJobDefName(job.def.defName);
+        }
+
+        /// <summary>
+        /// True while any equipment plan job is current or queued, tracked by
+        /// this tracker or issued elsewhere (vanilla Wear/Equip/TakeInventory
+        /// included). All planning sources defer to it so only one plan runs.
+        /// </summary>
+        public static bool HasPendingPlan(Pawn? pawn)
+        {
+            if (pawn?.jobs == null)
+            {
+                return false;
+            }
+            bool trackedCurrent = HasCurrent(pawn);
+            bool trackedQueued = HasQueued(pawn);
+            bool jobCurrent = IsPlanJob(pawn.jobs.curJob);
+            bool jobQueued = false;
+            if (pawn.jobs.jobQueue != null)
+            {
+                foreach (QueuedJob queued in pawn.jobs.jobQueue)
+                {
+                    if (IsPlanJob(queued?.job))
+                    {
+                        jobQueued = true;
+                        break;
+                    }
+                }
+            }
+            return EquipmentPlanJobRules.HasPendingPlan(trackedCurrent, trackedQueued,
+                jobCurrent, jobQueued);
+        }
+
+        public static bool IsPendingThing(Pawn? pawn, Thing? thing)
+        {
+            if (pawn?.jobs == null || thing == null || !HasPendingPlan(pawn))
+            {
+                return false;
+            }
+            if (TargetsPendingThing(pawn.jobs.curJob, thing))
+            {
+                return true;
+            }
+            if (pawn.jobs.jobQueue == null)
+            {
+                return false;
+            }
+            foreach (QueuedJob queued in pawn.jobs.jobQueue)
+            {
+                if (TargetsPendingThing(queued?.job, thing))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool TargetsPendingThing(Job? job, Thing thing)
+        {
+            if (job?.def == null)
+            {
+                return false;
+            }
+            if (job.def != JobDefOf.TakeInventory
+                && job.def != JobDefOf.TakeCountToInventory
+                && !EquipmentJobDefs.IsWearJob(job)
+                && !EquipmentJobDefs.IsEquipJob(job)
+                && !EquipmentJobDefs.IsTakeFromContainer(job))
+            {
+                return false;
+            }
+            return ReferenceEquals(job.targetA.Thing, thing);
+        }
+
+        public static bool HasPendingApparelDef(Pawn? pawn, string? defName)
+        {
+            if (pawn?.jobs == null || string.IsNullOrWhiteSpace(defName)
+                || !HasPendingPlan(pawn))
+            {
+                return false;
+            }
+            return PendingApparel(pawn).Any(apparel => apparel?.def != null
+                && string.Equals(apparel.def.defName, defName, StringComparison.Ordinal));
+        }
+
+        internal static string EquipmentStateHash(Pawn? pawn)
+        {
+            List<string> tokens = new List<string>();
+            if (pawn?.apparel?.WornApparel != null)
+            {
+                foreach (Apparel item in pawn.apparel.WornApparel)
+                {
+                    if (item?.def != null)
+                    {
+                        tokens.Add("w|" + item.def.defName + "|" + item.thingIDNumber
+                            + "|" + QualityToken(item));
+                    }
+                }
+            }
+            ThingWithComps? primary = pawn?.equipment?.Primary;
+            if (primary?.def != null)
+            {
+                tokens.Add("p|" + primary.def.defName + "|" + primary.thingIDNumber
+                    + "|" + QualityToken(primary));
+            }
+            if (pawn?.inventory?.innerContainer != null)
+            {
+                foreach (Thing thing in pawn.inventory.innerContainer)
+                {
+                    if (thing?.def == null)
+                    {
+                        continue;
+                    }
+                    if (thing is not Apparel
+                        && thing.def.equipmentType != EquipmentType.Primary)
+                    {
+                        continue;
+                    }
+                    tokens.Add("i|" + thing.def.defName + "|" + thing.thingIDNumber
+                        + "|" + thing.stackCount + "|" + QualityToken(thing));
+                }
+            }
+            return EquipmentCycleRules.HashState(tokens);
+        }
+
+        private static string QualityToken(Thing thing)
+        {
+            return thing.TryGetQuality(out QualityCategory quality)
+                ? ((int)quality).ToString() : "-";
+        }
+
+        internal static EquipmentCycleDecision DecidePlanCycle(Pawn? pawn,
+            string? workTypeDefName, int now, bool manualAction, out string signature)
+        {
+            signature = "";
+            if (pawn == null)
+            {
+                return EquipmentCycleDecision.StartPlan;
+            }
+            string stateHash = EquipmentStateHash(pawn);
+            signature = EquipmentCycleRules.NoOpSignature(workTypeDefName, stateHash);
+            bool pending = HasPendingPlan(pawn);
+            planCycles.TryGetValue(pawn, out PlanCycleState? state);
+            bool newCycle = state?.LastNoOpWorkType == null
+                || EquipmentCycleRules.StartsNewCycle(state.LastNoOpWorkType,
+                    workTypeDefName, state.LastNoOpStateHash, stateHash);
+            bool noOpCovered = state != null
+                && EquipmentCycleRules.IsNoOpCovered(
+                    EquipmentCycleRules.NoOpSignature(state.LastNoOpWorkType,
+                        state.LastNoOpStateHash),
+                    signature, now, state.NoOpBackoffUntil);
+            return EquipmentCycleRules.Decide(pending, manualAction, newCycle, noOpCovered);
+        }
+
+        internal static void RememberNoOpPlan(Pawn? pawn, string? workTypeDefName,
+            int now, int backoffTicks)
+        {
+            if (pawn == null)
+            {
+                return;
+            }
+            PlanCycleState state = planCycles.GetOrCreateValue(pawn);
+            state.LastNoOpWorkType = workTypeDefName;
+            state.LastNoOpStateHash = EquipmentStateHash(pawn);
+            state.NoOpBackoffUntil = EquipmentCycleRules.NoOpBackoffUntil(now, backoffTicks);
+        }
+
+        internal static void NoteCoveredWorkJob(Pawn? pawn, Job? job)
+        {
+            if (pawn == null || job == null)
+            {
+                return;
+            }
+            planCycles.GetOrCreateValue(pawn).CoveredWorkJob = job;
+        }
+
+        internal static bool ConsumeCoveredWorkJob(Pawn? pawn, Job? job)
+        {
+            if (pawn == null || job == null
+                || !planCycles.TryGetValue(pawn, out PlanCycleState? state)
+                || state.CoveredWorkJob == null)
+            {
+                return false;
+            }
+            bool covered = ReferenceEquals(state.CoveredWorkJob, job);
+            // A different work job supersedes a stale covered reference.
+            state.CoveredWorkJob = null;
+            return covered;
         }
 
         public static bool HasCancelable(Pawn? pawn)

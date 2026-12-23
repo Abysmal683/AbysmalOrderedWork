@@ -20,6 +20,8 @@ namespace OrderedWork.Services
                 return;
             }
 
+            List<EquipmentDressTracker.PendingInventoryJob> pending =
+                EquipmentDressTracker.PendingInventory(pawn);
             foreach (InventoryPlanEntry entry in plan.InventoryEntries)
             {
                 if (entry == null || entry.Deactivated || entry.Target <= 0)
@@ -27,18 +29,46 @@ namespace OrderedWork.Services
                     continue;
                 }
 
-                int missing = MissingItemsForPlanner(entry);
+                // Pending-as-carried: a take job already in flight covers part of
+                // the missing count, so no second take is planned for the slot.
+                int pendingCount = PendingCountForEntry(entry, pending);
+                int missing = Math.Max(0, MissingItemsForPlanner(entry) - pendingCount);
                 if (missing > 0)
                 {
                     AddFillJobs(pawn, entry, missing, searchRadiusOverride, wholeMap,
                         pathCosts, jobs, searchOrigin);
                 }
-                if (entry.Missing <= 0 && !entry.EquipInHand)
+                if (entry.Missing <= 0 && !entry.EquipInHand && pendingCount == 0)
                 {
                     TryScheduleUpgrade(pawn, entry, searchRadiusOverride, wholeMap,
                         pathCosts, jobs, searchOrigin);
                 }
             }
+        }
+
+        private static int PendingCountForEntry(InventoryPlanEntry entry,
+            IReadOnlyList<EquipmentDressTracker.PendingInventoryJob> pending)
+        {
+            if (entry == null || pending == null || pending.Count == 0)
+            {
+                return 0;
+            }
+            int count = 0;
+            foreach (EquipmentDressTracker.PendingInventoryJob job in pending)
+            {
+                string? defName = job?.Thing?.def?.defName;
+                if (string.IsNullOrWhiteSpace(defName))
+                {
+                    continue;
+                }
+                bool active = entry.ActiveAlternatives.Any(alternative =>
+                    string.Equals(alternative.DefName, defName, StringComparison.Ordinal));
+                if (active)
+                {
+                    count += Math.Max(0, job!.Count);
+                }
+            }
+            return count;
         }
 
         private static int MissingItemsForPlanner(InventoryPlanEntry entry)

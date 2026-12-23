@@ -149,6 +149,26 @@ normalized by kind + groupId + def; the last value wins.
 
 ## Post-work restore
 
+## Post-work restore
+
+- One plan per cycle (L2): `EquipmentDressTracker` is the single truth for
+  pending equipment jobs (tracked or untracked `Wear`, `Equip`, `TakeInventory`,
+  `TakeFromContainer`, `EquipmentIntent`, clean and wear defs). Pre-work and
+  autonomy never build a second plan while any plan job is current or queued;
+  the work job waits behind them and the queued work job is marked covered so
+  it does not plan twice when it starts from the queue. Every job list
+  registers in the tracker before the first job is started or queued.
+- Pending-as-worn (L2): a pending wear/equip target owns its slot, so the
+  apparel planner compares it with the worn priority/def/quality rules and
+  never queues another piece for that slot (inventory, ground, containers,
+  outfit stands); pending equip targets own the hand slot; pending takes count
+  as carried and pending targets are excluded from stock searches.
+- No-op churn (L2): the last no-op plan signature (`WorkType` + equipment state
+  hash of worn apparel, primary and equippable inventory) is remembered per pawn
+  with a 600-tick backoff; repeated pre-work/autonomy for the same signature
+  skips planning and logs a summary only when the signature changes. A new
+  cycle starts on a different WorkType, a changed equipment state, an explicit
+  manual action or when the backoff elapsed; same WorkType keeps its setup.
 - `PawnWorkOrder.pendingWorkRestore` is additive and normalized; invalid/blank
   sessions clear to an empty record. The policy schema is 10.
 - Work end records the ended WorkType, map id, per-session identity, nearest

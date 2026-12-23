@@ -139,6 +139,9 @@ namespace OrderedWork.Tests
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
+            Run("Equipment plan job rules recognize every plan job def as pending", TestEquipmentPlanJobRules);
+            Run("Equipment cycle rules gate pending plans, new cycles and no-op backoff", TestEquipmentCycleRules);
+            Run("Equipment pending wear rules compare and own the pending slot", TestEquipmentPendingWearRules);
             Run("Pending work restore rules honor grace, cancellation and map discard", TestPendingWorkRestoreRules);
             Run("Pre-work release rules keep required groups and drop surplus", TestPreWorkInventoryReleaseRules);
             Run("Inventory upgrade release count preserves the group target", TestInventoryUpgradeReleaseCount);
@@ -3033,6 +3036,125 @@ namespace OrderedWork.Tests
                 "routine tend is dressable");
             Assert(!EquipmentPreWorkRules.ShouldPrepare("FightFires", "BeatFire", true, false, true),
                 "forced emergency giver is still excluded");
+        }
+
+        private static void TestEquipmentPlanJobRules()
+        {
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("Wear"), "vanilla Wear is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("Equip"), "vanilla Equip is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("TakeInventory"), "TakeInventory is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("TakeCountToInventory"),
+                "TakeCountToInventory is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("OrderedWork_TakeFromContainer"),
+                "container take is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("OrderedWork_EquipmentIntent"),
+                "deferred equipment intent is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("OrderedWork_WearFromOutfitStand_Drop"),
+                "outfit stand wear is a plan job");
+            Assert(EquipmentPlanJobRules.IsPlanJobDefName("OrderedWork_EquipFromInventory"),
+                "inventory equip is a plan job");
+            Assert(!EquipmentPlanJobRules.IsPlanJobDefName("Mine"), "work jobs are not plan jobs");
+            Assert(!EquipmentPlanJobRules.IsPlanJobDefName(""), "blank def is not a plan job");
+            Assert(!EquipmentPlanJobRules.IsPlanJobDefName(null), "null def is not a plan job");
+
+            Assert(EquipmentPlanJobRules.HasPendingPlan(false, false, false, false) == false,
+                "no current or queued plan job means no pending plan");
+            Assert(EquipmentPlanJobRules.HasPendingPlan(true, false, false, false),
+                "a tracked current job is a pending plan");
+            Assert(EquipmentPlanJobRules.HasPendingPlan(false, true, false, false),
+                "a tracked queued job is a pending plan");
+            Assert(EquipmentPlanJobRules.HasPendingPlan(false, false, true, false),
+                "an untracked current plan job is a pending plan");
+            Assert(EquipmentPlanJobRules.HasPendingPlan(false, false, false, true),
+                "an untracked queued plan job is a pending plan");
+            Assert(!EquipmentPreWorkRules.ShouldPrepare("Mine",
+                    "OrderedWork_TakeFromContainer", false, false, false),
+                "a container take job never runs pre-work planning");
+            Assert(!EquipmentPreWorkRules.ShouldPrepare("Mine",
+                    "OrderedWork_EquipmentIntent", false, false, false),
+                "an equipment intent never runs pre-work planning");
+        }
+
+        private static void TestEquipmentCycleRules()
+        {
+            string doctor = EquipmentCycleRules.NoOpSignature("Doctor", "abc");
+            AssertEqual("Doctor|abc", doctor);
+            AssertEqual("-|abc", EquipmentCycleRules.NoOpSignature(null, "abc"));
+            AssertEqual("-|abc", EquipmentCycleRules.NoOpSignature("  ", "abc"));
+
+            Assert(EquipmentCycleRules.IsNoOpCovered("Doctor|abc", "Doctor|abc", 100, 700),
+                "same signature inside the backoff is covered");
+            Assert(!EquipmentCycleRules.IsNoOpCovered("Doctor|abc", "Doctor|abc", 700, 700),
+                "same signature at the backoff deadline rebuilds");
+            Assert(!EquipmentCycleRules.IsNoOpCovered("Doctor|abc", "Cook|abc", 100, 700),
+                "a new WorkType is never covered");
+            Assert(!EquipmentCycleRules.IsNoOpCovered("Doctor|abc", "Doctor|def", 100, 700),
+                "a changed equipment state is never covered");
+            Assert(!EquipmentCycleRules.IsNoOpCovered(null, "Doctor|abc", 100, 700),
+                "a missing remembered signature never covers a plan");
+
+            Assert(EquipmentCycleRules.StartsNewCycle("Doctor", "Cook", "abc", "abc"),
+                "direct WorkType swap starts a new cycle");
+            Assert(EquipmentCycleRules.StartsNewCycle("Doctor", "Doctor", "abc", "def"),
+                "equipment state change starts a new cycle");
+            Assert(!EquipmentCycleRules.StartsNewCycle("Doctor", "Doctor", "abc", "abc"),
+                "same WorkType and state keeps the setup");
+
+            Assert(EquipmentCycleRules.Decide(true, false, true, false)
+                    == EquipmentCycleDecision.DeferToPendingPlan,
+                "pending plan jobs defer every source");
+            Assert(EquipmentCycleRules.Decide(true, true, true, false)
+                    == EquipmentCycleDecision.DeferToPendingPlan,
+                "pending plan jobs defer even manual intent until they finish");
+            Assert(EquipmentCycleRules.Decide(false, true, false, true)
+                    == EquipmentCycleDecision.StartPlan,
+                "manual action starts a new cycle even inside a no-op backoff");
+            Assert(EquipmentCycleRules.Decide(false, false, true, true)
+                    == EquipmentCycleDecision.StartPlan,
+                "a new WorkType or state starts a new cycle");
+            Assert(EquipmentCycleRules.Decide(false, false, false, true)
+                    == EquipmentCycleDecision.SkipNoOp,
+                "the same no-op signature inside the backoff is skipped");
+            Assert(EquipmentCycleRules.Decide(false, false, false, false)
+                    == EquipmentCycleDecision.StartPlan,
+                "backoff elapsed or no remembered no-op starts a plan");
+
+            AssertEqual(EquipmentCycleRules.NoOpBackoffTicks, 600);
+            AssertEqual(100 + 600, EquipmentCycleRules.NoOpBackoffUntil(100, 600));
+            AssertEqual(100, EquipmentCycleRules.NoOpBackoffUntil(100, -5));
+
+            string first = EquipmentCycleRules.HashState(new[] { "w:Parka:1", "p:Rifle:2" });
+            string reordered = EquipmentCycleRules.HashState(new[] { "p:Rifle:2", "w:Parka:1" });
+            string changed = EquipmentCycleRules.HashState(new[] { "w:Parka:1", "p:Rifle:3" });
+            AssertEqual(first, reordered);
+            Assert(first != changed, "equipment state hash changes with a different item");
+            AssertEqual("empty", EquipmentCycleRules.HashState(null));
+            AssertEqual("empty", EquipmentCycleRules.HashState(new[] { " ", "" }));
+        }
+
+        private static void TestEquipmentPendingWearRules()
+        {
+            Assert(EquipmentPendingWearRules.BlocksSlot(true, false),
+                "the same Def pending on the slot blocks a second piece");
+            Assert(EquipmentPendingWearRules.BlocksSlot(false, true),
+                "a pending piece whose footprint overlaps the slot blocks it");
+            Assert(!EquipmentPendingWearRules.BlocksSlot(false, false),
+                "a pending piece on another slot does not block");
+
+            Assert(EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 0, 0, true, 0),
+                "an equal pending piece matches the candidate");
+            Assert(EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 0, 0, true, -2),
+                "a better pending quality beats the candidate");
+            Assert(!EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 0, 0, true, 2),
+                "a worse pending quality does not beat a better candidate on paper");
+            Assert(EquipmentPendingWearRules.PendingMatchesOrBeats(1, 0, 0, 0, true, 2),
+                "a higher pending tag priority beats a better candidate");
+            Assert(!EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 1, 0, true, 0),
+                "a lower pending tag priority does not beat a higher candidate tag");
+            Assert(EquipmentPendingWearRules.PendingMatchesOrBeats(0, 1, 0, 0, false, -1),
+                "a lower pending set order beats a different Def at the same rank");
+            Assert(!EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 0, 1, false, -1),
+                "a different Def at lower pending order does not beat the candidate");
         }
 
         private static void TestPendingWorkRestoreRules()

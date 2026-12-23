@@ -34,6 +34,19 @@ namespace OrderedWork.Services
                 }
                 return;
             }
+            // Pending-as-equipped: an equip job already targets the hand slot.
+            // Treat that target as virtually equipped and never queue a second
+            // primary job for the same slot while it is current or queued.
+            ThingWithComps? pendingPrimary = EquipmentDressTracker.PendingEquip(pawn)
+                .FirstOrDefault();
+            if (pendingPrimary != null)
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryProbe] pendingEquip "
+                    + pawn.LabelShort + " pending="
+                    + (pendingPrimary.def?.defName ?? "-")
+                    + " current=" + (pawn.equipment?.Primary?.def?.defName ?? "none"));
+                return;
+            }
             List<string> primaryAlternatives = plan.PrimaryEquipmentAlternatives.Count > 0
                 ? plan.PrimaryEquipmentAlternatives
                 : (string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
