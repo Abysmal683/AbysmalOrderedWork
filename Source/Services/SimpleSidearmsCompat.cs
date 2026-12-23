@@ -33,8 +33,8 @@ namespace OrderedWork.Services
         internal static PrimaryControlState CurrentPrimaryControlState()
         {
             return PrimaryControlRules.Resolve(
-                OrderedWorkMod.Settings?.equipmentAutoPrimary != false,
-                OrderedWorkMod.Settings?.equipmentDeferWeaponsToSidearms == true,
+                OrderedWorkMod.Settings?.equipmentPrimaryMode
+                    ?? PrimaryControlMode.Secondary,
                 IsLoaded);
         }
 

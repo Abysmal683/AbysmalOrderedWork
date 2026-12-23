@@ -26,9 +26,8 @@ namespace OrderedWork.Services
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
                     EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryControl] skip pawn="
-                        + pawn.LabelShort + " owner=" + control.Owner
-                        + " auto=" + control.AutoPrimaryEnabled
-                        + " defer=" + control.DeferToSidearms
+                        + pawn.LabelShort + " mode=" + control.Mode
+                        + " owner=" + control.Owner
                         + " sidearms=" + control.SidearmsLoaded
                         + " explicit=" + explicitIntent);
                 }

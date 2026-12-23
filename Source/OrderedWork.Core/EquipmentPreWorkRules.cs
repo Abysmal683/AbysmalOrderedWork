@@ -397,72 +397,130 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
-    /// Who owns the hand primary weapon/tool for automatic flows. Ordered Work
-    /// can switch it, Simple Sidearms can own it while defer is on, or automatic
-    /// switching can be off (explicit player actions still work).
+    /// Automatic primary/tool ownership setting:
+    /// Off = Ordered Work never selects or switches automatically (explicit
+    /// player actions still work); Secondary = stay subordinate to another
+    /// managing mod (Simple Sidearms owns the hand when loaded); Primary =
+    /// Ordered Work keeps its own primary/tool choice even with Simple Sidearms
+    /// loaded, with a conflict warning.
     /// </summary>
+    public enum PrimaryControlMode
+    {
+        Off = 0,
+        Secondary = 1,
+        Primary = 2
+    }
+
+    /// <summary>Who owns the hand primary weapon/tool for automatic flows.</summary>
     public enum PrimaryControlOwner
     {
         Off = 0,
-        Order = 1,
+        OrderedWork = 1,
         Sidearms = 2
     }
 
     public sealed class PrimaryControlState
     {
-        internal PrimaryControlState(PrimaryControlOwner owner,
-            bool autoPrimaryEnabled, bool deferToSidearms, bool sidearmsLoaded,
-            bool conflict)
+        internal PrimaryControlState(PrimaryControlMode mode, PrimaryControlOwner owner,
+            bool sidearmsLoaded, bool conflict)
         {
+            Mode = mode;
             Owner = owner;
-            AutoPrimaryEnabled = autoPrimaryEnabled;
-            DeferToSidearms = deferToSidearms;
             SidearmsLoaded = sidearmsLoaded;
             Conflict = conflict;
         }
 
+        public PrimaryControlMode Mode { get; }
         public PrimaryControlOwner Owner { get; }
-        public bool AutoPrimaryEnabled { get; }
-        public bool DeferToSidearms { get; }
         public bool SidearmsLoaded { get; }
         public bool Conflict { get; }
         public bool Warning => Conflict;
-        public bool AutoPrimaryDisabled => !AutoPrimaryEnabled;
+
+        /// <summary>
+        /// True when the state has a non-warning status line to show: Off
+        /// reports that automatic primary is disabled, and Secondary with
+        /// Simple Sidearms loaded reports Sidearms ownership.
+        /// </summary>
+        public bool Info => !Conflict
+            && (Mode == PrimaryControlMode.Off
+                || Owner == PrimaryControlOwner.Sidearms);
+
+        public bool AutomaticOff => Mode == PrimaryControlMode.Off;
         public bool SidearmsOwnsPrimary => Owner == PrimaryControlOwner.Sidearms;
-        public bool OrderedWorkOwnsPrimary => Owner == PrimaryControlOwner.Order;
-        public bool AllowAutomaticPrimary => Owner == PrimaryControlOwner.Order;
+        public bool OrderedWorkOwnsPrimary => Owner == PrimaryControlOwner.OrderedWork;
+        public bool AllowAutomaticPrimary => Owner == PrimaryControlOwner.OrderedWork;
 
         /// <summary>
         /// Automatic flows plan primary only when Ordered Work owns the hand.
-        /// Explicit player actions (Equip now, equip primary, manual equip) still
-        /// plan when automatic switching is off, but never when Sidearms owns it.
+        /// Explicit player actions (Equip now, equip primary, queued intent,
+        /// manual equip) still plan when automatic switching is off, but yield
+        /// while Simple Sidearms owns the hand in Secondary mode.
         /// </summary>
         public bool ShouldPlanPrimary(bool explicitIntent)
         {
-            return Owner == PrimaryControlOwner.Order
+            return Owner == PrimaryControlOwner.OrderedWork
                 || (Owner == PrimaryControlOwner.Off && explicitIntent);
         }
     }
 
     /// <summary>
-    /// Pure coordination table between the automatic primary/tool toggle and the
-    /// Simple Sidearms defer setting. Simple Sidearms exposes no reliable API for
-    /// its own tool/weapon setting, so loaded + defer is the documented assumption.
+    /// Pure 3-state coordination table between the automatic primary/tool mode
+    /// and Simple Sidearms. Simple Sidearms exposes no reliable API for its own
+    /// tool/weapon setting, so loaded + Secondary is the documented assumption.
     /// </summary>
     public static class PrimaryControlRules
     {
-        public static PrimaryControlState Resolve(bool autoPrimaryEnabled,
-            bool deferToSidearms, bool sidearmsLoaded)
+        public static PrimaryControlState Resolve(PrimaryControlMode mode,
+            bool sidearmsLoaded)
         {
-            bool sidearmsOwns = sidearmsLoaded && deferToSidearms;
-            PrimaryControlOwner owner = sidearmsOwns
-                ? PrimaryControlOwner.Sidearms
-                : autoPrimaryEnabled
-                    ? PrimaryControlOwner.Order
-                    : PrimaryControlOwner.Off;
-            bool conflict = sidearmsLoaded && autoPrimaryEnabled && !deferToSidearms;
-            return new PrimaryControlState(owner, autoPrimaryEnabled,
-                deferToSidearms, sidearmsLoaded, conflict);
+            PrimaryControlOwner owner;
+            switch (mode)
+            {
+                case PrimaryControlMode.Off:
+                    owner = PrimaryControlOwner.Off;
+                    break;
+                case PrimaryControlMode.Primary:
+                    owner = PrimaryControlOwner.OrderedWork;
+                    break;
+                default:
+                    owner = sidearmsLoaded
+                        ? PrimaryControlOwner.Sidearms
+                        : PrimaryControlOwner.OrderedWork;
+                    break;
+            }
+            bool conflict = mode == PrimaryControlMode.Primary && sidearmsLoaded;
+            return new PrimaryControlState(mode, owner, sidearmsLoaded, conflict);
+        }
+
+        /// <summary>
+        /// Derives the new 3-state mode from the legacy pair of booleans:
+        /// automatic off -> Off; on + defer on -> Secondary; on + defer off ->
+        /// Primary.
+        /// </summary>
+        public static PrimaryControlMode MigrateLegacyMode(bool autoPrimaryEnabled,
+            bool deferToSidearms)
+        {
+            if (!autoPrimaryEnabled)
+            {
+                return PrimaryControlMode.Off;
+            }
+            return deferToSidearms
+                ? PrimaryControlMode.Secondary
+                : PrimaryControlMode.Primary;
+        }
+
+        /// <summary>Clamps a persisted integer mode; unknown values fall back to Secondary.</summary>
+        public static PrimaryControlMode NormalizeMode(int value)
+        {
+            if (value == (int)PrimaryControlMode.Off)
+            {
+                return PrimaryControlMode.Off;
+            }
+            if (value == (int)PrimaryControlMode.Primary)
+            {
+                return PrimaryControlMode.Primary;
+            }
+            return PrimaryControlMode.Secondary;
         }
     }
 

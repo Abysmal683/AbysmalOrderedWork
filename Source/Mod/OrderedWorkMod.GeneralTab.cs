@@ -60,23 +60,91 @@ namespace OrderedWork
         {
             PrimaryControlState state =
                 SimpleSidearmsCompat.CurrentPrimaryControlState();
-            List<string> lines = new List<string>();
             if (state.Conflict)
             {
-                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlConflict",
-                    "Warning: Ordered Work and Simple Sidearms can both switch the primary weapon/tool. Turn on 'Let Simple Sidearms choose primary weapon/tool', turn off automatic primary switching, or disable Simple Sidearms' tool/weapon switching."));
+                return ConfigText("OrderedWork.Equipment.PrimaryControlWarning",
+                    "Warning: Ordered Work and Simple Sidearms both manage the primary weapon/tool. Disable Simple Sidearms' own weapon/tool management to avoid conflicts, or switch Automatic primary/tool to Secondary or Off.");
             }
-            else if (state.SidearmsOwnsPrimary)
+            if (state.Info)
             {
-                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlSidearms",
-                    "Simple Sidearms owns the primary weapon/tool choice (defer is on)."));
+                if (state.AutomaticOff)
+                {
+                    return ConfigText("OrderedWork.Equipment.PrimaryControlOff",
+                        "Automatic primary/tool switching is off: Ordered Work will not change the primary automatically. Equip now and manual equips still work.");
+                }
+                if (state.SidearmsOwnsPrimary)
+                {
+                    return ConfigText("OrderedWork.Equipment.PrimaryControlSidearms",
+                        "Simple Sidearms owns the primary weapon/tool choice (Secondary mode with Simple Sidearms loaded).");
+                }
             }
-            if (state.AutoPrimaryDisabled)
+            return "";
+        }
+
+        private static void DrawPrimaryControlMode(Listing_Standard list,
+            ref PrimaryControlMode mode)
+        {
+            list.Label(ConfigText("OrderedWork.Config.General.EquipmentPrimaryMode",
+                "Automatic primary/tool: Off / Secondary / Primary"));
+            Rect row = list.GetRect(UiSpacing.ControlHeight);
+            float gap = UiSpacing.Pad;
+            float buttonWidth = Mathf.Max(0f, (row.width - gap * 2f) / 3f);
+            DrawPrimaryControlModeButton(new Rect(row.x, row.y, buttonWidth, row.height),
+                PrimaryControlMode.Off, ref mode);
+            DrawPrimaryControlModeButton(
+                new Rect(row.x + buttonWidth + gap, row.y, buttonWidth, row.height),
+                PrimaryControlMode.Secondary, ref mode);
+            DrawPrimaryControlModeButton(
+                new Rect(row.x + (buttonWidth + gap) * 2f, row.y, buttonWidth, row.height),
+                PrimaryControlMode.Primary, ref mode);
+        }
+
+        private static void DrawPrimaryControlModeButton(Rect rect,
+            PrimaryControlMode option, ref PrimaryControlMode mode)
+        {
+            Color? tint = mode == option ? UiColors.SelectionGreen : (Color?)null;
+            if (UiButtonBar.Button(rect, PrimaryControlModeLabel(option), true,
+                PrimaryControlModeTooltip(option), tint))
             {
-                lines.Add(ConfigText("OrderedWork.Equipment.PrimaryControlAutoOff",
-                    "Automatic primary weapon/tool switching is off: Ordered Work will not change the primary automatically. Equip now and manual equips still work."));
+                mode = option;
             }
-            return string.Join("\n", lines);
+        }
+
+        private static string PrimaryControlModeLabel(PrimaryControlMode mode)
+        {
+            switch (mode)
+            {
+                case PrimaryControlMode.Off:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModeOff", "Off");
+                case PrimaryControlMode.Primary:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModePrimary",
+                        "Primary");
+                default:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModeSecondary",
+                        "Secondary");
+            }
+        }
+
+        private static string PrimaryControlModeTooltip(PrimaryControlMode mode)
+        {
+            switch (mode)
+            {
+                case PrimaryControlMode.Off:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModeOffTip",
+                        "Off: no automatic primary or work-tool selection or switching anywhere (pre-work, autonomy, restore and plans). Equip now, the equip primary button, queued intent and manual equips still work.");
+                case PrimaryControlMode.Primary:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModePrimaryTip",
+                        "Primary: Ordered Work keeps its own primary weapon/tool choice even when Simple Sidearms is loaded. Disable Simple Sidearms' own weapon/tool management to avoid conflicts.");
+                default:
+                    return ConfigText(
+                        "OrderedWork.Config.General.EquipmentPrimaryModeSecondaryTip",
+                        "Secondary: enabled but subordinate to another managing mod. With Simple Sidearms loaded, Simple Sidearms owns the primary weapon/tool choice and Ordered Work yields to it. Without Simple Sidearms, Ordered Work manages primary normally.");
+            }
         }
 
         private void DrawGeneralTab(Listing_Standard list)
@@ -226,18 +294,7 @@ namespace OrderedWork
                         ref Settings.allowMeleeUnarmedHunting,
                         ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip",
                             "Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists."));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentAutoPrimary",
-                            "Automatic primary weapon/tool switching"),
-                        ref Settings.equipmentAutoPrimary,
-                        ConfigText("OrderedWork.Config.General.EquipmentAutoPrimaryTip",
-                            "On: Ordered Work selects and switches the primary weapon or work tool for work, autonomy and equipment plans. Off: automatic flows leave the primary weapon/tool alone; Equip now, the equip primary button and manual equips still work."));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms",
-                            "Let Simple Sidearms choose primary weapon/tool"),
-                        ref Settings.equipmentDeferWeaponsToSidearms,
-                        ConfigText("OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip",
-                            "When Simple Sidearms is loaded, Ordered Work keeps the requirement and lets Simple Sidearms choose the weapon or tool in hand. Without Simple Sidearms, the normal Ordered Work primary rules apply. If Simple Sidearms is loaded and this is off while automatic primary switching is on, both mods may switch the primary and a warning is shown."));
+                    DrawPrimaryControlMode(list, ref Settings.equipmentPrimaryMode);
                     string primaryControlStatus = PrimaryControlStatusText();
                     if (!string.IsNullOrEmpty(primaryControlStatus))
                     {

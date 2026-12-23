@@ -23,8 +23,10 @@ namespace OrderedWork
         public int equipmentSearchRadius = DefaultEquipmentSearchRadius;
         public int equipmentAnchorSearchMarginPercent;
         public int equipmentAnchorSearchCount = 3;
-        public bool equipmentAutoPrimary = true;
-        public bool equipmentDeferWeaponsToSidearms = true;
+        public PrimaryControlMode equipmentPrimaryMode = PrimaryControlMode.Secondary;
+        // Legacy pre-3-state fields: read only to migrate old configs.
+        private bool equipmentAutoPrimary = true;
+        private bool equipmentDeferWeaponsToSidearms = true;
         public bool allowMeleeUnarmedHunting;
         public bool equipmentAnchorOverlapWarning = true;
         public bool equipmentDebugSearchAreas;
@@ -98,10 +100,27 @@ namespace OrderedWork
                 "equipmentAnchorSearchMarginPercent", 0);
             Scribe_Values.Look(ref equipmentAnchorSearchCount,
                 "equipmentAnchorSearchCount", 3);
-            Scribe_Values.Look(ref equipmentAutoPrimary,
-                "equipmentAutoPrimary", true);
-            Scribe_Values.Look(ref equipmentDeferWeaponsToSidearms,
-                "equipmentDeferWeaponsToSidearms", true);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                int primaryMode = -1;
+                Scribe_Values.Look(ref primaryMode, "equipmentPrimaryMode", -1);
+                equipmentAutoPrimary = true;
+                equipmentDeferWeaponsToSidearms = true;
+                Scribe_Values.Look(ref equipmentAutoPrimary,
+                    "equipmentAutoPrimary", true);
+                Scribe_Values.Look(ref equipmentDeferWeaponsToSidearms,
+                    "equipmentDeferWeaponsToSidearms", true);
+                equipmentPrimaryMode = primaryMode >= 0
+                    ? PrimaryControlRules.NormalizeMode(primaryMode)
+                    : PrimaryControlRules.MigrateLegacyMode(equipmentAutoPrimary,
+                        equipmentDeferWeaponsToSidearms);
+            }
+            else if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                int primaryMode = (int)equipmentPrimaryMode;
+                Scribe_Values.Look(ref primaryMode, "equipmentPrimaryMode",
+                    (int)PrimaryControlMode.Secondary, true);
+            }
             Scribe_Values.Look(ref allowMeleeUnarmedHunting,
                 "allowMeleeUnarmedHunting", false);
             Scribe_Values.Look(ref equipmentAnchorOverlapWarning, "equipmentAnchorOverlapWarning", true);

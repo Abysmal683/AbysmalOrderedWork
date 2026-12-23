@@ -509,10 +509,13 @@
   <OrderedWork.Config.General.EquipmentAnchorSearchCount>Anchors explored: {0}</OrderedWork.Config.General.EquipmentAnchorSearchCount>
   <OrderedWork.Config.General.AllowMeleeUnarmedHunting>Allow melee/unarmed hunting</OrderedWork.Config.General.AllowMeleeUnarmedHunting>
   <OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists.</OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>
-  <OrderedWork.Config.General.EquipmentAutoPrimary>Automatic primary weapon/tool switching</OrderedWork.Config.General.EquipmentAutoPrimary>
-  <OrderedWork.Config.General.EquipmentAutoPrimaryTip>On: Ordered Work selects and switches the primary weapon or work tool for work, autonomy and equipment plans. Off: automatic flows leave the primary weapon/tool alone; Equip now, the equip primary button and manual equips still work.</OrderedWork.Config.General.EquipmentAutoPrimaryTip>
-  <OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms>Let Simple Sidearms choose primary weapon/tool</OrderedWork.Config.General.EquipmentDeferWeaponsToSidearms>
-  <OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>When Simple Sidearms is loaded, Ordered Work keeps the requirement and lets Simple Sidearms choose the weapon or tool in hand. Without Simple Sidearms, the normal Ordered Work primary rules apply. If Simple Sidearms is loaded and this is off while automatic primary switching is on, both mods may switch the primary and a warning is shown.</OrderedWork.Config.General.EquipmentDeferWeaponsToSidearmsTip>
+  <OrderedWork.Config.General.EquipmentPrimaryMode>Automatic primary/tool: Off / Secondary / Primary</OrderedWork.Config.General.EquipmentPrimaryMode>
+  <OrderedWork.Config.General.EquipmentPrimaryModeOff>Off</OrderedWork.Config.General.EquipmentPrimaryModeOff>
+  <OrderedWork.Config.General.EquipmentPrimaryModeSecondary>Secondary</OrderedWork.Config.General.EquipmentPrimaryModeSecondary>
+  <OrderedWork.Config.General.EquipmentPrimaryModePrimary>Primary</OrderedWork.Config.General.EquipmentPrimaryModePrimary>
+  <OrderedWork.Config.General.EquipmentPrimaryModeOffTip>Off: no automatic primary or work-tool selection or switching anywhere (pre-work, autonomy, restore and plans). Equip now, the equip primary button, queued intent and manual equips still work.</OrderedWork.Config.General.EquipmentPrimaryModeOffTip>
+  <OrderedWork.Config.General.EquipmentPrimaryModeSecondaryTip>Secondary: enabled but subordinate to another managing mod. With Simple Sidearms loaded, Simple Sidearms owns the primary weapon/tool choice and Ordered Work yields to it. Without Simple Sidearms, Ordered Work manages primary normally.</OrderedWork.Config.General.EquipmentPrimaryModeSecondaryTip>
+  <OrderedWork.Config.General.EquipmentPrimaryModePrimaryTip>Primary: Ordered Work keeps its own primary weapon/tool choice even when Simple Sidearms is loaded. Disable Simple Sidearms' own weapon/tool management to avoid conflicts.</OrderedWork.Config.General.EquipmentPrimaryModePrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorOverlapWarning>Warn about overlapping dressing anchors</OrderedWork.Config.General.EquipmentAnchorOverlapWarning>
   <OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>Shows a persistent alert when two anchors share a WorkType and are close enough to compete. Turn off to hide the alert.</OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>
   <OrderedWork.Config.General.EquipmentDebugSearchAreas>Show dressing search areas</OrderedWork.Config.General.EquipmentDebugSearchAreas>
@@ -527,9 +530,9 @@
   <OrderedWork.Equipment.CancelGizmoTip>Cancel only the equipment jobs started by the player.</OrderedWork.Equipment.CancelGizmoTip>
   <OrderedWork.Equipment.Gizmo>Equipment</OrderedWork.Equipment.Gizmo>
   <OrderedWork.Equipment.GizmoTip>Equip now; right-click for radius/whole map or open the pawn equipment tab.</OrderedWork.Equipment.GizmoTip>
-  <OrderedWork.Equipment.PrimaryControlConflict>Warning: Ordered Work and Simple Sidearms can both switch the primary weapon/tool. Turn on 'Let Simple Sidearms choose primary weapon/tool', turn off automatic primary switching, or disable Simple Sidearms' tool/weapon switching.</OrderedWork.Equipment.PrimaryControlConflict>
-  <OrderedWork.Equipment.PrimaryControlSidearms>Simple Sidearms owns the primary weapon/tool choice (defer is on).</OrderedWork.Equipment.PrimaryControlSidearms>
-  <OrderedWork.Equipment.PrimaryControlAutoOff>Automatic primary weapon/tool switching is off: Ordered Work will not change the primary automatically. Equip now and manual equips still work.</OrderedWork.Equipment.PrimaryControlAutoOff>
+  <OrderedWork.Equipment.PrimaryControlWarning>Warning: Ordered Work and Simple Sidearms both manage the primary weapon/tool. Disable Simple Sidearms' own weapon/tool management to avoid conflicts, or switch Automatic primary/tool to Secondary or Off.</OrderedWork.Equipment.PrimaryControlWarning>
+  <OrderedWork.Equipment.PrimaryControlSidearms>Simple Sidearms owns the primary weapon/tool choice (Secondary mode with Simple Sidearms loaded).</OrderedWork.Equipment.PrimaryControlSidearms>
+  <OrderedWork.Equipment.PrimaryControlOff>Automatic primary/tool switching is off: Ordered Work will not change the primary automatically. Equip now and manual equips still work.</OrderedWork.Equipment.PrimaryControlOff>
   <OrderedWork.Equipment.GizmoCurrent>Equip now · radius {0}</OrderedWork.Equipment.GizmoCurrent>
   <OrderedWork.Equipment.GizmoRadius50>Equip now · radius +50% ({0})</OrderedWork.Equipment.GizmoRadius50>
   <OrderedWork.Equipment.GizmoRadius100>Equip now · radius +100% ({0})</OrderedWork.Equipment.GizmoRadius100>

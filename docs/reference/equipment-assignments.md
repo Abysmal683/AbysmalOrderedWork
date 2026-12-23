@@ -55,27 +55,35 @@ reserving an item.
 
 ## Automatic primary control and Simple Sidearms
 
-- `equipmentAutoPrimary` (General → Equipment system → `Automatic primary
-  weapon/tool switching`, default on) gates automatic primary/tool jobs from
-  `EquipmentPrimaryPlanner` for pre-work, autonomy, post-work restore and
-  equipment plans.
-- With it off, automatic flows leave the hand primary/tool alone; `Equip now`,
-  the `Equip` primary button, `EquipPrimaryNow` and manual equips still run as
-  explicit intent (including a queued `Equip now` intent job).
-- `equipmentDeferWeaponsToSidearms` (default on) keeps yielding the hand to
-  Simple Sidearms when loaded. `SimpleSidearmsCompat.IsLoaded` is a
-  reflection-only check with no hard dependency; `HasExplicitWeaponIntent` and
-  `IsSidearmCarrier` remain optional API V1 queries.
-- The pure rule `PrimaryControlRules.Resolve(autoPrimaryEnabled,
-  deferToSidearms, sidearmsLoaded)` resolves `Owner` (`Order`/`Sidearms`/`Off`)
-  plus conflict/warning flags. A conflict is raised only when Simple Sidearms
-  is loaded, defer is off and automatic primary is on; the General settings and
-  the Equipment gizmo tooltip show the warning with advice. Defer on reports
-  that Simple Sidearms owns the primary choice; automatic off reports that
-  automatic primary is disabled.
-- Simple Sidearms' own tool/weapon mod setting is not reliably detectable via
-  its API V1 or type reflection, so the warning is based on the documented
-  loaded + defer assumption (see `docs/reference/equipment-settings.md`).
+- `equipmentPrimaryMode` (General → Equipment system → `Automatic primary/tool:
+  Off / Secondary / Primary`, default `Secondary`) is the single 3-state
+  setting for automatic primary/tool selection: `Off` (no automatic
+  primary/tool selection or switching anywhere; explicit player actions still
+  work), `Secondary` (enabled but subordinate: Simple Sidearms owns the primary
+  choice when loaded, Ordered Work acts normally when not loaded) and `Primary`
+  (Ordered Work prioritizes its own primary/tool choice even when Simple
+  Sidearms is loaded, with a conflict warning).
+- The pure rule `PrimaryControlRules.Resolve(mode, sidearmsLoaded)` resolves
+  `Owner` (`Off`/`Sidearms`/`OrderedWork`) plus `Conflict`, `Warning`, `Info`
+  and `AllowAutomaticPrimary`. `EquipmentPrimaryPlanner` gates pre-work,
+  autonomy, post-work restore and equipment plans through
+  `ShouldPlanPrimary(explicitIntent)`; `Off` skips automatic planning but keeps
+  explicit intent (`Equip now`, the `Equip` primary button, `EquipPrimaryNow`, a
+  queued `Equip now` intent job and manual equips).
+- With Simple Sidearms loaded in `Secondary`, the rule/lock patch yields the
+  hand to Simple Sidearms; in `Primary`, neither the planner nor the lock patch
+  yields and the General settings plus the Equipment gizmo tooltip show the
+  warning that Simple Sidearms' own weapon/tool management should be disabled.
+- `SimpleSidearmsCompat.IsLoaded` is a reflection-only check with no hard
+  dependency; `HasExplicitWeaponIntent` and `IsSidearmCarrier` remain optional
+  API V1 queries. Simple Sidearms' own tool/weapon mod setting is not reliably
+  detectable via its API V1 or type reflection, so the status is based on the
+  documented mode + loaded assumption (see
+  `docs/reference/equipment-settings.md`).
+- Legacy configs missing `equipmentPrimaryMode` migrate from the old pair:
+  `equipmentAutoPrimary = false` → `Off`; `true + defer = true` → `Secondary`;
+  `true + defer = false` → `Primary`. Old fields remain read-only compatibility
+  and new configs write the mode.
 
 ## Tag status
 

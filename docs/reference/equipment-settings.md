@@ -24,8 +24,8 @@ non-persisted set on the mod instance). Integer sliders share
   scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone
   column`), `Safe zones` (`Enable safe zones (global default)` checkbox plus the five
   safe-zone weight sliders), `Equipment system`
-  (equipment toggles including `Automatic primary weapon/tool switching` and
-  `Let Simple Sidearms choose primary weapon/tool`, radius/margin/anchors sliders,
+  (equipment toggles including the 3-state `Automatic primary/tool: Off /
+  Secondary / Primary` control, radius/margin/anchors sliders,
   apparel drag slot body),
   `Profiles`, `Diagnostics` (log categories including `Safe zones`,
   and the dense-rank spike), `Danger
@@ -509,49 +509,57 @@ Hunting compatibility:
 
 Primary control and Simple Sidearms compatibility:
 
-- `equipmentAutoPrimary` (default `true`, General → Equipment system →
-  `Automatic primary weapon/tool switching`) controls automatic primary/tool
-  selection in automatic flows (pre-work, autonomy, post-work restore and
-  equipment plans). When off, `EquipmentPrimaryPlanner` emits no primary/tool
-  jobs for those flows; explicit player actions (`Equip now`, the `Equip`
-  primary button, `EquipPrimaryNow` and manual equips) still run as explicit
-  intent, including a queued `Equip now` intent job.
-- `equipmentDeferWeaponsToSidearms` (default `true`, `Let Simple Sidearms choose
-  primary weapon/tool`) keeps its previous behavior: when Simple Sidearms is
-  loaded and this is on, Ordered Work leaves **all hand/primary weapon and tool
-  choice** to Simple Sidearms; Ordered Work still records and displays the
-  requirement, but does not fight it with equip jobs. An explicit Simple
-  Sidearms forced weapon/unarmed intent also suppresses Ordered Work primary
-  changes.
+- `equipmentPrimaryMode` (scribed `PrimaryControlMode` enum: `Off = 0`,
+  `Secondary = 1`, `Primary = 2`; default `Secondary`) is one 3-state control
+  in General → Equipment system labeled `Automatic primary/tool: Off / Secondary
+  / Primary` with per-option tooltips.
+- `Off`: Ordered Work performs no automatic primary or work-tool selection or
+  switching anywhere (pre-work, autonomy, post-work restore and equipment
+  plans); `EquipmentPrimaryPlanner` emits no automatic primary/tool jobs.
+  Explicit player actions (`Equip now`, the `Equip` primary button,
+  `EquipPrimaryNow`, a queued `Equip now` intent job and manual equips) still
+  run as explicit intent.
+- `Secondary`: enabled but subordinate to another managing mod. With Simple
+  Sidearms loaded, Simple Sidearms owns **all hand/primary weapon and tool
+  choice**; Ordered Work still records and displays the requirement, yields via
+  the rule and lock patch, and does not fight it with equip jobs. Without Simple
+  Sidearms loaded, Ordered Work acts normally. An explicit Simple Sidearms
+  forced weapon/unarmed intent also suppresses Ordered Work primary changes.
+- `Primary`: Ordered Work prioritizes its own primary/tool choice even when
+  Simple Sidearms is loaded; the planner does not yield and the lock patch does
+  not yield. Because Simple Sidearms' own weapon/tool management cannot be
+  detected, the UI shows a clear warning that the other mod's own weapon/tool
+  management should be disabled to avoid conflicts.
+- Legacy migration: when `equipmentPrimaryMode` is missing on load, the old
+  `equipmentAutoPrimary` + `equipmentDeferWeaponsToSidearms` pair derives the
+  mode (`auto = false` → `Off`; `auto = true + defer = true` → `Secondary`;
+  `auto = true + defer = false` → `Primary`). The old fields stay only as hidden
+  read compatibility; new configs write `equipmentPrimaryMode`.
 - Simple Sidearms is detected by reflection only (`SimpleSidearmsCompat.IsLoaded`);
   there is no assembly reference or hard dependency. `HasExplicitWeaponIntent`
-  and `IsSidearmCarrier` remain optional API V1 queries. The Sidearms guard
-  Harmony patch (`SimpleSidearmsLockPatch`) stays consistent: it yields when
-  defer is on and skips sidearm switches when a manual primary lock is set.
+  and `IsSidearmCarrier` remain optional API V1 queries.
 - Simple Sidearms' own tool/weapon mod setting is not reliably detectable through
   its API V1 or type reflection (no setting accessor is exposed and the mod is
-  not present in the development environment to verify internal types). The
-  coordination warning therefore uses the documented assumption
-  `loaded + defer setting` instead of reading that setting.
-- Pure rule `PrimaryControlRules.Resolve(autoPrimaryEnabled, deferToSidearms,
-  sidearmsLoaded)` returns `Owner` (`Order`/`Sidearms`/`Off`) plus `Conflict`,
-  `Warning`, `AutoPrimaryDisabled`, `SidearmsOwnsPrimary` and
+  not present in the development environment to verify internal types), so the
+  coordination warning uses the documented `Secondary + loaded` and `Primary +
+  loaded` assumptions instead of reading that setting.
+- Pure rule `PrimaryControlRules.Resolve(mode, sidearmsLoaded)` returns `Mode`,
+  `Owner` (`Off`/`Sidearms`/`OrderedWork`), `Conflict`, `Warning`, `Info`,
+  `AutomaticOff`, `AllowAutomaticPrimary`, `SidearmsOwnsPrimary` and
   `OrderedWorkOwnsPrimary`:
 
-| Auto primary | Defer to Sidearms | Sidearms loaded | Owner | Conflict/Warning | UI message |
-|---|---|---|---|---|---|
-| on | off | no | Order | no | none |
-| on | on | no | Order | no | none (defer is inert) |
-| on | on | yes | Sidearms | no | Simple Sidearms owns the primary choice |
-| on | off | yes | Order | **yes** | conflict warning with advice |
-| off | any | no | Off | no | automatic primary disabled |
-| off | on | yes | Sidearms | no | Sidearms owns the choice + automatic primary disabled |
-| off | off | yes | Off | no | automatic primary disabled |
+| Mode | Sidearms loaded | Owner | Allow automatic primary | Conflict/Warning | Info | UI message |
+|---|---|---|---|---|---|---|
+| Off | no | Off | no (explicit only) | no | yes | automatic primary/tool off |
+| Off | yes | Off | no (explicit only) | no | yes | automatic primary/tool off |
+| Secondary | no | OrderedWork | yes | no | no | none (normal Ordered Work primary) |
+| Secondary | yes | Sidearms | no | no | yes | Simple Sidearms owns the primary choice |
+| Primary | no | OrderedWork | yes | no | no | none (normal Ordered Work primary) |
+| Primary | yes | OrderedWork | yes | **yes** | no | conflict warning with advice |
 
-- The conflict warning advises turning on `Let Simple Sidearms choose primary
-  weapon/tool`, turning off `Automatic primary weapon/tool switching`, or
-  disabling Simple Sidearms' tool/weapon switching.
-- The warning/info is shown in General settings under the equipment toggles and
+- The conflict warning advises disabling Simple Sidearms' own weapon/tool
+  management to avoid conflicts, or switching the mode to `Secondary` or `Off`.
+- The warning/info is shown in General settings under the 3-state control and
   appended to the Equipment gizmo tooltip (`OrderedWorkMod.PrimaryControlStatusText`
   is shared by both).
 - Without Simple Sidearms, the normal Ordered Work primary rules apply; the
