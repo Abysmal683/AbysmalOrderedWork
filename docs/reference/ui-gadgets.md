@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - docs/reference/ui-gadgets.md
 verified: 9ba4402
-status: stale
+status: current
 ---
 
 # UI gadgets — reference
@@ -128,6 +128,6 @@ Safety rules:
 
 ## Mod settings helpers
 
-- `OrderedWorkMod.DrawSettingsSection(list, key, title)` (`Source/Mod/OrderedWorkMod.Helpers.cs`) — collapsible section header with divider over `UiCollapsibleSection.Header`; sections start expanded and only explicitly collapsed keys are remembered. Use it for every group in the General and Rules tabs.
+- `OrderedWorkMod.DrawSettingsSection(list, key, title)` (`Source/Mod/OrderedWorkMod.Helpers.cs`) — collapsible section header with divider over `UiCollapsibleSection.Header`; sections start expanded and only explicitly collapsed keys are remembered. Use it for every group across the six settings tabs (General, Equipment, WorkType, Focus, Zones, Advanced).
 - `OrderedWorkMod.DrawSettingsSlider(list, ref value, min, max, label)` — shared one-row integer slider (`UiSpacing.ControlHeight`, rounded with `Mathf.RoundToInt`); use it instead of per-setting slider rectangles.
 - `OrderedWorkMod.DrawSafeZoneWeightSlider(list, ref value, label, tooltip)` (`OrderedWorkMod.GeneralTab.cs`) — the same one-row slider plus a row tooltip for the five safe-zone weight settings (danger, temperature, environment, comfort since round 36, distance); values are clamped to `SafeZoneWeights.MinWeight` 0 .. `MaxWeight` 100 before and after drawing.

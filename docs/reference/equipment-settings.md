@@ -571,7 +571,7 @@ Pre-work timing:
 - this is what lets force/mandatory primary choices take effect before hunting, mining, construction or bills begin.
 
 Hunting 3-state policy:
-- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Equipment → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `OrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
+- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Equipment tab → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `OrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
 - Legacy configs without `huntingWeaponMode` migrate read-only: old `allowMeleeUnarmedHunting = true` → `MeleeFallback`; `false`/absent → `SearchRanged`. Saves write only `huntingWeaponMode`; unknown values normalize to `SearchRanged`.
 - Pure `HuntingWeaponRules` metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) conservatively excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons (S6). `HuntingWeaponAdapter` reads `ThingDef.Verbs`/`VerbProperties` (`range × RangedWeapon_RangeMultiplier`), `ProjectileProperties` (damage/explosion/spawn/beam), comps by type-name keywords (`Explosive`, `Throwable`, `Reloadable`, `Charged`, `Ability`, `Targeter`), tags/thing categories and verb classes (`Verb_Shoot` family only; `ShootOneUse`/`LaunchProjectile`/beam/spawn/conditional variants excluded) with no `ThingMaker` and no `CompUniqueWeapon` probe.
 - `HuntingWeaponRules.TrySelectBest` prioritizes greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def-name tie-break. `EquipmentStockService.FindBestHuntingWeapon` searches pawn inventory, spawned ground/storage and player `ThingOwner` containers through the existing search origin/anchors/work destination with ownership, forbidden, reachability, reservation, biocode and pending-thing gates; worn primary is checked through `HasUsableRangedHuntingWeapon`.
@@ -582,7 +582,7 @@ Primary control and Simple Sidearms compatibility:
 
 - `equipmentPrimaryMode` (scribed `PrimaryControlMode` enum: `Off = 0`,
   `Secondary = 1`, `Primary = 2`; default `Secondary`) is one 3-state control
-  in Equipment → Equipment system labeled `Automatic primary/tool: Off / Secondary
+  in Equipment tab → Equipment system labeled `Automatic primary/tool: Off / Secondary
   / Primary` with per-option tooltips.
 - `Off`: Ordered Work performs no automatic primary or work-tool selection or
   switching anywhere (pre-work, autonomy, post-work restore and equipment

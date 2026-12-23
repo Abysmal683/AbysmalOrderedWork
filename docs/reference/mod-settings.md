@@ -1,26 +1,38 @@
 ---
-title: mod-settings
+title: Mod Settings — six module-centered tabs
 owner: TBD
 sources:
   - docs/reference/mod-settings.md
 verified: 9ba4402
-status: stale
+status: current
 ---
 
-# Mod Settings reference
+# Mod Settings — six module-centered tabs
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-23** (six module-centered tabs: General, Equipment, WorkType, Focus, Zones, Advanced).
 
+## Mod Settings window
 
-## Mod Settings — Rules and General
+- The settings window has six module-centered tabs with one-keyword labels: **General**, **Equipment**, **WorkType**, **Focus**, **Zones** and **Advanced** (Spanish: General / Equipo / WorkType / Foco / Zonas / Avanzado).
+- Tab selection and each tab's scroll offset/measured content height are session-only UI state (`OrderedWorkMod.settingsTab`, `SettingsTabScrollState`); they are never scribed to `OrderedWorkSettings` or written to JSON. Switching tabs keeps each tab's own scroll position and content height.
+- Sections use `OrderedWorkMod.DrawSettingsSection` over `UiCollapsibleSection`. Sections start **expanded**; only explicitly collapsed section keys are remembered in a session-only set. Integer sliders use the shared `DrawSettingsSlider` one-row control; module master switches, where present, are the first row of the tab.
+- **General**:
+  - **General**: restart notice, mod version, `Auto recommend new colony`, `Keep orders for destroyed pawns`.
+  - **Work Control**: `Auto-hide scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone column`, and the `UI snapshot refresh interval: {0} ticks` slider (`uiRefreshIntervalTicks`, default 60, clamped 15..250; affects view snapshot caches only, never game logic or jobs).
+  - **Profiles**: active profile dropdown and profile actions.
+  - **Danger zone**: `Reset config mod all` with two-step confirmation and whole-mod wording.
+- **Equipment**: `Enable equipment system` master toggle first. When enabled, the **Equipment system** section holds `Search whole map outside work`, `Search radius`, `Anchor search margin`, `Anchors explored`, `Warn about overlapping dressing anchors`, the 3-state `Hunting policy: Vanilla / Search ranged / Melee fallback` control, the 3-state `Automatic primary/tool: Off / Secondary / Primary` control plus status line, `Lock manually equipped primary`, and `Show apparel drag slot body`. When disabled, the section shows the inactive notice instead of those controls.
+- **WorkType**: `Work types and order` (drag to reorder; right-click a row toggles hidden and shows `[hidden]`; includes the hint that hidden WorkTypes stay active but disappear from Work tab and Work Control), `Recommendation pins` (`Prioritize low-level passion over work without skill`, drag-reorder pins, `Add recommendation pin` dropdown), `Recommendation passion weights`, and `Split / Merge / Order` (Split notice, `Allow empty origin (Rules-wide)`, split/merge/order editor and restart notice).
+- **Focus**: `Enable focus planning` master toggle (`focusPlanningEnabled`, default ON) first, then the `Scheduler / Focus` section with the `Focus priority columns` slider (clamped to the focus stack minimum/maximum) and a note that schedule presets and hourly focus editors remain in the Details Schedule tab and their own panels. When disabled the section shows an inactive notice and hides the slider/note.
+- **Zones**: `Enable zones system` master toggle (`zoneSystemEnabled`, default ON) first; when off the tab shows an inactive notice and hides all child controls. When on, the child `Enable safe zones` root toggle (`safeZoneModuleEnabled`, default ON) follows; when off, the **Safe zones** section shows an inactive notice (normal zones stay active, safe-zone UI is hidden and stored safe-zone config is kept). When both roots are on, **Safe zones** shows `Enable safe zones (inheriting default)` (`SafeZonesEnabled` key; writes the per-save default, new saves default Off), the weights info line, and five weight sliders: Danger 40, Temperature 25, Environment 15, Comfort 15, Distance 20 (each 0..100, normalized into a 0..1 safety score, with row tooltips).
+- **Advanced**: **Diagnostics** section with ten log category checkboxes (Work Control, Schedule / focus, Stores, Passion / VSE, Equipment lifecycle, Equipment search / anchors, Equipment verbose diagnostics, Safe zones, Config mod, Harmony), the verbose-diagnostics hint, the `Show dressing search areas` debug overlay checkbox, and the technical dense-rank spike (`Test dense rank on colonists (log)`; logs dense rank 1..N to free colonists; requires a loaded map).
 
-- The settings window has two in-memory tabs: **Rules** (WorkType order and Split/Merge/Order editor) and **General** (auto settings, dense-rank spike, reset). Tab selection is not persisted.
-- `Reset config mod all` clears UI settings, colors, toggles, passion weights and drafts, then rebuilds the active profile from `reference.json`. Other profile, pending and reference JSON files are not deleted; pawn priorities are untouched.
-- The editor has `Split` / `Merge` / `Order` modes. Split and Merge use two columns with the left column always **Origin**; the right header is `Split destination` or `Destination`.
+## Split / Merge / Order and reset behavior
+
+- The editor under `WorkType → Split / Merge / Order` has `Split` / `Merge` / `Order` modes. Split and Merge use two columns with the left column always **Origin**; the right header is `Split destination` or `Destination`.
 - Split and Merge action buttons expose tooltips. `Add split`, `Merge selected`, `Merge all` and `Cancel draft` explain their effect on hover.
 - Candidate lists and the Order editor columns show at most **10 rows**. Use the scrollbar or `Ctrl+wheel` over the list/column; a plain wheel scrolls the outer settings.
-- Right-click a WorkType order row to toggle hidden. Hidden entries show `[hidden]`, stay in config order and remain available to Split/Merge/Order, but disappear from Work tab and Work Control. The Rules tab shows a short hint explaining this.
-- Collapsible Rules sections start collapsed. Passion weight rows render in full; the outer settings scroll handles the full table, with no internal passion cap or scrollbar.
+- Right-click a WorkType order row to toggle hidden. Hidden entries show `[hidden]`, stay in config order and remain available to Split/Merge/Order, but disappear from Work tab and Work Control. The WorkType tab shows a short hint explaining this.
 - Merge destination = existing target Givers marked `(fixed)` at the top, then incoming origin Givers, which are draggable and reorderable.
 - Each Giver column has a 6 px scrollbar with a draggable thumb and a hint tooltip.
 - Drafts are UI-only and are not persisted. Saved profile entries are applied by the profile pipeline and are safe across restart.
@@ -28,7 +40,8 @@ Last reviewed: **2026-11-24**.
 - Split rows provide `Edit` and two-step `Delete`. Delete returns Givers to `Base` and is blocked when `Base` is missing.
 - Merge and Order candidate rows provide `Revert` with two-step confirmation. Merge returns extra Givers to their reference owner and restores the selected WorkType; Order restores the reference sequence.
 - There are no persistent `Reset split`, `Reset merge` or `Reset order` buttons. Use split `Delete` or candidate-row `Revert`.
-- The outer settings scroll is sized from `Listing_Standard.CurHeight`, so it only spans the current tab content.
+- `Reset config mod all` in `General → Danger zone` clears UI settings, colors, toggles, passion weights and drafts, then rebuilds the active profile from `reference.json`. Other profile, pending and reference JSON files are not deleted; pawn priorities are untouched.
+- The outer settings scroll is sized from `Listing_Standard.CurHeight` per tab, so each tab only spans its current content (`SettingsTabScrollState`).
 
 ## Component ownership
 

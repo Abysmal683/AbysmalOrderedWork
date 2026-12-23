@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - docs/explanation/worktype-visibility.md
 verified: 9ba4402
-status: stale
+status: current
 ---
 
 # Hidden and always-active WorkTypes
@@ -28,7 +28,7 @@ Status: implemented; last reviewed 2026-11-24. Runtime verification remains pend
 ## Config workflow
 
 - Right-click any row in the WorkType order list to toggle its hidden mark; the row shows `[hidden]`.
-- The Rules tab includes a short hint explaining that hidden WorkTypes stay active but disappear from Work tab and Work Control.
+- The WorkType tab includes a short hint explaining that hidden WorkTypes stay active but disappear from Work tab and Work Control.
 - Reordering the row reorders the hidden layer as well.
 - Applying a hidden change requires a restart for the safe boundary. `LoadedGame` and `StartedNewGame` revalidate the hidden layer and refresh WorkGiver caches so old saves align on entry.
 

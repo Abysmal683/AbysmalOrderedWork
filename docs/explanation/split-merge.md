@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - docs/explanation/split-merge.md
 verified: 9ba4402
-status: stale
+status: current
 ---
 
 # Split / Merge / Order editor — scope
@@ -12,7 +12,7 @@ status: stale
 Last reviewed: **2026-11-24**.
 
 
-Status: implemented in Mod Settings. The `Rules` tab holds the WorkType order and the three-mode `Split / Merge / Order` editor. The editor is profile-backed; drafts are UI-only.
+Status: implemented in Mod Settings. The `WorkType` tab holds the WorkType order and the three-mode `Split / Merge / Order` editor. The editor is profile-backed; drafts are UI-only.
 
 ## Shared layout
 

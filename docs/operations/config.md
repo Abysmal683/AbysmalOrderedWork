@@ -35,6 +35,6 @@ Schedule, hourly focus and Work presets use `AtomicJsonRecordStore<T>`: one file
 
 ## Mod settings UI
 
-Two in-memory tabs: **Rules** (WorkType order, Split/Merge/Order editor) and **General** (auto settings, dense-rank spike, reset). Tab selection not persisted. See `docs/reference/mod-settings.md` for the full rules.
+Six module-centered in-memory tabs: **General** (General, Work Control, Profiles and Danger zone whole-mod reset), **Equipment** (master switch and Equipment system settings), **WorkType** (Work types and order, recommendation pins and passion weights, Split / Merge / Order editor), **Focus** (Enable focus planning master switch and Focus priority columns), **Zones** (Enable zones system, Enable safe zones and safe-zone weights), and **Advanced** (Diagnostics log categories, dressing search overlay and dense-rank spike). Tab selection and per-tab scroll offsets/measured heights are session-only and not persisted. See `docs/reference/mod-settings.md` for the full rules.
 
 Migrated from `docs/reference/mod-settings.md` and `docs/reference/save-and-config.md`.
