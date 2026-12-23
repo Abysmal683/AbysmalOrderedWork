@@ -2,14 +2,14 @@
 
 Last updated: **2026-12-22**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **314/314**, localization **0/0**.
+Automated state: build **0/0**, tests **327/327**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 314 tests pass.
+- [x] 327 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -21,7 +21,10 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 - [x] Unified EquipmentEntry/ExecutionOrder for cells, weapon and inventory.
 - [x] Restored the pawn Profile inspect tab as a direct launcher for the per-pawn details.
 - [x] Removed diagnostic resize/tab logs.
-- [x] Equipment workflow refinement L1–L6 pure rules covered: log split/routing/throttle, verbose gating (PreWork/PostWork/Autonomy diagnostics in verbose, lifecycle actionable events only, restore summary gate), plan-cycle/pending-wear, WorkDestination, AnchorStation, container source/swap, primary control modes + legacy migration, container-cell route (incl. vanilla Wear from a held source); suite 314.
+- [x] Equipment workflow refinement L1–L6 pure rules covered: log split/routing/throttle, verbose gating (PreWork/PostWork/Autonomy diagnostics in verbose, lifecycle actionable events only, restore summary gate), plan-cycle/pending-wear, WorkDestination, AnchorStation, container source/swap, primary control modes + legacy migration, container-cell route (incl. vanilla Wear from a held source); B1 strict safe-zone active/visible threat rules and compatibility API fallback; B2 hunting 3-state policy/migration/suitability/selection/cancel-backoff; B3 Zones button relocation layout and B4 anchors route-corridor/no-downgrade/objective-anchor-release/direct-cycle pure rules; suite 327.
+- [x] Strict safe-zone active/visible threat rules covered: downed/sleeping/unconscious/dormant-inactive/invisible-undetected excluded, visible/detected and too-many conditions, in-area standable requirement, no-resolved-area fallback, per-pawn selection preserved, diagnostics reason counts (suite 317).
+- [x] Hunting state machine covered: legacy migration, 3-state decision, special-weapon exclusion, effective-range priority/tie-breaks, forced hunts and cancel/negative-search backoff; logs routed to Equipment/EquipmentVerbose (suite 322).
+- [x] Zones button relocation and anchors refinements covered: Work Control top bar without Zones + clamped zone-column toggle, Details Zone switch+Zones row metrics, route-corridor search union, worn/pending no-downgrade comparison, objective-anchor release without objective-cell deposit, direct next-WorkType cycle (suite 327).
 
 ## Completed cleanup
 
@@ -59,6 +62,11 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 ## Runtime pending
 
 Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) for the full protocol.
+
+- [ ] Strict safe zones: invisible undetected enemies do not trigger, detected/visible enemies do, downed/sleeping/dormant/inactive enemies are ignored, enemies outside the safe-zone area or on non-standable cells are ignored, no resolved candidate area means no trigger, and Diagnostics log active counts plus excluded reasons (`threatsInArea`/`threatsOutsideArea`/`threatsNonStandable`, verbose `threat_filter`).
+- [ ] Hunting policy runtime: `Vanilla` keeps vanilla hunter rules with no custom fetch; `SearchRanged` equips the highest-effective-range valid ranged weapon or cancels with per-pawn 600-tick backoff cleared by new designation/weapon/mode; `MeleeFallback` searches first then allows melee/unarmed hunting with 300-tick throttle; grenades/launchers/explosive/single-use/conditional weapons excluded; forced hunts respected; legacy `allowMeleeUnarmedHunting` migrates.
+- [ ] Zones button runtime: absent from Work Control top bar and Equipment details actions; present horizontally beside the normal-zone override switch in Details Schedule Zone module, opens Zone Manager on the pawn/selected map and is disabled without a map; top-bar zone-column toggle layout still fits with Equipment shown/hidden.
+- [ ] Anchors success runtime: route-corridor union search feels right, pending/worn better gear is never downgraded, work end releases surplus at the compatible objective anchor when present else local/pawn drop (no objective-cell deposit), and a queued different WorkType dresses directly without an intermediate normal restore.
 
 - [ ] In-game smoke test after the clothing/Overview cleanup.
 - [x] Old save anchor without `mapUniqueId` binds once on load; a destroyed/missing anchor is pruned.

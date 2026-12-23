@@ -4,12 +4,12 @@ owner: TBD
 sources:
   - Source/Services/EquipmentExecutionService*.cs
 verified: 9ba4402
-status: stale
+status: current
 ---
 
 # Equipment execution — reference
 
-Last reviewed: **2026-12-01**.
+Last reviewed: **2026-12-22** (B3 Zones button relocation and B4 anchors success sync; suite 327).
 
 
 `Equip now` and the gizmo build the same resolver plan used by badges and
@@ -292,7 +292,7 @@ The `Profile` tab in the pawn inspect pane is restored for living free colonists
 
 ## Gizmo
 
-One compact Equipment gizmo is added to the first selected colonist. Left-click equips now with the normal radius. Right-click offers the equip actions for all selected colonists (current radius, 100, 200, whole map) and opens that pawn's Equipment tab. The Work Control top bar keeps the clothing-set editor and Details buttons.
+One compact Equipment gizmo is added to the first selected colonist. Left-click equips now with the normal radius. Right-click offers the equip actions for all selected colonists (current radius, 100, 200, whole map) and opens that pawn's Equipment tab. The Work Control top bar keeps the **Equipment** sets/editor button (`OrderedWork.Equipment.Open`, when equipment is enabled), the **Zone column** toggle, **Recommend**, **Details** and **View: Numeric**; the global **Zones** button is not there (B3) — it sits horizontally beside the normal-zone override switch in the Details Schedule Zone module and opens `Dialog_ZoneManager(detailZoneMap)` on the selected/pawn map (disabled without a map). The Equipment details action row keeps three buttons (`Equip now`, `Overrides`, `Open editor`).
 
 ## Coverage repair and no-set fallback
 
@@ -334,12 +334,11 @@ Eligible work givers:
 
 Never intercepted:
 
-- `fromQueue` jobs;
-- player-forced jobs;
-- a queue containing a player-forced job;
 - hauling, cleaning, flicking, refueling, ingestion, rescue, patient/feeding/tending, prisoner bloodfeed;
 - pawns that are downed, drafted, in a mental state, or not player-controlled colonists;
 - the equipment layer's own `Wear`, `Equip` and `TakeInventory` jobs.
+
+Queued (`fromQueue`) work jobs are inspected and their equipment jobs are placed before the queued work; a queue already containing a player-forced job is skipped. Hunting follows the B2 3-state policy (`Vanilla` no custom fetch, `SearchRanged` valid range-priority equip or cancel/backoff, `MeleeFallback` search first then melee/unarmed; forced hunts respected), and pre-work cancels a pending post-work restore on the next work job (`CancelPendingRestoreOnWork`: same WorkType keeps setup, different WorkType lets pre-work replace it and start the direct next-WorkType cycle).
 
 Queue order:
 
@@ -348,6 +347,14 @@ Queue order:
 ```
 
 The first dress job starts through the normal queue path. The original work is never discarded; if the dress process is interrupted, the remaining dress jobs are removed and the original work stays queued.
+
+## Anchors success criteria (B4)
+
+- Search union: `EquipmentSearchOrigin` unions pawn surroundings, work objective, candidate anchor areas and route-corridor cells between pawn and objective (`DressingAnchorService.RouteNodes` + pure `AnchorStationRules.RouteCorridorCells(route, 1)`); apparel, primary and inventory searches all consume that origin and inventory reads actual carried/worn/pending state.
+- No downgrade: worn comparisons use `EquipmentPendingWearRules.WornBlocksCandidate` and pending-as-worn comparisons use `PendingBlocksCandidate`; a worse pending or worn target never blocks a better candidate (also never removes something better).
+- Work-end release: `EquipmentPreWorkService.NoteWorkEnded` records the ended WorkType and nearest compatible anchor around the WorkDestination; `RestoreAfterWork` builds the normal plan without the ended WorkType tag, trims surplus to target and passes the recorded session anchor position as `releaseDestination` (`InventoryCleanupService.BuildJobs`), so surplus releases at the compatible anchor near the objective when present, otherwise normal local/pawn drop; replaced apparel still drops (`storeReplaced: false`), PUAH mark/handoff stays optional, and objective-cell-only deposit is deliberately not implemented.
+- Direct cycle: a queued different WorkType cancels the pending restore (`CancelReplace`, `IsDifferentWorkSession`) and pre-work builds the new WorkType plan directly; same WorkType keeps setup (`CancelKeepSetup`); no pending WorkType uses the normal plan with no WorkType tag.
+- Pure tests: `TestAnchorRouteCorridorAndRelease`, `TestEquipmentWornAndPendingNoDowngrade`, `TestDirectNextWorkTypeCycleRules`; suite 327.
 
 ## Dress cancellation
 

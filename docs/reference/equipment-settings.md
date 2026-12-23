@@ -9,7 +9,7 @@ status: current
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322).
+Last reviewed: **2026-12-22** (equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322; B3 Zones button relocation (Work Control top-bar and Equipment-action zones buttons removed; Schedule Zone module switch row hosts the horizontal Zones button via `ZoneManagerMetrics.DetailsZoneRowWidths`/`UiFlex.Columns`/`UiButtonBar.ButtonEllipsis`); B4 anchors success refinements (route-corridor search union, worn/pending no-downgrade comparison, recorded objective-anchor release with no objective-cell deposit, direct next-WorkType cycle); suite 327).
 
 ## Settings layout
 
@@ -24,8 +24,9 @@ non-persisted set on the mod instance). Integer sliders share
   scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone
   column`), `Safe zones` (`Enable safe zones (global default)` checkbox plus the five
   safe-zone weight sliders), `Equipment system`
-  (equipment toggles including the 3-state `Automatic primary/tool: Off /
-  Secondary / Primary` control, radius/margin/anchors sliders,
+  (equipment toggles including the segmented 3-state `Hunting policy: Vanilla /
+  Search ranged / Melee fallback` control and the 3-state `Automatic primary/tool:
+  Off / Secondary / Primary` control, radius/margin/anchors sliders,
   apparel drag slot body),
   `Profiles`, `Diagnostics` (log categories including `Safe zones`,
   and the dense-rank spike), `Danger
@@ -73,6 +74,14 @@ legacy pawn-wide fields or migrations: the zones/safe-zone module no longer acce
 saves (breaking), and the remaining legacy follow-up audit items outside the module were
 resolved in Round 51 (see `odd/tasks/legacy-cleanup-audit.md`). Toggling the shared or map default
 never rewrites explicit pawn choices; explicit `On` works even when the inherited default is off.
+Threat-triggered assignment (B1) is strict: `SafeZoneRules.IsActiveThreat` requires a spawned,
+non-dead hostile or manhunter pawn that is not downed, sleeping, unconscious or dormant/inactive
+and is visible or detected (`IsThreatVisible`), standing on a standable cell inside a resolved
+eligible safe-zone area for that pawn (`IsThreatCellInSafeZone`, `HasThreatNeed(activeInArea,
+hasResolvedArea)`); no resolved candidate area means no trigger, and per-pawn selection/restore/
+calm stays individual. Invisibility/detection uses guarded reflection with visible fallback and
+no hard Anomaly/Royalty dependency; `ThreatLoad`/`Danger`/`EnemyInside` use only active-filtered
+points.
 The Details **Safe zones** controls are a per-map own override switch row
 (`Own override: On/Off` via `SafeZoneRules.ResolvePawnSafeZoneOwnSwitch`/`TogglePawnSafeZoneMode`/
 `FormatSwitchLabel` and `SafeZoneStore.SetPawnMapMode`), the read-only effective list while
@@ -80,7 +89,11 @@ Inheriting and the `Safe zones: On/Off` enable switch plus editable own list (up
 Own (the per-map reset button and `Dialog_PawnZoneScopePicker` were removed in Round 48; the
 read-only `Inherited: On/Off` card and `Open Zone Manager` button were removed earlier). The
 left Zone column shows a normal-zone per-map override switch row (`Unique for this map: On/Off`
-via `ResolveNormalZoneOverrideSwitch`/`ToggleNormalZoneLink`), `Clipboard` copy/paste of the
+via `ResolveNormalZoneOverrideSwitch`/`ToggleNormalZoneLink`) laid out horizontally beside the
+**Zones** button (`OrderedWork.Zone.Open`/`OpenTip`; `ZoneManagerMetrics.DetailsZoneRowWidths`,
+`UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`) that opens `Dialog_ZoneManager(detailZoneMap)`
+for the selected/pawn map and is disabled without a map (B3 removed the Zones button from the
+Work Control top bar and the Equipment details action row), plus `Clipboard` copy/paste of the
 shared normal zone + per-map overrides + safe per-map config, and the directly visible
 whole-pawn two-phase `Reset overrides` (resets every override of the pawn keeping the shared
 base). Normal zones use the linked model: one per-pawn shared assignment
@@ -155,7 +168,11 @@ default off, no map unique enabled default and no pawn explicit `On`; Round 37 l
 `reason=master_switch`, Round 38 replaced it and Round 39 made the default per save with
 map/pawn layers). Only
 live hostile enemy pawns and manhunter pawns count as threats; map fires and non-pawn
-colony-hostile attack targets are ignored. With it off, no safe-zone lines are written.
+colony-hostile attack targets are ignored. B1 additionally excludes downed, sleeping,
+unconscious, dormant/inactive and invisible-undetected threats; active counts stay in the
+summary while `threatsInArea`/`threatsOutsideArea`/`threatsNonStandable`, excluded
+`downed`/`sleeping`/`unconscious`/`inactive`/`hidden` counts and a verbose `threat_filter`
+line report filtering. With it off, no safe-zone lines are written.
 
 ## Enable/disable
 
@@ -188,6 +205,17 @@ shows it as `Search whole map outside work`.
   WorkDestination reference is shared by anchor selection/scoring, search origin and
   release routing; `EquipmentSearchOrigin` carries selected anchors plus the destination
   center to the apparel, primary and inventory planners.
+
+B4 anchors success refinements: `EquipmentSearchOrigin` also unions the route corridor
+between pawn and objective (`DressingAnchorService.RouteNodes` + pure
+`AnchorStationRules.RouteCorridorCells`, radius 1) into the local search area; apparel
+comparisons use `EquipmentPendingWearRules.PendingBlocksCandidate`/`WornBlocksCandidate`
+so a worse pending or worn target never blocks a better candidate; `RestoreAfterWork`
+passes the recorded session anchor position as `releaseDestination` so work-end surplus
+releases at the compatible anchor near the objective when present, otherwise normal
+local/pawn drop (objective-cell deposit deliberately discarded; `storeReplaced: false`,
+PUAH mark/handoff optional); a queued different WorkType cancels restore and dresses
+directly.
 
 Whole-map search still finds stockpiles, outfit stands and ground items. The legacy
 `equipmentSearchAreaEnabled` key, `equipmentSearchSettingsVersion` and their one-time

@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288).
+Last reviewed: **2026-12-22** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: top-bar Zones button removed (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneToggleLayout` beside Equipment or clamped into its slot when equipment hidden), horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -105,18 +105,23 @@ Margin is outside the background. Padding is inside it.
   `Load preset`, `Clipboard`, `Clear all`), which fit `FocusModuleHeight` 212 through
   `ScheduleTabMetrics.FocusContentHeight(6, 6)`; the Priorities header has no Add button of
   its own and uses the full width for its title/tooltip.
-- The Zone module (`e71c2cb` + R48) is pawn-only and split into two `UiFlex.Columns`
+- The Zone module (`e71c2cb` + R48 + B3) is pawn-only and split into two `UiFlex.Columns`
   columns (1.15:1 with `UiSpacing.Small` gap): left **Zone** (bold `Zone` title measured
   with `WorkPanel.MeasureBoldWidth`, map selector on the title row with no link check since
   R48, width from `ZoneManagerMetrics.DetailsMapButtonWidth`), normal-zone per-map override
   switch row `Unique for this map: On/Off` (`SafeZoneRules.ResolveNormalZoneOverrideSwitch`/
-  `FormatSwitchLabel`, `ZoneAssignmentService.ToggleNormalZoneLink`), state selector row
+  `FormatSwitchLabel`, `ZoneAssignmentService.ToggleNormalZoneLink`) laid out horizontally
+  beside the **Zones** button (`OrderedWork.Zone.Open`/`OpenTip`; B3 removed the Work
+  Control top-bar and Equipment-action Zones buttons) via
+  `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`,
+  `UiFlex.Columns` and `UiButtonBar.ButtonEllipsis`; it opens `Dialog_ZoneManager(detailZoneMap)`
+  and shares the switch's `detailZoneMap != null && pawn != null` gate. Then state selector row
   with a 16 px live-color swatch + state label `Linked: {0}` / `Unique for this map: {0}` /
   live label or `Unrestricted` (click menu `Link to shared zone` when overridden,
   `Unrestricted`, Home/player allowed areas; right-click relinks an override), then a
   directly visible `Clipboard` + whole-pawn two-phase `Reset overrides` row (disabled when
   `PawnHasOverrides` is false) and optional warning row, stacked with `UiRows`); right
-  **Safe zones** (bold header only, no `Open Zone Manager`, then the per-map own override
+  **Safe zones** (bold header only, no `Open Zone Manager` button, then the per-map own override
   switch row `Own override: On/Off` via `SafeZoneStore.SetPawnMapMode` — `ResolvePawnSafeZoneOwnSwitch`/
   `TogglePawnSafeZoneMode`/`FormatSwitchLabel`; when Own, the `Safe zones: On/Off` enable
   switch and editable own rows share the layout; Inherit shows the effective list read-only,
@@ -125,7 +130,8 @@ Margin is outside the background. Padding is inside it.
   right-click remove; the per-map reset button and `Dialog_PawnZoneScopePicker` were
   removed in R48; effective list defaults to Home when unset and explicit empty stays
   empty). There is no `Apply to all pawns in map` button, zone list, search, delete or
-  `Open Zone Manager` here anymore; the module keeps its
+  `Open Zone Manager` here anymore; the Zones button beside the override switch opens the
+  Zone Manager instead, and the module keeps its
   `ScheduleTabMetrics.ZoneModuleHeight` (`ZoneMinHeight` 160, `ZoneContentHeight` 148).
 - Every module title in the Schedule tab and in the Equipment/Apparel tabs uses
   `WorkPanel.DrawBoldRowText` (round 27), matching the Work tab. Round 45 adds the matching
@@ -280,7 +286,11 @@ Margin is outside the background. Padding is inside it.
   explicit off survives). When hidden, the lane viewport, the horizontal track and the zone
   column all start at `leftWidth + ColumnExtent(visible)`, so a hidden column leaves every
   metric unchanged. When visible (default), a 104 px top-bar toggle
-  (`ZoneColumnToggleWidth`) flips the setting, the column header is an `Apply to all`
+  (`ZoneColumnToggleWidth`) flips the setting — B3 positions it via
+  `WorkControlZoneColumnMetrics.TopBarZoneToggleLayout` to the left of Equipment when
+  equipment is shown (gap preserved) or clamped into the Equipment slot when equipment is
+  hidden (no overlap with Recommend, no empty slot), with no global Zones button in the
+  top bar — the column header is an `Apply to all`
   button, and the per-pawn body draws in its own `GUI.BeginGroup` (swatch, ellipsized label,
   hover border, `ZoneCellTip`) so clicks never conflict with row select or card drag; the
   picker lists `Unrestricted` plus only Home and player allowed areas (technical vanilla
