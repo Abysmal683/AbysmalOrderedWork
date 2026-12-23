@@ -9,7 +9,7 @@ status: current
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299).
 
 ## Settings layout
 
@@ -231,7 +231,12 @@ Job shapes follow vanilla:
   Weapons in any other `IThingHolder` building use `OrderedWork_TakeFromContainer`
   then `OrderedWork_EquipFromInventory`;
 - inventory stock held by a building (for example books in a bookcase):
-  `OrderedWork_TakeFromContainer` instead of `TakeInventory`.
+  `OrderedWork_TakeFromContainer` instead of `TakeInventory`. These container take
+  jobs are reported by `EquipmentDressTracker.PendingInventory`, so the pawn
+  Inventory view shows the incoming card and Addable does not offer the queued
+  copy twice. Concrete job ordering (`EquipmentJobOrderer` + pure
+  `EquipmentRouteRules`) measures the container cell (`targetB`) for container
+  jobs, never the unspawned held item.
 
 ## Drag destination preview
 
@@ -315,55 +320,66 @@ Do not invent a worktable mapping.
 
 ## Inventory cleanup
 
-Equip Now, autonomous Equip Now and post-work restore release inventory items that
-the current equipment plan does not require.
+Inventory cleanup keeps the module focused on dressing and using the right tool:
+replace and drop surplus locally, with the minimum release needed to keep the
+inventory from saturating.
 
+- Entry points: `Equip now`, autonomous `Equip now`, post-work restore and the
+  minimal pre-work release. Pre-work queues cleanup only when it transitions to
+  a different work session or carried surplus exists
+  (`EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork`,
+  `InventoryCleanupRules.HasSurplus`); same-session work without surplus queues
+  no cleanup. A stale PUAH type is ignored unless the pawn actually has the comp.
 - No configuration toggle: PUAH is auto-detected through the existing
   `PickUpAndHaulCompat` reflection bridge (no hard dependency, no new PUAH
-  internals).
-- With PUAH: non-required inventory items are registered as PUAH-hauled and
-  PUAH queues its unload job after the dress jobs. With PUAH available,
-  post-work restore drops replaced apparel normally (`storeReplaced: false`) so
-  PUAH can consume it as a normal haulable instead of marking a newly stored
-  stack.
-- Without PUAH: one `OrderedWork_CleanInventory` job per accepted destination
-  cell walks there, reserves the cell, and places the inventory stack directly.
-- WorkType-sourced items go to the nearest compatible anchor and are stored
-  inside its radius; if no compatible anchor exists they are kept. The
-  post-work restore resolves work-only defs from the configured ended WorkType
-  set (cells, inventory groups and hand alternatives), even though that tag is
-  excluded from the normal restore plan.
-- Other items go to the nearest anchor with `Allow cleanup drops at this anchor`,
-  then to accepted storage inside its radius, then map-wide accepting storage;
-  storage includes stockpile zones, storage buildings/shelves, and compatible
-  `IHaulDestination` containers such as mannequins and bookcases; only then to
-  the ground (session origin for post-work restore when recorded, otherwise the
-  pawn cell). Items transferred to a container use its `ThingOwner`.
-- Equip Now, autonomous Equip Now and post-work restore are the cleanup entry
-  points; pre-work never queues cleanup or PUAH marking. A stale PUAH type is
-  ignored unless the pawn actually has the comp.
-- Cleanup runs after dress jobs; with PUAH the unload request is queued after
-  those jobs. A per-pawn 2500-tick cooldown and a 16-item cap bound Equip Now /
-  autonomous cleanup jobs; post-work restore is a single per-session pass bounded
-  by live inventory size and bypasses that short cleanup cooldown.
+  internals). With PUAH, non-required inventory items are registered as
+  PUAH-hauled and PUAH queues its unload job after the dress jobs; the unload
+  request is queued only after the equipment jobs, so PUAH cannot unload before
+  the outfit is worn.
+- Without PUAH: one `OrderedWork_CleanInventory` job drops every targeted stack
+  at the pawn's own cell (`TryDrop(..., ThingPlaceMode.Near)`). There is no
+  travel, no reserved destination cell, no container transfer and no storage
+  destination walking; the worn-apparel handoff feeds the same local drop.
+- Replace + drop is vanilla-style: `Equip now` keeps `storeReplaced: true` while
+  pre-work and post-work restore pass `storeReplaced: false`, so replaced
+  apparel and the old primary drop on the ground and stay available naturally.
+- What cleanup keeps is the single pure rule `InventoryCleanupRules.RequiredDefs`
+  (`InventoryCleanupService.RequiredDefsFor` delegates to it): every active
+  alternative of a positive inventory target, plan selections, primary
+  alternatives plus explicit extras such as the next queued WorkType set. Work
+  clothing and tools are never kept by a cleanup pass; work-only defs only flag
+  worn clothing that a storing wear job moves into inventory before the local
+  drop. The post-work restore resolves work-only defs from the configured ended
+  WorkType set (cells, inventory groups and hand alternatives), even though
+  that tag is excluded from the normal restore plan.
+- Anchors are search references only. `DressingAnchorService.FindNearestAnchor`
+  and `FindBest` scope local search for WorkTypes; no cleanup destination,
+  cleanup-basket switch or anchor storage routing exists (`CleanupDestination`
+  and `FindNearestReleaseAnchor` were removed).
+- A per-pawn 2500-tick cooldown and a 16-item cap bound `Equip now` / autonomous
+  / pre-work cleanup jobs; post-work restore is a single per-session pass
+  bounded by live inventory size (`maxItems: int.MaxValue`) and bypasses that
+  short cleanup cooldown.
 - Cleanup is skipped while working, with queued work, drafted, downed, in a
-  mental state, or under a player-forced job.
+  mental state, or under a player-forced job (pre-work passes `ignoreBusy: true`
+  with the work job still behind the equipment jobs).
 - Worn pieces are targeted only when a queued removal job exists or a storing
-  wear job will move work-only clothing into inventory; revalidation keeps the
-  destination category (work-only vs other items) and preserves split trim
-  targets while filtering required defs and missing items live.
+  wear job will move work-only clothing into inventory; revalidation rebuilds
+  the drop list from live inventory while filtering required defs and keeping
+  split trim targets.
 - Post-work restore (`PendingWorkRestore`, policy schema 10) persists the ended
   WorkType, session map id, session identity, optional anchor and origin, and
   the 300-tick grace deadline. Restore runs the normal plan with the WorkType
-  tag excluded, trims required inventory surplus to target via `SurplusToRelease`
-  (releasing lower-priority alternatives first without deleting below target),
-  routes work-only items to the anchor, keeps required/forced/mandatory/
-  emergency/default/next-WorkType items, and discards the session on map change
-  or a missing recorded anchor. Mutation waits while sleeping, downed,
-  drafted, in a mental state or in a short need job; eating resets the grace.
-  The next work job cancels the pending restore, keeping the setup for the same
-  WorkType and letting pre-work replace it for a different WorkType. See
-  `docs/explanation/post-work-cleanup-plan.md`.
+  tag excluded, reuses the session anchor/origin as search fallbacks, trims
+  required inventory surplus to target via `SurplusToRelease` (releasing
+  lower-priority alternatives first without deleting below target), drops
+  replaced apparel and leftovers locally (`storeReplaced: false`), keeps
+  required/forced/mandatory/emergency/default/next-WorkType items, and discards
+  the session on map change or a missing recorded anchor. Mutation waits while
+  sleeping, downed, drafted, in a mental state or in a short need job; eating
+  resets the grace. The next work job cancels the pending restore, keeping the
+  setup for the same WorkType and letting pre-work replace it for a different
+  WorkType. See `docs/explanation/post-work-cleanup-plan.md`.
 
 ## Gizmo search widening
 
@@ -391,16 +407,15 @@ Dressing anchor configuration and navigation:
 
 - activating an inactive anchor opens a non-pausing combined configuration dialog;
 - the dialog has a live 5–80 radius slider and a searchable WorkType checklist, with bottom `Accept` and `Default`; the X/Esc is the cancel;
-- moving the slider previews the selected anchor area; X/Esc restores the previous radius/WorkTypes and the cleanup-drop switch, and cancels a just-activated anchor;
-- `Allow cleanup drops at this anchor` makes it a release point for non-WorkType cleanup items; compatible WorkType items can use it regardless;
-- anchor states are: cleanup-only (switch on, no WorkTypes), hybrid (switch on + WorkTypes), or normal WorkTypes (switch off);
-- WorkType rows support click-and-drag painting; the editor allows an empty list as a draft;
-- `Accept` validates the final combination: at least one WorkType or the cleanup switch must be active; otherwise a rejection message appears and the dialog stays open;
+- moving the slider previews the selected anchor area; X/Esc restores the previous radius/WorkTypes and cancels a just-activated anchor;
+- anchors are WorkType search references only: an anchor's radius scopes the local search for its WorkTypes, and cleanup never routes items to an anchor;
+- WorkType rows support click-and-drag painting; the editor allows an empty list as a draft, and a stored empty list still matches all WorkTypes;
+- `Accept` requires at least one WorkType; otherwise a rejection message appears and the dialog stays open;
 - `Default` applies the global default radius and an explicit standard all-WorkTypes set, then closes;
 - X/Esc discards the draft and restores the previous configuration;
 - right-click any anchor → `Configure anchor...`; on an inactive anchor it activates and opens the dialog;
-- right-click an active anchor → `Copy anchor page`; `Paste anchor page` applies radius, cleanup switch and WorkTypes to another anchor;
-- `Search anchors...` opens a searchable panel using the anchor label, storage group name, WorkTypes and position; rows show the live building icon, a tooltip and a border, and selecting one jumps to it;
+- right-click an active anchor → `Copy anchor page`; `Paste anchor page` applies radius and WorkTypes to another anchor;
+- `Search anchors...` opens a searchable panel using the anchor label, WorkTypes and position; rows show the live building icon, a tooltip and a border, and selecting one jumps to it;
 - `Next active anchor` cycles through active anchors and wraps to the first.
 
 Pre-work timing:
@@ -484,7 +499,7 @@ Anchor overlap:
 
 - warning requires the same passable region;
 - the warning also requires the two anchor radii to intersect, so two anchors can be close but not warn when their actual areas do not touch;
-- two category-compatible anchors warn when they share at least one function: both are cleanup baskets, or their WorkType sets intersect. A cleanup-only basket and a WorkType-only anchor do not warn unless one is hybrid.
+- two anchors warn when their WorkType sets intersect (a stored empty list matches all WorkTypes); anchors with disjoint WorkType sets do not warn.
 
 Anchor exploration and debug:
 

@@ -3,7 +3,7 @@
 Branch: `feat/equipment-v1` (current)
 Source of truth: `docs/explanation/clothing-equipment-design.md`
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
-Status: v1 implementation slices reconciled with the logs through L192 and `equipment-next-batches.md` L322; suite 289; build 0/0; localization 0/0. Post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim are implemented (L322); remaining items are runtime-only validation (see `## Pending runtime validation`).
+Status: v1 implementation slices reconciled with the logs through L192, `equipment-next-batches.md` L322 and `clothing-lifecycle-simplification.md` L10; suite 299; build 0/0; localization 0/0. Post-work restore (`PendingWorkRestore`, policy schema 10), session-end inventory cleanup/trim (L322) and the clothing lifecycle simplification T1–T5 (local replace/drop cleanup, vanilla-drop restore, `equipmentAutoPrimary` + Simple Sidearms warning, generic container extraction; commits `79e862f`, `5fc8d36`, `ee7107f`, `45e3142`, T4 cure pending commit) are implemented; remaining items are runtime-only validation (see `## Pending runtime validation`).
 Historical baseline: build 0/0; 39 tests passing; no code changes yet.
 
 ## Specs
@@ -154,6 +154,7 @@ Reconciled as implemented per the logs, not pending code:
 - T15 pawn Equipment Detail/workspace (L159–L188).
 - B6 anchor assignment, search origin, wall-aware areas, anchor lifecycle and overlap alert (L265–L318).
 - Post-work restore and session-end inventory cleanup/trim (equipment-next-batches L322).
+- Clothing lifecycle T1–T5 runtime checks (`odd/tasks/clothing-lifecycle-simplification.md`): pre-work local release and restore search origin, vanilla-drop swaps, local cleanup drops, container extraction job drivers and reach/reserve gates, queued container-take pending card, `equipmentAutoPrimary` with and without Simple Sidearms and the conflict warning text.
 
 Genuine remaining work is runtime-only: in-game validation of Harmony equipment hooks, pre-work/interruption, post-work restore (sleep/eat grace, map/anchor discard, PUAH/vanilla cleanup), anchor configuration/UI, gizmo/palette and the T15 visual/interaction workspace. Fix any Fase 5 residual polish if a runtime defect appears.
 

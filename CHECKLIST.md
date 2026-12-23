@@ -1,15 +1,15 @@
 # Ordered Work — Current Checklist
 
-Last updated: **2026-12-10**
+Last updated: **2026-12-22**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **92/92**, localization **0/0**.
+Automated state: build **0/0**, tests **299/299**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 92 tests pass.
+- [x] 299 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -89,22 +89,21 @@ Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) f
 - [ ] Interrupt a dress job and confirm remaining dress jobs are removed.
 - [ ] Equip Now / autonomous Equip Now releases non-required inventory; required plan entries remain.
 - [ ] With PUAH installed, non-required items are marked and unloaded by PUAH without duplicate haul jobs.
-- [ ] Without PUAH, cleanup walks to a compatible anchor/storage cell and places the stack directly; no-storage falls back to ground.
-- [ ] Items are distributed across free accepted storage cells; anchor exhaustion falls back map-wide.
-- [ ] Pre-work cleanup runs without PUAH and leaves required items; PUAH pre-work remains a plain handoff.
-- [ ] Pre-work skips dressing when the work target is already reserved; cleanup walks into reserved stockpile zones, storage buildings, or compatible mannequin/bookcase containers and places directly, not at the pawn's feet.
+- [ ] Without PUAH, cleanup drops every surplus stack locally at the pawn cell (no travel, no reserved destination cell, no storage/container routing).
+- [ ] Pre-work cleanup runs without PUAH only on a different work session or carried surplus and leaves required items; PUAH pre-work remains a plain handoff.
+- [ ] Pre-work skips dressing when the work target is already reserved; cleanup drops surplus at the pawn's feet instead of walking into reserved storage.
 - [ ] Reservation release does not throw when a target/map is missing.
 - [ ] Replaced worn pieces are released after dressing; a stale PUAH type without the pawn comp falls back to the own cleanup path.
 - [ ] Cleanup is limited to one attempt per pawn per 2500 ticks and at most 16 items per pass; no cleanup loop or FPS collapse.
-- [ ] Copy/paste anchor page transfers radius, cleanup switch and WorkTypes; inactive anchors can be configured from right-click.
-- [ ] A cleanup-only basket and a pure WorkType anchor do not warn; two baskets or intersecting WorkTypes do.
+- [ ] Copy/paste anchor page transfers radius and WorkTypes; inactive anchors can be configured from right-click.
+- [ ] Two anchors with intersecting WorkType sets warn; disjoint WorkType sets do not.
 - [ ] Queued pre-work does not duplicate the work job or overflow the queue.
-- [ ] WorkType items are never thrown when no compatible anchor exists; busy/drafted/forced states skip.
-- [ ] `Allow cleanup drops at this anchor` persists and is used only for non-WorkType items.
-- [ ] Anchor Accept rejects an empty WorkType list when cleanup drops is off; Default saves all WorkTypes; X/Esc discards.
+- [ ] Work-only and surplus items drop locally; busy/drafted/forced states skip; replaced clothing and the old primary stay on the ground (vanilla drop).
+- [ ] Anchor Accept rejects an empty WorkType list; Default saves all WorkTypes; X/Esc discards.
 - [ ] PUAH unload is queued after the dress jobs, not before.
 - [ ] Biocoded items do not satisfy Required/stock for another pawn; their owner appears in Actual/Primary/Required tooltips.
-- [ ] `TakeInventory` final-step behavior.
+- [ ] `OrderedWork_TakeFromContainer` jobs appear as pending inventory cards; container jobs route by the container cell.
+- [ ] Container extraction: outfit stand weapon uses single vanilla Equip; bookcase/shelf inventory uses the container take job; forbidden/unreachable/non-player containers are not offered.
 - [ ] Equipment gizmo left-click equips now; right-click radius/whole-map and the pawn Equipment tab.
 - [ ] Pawn inspect-pane `Profile` tab is visible and opens the per-pawn details.
 - [ ] Mannequin toggle leaves Detail without a metadata error; the compact portrait header fits.

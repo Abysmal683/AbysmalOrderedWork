@@ -130,6 +130,24 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
+    /// Pure route-step rules for ordering concrete jobs. A job that travels to a
+    /// container building (take from container, wear from stand/container) must
+    /// measure the container cell: the held item is not spawned and has no map
+    /// cell. A spawned item routes to its own cell, and an unspawned item without
+    /// a spawned container has no usable route cell so the caller keeps its
+    /// current anchor.
+    /// </summary>
+    public static class EquipmentRouteRules
+    {
+        public static bool TryResolveRouteTarget(bool containerSpawned,
+            bool itemSpawned, out bool useContainer)
+        {
+            useContainer = containerSpawned;
+            return containerSpawned || itemSpawned;
+        }
+    }
+
+    /// <summary>
     /// Who owns the hand primary weapon/tool for automatic flows. Ordered Work
     /// can switch it, Simple Sidearms can own it while defer is on, or automatic
     /// switching can be off (explicit player actions still work).

@@ -297,7 +297,13 @@ namespace OrderedWork.Services
         private static void AddPendingInventory(Pawn pawn, Job? job,
             List<PendingInventoryJob> result)
         {
-            if ((job?.def != JobDefOf.TakeInventory && job?.def != JobDefOf.TakeCountToInventory)
+            // Vanilla take jobs and our container take job
+            // (EquipmentJobDefs.TakeFromContainer, produced by TakeJob for items
+            // held by a building ThingOwner) all fetch the item into inventory.
+            if (job == null
+                || (job.def != JobDefOf.TakeInventory
+                    && job.def != JobDefOf.TakeCountToInventory
+                    && !EquipmentJobDefs.IsTakeFromContainer(job))
                 || !(job.targetA.Thing is Thing thing)
                 || thing.Destroyed
                 || pawn.inventory?.innerContainer == null

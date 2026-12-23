@@ -14,8 +14,7 @@ status: draft
 
 - **EquipmentSet** — named selection of apparel + primary weapon + inventory items; stored per pawn/WorkType.
 - **EquipmentSetStore** — persistence of sets to profile JSON.
-- **DressingAnchor** — map-scoped storage reference for search (DressingAnchorService).
-- **CleanupDestination** — where released inventory goes (stockpile zones, mannequins, bookcases).
+- **DressingAnchor** — map-scoped radius/WorkType search reference (DressingAnchorService); anchors are never cleanup or storage destinations.
 
 ## EquipmentSet fields
 
@@ -39,7 +38,7 @@ status: draft
 | `EquipmentSet` | A named equipment configuration. |
 | `EquipmentExecutionService` | Orchestrates vanilla Wear/Equip jobs. |
 | `EquipmentPreWorkService` | Dresses pawn before work; skips emergency givers. |
-| `InventoryCleanupService` | Releases non-required inventory on Equip Now / autonomous. |
+| `InventoryCleanupService` | Keeps plan-required defs (`InventoryCleanupRules.RequiredDefs`) and drops surplus inventory locally at the pawn (PUAH mark/handoff when installed); no storage destinations. |
 
 ## Storage
 

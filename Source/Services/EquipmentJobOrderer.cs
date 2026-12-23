@@ -61,10 +61,10 @@ namespace OrderedWork.Services
             while (remaining.Count > 0)
             {
                 Job best = remaining[0];
-                float bestCost = pathCosts.Cost(pawn, best.targetA.Thing, current);
+                float bestCost = TravelCost(pawn, best, current, pathCosts);
                 for (int i = 1; i < remaining.Count; i++)
                 {
-                    float cost = pathCosts.Cost(pawn, remaining[i].targetA.Thing, current);
+                    float cost = TravelCost(pawn, remaining[i], current, pathCosts);
                     if (cost < bestCost)
                     {
                         best = remaining[i];
@@ -73,9 +73,40 @@ namespace OrderedWork.Services
                 }
                 route.Add(best);
                 remaining.Remove(best);
-                current = best.targetA.Thing.Position;
+                Thing? target = TravelTarget(best);
+                if (target != null)
+                {
+                    current = target.Position;
+                }
             }
             return route;
+        }
+
+        private static float TravelCost(Pawn pawn, Job job, IntVec3 from,
+            PathCostCache pathCosts)
+        {
+            Thing? target = TravelTarget(job);
+            return target != null
+                ? pathCosts.Cost(pawn, target, from)
+                : float.MaxValue;
+        }
+
+        // A held item is not spawned: container jobs travel to the container
+        // building (targetB), never to the item. Unspawned items without a
+        // spawned container keep no route cell instead of an invalid one.
+        private static Thing? TravelTarget(Job? job)
+        {
+            if (job == null)
+            {
+                return null;
+            }
+            Thing? container = job.targetB.Thing;
+            Thing? item = job.targetA.Thing;
+            return EquipmentRouteRules.TryResolveRouteTarget(
+                    container?.Spawned == true, item?.Spawned == true,
+                    out bool useContainer)
+                ? (useContainer ? container : item)
+                : null;
         }
 
         private static bool IsCapacityApparelJob(Job? job)
@@ -90,7 +121,8 @@ namespace OrderedWork.Services
 
         private static bool IsTravelJob(Job? job)
         {
-            if (EquipmentJobDefs.IsOutfitStandWear(job))
+            if (EquipmentJobDefs.IsOutfitStandWear(job)
+                || EquipmentJobDefs.IsTakeFromContainer(job))
             {
                 return job?.targetB.Thing?.Spawned == true;
             }

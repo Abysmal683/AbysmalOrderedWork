@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Data;
-using OrderedWork.Jobs;
 using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
@@ -44,51 +43,12 @@ namespace OrderedWork.UI
             }
             if (EquipmentDressTracker.PendingApparel(pawn).Any(value => value == thing)
                 || EquipmentDressTracker.PendingEquip(pawn).Any(value => value == thing)
-                || EquipmentDressTracker.PendingInventory(pawn).Any(value => value.Thing == thing)
-                || HasQueuedTakeFromContainer(thing))
+                || EquipmentDressTracker.PendingInventory(pawn).Any(value => value.Thing == thing))
             {
                 return false;
             }
             return stored || (pawn.CanReserve(thing)
                 && pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly));
-        }
-
-        /// <summary>
-        /// A held inventory stack is fetched by OrderedWork_TakeFromContainer,
-        /// which EquipmentDressTracker.PendingInventory does not report; check
-        /// the live job and queue so a queued take is not offered twice.
-        /// </summary>
-        private bool HasQueuedTakeFromContainer(Thing thing)
-        {
-            if (pawn?.jobs == null || thing == null)
-            {
-                return false;
-            }
-            if (IsTakeFromContainerJob(pawn.jobs.curJob, thing))
-            {
-                return true;
-            }
-            if (pawn.jobs.jobQueue == null)
-            {
-                return false;
-            }
-            foreach (QueuedJob queued in pawn.jobs.jobQueue)
-            {
-                if (IsTakeFromContainerJob(queued?.job, thing))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool IsTakeFromContainerJob(Job? job, Thing thing)
-        {
-            if (job == null || !EquipmentJobDefs.IsTakeFromContainer(job))
-            {
-                return false;
-            }
-            return job.targetA.Thing == thing;
         }
 
         private List<AddableCandidate> GetAddableCandidates(EquipmentEffectivePlan? plan,

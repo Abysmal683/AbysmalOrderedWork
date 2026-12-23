@@ -2,14 +2,18 @@
 
 Last updated: **2026-12-22**
 Branch: `feat/equipment-drag-reset`
-Status: **B2-B5, B7, B8 and B10 complete**; B6.2.3 anchor lifecycle, wall-aware area and overlap alert complete; pre-work loop/backoff, outfit-stand store and cleanup revalidation applied (L318); **post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim implemented (L322)**; runtime in-game verification pending.
+Status: **B2-B5, B7, B8 and B10 complete**; B6.2.3 anchor lifecycle, wall-aware area and overlap alert complete; pre-work loop/backoff, outfit-stand store and cleanup revalidation applied (L318); **post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim implemented (L322)**; **clothing lifecycle simplification T1–T5 complete pending runtime validation (`odd/tasks/clothing-lifecycle-simplification.md`: `79e862f`, `5fc8d36`, `ee7107f`, `45e3142`, T4 cure pending commit; suite 299)**; runtime in-game verification pending.
 
 > Status reconciliation (2026-12-22): older sections below still contain historical
 > “pending/no code” design notes (for example B6 rollback and pre-work/cleanup
-> drafts). Those are historical design context, not current TODOs. The current
-> state is this header plus the latest log entries; inventory cleanup is
-> implemented for Equip Now, autonomous Equip Now and post-work session end,
-> and post-work/PUAH cleanup remains only runtime-verification-pending.
+> drafts, including anchor cleanup/storage destination routing). Those are
+> historical design context, not current TODOs. The current state is this header
+> plus the latest log entries: cleanup is replace + drop surplus locally
+> (`InventoryCleanupRules.RequiredDefs`, PUAH optional mark/handoff, no storage
+> destinations), anchors are WorkType search references only, `equipmentAutoPrimary`
+> and the Simple Sidearms warning are implemented, and vanilla container
+> extraction is generic. Post-work/PUAH cleanup and the clothing lifecycle remain
+> only runtime-verification-pending.
 
 ## B6 approved design (2026-12-07)
 

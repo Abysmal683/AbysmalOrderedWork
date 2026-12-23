@@ -21,9 +21,10 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 - **Pawn workspace** (`Dialog_WorkControlDetails.Equipment.Pawn.*`) — compact header, cells, addable, weapons, inventory, summary, sets.
 - **Metadata panel** (`EquipmentMetadataPanel`, `EquipmentMannequinPreview`) — summary/detail/compare plus the static mannequin preview (no Pawn objects; head/body anchors, worn-graphic transforms, head-covering garments drawn after the head, per-Game weak graphic cache).
 - **Execution** (`EquipmentExecutionService*`) — vanilla Wear/Equip jobs; Equip now uses every assigned role.
-- **Pre-work** (`EquipmentPreWorkService`, `EquipmentPreWorkRules`) — dress before work; skips emergency givers.
-- **Anchors** (`DressingAnchorService`) — map-scoped storage reference for search.
-- **Cleanup** (`InventoryCleanupService`, `JobDriver_CleanInventory`) — releases non-required inventory on Equip Now/autonomous.
+- **Pre-work** (`EquipmentPreWorkService`, `EquipmentPreWorkRules`) — dress before work; skips emergency givers; minimal local surplus release on a session change or carried surplus.
+- **Anchors** (`DressingAnchorService`) — map-scoped radius/WorkType search reference; never a cleanup or storage destination.
+- **Cleanup** (`InventoryCleanupService`, `JobDriver_CleanInventory`) — keeps plan-required defs and drops surplus locally at the pawn; PUAH stays an optional mark/handoff.
+- **Post-work restore** (`PendingWorkRestore`, `PendingWorkRestoreRules`, `EquipmentAutonomyService`, `EquipmentExecutionService.RestoreAfterWork`) — restores the normal plan after grace in a safe idle state.
 
 ## Detailed reference (migrated pointers)
 
@@ -43,4 +44,4 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 ## Open questions
 
 - TBD (owner: maintainer): runtime validation of UI and jobs.
-- TBD (owner: maintainer): post-work restore and session-end cleanup (pending).
+- TBD (owner: maintainer): runtime validation of pre-work local release and post-work restore in game.

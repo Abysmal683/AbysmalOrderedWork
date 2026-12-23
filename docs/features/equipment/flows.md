@@ -16,20 +16,20 @@ status: draft
 
 1. User triggers Equip Now (pawn workspace or editor).
 2. `EquipmentExecutionService` plans apparel/primary/inventory roles.
-3. Vanilla Wear/Equip jobs are issued for every assigned role.
-4. On completion, `InventoryCleanupService` releases non-required inventory to cleanup destinations (stockpiles, mannequins, bookcases).
+3. Vanilla Wear/Equip jobs (or container take/equip jobs) are issued for every assigned role.
+4. `InventoryCleanupService` keeps plan-required defs and drops surplus inventory locally at the pawn (PUAH mark/handoff when installed; no storage destinations).
 
 ## Flow: Pre-work dress
 
 1. Before a work giver runs, `EquipmentPreWorkService` checks the pawn's equipment set.
-2. If dress is needed, issues dress jobs; skips emergency givers.
+2. If dress is needed, issues dress jobs; skips emergency givers; appends one minimal local-drop cleanup job only on a different work session or carried surplus.
 3. Tracks progress via `EquipmentDressTracker`.
 
-## Flow: Cleanup destination resolution
+## Flow: Post-work restore
 
-1. `InventoryCleanupService` enumerates candidate destinations.
-2. Includes stockpile zones and, when available, mannequins/bookcases.
-3. Releases items; logs destinations for diagnostics.
+1. Work end records `PendingWorkRestore` (ended WorkType, map/session, anchor, origin, 300-tick grace).
+2. The autonomy pass restores the normal plan after grace in a safe idle state with vanilla drops and the session anchor/origin as search fallbacks.
+3. Session-end cleanup trims required surplus to target and drops leftovers locally.
 
 ## Failure paths
 

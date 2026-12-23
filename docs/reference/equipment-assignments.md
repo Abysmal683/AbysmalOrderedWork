@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, `equipmentAutoPrimary`, generic container extraction; suite 299).
 
 
 Persistence split:
@@ -142,7 +142,7 @@ normalized by kind + groupId + def; the last value wins.
 - The workspace is three columns: **Cells** over **Weapons & equipables** on the left; **Addable** over **Summary** in the middle; **Sets** full-height on the right.
 - **Cells** is a read-only layer/body grid grouped with the editor's `OnSkin`/`Middle`/`Shell`/`Belt`/`Overhead`/`EyeCover`/`Other` tabs; the layer selector is a combo float. The worn item icon comes from `pawn.apparel.WornApparel`; the plan color and blocker come from the shared resolver. The tooltip names `Worn` and `Planned` when they differ. Click selects one cell, Shift/Ctrl toggles cells, and the selected cells filter Addable.
 - **Weapons & equipables** shows the current primary weapon and inventory. Clicking the primary row filters Addable to available map primary weapons. The material picker lists every material in the game (not only map materials) and narrows the weapon list.
-- **Addable** shows map apparel and primary weapons when nothing is selected. Cell selection filters apparel; primary selection filters weapons. It lists spawned copies plus items held by player buildings that own inventory (outfit stands, shelves/storage, bookcases; the vanilla `Map.haulDestinationManager.AllHaulSourcesListForReading` list read through `IThingHolder.GetDirectlyHeldThings()`), skipping forbidden or unreachable copies; held items are reached and reserved through their container building. Clicking queues the vanilla-consistent job for that exact copy: Wear for apparel (container wear driver for `IApparelSource` buildings), Equip for weapons (single vanilla Equip from an outfit stand, take-then-equip from other containers) and Take for inventory (container take job when the stack is held by a building). Blocked candidates are warning-colored and non-interactive.
+- **Addable** shows map apparel and primary weapons when nothing is selected. Cell selection filters apparel; primary selection filters weapons. It lists spawned copies plus items held by player buildings that own inventory (outfit stands, shelves/storage, bookcases; the vanilla `Map.haulDestinationManager.AllHaulSourcesListForReading` list read through `IThingHolder.GetDirectlyHeldThings()`), skipping forbidden or unreachable copies; held items are reached and reserved through their container building. Clicking queues the vanilla-consistent job for that exact copy: Wear for apparel (container wear driver for `IApparelSource` buildings), Equip for weapons (single vanilla Equip from an outfit stand, take-then-equip from other containers) and Take for inventory (container take job when the stack is held by a building). A queued container take (`OrderedWork_TakeFromContainer`) is reported by `EquipmentDressTracker.PendingInventory`, so the pawn Inventory view shows it as incoming and Addable does not offer it twice. Blocked candidates are warning-colored and non-interactive.
 - **Summary** renders the currently worn apparel's equipped offsets and special comp features only. It does not use the plan, weight or body-group coverage; Cells owns body coverage.
 - Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker (click selects, double-click or `Assign` assigns, `New set` creates; Up/Down move, Enter confirms, Esc closes); drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
 - The metadata detail panel and the separate worn-apparel list were removed from this tab; the editor keeps the metadata panel.
@@ -162,11 +162,12 @@ normalized by kind + groupId + def; the last value wins.
   eating resets the grace. Map changes or a missing recorded anchor discard the
   session.
 - The post-work cleanup keeps required/forced/mandatory/emergency/default/
-  next-WorkType items, releases work-only items to the work anchor, trims surplus
-  of required stacks to target with `SurplusToRelease`, routes other leftovers to
-  the cleanup basket/storage or origin-side ground, and never deletes an item.
-  PUAH uses the existing `PickUpAndHaulCompat` seam; replaced apparel is dropped
-  normally when PUAH is present so it remains a normal haulable.
+  next-WorkType items, drops work-only items and other leftovers locally at the
+  pawn (replace + drop, vanilla-style, no anchor/storage destination routing),
+  trims surplus of required stacks to target with `SurplusToRelease`, and never
+  deletes an item. PUAH uses the existing `PickUpAndHaulCompat` seam; replaced
+  apparel is dropped normally (`storeReplaced: false`) so it remains a normal
+  haulable.
 
 ## Save behavior
 

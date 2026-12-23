@@ -14,15 +14,16 @@ status: draft
 ## Equipment execution lifecycle
 
 1. **Idle** — pawn has no pending equipment action.
-2. **Pre-work dress** — `EquipmentPreWorkService` dresses pawn before work; skips emergency givers.
+2. **Pre-work dress** — `EquipmentPreWorkService` dresses pawn before work; skips emergency givers; minimal local release only on a different work session or carried surplus.
 3. **Equip Now** — `EquipmentExecutionService` runs vanilla Wear/Equip jobs for every assigned role.
-4. **Cleanup** — `InventoryCleanupService` releases non-required inventory (to stockpiles, mannequins, bookcases).
+4. **Cleanup** — `InventoryCleanupService` keeps plan-required defs and drops surplus inventory locally at the pawn (PUAH mark/handoff when installed); no storage destinations.
 5. **Done** — pawn equipped; tracking cleared.
+6. **Post-work restore** — `PendingWorkRestore` restores the normal plan after grace in a safe idle state, then trims and drops surplus locally.
 
 ## Guards
 
-- Reservation release is guarded (`EquipmentExecutionService`); cleanup destinations logged for diagnostics.
-- Post-work restore and session-end cleanup are pending (see open questions in README).
+- Reservation release is guarded (`EquipmentExecutionService`); cleanup logs item counts and mode for diagnostics.
+- Sleeping, downed, drafted, mental and short-need states block post-work mutation (see `docs/explanation/post-work-cleanup-plan.md`).
 
 ## Open questions
 
@@ -39,4 +40,7 @@ stateDiagram-v2
   EquipNow --> Cleanup: equip complete
   Cleanup --> Done: cleanup complete
   Done --> Idle
+  Idle --> PostWorkRestore: pending restore after grace
+  PostWorkRestore --> Cleanup
+  Cleanup --> Idle
 ```

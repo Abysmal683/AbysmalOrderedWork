@@ -146,6 +146,7 @@ namespace OrderedWork.Tests
             Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
             Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
             Run("Container extraction rules gate building use and classify item sources", TestEquipmentContainerRules);
+            Run("Equipment route rules measure the container cell for held items", TestEquipmentRouteRules);
             Run("Primary control rules resolve Order, Sidearms and Off with conflict flags", TestPrimaryControlRules);
             Run("Primary control rules gate automatic and explicit primary planning", TestPrimaryControlPlanningGate);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
@@ -3354,6 +3355,31 @@ namespace OrderedWork.Tests
                 "generic apparel source weapon needs take then equip");
             Assert(EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Container),
                 "generic container weapon needs take then equip");
+        }
+
+        private static void TestEquipmentRouteRules()
+        {
+            // Concrete job ordering: a job that travels to a container building
+            // (take from container, wear from stand/container) must measure the
+            // container cell, never the unspawned held item; a spawned item
+            // routes to its own cell and an unspawned item with no container has
+            // no usable route cell.
+            Assert(EquipmentRouteRules.TryResolveRouteTarget(true, false, out bool useContainer),
+                "spawned container resolves the route cell for a held item");
+            Assert(useContainer,
+                "container cell wins over the unspawned item");
+            Assert(EquipmentRouteRules.TryResolveRouteTarget(true, true, out useContainer),
+                "spawned container still resolves the route cell when the item is spawned");
+            Assert(useContainer,
+                "container cell is preferred over the item cell");
+            Assert(EquipmentRouteRules.TryResolveRouteTarget(false, true, out useContainer),
+                "spawned item resolves its own route cell");
+            Assert(!useContainer,
+                "spawned item does not use a container cell");
+            Assert(!EquipmentRouteRules.TryResolveRouteTarget(false, false, out useContainer),
+                "unspawned item without a spawned container has no route cell");
+            Assert(!useContainer,
+                "no container cell is used when the container is not spawned");
         }
 
         private static void TestPrimaryControlRules()
