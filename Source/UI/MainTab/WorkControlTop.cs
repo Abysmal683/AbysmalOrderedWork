@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -32,32 +33,36 @@ namespace OrderedWork.UI
             WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(
                 clothesRect.x, clothesRect.width, showEquipment,
                 clothesRect.width, ZoneColumnToggleWidth, UiSpacing.Gap,
+                OrderedWorkSettings.ZoneSystemEnabled,
                 out float zonesX, out float zonesWidth,
                 out float zoneColumnX, out float zoneColumnWidth);
-            Rect zonesRect = new Rect(zonesX, clothesRect.y, zonesWidth,
-                clothesRect.height);
-            if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
+            if (OrderedWorkSettings.ZoneSystemEnabled)
             {
-                Find.WindowStack.Add(new Dialog_ZoneManager());
-            }
-            if (Mouse.IsOver(zonesRect))
-            {
-                TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Manage this map's zones"));
-            }
-            Rect zoneColumnRect = new Rect(zoneColumnX, clothesRect.y,
-                zoneColumnWidth, clothesRect.height);
-            bool zoneColumn = OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.workControlZoneColumn;
-            if (UiButtonBar.ButtonEllipsis(zoneColumnRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumn", "Zone column"),
-                true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumnTip",
-                    "Show or hide the per-pawn zone column in Work Control."),
-                zoneColumn ? UiColors.AvailableHighlight : (Color?)null))
-            {
-                if (OrderedWorkMod.Settings != null)
+                Rect zonesRect = new Rect(zonesX, clothesRect.y, zonesWidth,
+                    clothesRect.height);
+                if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
                 {
-                    OrderedWorkMod.Settings.workControlZoneColumn = !zoneColumn;
+                    Find.WindowStack.Add(new Dialog_ZoneManager());
+                }
+                if (Mouse.IsOver(zonesRect))
+                {
+                    TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Manage this map's zones"));
+                }
+                Rect zoneColumnRect = new Rect(zoneColumnX, clothesRect.y,
+                    zoneColumnWidth, clothesRect.height);
+                bool zoneColumn = OrderedWorkMod.Settings != null
+                    && OrderedWorkMod.Settings.workControlZoneColumn;
+                if (UiButtonBar.ButtonEllipsis(zoneColumnRect,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumn", "Zone column"),
+                    true,
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumnTip",
+                        "Show or hide the per-pawn zone column in Work Control."),
+                    zoneColumn ? UiColors.AvailableHighlight : (Color?)null))
+                {
+                    if (OrderedWorkMod.Settings != null)
+                    {
+                        OrderedWorkMod.Settings.workControlZoneColumn = !zoneColumn;
+                    }
                 }
             }
 

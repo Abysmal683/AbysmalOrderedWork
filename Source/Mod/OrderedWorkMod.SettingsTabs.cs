@@ -285,53 +285,115 @@ namespace OrderedWork
 
         private void DrawZonesSafeZonesTab(Listing_Standard list)
         {
-            bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
-            bool previousSafeZonesEnabled = safeZonesEnabled;
+            bool previousZoneSystem = Settings.zoneSystemEnabled;
+            bool previousSafeZoneModule = Settings.safeZoneModuleEnabled;
             list.CheckboxLabeled(
-                ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
-                    "Enable safe zones (global default)"),
-                ref safeZonesEnabled,
-                ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
-                    "Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
-            if (safeZonesEnabled != previousSafeZonesEnabled)
+                ConfigText("OrderedWork.Config.General.ZoneSystemEnabled",
+                    "Enable zones system"),
+                ref Settings.zoneSystemEnabled,
+                ConfigText("OrderedWork.Config.General.ZoneSystemEnabledTip",
+                    "Off: suspends normal and safe zones, hides zone UI entry points, columns and modules and releases managed restrictions without deleting stored zones, bindings or safe-zone config."));
+            if (Settings.zoneSystemEnabled != previousZoneSystem)
             {
-                SafeZoneStore.SaveDefaultEnabled(safeZonesEnabled);
-                SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
+                ApplyZoneFeatureTransitions(previousZoneSystem,
+                    previousSafeZoneModule);
+            }
+            list.Gap(UiSpacing.RowPadding);
+
+            if (!Settings.zoneSystemEnabled)
+            {
+                list.Label(ConfigText("OrderedWork.Config.General.ZoneSystemInactive",
+                    "Zones system is disabled. Normal and safe-zone behavior is suspended and zone UI is hidden; stored zones, bindings and safe-zone config stay saved."));
+                list.Gap(UiSpacing.MediumLarge);
+                return;
+            }
+
+            list.CheckboxLabeled(
+                ConfigText("OrderedWork.Config.General.SafeZoneModuleEnabled",
+                    "Enable safe zones"),
+                ref Settings.safeZoneModuleEnabled,
+                ConfigText("OrderedWork.Config.General.SafeZoneModuleEnabledTip",
+                    "Off: normal zones stay active; safe-zone UI, evaluation, triggers and application are suspended and active safe assignments return to their remembered area or normal zone. Stored safe-zone config and lists stay saved."));
+            if (Settings.safeZoneModuleEnabled != previousSafeZoneModule)
+            {
+                ApplyZoneFeatureTransitions(previousZoneSystem,
+                    previousSafeZoneModule);
             }
             list.Gap(UiSpacing.RowPadding);
 
             if (DrawSettingsSection(list, SettingsTabs.SafeZonesSection,
                 ConfigText("OrderedWork.Config.General.SafeZoneSection", "Safe zones")))
             {
-                list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",
-                    "Weights are normalized into a 0..1 safety score (0..100 each)."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDangerWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDangerWeight",
-                        "Danger weight: {0}"), Settings.safeZoneDangerWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneDangerWeightTip",
-                        "Weight of hostile enemies and manhunters near or inside the zone."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneTemperatureWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeight",
-                        "Temperature weight: {0}"), Settings.safeZoneTemperatureWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeightTip",
-                        "Weight of the zone temperature compared with the pawn's comfort range."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneEnvironmentWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeight",
-                        "Environment weight: {0}"), Settings.safeZoneEnvironmentWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeightTip",
-                        "Weight of roof cover, light and walkable terrain in the zone."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneComfortWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneComfortWeight",
-                        "Comfort weight: {0}"), Settings.safeZoneComfortWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneComfortWeightTip",
-                        "Weight of area size and contents (buildings, beds, items and food)."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDistanceWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeight",
-                        "Distance weight: {0}"), Settings.safeZoneDistanceWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeightTip",
-                        "Weight of the distance between the pawn and the zone."));
+                if (!Settings.safeZoneModuleEnabled)
+                {
+                    list.Label(ConfigText("OrderedWork.Config.General.SafeZoneInactive",
+                        "Safe zones are disabled. Normal zones stay active; safe-zone UI and evaluation are paused and active safe assignments are released. Stored safe-zone config and lists stay saved."));
+                }
+                else
+                {
+                    bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
+                    bool previousSafeZonesEnabled = safeZonesEnabled;
+                    list.CheckboxLabeled(
+                        ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
+                            "Enable safe zones (inheriting default)"),
+                        ref safeZonesEnabled,
+                        ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
+                            "Inheriting default for new and current pawns without an explicit per-map or per-pawn override. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
+                    if (safeZonesEnabled != previousSafeZonesEnabled)
+                    {
+                        SafeZoneStore.SaveDefaultEnabled(safeZonesEnabled);
+                        SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
+                    }
+                    list.Gap(UiSpacing.RowPadding);
+                    list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",
+                        "Weights are normalized into a 0..1 safety score (0..100 each)."));
+                    DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDangerWeight,
+                        string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDangerWeight",
+                            "Danger weight: {0}"), Settings.safeZoneDangerWeight),
+                        ConfigText("OrderedWork.Config.General.SafeZoneDangerWeightTip",
+                            "Weight of hostile enemies and manhunters near or inside the zone."));
+                    DrawSafeZoneWeightSlider(list, ref Settings.safeZoneTemperatureWeight,
+                        string.Format(ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeight",
+                            "Temperature weight: {0}"), Settings.safeZoneTemperatureWeight),
+                        ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeightTip",
+                            "Weight of the zone temperature compared with the pawn's comfort range."));
+                    DrawSafeZoneWeightSlider(list, ref Settings.safeZoneEnvironmentWeight,
+                        string.Format(ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeight",
+                            "Environment weight: {0}"), Settings.safeZoneEnvironmentWeight),
+                        ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeightTip",
+                            "Weight of roof cover, light and walkable terrain in the zone."));
+                    DrawSafeZoneWeightSlider(list, ref Settings.safeZoneComfortWeight,
+                        string.Format(ConfigText("OrderedWork.Config.General.SafeZoneComfortWeight",
+                            "Comfort weight: {0}"), Settings.safeZoneComfortWeight),
+                        ConfigText("OrderedWork.Config.General.SafeZoneComfortWeightTip",
+                            "Weight of area size and contents (buildings, beds, items and food)."));
+                    DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDistanceWeight,
+                        string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeight",
+                            "Distance weight: {0}"), Settings.safeZoneDistanceWeight),
+                        ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeightTip",
+                            "Weight of the distance between the pawn and the zone."));
+                }
             }
             list.Gap(UiSpacing.MediumLarge);
+        }
+
+        private void ApplyZoneFeatureTransitions(bool previousZoneSystem,
+            bool previousSafeZoneModule)
+        {
+            bool zoneNow = Settings.zoneSystemEnabled;
+            bool safeModuleNow = Settings.safeZoneModuleEnabled;
+            if (previousZoneSystem == zoneNow
+                && previousSafeZoneModule == safeModuleNow)
+            {
+                return;
+            }
+            ScheduleTabMetrics.SetZoneSystemVisible(
+                OrderedWorkSettings.ZoneSystemEnabled);
+            SafeZoneService.ReconcileFeatureState();
+            if (OrderedWorkSettings.SafeZoneFeatureEnabled)
+            {
+                SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
+            }
         }
 
         private void DrawAdvancedDiagnosticsTab(Listing_Standard list)

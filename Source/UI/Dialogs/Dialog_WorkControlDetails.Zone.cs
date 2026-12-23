@@ -46,6 +46,16 @@ namespace OrderedWork.UI
 
         private void DrawZoneModuleBody(Rect content)
         {
+            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            {
+                return;
+            }
+            if (!OrderedWorkSettings.SafeZoneFeatureEnabled)
+            {
+                DrawZoneAssignmentSection(new Rect(0f, 0f, content.width,
+                    content.height));
+                return;
+            }
             Rect[] columns = UiFlex.Columns(new Rect(0f, 0f, content.width, content.height),
                 UiSpacing.Small, 1.15f, 1f);
             DrawZoneAssignmentSection(columns[0]);

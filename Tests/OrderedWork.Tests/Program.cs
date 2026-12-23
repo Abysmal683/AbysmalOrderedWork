@@ -248,6 +248,11 @@ namespace OrderedWork.Tests
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
+            Run("Zone feature gates default on and stay beneath the safe-zone default", TestZoneFeatureGateRules);
+            Run("Zone feature UI visibility and release attribution rules", TestZoneFeatureUiAndReleaseRules);
+            Run("Hidden zones reserve no Schedule gap or minimum height", TestZoneHiddenScheduleLayout);
+            Run("Hidden safe zones keep the Zone Manager map layout compact", TestZoneManagerHiddenSafeZoneLayout);
+            Run("Zones off hides Work Control Zones button and zone column toggle", TestWorkControlZoneControlsHiddenLayout);
             Run("Details zone override switch and Zones button share a row without overlap", TestDetailsZoneRowLayout);
             Run("Work Control top-bar Zones button and zone toggle share Equipment row without overlap", TestWorkControlTopBarZoneControlsLayout);
             Run("Zone manager safe-zone header allocates title and chip widths dynamically", TestSafeZoneHeaderLayoutMetrics);
@@ -10320,6 +10325,181 @@ namespace OrderedWork.Tests
             state.StoreContentHeight(-3, 123f);
             AssertEqualFloat(123f, state.ResolveContentHeight(0, 50f));
             AssertEqualFloat(777f, state.ResolveContentHeight(99, 777f));
+        }
+
+        private static void TestZoneFeatureGateRules()
+        {
+            Assert(ZoneFeatureRules.DefaultZoneSystemEnabled,
+                "The zones system defaults on");
+            Assert(ZoneFeatureRules.DefaultSafeZoneModuleEnabled,
+                "The safe-zone root switch defaults on");
+            Assert(ZoneFeatureRules.ResolveZoneSystemEnabled(null),
+                "Absent zoneSystemEnabled resolves on for backwards compatibility");
+            Assert(ZoneFeatureRules.ResolveZoneSystemEnabled(true),
+                "Stored zoneSystemEnabled true stays on");
+            Assert(!ZoneFeatureRules.ResolveZoneSystemEnabled(false),
+                "Stored zoneSystemEnabled false turns the system off");
+            Assert(ZoneFeatureRules.ResolveSafeZoneModuleEnabled(null),
+                "Absent safeZoneModuleEnabled resolves on for backwards compatibility");
+            Assert(ZoneFeatureRules.ResolveSafeZoneModuleEnabled(true),
+                "Stored safeZoneModuleEnabled true stays on");
+            Assert(!ZoneFeatureRules.ResolveSafeZoneModuleEnabled(false),
+                "Stored safeZoneModuleEnabled false turns the submodule off");
+            Assert(ZoneFeatureRules.ResolveSafeZoneFeatureEnabled(null, null),
+                "Absent root switches resolve the safe-zone feature on");
+            Assert(ZoneFeatureRules.IsSafeZoneFeatureEnabled(true, true),
+                "Safe-zone feature requires both roots on and is on when both are");
+            Assert(!ZoneFeatureRules.IsSafeZoneFeatureEnabled(true, false),
+                "Safe-zone root off disables the feature while zones stay on");
+            Assert(!ZoneFeatureRules.IsSafeZoneFeatureEnabled(false, true),
+                "Zones system off disables the safe-zone feature");
+            Assert(!ZoneFeatureRules.ResolveSafeZoneFeatureEnabled(false, true),
+                "Stored zones off beats safe-zone module on");
+            bool explicitOn = SafeZoneRules.IsEnabled(false,
+                SafeZoneEnabledOverride.On);
+            Assert(explicitOn,
+                "The existing safe-zone default/override chain can enable on its own");
+            Assert(ZoneFeatureRules.IsSafeZoneEnabled(true, true, explicitOn),
+                "Both root gates on keep the existing safe-zone chain effective");
+            Assert(!ZoneFeatureRules.IsSafeZoneEnabled(false, true, explicitOn),
+                "Zones system off beats a per-pawn explicit On");
+            Assert(!ZoneFeatureRules.IsSafeZoneEnabled(true, false, explicitOn),
+                "Safe-zone root off beats a per-pawn explicit On");
+            Assert(!ZoneFeatureRules.IsSafeZoneEnabled(true, true,
+                    SafeZoneRules.IsEnabled(false, SafeZoneEnabledOverride.Inherit)),
+                "The inheriting default stays beneath the root gates");
+        }
+
+        private static void TestZoneFeatureUiAndReleaseRules()
+        {
+            Assert(ZoneFeatureRules.ShowZoneEntryPoints(true),
+                "Zones entry points show while the system is on");
+            Assert(!ZoneFeatureRules.ShowZoneEntryPoints(false),
+                "Zones entry points hide while the system is off");
+            Assert(ZoneFeatureRules.ShowWorkControlZoneColumn(true, true),
+                "The zone column shows when zones and the setting are on");
+            Assert(!ZoneFeatureRules.ShowWorkControlZoneColumn(false, true),
+                "Zones off hides the column regardless of workControlZoneColumn");
+            Assert(!ZoneFeatureRules.ShowWorkControlZoneColumn(true, false),
+                "The explicit column setting off still hides the column");
+            Assert(ZoneFeatureRules.ShowZoneModule(true),
+                "The Schedule Zone module shows while zones are on");
+            Assert(!ZoneFeatureRules.ShowZoneModule(false),
+                "The Schedule Zone module hides while zones are off");
+            Assert(ZoneFeatureRules.ShowSafeZoneUi(true, true),
+                "Safe-zone UI shows only while both roots are on");
+            Assert(!ZoneFeatureRules.ShowSafeZoneUi(true, false),
+                "Safe-zone root off hides safe-zone UI while normal zones stay");
+            Assert(!ZoneFeatureRules.ShowSafeZoneUi(false, true),
+                "Zones off hides safe-zone UI");
+            Assert(ZoneFeatureRules.ShouldApplyNormalZone(true),
+                "Normal zones apply while the system is on");
+            Assert(!ZoneFeatureRules.ShouldApplyNormalZone(false),
+                "Normal zones do not apply while the system is off");
+            Assert(!ZoneFeatureRules.ShouldReleaseManagedNormalZone(true, true,
+                    false, true),
+                "Managed restrictions are kept while zones are on");
+            Assert(ZoneFeatureRules.ShouldReleaseManagedNormalZone(false, true,
+                    false, true),
+                "A matching stored normal-zone target is released when zones are off");
+            Assert(!ZoneFeatureRules.ShouldReleaseManagedNormalZone(false, true,
+                    false, false),
+                "A manual vanilla restriction that does not match the binding is kept");
+            Assert(!ZoneFeatureRules.ShouldReleaseManagedNormalZone(false, false,
+                    false, true),
+                "A pawn without a saved binding is never released");
+            Assert(!ZoneFeatureRules.ShouldReleaseManagedNormalZone(false, true,
+                    true, true),
+                "An explicit Unrestricted binding does not clear a live restriction");
+            Assert(ZoneFeatureRules.ShouldApplySafeZone(true, true),
+                "Safe zones apply only while both roots are on");
+            Assert(!ZoneFeatureRules.ShouldApplySafeZone(true, false),
+                "Safe-zone root off suspends safe-zone application");
+            Assert(!ZoneFeatureRules.ShouldApplySafeZone(false, true),
+                "Zones off suspends safe-zone application");
+            Assert(ZoneFeatureRules.ShouldReleaseSafeZone(true, false),
+                "Safe-zone root off releases active safe assignments");
+            Assert(!ZoneFeatureRules.ShouldReleaseSafeZone(true, true),
+                "Safe zones stay active while both roots are on");
+            Assert(ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(false, true,
+                false), "An active safe memory is released when the feature is off");
+            Assert(ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(false, false,
+                true), "A live safe-zone area is released when the feature is off");
+            Assert(!ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(false, false,
+                false), "Unrelated live restrictions are not released");
+            Assert(!ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(true, true,
+                true), "Nothing is released while the feature is on");
+        }
+
+        private static void TestZoneHiddenScheduleLayout()
+        {
+            AssertEqualFloat(ScheduleTabMetrics.HoursModuleHeightNoFocus,
+                ScheduleTabMetrics.MinContentHeightFor(false, false));
+            AssertEqualFloat(ScheduleTabMetrics.HoursModuleHeight
+                    + ScheduleTabMetrics.FocusModuleHeight
+                    + ScheduleTabMetrics.ModuleGap,
+                ScheduleTabMetrics.MinContentHeightFor(true, false));
+            Assert(ScheduleTabMetrics.MinContentHeightFor(false, false)
+                    < ScheduleTabMetrics.MinContentHeightFor(false, true),
+                "Hiding the Zone module shrinks the Focus-off minimum height");
+            Assert(ScheduleTabMetrics.MinContentHeightFor(true, false)
+                    < ScheduleTabMetrics.MinContentHeightFor(true, true),
+                "Hiding the Zone module shrinks the Focus-on minimum height");
+            Assert(ScheduleTabMetrics.MinContentHeightFor(false, false)
+                    < ScheduleTabMetrics.MinContentHeightFor(true, false),
+                "Focus still stacks on top of hours when zones are off");
+            AssertEqualFloat(0f,
+                ScheduleTabMetrics.ZoneModuleHeight(544f, true, false));
+            AssertEqualFloat(0f,
+                ScheduleTabMetrics.ZoneModuleHeight(544f, false, false));
+            AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
+                ScheduleTabMetrics.ZoneModuleHeight(524f, true, true));
+            AssertEqualFloat(ScheduleTabMetrics.MinContentHeightFor(true, true),
+                ScheduleTabMetrics.MinContentHeight);
+            AssertEqualFloat(136f + 212f + 8f,
+                ScheduleTabMetrics.MinContentHeightFor(true, false));
+        }
+
+        private static void TestZoneManagerHiddenSafeZoneLayout()
+        {
+            AssertEqualFloat(0f,
+                ZoneManagerMetrics.SafeZoneSectionHeightFor(3, false));
+            AssertEqualFloat(ZoneManagerMetrics.SafeZoneSectionHeightFor(3),
+                ZoneManagerMetrics.SafeZoneSectionHeightFor(3, true));
+            float gap = ZoneManagerMetrics.RowGap;
+            float safeHeight = ZoneManagerMetrics.SafeZoneSectionHeightFor(3, true);
+            AssertEqualFloat(600f,
+                ZoneManagerMetrics.ZoneListBottom(600f, safeHeight, gap, false));
+            Assert(ZoneManagerMetrics.ZoneListBottom(600f, safeHeight, gap, false)
+                    == 600f,
+                "Hidden safe zones leave no gap at the Zone Manager content bottom");
+            AssertEqualFloat(600f - safeHeight - gap,
+                ZoneManagerMetrics.ZoneListBottom(600f, safeHeight, gap, true));
+            Assert(ZoneManagerMetrics.ZoneListBottom(600f, safeHeight, gap, true)
+                    == 600f - safeHeight - gap,
+                "Visible safe zones reserve their height and one gap");
+            AssertEqualFloat(600f,
+                ZoneManagerMetrics.ZoneListBottom(600f, 0f, gap, false));
+        }
+
+        private static void TestWorkControlZoneControlsHiddenLayout()
+        {
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(900f, 80f, true,
+                80f, 104f, 4f, false, out float zonesX, out float zonesWidth,
+                out float toggleX, out float toggleWidth);
+            AssertEqualFloat(0f, zonesWidth);
+            AssertEqualFloat(0f, toggleWidth);
+            AssertEqualFloat(900f, zonesX);
+            AssertEqualFloat(900f, toggleX);
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(900f, 80f, true,
+                80f, 104f, 4f, true, out float visibleZonesX,
+                out float visibleZonesWidth, out float visibleToggleX,
+                out float visibleToggleWidth);
+            AssertEqualFloat(80f, visibleZonesWidth);
+            AssertEqualFloat(104f, visibleToggleWidth);
+            AssertEqualFloat(900f - 4f - 80f, visibleZonesX);
+            AssertEqualFloat(visibleZonesX - 4f - visibleToggleWidth,
+                visibleToggleX);
         }
 
         private static void AssertBetween(float value, float a, float b)

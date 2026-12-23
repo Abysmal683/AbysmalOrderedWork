@@ -135,7 +135,8 @@ namespace OrderedWork.UI
                     Event.current.Use();
                     return;
                 }
-                if (Event.current.button == 0 && Event.current.clickCount == 2)
+                if (Event.current.button == 0 && Event.current.clickCount == 2
+                    && OrderedWorkSettings.SafeZoneFeatureEnabled)
                 {
                     selectedKey = entry.Key;
                     inlineRenameKey = null;
@@ -198,8 +199,11 @@ namespace OrderedWork.UI
             }
             tooltip += "\n" + T("OrderedWork.Zone.Manager.SelectTip",
                 "Click a zone to select it; selecting never assigns it to a pawn.");
-            tooltip += "\n" + T("OrderedWork.Zone.Manager.RowActionsTip",
-                "Right-click for zone actions; double-click toggles safe-zone membership.");
+            tooltip += "\n" + (OrderedWorkSettings.SafeZoneFeatureEnabled
+                ? T("OrderedWork.Zone.Manager.RowActionsTip",
+                    "Right-click for zone actions; double-click toggles safe-zone membership.")
+                : T("OrderedWork.Zone.Manager.RowActionsNoSafeTip",
+                    "Right-click for zone actions."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
             {

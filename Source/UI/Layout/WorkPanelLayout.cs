@@ -286,6 +286,32 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
+        /// Safe-zone section height, or 0 while the safe-zone submodule is hidden,
+        /// so the map layout stays compact without a reserved gap.
+        /// </summary>
+        public static float SafeZoneSectionHeightFor(int entryCount, bool safeZoneVisible)
+        {
+            return safeZoneVisible ? SafeZoneSectionHeightFor(entryCount) : 0f;
+        }
+
+        /// <summary>
+        /// Bottom edge of the zone list inside the Zone Manager content. When the
+        /// safe-zone section is hidden the list uses the full content bottom with
+        /// no leftover gap; when visible it stops one gap above the section.
+        /// </summary>
+        public static float ZoneListBottom(float contentBottom, float safeZoneHeight,
+            float rowGap, bool safeZoneVisible)
+        {
+            if (!safeZoneVisible)
+            {
+                return contentBottom;
+            }
+            float height = safeZoneHeight > 0f ? safeZoneHeight : 0f;
+            float gap = rowGap > 0f ? rowGap : 0f;
+            return contentBottom - height - gap;
+        }
+
+        /// <summary>
         /// R44 S65: full preferred width of the safe-zone section title: measured
         /// text plus the ellipsis slack so the title renders complete when it fits.
         /// </summary>
@@ -571,17 +597,29 @@ namespace OrderedWork.UI.Layout
         /// metrics stay loadable by the plain test runner without RimWorld types.
         /// </summary>
         public static bool FocusPlanningVisible { get; private set; } = true;
+        /// <summary>
+        /// Runtime zones-system visibility mirrored from the persisted master
+        /// switch by the settings and Schedule tab. When off the Schedule tab
+        /// hides the Zone module and reserves no gap or minimum height for it.
+        /// </summary>
+        public static bool ZoneSystemVisible { get; private set; } = true;
 
         public static void SetFocusPlanningVisible(bool visible)
         {
             FocusPlanningVisible = visible;
         }
 
+        public static void SetZoneSystemVisible(bool visible)
+        {
+            ZoneSystemVisible = visible;
+        }
+
         /// <summary>
         /// Minimum Schedule tab content height. Focus planning ON keeps the original
         /// focus-on baseline; OFF removes the Focus module and Focus hour row.
         /// </summary>
-        public static float MinContentHeight => MinContentHeightFor(FocusPlanningVisible);
+        public static float MinContentHeight =>
+            MinContentHeightFor(FocusPlanningVisible, ZoneSystemVisible);
         /// <summary>
         /// Content height the Schedule tab receives at the default window: the focus-on
         /// minimum content plus the scroll gutter, so the default window stays stable
@@ -593,6 +631,17 @@ namespace OrderedWork.UI.Layout
 
         public static float MinContentHeightFor(bool focusVisible)
         {
+            return MinContentHeightFor(focusVisible, true);
+        }
+
+        public static float MinContentHeightFor(bool focusVisible, bool zonesVisible)
+        {
+            if (!zonesVisible)
+            {
+                float gaps = ModuleGap * (focusVisible ? 1f : 0f);
+                return HoursModuleHeightFor(focusVisible)
+                    + FocusModuleHeightFor(focusVisible) + gaps;
+            }
             if (focusVisible)
             {
                 return HoursModuleHeight + FocusModuleHeight + ZoneMinHeight + ModuleGap * 2f;
@@ -731,6 +780,22 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         public static float ZoneModuleHeight(float contentHeight, bool focusVisible)
         {
+            return ZoneModuleHeight(contentHeight, focusVisible, true);
+        }
+
+        /// <summary>
+        /// Height left for the Zone module once Schedule hours and (when visible)
+        /// Focus are placed. With focus hidden the Zone module receives the freed
+        /// Focus space and the gap between the removed modules. With zones hidden
+        /// the module is not drawn and takes no height.
+        /// </summary>
+        public static float ZoneModuleHeight(float contentHeight, bool focusVisible,
+            bool zonesVisible)
+        {
+            if (!zonesVisible)
+            {
+                return 0f;
+            }
             float gaps = ModuleGap * (focusVisible ? 2f : 1f);
             float rest = contentHeight - HoursModuleHeightFor(focusVisible)
                 - FocusModuleHeightFor(focusVisible) - gaps;
@@ -807,6 +872,30 @@ namespace OrderedWork.UI.Layout
             out float zonesX, out float zonesWidth,
             out float toggleX, out float toggleShownWidth)
         {
+            TopBarZoneControlsLayout(equipmentSlotX, equipmentSlotWidth,
+                equipmentVisible, zonesButtonWidth, toggleWidth, gap, true,
+                out zonesX, out zonesWidth, out toggleX, out toggleShownWidth);
+        }
+
+        /// <summary>
+        /// Same layout gated by the zones-system switch: while zones are off no
+        /// Zones button or zone-column toggle is laid out, leaving every slot zero.
+        /// </summary>
+        public static void TopBarZoneControlsLayout(float equipmentSlotX,
+            float equipmentSlotWidth, bool equipmentVisible,
+            float zonesButtonWidth, float toggleWidth, float gap,
+            bool zonesVisible,
+            out float zonesX, out float zonesWidth,
+            out float toggleX, out float toggleShownWidth)
+        {
+            if (!zonesVisible)
+            {
+                zonesX = equipmentSlotX;
+                zonesWidth = 0f;
+                toggleX = equipmentSlotX;
+                toggleShownWidth = 0f;
+                return;
+            }
             float slotWidth = equipmentSlotWidth > 0f ? equipmentSlotWidth : 0f;
             if (slotWidth <= 0f)
             {

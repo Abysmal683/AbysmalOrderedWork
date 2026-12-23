@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Services;
 using RimWorld;
 using OrderedWork.UI.Layout;
@@ -67,13 +68,15 @@ namespace OrderedWork.UI
         private string? cachedFilterSignature;
         private int cachedFilterTick = -1;
 
-        /// <summary>Quick zone column visibility (R30 S10): settings toggle, off by default.</summary>
+        /// <summary>Quick zone column visibility (R30 S10): settings toggle, off by default, hidden while the zones system is off.</summary>
         private static bool ShowZoneColumn
         {
             get
             {
-                return OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.workControlZoneColumn;
+                return ZoneFeatureRules.ShowWorkControlZoneColumn(
+                    OrderedWorkSettings.ZoneSystemEnabled,
+                    OrderedWorkMod.Settings != null
+                        && OrderedWorkMod.Settings.workControlZoneColumn);
             }
         }
 

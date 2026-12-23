@@ -9,7 +9,7 @@ status: current
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-23** (equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322; B3 Zones button relocation (Work Control top-bar and Equipment-action zones buttons removed; Schedule Zone module switch row hosts the horizontal Zones button via `ZoneManagerMetrics.DetailsZoneRowWidths`/`UiFlex.Columns`/`UiButtonBar.ButtonEllipsis`); B4 anchors success refinements (route-corridor search union, worn/pending no-downgrade comparison, recorded objective-anchor release with no objective-cell deposit, direct next-WorkType cycle); config module tabs T1–T4 split Mod Settings into six module-centered tabs (General, Clothing / Equipment, WorkType, Scheduler / Focus, Zones / Safe zones, Advanced / Diagnostics) with session-only tab/scroll state and no setting changes; suite 329).
+Last reviewed: **2026-12-23** (equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322; B3 Zones button relocation (Work Control top-bar and Equipment-action zones buttons removed; Schedule Zone module switch row hosts the horizontal Zones button via `ZoneManagerMetrics.DetailsZoneRowWidths`/`UiFlex.Columns`/`UiButtonBar.ButtonEllipsis`); B4 anchors success refinements (route-corridor search union, worn/pending no-downgrade comparison, recorded objective-anchor release with no objective-cell deposit, direct next-WorkType cycle); config module tabs T1–T4 split Mod Settings into six module-centered tabs (General, Equipment, WorkType, Focus, Zones, Advanced) with session-only tab/scroll state and no setting changes; module master switches T1/T2 shorten labels to one keyword and add persisted Focus/Zones/Safe zones root switches (`focusPlanningEnabled`, `zoneSystemEnabled`, `safeZoneModuleEnabled` all default ON, backwards compatible; existing `safeZonesEnabled` unchanged) with hidden module UI and suspended application/release behavior; suite 336).
 
 ## Settings layout
 
@@ -27,7 +27,7 @@ switch, where one exists, is the first row before the sections.
   scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone
   column`), `Profiles`, `Danger zone` (`Reset config mod all` with two-step
   confirmation and whole-mod wording).
-- **Clothing / Equipment**: `Enable equipment system` master toggle first; when
+- **Equipment**: `Enable equipment system` master toggle first; when
   enabled, `Equipment system` (`general-equipment`) holds `Search whole map
   outside work`, search radius/margin/anchors sliders, anchor overlap warning,
   the 3-state `Hunting policy: Vanilla / Search ranged / Melee fallback` control,
@@ -37,25 +37,26 @@ switch, where one exists, is the first row before the sections.
 - **WorkType**: `Work types and order`, `Recommendation pins` (with `Prioritize
   low-level passion over work without skill`), `Recommendation passion weights`,
   `Split / Merge / Order`.
-- **Scheduler / Focus**: `Scheduler / Focus` section with the `Focus priority
-  columns` slider (moved from Work Control) and a note that schedule presets and
-  hourly focus editors stay in their existing panels.
-- **Zones / Safe zones**: `Enable safe zones (global default)` first, then the
-  `Safe zones` section with the info line and five weight sliders.
-- **Advanced / Diagnostics**: `Diagnostics` section with all ten log category
+- **Focus**: `Enable focus planning` master toggle (`focusPlanningEnabled`, default ON) first, then the `Scheduler / Focus` section with the `Focus priority columns` slider (moved from Work Control) and a note that schedule presets and hourly focus editors stay in their existing panels; when off the section shows an inactive notice and hides the slider/note.
+- **Zones**: `Enable zones system` master toggle (`zoneSystemEnabled`, default ON) first; when off it shows an inactive notice and hides all child controls. When on, child `Enable safe zones` root toggle (`safeZoneModuleEnabled`, default ON) follows; when off the `Safe zones` section shows an inactive notice (normal zones stay active, safe UI hidden, stored safe config kept). When both roots are on, the `Safe zones` section shows `Enable safe zones (inheriting default)` (`SafeZonesEnabled` key), the info line and five weight sliders.
+- **Advanced**: `Diagnostics` section with all ten log category
   toggles, the verbose-diagnostics hint, the `Show dressing search areas` debug
   overlay (`equipmentDebugSearchAreas`), and the dense-rank spike. The anchor
-  margin/count/radius and overlap warning remain behavior settings of Clothing /
-  Equipment and appear only there; the debug overlay appears only here.
+  margin/count/radius and overlap warning remain behavior settings of Equipment
+  and appear only there; the debug overlay appears only here.
 
 The section header keys `OrderedWork.Config.General.GeneralSection` (`General`)
 and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are unchanged.
 
 ## Safe zones
 
-Mod Settings → Zones / Safe zones → **Safe zones** (`general-safezones`,
-`OrderedWork.Config.General.SafeZoneSection`) has the `Enable safe zones (global
-default)` checkbox first (outside the section) (`OrderedWork.Config.General.SafeZonesEnabled` and its `Tip` key,
+Mod Settings → Zones → **Safe zones** (`general-safezones`,
+`OrderedWork.Config.General.SafeZoneSection`). Top-level `Enable zones system`
+(`OrderedWork.Config.General.ZoneSystemEnabled`/`…Tip`, `zoneSystemEnabled` default true) and child
+`Enable safe zones` (`OrderedWork.Config.General.SafeZoneModuleEnabled`/`…Tip`, `safeZoneModuleEnabled`
+default true) gate the existing per-save inheriting default: when either root is off the child
+controls and safe-zone UI are hidden and safe-zone evaluation is suspended; when both are on the
+section shows the `Enable safe zones (inheriting default)` checkbox first (`OrderedWork.Config.General.SafeZonesEnabled` and its `Tip` key,
 round 37/38; round 39+ reads/writes the per-save
 `OrderedWorkGameComponent.safeZoneDefaultEnabled` through `SafeZoneStore.CopyDefaultEnabled`/
 `SaveDefaultEnabled` (new saves default Off, no ModSettings seeding since Round 48), and notifies
@@ -162,7 +163,7 @@ switch (max 160). Rows remove by right-click only (double-click no longer remove
 
 ## Safe-zone logging
 
-Mod Settings → Advanced / Diagnostics → **Diagnostics** has a `Safe zones` log checkbox
+Mod Settings → Advanced → **Diagnostics** has a `Safe zones` log checkbox
 (`OrderedWork.Config.General.LogSafeZone`, `OrderedWorkLogCategory.SafeZone`, bit 128,
 included in `All`). When enabled, `SafeZoneService` logs `[SafeZone]` trigger/evaluate/assign
 and skip lines (pawn, trigger, source, current/target, selection/score/fallback/threat flags,
@@ -203,7 +204,7 @@ This is the real fallback to vanilla apparel policy/other mods.
 
 ## Search area
 
-`equipmentIdleWholeMap` (default `false`) requires `equipmentEnabled`; Clothing / Equipment settings
+`equipmentIdleWholeMap` (default `false`) requires `equipmentEnabled`; Equipment settings
 shows it as `Search whole map outside work`.
 
 - Off: idle/autonomous equipment search stays in the configured local radius, centered
@@ -417,7 +418,7 @@ Do not invent a worktable mapping.
 `OrderedWorkLogCategory` splits equipment logging into three independent bits
 (`OrderedWorkLogRouting` + `EquipmentDiagnostics`):
 
-| Bit | Value | Checkbox (Advanced / Diagnostics) | Scope |
+| Bit | Value | Checkbox (Advanced) | Scope |
 |---|---:|---|---|
 | `Equipment` | 64 | `Equipment lifecycle` | Actionable events only: queued dress/cleanup jobs (count/defs), PUAH mark/handoff, restore queued/restored/discarded, failures/backoff and explicit errors |
 | `EquipmentSearch` | 256 | `Equipment search / anchors` | Anchor selection and search decision summaries (`[AnchorCandidate]`, `[AnchorSelected]`, `[AnchorRelease]`), deduped/rate-limited |
@@ -570,7 +571,7 @@ Pre-work timing:
 - this is what lets force/mandatory primary choices take effect before hunting, mining, construction or bills begin.
 
 Hunting 3-state policy:
-- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Clothing / Equipment → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `OrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
+- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Equipment → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `OrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
 - Legacy configs without `huntingWeaponMode` migrate read-only: old `allowMeleeUnarmedHunting = true` → `MeleeFallback`; `false`/absent → `SearchRanged`. Saves write only `huntingWeaponMode`; unknown values normalize to `SearchRanged`.
 - Pure `HuntingWeaponRules` metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) conservatively excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons (S6). `HuntingWeaponAdapter` reads `ThingDef.Verbs`/`VerbProperties` (`range × RangedWeapon_RangeMultiplier`), `ProjectileProperties` (damage/explosion/spawn/beam), comps by type-name keywords (`Explosive`, `Throwable`, `Reloadable`, `Charged`, `Ability`, `Targeter`), tags/thing categories and verb classes (`Verb_Shoot` family only; `ShootOneUse`/`LaunchProjectile`/beam/spawn/conditional variants excluded) with no `ThingMaker` and no `CompUniqueWeapon` probe.
 - `HuntingWeaponRules.TrySelectBest` prioritizes greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def-name tie-break. `EquipmentStockService.FindBestHuntingWeapon` searches pawn inventory, spawned ground/storage and player `ThingOwner` containers through the existing search origin/anchors/work destination with ownership, forbidden, reachability, reservation, biocode and pending-thing gates; worn primary is checked through `HasUsableRangedHuntingWeapon`.
@@ -581,7 +582,7 @@ Primary control and Simple Sidearms compatibility:
 
 - `equipmentPrimaryMode` (scribed `PrimaryControlMode` enum: `Off = 0`,
   `Secondary = 1`, `Primary = 2`; default `Secondary`) is one 3-state control
-  in Clothing / Equipment → Equipment system labeled `Automatic primary/tool: Off / Secondary
+  in Equipment → Equipment system labeled `Automatic primary/tool: Off / Secondary
   / Primary` with per-option tooltips.
 - `Off`: Ordered Work performs no automatic primary or work-tool selection or
   switching anywhere (pre-work, autonomy, post-work restore and equipment
@@ -629,7 +630,7 @@ Primary control and Simple Sidearms compatibility:
 
 - The conflict warning advises disabling Simple Sidearms' own weapon/tool
   management to avoid conflicts, or switching the mode to `Secondary` or `Off`.
-- The warning/info is shown in Clothing / Equipment settings under the 3-state control and
+- The warning/info is shown in Equipment settings under the 3-state control and
   appended to the Equipment gizmo tooltip (`OrderedWorkMod.PrimaryControlStatusText`
   is shared by both).
 - Without Simple Sidearms, the normal Ordered Work primary rules apply; the
@@ -668,7 +669,7 @@ Anchor exploration and debug:
 - if fewer anchors are relevant, fewer are selected and drawn; debug shows the actual centers used by the current top-N plan.
 - anchors are a WorkType dressing/undressing feature only; casual/other set dressing skips anchors and uses the pawn's local search radius, or the whole map when `Search whole map outside work` is enabled.
 
-Advanced / Diagnostics:
+Advanced:
 
 - enable `Diagnostics → Equipment search / anchors` (bit 256) for selected-anchor, route and release lines and `Equipment verbose diagnostics` (bit 512) for candidate probes, selected-set dumps, PreWork/PostWork/Autonomy per-job and no-op diagnostics and work-tool details in `Player.log`; actionable lifecycle events (queued dress/cleanup jobs, PUAH mark/handoff, restore queued/discarded, failures) stay on `Equipment lifecycle` (bit 64);
 - every candidate logs work-type match, reachability, pawn path distance, destination distance/reference, route distance, score and acceptance; selected Doctor/patient anchors and release-station decisions stay in the Search+Anchors scope;

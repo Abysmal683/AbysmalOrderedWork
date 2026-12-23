@@ -147,6 +147,7 @@ namespace OrderedWork.Services
             new ConditionalWeakTable<Pawn, DraftState>();
         private static int lastMapSignature = int.MinValue;
         private static int lastTickProcessed = -1;
+        private static bool? lastSafeFeatureEnabled;
 
         private static bool SummaryLogEnabled => OrderedWorkMod.Settings != null
             && OrderedWorkLogRouting.SafeZoneSummaryEnabled(
@@ -159,12 +160,17 @@ namespace OrderedWork.Services
         private static bool IsPawnEnabled(OrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
         {
-            return SafeZoneStore.CopyEffectivePawnEnabled(component, entry,
-                mapUniqueId);
+            return OrderedWorkSettings.SafeZoneFeatureEnabled
+                && SafeZoneStore.CopyEffectivePawnEnabled(component, entry,
+                    mapUniqueId);
         }
 
         private static bool HasAnyEnabledSource()
         {
+            if (!OrderedWorkSettings.SafeZoneFeatureEnabled)
+            {
+                return false;
+            }
             if (SafeZoneStore.CopyDefaultEnabled())
             {
                 return true;

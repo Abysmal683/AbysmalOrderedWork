@@ -21,12 +21,147 @@ namespace OrderedWork.Services
             draftStates = new ConditionalWeakTable<Pawn, DraftState>();
             lastMapSignature = int.MinValue;
             lastTickProcessed = -1;
+            lastSafeFeatureEnabled = null;
+            ZoneAssignmentService.ResetFeatureState();
+        }
+
+        /// <summary>
+        /// Reconciles the safe-zone root gates with live assignments. When the
+        /// feature is off (safe-zone root or zones system off), active safe-zone
+        /// memories/restrictions are released once back to their remembered area
+        /// or normal-zone binding while all stored configuration stays intact.
+        /// Returns whether safe-zone evaluation may run now.
+        /// </summary>
+        internal static bool ReconcileFeatureState()
+        {
+            bool enabled = OrderedWorkSettings.SafeZoneFeatureEnabled;
+            bool? previous = lastSafeFeatureEnabled;
+            lastSafeFeatureEnabled = enabled;
+            if (!enabled)
+            {
+                if (previous != false)
+                {
+                    int released = ReleaseActiveSafeZones();
+                    if (released > 0)
+                    {
+                        LogMessage("feature_disabled released=" + released);
+                    }
+                }
+                ZoneAssignmentService.ReconcileFeatureState();
+                return false;
+            }
+            ZoneAssignmentService.ReconcileFeatureState();
+            return true;
+        }
+
+        private static int ReleaseActiveSafeZones()
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int released = 0;
+            List<string>? globalNames = null;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                Pawn? pawn = entry?.pawn;
+                if (pawn == null || pawn.Dead || pawn.Destroyed)
+                {
+                    continue;
+                }
+                Map? map = pawn.Map;
+                if (map == null || pawn.playerSettings == null)
+                {
+                    continue;
+                }
+                PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                Area? current = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+                bool currentMatchesSafe = false;
+                if (memory == null && current != null)
+                {
+                    globalNames ??= SafeZoneStore.CopyEffectiveNames();
+                    List<string> names = SafeZoneStore.CopyEffectivePawnNames(
+                        component, entry, map.uniqueID, globalNames);
+                    List<CandidateArea> candidates = ResolveCandidates(names, map);
+                    for (int c = 0; c < candidates.Count; c++)
+                    {
+                        if (SameArea(current, candidates[c].Area))
+                        {
+                            currentMatchesSafe = true;
+                            break;
+                        }
+                    }
+                }
+                if (!ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(
+                    OrderedWorkSettings.SafeZoneFeatureEnabled, memory != null,
+                    currentMatchesSafe))
+                {
+                    continue;
+                }
+                released++;
+                if (memory != null)
+                {
+                    Area? target = ResolveMemoryRestoreArea(map, memory);
+                    SetReleasedArea(pawn, map, target, current);
+                    entry!.safeZoneRestore?.Remove(memory);
+                }
+                else
+                {
+                    SetReleasedArea(pawn, map, null, current);
+                }
+                if (OrderedWorkSettings.ZoneSystemEnabled)
+                {
+                    ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, false);
+                }
+            }
+            return released;
+        }
+
+        private static Area? ResolveMemoryRestoreArea(Map map,
+            PawnSafeZoneMemory memory)
+        {
+            Area? target = null;
+            bool areaResolved = false;
+            if (memory.hadArea)
+            {
+                target = ZoneAssignmentService.ResolveRememberedArea(map, memory);
+                areaResolved = target != null;
+            }
+            SafeZoneRestoreTarget targetKind = SafeZoneRules.ResolveRestoreTarget(
+                memory.hadArea, areaResolved);
+            return targetKind == SafeZoneRestoreTarget.Area ? target : null;
+        }
+
+        private static void SetReleasedArea(Pawn pawn, Map map, Area? target,
+            Area? current)
+        {
+            if (pawn.playerSettings == null || SameArea(current, target))
+            {
+                return;
+            }
+            pawn.playerSettings.AreaRestrictionInPawnCurrentMap = target;
+            SafeZoneApi.RaiseChanged(new SafeZoneChangedEventArgs
+            {
+                Pawn = pawn,
+                Map = map,
+                OldKey = DescribeArea(current),
+                NewKey = DescribeArea(target),
+                Score = 0f,
+                Fallback = false,
+                Restored = true
+            });
         }
 
         /// <summary>Periodic entry point; called by the game component every 250 ticks.</summary>
         public static void Tick()
         {
             if (Find.TickManager == null || Find.Maps == null)
+            {
+                return;
+            }
+            if (!ReconcileFeatureState())
             {
                 return;
             }
@@ -58,6 +193,10 @@ namespace OrderedWork.Services
 
         internal static void HandleTrigger(SafeZoneTrigger kind, Map? map)
         {
+            if (!ReconcileFeatureState())
+            {
+                return;
+            }
             if (!HasAnyEnabledSource())
             {
                 LogMessage("trigger=" + kind + " map="
@@ -97,6 +236,10 @@ namespace OrderedWork.Services
 
         public static SafeZoneEvaluation? Evaluate(Pawn? pawn, bool force = false)
         {
+            if (!ReconcileFeatureState())
+            {
+                return null;
+            }
             InternalResult? result = EvaluateInternal(pawn, force);
             if (pawn != null && result != null)
             {
@@ -115,6 +258,10 @@ namespace OrderedWork.Services
 
         public static bool ApplySafeZone(Pawn? pawn)
         {
+            if (!ReconcileFeatureState())
+            {
+                return false;
+            }
             InternalResult? result = EvaluateInternal(pawn, true);
             if (result == null || !ShouldApply(result, true))
             {

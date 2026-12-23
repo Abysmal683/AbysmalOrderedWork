@@ -8,6 +8,8 @@ namespace OrderedWork
     {
         public const int DefaultEquipmentSearchRadius = 16;
         public const bool DefaultFocusPlanningEnabled = HourFocusStack.DefaultFocusPlanningEnabled;
+        public const bool DefaultZoneSystemEnabled = ZoneFeatureRules.DefaultZoneSystemEnabled;
+        public const bool DefaultSafeZoneModuleEnabled = ZoneFeatureRules.DefaultSafeZoneModuleEnabled;
 
         public bool autoRecommendNewColony = true;
         public bool autoHideScrollbars = true;
@@ -42,6 +44,8 @@ namespace OrderedWork
         public List<string> recommendationPins = new List<string> { "Patient", "PatientBedRest", "Firefighter" };
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
+        public bool zoneSystemEnabled = DefaultZoneSystemEnabled;
+        public bool safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;
         public bool safeZonesEnabled;
         public int safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;
         public int safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;
@@ -76,6 +80,52 @@ namespace OrderedWork
         {
             return HourFocusStack.ResolveFocusPlanningEnabled(
                 settings != null ? (bool?)settings.focusPlanningEnabled : null);
+        }
+
+        /// <summary>Zones system root switch from the current mod settings.</summary>
+        public static bool ZoneSystemEnabled
+        {
+            get
+            {
+                return ResolveZoneSystemEnabled(OrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveZoneSystemEnabled(OrderedWorkSettings? settings)
+        {
+            return ZoneFeatureRules.ResolveZoneSystemEnabled(
+                settings != null ? (bool?)settings.zoneSystemEnabled : null);
+        }
+
+        /// <summary>Safe zones submodule root switch from the current mod settings.</summary>
+        public static bool SafeZoneModuleEnabled
+        {
+            get
+            {
+                return ResolveSafeZoneModuleEnabled(OrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveSafeZoneModuleEnabled(OrderedWorkSettings? settings)
+        {
+            return ZoneFeatureRules.ResolveSafeZoneModuleEnabled(
+                settings != null ? (bool?)settings.safeZoneModuleEnabled : null);
+        }
+
+        /// <summary>Safe-zone feature = zones system on AND safe-zone root switch on.</summary>
+        public static bool SafeZoneFeatureEnabled
+        {
+            get
+            {
+                return ResolveSafeZoneFeatureEnabled(OrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveSafeZoneFeatureEnabled(OrderedWorkSettings? settings)
+        {
+            return ZoneFeatureRules.ResolveSafeZoneFeatureEnabled(
+                settings != null ? (bool?)settings.zoneSystemEnabled : null,
+                settings != null ? (bool?)settings.safeZoneModuleEnabled : null);
         }
 
         /// <summary>Clamped safe-zone weights from the current mod settings.</summary>
@@ -162,6 +212,8 @@ namespace OrderedWork
             Scribe_Collections.Look(ref recommendationPins, "recommendationPins", LookMode.Value);
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
+            Scribe_Values.Look(ref zoneSystemEnabled, "zoneSystemEnabled", DefaultZoneSystemEnabled);
+            Scribe_Values.Look(ref safeZoneModuleEnabled, "safeZoneModuleEnabled", DefaultSafeZoneModuleEnabled);
             Scribe_Values.Look(ref safeZonesEnabled, "safeZonesEnabled", false);
             Scribe_Values.Look(ref safeZoneDangerWeight, "safeZoneDangerWeight", SafeZoneWeights.DefaultDanger);
             Scribe_Values.Look(ref safeZoneTemperatureWeight, "safeZoneTemperatureWeight", SafeZoneWeights.DefaultTemperature);

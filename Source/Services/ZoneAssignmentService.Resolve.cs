@@ -12,6 +12,98 @@ namespace OrderedWork.Services
 {
     public static partial class ZoneAssignmentService
     {
+        private static bool? lastZoneSystemEnabled;
+
+        internal static void ResetFeatureState()
+        {
+            lastZoneSystemEnabled = null;
+        }
+
+        /// <summary>
+        /// Reconciles the zones-system master switch with live restrictions. When
+        /// the system is off, only managed normal-zone restrictions are released;
+        /// when it turns on (or loads enabled) stored bindings are applied again
+        /// through the normal effective-zone path. Stored bindings are untouched.
+        /// </summary>
+        public static void ReconcileFeatureState()
+        {
+            bool enabled = OrderedWorkSettings.ZoneSystemEnabled;
+            bool? previous = lastZoneSystemEnabled;
+            lastZoneSystemEnabled = enabled;
+            if (!enabled)
+            {
+                if (previous != false)
+                {
+                    ReleaseManagedNormalZones(null);
+                }
+                return;
+            }
+            if (previous != true)
+            {
+                RefreshEffectiveNormalZones(null, false);
+            }
+        }
+
+        private static int ReleaseManagedNormalZones(Map? map)
+        {
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int changed = 0;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                Pawn? pawn = entry?.pawn;
+                if (pawn == null || pawn.Map == null || pawn.Dead || pawn.Destroyed)
+                {
+                    continue;
+                }
+                if (map != null && pawn.Map.uniqueID != map.uniqueID)
+                {
+                    continue;
+                }
+                if (ReleaseManagedNormalZone(pawn, entry))
+                {
+                    changed++;
+                }
+            }
+            return changed;
+        }
+
+        private static bool ReleaseManagedNormalZone(Pawn pawn,
+            PawnWorkOrder? entry)
+        {
+            Map? map = pawn.Map;
+            if (map == null || pawn.playerSettings == null)
+            {
+                return false;
+            }
+            NormalZoneResolution resolution = ResolveEffectiveNormalZone(entry,
+                map.uniqueID);
+            if (!resolution.HasResolution || resolution.Unrestricted)
+            {
+                return false;
+            }
+            Area? effective = ResolveEffectiveNormalArea(map, entry,
+                out bool hasResolution);
+            if (!hasResolution || effective == null)
+            {
+                return false;
+            }
+            Area? current = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+            bool matches = SameArea(current, effective);
+            if (!ZoneFeatureRules.ShouldReleaseManagedNormalZone(
+                OrderedWorkSettings.ZoneSystemEnabled, hasResolution,
+                resolution.Unrestricted, matches))
+            {
+                return false;
+            }
+            pawn.playerSettings.AreaRestrictionInPawnCurrentMap = null;
+            return true;
+        }
+
         /// <summary>Finds the concrete map area behind a zone manager row.</summary>
         public static Area? ResolveEntryArea(Map? map, ZoneListEntry? entry)
         {
@@ -174,6 +266,10 @@ namespace OrderedWork.Services
             Map map = pawn.Map;
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
+            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            {
+                return ReleaseManagedNormalZone(pawn, entry);
+            }
             if (!force && SafeZoneService.FindMemory(entry, map.uniqueID) != null)
             {
                 return false;
@@ -196,6 +292,10 @@ namespace OrderedWork.Services
         public static int RefreshEffectiveNormalZones(Map? map = null, bool force = false)
         {
             OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            {
+                return ReleaseManagedNormalZones(map);
+            }
             if (component?.entries == null)
             {
                 return 0;

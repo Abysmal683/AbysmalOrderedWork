@@ -2,11 +2,11 @@
 
 Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and WorkGivers, supports split/merge editing, and adds per-pawn Work Control, schedule presets, hourly focus, zones and an Equipment system.
 
-Mod Settings is organized into six module-centered tabs: **General**, **Clothing / Equipment**, **WorkType**, **Scheduler / Focus**, **Zones / Safe zones** and **Advanced / Diagnostics**. Tab selection and per-tab scroll state are session-only.
+Mod Settings is organized into six module-centered tabs: **General**, **Equipment**, **WorkType**, **Focus**, **Zones** and **Advanced**. Tab selection and per-tab scroll state are session-only.
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **329/329 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **336/336 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-23.
 
@@ -42,7 +42,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 329 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 336 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

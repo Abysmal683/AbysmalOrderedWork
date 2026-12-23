@@ -208,17 +208,23 @@ namespace OrderedWork.UI
             Rect actionsRect = new Rect(content.x, searchRow.yMax + RowGap, content.width,
                 actionsHeight);
             List<string> safeZoneNames = EnsureSafeZoneEntries(selectedMap);
+            bool showSafeZones = OrderedWorkSettings.SafeZoneFeatureEnabled;
             float safeZoneHeight = ZoneManagerMetrics.SafeZoneSectionHeightFor(
-                safeZoneNames.Count);
+                safeZoneNames.Count, showSafeZones);
             Rect safeZoneRect = new Rect(content.x, content.yMax - safeZoneHeight,
                 content.width, safeZoneHeight);
             // R48 S80: global apply-to-all normal-zone action row above the list.
             Rect applyAllRect = new Rect(content.x, actionsRect.yMax + RowGap,
                 content.width, UiSpacing.ControlHeight);
+            float listBottom = ZoneManagerMetrics.ZoneListBottom(content.yMax,
+                safeZoneHeight, RowGap, showSafeZones);
             Rect listRect = new Rect(content.x, applyAllRect.yMax + RowGap, content.width,
-                Mathf.Max(0f, safeZoneRect.y - RowGap - applyAllRect.yMax - RowGap));
+                Mathf.Max(0f, listBottom - applyAllRect.yMax - RowGap));
             DrawZoneList(listRect, entries, selectedMap, selected, safeZoneNames);
-            DrawSafeZoneSection(safeZoneRect, safeZoneNames, selectedMap);
+            if (showSafeZones)
+            {
+                DrawSafeZoneSection(safeZoneRect, safeZoneNames, selectedMap);
+            }
             DrawActionButtons(actionsRect, selected, selectedArea);
             DrawApplyAllNormalZoneButton(applyAllRect, selectedMap);
             previewArea?.MarkForDraw();

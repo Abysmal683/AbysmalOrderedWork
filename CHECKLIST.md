@@ -2,14 +2,14 @@
 
 Last updated: **2026-12-23**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **329/329**, localization **0/0**.
+Automated state: build **0/0**, tests **336/336**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 329 tests pass.
+- [x] 336 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -25,7 +25,8 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 - [x] Strict safe-zone active/visible threat rules covered: downed/sleeping/unconscious/dormant-inactive/invisible-undetected excluded, visible/detected and too-many conditions, in-area standable requirement, no-resolved-area fallback, per-pawn selection preserved, diagnostics reason counts (suite 317).
 - [x] Hunting state machine covered: legacy migration, 3-state decision, special-weapon exclusion, effective-range priority/tie-breaks, forced hunts and cancel/negative-search backoff; logs routed to Equipment/EquipmentVerbose (suite 322).
 - [x] Zones button relocation and anchors refinements covered: Work Control top bar without Zones + clamped zone-column toggle, Details Zone switch+Zones row metrics, route-corridor search union, worn/pending no-downgrade comparison, objective-anchor release without objective-cell deposit, direct next-WorkType cycle (suite 327).
-- [x] Config module tabs covered: six-tab order/labels/unique section mapping (`SettingsTabs`) and per-tab isolated scroll offsets/measured heights (`SettingsTabScrollState`), plus `pwsh scripts/verify.ps1` (build 0/0, tests 329/329, localization 0/0).
+- [x] Config module tabs covered: six-tab order/labels/unique section mapping (`SettingsTabs`) and per-tab isolated scroll offsets/measured heights (`SettingsTabScrollState`), plus `pwsh scripts/verify.ps1` (build 0/0, tests 336/336, localization 0/0).
+- [x] Module master switches covered: Focus planning gate (`focusPlanningEnabled` defaults/resolution) and hidden Focus Schedule layout; Zones/Safe zones root gates (`zoneSystemEnabled`, `safeZoneModuleEnabled` defaults/absence compatibility, feature = zones && safe module, existing safe default beneath roots), UI visibility/release attribution rules, hidden-zones Schedule layout with no gap/height, compact Zone Manager safe-hidden layout, gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout` zero slots) and safe-zone hidden column rules; suite 336.
 
 ## Completed cleanup
 
@@ -64,7 +65,8 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 
 Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) for the full protocol.
 
-- [ ] Config module tabs runtime: switch through General / Clothing / Equipment / WorkType / Scheduler / Focus / Zones / Safe zones / Advanced / Diagnostics; verify each tab keeps its own scroll position and measured height, master switches sit first, debug overlay is only in Advanced, and General's whole-mod reset two-step resets all tabs without touching pawn priorities.
+- [ ] Config module tabs runtime: switch through General / Equipment / WorkType / Focus / Zones / Advanced; verify each tab keeps its own scroll position and measured height, master switches sit first (Focus planning, Zones system > Safe zones > inheriting default), debug overlay is only in Advanced, and General's whole-mod reset two-step resets all tabs without touching pawn priorities.
+- [ ] Module master switches runtime: Zones off hides Work Control top Zones button and zone column (even with `workControlZoneColumn` on), Schedule Zone module and Zone Manager/Details entry points, shows the inactive notice, suspends normal/safe behavior and releases only managed restrictions matching stored bindings while preserving stored data; Safe root off keeps normal zones working, hides Details Safe zones column (normal full width), Zone Manager safe section (compact no-gap map list), safe-zone row menu/double-click and default switches, makes safe triggers/evaluation/ApplySafeZone no-ops and releases active safe assignments to remembered area/normal zone; toggling back on or loading with switches off/on reconciles without stale restrictions or data loss.
 
 - [ ] Strict safe zones: invisible undetected enemies do not trigger, detected/visible enemies do, downed/sleeping/dormant/inactive enemies are ignored, enemies outside the safe-zone area or on non-standable cells are ignored, no resolved candidate area means no trigger, and Diagnostics log active counts plus excluded reasons (`threatsInArea`/`threatsOutsideArea`/`threatsNonStandable`, verbose `threat_filter`).
 - [ ] Hunting policy runtime: `Vanilla` keeps vanilla hunter rules with no custom fetch; `SearchRanged` equips the highest-effective-range valid ranged weapon or cancels with per-pawn 600-tick backoff cleared by new designation/weapon/mode; `MeleeFallback` searches first then allows melee/unarmed hunting with 300-tick throttle; grenades/launchers/explosive/single-use/conditional weapons excluded; forced hunts respected; legacy `allowMeleeUnarmedHunting` migrates.

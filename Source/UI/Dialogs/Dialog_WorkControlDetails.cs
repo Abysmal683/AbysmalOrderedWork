@@ -120,6 +120,8 @@ namespace OrderedWork.UI
                 Widgets.Label(inRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
                 return;
             }
+            ScheduleTabMetrics.SetZoneSystemVisible(
+                OrderedWorkSettings.ZoneSystemEnabled);
 
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width - 160f, 30f), PawnLabel(pawn));

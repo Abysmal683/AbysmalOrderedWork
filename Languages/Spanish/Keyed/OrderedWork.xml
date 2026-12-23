@@ -127,6 +127,7 @@
   <OrderedWork.Zone.Manager.Empty>Aún no hay zonas. Pulsa Nueva para crear una.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Haz clic en una zona para seleccionarla; vuelve a hacer clic en ella, haz clic en el área vacía de la lista o pulsa Esc para quitar la selección. Seleccionar nunca la asigna a un peón.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Clic derecho para acciones de zona; doble clic alterna la pertenencia a zonas seguras.</OrderedWork.Zone.Manager.RowActionsTip>
+  <OrderedWork.Zone.Manager.RowActionsNoSafeTip>Clic derecho para acciones de zona.</OrderedWork.Zone.Manager.RowActionsNoSafeTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Selecciona primero una zona.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>En este mapa no existe ningún área para esta zona.</OrderedWork.Zone.Manager.MissingArea>
   <OrderedWork.Zone.Manager.AreaSizeTip>Tamaño del área en este mapa: {0} celda(s)</OrderedWork.Zone.Manager.AreaSizeTip>
@@ -809,8 +810,14 @@
   <OrderedWork.Zone.SafeZoneCandidateSearchTip>Busca zonas seguras por nombre o mapa.</OrderedWork.Zone.SafeZoneCandidateSearchTip>
   <OrderedWork.Zone.SafeZoneCandidateMapsTip>Mapas con esta zona:</OrderedWork.Zone.SafeZoneCandidateMapsTip>
   <OrderedWork.Config.General.SafeZoneSection>Zonas seguras</OrderedWork.Config.General.SafeZoneSection>
-  <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras (valor global)</OrderedWork.Config.General.SafeZonesEnabled>
-  <OrderedWork.Config.General.SafeZonesEnabledTip>Valor predeterminado para peones nuevos y peones actuales que heredan. Desactivado: los peones que heredan pausan evaluaciones, disparadores y restauraciones sin borrar las listas de zonas. Los peones con anulación explícita Activado/Desactivado conservan su elección.</OrderedWork.Config.General.SafeZonesEnabledTip>
+  <OrderedWork.Config.General.ZoneSystemEnabled>Activar sistema de zonas</OrderedWork.Config.General.ZoneSystemEnabled>
+  <OrderedWork.Config.General.ZoneSystemEnabledTip>Desactivado: suspende las zonas normales y seguras, oculta los accesos, columnas y módulos de zonas y libera las restricciones gestionadas sin borrar las zonas, vínculos ni la configuración de zonas seguras guardados.</OrderedWork.Config.General.ZoneSystemEnabledTip>
+  <OrderedWork.Config.General.ZoneSystemInactive>El sistema de zonas está desactivado. El comportamiento de zonas normales y seguras está suspendido y la interfaz de zonas está oculta; las zonas, vínculos y la configuración de zonas seguras guardados se conservan.</OrderedWork.Config.General.ZoneSystemInactive>
+  <OrderedWork.Config.General.SafeZoneModuleEnabled>Activar zonas seguras</OrderedWork.Config.General.SafeZoneModuleEnabled>
+  <OrderedWork.Config.General.SafeZoneModuleEnabledTip>Desactivado: las zonas normales siguen activas; la interfaz, evaluación, disparadores y aplicación de zonas seguras se suspenden y las asignaciones seguras activas vuelven a su área recordada o zona normal. La configuración y listas de zonas seguras guardadas se conservan.</OrderedWork.Config.General.SafeZoneModuleEnabledTip>
+  <OrderedWork.Config.General.SafeZoneInactive>Las zonas seguras están desactivadas. Las zonas normales siguen activas; la interfaz y evaluación de zonas seguras se pausan y las asignaciones seguras activas se liberan. La configuración y listas de zonas seguras guardadas se conservan.</OrderedWork.Config.General.SafeZoneInactive>
+  <OrderedWork.Config.General.SafeZonesEnabled>Activar zonas seguras (valor heredado)</OrderedWork.Config.General.SafeZonesEnabled>
+  <OrderedWork.Config.General.SafeZonesEnabledTip>Valor heredado para peones nuevos y actuales sin una anulación explícita por mapa o por peón. Desactivado: los peones que heredan pausan evaluaciones, disparadores y restauraciones de zonas seguras sin borrar las listas de zonas. Los peones con anulación explícita Activado/Desactivado conservan su elección.</OrderedWork.Config.General.SafeZonesEnabledTip>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Los pesos se normalizan en una puntuación de seguridad 0..1 (0..100 cada uno).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Peso de peligro: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
   <OrderedWork.Config.General.SafeZoneDangerWeightTip>Peso de enemigos hostiles y manhunters cerca o dentro de la zona.</OrderedWork.Config.General.SafeZoneDangerWeightTip>

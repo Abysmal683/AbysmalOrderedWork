@@ -127,6 +127,7 @@
   <OrderedWork.Zone.Manager.Empty>No zones yet. Press New to create one.</OrderedWork.Zone.Manager.Empty>
   <OrderedWork.Zone.Manager.SelectTip>Click a zone to select it; click it again, click the empty list area or press Esc to clear the selection. Selecting never assigns it to a pawn.</OrderedWork.Zone.Manager.SelectTip>
   <OrderedWork.Zone.Manager.RowActionsTip>Right-click for zone actions; double-click toggles safe-zone membership.</OrderedWork.Zone.Manager.RowActionsTip>
+  <OrderedWork.Zone.Manager.RowActionsNoSafeTip>Right-click for zone actions.</OrderedWork.Zone.Manager.RowActionsNoSafeTip>
   <OrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</OrderedWork.Zone.Manager.SelectZoneTip>
   <OrderedWork.Zone.Manager.MissingArea>No area exists on this map for this zone.</OrderedWork.Zone.Manager.MissingArea>
   <OrderedWork.Zone.Manager.AreaSizeTip>Area size on this map: {0} cell(s)</OrderedWork.Zone.Manager.AreaSizeTip>
@@ -809,8 +810,14 @@
   <OrderedWork.Zone.SafeZoneCandidateSearchTip>Search safe zones by name or map.</OrderedWork.Zone.SafeZoneCandidateSearchTip>
   <OrderedWork.Zone.SafeZoneCandidateMapsTip>Maps with this zone:</OrderedWork.Zone.SafeZoneCandidateMapsTip>
   <OrderedWork.Config.General.SafeZoneSection>Safe zones</OrderedWork.Config.General.SafeZoneSection>
-  <OrderedWork.Config.General.SafeZonesEnabled>Enable safe zones (global default)</OrderedWork.Config.General.SafeZonesEnabled>
-  <OrderedWork.Config.General.SafeZonesEnabledTip>Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice.</OrderedWork.Config.General.SafeZonesEnabledTip>
+  <OrderedWork.Config.General.ZoneSystemEnabled>Enable zones system</OrderedWork.Config.General.ZoneSystemEnabled>
+  <OrderedWork.Config.General.ZoneSystemEnabledTip>Off: suspends normal and safe zones, hides zone UI entry points, columns and modules and releases managed restrictions without deleting stored zones, bindings or safe-zone config.</OrderedWork.Config.General.ZoneSystemEnabledTip>
+  <OrderedWork.Config.General.ZoneSystemInactive>Zones system is disabled. Normal and safe-zone behavior is suspended and zone UI is hidden; stored zones, bindings and safe-zone config stay saved.</OrderedWork.Config.General.ZoneSystemInactive>
+  <OrderedWork.Config.General.SafeZoneModuleEnabled>Enable safe zones</OrderedWork.Config.General.SafeZoneModuleEnabled>
+  <OrderedWork.Config.General.SafeZoneModuleEnabledTip>Off: normal zones stay active; safe-zone UI, evaluation, triggers and application are suspended and active safe assignments return to their remembered area or normal zone. Stored safe-zone config and lists stay saved.</OrderedWork.Config.General.SafeZoneModuleEnabledTip>
+  <OrderedWork.Config.General.SafeZoneInactive>Safe zones are disabled. Normal zones stay active; safe-zone UI and evaluation are paused and active safe assignments are released. Stored safe-zone config and lists stay saved.</OrderedWork.Config.General.SafeZoneInactive>
+  <OrderedWork.Config.General.SafeZonesEnabled>Enable safe zones (inheriting default)</OrderedWork.Config.General.SafeZonesEnabled>
+  <OrderedWork.Config.General.SafeZonesEnabledTip>Inheriting default for new and current pawns without an explicit per-map or per-pawn override. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice.</OrderedWork.Config.General.SafeZonesEnabledTip>
   <OrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</OrderedWork.Config.General.SafeZoneWeightsInfo>
   <OrderedWork.Config.General.SafeZoneDangerWeight>Danger weight: {0}</OrderedWork.Config.General.SafeZoneDangerWeight>
   <OrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of hostile enemies and manhunters near or inside the zone.</OrderedWork.Config.General.SafeZoneDangerWeightTip>

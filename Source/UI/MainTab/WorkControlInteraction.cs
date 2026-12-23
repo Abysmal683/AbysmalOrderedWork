@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -202,7 +203,8 @@ namespace OrderedWork.UI
             paletteHoverPawn = null;
             int dropIndex = 0;
             string targetKey = "";
-            float zoneExtent = OrderedWorkMod.Settings != null
+            float zoneExtent = OrderedWorkSettings.ZoneSystemEnabled
+                && OrderedWorkMod.Settings != null
                 && OrderedWorkMod.Settings.workControlZoneColumn
                 ? WorkControlZoneColumnMetrics.ColumnExtent(true)
                 : 0f;

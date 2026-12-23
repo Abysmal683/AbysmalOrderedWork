@@ -44,7 +44,8 @@ namespace OrderedWork.UI
         private void ToggleSafeZoneMembership(ZoneListEntry entry, Map? map,
             List<string>? safeZones)
         {
-            if (map == null || safeZones == null)
+            if (map == null || safeZones == null
+                || !OrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 return;
             }
@@ -90,7 +91,7 @@ namespace OrderedWork.UI
 
         private void DrawSafeZoneSection(Rect rect, List<string> entries, Map? map)
         {
-            if (rect.height <= 0f)
+            if (rect.height <= 0f || !OrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 return;
             }

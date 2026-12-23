@@ -176,7 +176,7 @@ namespace OrderedWork.UI
             }
             string name = SafeZoneNameFor(entry, area);
             bool isSafe = name.Length > 0 && SafeZoneRules.ContainsName(safeZones, name);
-            if (map != null)
+            if (map != null && OrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 options.Add(new FloatMenuOption(isSafe
                     ? T("OrderedWork.Zone.Manager.RemoveSafeZone", "Remove safe zone")
