@@ -32,9 +32,15 @@ namespace OrderedWork
 
         private void DrawSettingsTabs(Rect rect)
         {
-            OrderedTabStrip.Draw(rect, new[] { ConfigText("OrderedWork.Config.RulesUI.RulesTab", "Rules"), ConfigText("OrderedWork.Config.RulesUI.GeneralTab", "General") }, settingsTab,
+            string[] labels = new string[SettingsTabs.Count];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                labels[i] = ConfigText(SettingsTabs.LabelKey(i), SettingsTabs.LabelFallback(i));
+            }
+            OrderedTabStrip.Draw(rect, labels, settingsTab,
                 delegate(int index)
                 {
+                    index = SettingsTabs.ClampTab(index);
                     if (settingsTab != index)
                     {
                         settingsTab = index;

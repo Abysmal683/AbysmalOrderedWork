@@ -216,7 +216,7 @@ namespace OrderedWork
 
         private void DrawGeneralTab(Listing_Standard list)
         {
-            if (DrawSettingsSection(list, "general-core",
+            if (DrawSettingsSection(list, SettingsTabs.GeneralCoreSection,
                 ConfigText("OrderedWork.Config.General.GeneralSection", "General")))
             {
                 list.Label(ConfigText("OrderedWork.Config.General.RestartNotice",
@@ -237,7 +237,7 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "general-work-control",
+            if (DrawSettingsSection(list, SettingsTabs.GeneralWorkControlSection,
                 ConfigText("OrderedWork.Config.General.WorkControlSection", "Work Control")))
             {
                 list.CheckboxLabeled(
@@ -256,134 +256,10 @@ namespace OrderedWork
                     ref Settings.workControlZoneColumn,
                     ConfigText("OrderedWork.Config.General.WorkControlZoneColumnTip",
                         "On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column."));
-                DrawSettingsSlider(list, ref Settings.focusPriorityColumns,
-                    HourFocusStack.MinPriorityColumns, HourFocusStack.MaxPriorityColumns,
-                    string.Format(ConfigText("OrderedWork.Config.General.FocusPriorityColumns",
-                        "Focus priority columns: {0}"),
-                        HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns)));
-                Settings.focusPriorityColumns = HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns);
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "general-safezones",
-                ConfigText("OrderedWork.Config.General.SafeZoneSection", "Safe zones")))
-            {
-                bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
-                bool previousSafeZonesEnabled = safeZonesEnabled;
-                list.CheckboxLabeled(
-                    ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
-                        "Enable safe zones (global default)"),
-                    ref safeZonesEnabled,
-                    ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
-                        "Default for new and current inheriting pawns. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
-                if (safeZonesEnabled != previousSafeZonesEnabled)
-                {
-                    SafeZoneStore.SaveDefaultEnabled(safeZonesEnabled);
-                    SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
-                }
-                list.Label(ConfigText("OrderedWork.Config.General.SafeZoneWeightsInfo",
-                    "Weights are normalized into a 0..1 safety score (0..100 each)."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDangerWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDangerWeight",
-                        "Danger weight: {0}"), Settings.safeZoneDangerWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneDangerWeightTip",
-                        "Weight of hostile enemies and manhunters near or inside the zone."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneTemperatureWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeight",
-                        "Temperature weight: {0}"), Settings.safeZoneTemperatureWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneTemperatureWeightTip",
-                        "Weight of the zone temperature compared with the pawn's comfort range."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneEnvironmentWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeight",
-                        "Environment weight: {0}"), Settings.safeZoneEnvironmentWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneEnvironmentWeightTip",
-                        "Weight of roof cover, light and walkable terrain in the zone."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneComfortWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneComfortWeight",
-                        "Comfort weight: {0}"), Settings.safeZoneComfortWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneComfortWeightTip",
-                        "Weight of area size and contents (buildings, beds, items and food)."));
-                DrawSafeZoneWeightSlider(list, ref Settings.safeZoneDistanceWeight,
-                    string.Format(ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeight",
-                        "Distance weight: {0}"), Settings.safeZoneDistanceWeight),
-                    ConfigText("OrderedWork.Config.General.SafeZoneDistanceWeightTip",
-                        "Weight of the distance between the pawn and the zone."));
-            }
-            list.Gap(UiSpacing.MediumLarge);
-
-            if (DrawSettingsSection(list, "general-equipment",
-                ConfigText("OrderedWork.Config.General.EquipmentSection", "Equipment system")))
-            {
-                list.CheckboxLabeled(
-                    ConfigText("OrderedWork.Config.General.EquipmentEnabled", "Enable equipment system"),
-                    ref Settings.equipmentEnabled,
-                    ConfigText("OrderedWork.Config.General.EquipmentEnabledTip", "Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods."));
-                if (Settings.equipmentEnabled)
-                {
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMap",
-                            "Search whole map outside work"),
-                        ref Settings.equipmentIdleWholeMap,
-                        ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMapTip",
-                            "On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas."));
-                    DrawSettingsSlider(list, ref Settings.equipmentSearchRadius, 5f, 80f,
-                        string.Format(ConfigText("OrderedWork.Config.General.EquipmentRadius", "Search radius: {0}"),
-                            Settings.equipmentSearchRadius));
-                    DrawSettingsSlider(list, ref Settings.equipmentAnchorSearchMarginPercent, 0f, 100f,
-                        string.Format(ConfigText(
-                            "OrderedWork.Config.General.EquipmentAnchorSearchMargin",
-                            "Anchor search margin: +{0}% (range {1})"),
-                            Settings.equipmentAnchorSearchMarginPercent,
-                            Mathf.RoundToInt(
-                                Settings.equipmentSearchRadius
-                                * (100 + Settings.equipmentAnchorSearchMarginPercent)
-                                / 100f)));
-                    DrawSettingsSlider(list, ref Settings.equipmentAnchorSearchCount, 1f, 10f,
-                        string.Format(ConfigText(
-                            "OrderedWork.Config.General.EquipmentAnchorSearchCount",
-                            "Anchors explored: {0}"),
-                            Settings.equipmentAnchorSearchCount));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarning",
-                            "Warn about overlapping dressing anchors"),
-                        ref Settings.equipmentAnchorOverlapWarning,
-                        ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip",
-                            "Shows a persistent alert when two anchors share a WorkType and are close enough to compete. Turn off to hide the alert."));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreas",
-                            "Show dressing search areas"),
-                        ref Settings.equipmentDebugSearchAreas,
-                        ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreasTip",
-                            "Draw the work and dressing search radii for debugging."));
-                    DrawHuntingWeaponMode(list, ref Settings.huntingWeaponMode);
-                    DrawPrimaryControlMode(list, ref Settings.equipmentPrimaryMode);
-                    string primaryControlStatus = PrimaryControlStatusText();
-                    if (!string.IsNullOrEmpty(primaryControlStatus))
-                    {
-                        list.Label(primaryControlStatus);
-                    }
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.LockManualPrimary",
-                            "Lock manually equipped primary"),
-                        ref Settings.lockManualPrimary,
-                        ConfigText("OrderedWork.Config.General.LockManualPrimaryTip",
-                            "On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged."));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.EquipmentDragGap",
-                            "Show apparel drag slot body"),
-                        ref Settings.equipmentApparelDragGap,
-                        ConfigText("OrderedWork.Config.General.EquipmentDragGapTip",
-                            "On: show a phantom slot body at the drag destination. Off: show an insertion line only."));
-                }
-                else
-                {
-                    list.Label(ConfigText("OrderedWork.Config.General.EquipmentSearchDisabled",
-                        "Search area is inactive while the equipment system is disabled."));
-                }
-            }
-            list.Gap(UiSpacing.MediumLarge);
-
-            if (DrawSettingsSection(list, "general-profiles",
+            if (DrawSettingsSection(list, SettingsTabs.GeneralProfilesSection,
                 ConfigText("OrderedWork.Config.General.ProfilesSection", "Profiles")))
             {
                 profilesPanel.Draw(list, Settings, activeProfileName,
@@ -394,63 +270,25 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "general-diagnostics",
-                ConfigText("OrderedWork.Config.General.DiagnosticsSection", "Diagnostics")))
-            {
-                list.Label(ConfigText("OrderedWork.Config.General.LogCategories", "Log categories (Player.log):"));
-                DrawLogCategory(list, "OrderedWork.Config.General.LogWorkControl", "Work Control", OrderedWorkLogCategory.WorkControl);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogSchedule", "Schedule / focus", OrderedWorkLogCategory.Schedule);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogStores", "Stores", OrderedWorkLogCategory.Stores);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogPassion", "Passion / VSE", OrderedWorkLogCategory.Passion);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipment",
-                    "Equipment lifecycle", OrderedWorkLogCategory.Equipment,
-                    "OrderedWork.Config.General.LogEquipmentTip",
-                    "Logs equipment decisions, queued dress jobs, restores, cancels, cleanup/PUAH changes and failures (one summary line per decision).");
-                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipmentSearch",
-                    "Equipment search / anchors", OrderedWorkLogCategory.EquipmentSearch,
-                    "OrderedWork.Config.General.LogEquipmentSearchTip",
-                    "Logs anchor selection and search decision summaries (rate-limited, no per-candidate spam).");
-                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipmentVerbose",
-                    "Equipment verbose diagnostics", OrderedWorkLogCategory.EquipmentVerbose,
-                    "OrderedWork.Config.General.LogEquipmentVerboseTip",
-                    "Logs candidate probes, per-pawn skips, plan details and verbose safe-zone per-pawn diagnostics. Off by default.");
-                DrawLogCategory(list, "OrderedWork.Config.General.LogSafeZone", "Safe zones", OrderedWorkLogCategory.SafeZone);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogConfig", "Config mod", OrderedWorkLogCategory.Config);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogHarmony", "Harmony", OrderedWorkLogCategory.Harmony);
-                list.Gap(UiSpacing.Pad);
-                list.Label(ConfigText("OrderedWork.Config.General.DenseInfo", "Technical spike: writes dense rank 1..N to free colonists and logs the result."));
-                if (Find.CurrentMap == null)
-                {
-                    list.Label(ConfigText("OrderedWork.Config.General.LoadColony", "Load a colony to run the dense-rank test."));
-                }
-                else if (UiButtonBar.Button(list.GetRect(28f),
-                    ConfigText("OrderedWork.Config.General.DenseButton", "Test dense rank on colonists (log)"), true,
-                    ConfigText("OrderedWork.Config.General.DenseButtonTip", "Run the dense-rank technical spike.")))
-                {
-                    ApplyTestDenseRank();
-                }
-            }
-            list.Gap(UiSpacing.MediumLarge);
-
-            if (DrawSettingsSection(list, "general-danger",
+            if (DrawSettingsSection(list, SettingsTabs.GeneralDangerSection,
                 ConfigText("OrderedWork.Config.General.DangerSection", "Danger zone")))
             {
-                list.Label(ConfigText("OrderedWork.Config.General.ResetInfo", "Reset the mod configuration without touching pawn 1..N priorities."));
+                list.Label(ConfigText("OrderedWork.Config.General.ResetInfo", "Reset the whole mod configuration across all tabs without touching pawn 1..N priorities."));
                 if (!confirmResetAll)
                 {
                     if (UiButtonBar.Button(list.GetRect(28f),
                         ConfigText("OrderedWork.Config.General.ResetButton", "Reset config mod all"), true,
-                        ConfigText("OrderedWork.Config.General.ResetTip", "Reset all Ordered Work configuration.")))
+                        ConfigText("OrderedWork.Config.General.ResetTip", "Reset all Ordered Work configuration across every settings tab.")))
                     {
                         confirmResetAll = true;
                     }
                 }
                 else
                 {
-                    list.Label(ConfigText("OrderedWork.Config.General.ResetConfirmInfo", "This clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched."));
+                    list.Label(ConfigText("OrderedWork.Config.General.ResetConfirmInfo", "This resets the whole mod configuration across all tabs: clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched."));
                     if (UiButtonBar.Button(list.GetRect(28f),
                         ConfigText("OrderedWork.Config.General.ResetConfirm", "Confirm reset config mod all"), true,
-                        ConfigText("OrderedWork.Config.General.ResetConfirmTip", "Confirm the full configuration reset."), UiColors.ConfirmDanger))
+                        ConfigText("OrderedWork.Config.General.ResetConfirmTip", "Confirm the full mod configuration reset across all tabs."), UiColors.ConfirmDanger))
                     {
                         ResetAllSettings();
                         confirmResetAll = false;

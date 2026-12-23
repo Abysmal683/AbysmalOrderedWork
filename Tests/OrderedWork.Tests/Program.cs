@@ -396,6 +396,10 @@ namespace OrderedWork.Tests
                 TestEquipmentGlobalGroupSubLabel);
             Run("Equipment inventory local navigation opens Local when expanding or adding",
                 TestInventoryLocalNavigationRules);
+            Run("Settings tabs use module-centered order and unique sections",
+                TestSettingsTabMapping);
+            Run("Settings tab scroll state isolates offsets and measured heights",
+                TestSettingsTabScrollState);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -10180,6 +10184,83 @@ namespace OrderedWork.Tests
                 "Ticks moving backwards invalidate the snapshot");
             Assert(!SafeZoneRules.IsThreatSnapshotFresh(100, 101, 0),
                 "Zero TTL never keeps a snapshot fresh");
+        }
+
+        private static void TestSettingsTabMapping()
+        {
+            AssertEqual(6, SettingsTabs.Count);
+            AssertEqual(0, SettingsTabs.DefaultTab);
+            AssertEqual(0, (int)SettingsModuleTab.General);
+            AssertEqual(1, (int)SettingsModuleTab.ClothingEquipment);
+            AssertEqual(2, (int)SettingsModuleTab.WorkType);
+            AssertEqual(3, (int)SettingsModuleTab.SchedulerFocus);
+            AssertEqual(4, (int)SettingsModuleTab.ZonesSafeZones);
+            AssertEqual(5, (int)SettingsModuleTab.AdvancedDiagnostics);
+            AssertSequence(new[]
+            {
+                "OrderedWork.Config.SettingsTab.General",
+                "OrderedWork.Config.SettingsTab.ClothingEquipment",
+                "OrderedWork.Config.SettingsTab.WorkType",
+                "OrderedWork.Config.SettingsTab.SchedulerFocus",
+                "OrderedWork.Config.SettingsTab.ZonesSafeZones",
+                "OrderedWork.Config.SettingsTab.AdvancedDiagnostics"
+            }, SettingsTabs.LabelKeys);
+            AssertSequence(new[]
+            {
+                "general-core",
+                "general-work-control",
+                "general-profiles",
+                "general-danger"
+            }, SettingsTabs.SectionKeys((int)SettingsModuleTab.General));
+            AssertSequence(new[] { "general-equipment" },
+                SettingsTabs.SectionKeys((int)SettingsModuleTab.ClothingEquipment));
+            AssertSequence(new[]
+            {
+                "work-order",
+                "recommendation-pins",
+                "recommendation-weights",
+                "split-merge-order"
+            }, SettingsTabs.SectionKeys((int)SettingsModuleTab.WorkType));
+            AssertSequence(new[] { "scheduler-focus" },
+                SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
+            AssertSequence(new[] { "general-safezones" },
+                SettingsTabs.SectionKeys((int)SettingsModuleTab.ZonesSafeZones));
+            AssertSequence(new[] { "general-diagnostics" },
+                SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
+            string[] allSections = SettingsTabs.AllSectionKeys();
+            AssertEqual(12, allSections.Length);
+            AssertEqual(allSections.Length,
+                allSections.Distinct(StringComparer.Ordinal).Count());
+            AssertEqual(0, SettingsTabs.ClampTab(-5));
+            AssertEqual(5, SettingsTabs.ClampTab(99));
+            AssertEqual("OrderedWork.Config.SettingsTab.AdvancedDiagnostics",
+                SettingsTabs.LabelKey(42));
+        }
+
+        private static void TestSettingsTabScrollState()
+        {
+            SettingsTabScrollState state = new SettingsTabScrollState();
+            AssertEqualFloat(200f, state.ResolveContentHeight(0, 200f));
+            state.StoreContentHeight(0, 500f);
+            state.StoreContentHeight(1, 900f);
+            AssertEqualFloat(500f, state.ResolveContentHeight(0, 200f));
+            AssertEqualFloat(900f, state.ResolveContentHeight(1, 200f));
+            AssertEqualFloat(200f, state.ResolveContentHeight(2, 200f));
+            AssertEqualFloat(650f, state.ResolveContentHeight(2, 650f));
+            state.StoreScroll(0, 12f, 340f);
+            state.StoreScroll(1, 8f, 90f);
+            AssertEqualFloat(12f, state.ScrollX(0));
+            AssertEqualFloat(340f, state.ScrollY(0));
+            AssertEqualFloat(8f, state.ScrollX(1));
+            AssertEqualFloat(90f, state.ScrollY(1));
+            AssertEqualFloat(0f, state.ScrollX(2));
+            AssertEqualFloat(0f, state.ScrollY(2));
+            state.StoreScroll(99, 1f, 77f);
+            AssertEqualFloat(1f, state.ScrollX(5));
+            AssertEqualFloat(77f, state.ScrollY(5));
+            state.StoreContentHeight(-3, 123f);
+            AssertEqualFloat(123f, state.ResolveContentHeight(0, 50f));
+            AssertEqualFloat(777f, state.ResolveContentHeight(99, 777f));
         }
 
         private static void AssertBetween(float value, float a, float b)

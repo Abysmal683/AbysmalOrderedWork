@@ -44,7 +44,7 @@ namespace OrderedWork
             Settings.allowEmptyOrigin = enabled;
         }
 
-        private void DrawRulesTab(Listing_Standard list)
+        private void DrawWorkTypeTab(Listing_Standard list)
         {
             splitMerge.EnsureSplitMergeDefaults(activeProfileName);
 
@@ -52,7 +52,7 @@ namespace OrderedWork
                 "Ordered Work (Core) - changes apply on restart."));
             list.Gap(UiSpacing.RowPadding);
 
-            if (DrawSettingsSection(list, "work-order",
+            if (DrawSettingsSection(list, SettingsTabs.WorkOrderSection,
                 ConfigText("OrderedWork.Config.Rules.WorkOrderSection", "Work types and order")))
             {
                 list.Label(ConfigText("OrderedWork.Config.Rules.WorkOrderInfo",
@@ -61,7 +61,7 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "recommendation-pins",
+            if (DrawSettingsSection(list, SettingsTabs.RecommendationPinsSection,
                 ConfigText("OrderedWork.Config.Rules.PinsSection", "Recommendation pins")))
             {
                 list.CheckboxLabeled(
@@ -165,14 +165,14 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "recommendation-weights",
+            if (DrawSettingsSection(list, SettingsTabs.RecommendationWeightsSection,
                 ConfigText("OrderedWork.Config.Rules.WeightsSection", "Recommendation passion weights")))
             {
                 PassionWeightsView.Draw(list, Settings, false);
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, "split-merge-order",
+            if (DrawSettingsSection(list, SettingsTabs.SplitMergeOrderSection,
                 ConfigText("OrderedWork.Config.Rules.SplitMergeSection", "Split / Merge / Order")))
             {
                 list.Label(ConfigText("OrderedWork.Config.Rules.SplitNotice",

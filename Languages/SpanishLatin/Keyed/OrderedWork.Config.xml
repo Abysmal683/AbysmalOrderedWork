@@ -15,12 +15,12 @@
   <OrderedWork.Config.General.DenseButton>Probar rango denso en colonos (log)</OrderedWork.Config.General.DenseButton>
   <OrderedWork.Config.General.DenseButtonTip>Ejecuta la prueba técnica de rango denso.</OrderedWork.Config.General.DenseButtonTip>
   <OrderedWork.Config.General.DangerSection>Zona de peligro</OrderedWork.Config.General.DangerSection>
-  <OrderedWork.Config.General.ResetInfo>Reinicia la configuración del mod sin tocar las prioridades 1..N de los peones.</OrderedWork.Config.General.ResetInfo>
+  <OrderedWork.Config.General.ResetInfo>Reinicia toda la configuración del mod en todas las pestañas sin tocar las prioridades 1..N de los colonos.</OrderedWork.Config.General.ResetInfo>
   <OrderedWork.Config.General.ResetButton>Reiniciar toda la configuración</OrderedWork.Config.General.ResetButton>
-  <OrderedWork.Config.General.ResetTip>Reinicia toda la configuración de Ordered Work.</OrderedWork.Config.General.ResetTip>
-  <OrderedWork.Config.General.ResetConfirmInfo>Esto limpia ajustes de UI, colores, toggles, pesos de pasiones y borradores, y reconstruye el perfil activo desde reference.json. No elimina los demás archivos de perfil, pending ni referencia. Las prioridades de los pawns no se tocan.</OrderedWork.Config.General.ResetConfirmInfo>
+  <OrderedWork.Config.General.ResetTip>Reinicia toda la configuración de Ordered Work en todas las pestañas de ajustes.</OrderedWork.Config.General.ResetTip>
+  <OrderedWork.Config.General.ResetConfirmInfo>Esto reinicia toda la configuración del mod en todas las pestañas: limpia ajustes de UI, colores, toggles, pesos de pasiones y borradores, y reconstruye el perfil activo desde reference.json. No elimina los demás archivos de perfil, pending ni referencia. Las prioridades de trabajo de los colonos no se tocan.</OrderedWork.Config.General.ResetConfirmInfo>
   <OrderedWork.Config.General.ResetConfirm>Confirmar reinicio total</OrderedWork.Config.General.ResetConfirm>
-  <OrderedWork.Config.General.ResetConfirmTip>Confirma el reinicio completo de la configuración.</OrderedWork.Config.General.ResetConfirmTip>
+  <OrderedWork.Config.General.ResetConfirmTip>Confirma el reinicio completo de la configuración del mod en todas las pestañas.</OrderedWork.Config.General.ResetConfirmTip>
   <OrderedWork.Config.General.CancelReset>Cancelar reinicio</OrderedWork.Config.General.CancelReset>
   <OrderedWork.Config.General.CancelResetTip>Cancela el reinicio pendiente.</OrderedWork.Config.General.CancelResetTip>
   <OrderedWork.Config.General.BackupWarning>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</OrderedWork.Config.General.BackupWarning>
@@ -122,8 +122,15 @@
   <OrderedWork.Config.SplitMerge.SelectMarker>(seleccionar)</OrderedWork.Config.SplitMerge.SelectMarker>
   <OrderedWork.Config.SplitMerge.SplitSaved>División guardada: {0} (reinicia para aplicar).</OrderedWork.Config.SplitMerge.SplitSaved>
   <OrderedWork.Config.SplitMerge.MergeSaved>Fusión guardada para {0} (reinicia para aplicar).</OrderedWork.Config.SplitMerge.MergeSaved>
-  <OrderedWork.Config.RulesUI.RulesTab>Reglas</OrderedWork.Config.RulesUI.RulesTab>
-  <OrderedWork.Config.RulesUI.GeneralTab>General</OrderedWork.Config.RulesUI.GeneralTab>
+  <OrderedWork.Config.SettingsTab.General>General</OrderedWork.Config.SettingsTab.General>
+  <OrderedWork.Config.SettingsTab.ClothingEquipment>Ropa / Equipo</OrderedWork.Config.SettingsTab.ClothingEquipment>
+  <OrderedWork.Config.SettingsTab.WorkType>Tipo de trabajo</OrderedWork.Config.SettingsTab.WorkType>
+  <OrderedWork.Config.SettingsTab.SchedulerFocus>Planificador / Foco</OrderedWork.Config.SettingsTab.SchedulerFocus>
+  <OrderedWork.Config.SettingsTab.ZonesSafeZones>Zonas / Zonas seguras</OrderedWork.Config.SettingsTab.ZonesSafeZones>
+  <OrderedWork.Config.SettingsTab.AdvancedDiagnostics>Avanzado / Diagnóstico</OrderedWork.Config.SettingsTab.AdvancedDiagnostics>
+  <OrderedWork.Config.SchedulerFocus.Section>Planificador / Foco</OrderedWork.Config.SchedulerFocus.Section>
+  <OrderedWork.Config.SchedulerFocus.Note>Los preajustes de horario y los editores de foco por hora siguen en la pestaña Horario de los detalles del colono y en sus propios paneles.</OrderedWork.Config.SchedulerFocus.Note>
+  <OrderedWork.Config.Diagnostics.VerboseHint>El diagnóstico detallado añade salida detallada de equipo y de zonas seguras por colono a Player.log; actívalo solo al diagnosticar.</OrderedWork.Config.Diagnostics.VerboseHint>
   <OrderedWork.Config.WorkTab.ViewDraw>Vista: Dibujo</OrderedWork.Config.WorkTab.ViewDraw>
   <OrderedWork.Config.WorkTab.OpenTip>Abrir Work Control (vista Dibujo)</OrderedWork.Config.WorkTab.OpenTip>
   <OrderedWork.Config.WorkTab.Priority>Prioridad {0} de {1} (por encima del 4 vanilla)</OrderedWork.Config.WorkTab.Priority>

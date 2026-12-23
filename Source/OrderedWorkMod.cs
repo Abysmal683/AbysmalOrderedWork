@@ -18,16 +18,12 @@ namespace OrderedWork
     {
         public static OrderedWorkSettings Settings = null!;
 
-        private const int TabRules = 0;
+        // Per-tab session scroll offsets and measured content heights. Tab selection
+        // and scroll state are UI-only and never scribed to settings.
+        private readonly SettingsTabScrollState settingsScrollState =
+            new SettingsTabScrollState(SettingsTabs.Count);
 
-        private Vector2 scroll;
-
-        // Measured from Listing_Standard.CurHeight after each draw and reused next frame so
-        // the outer settings scroll is only as tall as the current tab content.
-        private float settingsContentHeight;
-
-        // Tab selection is intentionally UI-only; it is not scribed to settings.
-        private int settingsTab = TabRules;
+        private int settingsTab = SettingsTabs.DefaultTab;
         private readonly SplitMergePanel splitMerge = new SplitMergePanel();
 
 
@@ -59,6 +55,9 @@ namespace OrderedWork
         {
             EnsureProfileNameInitialized();
 
+            int activeTab = SettingsTabs.ClampTab(settingsTab);
+            settingsTab = activeTab;
+
             Rect tabsRect = new Rect(inRect.x, inRect.y + 60f, inRect.width, 28f);
             DrawSettingsTabs(tabsRect);
 
@@ -72,7 +71,10 @@ namespace OrderedWork
             // so fall back to the body height and let this frame measure the real content.
             Widgets.DrawBoxSolid(body, UiColors.PanelBody);
             Rect scrollBody = body.ContractedBy(16f);
-            float contentHeight = Mathf.Max(scrollBody.height, settingsContentHeight);
+            float contentHeight = settingsScrollState.ResolveContentHeight(activeTab, scrollBody.height);
+            Vector2 scroll = new Vector2(
+                settingsScrollState.ScrollX(activeTab),
+                settingsScrollState.ScrollY(activeTab));
             Rect viewRect = new Rect(0f, 0f, scrollBody.width - 24f, contentHeight);
             Widgets.BeginScrollView(scrollBody, ref scroll, viewRect);
             Listing_Standard list = new Listing_Standard();
@@ -81,17 +83,32 @@ namespace OrderedWork
             list.maxOneColumn = true;
             list.Begin(viewRect);
 
-            if (settingsTab == TabRules)
+            switch ((SettingsModuleTab)activeTab)
             {
-                DrawRulesTab(list);
-            }
-            else
-            {
-                DrawGeneralTab(list);
+                case SettingsModuleTab.ClothingEquipment:
+                    DrawEquipmentTab(list);
+                    break;
+                case SettingsModuleTab.WorkType:
+                    DrawWorkTypeTab(list);
+                    break;
+                case SettingsModuleTab.SchedulerFocus:
+                    DrawSchedulerFocusTab(list);
+                    break;
+                case SettingsModuleTab.ZonesSafeZones:
+                    DrawZonesSafeZonesTab(list);
+                    break;
+                case SettingsModuleTab.AdvancedDiagnostics:
+                    DrawAdvancedDiagnosticsTab(list);
+                    break;
+                default:
+                    DrawGeneralTab(list);
+                    break;
             }
 
             list.End();
-            settingsContentHeight = list.CurHeight + 96f;
+            settingsScrollState.StoreScroll(activeTab, scroll.x, scroll.y);
+            settingsScrollState.StoreContentHeight(activeTab,
+                list.CurHeight + SettingsTabs.ContentBottomPadding);
             Widgets.EndScrollView();
         }
 

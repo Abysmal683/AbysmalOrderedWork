@@ -15,12 +15,12 @@
   <OrderedWork.Config.General.DenseButton>Test dense rank on colonists (log)</OrderedWork.Config.General.DenseButton>
   <OrderedWork.Config.General.DenseButtonTip>Run the dense-rank technical spike.</OrderedWork.Config.General.DenseButtonTip>
   <OrderedWork.Config.General.DangerSection>Danger zone</OrderedWork.Config.General.DangerSection>
-  <OrderedWork.Config.General.ResetInfo>Reset the mod configuration without touching pawn 1..N priorities.</OrderedWork.Config.General.ResetInfo>
+  <OrderedWork.Config.General.ResetInfo>Reset the whole mod configuration across all tabs without touching pawn 1..N priorities.</OrderedWork.Config.General.ResetInfo>
   <OrderedWork.Config.General.ResetButton>Reset config mod all</OrderedWork.Config.General.ResetButton>
-  <OrderedWork.Config.General.ResetTip>Reset all Ordered Work configuration.</OrderedWork.Config.General.ResetTip>
-  <OrderedWork.Config.General.ResetConfirmInfo>This clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched.</OrderedWork.Config.General.ResetConfirmInfo>
+  <OrderedWork.Config.General.ResetTip>Reset all Ordered Work configuration across every settings tab.</OrderedWork.Config.General.ResetTip>
+  <OrderedWork.Config.General.ResetConfirmInfo>This resets the whole mod configuration across all tabs: clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched.</OrderedWork.Config.General.ResetConfirmInfo>
   <OrderedWork.Config.General.ResetConfirm>Confirm reset config mod all</OrderedWork.Config.General.ResetConfirm>
-  <OrderedWork.Config.General.ResetConfirmTip>Confirm the full configuration reset.</OrderedWork.Config.General.ResetConfirmTip>
+  <OrderedWork.Config.General.ResetConfirmTip>Confirm the full mod configuration reset across all tabs.</OrderedWork.Config.General.ResetConfirmTip>
   <OrderedWork.Config.General.CancelReset>Cancel reset</OrderedWork.Config.General.CancelReset>
   <OrderedWork.Config.General.CancelResetTip>Cancel the pending configuration reset.</OrderedWork.Config.General.CancelResetTip>
   <OrderedWork.Config.General.BackupWarning>No work type or giver is ever deleted. Back up your save before applying.</OrderedWork.Config.General.BackupWarning>
@@ -122,8 +122,15 @@
   <OrderedWork.Config.SplitMerge.SelectMarker>(select)</OrderedWork.Config.SplitMerge.SelectMarker>
   <OrderedWork.Config.SplitMerge.SplitSaved>Split saved: {0} (restart to apply).</OrderedWork.Config.SplitMerge.SplitSaved>
   <OrderedWork.Config.SplitMerge.MergeSaved>Merge saved for {0} (restart to apply).</OrderedWork.Config.SplitMerge.MergeSaved>
-  <OrderedWork.Config.RulesUI.RulesTab>Rules</OrderedWork.Config.RulesUI.RulesTab>
-  <OrderedWork.Config.RulesUI.GeneralTab>General</OrderedWork.Config.RulesUI.GeneralTab>
+  <OrderedWork.Config.SettingsTab.General>General</OrderedWork.Config.SettingsTab.General>
+  <OrderedWork.Config.SettingsTab.ClothingEquipment>Clothing / Equipment</OrderedWork.Config.SettingsTab.ClothingEquipment>
+  <OrderedWork.Config.SettingsTab.WorkType>WorkType</OrderedWork.Config.SettingsTab.WorkType>
+  <OrderedWork.Config.SettingsTab.SchedulerFocus>Scheduler / Focus</OrderedWork.Config.SettingsTab.SchedulerFocus>
+  <OrderedWork.Config.SettingsTab.ZonesSafeZones>Zones / Safe zones</OrderedWork.Config.SettingsTab.ZonesSafeZones>
+  <OrderedWork.Config.SettingsTab.AdvancedDiagnostics>Advanced / Diagnostics</OrderedWork.Config.SettingsTab.AdvancedDiagnostics>
+  <OrderedWork.Config.SchedulerFocus.Section>Scheduler / Focus</OrderedWork.Config.SchedulerFocus.Section>
+  <OrderedWork.Config.SchedulerFocus.Note>Schedule presets and hourly focus editors stay in the pawn Details Schedule tab and their own panels.</OrderedWork.Config.SchedulerFocus.Note>
+  <OrderedWork.Config.Diagnostics.VerboseHint>Verbose diagnostics adds detailed equipment and per-pawn safe-zone output to Player.log; enable only while diagnosing.</OrderedWork.Config.Diagnostics.VerboseHint>
   <OrderedWork.Config.WorkTab.ViewDraw>View: Draw</OrderedWork.Config.WorkTab.ViewDraw>
   <OrderedWork.Config.WorkTab.OpenTip>Open Work Control (Draw view)</OrderedWork.Config.WorkTab.OpenTip>
   <OrderedWork.Config.WorkTab.Priority>Priority {0} of {1} (above vanilla 4)</OrderedWork.Config.WorkTab.Priority>
