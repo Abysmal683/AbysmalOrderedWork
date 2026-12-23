@@ -67,7 +67,8 @@ namespace OrderedWork.UI
             LaneCache? cached;
             if (entry != null && laneCache != null && laneCache.TryGetValue(pawn, out cached)
                 && cached.Version == version && cached.Data != null
-                && tick - cached.Tick < 60)
+                && UiRefreshRules.IsFresh(cached.Tick, tick,
+                    OrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 return cached.Data;
             }

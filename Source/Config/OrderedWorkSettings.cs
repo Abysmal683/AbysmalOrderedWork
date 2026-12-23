@@ -19,6 +19,7 @@ namespace OrderedWork
         public bool workControlDragSlotBody = true;
         public bool workControlZoneColumn = ZonePolicyRules.DefaultWorkControlZoneColumn;
         public int workControlZoneColumnVersion;
+        public int uiRefreshIntervalTicks = UiRefreshRules.DefaultIntervalTicks;
         public bool focusPlanningEnabled = DefaultFocusPlanningEnabled;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
@@ -52,6 +53,21 @@ namespace OrderedWork
         public int safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;
         public int safeZoneDistanceWeight = SafeZoneWeights.DefaultDistance;
         public int safeZoneComfortWeight = SafeZoneWeights.DefaultComfort;
+
+        /// <summary>
+        /// UI snapshot refresh interval in ticks, resolved and clamped from the
+        /// current settings. Only view caches read this; game logic and jobs never do.
+        /// </summary>
+        public static int UiRefreshIntervalTicks
+        {
+            get { return ResolveUiRefreshIntervalTicks(OrderedWorkMod.Settings); }
+        }
+
+        public static int ResolveUiRefreshIntervalTicks(OrderedWorkSettings? settings)
+        {
+            return UiRefreshRules.ResolveInterval(
+                settings != null ? (int?)settings.uiRefreshIntervalTicks : null);
+        }
 
         /// <summary>
         /// Configured focus priority column count (1..8). Runtime, policy and UI all
@@ -158,6 +174,12 @@ namespace OrderedWork
             Scribe_Values.Look(ref workControlZoneColumn, "workControlZoneColumn",
                 ZonePolicyRules.DefaultWorkControlZoneColumn);
             Scribe_Values.Look(ref workControlZoneColumnVersion, "workControlZoneColumnVersion", 0);
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                uiRefreshIntervalTicks = UiRefreshRules.ResolveInterval(uiRefreshIntervalTicks);
+            }
+            Scribe_Values.Look(ref uiRefreshIntervalTicks, "uiRefreshIntervalTicks",
+                UiRefreshRules.DefaultIntervalTicks);
             Scribe_Values.Look(ref focusPlanningEnabled, "focusPlanningEnabled", DefaultFocusPlanningEnabled);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
@@ -229,6 +251,7 @@ namespace OrderedWork
                 focusPriorityColumns = HourFocusStack.ClampPriorityColumns(focusPriorityColumns);
                 workControlZoneColumn = ZonePolicyRules.ResolveWorkControlZoneColumn(
                     workControlZoneColumn, ref workControlZoneColumnVersion);
+                uiRefreshIntervalTicks = UiRefreshRules.ResolveInterval(uiRefreshIntervalTicks);
                 safeZoneDangerWeight = SafeZoneWeights.Clamp(safeZoneDangerWeight);
                 safeZoneTemperatureWeight = SafeZoneWeights.Clamp(safeZoneTemperatureWeight);
                 safeZoneEnvironmentWeight = SafeZoneWeights.Clamp(safeZoneEnvironmentWeight);

@@ -101,7 +101,9 @@ namespace OrderedWork.UI
         private EquipmentCatalogSnapshot GetEquipmentCatalog()
         {
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            if (equipmentCatalogCache == null || tick - equipmentCatalogTick > 60)
+            if (equipmentCatalogCache == null
+                || !UiRefreshRules.IsFresh(equipmentCatalogTick, tick,
+                    OrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 equipmentCatalogCache = EquipmentCatalogBuilder.Build(pawn);
                 equipmentCatalogTick = tick;

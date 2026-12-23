@@ -70,7 +70,8 @@ namespace OrderedWork.UI
                 equipmentPawnPlanPawn == pawn &&
                 equipmentPawnPlanOrderVersion == entry.orderVersion &&
                 equipmentPawnPlanTrackerVersion == EquipmentDressTracker.Version &&
-                tick - equipmentPawnPlanTick < 60)
+                UiRefreshRules.IsFresh(equipmentPawnPlanTick, tick,
+                    OrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 return equipmentPawnPlanCache;
             }

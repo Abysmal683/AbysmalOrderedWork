@@ -233,7 +233,14 @@ namespace OrderedWork.UI
         {
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             string signature = (searchText ?? "") + "\u001f" + (workFilterText ?? "") + "\u001f"
-                + invertWorkFilter + "\u001f" + workFilterScope + "\u001f" + sortDescending + "\u001f" + allColonists.Count;
+                + filtering + "\u001f" + invertWorkFilter + "\u001f" + workFilterScope + "\u001f"
+                + sortDescending + "\u001f" + allColonists.Count;
+            if (cachedFilteredColonists != null
+                && UiRefreshRules.IsSnapshotReusable(cachedFilterSignature, signature,
+                    cachedFilterTick, tick, OrderedWorkSettings.UiRefreshIntervalTicks))
+            {
+                return cachedFilteredColonists;
+            }
             cachedFilteredColonists = filtering
                 ? allColonists.Where(p => IsSearchMatch(p) && MatchesLineWorkFilter(p)).ToList()
                 : new List<Pawn>(allColonists);

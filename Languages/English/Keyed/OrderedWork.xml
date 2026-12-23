@@ -505,6 +505,8 @@
   <OrderedWork.Config.General.WorkControlDragGapTip>On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting.</OrderedWork.Config.General.WorkControlDragGapTip>
   <OrderedWork.Config.General.WorkControlZoneColumn>Show Work Control zone column</OrderedWork.Config.General.WorkControlZoneColumn>
   <OrderedWork.Config.General.WorkControlZoneColumnTip>On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column.</OrderedWork.Config.General.WorkControlZoneColumnTip>
+  <OrderedWork.Config.General.UiRefreshInterval>UI snapshot refresh interval: {0} ticks</OrderedWork.Config.General.UiRefreshInterval>
+  <OrderedWork.Config.General.UiRefreshIntervalTip>Only affects view snapshot cache refresh (Work Control rows, search/filter snapshots, tooltips and detail panels). It never changes game logic, jobs, work rules or store refresh rates.</OrderedWork.Config.General.UiRefreshIntervalTip>
   <OrderedWork.Config.General.FocusPriorityColumns>Focus priority columns: {0}</OrderedWork.Config.General.FocusPriorityColumns>
   <OrderedWork.Config.General.LockManualPrimary>Lock manually equipped primary</OrderedWork.Config.General.LockManualPrimary>
   <OrderedWork.Config.General.LockManualPrimaryTip>On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged.</OrderedWork.Config.General.LockManualPrimaryTip>

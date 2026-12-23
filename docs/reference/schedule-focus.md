@@ -517,11 +517,15 @@ and the 24 hour cells share the remaining width proportionally.
   `Dialog_SafeZoneCandidatePicker`, `Dialog_SafeZoneScopePicker`,
   `Dialog_ZoneManagerApplyAllNormalZone`, and the Details Zone module. `UiMiniCheck` was
   removed in Round 48 with the map-selector link checks.
-- Pure test coverage (suite 336): `TestZoneFeatureGateRules`,
+- Pure test coverage (suite 343): `TestZoneFeatureGateRules`,
   `TestZoneFeatureUiAndReleaseRules`, `TestZoneHiddenScheduleLayout`,
   `TestZoneManagerHiddenSafeZoneLayout`, `TestWorkControlZoneControlsHiddenLayout`,
   `TestFocusPlanningSettingGate`,
   `TestFocusPlanningHiddenScheduleLayout`, `TestSettingsTabMapping`,
+  `TestUiRefreshRulesDefaultsAndClamp`, `TestUiRefreshRulesFreshness`,
+  `TestUiRefreshRulesSnapshotReuse`, `TestFrameTimingAccumulatorSummary`,
+  `TestFrameTimingAccumulatorFrameWindow`, `TestFrameTimingAccumulatorClockReset`,
+  `TestFrameTimingElapsedAndSanitize`,
   `TestSafeZoneWeights`, `TestSafeZoneWeightedScore`,
   `TestSafeZoneScoreHelpers`, `TestSafeZoneSelectionKeepsSafeCurrent`,
   `TestSafeZoneSelectionBestAndTieBreak`, `TestSafeZoneSelectionFallback`,

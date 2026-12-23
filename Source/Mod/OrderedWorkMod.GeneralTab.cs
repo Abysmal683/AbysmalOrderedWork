@@ -256,6 +256,17 @@ namespace OrderedWork
                     ref Settings.workControlZoneColumn,
                     ConfigText("OrderedWork.Config.General.WorkControlZoneColumnTip",
                         "On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column."));
+                Settings.uiRefreshIntervalTicks = UiRefreshRules.ResolveInterval(Settings.uiRefreshIntervalTicks);
+                Rect refreshRow = list.GetRect(UiSpacing.ControlHeight);
+                TooltipHandler.TipRegion(refreshRow,
+                    ConfigText("OrderedWork.Config.General.UiRefreshIntervalTip",
+                        "Only affects view snapshot cache refresh (Work Control rows, search/filter snapshots, tooltips and detail panels). It never changes game logic, jobs, work rules or store refresh rates."));
+                int refreshValue = Mathf.RoundToInt(Widgets.HorizontalSlider(refreshRow,
+                    Settings.uiRefreshIntervalTicks,
+                    UiRefreshRules.MinIntervalTicks, UiRefreshRules.MaxIntervalTicks, true,
+                    string.Format(ConfigText("OrderedWork.Config.General.UiRefreshInterval",
+                        "UI snapshot refresh interval: {0} ticks"), Settings.uiRefreshIntervalTicks)));
+                Settings.uiRefreshIntervalTicks = UiRefreshRules.ClampInterval(refreshValue);
             }
             list.Gap(UiSpacing.MediumLarge);
 

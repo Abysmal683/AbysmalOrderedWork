@@ -16,7 +16,8 @@ namespace OrderedWork.UI
         private void DrawTopSkills(Rect rect)
         {
             int ticks = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            if (ticks - skillTooltipCacheTick >= 60)
+            if (!UiRefreshRules.IsFresh(skillTooltipCacheTick, ticks,
+                OrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 skillTooltipCache.Clear();
                 skillTooltipCacheTick = ticks;

@@ -409,6 +409,20 @@ namespace OrderedWork.Tests
                 TestFocusPlanningSettingGate);
             Run("Settings tab scroll state isolates offsets and measured heights",
                 TestSettingsTabScrollState);
+            Run("Ui refresh rules default, clamp and resolve missing or invalid intervals",
+                TestUiRefreshRulesDefaultsAndClamp);
+            Run("Ui refresh rules freshness handles interval boundaries and clock reset",
+                TestUiRefreshRulesFreshness);
+            Run("Ui refresh snapshot reuse requires matching signature and freshness",
+                TestUiRefreshRulesSnapshotReuse);
+            Run("Frame timing accumulator formats one invariant summary and resets",
+                TestFrameTimingAccumulatorSummary);
+            Run("Frame timing accumulator emits after the frame window",
+                TestFrameTimingAccumulatorFrameWindow);
+            Run("Frame timing accumulator drops the old window on clock reset",
+                TestFrameTimingAccumulatorClockReset);
+            Run("Frame timing elapsed conversion and sample sanitization",
+                TestFrameTimingElapsedAndSanitize);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -10500,6 +10514,104 @@ namespace OrderedWork.Tests
             AssertEqualFloat(900f - 4f - 80f, visibleZonesX);
             AssertEqualFloat(visibleZonesX - 4f - visibleToggleWidth,
                 visibleToggleX);
+        }
+
+        private static void TestUiRefreshRulesDefaultsAndClamp()
+        {
+            AssertEqual(60, UiRefreshRules.DefaultIntervalTicks);
+            AssertEqual(15, UiRefreshRules.MinIntervalTicks);
+            AssertEqual(250, UiRefreshRules.MaxIntervalTicks);
+            AssertEqual(60, UiRefreshRules.ResolveInterval(null));
+            AssertEqual(60, UiRefreshRules.ResolveInterval(0));
+            AssertEqual(60, UiRefreshRules.ResolveInterval(-20));
+            AssertEqual(15, UiRefreshRules.ResolveInterval(5));
+            AssertEqual(60, UiRefreshRules.ResolveInterval(60));
+            AssertEqual(250, UiRefreshRules.ResolveInterval(999));
+            AssertEqual(15, UiRefreshRules.ClampInterval(-4));
+            AssertEqual(15, UiRefreshRules.ClampInterval(0));
+            AssertEqual(250, UiRefreshRules.ClampInterval(999));
+        }
+
+        private static void TestUiRefreshRulesFreshness()
+        {
+            Assert(UiRefreshRules.IsFresh(100, 100, 60), "same tick is fresh");
+            Assert(UiRefreshRules.IsFresh(100, 159, 60), "tick before interval is fresh");
+            Assert(!UiRefreshRules.IsFresh(100, 160, 60), "interval reached is stale");
+            Assert(!UiRefreshRules.IsFresh(-1, 0, 60), "unset cache is stale");
+            Assert(!UiRefreshRules.IsFresh(500, 10, 60), "clock reset or new game is stale");
+            Assert(!UiRefreshRules.IsFresh(100, 99, 60), "backward clock is stale");
+            Assert(UiRefreshRules.IsFresh(100, 120, 0), "invalid interval falls back to default 60");
+            Assert(UiRefreshRules.IsFresh(100, 110, 5), "below-min interval clamps to 15");
+            Assert(!UiRefreshRules.IsFresh(100, 115, 5), "clamped interval 15 expires at 15");
+        }
+
+        private static void TestUiRefreshRulesSnapshotReuse()
+        {
+            Assert(UiRefreshRules.IsSnapshotReusable("a\u001fb", "a\u001fb", 100, 130, 60),
+                "matching fresh snapshot is reused");
+            Assert(!UiRefreshRules.IsSnapshotReusable("a\u001fb", "a\u001fc", 100, 130, 60),
+                "filter change rebuilds");
+            Assert(!UiRefreshRules.IsSnapshotReusable("a\u001fb", "a\u001fb", 100, 160, 60),
+                "stale snapshot rebuilds");
+            Assert(!UiRefreshRules.IsSnapshotReusable("a\u001fb", "a\u001fb", 500, 10, 60),
+                "clock reset rebuilds");
+            Assert(!UiRefreshRules.IsSnapshotReusable(null, "a\u001fb", 100, 130, 60),
+                "missing snapshot rebuilds");
+        }
+
+        private static void TestFrameTimingAccumulatorSummary()
+        {
+            FrameTimingAccumulator accumulator = new FrameTimingAccumulator();
+            Assert(accumulator.AddSample(10, 2, 3, 5, 100) == null, "first sample waits");
+            Assert(accumulator.AddSample(20, 4, 6, 10, 101) == null, "second sample waits");
+            string summary = accumulator.AddSample(30, 6, 9, 15, 160);
+            AssertEqual("WorkControl frame timing: frames=3 avg=20.00ms max=30.00ms top=4.00ms palette=6.00ms grid=10.00ms tick=160",
+                summary ?? "");
+            Assert(accumulator.AddSample(5, 1, 2, 2, 200) == null,
+                "summary resets the accumulator");
+        }
+
+        private static void TestFrameTimingAccumulatorFrameWindow()
+        {
+            FrameTimingAccumulator accumulator = new FrameTimingAccumulator();
+            string summary = null;
+            for (int i = 0; i < FrameTimingAccumulator.SummaryFrameInterval; i++)
+            {
+                summary = accumulator.AddSample(1, 0.25, 0.25, 0.5, 10);
+                if (i < FrameTimingAccumulator.SummaryFrameInterval - 1)
+                {
+                    Assert(summary == null, "summary waits for the frame window");
+                }
+            }
+            Assert(summary != null, "frame window emits a summary");
+            Assert(summary.Contains("frames=250 "), "frame window counts every frame");
+            Assert(summary.Contains("avg=1.00ms max=1.00ms top=0.25ms palette=0.25ms grid=0.50ms tick=10"),
+                "frame window aggregates phases");
+        }
+
+        private static void TestFrameTimingAccumulatorClockReset()
+        {
+            FrameTimingAccumulator accumulator = new FrameTimingAccumulator();
+            Assert(accumulator.AddSample(10, 2, 3, 5, 1000) == null, "old game sample waits");
+            Assert(accumulator.AddSample(4, 1, 1, 2, 5) == null,
+                "clock reset starts a new window");
+            string summary = accumulator.AddSample(6, 2, 2, 2, 65);
+            AssertEqual("WorkControl frame timing: frames=2 avg=5.00ms max=6.00ms top=1.50ms palette=1.50ms grid=2.00ms tick=65",
+                summary ?? "");
+        }
+
+        private static void TestFrameTimingElapsedAndSanitize()
+        {
+            AssertEqualFloat(1000f, (float)FrameTimingRules.ElapsedMilliseconds(0, 1000, 1000));
+            AssertEqualFloat(2500f, (float)FrameTimingRules.ElapsedMilliseconds(100, 600, 200));
+            AssertEqualFloat(0f, (float)FrameTimingRules.ElapsedMilliseconds(100, 50, 1000));
+            AssertEqualFloat(0f, (float)FrameTimingRules.ElapsedMilliseconds(0, 100, 0));
+            FrameTimingAccumulator accumulator = new FrameTimingAccumulator();
+            Assert(accumulator.AddSample(-10, double.NaN, double.PositiveInfinity, 2, 0) == null,
+                "invalid sample waits");
+            string summary = accumulator.AddSample(2, 1, 0, 1, 60);
+            AssertEqual("WorkControl frame timing: frames=2 avg=1.00ms max=2.00ms top=0.50ms palette=0.00ms grid=1.50ms tick=60",
+                summary ?? "");
         }
 
         private static void AssertBetween(float value, float a, float b)

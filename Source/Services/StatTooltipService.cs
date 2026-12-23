@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Core;
 using RimWorld;
 using Verse;
 
@@ -21,7 +22,8 @@ namespace OrderedWork.Services
         public void Tick()
         {
             int ticks = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
-            if (ticks - cacheTick >= 60)
+            if (!UiRefreshRules.IsFresh(cacheTick, ticks,
+                OrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 cache.Clear();
                 cacheTick = ticks;

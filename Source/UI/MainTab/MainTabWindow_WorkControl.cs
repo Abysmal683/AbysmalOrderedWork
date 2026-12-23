@@ -64,6 +64,7 @@ namespace OrderedWork.UI
         private float resizeStartHeight;
 
         private readonly WorkControlInteraction interaction = new WorkControlInteraction();
+        private readonly FrameTimingAccumulator frameTiming = new FrameTimingAccumulator();
         private List<Pawn>? cachedFilteredColonists;
         private string? cachedFilterSignature;
         private int cachedFilterTick = -1;
@@ -80,7 +81,61 @@ namespace OrderedWork.UI
             }
         }
 
+        private static void AddElapsed(ref long phaseStart, ref double accumulator)
+        {
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            accumulator += FrameTimingRules.ElapsedMilliseconds(phaseStart, now,
+                System.Diagnostics.Stopwatch.Frequency);
+            phaseStart = now;
+        }
+
         public override void DoWindowContents(Rect inRect)
+        {
+            if (!OrderedWorkMod.IsLogEnabled(OrderedWorkLogCategory.WorkControl))
+            {
+                long ignoredPhaseStart = 0L;
+                double ignoredTop = 0d;
+                double ignoredPalette = 0d;
+                double ignoredGrid = 0d;
+                DrawContents(inRect, false, ref ignoredPhaseStart, ref ignoredTop,
+                    ref ignoredPalette, ref ignoredGrid);
+                return;
+            }
+
+            long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            long phaseStart = frameStart;
+            double topMs = 0d;
+            double paletteMs = 0d;
+            double gridMs = 0d;
+            int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
+            try
+            {
+                DrawContents(inRect, true, ref phaseStart, ref topMs,
+                    ref paletteMs, ref gridMs);
+            }
+            finally
+            {
+                try
+                {
+                    long frameEnd = System.Diagnostics.Stopwatch.GetTimestamp();
+                    string? summary = frameTiming.AddSample(
+                        FrameTimingRules.ElapsedMilliseconds(frameStart, frameEnd,
+                            System.Diagnostics.Stopwatch.Frequency),
+                        topMs, paletteMs, gridMs, tick);
+                    if (summary != null)
+                    {
+                        OrderedWorkMod.DebugLog(summary, OrderedWorkLogCategory.WorkControl);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Timing must never break frame drawing.
+                }
+            }
+        }
+
+        private void DrawContents(Rect inRect, bool timing, ref long phaseStart,
+            ref double topMs, ref double paletteMs, ref double gridMs)
         {
             // MainTabWindow normally updates its own bottom-anchored rectangle each frame.
             // Our override must do it too, otherwise the resize grip changes only the setting.
@@ -130,6 +185,10 @@ namespace OrderedWork.UI
             Rect recommendRect = new Rect(detailsRect.x - UiSpacing.Gap - 98f, titleY  + UiSpacing.Gap, 98f, UiSpacing.ControlHeight);
             Rect clothesRect = new Rect(recommendRect.x - UiSpacing.Gap - 80f, titleY  + UiSpacing.Gap, 80f, UiSpacing.ControlHeight);
             DrawTopControls(clothesRect, recommendRect, detailsRect, viewRect);
+            if (timing)
+            {
+                AddElapsed(ref phaseStart, ref topMs);
+            }
 
             List<WorkTypeDef> available = WorkOrderService.GetAvailableWorkTypes();
             List<WorkTypeDef> paletteTypes = GetPaletteOrder(available)
@@ -152,6 +211,10 @@ namespace OrderedWork.UI
                 ref paletteTooltipSuppressFrame,
                 interaction.BeginPaletteDrag,
                 WorkControlInteraction.GetSelectedColonists());
+            if (timing)
+            {
+                AddElapsed(ref phaseStart, ref paletteMs);
+            }
 
             // Search row below the palette, above the matrix.
             DrawSearchRow(searchY);
@@ -203,6 +266,10 @@ namespace OrderedWork.UI
                         ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoMatch", "No pawns match")
                         : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists");
                 DrawCentered(bodyRect, emptyMessage);
+                if (timing)
+                {
+                    AddElapsed(ref phaseStart, ref topMs);
+                }
                 return;
             }
 
@@ -210,6 +277,10 @@ namespace OrderedWork.UI
             foreach (Pawn pawn in colonists)
             {
                 maxLane = Mathf.Max(maxLane, WorkControlRows.BuildLane(pawn).types.Count);
+            }
+            if (timing)
+            {
+                AddElapsed(ref phaseStart, ref topMs);
             }
 
             float vThickness = WorkGridScrollView.Thickness;
@@ -241,6 +312,10 @@ namespace OrderedWork.UI
             WorkControlGrid.Draw(bodyRect, namesViewport, zoneViewport, visibleZoneWidth, laneViewport, vTrack, hTrack,
                 leftWidth, laneContentWidth, contentHeight, colonists, available, autoHide,
                 ref gridScroll, interaction);
+            if (timing)
+            {
+                AddElapsed(ref phaseStart, ref gridMs);
+            }
         }
 
         /// <summary>Top grip: drag up to grow the panel, down to shrink it; 4 pawn rows minimum.</summary>

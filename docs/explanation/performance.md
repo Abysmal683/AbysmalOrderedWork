@@ -9,7 +9,7 @@ status: stale
 
 # Frame-time and update strategy
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-23** (frame optimization pass: optional UI refresh interval and Work Control timing logs).
 
 The mod must not tie gameplay rules to frame rate. UI draw runs every frame; work rules run on ticks or explicit events.
 
@@ -21,11 +21,11 @@ The mod must not tie gameplay rules to frame rate. UI draw runs every frame; wor
 
 ### Work Control lane cache
 
-`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. The cache also refreshes at most every 60 ticks.
+`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. The cache also refreshes at most every `OrderedWorkSettings.UiRefreshIntervalTicks` (default 60, range 15..250) through `UiRefreshRules.IsFresh`.
 
 ### Work Control filter snapshot
 
-`GetFilteredColonists` caches the filtered pawn list by search text, Work filter, invert flag, scope and colonist count. It refreshes at most every 60 ticks; filter changes invalidate it through the signature.
+`GetFilteredColonists` caches the filtered pawn list by search text, Work filter, invert flag, scope, sort direction, filtering flag and colonist count. It returns the cached list only while the signature matches and `UiRefreshRules.IsSnapshotReusable`/`IsFresh` reports it fresh; filter changes, expiry, a negative cache tick and backward clock jumps (clock reset/new game) rebuild it.
 
 ### Equipment catalog
 
@@ -68,9 +68,17 @@ reserve filters before sorting and call `CanReach` only while walking the
 ranked candidates. The remaining inventory-haul helper still filters the full
 list before sorting; keep it separate from candidate selection.
 
+### Optional UI refresh interval
+
+`OrderedWorkSettings.uiRefreshIntervalTicks` is persisted (Scribe key `uiRefreshIntervalTicks`, default 60; missing keeps 60, positive values clamp to 15..250, invalid/missing resolved to 60) and exposed in Config → General → Work Control as `UI snapshot refresh interval: {0} ticks`. Pure `UiRefreshRules` owns the default/min/max constants, `ClampInterval`, `ResolveInterval`, `IsFresh` and `IsSnapshotReusable`. Only view snapshot caches use `OrderedWorkSettings.UiRefreshIntervalTicks`: `WorkControlRows.BuildLane`, `GetFilteredColonists`, `Dialog_WorkControlDetails` equipment catalog and pawn plan caches, `WorkPanel` skill tooltips and `StatTooltipService`. Gameplay/job/backoff/store TTLs (600/300/250 ticks) stay independent; the setting never changes game logic or jobs.
+
+### Work Control frame timing logs
+
+When `OrderedWorkMod.IsLogEnabled(OrderedWorkLogCategory.WorkControl)` is true, `MainTabWindow_WorkControl.DoWindowContents` records total frame draw and top/filter, palette and grid phases with `Stopwatch.GetTimestamp()` and the pure `FrameTimingRules.ElapsedMilliseconds`. `FrameTimingAccumulator` accumulates frames, average/max totals and phase sums; every 250 frames or 60 ticks it returns one aggregated `WorkControl frame timing: ...` line (InvariantCulture, includes frame count, avg/max ms, phase averages and tick) emitted through `OrderedWorkMod.DebugLog(..., OrderedWorkLogCategory.WorkControl)` and resets. When the category is disabled only the category check runs: no Stopwatch reads, timing accumulation or allocations. Timing failures are caught and never break drawing. Clock resets drop the partial window. The runtime large-colony frame-time check remains pending.
+
 ### Existing tick budgets
 
-`HourFocusService` runs once per 2500 ticks. VSE discovery retries every 300 ticks. Stat/skill tooltips cache for 60 ticks.
+`HourFocusService` runs once per 2500 ticks. VSE discovery retries every 300 ticks. Stat/skill tooltips cache for the configured UI refresh interval (default 60 ticks).
 
 ## Rules
 
