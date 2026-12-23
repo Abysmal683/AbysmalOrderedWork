@@ -160,4 +160,101 @@ namespace OrderedWork.Core
             return Math.Max(0, Math.Max(0, carried) - keep);
         }
     }
+
+    /// <summary>
+    /// Pure cleanup keep/drop rules. Cleanup keeps only what the resolved plan
+    /// requires (required inventory groups, selections, primary alternatives and
+    /// explicit extra required defs) and releases every other stack locally.
+    /// Anchors and storage destinations are never consulted.
+    /// </summary>
+    public static class InventoryCleanupRules
+    {
+        public static HashSet<string> RequiredDefs(EquipmentPlan? plan)
+        {
+            return RequiredDefs(plan, null);
+        }
+
+        public static HashSet<string> RequiredDefs(EquipmentPlan? plan,
+            IEnumerable<string>? extraRequiredDefs)
+        {
+            HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
+            if (plan == null)
+            {
+                return required;
+            }
+            foreach (InventoryPlanEntry entry in plan.InventoryEntries)
+            {
+                if (entry == null || entry.Target <= 0 || entry.Deactivated)
+                {
+                    continue;
+                }
+                foreach (InventoryAlternativeState alternative in entry.ActiveAlternatives)
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        required.Add(alternative.DefName);
+                    }
+                }
+            }
+            foreach (EquipmentSelection selection in plan.Selections)
+            {
+                if (!string.IsNullOrWhiteSpace(selection.DefName))
+                {
+                    required.Add(selection.DefName);
+                }
+            }
+            foreach (string defName in plan.PrimaryEquipmentAlternatives
+                ?? new List<string>())
+            {
+                if (!string.IsNullOrWhiteSpace(defName))
+                {
+                    required.Add(defName);
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName))
+            {
+                required.Add(plan.PrimaryEquipmentDefName);
+            }
+            if (extraRequiredDefs != null)
+            {
+                foreach (string defName in extraRequiredDefs)
+                {
+                    if (!string.IsNullOrWhiteSpace(defName))
+                    {
+                        required.Add(defName);
+                    }
+                }
+            }
+            return required;
+        }
+
+        public static bool Keeps(string? defName, ISet<string>? required)
+        {
+            return !string.IsNullOrWhiteSpace(defName) && required != null
+                && required.Contains(defName);
+        }
+
+        public static List<string> SurplusDefNames(
+            IEnumerable<string>? carriedDefNames, ISet<string>? required)
+        {
+            List<string> surplus = new List<string>();
+            if (carriedDefNames == null)
+            {
+                return surplus;
+            }
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string defName in carriedDefNames)
+            {
+                if (string.IsNullOrWhiteSpace(defName) || Keeps(defName, required))
+                {
+                    continue;
+                }
+                if (seen.Add(defName))
+                {
+                    surplus.Add(defName);
+                }
+            }
+            return surplus;
+        }
+    }
 }

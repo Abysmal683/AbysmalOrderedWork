@@ -10,7 +10,6 @@ namespace OrderedWork.Services
         private sealed class Snapshot
         {
             public int Radius;
-            public bool AllowCleanupDrop;
             public List<string> WorkTypes = new List<string>();
         }
 
@@ -28,7 +27,6 @@ namespace OrderedWork.Services
             copied = new Snapshot
             {
                 Radius = settings.radius,
-                AllowCleanupDrop = settings.allowCleanupDrop,
                 WorkTypes = settings.workTypes != null
                     ? new List<string>(settings.workTypes)
                     : new List<string>()
@@ -47,7 +45,6 @@ namespace OrderedWork.Services
                 return false;
             }
             settings.radius = copied.Radius;
-            settings.allowCleanupDrop = copied.AllowCleanupDrop;
             settings.workTypes = new List<string>(copied.WorkTypes);
             return true;
         }

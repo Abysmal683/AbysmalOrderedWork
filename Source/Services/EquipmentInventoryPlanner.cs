@@ -180,7 +180,6 @@ namespace OrderedWork.Services
                 }
                 jobs.AddRange(takes);
                 jobs.Add(EquipmentJobFactory.CleanInventory(
-                    new CleanupDestination(pawn.Position, null),
                     new List<Thing> { worseThing }));
                 return;
             }

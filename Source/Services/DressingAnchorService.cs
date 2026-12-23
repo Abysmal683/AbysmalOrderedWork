@@ -87,21 +87,6 @@ namespace OrderedWork.Services
                 || thing is Building_Bookcase;
         }
 
-        internal static Thing? FindNearestReleaseAnchor(Pawn pawn)
-        {
-            if (pawn?.Map == null)
-            {
-                return null;
-            }
-            PathCostCache costs = new PathCostCache();
-            return FindAnchors(pawn.Map)
-                .Where(anchor => Get(anchor)?.allowCleanupDrop == true)
-                .Where(anchor => pawn.CanReach(anchor, PathEndMode.ClosestTouch,
-                    Danger.Deadly))
-                .OrderBy(anchor => costs.Cost(pawn, anchor))
-                .FirstOrDefault();
-        }
-
         internal static Thing? FindNearestAnchor(Pawn pawn,
             WorkTypeDef? workType)
         {
@@ -182,12 +167,9 @@ namespace OrderedWork.Services
                         + " radius=" + anchorRadius
                         + " pawnPathDistance=" + pawnDistance.ToString("0.##")
                         + " withinVision=" + withinVision
-                        + " allowCleanup=" + (settings?.allowCleanupDrop == true)
                         + " workTypes=" + (settings?.workTypes == null
                             || settings.workTypes.Count == 0
-                                ? (settings?.allowCleanupDrop == true
-                                    ? "none"
-                                    : "all")
+                                ? "all"
                                 : string.Join("|", settings.workTypes))
                         + " matches=" + matches
                         + " reachable=" + reachable
@@ -229,10 +211,8 @@ namespace OrderedWork.Services
             }
             if (settings.workTypes == null || settings.workTypes.Count == 0)
             {
-                // Empty work-type list means "all" only for a normal anchor.
-                // A cleanup-only anchor with no WorkTypes is a basket, not a
-                // dressing anchor.
-                return !settings.allowCleanupDrop;
+                // Empty work-type list means "all WorkTypes" for search.
+                return true;
             }
             return settings.workTypes.Contains(workType.defName);
         }
@@ -447,13 +427,9 @@ namespace OrderedWork.Services
             List<string>? workTypes = settings?.workTypes;
             if (workTypes == null || workTypes.Count == 0)
             {
-                return settings?.allowCleanupDrop == true
-                    ? OrderedWorkText.T(
-                        "OrderedWork.Alert.DressingAnchorOverlap.CleanupOnly",
-                        "cleanup only")
-                    : OrderedWorkText.T(
-                        "OrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
-                        "all WorkTypes");
+                return OrderedWorkText.T(
+                    "OrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
+                    "all WorkTypes");
             }
             if (workTypes.Count >= DefDatabase<WorkTypeDef>
                 .AllDefsListForReading.Count)
@@ -475,27 +451,10 @@ namespace OrderedWork.Services
         {
             DressingAnchorSettings? leftSettings = Get(left);
             DressingAnchorSettings? rightSettings = Get(right);
-            bool leftCleanup = leftSettings?.allowCleanupDrop == true;
-            bool rightCleanup = rightSettings?.allowCleanupDrop == true;
-            if (leftCleanup && rightCleanup)
-            {
-                return true;
-            }
-
             List<string>? leftTypes = leftSettings?.workTypes;
             List<string>? rightTypes = rightSettings?.workTypes;
-            bool leftAll = (leftTypes == null || leftTypes.Count == 0)
-                && !leftCleanup;
-            bool rightAll = (rightTypes == null || rightTypes.Count == 0)
-                && !rightCleanup;
-            bool leftHasWork = leftAll
-                || (leftTypes != null && leftTypes.Count > 0);
-            bool rightHasWork = rightAll
-                || (rightTypes != null && rightTypes.Count > 0);
-            if (!leftHasWork || !rightHasWork)
-            {
-                return false;
-            }
+            bool leftAll = leftTypes == null || leftTypes.Count == 0;
+            bool rightAll = rightTypes == null || rightTypes.Count == 0;
             if (leftAll || rightAll)
             {
                 return true;

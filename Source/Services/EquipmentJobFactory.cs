@@ -77,15 +77,9 @@ namespace OrderedWork.Services
             return JobMaker.MakeJob(JobDefOf.DropEquipment, primary);
         }
 
-        internal static Job CleanInventory(CleanupDestination destination,
-            IReadOnlyList<Thing> items)
+        internal static Job CleanInventory(IReadOnlyList<Thing> items)
         {
-            Job job = JobMaker.MakeJob(EquipmentJobDefs.CleanInventory,
-                destination.Cell);
-            if (destination.Container != null)
-            {
-                job.targetB = new LocalTargetInfo(destination.Container);
-            }
+            Job job = JobMaker.MakeJob(EquipmentJobDefs.CleanInventory);
             job.targetQueueA = new List<LocalTargetInfo>();
             foreach (Thing item in items)
             {

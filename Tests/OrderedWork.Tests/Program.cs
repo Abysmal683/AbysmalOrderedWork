@@ -140,6 +140,9 @@ namespace OrderedWork.Tests
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
             Run("Pending work restore rules honor grace, cancellation and map discard", TestPendingWorkRestoreRules);
+            Run("Inventory cleanup keeps plan required defs and drops surplus", TestInventoryCleanupRequiredDefs);
+            Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
+            Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
             Run("Equipment editor context cell selection clears weapon and inventory", TestEquipmentEditorContextCellClearsPickers);
             Run("Equipment editor context keeps modes exclusive", TestEquipmentEditorContextModesExclusive);
@@ -3078,6 +3081,122 @@ namespace OrderedWork.Tests
             AssertEqual(2, PendingWorkRestoreRules.SurplusToRelease(2, 1, 1));
             AssertEqual(1, PendingWorkRestoreRules.SurplusToRelease(1, 1, 1));
             AssertEqual(0, PendingWorkRestoreRules.SurplusToRelease(-1, 0, 2));
+        }
+
+        private static void TestInventoryCleanupRequiredDefs()
+        {
+            EquipmentPlan plan = new EquipmentPlan();
+            InventoryPlanEntry food = new InventoryPlanEntry
+            {
+                GroupId = "food",
+                Target = 2,
+                Count = 2
+            };
+            food.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Meal",
+                Priority = 0,
+                Active = true
+            });
+            food.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Pemmican",
+                Priority = 1,
+                Active = true
+            });
+            food.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Berries",
+                Priority = 2,
+                Active = false
+            });
+            plan.InventoryEntries.Add(food);
+            InventoryPlanEntry zeroTarget = new InventoryPlanEntry
+            {
+                GroupId = "zero",
+                Target = 0
+            };
+            zeroTarget.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Chocolate",
+                Active = true
+            });
+            plan.InventoryEntries.Add(zeroTarget);
+            InventoryPlanEntry deactivated = new InventoryPlanEntry
+            {
+                GroupId = "off",
+                Target = 1,
+                Deactivated = true
+            };
+            deactivated.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Beer",
+                Active = true
+            });
+            plan.InventoryEntries.Add(deactivated);
+            plan.Selections.Add(new EquipmentSelection
+            {
+                DefName = "Parka",
+                Source = EquipmentSelectionSource.Forced
+            });
+            plan.PrimaryEquipmentDefName = "Rifle";
+            plan.PrimaryEquipmentAlternatives.Add("Club");
+
+            HashSet<string> required = InventoryCleanupRules.RequiredDefs(plan);
+
+            Assert(required.Contains("Meal"), "active alternatives stay required");
+            Assert(required.Contains("Pemmican"), "every active alternative stays required");
+            Assert(!required.Contains("Berries"), "inactive alternative is not required");
+            Assert(!required.Contains("Chocolate"), "zero-target group contributes no required def");
+            Assert(!required.Contains("Beer"), "deactivated group contributes no required def");
+            Assert(required.Contains("Parka"), "forced/player selection stays required");
+            Assert(required.Contains("Rifle"), "primary stays required");
+            Assert(required.Contains("Club"), "primary alternative stays required");
+            AssertEqual(5, required.Count);
+        }
+
+        private static void TestInventoryCleanupExtraRequiredDefs()
+        {
+            EquipmentPlan plan = new EquipmentPlan();
+            plan.PrimaryEquipmentDefName = "Rifle";
+
+            HashSet<string> required = InventoryCleanupRules.RequiredDefs(plan,
+                new[] { "Bandage", " ", "" });
+            Assert(required.Contains("Rifle"), "plan primary stays required");
+            Assert(required.Contains("Bandage"), "explicit extra required def stays");
+            Assert(!required.Contains(" "), "blank extras are ignored");
+            Assert(!required.Contains("Pickaxe"),
+                "ended WorkType def is dropped unless explicitly required");
+
+            HashSet<string> explicitExtra = InventoryCleanupRules.RequiredDefs(plan,
+                new[] { "Pickaxe" });
+            Assert(explicitExtra.Contains("Pickaxe"),
+                "explicit extra required def stays required");
+            AssertEqual(0, InventoryCleanupRules.RequiredDefs(null).Count);
+            AssertEqual(0, InventoryCleanupRules.RequiredDefs(null, new[] { "Bandage" }).Count);
+        }
+
+        private static void TestInventoryCleanupSurplusDefs()
+        {
+            HashSet<string> required = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "Meal",
+                "Rifle"
+            };
+            List<string> surplus = InventoryCleanupRules.SurplusDefNames(
+                new[] { "Meal", "Parka", "Rifle", "Parka", null, "", "Meal" },
+                required);
+            AssertSequence(new[] { "Parka" }, surplus);
+            Assert(InventoryCleanupRules.Keeps("Meal", required),
+                "required def is kept");
+            Assert(!InventoryCleanupRules.Keeps("Parka", required),
+                "non-required def is dropped");
+            Assert(!InventoryCleanupRules.Keeps(null, required),
+                "missing def is never kept");
+            Assert(!InventoryCleanupRules.Keeps("Meal", null),
+                "missing required set keeps nothing");
+            Assert(InventoryCleanupRules.SurplusDefNames(null, required).Count == 0,
+                "missing carried list has no surplus");
         }
 
         private static void TestEquipmentJobDefStoreFlags()

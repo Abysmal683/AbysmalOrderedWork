@@ -145,17 +145,11 @@ namespace OrderedWork.Services
                 HashSet<string> workOnlyDefs = InventoryCleanupService
                     .ResolveConfiguredSetDefs(pending.workTypeDefName, sets);
                 HashSet<string> nextRequired = NextWorkTypeRequiredDefs(pawn, sets);
-                IntVec3 origin = pending.hasOrigin
-                    && new IntVec3(pending.originX, 0, pending.originZ).IsValid
-                    ? new IntVec3(pending.originX, 0, pending.originZ)
-                    : pawn.PositionHeld;
-                PathCostCache costs = new PathCostCache();
                 jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan, sets,
-                    endedWorkType, costs, ignoreBusy: true, dressJobs: jobs,
+                    endedWorkType, ignoreBusy: true, dressJobs: jobs,
                     trimExcess: true,
                     extraWorkOnlyDefs: workOnlyDefs,
                     extraRequiredDefs: nextRequired,
-                    origin: origin,
                     ignoreThrottle: true,
                     allowEmptyPlan: true,
                     maxItems: int.MaxValue));

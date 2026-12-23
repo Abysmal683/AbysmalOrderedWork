@@ -602,12 +602,11 @@
   <OrderedWork.Equipment.WeaponCaC>CaC</OrderedWork.Equipment.WeaponCaC>
   <OrderedWork.Equipment.DressingAnchorOn>Ancla de vestir (activa)</OrderedWork.Equipment.DressingAnchorOn>
   <OrderedWork.Equipment.DressingAnchorOff>Ancla de vestir (inactiva)</OrderedWork.Equipment.DressingAnchorOff>
-  <OrderedWork.Equipment.DressingAnchorTip>Usa este almacén como lugar preferido para vestirse y dejar ropa de trabajo.</OrderedWork.Equipment.DressingAnchorTip>
+  <OrderedWork.Equipment.DressingAnchorTip>Usa este almacén como referencia de búsqueda para vestirse y equipo de trabajo.</OrderedWork.Equipment.DressingAnchorTip>
   <OrderedWork.Equipment.DressingAnchorRadius>Radio de búsqueda: {0}</OrderedWork.Equipment.DressingAnchorRadius>
   <OrderedWork.Equipment.DressingAnchorWorkTypes>WorkTypes: {0}</OrderedWork.Equipment.DressingAnchorWorkTypes>
   <OrderedWork.Equipment.DressingAnchorArea>Área: modelo del beacon orbital. Las paredes y puertas cerradas bloquean la búsqueda.</OrderedWork.Equipment.DressingAnchorArea>
   <OrderedWork.Equipment.DressingAnchorGroup>Grupo: {0}</OrderedWork.Equipment.DressingAnchorGroup>
-  <OrderedWork.Equipment.DressingAnchorCleanupDrop>Permitir dejar sobrantes en esta ancla</OrderedWork.Equipment.DressingAnchorCleanupDrop>
   <OrderedWork.Equipment.DressingAnchorOverlaps>Se superpone con: {0}</OrderedWork.Equipment.DressingAnchorOverlaps>
   <OrderedWork.Equipment.DressingAnchorConfigure>Configurar ancla...</OrderedWork.Equipment.DressingAnchorConfigure>
   <OrderedWork.Equipment.DressingAnchorCopyPage>Copiar página del ancla</OrderedWork.Equipment.DressingAnchorCopyPage>
@@ -626,7 +625,7 @@
   <OrderedWork.Equipment.DressingAnchorToggleAll>Todo</OrderedWork.Equipment.DressingAnchorToggleAll>
   <OrderedWork.Equipment.DressingAnchorToggleNone>Ninguno</OrderedWork.Equipment.DressingAnchorToggleNone>
   <OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>Ningún WorkType coincide.</OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>
-  <OrderedWork.Equipment.DressingAnchorRequireConfig>Selecciona al menos un WorkType o activa la limpieza en esta ancla.</OrderedWork.Equipment.DressingAnchorRequireConfig>
+  <OrderedWork.Equipment.DressingAnchorRequireConfig>Selecciona al menos un WorkType.</OrderedWork.Equipment.DressingAnchorRequireConfig>
   <OrderedWork.Equipment.AnchorAdded>Ancla de vestir añadida.</OrderedWork.Equipment.AnchorAdded>
   <OrderedWork.Equipment.AnchorRemoved>Ancla de vestir eliminada.</OrderedWork.Equipment.AnchorRemoved>
   <OrderedWork.Alert.DressingAnchorOverlap.Label>Anclas de vestir superpuestas</OrderedWork.Alert.DressingAnchorOverlap.Label>
