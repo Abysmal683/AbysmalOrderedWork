@@ -40,8 +40,10 @@ namespace OrderedWork.Services
             result.AddRange(capacity);
             result.AddRange(jobs.Where(job => job != null
                 && EquipmentJobDefs.IsInventoryWear(job)));
-            // Vanilla free-cell wear is a real parallel optimizer, but it is
-            // cheaper to place it before the walking route.
+            // Vanilla Wear without a spawned route target (unspawned apparel
+            // with no spawned container) is not a walking job; keep it before
+            // the route. Vanilla Wear from an outfit stand or container travels
+            // to the container cell and joins the route below.
             result.AddRange(jobs.Where(job => job != null
                 && job.def == JobDefOf.Wear && !IsTravelJob(job)));
             List<Job> orderedRoute = NearestNeighbour(pawn, routeInput, pathCosts);
@@ -73,10 +75,9 @@ namespace OrderedWork.Services
                 }
                 route.Add(best);
                 remaining.Remove(best);
-                Thing? target = TravelTarget(best);
-                if (target != null)
+                if (TryRouteTarget(best, out _, out IntVec3 cell))
                 {
-                    current = target.Position;
+                    current = cell;
                 }
             }
             return route;
@@ -85,28 +86,53 @@ namespace OrderedWork.Services
         private static float TravelCost(Pawn pawn, Job job, IntVec3 from,
             PathCostCache pathCosts)
         {
-            Thing? target = TravelTarget(job);
-            return target != null
+            return TryRouteTarget(job, out Thing? target, out _) && target != null
                 ? pathCosts.Cost(pawn, target, from)
                 : float.MaxValue;
         }
 
         // A held item is not spawned: container jobs travel to the container
-        // building (targetB), never to the item. Unspawned items without a
-        // spawned container keep no route cell instead of an invalid one.
-        private static Thing? TravelTarget(Job? job)
+        // building, never to the item. The container is targetB when the job
+        // names it (take from container, wear from outfit stand legacy) or the
+        // item's ParentHolder building (vanilla JobDefOf.Wear from an outfit
+        // stand or apparel source), and the route cell is the container
+        // InteractionCell. Unspawned items without a spawned container keep no
+        // route cell instead of an invalid one.
+        private static bool TryRouteTarget(Job? job, out Thing? target,
+            out IntVec3 cell)
         {
+            target = null;
+            cell = IntVec3.Invalid;
             if (job == null)
             {
-                return null;
+                return false;
             }
-            Thing? container = job.targetB.Thing;
             Thing? item = job.targetA.Thing;
-            return EquipmentRouteRules.TryResolveRouteTarget(
+            Thing? container = job.targetB.Thing
+                ?? EquipmentStockService.ContainerThing(item);
+            if (!EquipmentRouteRules.TryResolveRouteTarget(
                     container?.Spawned == true, item?.Spawned == true,
-                    out bool useContainer)
-                ? (useContainer ? container : item)
-                : null;
+                    out bool useContainer))
+            {
+                return false;
+            }
+            if (useContainer)
+            {
+                if (container == null)
+                {
+                    return false;
+                }
+                target = container;
+                cell = EquipmentStockService.ContainerSearchCell(container);
+                return true;
+            }
+            if (item == null)
+            {
+                return false;
+            }
+            target = item;
+            cell = item.Position;
+            return true;
         }
 
         private static bool IsCapacityApparelJob(Job? job)
@@ -125,6 +151,20 @@ namespace OrderedWork.Services
                 || EquipmentJobDefs.IsTakeFromContainer(job))
             {
                 return job?.targetB.Thing?.Spawned == true;
+            }
+            if (job?.def == JobDefOf.Wear)
+            {
+                // Vanilla Wear from an outfit stand, apparel source or held
+                // container travels to the container building: the apparel is
+                // unspawned and has no map cell of its own.
+                Thing? apparel = job.targetA.Thing;
+                Thing? heldContainer = job.targetB.Thing
+                    ?? EquipmentStockService.ContainerThing(apparel);
+                if (EquipmentRouteRules.VanillaWearTravelsToContainer(
+                        apparel?.Spawned == true, heldContainer?.Spawned == true))
+                {
+                    return true;
+                }
             }
             if (job?.targetA.Thing?.Spawned != true)
             {

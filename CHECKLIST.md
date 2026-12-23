@@ -2,14 +2,14 @@
 
 Last updated: **2026-12-22**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **299/299**, localization **0/0**.
+Automated state: build **0/0**, tests **313/313**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 299 tests pass.
+- [x] 313 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -21,6 +21,7 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 - [x] Unified EquipmentEntry/ExecutionOrder for cells, weapon and inventory.
 - [x] Restored the pawn Profile inspect tab as a direct launcher for the per-pawn details.
 - [x] Removed diagnostic resize/tab logs.
+- [x] Equipment workflow refinement L1–L6 pure rules covered: log split/routing/throttle, plan-cycle/pending-wear, WorkDestination, AnchorStation, container source/swap, primary control modes + legacy migration, container-cell route (incl. vanilla Wear from a held source); suite 313.
 
 ## Completed cleanup
 
@@ -74,11 +75,11 @@ Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) f
 - [x] `Next active anchor` cycles/wraps, and the debug rings show every top-N center.
 - [x] `Anchors explored` changes the top-N ranked anchor search without limiting how many anchors exist.
 - [x] Overlap warnings use the effective radii and still ignore separate rooms.
-- [x] With Simple Sidearms and the setting on, Ordered Work stops all primary hand jobs; Sidearms chooses weapon/tool; explicit Sidearms intent wins.
+- [x] With Simple Sidearms loaded and `equipmentPrimaryMode = Secondary`, Ordered Work yields all automatic primary hand jobs; Sidearms chooses weapon/tool; explicit Sidearms intent wins. `Primary` keeps Ordered Work's choice with a conflict warning; `Off` skips automatic primary everywhere while explicit actions still work.
 - [x] With Simple Sidearms disabled, the base Ordered Work equipment behavior loads and runs.
 - [x] Without Sidearms, the work-tool pass wins before forced/mandatory/tag during work, keeps a qualifying tool, upgrades to a better relevant-stat tool, and uses the dynamic `StatIndex` stats; forced primary resumes after work.
 - [x] Normal cooking does not select a butcher cleaver for butchery-only stats; butcher jobs still do.
-- [ ] Autonomy does not replace a work tool while mining/crafting/building; work-tool and anchor diagnostics appear in `Equipment / anchors`.
+- [ ] Autonomy does not replace a work tool while mining/crafting/building; work-tool and anchor diagnostics appear in `Equipment search / anchors` (256) and `Equipment verbose diagnostics` (512), lifecycle decisions in `Equipment lifecycle` (64).
 - [x] Anchor centers outside the pawn's search/vision radius are not selected unless whole-map is explicit.
 - [ ] Casual/other set dressing skips anchors and uses pawn-local vision or whole-map per the setting; WorkType dressing still uses anchors.
 - [x] The anchor search margin grows only the candidate range (16→32 at 100%), measured by actual path distance, without changing pawn or anchor areas.
@@ -89,7 +90,7 @@ Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) f
 - [ ] Interrupt a dress job and confirm remaining dress jobs are removed.
 - [ ] Equip Now / autonomous Equip Now releases non-required inventory; required plan entries remain.
 - [ ] With PUAH installed, non-required items are marked and unloaded by PUAH without duplicate haul jobs.
-- [ ] Without PUAH, cleanup drops every surplus stack locally at the pawn cell (no travel, no reserved destination cell, no storage/container routing).
+- [ ] Without PUAH, cleanup drops every surplus stack at a compatible nearby anchor station drop cell (near its `InteractionCell`) or the pawn cell (no storage/container routing, no reserved destination cell).
 - [ ] Pre-work cleanup runs without PUAH only on a different work session or carried surplus and leaves required items; PUAH pre-work remains a plain handoff.
 - [ ] Pre-work skips dressing when the work target is already reserved; cleanup drops surplus at the pawn's feet instead of walking into reserved storage.
 - [ ] Reservation release does not throw when a target/map is missing.
@@ -102,7 +103,13 @@ Use [validate-equipment-runtime.md](docs/how-to/validate-equipment-runtime.md) f
 - [ ] Anchor Accept rejects an empty WorkType list; Default saves all WorkTypes; X/Esc discards.
 - [ ] PUAH unload is queued after the dress jobs, not before.
 - [ ] Biocoded items do not satisfy Required/stock for another pawn; their owner appears in Actual/Primary/Required tooltips.
-- [ ] `OrderedWork_TakeFromContainer` jobs appear as pending inventory cards; container jobs route by the container cell.
+- [ ] `OrderedWork_TakeFromContainer` jobs appear as pending inventory cards; container jobs route by the container cell, including vanilla `JobDefOf.Wear` from an outfit stand/apparel source (container `InteractionCell`), while spawned ground Wear and take/equip are unchanged.
+- [ ] Log split runtime: Lifecycle / Search+Anchors / Verbose checkboxes gate the right lines, repeated PreWork begin/allowed/no-jobs summaries dedupe and throttle (600 ticks), per-pawn SafeZone lines need `Safe zones` + `Equipment verbose diagnostics`.
+- [ ] One plan per cycle runtime: no double dress/equip across sources while a plan job is pending, pending-as-worn blocks a second slot piece, queued work job does not plan twice, same-signature no-op backoff holds 600 ticks.
+- [ ] `WorkDestination` runtime: table/building `InteractionCell`, bed, patient/unit and work-area target drive search origin, anchor eligibility (hospital Doctor/patient) and release.
+- [ ] Anchor station runtime: WorkType-filtered apparel/primary/inventory search, local release at a compatible anchor near route/destination, PUAH mark/handoff only, pawn-cell fallback, vanilla replaced-clothing drops untouched.
+- [ ] Vanilla mannequin wear: automatic/direct `JobDefOf.Wear` from outfit stand/apparel source reserves the stand, walks to `InteractionCell`, drops replaced apparel and never swaps onto the stand; only explicit `UseOutfitStand` swaps old clothing/weapon onto the stand.
+- [ ] 3-state primary runtime: `Off` (explicit still works), `Secondary` with/without Simple Sidearms, `Primary` conflict warning; legacy `equipmentAutoPrimary` + `equipmentDeferWeaponsToSidearms` configs migrate to the right mode.
 - [ ] Container extraction: outfit stand weapon uses single vanilla Equip; bookcase/shelf inventory uses the container take job; forbidden/unreachable/non-player containers are not offered.
 - [ ] Equipment gizmo left-click equips now; right-click radius/whole-map and the pawn Equipment tab.
 - [ ] Pawn inspect-pane `Profile` tab is visible and opens the per-pawn details.

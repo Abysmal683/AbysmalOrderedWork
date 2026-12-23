@@ -9,7 +9,7 @@ status: current
 
 # Post-work and inventory cleanup — implementation plan
 
-Last reviewed: **2026-12-22** (L3 WorkDestination + anchor release station)
+Last reviewed: **2026-12-22** (L1–L6: split log scopes, L3 WorkDestination + anchor release station, L4 vanilla `JobDefOf.Wear` from outfit stands with explicit-only swap, L5 3-state `equipmentPrimaryMode`, L6 container-cell route for vanilla Wear and suite 313)
 
 This document records the design boundary and current implementation. Inventory
 cleanup is implemented for Equip Now, autonomous Equip Now, post-work session
@@ -32,6 +32,17 @@ inventory trim are implemented; runtime in-game validation remains pending.
   hash) is remembered with a 600-tick backoff; repeat pre-work for short jobs of
   the same WorkType skips rebuilding until the cycle changes (new WorkType,
   changed worn/equipment state, explicit manual action or backoff elapsed).
+- Logs: lifecycle/cleanup/PUAH decisions use `Equipment` (64), anchor/search
+  summaries use `EquipmentSearch` (256) and probes/skips/plan details use
+  `EquipmentVerbose` (512); repeated PreWork begin/allowed/no-jobs summaries are
+  deduped per pawn + state with a 600-tick throttle so the log is not flooded.
+- Mannequin/vanilla wear: apparel in an outfit stand or any `IApparelSource`
+  uses vanilla `JobDefOf.Wear` (reserves the parent holder, walks to its
+  `InteractionCell`, removes through `IApparelSource.RemoveApparel`, replaced
+  apparel drops); only the explicit vanilla `UseOutfitStand` action swaps worn
+  clothing/weapon onto the stand. Concrete job ordering resolves the container
+  cell for those Wear jobs through `EquipmentRouteRules` and
+  `EquipmentStockService.ContainerThing`/`ContainerSearchCell`.
 
 ## Current state
 
@@ -240,7 +251,12 @@ Automated pure coverage now asserts the post-work rules:
 - required-stack surplus math (`SurplusToRelease`) and policy schema 10;
 - WorkDestination resolution (`WorkDestinationRules`), destination-reference
   anchor eligibility and release-station selection (`AnchorStationRules`),
-  including the hospital Doctor/patient anchor and emergency gating checks.
+  including the hospital Doctor/patient anchor and emergency gating checks;
+- container-cell route rules (`EquipmentRouteRules.TryResolveRouteTarget` and
+  `VanillaWearTravelsToContainer`) for held items and vanilla Wear from a
+  spawned container;
+- log category split/routing, SafeZone verbose gating and throttle
+  (`OrderedWorkLogRouting`, `OrderedWorkLogThrottle`).
 
 Runtime/in-game validation remains pending for the job/hook scenarios:
 

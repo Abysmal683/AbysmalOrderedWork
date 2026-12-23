@@ -347,8 +347,6 @@ namespace OrderedWork.Core
     /// </summary>
     public static class OutfitStandSwapRules
     {
-        public const string VanillaSwapJobDefName = "UseOutfitStand";
-
         public static bool MovesWornApparelToStand(OutfitStandSwapAction action)
         {
             return action == OutfitStandSwapAction.ExplicitSwapOutfit;
@@ -393,6 +391,19 @@ namespace OrderedWork.Core
         {
             useContainer = containerSpawned;
             return containerSpawned || itemSpawned;
+        }
+
+        /// <summary>
+        /// Vanilla JobDefOf.Wear for unspawned apparel held by a spawned building
+        /// (outfit stand, kid outfit stand, apparel source or generic container)
+        /// travels to the container: the apparel is not on the map and has no
+        /// cell. Spawned ground Wear stays a free-cell job and unspawned apparel
+        /// without a spawned container has no route target.
+        /// </summary>
+        public static bool VanillaWearTravelsToContainer(bool itemSpawned,
+            bool containerSpawned)
+        {
+            return !itemSpawned && containerSpawned;
         }
     }
 

@@ -155,6 +155,7 @@ namespace OrderedWork.Tests
             Run("Container extraction rules gate building use and classify item sources", TestEquipmentContainerRules);
             Run("Outfit stand swap rules match vanilla explicit-only swap", TestOutfitStandSwapRules);
             Run("Equipment route rules measure the container cell for held items", TestEquipmentRouteRules);
+            Run("Equipment route rules treat vanilla Wear from a container as travel", TestVanillaWearRouteRules);
             Run("Primary control rules resolve all six mode and Sidearms combinations", TestPrimaryControlRules);
             Run("Primary control rules gate automatic and explicit primary planning", TestPrimaryControlPlanningGate);
             Run("Primary control legacy settings migrate to Off, Secondary or Primary", TestPrimaryControlLegacyMigration);
@@ -3768,6 +3769,23 @@ namespace OrderedWork.Tests
                 "unspawned item without a spawned container has no route cell");
             Assert(!useContainer,
                 "no container cell is used when the container is not spawned");
+        }
+
+        private static void TestVanillaWearRouteRules()
+        {
+            // L6 cure: vanilla JobDefOf.Wear for unspawned apparel held by a
+            // spawned building (outfit stand / apparel source / container) is a
+            // travel job to the container cell. Spawned ground Wear stays a
+            // free-cell job and unspawned apparel without a spawned container
+            // keeps no route target.
+            Assert(EquipmentRouteRules.VanillaWearTravelsToContainer(false, true),
+                "unspawned apparel in a spawned container is a travel Wear job");
+            Assert(!EquipmentRouteRules.VanillaWearTravelsToContainer(true, true),
+                "spawned ground Wear is not a container travel job");
+            Assert(!EquipmentRouteRules.VanillaWearTravelsToContainer(false, false),
+                "unspawned apparel without a spawned container is not a travel job");
+            Assert(!EquipmentRouteRules.VanillaWearTravelsToContainer(true, false),
+                "spawned apparel never travels to a container");
         }
 
         private static void TestPrimaryControlRules()

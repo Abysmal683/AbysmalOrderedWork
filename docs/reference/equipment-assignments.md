@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, `equipmentAutoPrimary`, generic container extraction; suite 299).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; suite 313).
 
 
 Persistence split:
@@ -155,8 +155,6 @@ normalized by kind + groupId + def; the last value wins.
 - **Summary** renders the currently worn apparel's equipped offsets and special comp features only. It does not use the plan, weight or body-group coverage; Cells owns body coverage.
 - Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker (click selects, double-click or `Assign` assigns, `New set` creates; Up/Down move, Enter confirms, Esc closes); drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
 - The metadata detail panel and the separate worn-apparel list were removed from this tab; the editor keeps the metadata panel.
-
-## Post-work restore
 
 ## Post-work restore
 

@@ -14,7 +14,9 @@ status: draft
 
 - **EquipmentSet** — named selection of apparel + primary weapon + inventory items; stored per pawn/WorkType.
 - **EquipmentSetStore** — persistence of sets to profile JSON.
-- **DressingAnchor** — map-scoped radius/WorkType search reference (DressingAnchorService); anchors are never cleanup or storage destinations.
+- **DressingAnchor** — map-scoped radius/WorkType station for search and fast local release (DressingAnchorService); anchors are never storage destinations.
+- **PendingWorkRestore** — persisted post-work session (ended WorkType, session map id, session identity, optional anchor/origin, grace) in `PawnWorkOrder` (policy schema 10).
+- **PrimaryControlMode** — 3-state automatic primary/tool mode (`Off`=0, `Secondary`=1, `Primary`=2) scribed as `equipmentPrimaryMode`.
 
 ## EquipmentSet fields
 
@@ -38,7 +40,9 @@ status: draft
 | `EquipmentSet` | A named equipment configuration. |
 | `EquipmentExecutionService` | Orchestrates vanilla Wear/Equip jobs. |
 | `EquipmentPreWorkService` | Dresses pawn before work; skips emergency givers. |
-| `InventoryCleanupService` | Keeps plan-required defs (`InventoryCleanupRules.RequiredDefs`) and drops surplus inventory locally at the pawn (PUAH mark/handoff when installed); no storage destinations. |
+| `InventoryCleanupService` | Keeps plan-required defs (`InventoryCleanupRules.RequiredDefs`) and drops surplus inventory locally at the optional anchor station drop cell or the pawn cell (PUAH mark/handoff when installed); no storage destinations. |
+| `EquipmentDressTracker` | Single truth for one plan per tick cycle: pending plan jobs, pending-as-worn, no-op signature backoff and pending container-take inventory cards. |
+| `EquipmentRouteRules` | Pure route-cell rule for container travel jobs (take from container, vanilla Wear from an outfit stand/apparel source). |
 
 ## Storage
 

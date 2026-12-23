@@ -14,9 +14,9 @@ status: draft
 ## Equipment execution lifecycle
 
 1. **Idle** — pawn has no pending equipment action.
-2. **Pre-work dress** — `EquipmentPreWorkService` dresses pawn before work; skips emergency givers; minimal local release only on a different work session or carried surplus.
-3. **Equip Now** — `EquipmentExecutionService` runs vanilla Wear/Equip jobs for every assigned role.
-4. **Cleanup** — `InventoryCleanupService` keeps plan-required defs and drops surplus inventory locally at the pawn (PUAH mark/handoff when installed); no storage destinations.
+2. **Pre-work dress** — `EquipmentPreWorkService` dresses pawn before work using the job's `WorkDestination` reference; skips emergency givers; defers while any equipment plan job is pending (one plan per tick cycle); minimal local release only on a different work session or carried surplus.
+3. **Equip Now** — `EquipmentExecutionService` runs vanilla Wear/Equip jobs (or container take/equip) for every assigned role; automatic primary follows the 3-state `equipmentPrimaryMode`.
+4. **Cleanup** — `InventoryCleanupService` keeps plan-required defs and drops surplus inventory locally at the optional anchor station drop cell or the pawn cell (PUAH mark/handoff when installed); no storage destinations.
 5. **Done** — pawn equipped; tracking cleared.
 6. **Post-work restore** — `PendingWorkRestore` restores the normal plan after grace in a safe idle state, then trims and drops surplus locally.
 

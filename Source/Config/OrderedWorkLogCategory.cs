@@ -122,12 +122,5 @@ namespace OrderedWork
             lastTick = tick;
             return true;
         }
-
-        public void Reset()
-        {
-            hasValue = false;
-            lastKey = "";
-            lastTick = int.MinValue;
-        }
     }
 }
