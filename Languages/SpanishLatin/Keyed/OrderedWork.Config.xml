@@ -123,13 +123,14 @@
   <OrderedWork.Config.SplitMerge.SplitSaved>División guardada: {0} (reinicia para aplicar).</OrderedWork.Config.SplitMerge.SplitSaved>
   <OrderedWork.Config.SplitMerge.MergeSaved>Fusión guardada para {0} (reinicia para aplicar).</OrderedWork.Config.SplitMerge.MergeSaved>
   <OrderedWork.Config.SettingsTab.General>General</OrderedWork.Config.SettingsTab.General>
-  <OrderedWork.Config.SettingsTab.ClothingEquipment>Ropa / Equipo</OrderedWork.Config.SettingsTab.ClothingEquipment>
-  <OrderedWork.Config.SettingsTab.WorkType>Tipo de trabajo</OrderedWork.Config.SettingsTab.WorkType>
-  <OrderedWork.Config.SettingsTab.SchedulerFocus>Planificador / Foco</OrderedWork.Config.SettingsTab.SchedulerFocus>
-  <OrderedWork.Config.SettingsTab.ZonesSafeZones>Zonas / Zonas seguras</OrderedWork.Config.SettingsTab.ZonesSafeZones>
-  <OrderedWork.Config.SettingsTab.AdvancedDiagnostics>Avanzado / Diagnóstico</OrderedWork.Config.SettingsTab.AdvancedDiagnostics>
+  <OrderedWork.Config.SettingsTab.ClothingEquipment>Equipo</OrderedWork.Config.SettingsTab.ClothingEquipment>
+  <OrderedWork.Config.SettingsTab.WorkType>WorkType</OrderedWork.Config.SettingsTab.WorkType>
+  <OrderedWork.Config.SettingsTab.SchedulerFocus>Foco</OrderedWork.Config.SettingsTab.SchedulerFocus>
+  <OrderedWork.Config.SettingsTab.ZonesSafeZones>Zonas</OrderedWork.Config.SettingsTab.ZonesSafeZones>
+  <OrderedWork.Config.SettingsTab.AdvancedDiagnostics>Avanzado</OrderedWork.Config.SettingsTab.AdvancedDiagnostics>
   <OrderedWork.Config.SchedulerFocus.Section>Planificador / Foco</OrderedWork.Config.SchedulerFocus.Section>
   <OrderedWork.Config.SchedulerFocus.Note>Los preajustes de horario y los editores de foco por hora siguen en la pestaña Horario de los detalles del colono y en sus propios paneles.</OrderedWork.Config.SchedulerFocus.Note>
+  <OrderedWork.Config.SchedulerFocus.Inactive>La planificación de foco está desactivada. Los planes de foco y preajustes guardados se conservan, pero el foco por hora no se aplica y los módulos de Foco de Horario se ocultan.</OrderedWork.Config.SchedulerFocus.Inactive>
   <OrderedWork.Config.Diagnostics.VerboseHint>El diagnóstico detallado añade salida detallada de equipo y de zonas seguras por colono a Player.log; actívalo solo al diagnosticar.</OrderedWork.Config.Diagnostics.VerboseHint>
   <OrderedWork.Config.WorkTab.ViewDraw>Vista: Dibujo</OrderedWork.Config.WorkTab.ViewDraw>
   <OrderedWork.Config.WorkTab.OpenTip>Abrir Work Control (vista Dibujo)</OrderedWork.Config.WorkTab.OpenTip>

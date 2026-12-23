@@ -494,6 +494,8 @@
   <OrderedWork.Config.General.EquipmentSection>Equipment system</OrderedWork.Config.General.EquipmentSection>
   <OrderedWork.Config.General.EquipmentEnabled>Enable equipment system</OrderedWork.Config.General.EquipmentEnabled>
   <OrderedWork.Config.General.EquipmentEnabledTip>Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods.</OrderedWork.Config.General.EquipmentEnabledTip>
+  <OrderedWork.Config.General.FocusPlanningEnabled>Enable focus planning</OrderedWork.Config.General.FocusPlanningEnabled>
+  <OrderedWork.Config.General.FocusPlanningEnabledTip>Off: hides the Focus hour row and Focus Priorities/Remaining modules in the Schedule tab, stops hourly focus from being applied and restores active focus overlays to the base work order. Stored focus plans and presets stay saved.</OrderedWork.Config.General.FocusPlanningEnabledTip>
   <OrderedWork.Config.General.EquipmentIdleWholeMap>Search whole map outside work</OrderedWork.Config.General.EquipmentIdleWholeMap>
   <OrderedWork.Config.General.EquipmentIdleWholeMapTip>On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas.</OrderedWork.Config.General.EquipmentIdleWholeMapTip>
   <OrderedWork.Config.General.EquipmentDragGap>Show apparel drag slot body</OrderedWork.Config.General.EquipmentDragGap>

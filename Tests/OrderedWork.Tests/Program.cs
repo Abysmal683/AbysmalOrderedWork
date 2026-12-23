@@ -375,6 +375,8 @@ namespace OrderedWork.Tests
                 TestEllipsisSlackFitting);
             Run("Focus remaining rows continue the priority numbering", TestFocusRowNumbers);
             Run("Schedule tab metrics fit every module at the default window size", TestScheduleTabMetrics);
+            Run("Focus planning hidden schedule layout frees Focus space for Zone",
+                TestFocusPlanningHiddenScheduleLayout);
             Run("Schedule hours title row keeps its buttons beside the title without overlap",
                 TestScheduleHoursTitleRow);
             Run("Preset dialogs use a compact measured window size", TestPresetDialogWindowMetrics);
@@ -398,6 +400,8 @@ namespace OrderedWork.Tests
                 TestInventoryLocalNavigationRules);
             Run("Settings tabs use module-centered order and unique sections",
                 TestSettingsTabMapping);
+            Run("Focus planning setting defaults on and resolves the master gate",
+                TestFocusPlanningSettingGate);
             Run("Settings tab scroll state isolates offsets and measured heights",
                 TestSettingsTabScrollState);
 
@@ -6519,6 +6523,39 @@ namespace OrderedWork.Tests
                 "Shorter windows scroll the Schedule tab instead of forcing a taller minimum");
         }
 
+        private static void TestFocusPlanningHiddenScheduleLayout()
+        {
+            Assert(ScheduleTabMetrics.HoursModuleHeightFor(false)
+                    < ScheduleTabMetrics.HoursModuleHeightFor(true),
+                "Hiding the Focus row shrinks the Schedule hours module");
+            AssertEqualFloat(0f, ScheduleTabMetrics.FocusModuleHeightFor(false));
+            AssertEqualFloat(ScheduleTabMetrics.FocusModuleHeight,
+                ScheduleTabMetrics.FocusModuleHeightFor(true));
+            Assert(ScheduleTabMetrics.MinContentHeightFor(false)
+                    < ScheduleTabMetrics.MinContentHeightFor(true),
+                "Hiding Focus reduces the Schedule tab minimum content height");
+            AssertEqualFloat(
+                ScheduleTabMetrics.HoursModuleHeightFor(false)
+                    + ScheduleTabMetrics.ZoneMinHeight + ScheduleTabMetrics.ModuleGap,
+                ScheduleTabMetrics.MinContentHeightFor(false));
+            float viewport = ScheduleTabMetrics.DefaultViewportHeight;
+            float zoneOn = ScheduleTabMetrics.ZoneModuleHeight(viewport, true);
+            float zoneOff = ScheduleTabMetrics.ZoneModuleHeight(viewport, false);
+            AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight, zoneOn);
+            Assert(zoneOff > zoneOn, "The Zone module takes the freed Focus space");
+            AssertEqualFloat(
+                viewport - ScheduleTabMetrics.HoursModuleHeightFor(false)
+                    - ScheduleTabMetrics.ModuleGap,
+                zoneOff);
+            AssertEqualFloat(ScheduleTabMetrics.ZoneMinHeight,
+                ScheduleTabMetrics.ZoneModuleHeight(100f, false));
+            AssertEqualFloat(ScheduleTabMetrics.MinContentHeightFor(true),
+                ScheduleTabMetrics.MinContentHeight);
+            AssertEqualFloat(ScheduleTabMetrics.MinContentHeightFor(true)
+                    + ScheduleTabMetrics.ScrollGutter,
+                ScheduleTabMetrics.DefaultContentHeight);
+        }
+
         private static void TestScheduleHoursTitleRow()
         {
             ScheduleHoursTitleSlots row = ScheduleTabMetrics.HoursTitleRow(860f, 60f);
@@ -10207,6 +10244,16 @@ namespace OrderedWork.Tests
             }, SettingsTabs.LabelKeys);
             AssertSequence(new[]
             {
+                "General",
+                "Equipment",
+                "WorkType",
+                "Focus",
+                "Zones",
+                "Advanced"
+            }, SettingsTabs.LabelFallbacks);
+            AssertEqual("Advanced", SettingsTabs.LabelFallback(42));
+            AssertSequence(new[]
+            {
                 "general-core",
                 "general-work-control",
                 "general-profiles",
@@ -10235,6 +10282,18 @@ namespace OrderedWork.Tests
             AssertEqual(5, SettingsTabs.ClampTab(99));
             AssertEqual("OrderedWork.Config.SettingsTab.AdvancedDiagnostics",
                 SettingsTabs.LabelKey(42));
+        }
+
+        private static void TestFocusPlanningSettingGate()
+        {
+            Assert(HourFocusStack.DefaultFocusPlanningEnabled,
+                "Focus planning defaults on");
+            Assert(HourFocusStack.ResolveFocusPlanningEnabled(null),
+                "Missing settings resolve focus planning on for backwards compatibility");
+            Assert(HourFocusStack.ResolveFocusPlanningEnabled(true),
+                "Enabled settings keep focus planning on");
+            Assert(!HourFocusStack.ResolveFocusPlanningEnabled(false),
+                "Disabled settings turn focus planning off");
         }
 
         private static void TestSettingsTabScrollState()

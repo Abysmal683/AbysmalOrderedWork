@@ -30,7 +30,7 @@ namespace OrderedWork.UI
             this.controller = controller;
         }
 
-        internal void Draw(Rect moduleRect, Pawn pawn, Action<Rect, float, float, float> drawFocusRow)
+        internal void Draw(Rect moduleRect, Pawn pawn, Action<Rect, float, float, float>? drawFocusRow)
         {
             paint.PollReleased();
             if (Event.current != null && Event.current.type == EventType.MouseUp)
@@ -55,7 +55,7 @@ namespace OrderedWork.UI
             });
         }
 
-        private void DrawPanel(Rect content, Pawn pawn, Action<Rect, float, float, float> drawFocusRow)
+        private void DrawPanel(Rect content, Pawn pawn, Action<Rect, float, float, float>? drawFocusRow)
         {
             const float line = UiSpacing.ControlHeight;
             float width = content.width;
@@ -101,7 +101,10 @@ namespace OrderedWork.UI
             // and let the hour cells shrink proportionally when compressed.
             string hourLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour");
             string editLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit");
-            string focusLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Row", "Focus");
+            bool showFocusRow = drawFocusRow != null;
+            string focusLabel = showFocusRow
+                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Row", "Focus")
+                : "";
             float labelColumn = MeasureLabelColumn(hourLabel, editLabel, focusLabel);
             float hourWidth = Mathf.Max(1f, (width - labelColumn) / SchedulePreset.SlotCount);
             WorkPanel.DrawRowText(new Rect(0f, y, Mathf.Max(0f, labelColumn - UiSpacing.Pad), UiSpacing.CompactRowHeight), hourLabel);
@@ -115,9 +118,13 @@ namespace OrderedWork.UI
             y += UiSpacing.Micro;
             DrawScheduleRow(y, labelColumn, hourWidth, editLabel, pawn);
             y += 30f;
-            Widgets.DrawBoxSolid(new Rect(0f, y + UiSpacing.Pad, width, UiSpacing.Micro), UiColors.SectionSeparator);
-            y += UiSpacing.Pad + UiSpacing.Micro;
-            drawFocusRow?.Invoke(content, y, labelColumn, hourWidth);
+            if (showFocusRow)
+            {
+                Widgets.DrawBoxSolid(new Rect(0f, y + UiSpacing.Pad, width, UiSpacing.Micro),
+                    UiColors.SectionSeparator);
+                y += UiSpacing.Pad + UiSpacing.Micro;
+                drawFocusRow!(content, y, labelColumn, hourWidth);
+            }
         }
 
         private static float MeasureLabelColumn(string first, string second, string third)

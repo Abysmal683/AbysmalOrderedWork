@@ -57,11 +57,11 @@ namespace OrderedWork
         public static readonly string[] LabelFallbacks =
         {
             "General",
-            "Clothing / Equipment",
+            "Equipment",
             "WorkType",
-            "Scheduler / Focus",
-            "Zones / Safe zones",
-            "Advanced / Diagnostics"
+            "Focus",
+            "Zones",
+            "Advanced"
         };
 
         private static readonly string[][] SectionKeysByTab =
@@ -246,17 +246,39 @@ namespace OrderedWork
 
         private void DrawSchedulerFocusTab(Listing_Standard list)
         {
+            bool previousFocusPlanning = Settings.focusPlanningEnabled;
+            list.CheckboxLabeled(
+                ConfigText("OrderedWork.Config.General.FocusPlanningEnabled",
+                    "Enable focus planning"),
+                ref Settings.focusPlanningEnabled,
+                ConfigText("OrderedWork.Config.General.FocusPlanningEnabledTip",
+                    "Off: hides the Focus hour row and Focus Priorities/Remaining modules in the Schedule tab, stops hourly focus from being applied and restores active focus overlays to the base work order. Stored focus plans and presets stay saved."));
+            ScheduleTabMetrics.SetFocusPlanningVisible(Settings.focusPlanningEnabled);
+            if (previousFocusPlanning && !Settings.focusPlanningEnabled)
+            {
+                HourFocusService.OnFocusPlanningDisabled();
+            }
+            list.Gap(UiSpacing.RowPadding);
+
             if (DrawSettingsSection(list, SettingsTabs.SchedulerFocusSection,
                 ConfigText("OrderedWork.Config.SchedulerFocus.Section", "Scheduler / Focus")))
             {
-                DrawSettingsSlider(list, ref Settings.focusPriorityColumns,
-                    HourFocusStack.MinPriorityColumns, HourFocusStack.MaxPriorityColumns,
-                    string.Format(ConfigText("OrderedWork.Config.General.FocusPriorityColumns",
-                            "Focus priority columns: {0}"),
-                        HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns)));
-                Settings.focusPriorityColumns = HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns);
-                list.Label(ConfigText("OrderedWork.Config.SchedulerFocus.Note",
-                    "Schedule presets and hourly focus editors stay in the pawn Details Schedule tab and their own panels."));
+                if (Settings.focusPlanningEnabled)
+                {
+                    DrawSettingsSlider(list, ref Settings.focusPriorityColumns,
+                        HourFocusStack.MinPriorityColumns, HourFocusStack.MaxPriorityColumns,
+                        string.Format(ConfigText("OrderedWork.Config.General.FocusPriorityColumns",
+                                "Focus priority columns: {0}"),
+                            HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns)));
+                    Settings.focusPriorityColumns = HourFocusStack.ClampPriorityColumns(Settings.focusPriorityColumns);
+                    list.Label(ConfigText("OrderedWork.Config.SchedulerFocus.Note",
+                        "Schedule presets and hourly focus editors stay in the pawn Details Schedule tab and their own panels."));
+                }
+                else
+                {
+                    list.Label(ConfigText("OrderedWork.Config.SchedulerFocus.Inactive",
+                        "Focus planning is disabled. Stored focus plans and presets are kept, but hourly focus is not applied and the Schedule Focus modules are hidden."));
+                }
             }
             list.Gap(UiSpacing.MediumLarge);
         }

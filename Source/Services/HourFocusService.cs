@@ -29,8 +29,23 @@ namespace OrderedWork.Services
             states.Clear();
         }
 
+        /// <summary>
+        /// Restores pawns with an active hourly focus overlay to their stored base
+        /// work order and clears the runtime focus state. Safe to call repeatedly
+        /// and when no game or state is active.
+        /// </summary>
+        public static void OnFocusPlanningDisabled()
+        {
+            RestoreActiveFocus();
+        }
+
         public static void OnHourBoundary()
         {
+            if (!OrderedWorkSettings.FocusPlanningEnabled)
+            {
+                RestoreActiveFocus();
+                return;
+            }
             if (Find.Maps == null)
             {
                 return;
@@ -107,6 +122,42 @@ namespace OrderedWork.Services
             states[pawn] = new FocusState { Hour = hour, Signature = signature, HasFocus = hasFocus };
             OrderedWorkMod.DebugLog("Hour focus " + hour.ToString("00") + " for " + pawn.LabelShort
                 + ": " + (hasFocus ? string.Join(", ", focus) : "base order"), OrderedWorkLogCategory.Schedule);
+        }
+
+        private static void RestoreActiveFocus()
+        {
+            if (states.Count == 0)
+            {
+                return;
+            }
+            List<Pawn> activePawns = new List<Pawn>();
+            foreach (KeyValuePair<Pawn, FocusState> pair in states)
+            {
+                if (pair.Key == null || pair.Value == null || !pair.Value.HasFocus)
+                {
+                    continue;
+                }
+                activePawns.Add(pair.Key);
+            }
+            states.Clear();
+            if (activePawns.Count == 0 || Current.Game == null)
+            {
+                return;
+            }
+            for (int i = 0; i < activePawns.Count; i++)
+            {
+                Pawn pawn = activePawns[i];
+                if (pawn == null || pawn.Dead || pawn.Destroyed || pawn.workSettings == null)
+                {
+                    continue;
+                }
+                List<string> baseOrder = WorkOrderService.GetOrder(pawn) ?? new List<string>();
+                if (baseOrder.Count == 0)
+                {
+                    continue;
+                }
+                WorkOrderService.Apply(pawn, baseOrder, false);
+            }
         }
 
         private static List<string> FocusForHour(PawnWorkOrder? entry, int hour)

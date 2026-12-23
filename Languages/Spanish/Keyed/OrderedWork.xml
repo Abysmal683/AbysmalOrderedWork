@@ -494,6 +494,8 @@
   <OrderedWork.Config.General.EquipmentSection>Sistema de equipo</OrderedWork.Config.General.EquipmentSection>
   <OrderedWork.Config.General.EquipmentEnabled>Activar sistema de equipo</OrderedWork.Config.General.EquipmentEnabled>
   <OrderedWork.Config.General.EquipmentEnabledTip>Apagado: oculta la UI de equipo y no crea jobs de equipo. Úsalo para evitar conflictos con otros mods de ropa/loadout.</OrderedWork.Config.General.EquipmentEnabledTip>
+  <OrderedWork.Config.General.FocusPlanningEnabled>Activar planificación de foco</OrderedWork.Config.General.FocusPlanningEnabled>
+  <OrderedWork.Config.General.FocusPlanningEnabledTip>Desactivado: oculta la fila de hora de Foco y los módulos Prioridades/Restantes de Foco en la pestaña Horario, deja de aplicar el foco por hora y restaura los focos activos al orden de trabajo base. Los planes de foco y preajustes guardados se conservan.</OrderedWork.Config.General.FocusPlanningEnabledTip>
   <OrderedWork.Config.General.EquipmentIdleWholeMap>Buscar en todo el mapa fuera de trabajo</OrderedWork.Config.General.EquipmentIdleWholeMap>
   <OrderedWork.Config.General.EquipmentIdleWholeMapTip>Activado: la búsqueda inactiva/autónoma de equipo puede usar todo el mapa. Desactivado: se limita al área local configurada. El trabajo y las anclas siempre usan sus áreas locales.</OrderedWork.Config.General.EquipmentIdleWholeMapTip>
   <OrderedWork.Config.General.EquipmentDragGap>Mostrar cuerpo de ranura al arrastrar ropa</OrderedWork.Config.General.EquipmentDragGap>

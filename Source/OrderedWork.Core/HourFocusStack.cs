@@ -16,6 +16,16 @@ namespace OrderedWork.Core
         public const int MaxPriorityColumns = 8;
         public const int DefaultPriorityColumns = 3;
         public const int MaxFocus = MaxPriorityColumns;
+        public const bool DefaultFocusPlanningEnabled = true;
+
+        /// <summary>
+        /// Resolves the persisted focus planning master switch. Missing settings
+        /// (legacy configs or no loaded mod) keep focus planning enabled.
+        /// </summary>
+        public static bool ResolveFocusPlanningEnabled(bool? settingValue)
+        {
+            return !settingValue.HasValue || settingValue.Value;
+        }
 
         public static int ClampPriorityColumns(int columns)
         {

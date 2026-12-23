@@ -528,7 +528,9 @@ namespace OrderedWork.UI.Layout
     /// the bottom (R24 S18). The numbers are chosen so the whole tab fits the
     /// default 1100x720 window without scrolling and still stays resizable:
     /// the tab scrolls only when the viewport drops below <see cref="MinContentHeight"/>.
-    /// No Unity types, so it stays testable in the plain test runner.
+    /// With focus planning disabled the Focus hour row and Focus module are hidden
+    /// and the Zone module uses the freed space. No Unity types, so it stays
+    /// testable in the plain test runner.
     /// </summary>
     /// <summary>
     /// Pure slots for the Schedule hours title row (R26 S25): the title shares one row
@@ -553,20 +555,50 @@ namespace OrderedWork.UI.Layout
         public const float ModuleGap = UiSpacing.Small;
         /// <summary>Title row (title + Load/Save + brush) over the hour grid (R26 S25).</summary>
         public const float HoursModuleHeight = 136f;
+        public const float FocusHourRowHeight = 26f;
+        public const float FocusRowSeparatorHeight = UiSpacing.Pad + UiSpacing.Micro;
+        /// <summary>Hours module without the Focus hour row or its separator.</summary>
+        public const float HoursModuleHeightNoFocus =
+            HoursModuleHeight - FocusHourRowHeight - FocusRowSeparatorHeight;
         public const float FocusModuleHeight = 212f;
         public const float ZoneMinHeight = 160f;
         /// <summary>Zone content: title band, info, map, area, manage zones and the warning row.</summary>
         public const float ZoneContentHeight = 148f;
         public const float MinContentWidth = 860f;
         /// <summary>
-        /// Content height the Schedule tab receives at the default window: the minimum
-        /// content plus the scroll gutter, so the tab fits without scrolling (R26 S27).
+        /// Runtime focus visibility mirrored from the persisted focus planning master
+        /// switch by the settings and Schedule tab. Kept in the layout type so the
+        /// metrics stay loadable by the plain test runner without RimWorld types.
         /// </summary>
-        public const float DefaultContentHeight = MinContentHeight + ScrollGutter;
+        public static bool FocusPlanningVisible { get; private set; } = true;
+
+        public static void SetFocusPlanningVisible(bool visible)
+        {
+            FocusPlanningVisible = visible;
+        }
+
+        /// <summary>
+        /// Minimum Schedule tab content height. Focus planning ON keeps the original
+        /// focus-on baseline; OFF removes the Focus module and Focus hour row.
+        /// </summary>
+        public static float MinContentHeight => MinContentHeightFor(FocusPlanningVisible);
+        /// <summary>
+        /// Content height the Schedule tab receives at the default window: the focus-on
+        /// minimum content plus the scroll gutter, so the default window stays stable
+        /// and the tab fits without scrolling (R26 S27).
+        /// </summary>
+        public static float DefaultContentHeight => MinContentHeightFor(true) + ScrollGutter;
         /// <summary>View height after the scroll gutter at the default window size.</summary>
-        public const float DefaultViewportHeight = DefaultContentHeight - ScrollGutter;
-        public const float MinContentHeight =
-            HoursModuleHeight + FocusModuleHeight + ZoneMinHeight + ModuleGap * 2f;
+        public static float DefaultViewportHeight => DefaultContentHeight - ScrollGutter;
+
+        public static float MinContentHeightFor(bool focusVisible)
+        {
+            if (focusVisible)
+            {
+                return HoursModuleHeight + FocusModuleHeight + ZoneMinHeight + ModuleGap * 2f;
+            }
+            return HoursModuleHeightNoFocus + ZoneMinHeight + ModuleGap;
+        }
 
         // Parent detail window metrics (R26 S27): the window frame keeps the vanilla
         // 18 px margin per side plus the header/tab rows (64 + 28), top gap (8), side
@@ -577,7 +609,7 @@ namespace OrderedWork.UI.Layout
         public const float WindowChromeHeight = WindowMargin * 2f + HeaderChrome
             + UiSpacing.Small + UiSpacing.MediumLarge;
         public const float DefaultWindowWidth = 1100f;
-        public const float DefaultWindowHeight = DefaultContentHeight + WindowChromeHeight;
+        public static float DefaultWindowHeight => DefaultContentHeight + WindowChromeHeight;
         /// <summary>Minimum width that fits the Schedule tab viewport without horizontal scrolling.</summary>
         public const float MinWindowWidth = MinContentWidth + ScrollGutter + WindowChromeWidth;
         /// <summary>Minimum height keeps vertical resize room; shorter content scrolls.</summary>
@@ -676,10 +708,32 @@ namespace OrderedWork.UI.Layout
             }
             return slots;
         }
-        /// <summary>Height left for the Zone module once hours and Focus are placed.</summary>
+        public static float HoursModuleHeightFor(bool focusVisible)
+        {
+            return focusVisible ? HoursModuleHeight : HoursModuleHeightNoFocus;
+        }
+
+        public static float FocusModuleHeightFor(bool focusVisible)
+        {
+            return focusVisible ? FocusModuleHeight : 0f;
+        }
+
+        /// <summary>Height left for the Zone module with focus planning enabled.</summary>
         public static float ZoneModuleHeight(float contentHeight)
         {
-            float rest = contentHeight - HoursModuleHeight - FocusModuleHeight - ModuleGap * 2f;
+            return ZoneModuleHeight(contentHeight, true);
+        }
+
+        /// <summary>
+        /// Height left for the Zone module once Schedule hours and (when visible)
+        /// Focus are placed. With focus hidden the Zone module receives the freed
+        /// Focus space and the gap between the removed modules.
+        /// </summary>
+        public static float ZoneModuleHeight(float contentHeight, bool focusVisible)
+        {
+            float gaps = ModuleGap * (focusVisible ? 2f : 1f);
+            float rest = contentHeight - HoursModuleHeightFor(focusVisible)
+                - FocusModuleHeightFor(focusVisible) - gaps;
             return rest < ZoneMinHeight ? ZoneMinHeight : rest;
         }
 

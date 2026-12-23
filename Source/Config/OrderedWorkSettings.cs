@@ -7,6 +7,7 @@ namespace OrderedWork
     public class OrderedWorkSettings : ModSettings
     {
         public const int DefaultEquipmentSearchRadius = 16;
+        public const bool DefaultFocusPlanningEnabled = HourFocusStack.DefaultFocusPlanningEnabled;
 
         public bool autoRecommendNewColony = true;
         public bool autoHideScrollbars = true;
@@ -16,6 +17,7 @@ namespace OrderedWork
         public bool workControlDragSlotBody = true;
         public bool workControlZoneColumn = ZonePolicyRules.DefaultWorkControlZoneColumn;
         public int workControlZoneColumnVersion;
+        public bool focusPlanningEnabled = DefaultFocusPlanningEnabled;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
         public bool prioritizeLowSkillPassion = true;
         public bool equipmentEnabled = true;
@@ -61,6 +63,21 @@ namespace OrderedWork
             }
         }
 
+        /// <summary>Focus planning master switch from the current mod settings.</summary>
+        public static bool FocusPlanningEnabled
+        {
+            get
+            {
+                return ResolveFocusPlanningEnabled(OrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveFocusPlanningEnabled(OrderedWorkSettings? settings)
+        {
+            return HourFocusStack.ResolveFocusPlanningEnabled(
+                settings != null ? (bool?)settings.focusPlanningEnabled : null);
+        }
+
         /// <summary>Clamped safe-zone weights from the current mod settings.</summary>
         public static SafeZoneWeights CurrentSafeZoneWeights
         {
@@ -91,6 +108,7 @@ namespace OrderedWork
             Scribe_Values.Look(ref workControlZoneColumn, "workControlZoneColumn",
                 ZonePolicyRules.DefaultWorkControlZoneColumn);
             Scribe_Values.Look(ref workControlZoneColumnVersion, "workControlZoneColumnVersion", 0);
+            Scribe_Values.Look(ref focusPlanningEnabled, "focusPlanningEnabled", DefaultFocusPlanningEnabled);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref equipmentEnabled, "equipmentEnabled", true);
