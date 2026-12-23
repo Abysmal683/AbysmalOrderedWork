@@ -136,7 +136,12 @@
   <OrderedWork.Config.General.LogSchedule>Horario / foco</OrderedWork.Config.General.LogSchedule>
   <OrderedWork.Config.General.LogStores>Stores</OrderedWork.Config.General.LogStores>
   <OrderedWork.Config.General.LogPassion>Pasión / VSE</OrderedWork.Config.General.LogPassion>
-  <OrderedWork.Config.General.LogEquipment>Equipo / anclas</OrderedWork.Config.General.LogEquipment>
+  <OrderedWork.Config.General.LogEquipment>Equipo (ciclo de vida)</OrderedWork.Config.General.LogEquipment>
+  <OrderedWork.Config.General.LogEquipmentTip>Registra decisiones de equipo, trabajos de vestido en cola, restauraciones, cancelaciones, limpieza/PUAH y fallos (una línea resumen por decisión).</OrderedWork.Config.General.LogEquipmentTip>
+  <OrderedWork.Config.General.LogEquipmentSearch>Equipo búsqueda / anclas</OrderedWork.Config.General.LogEquipmentSearch>
+  <OrderedWork.Config.General.LogEquipmentSearchTip>Registra resúmenes de selección de anclas y decisiones de búsqueda (limitado, sin spam por candidato).</OrderedWork.Config.General.LogEquipmentSearchTip>
+  <OrderedWork.Config.General.LogEquipmentVerbose>Equipo diagnóstico detallado</OrderedWork.Config.General.LogEquipmentVerbose>
+  <OrderedWork.Config.General.LogEquipmentVerboseTip>Registra sondas de candidatos, omisiones por peón, detalles del plan y diagnóstico detallado de zonas seguras por peón. Desactivado por defecto.</OrderedWork.Config.General.LogEquipmentVerboseTip>
   <OrderedWork.Config.General.LogConfig>Config mod</OrderedWork.Config.General.LogConfig>
   <OrderedWork.Config.General.LogHarmony>Harmony</OrderedWork.Config.General.LogHarmony>
   <OrderedWork.Config.SplitMerge.ApplyFailed>No se pudo aplicar Dividir/Fusionar. Guarda la partida, reinicia RimWorld e inténtalo de nuevo.</OrderedWork.Config.SplitMerge.ApplyFailed>

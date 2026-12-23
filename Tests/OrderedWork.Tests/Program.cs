@@ -280,6 +280,10 @@ namespace OrderedWork.Tests
             Run("Safe zone entry state reports ok missing zone and no space", TestSafeZoneEntryState);
             Run("Safe zone toggle removes present names and adds missing names up to five", TestSafeZoneToggle);
             Run("Safe zone log category has its own bit and is included in All", TestSafeZoneLogCategory);
+            Run("Equipment log categories split lifecycle search and verbose bits", TestEquipmentLogCategoriesSplit);
+            Run("Equipment log routing maps scopes and legacy tags without overlap", TestEquipmentLogRouting);
+            Run("Safe zone verbose logging requires both safe-zone and verbose scopes", TestSafeZoneLogVerboseGating);
+            Run("Log throttle dedupes repeated keys and re-emits on key change or interval", TestLogThrottle);
             Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
             Run("Safe zone threat need requires real hostile or manhunter pawns with fresh cache",
@@ -8948,6 +8952,109 @@ namespace OrderedWork.Tests
                 "All includes the SafeZone category");
             Assert((bit & (int)OrderedWorkLogCategory.Equipment) == 0,
                 "SafeZone does not overlap Equipment");
+        }
+
+        private static void TestEquipmentLogCategoriesSplit()
+        {
+            int lifecycle = 64;
+            int safeZone = 128;
+            int search = 256;
+            int verbose = 512;
+            Assert(((int)OrderedWorkLogCategory.Equipment & lifecycle) == lifecycle,
+                "Equipment keeps bit 64 for lifecycle logging");
+            Assert(((int)OrderedWorkLogCategory.SafeZone & safeZone) == safeZone,
+                "SafeZone keeps bit 128");
+            int searchBit = (int)OrderedWorkLogCategory.All & search;
+            int verboseBit = (int)OrderedWorkLogCategory.All & verbose;
+            Assert(searchBit == search,
+                "All includes the EquipmentSearch bit");
+            Assert(verboseBit == verbose,
+                "All includes the EquipmentVerbose bit");
+            Assert((search & verbose) == 0 && (search & lifecycle) == 0
+                && (verbose & lifecycle) == 0,
+                "New equipment log bits are distinct from each other and lifecycle");
+        }
+
+        private static void TestEquipmentLogRouting()
+        {
+            Assert(OrderedWorkLogRouting.EquipmentCategory(OrderedWorkLogScope.Summary)
+                    == OrderedWorkLogCategory.Equipment,
+                "Summary scope maps to the lifecycle bit");
+            Assert(OrderedWorkLogRouting.EquipmentCategory(OrderedWorkLogScope.Search)
+                    == OrderedWorkLogCategory.EquipmentSearch,
+                "Search scope maps to EquipmentSearch");
+            Assert(OrderedWorkLogRouting.EquipmentCategory(OrderedWorkLogScope.Verbose)
+                    == OrderedWorkLogCategory.EquipmentVerbose,
+                "Verbose scope maps to EquipmentVerbose");
+            Assert(OrderedWorkLogRouting.IsEnabled((int)OrderedWorkLogCategory.Equipment,
+                    OrderedWorkLogCategory.Equipment),
+                "Lifecycle scope matches the legacy Equipment bit");
+            Assert(!OrderedWorkLogRouting.IsEnabled((int)OrderedWorkLogCategory.Equipment,
+                    OrderedWorkLogCategory.EquipmentSearch),
+                "Lifecycle bit does not enable search summaries");
+            Assert(!OrderedWorkLogRouting.IsEnabled((int)OrderedWorkLogCategory.EquipmentSearch,
+                    OrderedWorkLogCategory.EquipmentVerbose),
+                "Search summaries do not enable verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][Plan] override=None") == OrderedWorkLogCategory.EquipmentVerbose,
+                "Legacy plan tag routes to verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] activeSet id=base") == OrderedWorkLogCategory.EquipmentVerbose,
+                "Legacy activeSet tag routes to verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][WearJob] start Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "Legacy wear job traces route to verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][EquipWeapon] start Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "Legacy equip weapon traces route to verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][SidearmLock] skip auto switch pawn=Bob")
+                    == OrderedWorkLogCategory.EquipmentVerbose,
+                "Legacy sidearm skip traces route to verbose diagnostics");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] queued workType=Doctor") == OrderedWorkLogCategory.Equipment,
+                "Lifecycle decisions remain in the summary scope");
+        }
+
+        private static void TestSafeZoneLogVerboseGating()
+        {
+            int safeZone = (int)OrderedWorkLogCategory.SafeZone;
+            int verbose = (int)OrderedWorkLogCategory.EquipmentVerbose;
+            Assert(!OrderedWorkLogRouting.SafeZoneVerboseEnabled(safeZone),
+                "Safe-zone summary alone keeps per-pawn details off");
+            Assert(!OrderedWorkLogRouting.SafeZoneVerboseEnabled(verbose),
+                "Verbose alone does not enable safe-zone details without the SafeZone scope");
+            Assert(OrderedWorkLogRouting.SafeZoneVerboseEnabled(safeZone | verbose),
+                "Safe-zone verbose details require both SafeZone and verbose scopes");
+            Assert(OrderedWorkLogRouting.SafeZoneSummaryEnabled(safeZone),
+                "Safe-zone summary uses the existing SafeZone bit");
+            Assert(!OrderedWorkLogRouting.SafeZoneSummaryEnabled(verbose),
+                "Safe-zone summary is not enabled by the verbose bit");
+        }
+
+        private static void TestLogThrottle()
+        {
+            OrderedWorkLogThrottle throttle = new OrderedWorkLogThrottle();
+            Assert(throttle.Allow("pawn:Bob|work:Doctor", 100, 600),
+                "First key emits a summary line");
+            Assert(!throttle.Allow("pawn:Bob|work:Doctor", 200, 600),
+                "Repeated same key inside the interval is deduped");
+            Assert(!throttle.Allow("pawn:Bob|work:Doctor", 699, 600),
+                "Repeated same key just inside the interval is deduped");
+            Assert(throttle.Allow("pawn:Bob|work:Doctor", 700, 600),
+                "Same key emits again after the interval");
+            Assert(throttle.Allow("pawn:Bob|work:Doctor", 701, 600) == false,
+                "Same key immediately after re-emitting is deduped");
+            Assert(throttle.Allow("pawn:Bob|work:Cook", 702, 600),
+                "A state or work-type key change emits immediately");
+            Assert(throttle.Allow("pawn:Bob|work:Doctor", 703, 600),
+                "Changing back to the previous key emits immediately");
+            Assert(throttle.Allow("pawn:Bob|work:Doctor", 50, 600),
+                "A tick reset allows the same key again");
+            Assert(throttle.Allow(null, 60, 10),
+                "Null key is normalized and emitted as a new key");
+            Assert(!throttle.Allow("", 61, 10),
+                "Null and empty keys normalize to the same throttled key");
         }
 
         private static void TestSafeZoneAssignmentDecision()

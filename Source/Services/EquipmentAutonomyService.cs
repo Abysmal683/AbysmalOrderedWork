@@ -51,7 +51,7 @@ namespace OrderedWork.Services
             if (forced)
             {
                 state.NextAllowedTick = now + ForcedCooldownTicks;
-                EquipmentDiagnostics.Log("[OrderedWork][Autonomy] wait "
+                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] wait "
                     + pawn.LabelShort + ": player-forced work active");
                 return;
             }
@@ -70,7 +70,8 @@ namespace OrderedWork.Services
             string? skip = SkipReason(pawn);
             if (skip != null)
             {
-                EquipmentDiagnostics.Log("[OrderedWork][Autonomy] skip "
+                // Per-animal/per-pawn skips stay out of the default summary.
+                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] skip "
                     + pawn.LabelShort + ": " + skip);
                 return;
             }
@@ -97,7 +98,7 @@ namespace OrderedWork.Services
                 {
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
                     state.NextAllowedTick = now + FailureCooldownTicks;
-                    EquipmentDiagnostics.Log("[OrderedWork][Autonomy] idle "
+                    EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] idle "
                         + pawn.LabelShort + ": no jobs, retry in "
                         + FailureCooldownTicks + " ticks");
                     return;
@@ -107,7 +108,7 @@ namespace OrderedWork.Services
                 EquipmentJobScheduler.EnqueueAutonomous(pawn, jobs);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);
                 state.NextAllowedTick = now + SuccessCooldownTicks;
-                EquipmentDiagnostics.Log("[OrderedWork][Autonomy] queued "
+                EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] queued "
                     + jobs.Count + " job(s) for " + pawn.LabelShort
                     + ", plan selections=" + plan.Selections.Count);
             }
@@ -136,13 +137,13 @@ namespace OrderedWork.Services
             if (EquipmentDressTracker.HasQueued(pawn)
                 || EquipmentDressTracker.HasCurrent(pawn))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait equipment busy pawn="
+                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait equipment busy pawn="
                     + pawn.LabelShort);
                 return;
             }
             if (HasActiveOrQueuedWork(pawn))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait work active pawn="
+                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait work active pawn="
                     + pawn.LabelShort);
                 return;
             }
@@ -153,7 +154,7 @@ namespace OrderedWork.Services
                 pawn.MapHeld.uniqueID, hasAnchor, anchorExists))
             {
                 EquipmentExecutionService.ClearPendingWorkRestore(entry);
-                EquipmentDiagnostics.Log("[OrderedWork][PostWork] discard pawn="
+                EquipmentDiagnostics.Summary("[OrderedWork][PostWork] discard pawn="
                     + pawn.LabelShort + " map=" + pending.mapUniqueId
                     + " currentMap=" + pawn.MapHeld.uniqueID
                     + " anchor=" + pending.anchorThingId
@@ -176,7 +177,7 @@ namespace OrderedWork.Services
                     pending.graceUntilTick = PendingWorkRestoreRules.GraceUntil(now);
                     entry.orderVersion++;
                 }
-                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait pawn="
+                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait pawn="
                     + pawn.LabelShort + " sleeping=" + sleeping
                     + " shortNeed=" + shortNeedJob + " downed=" + pawn.Downed
                     + " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState

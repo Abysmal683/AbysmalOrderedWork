@@ -136,7 +136,12 @@
   <OrderedWork.Config.General.LogSchedule>Schedule / focus</OrderedWork.Config.General.LogSchedule>
   <OrderedWork.Config.General.LogStores>Stores</OrderedWork.Config.General.LogStores>
   <OrderedWork.Config.General.LogPassion>Passion / VSE</OrderedWork.Config.General.LogPassion>
-  <OrderedWork.Config.General.LogEquipment>Equipment / anchors</OrderedWork.Config.General.LogEquipment>
+  <OrderedWork.Config.General.LogEquipment>Equipment lifecycle</OrderedWork.Config.General.LogEquipment>
+  <OrderedWork.Config.General.LogEquipmentTip>Logs equipment decisions, queued dress jobs, restores, cancels, cleanup/PUAH changes and failures (one summary line per decision).</OrderedWork.Config.General.LogEquipmentTip>
+  <OrderedWork.Config.General.LogEquipmentSearch>Equipment search / anchors</OrderedWork.Config.General.LogEquipmentSearch>
+  <OrderedWork.Config.General.LogEquipmentSearchTip>Logs anchor selection and search decision summaries (rate-limited, no per-candidate spam).</OrderedWork.Config.General.LogEquipmentSearchTip>
+  <OrderedWork.Config.General.LogEquipmentVerbose>Equipment verbose diagnostics</OrderedWork.Config.General.LogEquipmentVerbose>
+  <OrderedWork.Config.General.LogEquipmentVerboseTip>Logs candidate probes, per-pawn skips, plan details and verbose safe-zone per-pawn diagnostics. Off by default.</OrderedWork.Config.General.LogEquipmentVerboseTip>
   <OrderedWork.Config.General.LogConfig>Config mod</OrderedWork.Config.General.LogConfig>
   <OrderedWork.Config.General.LogHarmony>Harmony</OrderedWork.Config.General.LogHarmony>
   <OrderedWork.Config.SplitMerge.ApplyFailed>Split/Merge could not be applied. Save your game, restart RimWorld and try again.</OrderedWork.Config.SplitMerge.ApplyFailed>

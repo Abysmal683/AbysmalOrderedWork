@@ -318,7 +318,7 @@ Config/Mod_OrderedWork_OrderedWorkMod.xml
   recommendationPins
   passionWeights
   prioritizeLowSkillPassion
-  logCategories
+  logCategories              bit flags: 1 WorkControl, 2 Schedule, 4 Stores, 8 Passion, 16 Config, 32 Harmony, 64 Equipment (lifecycle), 128 SafeZone (summary), 256 EquipmentSearch, 512 EquipmentVerbose; All = 1023; default 0
   safeZonesEnabled            false by default (legacy field only used as no-game fallback; the settings checkbox edits the per-save `safeZoneDefaultEnabled`, default Off, no legacy seeding since Round 48)
   safeZoneDangerWeight        40 by default (0..100)
   safeZoneTemperatureWeight   25 by default (0..100)

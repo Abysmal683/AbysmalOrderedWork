@@ -18,6 +18,9 @@ namespace OrderedWork.Services
             public int DressBackoffUntil;
             public int PlanWindowStart = int.MinValue;
             public int PlanCount;
+            public OrderedWorkLogThrottle BeginSummary = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle AllowedSummary = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle NoJobsSummary = new OrderedWorkLogThrottle();
         }
 
         // A dress job that ends without completing (reservation failure,
@@ -26,6 +29,7 @@ namespace OrderedWork.Services
         private const int DressFailureBackoffTicks = 300;
         private const int PlanBudgetWindowTicks = 60;
         private const int MaxPlanBuildsPerWindow = 3;
+        private const int PreWorkSummaryThrottleTicks = 600;
 
         private static readonly ConditionalWeakTable<Pawn, PreWorkState> states =
             new ConditionalWeakTable<Pawn, PreWorkState>();
@@ -73,7 +77,7 @@ namespace OrderedWork.Services
             pending.Normalize();
             entry.pendingWorkRestore = pending;
             entry.orderVersion++;
-            EquipmentDiagnostics.Log("[OrderedWork][PostWork] record pawn="
+            EquipmentDiagnostics.Summary("[OrderedWork][PostWork] record pawn="
                 + pawn.LabelShort + " workType=" + workType.defName
                 + " map=" + pending.mapUniqueId + " session=" + pending.sessionId
                 + " anchor=" + pending.anchorThingId
@@ -127,7 +131,7 @@ namespace OrderedWork.Services
             string previousSession = pending.sessionId;
             entry.pendingWorkRestore = new PendingWorkRestore();
             entry.orderVersion++;
-            EquipmentDiagnostics.Log("[OrderedWork][PostWork] cancel pawn="
+            EquipmentDiagnostics.Summary("[OrderedWork][PostWork] cancel pawn="
                 + pawn.LabelShort + " previous=" + previousWork
                 + " next=" + workType.defName + " decision=" + decision
                 + " session=" + previousSession);
@@ -137,9 +141,19 @@ namespace OrderedWork.Services
         public static bool TryPrepare(Pawn? pawn, Job? newJob, bool fromQueue)
         {
             PendingWorkRestore? previousPending = null;
+            PreWorkState? earlyState = pawn != null
+                ? states.GetOrCreateValue(pawn) : null;
             if (pawn != null && newJob?.workGiverDef != null)
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] begin pawn=" + pawn.LabelShort
+                PreWorkState logState = earlyState ?? states.GetOrCreateValue(pawn);
+                string beginKey = (newJob.workGiverDef.workType?.defName ?? "-")
+                    + "|" + newJob.workGiverDef.defName
+                    + "|" + newJob.def.defName
+                    + "|" + newJob.playerForced
+                    + "|" + newJob.workGiverDef.emergency
+                    + "|" + fromQueue;
+                LogPreWorkState(logState.BeginSummary, beginKey,
+                    "[OrderedWork][PreWork] begin pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " job=" + newJob.def.defName
                     + " forced=" + newJob.playerForced
@@ -169,22 +183,24 @@ namespace OrderedWork.Services
                 fromQueue,
                 newJob.workGiverDef.emergency))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " job=" + newJob.def.defName
                     + " forced=" + newJob.playerForced);
                 return false;
             }
 
-            EquipmentDiagnostics.Log("[OrderedWork][PreWork] allowed pawn=" + pawn.LabelShort
+            int now = Find.TickManager?.TicksGame ?? 0;
+            PreWorkState state = earlyState ?? states.GetOrCreateValue(pawn);
+            string allowedKey = (newJob.workGiverDef.workType?.defName ?? "-")
+                + "|" + newJob.workGiverDef.defName;
+            LogPreWorkState(state.AllowedSummary, allowedKey,
+                "[OrderedWork][PreWork] allowed pawn=" + pawn.LabelShort
                 + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-"));
-
-            int now = Find.TickManager?.TicksGame ?? 0;
-            PreWorkState state = states.GetOrCreateValue(pawn);
             if (now < state.DressBackoffUntil)
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " dress backoff=" + (state.DressBackoffUntil - now));
                 return false;
@@ -198,7 +214,7 @@ namespace OrderedWork.Services
             {
                 pawn.jobs.jobQueue.RemoveAll(pawn, job => ReferenceEquals(job, newJob));
                 pawn.jobs.jobQueue.EnqueueLast(newJob, null);
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] wait pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] wait pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " equipment already queued");
                 return true;
@@ -206,7 +222,7 @@ namespace OrderedWork.Services
 
             if (!TryConsumePlanBudget(state, now))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " plan budget reached");
                 return false;
@@ -274,7 +290,7 @@ namespace OrderedWork.Services
                     .NeedsInventoryReleaseBeforeWork(transitioning, hasSurplus);
                 if (jobs.Count == 0 && !shouldRelease)
                 {
-                    LogNoDressJobs(pawn, newJob, workType, plan);
+                    LogNoDressJobs(state, pawn, newJob, workType, plan);
                     return false;
                 }
 
@@ -284,7 +300,7 @@ namespace OrderedWork.Services
                     job => ReferenceEquals(job, newJob));
                 if (!TryReserveWorkTargets(pawn, newJob, out List<LocalTargetInfo> reserved))
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][PreWork] skip pawn="
+                    EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn="
                         + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                         + " target already reserved");
                     return false;
@@ -303,7 +319,7 @@ namespace OrderedWork.Services
                     {
                         PickUpAndHaulCompat.TryQueueUnload(pawn);
                     }
-                    LogNoDressJobs(pawn, newJob, workType, plan);
+                    LogNoDressJobs(state, pawn, newJob, workType, plan);
                     return false;
                 }
 
@@ -325,7 +341,7 @@ namespace OrderedWork.Services
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
                 }
 
-                EquipmentDiagnostics.Log("[OrderedWork][Autonomy] trigger=work-type "
+                EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] trigger=work-type "
                     + newJob.workGiverDef.defName + " pawn=" + pawn.LabelShort
                     + " radius=" + (OrderedWorkMod.Settings?.equipmentSearchRadius ?? -1)
                     + " wholeMap=false jobs=" + jobs.Count
@@ -348,16 +364,39 @@ namespace OrderedWork.Services
             }
         }
 
-        private static void LogNoDressJobs(Pawn pawn, Job newJob,
-            WorkTypeDef? workType, EquipmentPlan plan)
+        private static void LogNoDressJobs(PreWorkState state, Pawn pawn,
+            Job newJob, WorkTypeDef? workType, EquipmentPlan plan)
         {
-            EquipmentDiagnostics.Log("[OrderedWork][PreWork] no jobs pawn="
+            string key = (workType?.defName ?? "-")
+                + "|" + newJob.workGiverDef.defName
+                + "|" + plan.Selections.Count
+                + "|" + plan.InventoryEntries.Count;
+            LogPreWorkState(state.NoJobsSummary, key,
+                "[OrderedWork][PreWork] no jobs pawn="
                 + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (workType?.defName ?? "-")
                 + " selections=" + plan.Selections.Count
                 + " defs=" + string.Join(",", plan.Selections.Select(value => value.DefName))
                 + " inventory=" + string.Join(",", plan.InventoryEntries.Select(value =>
                     value.DefName + ":" + value.Missing + "/" + value.Target)));
+        }
+
+        private static void LogPreWorkState(OrderedWorkLogThrottle throttle,
+            string key, string message)
+        {
+            if (!EquipmentDiagnostics.SummaryEnabled
+                && !EquipmentDiagnostics.VerboseEnabled)
+            {
+                return;
+            }
+            int now = Find.TickManager?.TicksGame ?? 0;
+            if (EquipmentDiagnostics.SummaryEnabled
+                && throttle.Allow(key, now, PreWorkSummaryThrottleTicks))
+            {
+                EquipmentDiagnostics.Summary(message);
+                return;
+            }
+            EquipmentDiagnostics.Verbose(message);
         }
 
         internal static void NoteDressFailed(Pawn? pawn, Job? job, JobCondition condition)
@@ -369,7 +408,7 @@ namespace OrderedWork.Services
             PreWorkState state = states.GetOrCreateValue(pawn);
             int now = Find.TickManager?.TicksGame ?? 0;
             state.DressBackoffUntil = now + DressFailureBackoffTicks;
-            EquipmentDiagnostics.Log("[OrderedWork][PreWork] dress failed pawn="
+            EquipmentDiagnostics.Summary("[OrderedWork][PreWork] dress failed pawn="
                 + pawn.LabelShort + " job=" + (job.def?.defName ?? "?")
                 + " condition=" + condition
                 + " backoff=" + DressFailureBackoffTicks);

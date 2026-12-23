@@ -23,9 +23,9 @@ namespace OrderedWork.Services
             if (!control.ShouldPlanPrimary(explicitIntent)
                 || SimpleSidearmsCompat.HasExplicitWeaponIntent(pawn))
             {
-                if (EquipmentDiagnostics.Enabled)
+                if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][PrimaryControl] skip pawn="
+                    EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryControl] skip pawn="
                         + pawn.LabelShort + " owner=" + control.Owner
                         + " auto=" + control.AutoPrimaryEnabled
                         + " defer=" + control.DeferToSidearms
@@ -51,11 +51,14 @@ namespace OrderedWork.Services
                         !huntingAlternatives.Contains(value, StringComparer.Ordinal)))
                     .ToList();
             }
-            EquipmentDiagnostics.Log("[OrderedWork][PrimaryProbe] " + pawn.LabelShort
-                + " current=" + (currentPrimary ?? "none")
-                + " alternatives=" + string.Join(",", primaryAlternatives)
-                + " huntingAlternatives=" + string.Join(",", huntingAlternatives)
-                + " forced=" + (forcedDef ?? "none"));
+            if (EquipmentDiagnostics.VerboseEnabled)
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryProbe] " + pawn.LabelShort
+                    + " current=" + (currentPrimary ?? "none")
+                    + " alternatives=" + string.Join(",", primaryAlternatives)
+                    + " huntingAlternatives=" + string.Join(",", huntingAlternatives)
+                    + " forced=" + (forcedDef ?? "none"));
+            }
 
             if (activeWork?.defName == "Hunting"
                 && TryBuildHuntingWeaponJob(pawn, huntingAlternatives,
@@ -208,7 +211,7 @@ namespace OrderedWork.Services
                     return true;
                 }
                 jobs.Add(EquipmentJobFactory.Equip(weapon, true, autonomous: true));
-                EquipmentDiagnostics.Log("[OrderedWork][HuntWeapon] pawn="
+                EquipmentDiagnostics.Summary("[OrderedWork][HuntWeapon] pawn="
                     + pawn.LabelShort + " def=" + weapon.def.defName
                     + " source=inventory");
                 return true;
@@ -230,9 +233,9 @@ namespace OrderedWork.Services
             float bestScore = current?.def != null
                 ? ToolScore(current.def, relevant)
                 : 0f;
-            if (EquipmentDiagnostics.Enabled)
+            if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Log("[WorkTool] pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[WorkTool] pawn=" + pawn.LabelShort
                     + " workType=" + workType.defName
                     + " butcherJob=" + butcherJob
                     + " stats=" + string.Join("|", relevant.Select(value =>
@@ -256,9 +259,9 @@ namespace OrderedWork.Services
                     continue;
                 }
                 float score = ToolScore(weapon.def, relevant);
-                if (EquipmentDiagnostics.Enabled && score > 0f)
+                if (EquipmentDiagnostics.VerboseEnabled && score > 0f)
                 {
-                    EquipmentDiagnostics.Log("[WorkToolInventory] pawn="
+                    EquipmentDiagnostics.Verbose("[WorkToolInventory] pawn="
                         + pawn.LabelShort + " def=" + weapon.def.defName
                         + " score=" + score.ToString("0.###"));
                 }
@@ -274,17 +277,17 @@ namespace OrderedWork.Services
             }
             if (ReferenceEquals(best, current))
             {
-                if (EquipmentDiagnostics.Enabled)
+                if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Log("[WorkToolKeep] pawn="
+                    EquipmentDiagnostics.Verbose("[WorkToolKeep] pawn="
                         + pawn.LabelShort + " def=" + best.def.defName);
                 }
                 return true;
             }
             jobs.Add(EquipmentJobFactory.Equip(best, true, autonomous: true));
-            if (EquipmentDiagnostics.Enabled)
+            if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Log("[WorkToolEquip] pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[WorkToolEquip] pawn=" + pawn.LabelShort
                     + " def=" + best.def.defName
                     + " score=" + bestScore.ToString("0.###"));
             }
@@ -350,18 +353,24 @@ namespace OrderedWork.Services
             ThingWithComps? ground = EquipmentStockService.FindAvailableEquipment(
                 pawn, current.def.defName, searchRadiusOverride, wholeMap, pathCosts,
                 origin: searchOrigin);
-            EquipmentDiagnostics.Log("[OrderedWork][WeaponProbe] " + pawn.LabelShort
-                + " current=" + DescribeWeapon(current)
-                + " inventory=" + DescribeWeapon(candidate)
-                + " ground=" + DescribeWeapon(ground));
+            if (EquipmentDiagnostics.VerboseEnabled)
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][WeaponProbe] " + pawn.LabelShort
+                    + " current=" + DescribeWeapon(current)
+                    + " inventory=" + DescribeWeapon(candidate)
+                    + " ground=" + DescribeWeapon(ground));
+            }
             if (candidate == null || !EquipmentStockService.IsBetterWeapon(candidate, current))
             {
                 candidate = ground;
             }
             bool better = candidate != null
                 && EquipmentStockService.IsBetterWeapon(candidate, current);
-            EquipmentDiagnostics.Log("[OrderedWork][WeaponProbe] better=" + better
-                + " candidate=" + DescribeWeapon(candidate));
+            if (EquipmentDiagnostics.VerboseEnabled)
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][WeaponProbe] better=" + better
+                    + " candidate=" + DescribeWeapon(candidate));
+            }
             if (!better)
             {
                 return false;

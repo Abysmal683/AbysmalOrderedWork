@@ -274,9 +274,21 @@ namespace OrderedWork
             }
         }
 
+        public static bool IsLogEnabled(OrderedWorkLogCategory category)
+        {
+            return Settings != null
+                && OrderedWorkLogRouting.IsEnabled(Settings.logCategories, category);
+        }
+
         public static void DebugLog(string message, OrderedWorkLogCategory category = OrderedWorkLogCategory.Config)
         {
-            if (Settings == null || (Settings.logCategories & (int)category) == 0)
+            if (category == OrderedWorkLogCategory.Equipment)
+            {
+                // Legacy trace tags outside the equipment service files still
+                // route to the opt-in verbose scope through this shared classifier.
+                category = OrderedWorkLogRouting.LegacyEquipmentLogCategory(message);
+            }
+            if (!IsLogEnabled(category))
             {
                 return;
             }

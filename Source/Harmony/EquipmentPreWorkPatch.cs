@@ -133,9 +133,8 @@ namespace OrderedWork.Harmony
                 if (interrupted)
                 {
                     int removed = EquipmentJobScheduler.CancelQueued(pawn);
-                    OrderedWorkMod.DebugLog("Dress process cancelled for " + pawn.LabelShort
-                        + ": removed " + removed + " queued dress job(s); original work remains queued.",
-                        OrderedWorkLogCategory.Equipment);
+                    EquipmentDiagnostics.Summary("Dress process cancelled for " + pawn.LabelShort
+                        + ": removed " + removed + " queued dress job(s); original work remains queued.");
                     return;
                 }
             }

@@ -54,10 +54,9 @@ namespace OrderedWork.Services
             {
                 int cancelled = EquipmentJobScheduler.CancelAll(pawn);
                 EquipmentJobScheduler.StopCurrentWork(pawn);
-                OrderedWorkMod.DebugLog("Equip now " + pawn.LabelShort + ": cancelled "
-                    + cancelled + " previous ordered job(s).",
-                    OrderedWorkLogCategory.Equipment);
-                EquipmentDiagnostics.Log("[OrderedWork][EquipProbe] " + pawn.LabelShort
+                EquipmentDiagnostics.Summary("Equip now " + pawn.LabelShort + ": cancelled "
+                    + cancelled + " previous ordered job(s).");
+                EquipmentDiagnostics.Verbose("[OrderedWork][EquipProbe] " + pawn.LabelShort
                     + " activeWork=" + (activeWork?.defName ?? "-")
                     + " cancelled=" + cancelled
                     + " worn=" + (pawn.apparel?.WornApparel?.Count ?? 0)
@@ -82,8 +81,9 @@ namespace OrderedWork.Services
                     if (plan.Selections.Count == 0 && string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
                         && !plan.HasInventoryDemand)
                     {
-                        OrderedWorkMod.DebugLog("No active equipment plan for " + pawn.LabelShort
-                            + "; vanilla behavior remains in control.", OrderedWorkLogCategory.Equipment);
+                        EquipmentDiagnostics.Summary("No active equipment plan for "
+                            + pawn.LabelShort
+                            + "; vanilla behavior remains in control.");
                         return -1;
                     }
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
@@ -100,13 +100,14 @@ namespace OrderedWork.Services
 
                 if (plan.MandatoryUncovered.Count > 0)
                 {
-                    OrderedWorkMod.DebugLog("Equip now for " + pawn.LabelShort + ": mandatory coverage uncovered: "
+                    EquipmentDiagnostics.Summary("Equip now for " + pawn.LabelShort
+                        + ": mandatory coverage uncovered: "
                         + string.Join(", ", plan.MandatoryUncovered.Select(cell => cell.ToString()))
-                        + ".", OrderedWorkLogCategory.Equipment);
+                        + ".");
                 }
 
-                OrderedWorkMod.DebugLog("Equip now for " + pawn.LabelShort + ": queued " + jobs.Count
-                    + " job(s), conflicts " + plan.Conflicts.Count + ".", OrderedWorkLogCategory.Equipment);
+                EquipmentDiagnostics.Summary("Equip now for " + pawn.LabelShort + ": queued "
+                    + jobs.Count + " job(s), conflicts " + plan.Conflicts.Count + ".");
                 return jobs.Count;
             }
             catch (Exception exception)
@@ -177,7 +178,7 @@ namespace OrderedWork.Services
                 }
                 ClearPendingWorkRestore(entry);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);
-                EquipmentDiagnostics.Log("[OrderedWork][PostWork] restore pawn="
+                EquipmentDiagnostics.Summary("[OrderedWork][PostWork] restore pawn="
                     + pawn.LabelShort + " workType=" + pending.workTypeDefName
                     + " session=" + pending.sessionId
                     + " jobs=" + jobs.Count

@@ -16,11 +16,22 @@ namespace OrderedWork
     public partial class OrderedWorkMod : Mod
     {
         private static void DrawLogCategory(Listing_Standard list, string key, string fallback,
-            OrderedWorkLogCategory category)
+            OrderedWorkLogCategory category, string? tooltipKey = null,
+            string? tooltipFallback = null)
         {
-            bool enabled = (Settings.logCategories & (int)category) != 0;
+            bool enabled = OrderedWorkLogRouting.IsEnabled(Settings.logCategories, category);
             bool previous = enabled;
-            list.CheckboxLabeled(ConfigText(key, fallback), ref enabled);
+            if (string.IsNullOrEmpty(tooltipKey))
+            {
+                list.CheckboxLabeled(ConfigText(key, fallback), ref enabled);
+            }
+            else
+            {
+                Rect row = list.GetRect(24f);
+                Widgets.CheckboxLabeled(row, ConfigText(key, fallback), ref enabled);
+                TooltipHandler.TipRegion(row,
+                    ConfigText(tooltipKey!, tooltipFallback ?? ""));
+            }
             if (enabled != previous)
             {
                 Settings.logCategories = enabled
@@ -272,7 +283,18 @@ namespace OrderedWork
                 DrawLogCategory(list, "OrderedWork.Config.General.LogSchedule", "Schedule / focus", OrderedWorkLogCategory.Schedule);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogStores", "Stores", OrderedWorkLogCategory.Stores);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogPassion", "Passion / VSE", OrderedWorkLogCategory.Passion);
-                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipment", "Equipment / anchors", OrderedWorkLogCategory.Equipment);
+                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipment",
+                    "Equipment lifecycle", OrderedWorkLogCategory.Equipment,
+                    "OrderedWork.Config.General.LogEquipmentTip",
+                    "Logs equipment decisions, queued dress jobs, restores, cancels, cleanup/PUAH changes and failures (one summary line per decision).");
+                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipmentSearch",
+                    "Equipment search / anchors", OrderedWorkLogCategory.EquipmentSearch,
+                    "OrderedWork.Config.General.LogEquipmentSearchTip",
+                    "Logs anchor selection and search decision summaries (rate-limited, no per-candidate spam).");
+                DrawLogCategory(list, "OrderedWork.Config.General.LogEquipmentVerbose",
+                    "Equipment verbose diagnostics", OrderedWorkLogCategory.EquipmentVerbose,
+                    "OrderedWork.Config.General.LogEquipmentVerboseTip",
+                    "Logs candidate probes, per-pawn skips, plan details and verbose safe-zone per-pawn diagnostics. Off by default.");
                 DrawLogCategory(list, "OrderedWork.Config.General.LogSafeZone", "Safe zones", OrderedWorkLogCategory.SafeZone);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogConfig", "Config mod", OrderedWorkLogCategory.Config);
                 DrawLogCategory(list, "OrderedWork.Config.General.LogHarmony", "Harmony", OrderedWorkLogCategory.Harmony);

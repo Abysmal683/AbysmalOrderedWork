@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OrderedWork.Data;
 using OrderedWork.Localization;
 using RimWorld;
@@ -11,6 +12,17 @@ namespace OrderedWork.Services
 {
     internal static class DressingAnchorService
     {
+        private const int AnchorSummaryThrottleTicks = 600;
+
+        private sealed class AnchorLogState
+        {
+            public OrderedWorkLogThrottle Search = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle Selected = new OrderedWorkLogThrottle();
+        }
+
+        private static readonly ConditionalWeakTable<Pawn, AnchorLogState> logStates =
+            new ConditionalWeakTable<Pawn, AnchorLogState>();
+
         internal static DressingAnchorSettings? Get(Thing? thing)
         {
             if (thing?.Map == null)
@@ -146,22 +158,36 @@ namespace OrderedWork.Services
             int marginPercent = Math.Max(0, Math.Min(100,
                 OrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
             float visionRange = baseVisionRange * (100 + marginPercent) / 100f;
-            bool verboseCandidates = EquipmentDiagnostics.Enabled
+            bool verboseCandidates = EquipmentDiagnostics.VerboseEnabled
                 && OrderedWorkMod.Settings?.equipmentDebugSearchAreas == true;
             List<Thing> anchors = FindAnchors(pawn.Map);
-            if (EquipmentDiagnostics.Enabled)
+            AnchorLogState? logState = EquipmentDiagnostics.SearchEnabled
+                ? logStates.GetOrCreateValue(pawn) : null;
+            int logTick = logState != null
+                ? (Find.TickManager?.TicksGame ?? 0) : 0;
+            if (logState != null)
             {
-                EquipmentDiagnostics.Log("[AnchorSearch] pawn=" + pawn.LabelShort
-                    + " workType=" + (workType?.defName ?? "-")
-                    + " max=" + max
-                    + " pawnPos=" + pawn.Position
-                    + " workCenter=" + workCenter
-                    + " baseVision=" + baseVisionRange
-                    + " margin=" + marginPercent + "%"
-                    + " visionRange=" + visionRange.ToString("0.##")
-                    + " localOnly=" + !wholeMap
-                    + " routeNodes=" + (route?.Count ?? 0)
-                    + " hasRoute=" + hasRoute);
+                string searchKey = (workType?.defName ?? "-")
+                    + "|" + max
+                    + "|" + wholeMap
+                    + "|" + baseVisionRange
+                    + "|" + marginPercent
+                    + "|" + hasRoute;
+                if (logState.Search.Allow(searchKey, logTick,
+                        AnchorSummaryThrottleTicks))
+                {
+                    EquipmentDiagnostics.Search("[AnchorSearch] pawn=" + pawn.LabelShort
+                        + " workType=" + (workType?.defName ?? "-")
+                        + " max=" + max
+                        + " pawnPos=" + pawn.Position
+                        + " workCenter=" + workCenter
+                        + " baseVision=" + baseVisionRange
+                        + " margin=" + marginPercent + "%"
+                        + " visionRange=" + visionRange.ToString("0.##")
+                        + " localOnly=" + !wholeMap
+                        + " routeNodes=" + (route?.Count ?? 0)
+                        + " hasRoute=" + hasRoute);
+                }
             }
             List<(Thing Anchor, float Cost, float Score)> scored =
                 new List<(Thing Anchor, float Cost, float Score)>();
@@ -183,7 +209,7 @@ namespace OrderedWork.Services
                     hasRoute, route);
                 if (verboseCandidates)
                 {
-                    EquipmentDiagnostics.Log("[AnchorCandidate] pawn="
+                    EquipmentDiagnostics.Verbose("[AnchorCandidate] pawn="
                         + pawn.LabelShort
                         + " anchor=" + anchor.LabelShort
                         + " pos=" + anchor.Position
@@ -211,12 +237,20 @@ namespace OrderedWork.Services
                 .Take(max)
                 .Select(value => value.Anchor)
                 .ToList();
-            if (EquipmentDiagnostics.Enabled)
+            if (logState != null)
             {
-                EquipmentDiagnostics.Log("[AnchorSelected] pawn=" + pawn.LabelShort
-                    + " count=" + selected.Count + "/" + scored.Count
-                    + " anchors=" + string.Join("|", selected.Select(value =>
-                        value.LabelShort + "@" + value.Position)));
+                string selectedAnchors = string.Join("|", selected.Select(value =>
+                    value.LabelShort + "@" + value.Position));
+                string selectedKey = (workType?.defName ?? "-")
+                    + "|" + selected.Count + "/" + scored.Count
+                    + "|" + selectedAnchors;
+                if (logState.Selected.Allow(selectedKey, logTick,
+                        AnchorSummaryThrottleTicks))
+                {
+                    EquipmentDiagnostics.Search("[AnchorSelected] pawn=" + pawn.LabelShort
+                        + " count=" + selected.Count + "/" + scored.Count
+                        + " anchors=" + selectedAnchors);
+                }
             }
             return selected;
         }

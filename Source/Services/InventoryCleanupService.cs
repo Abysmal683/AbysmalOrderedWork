@@ -129,7 +129,7 @@ namespace OrderedWork.Services
             if (PickUpAndHaulCompat.TryMarkItems(pawn, items))
             {
                 MarkAttempt(pawn);
-                EquipmentDiagnostics.Log("[InventoryCleanup] pawn="
+                EquipmentDiagnostics.Summary("[InventoryCleanup] pawn="
                     + pawn.LabelShort + " mode=PUAH items=" + items.Count);
                 return result;
             }
@@ -165,7 +165,7 @@ namespace OrderedWork.Services
             Job job = EquipmentJobFactory.CleanInventory(items);
             RegisterRequired(job, required, trimExcess);
             result.Add(job);
-            EquipmentDiagnostics.Log("[InventoryCleanup] pawn=" + pawn.LabelShort
+            EquipmentDiagnostics.Summary("[InventoryCleanup] pawn=" + pawn.LabelShort
                 + " mode=OrderedWork items=" + items.Count
                 + " workTypeItems=" + items.Count(item =>
                     item?.def != null && workTypeDefs.Contains(item.def.defName)));
@@ -206,7 +206,7 @@ namespace OrderedWork.Services
                 targets.Add(new LocalTargetInfo(thing));
             }
             job.targetQueueA = targets;
-            EquipmentDiagnostics.Log("[InventoryCleanup] revalidated pawn="
+            EquipmentDiagnostics.Verbose("[InventoryCleanup] revalidated pawn="
                 + pawn.LabelShort + " items=" + targets.Count);
         }
 

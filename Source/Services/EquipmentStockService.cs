@@ -453,15 +453,18 @@ namespace OrderedWork.Services
             if (currentAllowed != candidateAllowed) return !currentAllowed;
             if (!candidateAllowed) return false;
             int result = ApparelComparer.Compare(candidate, current);
-            EquipmentDiagnostics.Log("[OrderedWork][ApparelCompare] current="
-                + current.def.defName + " q=" + ApparelComparer.Quality(current)
-                + " armor=" + ApparelComparer.Armor(current).ToString("0.###")
-                + " comfort=" + ApparelComparer.Comfort(current).ToString("0.###")
-                + " candidate=" + candidate.def.defName
-                + " q=" + ApparelComparer.Quality(candidate)
-                + " armor=" + ApparelComparer.Armor(candidate).ToString("0.###")
-                + " comfort=" + ApparelComparer.Comfort(candidate).ToString("0.###")
-                + " result=" + result);
+            if (EquipmentDiagnostics.VerboseEnabled)
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][ApparelCompare] current="
+                    + current.def.defName + " q=" + ApparelComparer.Quality(current)
+                    + " armor=" + ApparelComparer.Armor(current).ToString("0.###")
+                    + " comfort=" + ApparelComparer.Comfort(current).ToString("0.###")
+                    + " candidate=" + candidate.def.defName
+                    + " q=" + ApparelComparer.Quality(candidate)
+                    + " armor=" + ApparelComparer.Armor(candidate).ToString("0.###")
+                    + " comfort=" + ApparelComparer.Comfort(candidate).ToString("0.###")
+                    + " result=" + result);
+            }
             return result > 0;
         }
 

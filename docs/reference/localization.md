@@ -24,6 +24,8 @@ User-facing UI text is keyed. Technical identifiers and support data stay fixed.
 
 English, Spanish and SpanishLatin must stay synchronized. Logs remain English.
 
+Log category checkboxes in General → Diagnostics use `OrderedWork.Config.General.Log*` keys; the equipment split logs use `LogEquipment`, `LogEquipmentSearch` and `LogEquipmentVerbose` with their `*Tip` tooltip keys (EN/ES/ES-LatAm parity), and Safe zones keeps `LogSafeZone`.
+
 ## Deliberately not localized
 
 | Item | Reason |

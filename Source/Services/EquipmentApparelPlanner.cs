@@ -53,8 +53,8 @@ namespace OrderedWork.Services
                     return null;
                 }
             }
-            EquipmentDiagnostics.Log("[OrderedWork][VanillaWear] queued " + apparel.LabelShort
-                + " for " + pawn.LabelShort);
+            EquipmentDiagnostics.Summary("[OrderedWork][VanillaWear] queued "
+                + apparel.LabelShort + " for " + pawn.LabelShort);
             return job;
         }
 
@@ -78,12 +78,15 @@ namespace OrderedWork.Services
                     return true;
                 }
                 (int Rank, int Order) wornPriority = WornPriority(worn, activeSets, catalog);
-                EquipmentDiagnostics.Log("[OrderedWork][ApparelProbe] priority candidate="
-                    + candidatePriority.Rank + ":" + candidatePriority.Order
-                    + " worn=" + wornPriority.Rank + ":" + wornPriority.Order
-                    + " candidateDef=" + selection.DefName
-                    + " wornDef=" + worn.def.defName
-                    + " forced=" + IsForced(pawn, worn));
+                if (EquipmentDiagnostics.VerboseEnabled)
+                {
+                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] priority candidate="
+                        + candidatePriority.Rank + ":" + candidatePriority.Order
+                        + " worn=" + wornPriority.Rank + ":" + wornPriority.Order
+                        + " candidateDef=" + selection.DefName
+                        + " wornDef=" + worn.def.defName
+                        + " forced=" + IsForced(pawn, worn));
+                }
                 // Tag priority is the outer decision. Vanilla outfit clothes
                 // have no active-set priority and must not block a higher tag,
                 // even when they are the same Def.
@@ -209,8 +212,11 @@ namespace OrderedWork.Services
             {
                 if (ConflictsWithForced(pawn, selection, catalog))
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][ApparelProbe] blockedByForced "
-                        + selection.DefName);
+                    if (EquipmentDiagnostics.VerboseEnabled)
+                    {
+                        EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] blockedByForced "
+                            + selection.DefName);
+                    }
                     continue;
                 }
                 Apparel? inventory = EquipmentStockService.FindInventoryApparel(
@@ -230,14 +236,18 @@ namespace OrderedWork.Services
                 bool fromInventory = apparel != null && ReferenceEquals(apparel, inventory);
                 bool fromContainer = apparel != null && ReferenceEquals(apparel, stored)
                     && container != null;
-                EquipmentDiagnostics.Log("[OrderedWork][EquipProbe] selection=" + selection.DefName
-                    + " set=" + selection.SetId
-                    + " priority=" + selection.Source
-                    + " source=" + (fromInventory ? "inventory"
-                        : fromContainer ? "container" : "ground")
-                    + " inventoryQ=" + ApparelComparer.Quality(inventory)
-                    + " storedQ=" + ApparelComparer.Quality(stored)
-                    + " groundQ=" + ApparelComparer.Quality(ground));
+                if (EquipmentDiagnostics.VerboseEnabled)
+                {
+                    EquipmentDiagnostics.Verbose("[OrderedWork][EquipProbe] selection="
+                        + selection.DefName
+                        + " set=" + selection.SetId
+                        + " priority=" + selection.Source
+                        + " source=" + (fromInventory ? "inventory"
+                            : fromContainer ? "container" : "ground")
+                        + " inventoryQ=" + ApparelComparer.Quality(inventory)
+                        + " storedQ=" + ApparelComparer.Quality(stored)
+                        + " groundQ=" + ApparelComparer.Quality(ground));
+                }
                 if (apparel == null || usedTargets.Contains(apparel.thingIDNumber))
                 {
                     continue;
@@ -245,13 +255,13 @@ namespace OrderedWork.Services
                 if (WornBlocksSelection(
                     pawn, selection, apparel, activeSets, catalog))
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][ApparelProbe] blockedByWorn "
+                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] blockedByWorn "
                         + selection.DefName + " worn=" + apparel.LabelShort);
                     continue;
                 }
                 if (!WearEligibility.CanWear(pawn, apparel, playerForced: false))
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][ApparelProbe] eligibilityRejected "
+                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] eligibilityRejected "
                         + selection.DefName);
                     continue;
                 }

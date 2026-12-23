@@ -72,9 +72,9 @@ namespace OrderedWork.Services
                 }
                 List<Thing> found = EquipmentStockService.FindMapItemsForInventory(
                     pawn, def, searchRadiusOverride, wholeMap, pathCosts, searchOrigin);
-                if (EquipmentDiagnostics.Enabled)
+                if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Log("[InventoryPlan] pawn=" + pawn.LabelShort
+                    EquipmentDiagnostics.Verbose("[InventoryPlan] pawn=" + pawn.LabelShort
                         + " group=" + entry.GroupId + " def=" + def.defName
                         + " target=" + entry.Target + " missing=" + missing
                         + " remaining=" + remaining + " candidates=" + found.Count);

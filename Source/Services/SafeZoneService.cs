@@ -134,9 +134,13 @@ namespace OrderedWork.Services
         private static int lastMapSignature = int.MinValue;
         private static int lastTickProcessed = -1;
 
-        private static bool LogEnabled => OrderedWorkMod.Settings != null
-            && (OrderedWorkMod.Settings.logCategories
-                & (int)OrderedWorkLogCategory.SafeZone) != 0;
+        private static bool SummaryLogEnabled => OrderedWorkMod.Settings != null
+            && OrderedWorkLogRouting.SafeZoneSummaryEnabled(
+                OrderedWorkMod.Settings.logCategories);
+
+        private static bool VerboseLogEnabled => OrderedWorkMod.Settings != null
+            && OrderedWorkLogRouting.SafeZoneVerboseEnabled(
+                OrderedWorkMod.Settings.logCategories);
 
         private static bool IsPawnEnabled(OrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
@@ -197,12 +201,22 @@ namespace OrderedWork.Services
 
         private static void LogMessage(string message)
         {
-            if (!LogEnabled)
+            if (!SummaryLogEnabled)
             {
                 return;
             }
             OrderedWorkMod.DebugLog("[SafeZone] " + message,
                 OrderedWorkLogCategory.SafeZone);
+        }
+
+        private static void LogVerbose(string message)
+        {
+            if (!VerboseLogEnabled)
+            {
+                return;
+            }
+            OrderedWorkMod.DebugLog("[SafeZone] " + message,
+                OrderedWorkLogCategory.EquipmentVerbose);
         }
 
         private static string PawnName(Pawn? pawn)
@@ -218,7 +232,7 @@ namespace OrderedWork.Services
         private static void LogSkip(Pawn pawn, SafeZoneTrigger trigger, string reason,
             InternalResult? result, string? source = null)
         {
-            if (!LogEnabled)
+            if (!VerboseLogEnabled)
             {
                 return;
             }
@@ -245,14 +259,13 @@ namespace OrderedWork.Services
             }
             detail += " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState
                 + " downed=" + pawn.Downed;
-            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
-                OrderedWorkLogCategory.SafeZone);
+            LogVerbose(detail);
         }
 
         private static void LogAssign(Pawn pawn, SafeZoneTrigger trigger,
             InternalResult result, string? source = null)
         {
-            if (!LogEnabled)
+            if (!SummaryLogEnabled)
             {
                 return;
             }
@@ -284,7 +297,7 @@ namespace OrderedWork.Services
             string fromLabel, string toLabel, PawnSafeZoneMemory memory, bool missingArea,
             bool changed, MapThreatSnapshot snapshot)
         {
-            if (!LogEnabled)
+            if (!SummaryLogEnabled)
             {
                 return;
             }
@@ -305,7 +318,7 @@ namespace OrderedWork.Services
             string fromLabel, string toLabel, PawnSafeZoneMemory memory, bool changed,
             MapThreatSnapshot snapshot)
         {
-            if (!LogEnabled)
+            if (!SummaryLogEnabled)
             {
                 return;
             }
