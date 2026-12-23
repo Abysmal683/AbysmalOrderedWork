@@ -159,6 +159,11 @@ namespace OrderedWork.Tests
             Run("Primary control rules resolve all six mode and Sidearms combinations", TestPrimaryControlRules);
             Run("Primary control rules gate automatic and explicit primary planning", TestPrimaryControlPlanningGate);
             Run("Primary control legacy settings migrate to Off, Secondary or Primary", TestPrimaryControlLegacyMigration);
+            Run("Hunting weapon mode normalizes and migrates legacy boolean", TestHuntingWeaponModeRules);
+            Run("Hunting weapon suitability excludes special and conditional weapons", TestHuntingWeaponSuitability);
+            Run("Hunting weapon selection prioritizes effective range then score and quality", TestHuntingWeaponSelection);
+            Run("Hunting state machine selects vanilla ranged fallback forced and cancel", TestHuntingStateRules);
+            Run("Hunting backoff and negative search throttle helpers", TestHuntingBackoffRules);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
             Run("Equipment editor context cell selection clears weapon and inventory", TestEquipmentEditorContextCellClearsPickers);
             Run("Equipment editor context keeps modes exclusive", TestEquipmentEditorContextModesExclusive);
@@ -3935,6 +3940,214 @@ namespace OrderedWork.Tests
                 "automatic flow plans primary in Primary mode with Sidearms loaded");
             Assert(primaryLoaded.ShouldPlanPrimary(true),
                 "explicit intent plans primary in Primary mode with Sidearms loaded");
+        }
+
+        private static void TestHuntingWeaponModeRules()
+        {
+            AssertEqual(0, (int)HuntingWeaponMode.Vanilla);
+            AssertEqual(1, (int)HuntingWeaponMode.SearchRanged);
+            AssertEqual(2, (int)HuntingWeaponMode.MeleeFallback);
+            Assert(HuntingStateRules.MigrateLegacyMode(true)
+                    == HuntingWeaponMode.MeleeFallback,
+                "legacy melee/unarmed hunting on migrates to MeleeFallback");
+            Assert(HuntingStateRules.MigrateLegacyMode(false)
+                    == HuntingWeaponMode.SearchRanged,
+                "legacy melee/unarmed hunting off migrates to SearchRanged");
+            Assert(HuntingStateRules.NormalizeMode((int)HuntingWeaponMode.Vanilla)
+                    == HuntingWeaponMode.Vanilla,
+                "normalize keeps Vanilla");
+            Assert(HuntingStateRules.NormalizeMode((int)HuntingWeaponMode.SearchRanged)
+                    == HuntingWeaponMode.SearchRanged,
+                "normalize keeps SearchRanged");
+            Assert(HuntingStateRules.NormalizeMode((int)HuntingWeaponMode.MeleeFallback)
+                    == HuntingWeaponMode.MeleeFallback,
+                "normalize keeps MeleeFallback");
+            Assert(HuntingStateRules.NormalizeMode(-1)
+                    == HuntingWeaponMode.SearchRanged,
+                "negative persisted hunting mode defaults to SearchRanged");
+            Assert(HuntingStateRules.NormalizeMode(99)
+                    == HuntingWeaponMode.SearchRanged,
+                "unknown persisted hunting mode defaults to SearchRanged");
+            Assert(HuntingStateRules.IsHuntingWorkType("Hunting"),
+                "Hunting work type name is recognized");
+            Assert(!HuntingStateRules.IsHuntingWorkType("Cook"),
+                "another work type is not hunting");
+            Assert(HuntingStateRules.IsHuntingJob("Hunting", "Hunt")
+                    && HuntingStateRules.IsHuntingJob(null, "Hunt")
+                    && HuntingStateRules.IsHuntingJob("Hunting", null),
+                "hunt jobs are recognized by work type or job def name");
+            Assert(!HuntingStateRules.IsHuntingJob("Cook", "Cook"),
+                "non-hunting jobs are ignored");
+        }
+
+        private static void TestHuntingWeaponSuitability()
+        {
+            HuntingWeaponMetadata rifle = new HuntingWeaponMetadata(true, true, 25f,
+                false, false, false, false, false, false);
+            Assert(HuntingWeaponRules.IsUsableRangedHuntingWeapon(rifle),
+                "a normal ranged weapon with a damaging projectile is usable");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(false, true, 25f,
+                        false, false, false, false, false, false)),
+                "melee or non-ranged weapons are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, false, 25f,
+                        false, false, false, false, false, false)),
+                "ranged weapons without a projectile are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 0f,
+                        false, false, false, false, false, false)),
+                "weapons without effective range are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        true, false, false, false, false, false)),
+                "explosive weapons are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        false, true, false, false, false, false)),
+                "throwable grenades are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        false, false, true, false, false, false)),
+                "launchers are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        false, false, false, true, false, false)),
+                "single-use weapons are rejected");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        false, false, false, false, true, false)),
+                "reloadable weapons are rejected conservatively");
+            Assert(!HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    new HuntingWeaponMetadata(true, true, 25f,
+                        false, false, false, false, false, true)),
+                "conditional or effect weapons are rejected conservatively");
+        }
+
+        private static void TestHuntingWeaponSelection()
+        {
+            HuntingWeaponMetadata longRange = new HuntingWeaponMetadata(true, true, 30f,
+                false, false, false, false, false, false);
+            HuntingWeaponMetadata midRange = new HuntingWeaponMetadata(true, true, 20f,
+                false, false, false, false, false, false);
+            HuntingWeaponMetadata special = new HuntingWeaponMetadata(true, true, 50f,
+                true, false, false, false, false, false);
+            List<HuntingWeaponCandidate> candidates = new List<HuntingWeaponCandidate>
+            {
+                new HuntingWeaponCandidate("Rifle", midRange, 10f, 2),
+                new HuntingWeaponCandidate("Grenade", special, 100f, 5),
+                new HuntingWeaponCandidate("Sniper", longRange, 1f, 1)
+            };
+            Assert(HuntingWeaponRules.SelectBest(candidates)?.DefName == "Sniper",
+                "SelectBest alias returns the greatest-range candidate");
+            Assert(HuntingWeaponRules.SelectBest(null) == null,
+                "SelectBest returns null for null candidates");
+            Assert(HuntingWeaponRules.TrySelectBest(candidates, out HuntingWeaponCandidate best),
+                "selection finds a usable ranged weapon");
+            AssertEqual("Sniper", best.DefName);
+            Assert(!HuntingWeaponRules.TrySelectBest(new[]
+                {
+                    new HuntingWeaponCandidate("Grenade", special, 100f, 5)
+                }, out _),
+                "selection rejects a set with only unusable weapons");
+            Assert(!HuntingWeaponRules.TrySelectBest(null, out _),
+                "selection tolerates null candidates");
+
+            List<HuntingWeaponCandidate> sameRange = new List<HuntingWeaponCandidate>
+            {
+                new HuntingWeaponCandidate("Low", longRange, 4f, 5),
+                new HuntingWeaponCandidate("High", longRange, 9f, 1)
+            };
+            Assert(HuntingWeaponRules.TrySelectBest(sameRange, out HuntingWeaponCandidate scoreBest),
+                "same range still selects a candidate");
+            AssertEqual("High", scoreBest.DefName);
+
+            List<HuntingWeaponCandidate> sameRangeAndScore = new List<HuntingWeaponCandidate>
+            {
+                new HuntingWeaponCandidate("Normal", longRange, 9f, 2),
+                new HuntingWeaponCandidate("Masterwork", longRange, 9f, 5)
+            };
+            Assert(HuntingWeaponRules.TrySelectBest(sameRangeAndScore, out HuntingWeaponCandidate qualityBest),
+                "same range and score still selects a candidate");
+            AssertEqual("Masterwork", qualityBest.DefName);
+        }
+
+        private static void TestHuntingStateRules()
+        {
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.Vanilla, false, true, false)
+                    == HuntingDecision.Vanilla,
+                "Vanilla never fetches a hunting weapon");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.Vanilla, true, false, false)
+                    == HuntingDecision.Vanilla,
+                "Vanilla keeps vanilla behavior even when armed");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, true, false, false)
+                    == HuntingDecision.ContinueNormal,
+                "an already equipped usable ranged weapon continues normal planning");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.MeleeFallback, true, true, false)
+                    == HuntingDecision.ContinueNormal,
+                "MeleeFallback also keeps an already equipped usable ranged weapon");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, false, true, false)
+                    == HuntingDecision.EquipRanged,
+                "SearchRanged equips a found valid ranged weapon");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.MeleeFallback, false, true, false)
+                    == HuntingDecision.EquipRanged,
+                "MeleeFallback equips a found valid ranged weapon first");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, false, false, false)
+                    == HuntingDecision.CancelHunt,
+                "SearchRanged cancels the hunt when no valid ranged weapon exists");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.MeleeFallback, false, false, false)
+                    == HuntingDecision.AllowMeleeFallback,
+                "MeleeFallback allows melee or unarmed hunting when no ranged weapon exists");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, false, false, true)
+                    == HuntingDecision.AllowForcedHunt,
+                "a forced hunt is respected in SearchRanged without a ranged weapon");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.MeleeFallback, false, false, true)
+                    == HuntingDecision.AllowForcedHunt,
+                "a forced hunt is respected in MeleeFallback without a ranged weapon");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, false, true, true)
+                    == HuntingDecision.EquipRanged,
+                "a forced hunt equips a found ranged weapon first");
+            Assert(HuntingStateRules.Decide(HuntingWeaponMode.SearchRanged, true, false, true)
+                    == HuntingDecision.ContinueNormal,
+                "a forced hunt with usable ranged continues normal planning");
+        }
+
+        private static void TestHuntingBackoffRules()
+        {
+            AssertEqual(700, HuntingStateRules.BackoffUntil(100, 600));
+            AssertEqual(100, HuntingStateRules.BackoffUntil(100, -5));
+            Assert(HuntingStateRules.IsBackoffActive(100, 700),
+                "backoff is active before its deadline");
+            Assert(!HuntingStateRules.IsBackoffActive(700, 700),
+                "backoff expires at its deadline");
+            Assert(HuntingStateRules.IsBackoffCovered("hunt-a|w-1", "hunt-a|w-1", 100, 700),
+                "same hunt and weapon signature stays covered during backoff");
+            Assert(!HuntingStateRules.IsBackoffCovered("hunt-a|w-1", "hunt-b|w-1", 100, 700),
+                "a new hunt designation clears the backoff");
+            Assert(!HuntingStateRules.IsBackoffCovered("hunt-a|w-1", "hunt-a|w-2", 100, 700),
+                "a weapon availability change clears the backoff");
+            Assert(!HuntingStateRules.IsBackoffCovered("hunt-a|w-1", "hunt-a|w-1", 700, 700),
+                "backoff expires for the same signature");
+            Assert(HuntingStateRules.IsThrottled(100, 200, 300),
+                "negative search is throttled inside its interval");
+            Assert(!HuntingStateRules.IsThrottled(100, 400, 300),
+                "negative search throttle expires at its interval");
+            Assert(!HuntingStateRules.IsThrottled(-1, 100, 300),
+                "no negative search tick means not throttled");
+            Assert(HuntingStateRules.IsNegativeSearchThrottled("sig", "sig", 100, 200, 300),
+                "same signature inside the negative search throttle skips scanning");
+            Assert(!HuntingStateRules.IsNegativeSearchThrottled("sig", "other", 100, 200, 300),
+                "a changed signature bypasses the negative search throttle");
+            Assert(!HuntingStateRules.IsNegativeSearchThrottled(null, "sig", 100, 200, 300),
+                "missing negative signature never throttles");
+            AssertEqual("hunt|weapons", HuntingStateRules.AttemptSignature("hunt", "weapons"));
+            AssertEqual("|weapons", HuntingStateRules.AttemptSignature(null, "weapons"));
+            Assert(HuntingStateRules.ShouldSearch(false, false),
+                "search runs when neither backoff nor throttle is active");
+            Assert(!HuntingStateRules.ShouldSearch(true, false),
+                "backoff blocks searching");
+            Assert(!HuntingStateRules.ShouldSearch(false, true),
+                "negative throttle blocks searching");
         }
 
         private static void TestPrimaryControlLegacyMigration()

@@ -147,6 +147,73 @@ namespace OrderedWork
             }
         }
 
+        private static void DrawHuntingWeaponMode(Listing_Standard list,
+            ref HuntingWeaponMode mode)
+        {
+            list.Label(ConfigText("OrderedWork.Config.General.HuntingWeaponMode",
+                "Hunting policy: Vanilla / Search ranged / Melee fallback"));
+            Rect row = list.GetRect(UiSpacing.ControlHeight);
+            float gap = UiSpacing.Pad;
+            float buttonWidth = Mathf.Max(0f, (row.width - gap * 2f) / 3f);
+            DrawHuntingWeaponModeButton(new Rect(row.x, row.y, buttonWidth, row.height),
+                HuntingWeaponMode.Vanilla, ref mode);
+            DrawHuntingWeaponModeButton(
+                new Rect(row.x + buttonWidth + gap, row.y, buttonWidth, row.height),
+                HuntingWeaponMode.SearchRanged, ref mode);
+            DrawHuntingWeaponModeButton(
+                new Rect(row.x + (buttonWidth + gap) * 2f, row.y, buttonWidth, row.height),
+                HuntingWeaponMode.MeleeFallback, ref mode);
+        }
+
+        private static void DrawHuntingWeaponModeButton(Rect rect,
+            HuntingWeaponMode option, ref HuntingWeaponMode mode)
+        {
+            Color? tint = mode == option ? UiColors.SelectionGreen : (Color?)null;
+            if (UiButtonBar.Button(rect, HuntingWeaponModeLabel(option), true,
+                HuntingWeaponModeTooltip(option), tint))
+            {
+                mode = option;
+            }
+        }
+
+        private static string HuntingWeaponModeLabel(HuntingWeaponMode mode)
+        {
+            switch (mode)
+            {
+                case HuntingWeaponMode.Vanilla:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeVanilla",
+                        "Vanilla");
+                case HuntingWeaponMode.MeleeFallback:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeMeleeFallback",
+                        "Melee fallback");
+                default:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeSearchRanged",
+                        "Search ranged");
+            }
+        }
+
+        private static string HuntingWeaponModeTooltip(HuntingWeaponMode mode)
+        {
+            switch (mode)
+            {
+                case HuntingWeaponMode.Vanilla:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeVanillaTip",
+                        "Vanilla: no custom hunting weapon search. Hunters use vanilla rules and Ordered Work only dresses them for the WorkType normally.");
+                case HuntingWeaponMode.MeleeFallback:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip",
+                        "Melee fallback: searches for the same valid ranged weapon first; if none is found, allows melee or unarmed hunting.");
+                default:
+                    return ConfigText(
+                        "OrderedWork.Config.General.HuntingWeaponModeSearchRangedTip",
+                        "Search ranged: finds the valid ranged weapon with the greatest effective range in the search area (inventory, worn, ground, storage, containers and anchors), excluding grenades, launchers, explosive, single-use and conditional weapons. If none is found, cancels the hunt with a per-pawn backoff until the next attempt.");
+            }
+        }
+
         private void DrawGeneralTab(Listing_Standard list)
         {
             if (DrawSettingsSection(list, "general-core",
@@ -288,12 +355,7 @@ namespace OrderedWork
                         ref Settings.equipmentDebugSearchAreas,
                         ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreasTip",
                             "Draw the work and dressing search radii for debugging."));
-                    list.CheckboxLabeled(
-                        ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHunting",
-                            "Allow melee/unarmed hunting"),
-                        ref Settings.allowMeleeUnarmedHunting,
-                        ConfigText("OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip",
-                            "Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists."));
+                    DrawHuntingWeaponMode(list, ref Settings.huntingWeaponMode);
                     DrawPrimaryControlMode(list, ref Settings.equipmentPrimaryMode);
                     string primaryControlStatus = PrimaryControlStatusText();
                     if (!string.IsNullOrEmpty(primaryControlStatus))

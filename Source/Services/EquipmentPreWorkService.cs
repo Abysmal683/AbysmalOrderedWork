@@ -22,6 +22,19 @@ namespace OrderedWork.Services
             public OrderedWorkLogThrottle AllowedLog = new OrderedWorkLogThrottle();
             public OrderedWorkLogThrottle NoJobsLog = new OrderedWorkLogThrottle();
             public OrderedWorkLogThrottle QueuedSummary = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle HuntSummaryLog = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle HuntVerboseLog = new OrderedWorkLogThrottle();
+            public string HuntBackoffSignature = "";
+            public int HuntBackoffUntil;
+            public string HuntNegativeSignature = "";
+            public int HuntNegativeTick = -1;
+        }
+
+        private enum HuntingHandleResult
+        {
+            ContinueNormal = 0,
+            AllowStart = 1,
+            BlockStart = 2
         }
 
         // A dress job that ends without completing (reservation failure,
@@ -205,6 +218,69 @@ namespace OrderedWork.Services
                 return false;
             }
 
+            int now = Find.TickManager?.TicksGame ?? 0;
+            PreWorkState state = earlyState ?? states.GetOrCreateValue(pawn);
+            string? workTypeName = newJob.workGiverDef.workType?.defName;
+            HuntingWeaponMode huntingMode = OrderedWorkMod.Settings.huntingWeaponMode;
+            if (HuntingStateRules.IsHuntingJob(workTypeName, newJob.def.defName))
+            {
+                if (huntingMode == HuntingWeaponMode.Vanilla)
+                {
+                    LogHuntingVerbose(state, "vanilla|" + (workTypeName ?? "-")
+                        + "|" + pawn.thingIDNumber, pawn, newJob,
+                        "no custom hunting fetch");
+                }
+                else
+                {
+                    if (now < state.DressBackoffUntil && !newJob.playerForced)
+                    {
+                        if (huntingMode == HuntingWeaponMode.SearchRanged)
+                        {
+                            state.HuntBackoffSignature = HuntingAttemptSignature(
+                                pawn, huntingMode);
+                            state.HuntBackoffUntil = state.DressBackoffUntil;
+                            RemoveQueuedCopy(pawn, newJob);
+                            LogHuntingVerbose(state,
+                                "dress-backoff|" + state.HuntBackoffSignature,
+                                pawn, newJob,
+                                "dress backoff=" + (state.DressBackoffUntil - now));
+                            return true;
+                        }
+                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn="
+                            + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
+                            + " dress backoff=" + (state.DressBackoffUntil - now));
+                        return false;
+                    }
+                    if (EquipmentDressTracker.HasPendingPlan(pawn))
+                    {
+                        pawn.jobs.jobQueue.RemoveAll(pawn,
+                            job => ReferenceEquals(job, newJob));
+                        pawn.jobs.jobQueue.EnqueueLast(newJob, null);
+                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] wait pawn="
+                            + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
+                            + " equipment plan pending");
+                        return true;
+                    }
+                    if (EquipmentDressTracker.ConsumeCoveredWorkJob(pawn, newJob))
+                    {
+                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] covered pawn="
+                            + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
+                            + " workType=" + (workTypeName ?? "-"));
+                        return false;
+                    }
+                    HuntingHandleResult hunting = TryHandleHunting(pawn, newJob,
+                        fromQueue, state, now, huntingMode);
+                    if (hunting == HuntingHandleResult.BlockStart)
+                    {
+                        return true;
+                    }
+                    if (hunting == HuntingHandleResult.AllowStart)
+                    {
+                        return false;
+                    }
+                }
+            }
+
             if (!EquipmentPreWorkRules.ShouldPrepare(
                 newJob.workGiverDef.defName,
                 newJob.def.defName,
@@ -219,9 +295,6 @@ namespace OrderedWork.Services
                 return false;
             }
 
-            int now = Find.TickManager?.TicksGame ?? 0;
-            PreWorkState state = earlyState ?? states.GetOrCreateValue(pawn);
-            string? workTypeName = newJob.workGiverDef.workType?.defName;
             string allowedKey = (newJob.workGiverDef.workType?.defName ?? "-")
                 + "|" + newJob.workGiverDef.defName;
             LogPreWorkVerbose(state.AllowedLog, allowedKey,
@@ -480,6 +553,294 @@ namespace OrderedWork.Services
             if (throttle.Allow(key, now, PreWorkDiagnosticThrottleTicks))
             {
                 EquipmentDiagnostics.Summary(message);
+            }
+        }
+
+        internal static bool ShouldAllowHuntingStart(Pawn? pawn, bool forced)
+        {
+            if (pawn?.Map == null || OrderedWorkMod.Settings == null
+                || !OrderedWorkMod.Settings.equipmentEnabled
+                || !pawn.IsColonistPlayerControlled)
+            {
+                return false;
+            }
+            HuntingWeaponMode mode = OrderedWorkMod.Settings.huntingWeaponMode;
+            if (mode == HuntingWeaponMode.Vanilla
+                || pawn.WorkTagIsDisabled(WorkTags.Hunting)
+                || pawn.Map?.designationManager == null
+                || !pawn.Map.designationManager.AnySpawnedDesignationOfDef(
+                    DesignationDefOf.Hunt)
+                || EquipmentStockService.HasUsableRangedHuntingWeapon(pawn))
+            {
+                return false;
+            }
+            if (forced || mode == HuntingWeaponMode.MeleeFallback)
+            {
+                return true;
+            }
+            PreWorkState state = states.GetOrCreateValue(pawn);
+            int now = Find.TickManager?.TicksGame ?? 0;
+            string signature = HuntingAttemptSignature(pawn, mode);
+            if (HuntingStateRules.IsBackoffCovered(state.HuntBackoffSignature,
+                    signature, now, state.HuntBackoffUntil))
+            {
+                return false;
+            }
+            if (!string.IsNullOrEmpty(state.HuntBackoffSignature)
+                && !string.Equals(state.HuntBackoffSignature, signature,
+                    StringComparison.Ordinal))
+            {
+                state.HuntBackoffSignature = "";
+                state.HuntBackoffUntil = 0;
+            }
+            return true;
+        }
+
+        private static HuntingHandleResult TryHandleHunting(Pawn pawn,
+            Job newJob, bool fromQueue, PreWorkState state, int now,
+            HuntingWeaponMode mode)
+        {
+            if (EquipmentStockService.HasUsableRangedHuntingWeapon(pawn))
+            {
+                return HuntingHandleResult.ContinueNormal;
+            }
+            string signature = HuntingAttemptSignature(pawn, mode);
+            if (!newJob.playerForced && mode == HuntingWeaponMode.SearchRanged
+                && HuntingStateRules.IsBackoffCovered(state.HuntBackoffSignature,
+                    signature, now, state.HuntBackoffUntil))
+            {
+                RemoveQueuedCopy(pawn, newJob);
+                LogHuntingVerbose(state, "backoff|" + signature, pawn, newJob,
+                    "backoff=" + Math.Max(0, state.HuntBackoffUntil - now));
+                return HuntingHandleResult.BlockStart;
+            }
+            if (!string.IsNullOrEmpty(state.HuntBackoffSignature)
+                && !string.Equals(state.HuntBackoffSignature, signature,
+                    StringComparison.Ordinal))
+            {
+                state.HuntBackoffSignature = "";
+                state.HuntBackoffUntil = 0;
+            }
+            if (mode == HuntingWeaponMode.MeleeFallback
+                && HuntingStateRules.IsNegativeSearchThrottled(
+                    state.HuntNegativeSignature, signature,
+                    state.HuntNegativeTick, now,
+                    HuntingStateRules.NegativeSearchThrottleTicks))
+            {
+                LogHuntingVerbose(state, "throttle|" + signature, pawn, newJob,
+                    "negative search throttled");
+                return HuntingHandleResult.AllowStart;
+            }
+            ThingWithComps? candidate = FindHuntingCandidate(pawn, newJob,
+                state, signature, now);
+            HuntingDecision decision = HuntingStateRules.Decide(mode, false,
+                candidate != null, newJob.playerForced);
+            switch (decision)
+            {
+                case HuntingDecision.EquipRanged:
+                    if (candidate != null)
+                    {
+                        ClearHuntingNegative(state);
+                        state.HuntBackoffSignature = "";
+                        state.HuntBackoffUntil = 0;
+                        QueueHuntingEquipAndHunt(pawn, newJob, candidate,
+                            fromQueue, state, signature, mode);
+                        return HuntingHandleResult.BlockStart;
+                    }
+                    return HuntingHandleResult.ContinueNormal;
+                case HuntingDecision.CancelHunt:
+                    state.HuntBackoffSignature = signature;
+                    state.HuntBackoffUntil = HuntingStateRules.BackoffUntil(now,
+                        HuntingStateRules.CancelBackoffTicks);
+                    RemoveQueuedCopy(pawn, newJob);
+                    LogHuntingSummary(state, "cancel|" + signature, pawn,
+                        newJob, mode, "def=none backoff="
+                        + HuntingStateRules.CancelBackoffTicks
+                        + " until=" + state.HuntBackoffUntil);
+                    LogHuntingVerbose(state, "cancel-verbose|" + signature,
+                        pawn, newJob, "no usable ranged weapon in search area");
+                    return HuntingHandleResult.BlockStart;
+                case HuntingDecision.AllowForcedHunt:
+                    LogHuntingSummary(state, "forced|" + signature, pawn,
+                        newJob, mode, "def=none forced allow");
+                    return HuntingHandleResult.AllowStart;
+                case HuntingDecision.AllowMeleeFallback:
+                    state.HuntNegativeSignature = signature;
+                    state.HuntNegativeTick = now;
+                    LogHuntingSummary(state, "melee|" + signature, pawn,
+                        newJob, mode, "def=none melee fallback");
+                    LogHuntingVerbose(state, "melee-verbose|" + signature,
+                        pawn, newJob, "negative throttle="
+                        + HuntingStateRules.NegativeSearchThrottleTicks);
+                    return HuntingHandleResult.AllowStart;
+                default:
+                    return HuntingHandleResult.ContinueNormal;
+            }
+        }
+
+        private static ThingWithComps? FindHuntingCandidate(Pawn pawn,
+            Job newJob, PreWorkState state, string signature, int now)
+        {
+            PathCostCache pathCosts = new PathCostCache();
+            IntVec3 workCenter = EquipmentSearchOrigin.WorkCenterFor(pawn, newJob);
+            int count = Math.Max(1,
+                OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
+            WorkTypeDef? workType = newJob.workGiverDef?.workType
+                ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail("Hunting");
+            List<Thing> anchors = workType != null
+                ? DressingAnchorService.FindBest(pawn, workType, count, pathCosts,
+                    workCenter, false)
+                : new List<Thing>();
+            EquipmentSearchOrigin? origin = anchors.Count > 0
+                ? EquipmentSearchOrigin.FromAnchors(pawn, anchors, null, false,
+                    workCenter)
+                : EquipmentSearchOrigin.FromJob(pawn, newJob, null, false);
+            ThingWithComps? best = EquipmentStockService.FindBestHuntingWeapon(
+                pawn, null, false, pathCosts, origin);
+            string result = best?.def == null
+                ? "none"
+                : "def=" + best.def.defName + " range="
+                    + HuntingWeaponAdapter.Describe(best.def).EffectiveRange
+                        .ToString("0.0");
+            LogHuntingVerbose(state, "search|" + signature + "|" + result,
+                pawn, newJob, result + " anchors=" + anchors.Count);
+            return best;
+        }
+
+        private static void QueueHuntingEquipAndHunt(Pawn pawn, Job newJob,
+            ThingWithComps candidate, bool fromQueue, PreWorkState state,
+            string signature, HuntingWeaponMode mode)
+        {
+            List<Job> equipJobs = new List<Job>();
+            EquipmentJobFactory.AddEquipJobs(equipJobs, candidate,
+                autonomous: true);
+            RemoveQueuedCopy(pawn, newJob);
+            EquipmentDressTracker.Register(pawn, equipJobs, manual: false);
+            if (fromQueue)
+            {
+                pawn.jobs.jobQueue.EnqueueFirst(newJob, null);
+            }
+            else
+            {
+                pawn.jobs.jobQueue.EnqueueLast(newJob, null);
+            }
+            for (int index = equipJobs.Count - 1; index >= 0; index--)
+            {
+                pawn.jobs.jobQueue.EnqueueFirst(equipJobs[index], JobTag.Misc);
+            }
+            EquipmentDressTracker.NoteCoveredWorkJob(pawn, newJob);
+            string range = HuntingWeaponAdapter.Describe(candidate.def)
+                .EffectiveRange.ToString("0.0");
+            LogHuntingSummary(state,
+                "equip|" + signature + "|" + candidate.def.defName, pawn,
+                newJob, mode, "def=" + candidate.def.defName + " range="
+                + range + " jobs=" + equipJobs.Count);
+            LogHuntingVerbose(state,
+                "equip-verbose|" + signature + "|" + candidate.def.defName,
+                pawn, newJob, "queued equip+hunt jobs=" + equipJobs.Count);
+        }
+
+        private static void RemoveQueuedCopy(Pawn pawn, Job newJob)
+        {
+            pawn.jobs?.jobQueue?.RemoveAll(pawn,
+                job => ReferenceEquals(job, newJob));
+        }
+
+        private static void ClearHuntingNegative(PreWorkState state)
+        {
+            state.HuntNegativeSignature = "";
+            state.HuntNegativeTick = -1;
+        }
+
+        private static string HuntingAttemptSignature(Pawn pawn,
+            HuntingWeaponMode mode)
+        {
+            List<string> huntTokens = new List<string>();
+            DesignationManager? manager = pawn.Map?.designationManager;
+            if (manager != null)
+            {
+                foreach (Designation designation in manager.AllDesignations)
+                {
+                    if (designation == null
+                        || designation.def != DesignationDefOf.Hunt)
+                    {
+                        continue;
+                    }
+                    Thing? target = designation.target.Thing;
+                    if (target != null)
+                    {
+                        huntTokens.Add("h:" + target.thingIDNumber);
+                    }
+                    else if (designation.target.Cell.IsValid)
+                    {
+                        huntTokens.Add("c:" + designation.target.Cell.x + ","
+                            + designation.target.Cell.z);
+                    }
+                }
+            }
+            List<string> weaponTokens = new List<string>();
+            ThingWithComps? primary = pawn.equipment?.Primary;
+            if (primary?.def != null)
+            {
+                weaponTokens.Add("p|" + primary.def.defName + "|"
+                    + primary.thingIDNumber);
+            }
+            if (pawn.inventory?.innerContainer != null)
+            {
+                foreach (Thing thing in pawn.inventory.innerContainer)
+                {
+                    if (thing?.def == null)
+                    {
+                        continue;
+                    }
+                    if (thing.def.equipmentType != EquipmentType.Primary
+                        && !thing.def.IsRangedWeapon)
+                    {
+                        continue;
+                    }
+                    weaponTokens.Add("i|" + thing.def.defName + "|"
+                        + thing.thingIDNumber + "|" + thing.stackCount);
+                }
+            }
+            string huntState = EquipmentCycleRules.HashState(huntTokens);
+            string weaponState = EquipmentCycleRules.HashState(weaponTokens)
+                + ":" + (int)mode;
+            return HuntingStateRules.AttemptSignature(huntState, weaponState);
+        }
+
+        private static void LogHuntingSummary(PreWorkState state, string key,
+            Pawn pawn, Job newJob, HuntingWeaponMode mode, string details)
+        {
+            if (!EquipmentDiagnostics.SummaryEnabled)
+            {
+                return;
+            }
+            int now = Find.TickManager?.TicksGame ?? 0;
+            if (state.HuntSummaryLog.Allow(key, now,
+                HuntingStateRules.CancelBackoffTicks))
+            {
+                EquipmentDiagnostics.Summary("[OrderedWork][Hunting] " + details
+                    + " pawn=" + pawn.LabelShort + " mode=" + mode
+                    + " work=" + (newJob.workGiverDef?.defName ?? "-")
+                    + " forced=" + newJob.playerForced);
+            }
+        }
+
+        private static void LogHuntingVerbose(PreWorkState state, string key,
+            Pawn pawn, Job newJob, string details)
+        {
+            if (!EquipmentDiagnostics.VerboseEnabled)
+            {
+                return;
+            }
+            int now = Find.TickManager?.TicksGame ?? 0;
+            if (state.HuntVerboseLog.Allow(key, now,
+                PreWorkDiagnosticThrottleTicks))
+            {
+                EquipmentDiagnostics.Verbose("[OrderedWork][Hunting] " + details
+                    + " pawn=" + pawn.LabelShort + " work="
+                    + (newJob.workGiverDef?.defName ?? "-")
+                    + " forced=" + newJob.playerForced);
             }
         }
 

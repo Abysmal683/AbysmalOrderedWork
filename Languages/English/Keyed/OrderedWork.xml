@@ -507,8 +507,13 @@
   <OrderedWork.Config.General.LockManualPrimaryTip>On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Anchor search margin: +{0}% (range {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>
   <OrderedWork.Config.General.EquipmentAnchorSearchCount>Anchors explored: {0}</OrderedWork.Config.General.EquipmentAnchorSearchCount>
-  <OrderedWork.Config.General.AllowMeleeUnarmedHunting>Allow melee/unarmed hunting</OrderedWork.Config.General.AllowMeleeUnarmedHunting>
-  <OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>Lets hunters without a valid ranged weapon accept hunt jobs so pre-work can equip the WorkType hunting weapon, or hunt empty-handed if none exists.</OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>
+  <OrderedWork.Config.General.HuntingWeaponMode>Hunting policy: Vanilla / Search ranged / Melee fallback</OrderedWork.Config.General.HuntingWeaponMode>
+  <OrderedWork.Config.General.HuntingWeaponModeVanilla>Vanilla</OrderedWork.Config.General.HuntingWeaponModeVanilla>
+  <OrderedWork.Config.General.HuntingWeaponModeVanillaTip>Vanilla: no custom hunting weapon search. Hunters use vanilla rules and Ordered Work only dresses them for the WorkType normally.</OrderedWork.Config.General.HuntingWeaponModeVanillaTip>
+  <OrderedWork.Config.General.HuntingWeaponModeSearchRanged>Search ranged</OrderedWork.Config.General.HuntingWeaponModeSearchRanged>
+  <OrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>Search ranged: finds the valid ranged weapon with the greatest effective range in the search area (inventory, worn, ground, storage, containers and anchors), excluding grenades, launchers, explosive, single-use and conditional weapons. If none is found, cancels the hunt with a per-pawn backoff until the next attempt.</OrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>
+  <OrderedWork.Config.General.HuntingWeaponModeMeleeFallback>Melee fallback</OrderedWork.Config.General.HuntingWeaponModeMeleeFallback>
+  <OrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>Melee fallback: searches for the same valid ranged weapon first; if none is found, allows melee or unarmed hunting.</OrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>
   <OrderedWork.Config.General.EquipmentPrimaryMode>Automatic primary/tool: Off / Secondary / Primary</OrderedWork.Config.General.EquipmentPrimaryMode>
   <OrderedWork.Config.General.EquipmentPrimaryModeOff>Off</OrderedWork.Config.General.EquipmentPrimaryModeOff>
   <OrderedWork.Config.General.EquipmentPrimaryModeSecondary>Secondary</OrderedWork.Config.General.EquipmentPrimaryModeSecondary>

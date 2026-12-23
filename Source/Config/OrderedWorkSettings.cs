@@ -27,7 +27,8 @@ namespace OrderedWork
         // Legacy pre-3-state fields: read only to migrate old configs.
         private bool equipmentAutoPrimary = true;
         private bool equipmentDeferWeaponsToSidearms = true;
-        public bool allowMeleeUnarmedHunting;
+        private bool allowMeleeUnarmedHunting;
+        public HuntingWeaponMode huntingWeaponMode = HuntingWeaponMode.SearchRanged;
         public bool equipmentAnchorOverlapWarning = true;
         public bool equipmentDebugSearchAreas;
         public bool equipmentApparelDragGap = true;
@@ -114,15 +115,24 @@ namespace OrderedWork
                     ? PrimaryControlRules.NormalizeMode(primaryMode)
                     : PrimaryControlRules.MigrateLegacyMode(equipmentAutoPrimary,
                         equipmentDeferWeaponsToSidearms);
+                int huntingMode = -1;
+                Scribe_Values.Look(ref huntingMode, "huntingWeaponMode", -1);
+                allowMeleeUnarmedHunting = false;
+                Scribe_Values.Look(ref allowMeleeUnarmedHunting,
+                    "allowMeleeUnarmedHunting", false);
+                huntingWeaponMode = huntingMode >= 0
+                    ? HuntingStateRules.NormalizeMode(huntingMode)
+                    : HuntingStateRules.MigrateLegacyMode(allowMeleeUnarmedHunting);
             }
             else if (Scribe.mode == LoadSaveMode.Saving)
             {
                 int primaryMode = (int)equipmentPrimaryMode;
                 Scribe_Values.Look(ref primaryMode, "equipmentPrimaryMode",
                     (int)PrimaryControlMode.Secondary, true);
+                int huntingMode = (int)huntingWeaponMode;
+                Scribe_Values.Look(ref huntingMode, "huntingWeaponMode",
+                    (int)HuntingWeaponMode.SearchRanged, true);
             }
-            Scribe_Values.Look(ref allowMeleeUnarmedHunting,
-                "allowMeleeUnarmedHunting", false);
             Scribe_Values.Look(ref equipmentAnchorOverlapWarning, "equipmentAnchorOverlapWarning", true);
             Scribe_Values.Look(ref equipmentDebugSearchAreas, "equipmentDebugSearchAreas", false);
             Scribe_Values.Look(ref equipmentApparelDragGap, "equipmentApparelDragGap", true);

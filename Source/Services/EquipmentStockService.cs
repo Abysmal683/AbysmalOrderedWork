@@ -227,6 +227,115 @@ namespace OrderedWork.Services
                 .FirstOrDefault(value => ReachableFor(pawn, value));
         }
 
+        internal static bool HasUsableRangedHuntingWeapon(Pawn? pawn)
+        {
+            ThingWithComps? primary = pawn?.equipment?.Primary;
+            return primary?.def != null
+                && HuntingWeaponRules.IsUsableRangedHuntingWeapon(
+                    HuntingWeaponAdapter.Describe(primary.def));
+        }
+
+        /// <summary>
+        /// Finds the best usable ranged hunting weapon in pawn inventory,
+        /// spawned ground/storage and player buildings that own inventory,
+        /// reusing the same search area, forbidden, reachability, reservation,
+        /// ownership and biocode gates as the apparel/primary finders. Worn
+        /// primary is checked separately through HasUsableRangedHuntingWeapon.
+        /// </summary>
+        internal static ThingWithComps? FindBestHuntingWeapon(Pawn pawn,
+            int? searchRadiusOverride, bool wholeMap, PathCostCache? cache = null,
+            EquipmentSearchOrigin? origin = null)
+        {
+            if (pawn?.Map == null)
+            {
+                return null;
+            }
+            ThingWithComps? best = null;
+            HuntingWeaponCandidate bestCandidate = default;
+            bool found = false;
+            void Consider(Thing? thing)
+            {
+                if (thing == null || thing.Destroyed
+                    || thing is not ThingWithComps weapon || weapon.def == null)
+                {
+                    return;
+                }
+                if (weapon.def.category != ThingCategory.Item
+                    || weapon.def.equipmentType != EquipmentType.Primary)
+                {
+                    return;
+                }
+                if (!CanEquipByBiocode(pawn, weapon)
+                    || EquipmentDressTracker.IsPendingThing(pawn, weapon))
+                {
+                    return;
+                }
+                HuntingWeaponMetadata metadata =
+                    HuntingWeaponAdapter.Describe(weapon.def);
+                if (!HuntingWeaponRules.IsUsableRangedHuntingWeapon(metadata))
+                {
+                    return;
+                }
+                HuntingWeaponCandidate candidate = new HuntingWeaponCandidate(
+                    weapon.def.defName, metadata, WeaponComparer.Score(weapon),
+                    ThingQuality(weapon));
+                if (found && !HuntingWeaponRules.IsBetter(candidate, bestCandidate))
+                {
+                    return;
+                }
+                best = weapon;
+                bestCandidate = candidate;
+                found = true;
+            }
+            if (pawn.inventory?.innerContainer != null)
+            {
+                foreach (Thing thing in pawn.inventory.innerContainer)
+                {
+                    Consider(thing);
+                }
+            }
+            Danger maxDanger = DangerUtility.NormalMaxDanger(pawn);
+            foreach (Thing thing in pawn.Map.listerThings
+                .ThingsInGroup(ThingRequestGroup.Weapon))
+            {
+                if (thing == null || !thing.Spawned || thing.Map != pawn.Map
+                    || IsForbiddenForEquipment(thing, pawn)
+                    || !InSearchArea(pawn, thing.Position, searchRadiusOverride,
+                        wholeMap, origin)
+                    || !pawn.CanReserve(thing) || !ReachableFor(pawn, thing))
+                {
+                    continue;
+                }
+                Consider(thing);
+            }
+            foreach (Thing container in HeldContainers(pawn))
+            {
+                if (!CanUseContainer(pawn, container,
+                        requireRemovalEnabled: true, maxDanger)
+                    || !InSearchArea(pawn, ContainerSearchCell(container),
+                        searchRadiusOverride, wholeMap, origin))
+                {
+                    continue;
+                }
+                ThingOwner? held = (container as IThingHolder)?
+                    .GetDirectlyHeldThings();
+                if (held == null)
+                {
+                    continue;
+                }
+                foreach (Thing thing in held)
+                {
+                    if (thing == null || thing.Destroyed || thing.def == null
+                        || IsForbiddenForEquipment(thing, pawn))
+                    {
+                        continue;
+                    }
+                    Consider(thing);
+                }
+            }
+            return best;
+        }
+
         public static List<Thing> FindMapItemsForInventory(
             Pawn pawn,
             ThingDef def,
@@ -630,6 +739,184 @@ namespace OrderedWork.Services
                 ? EquipmentSearchOrigin.WorkCenterFor(pawn, pawn.CurJob)
                 : pawn.Position;
             return center.IsValid ? center : pawn.Position;
+        }
+    }
+
+    /// <summary>
+    /// Safe def-only weapon metadata adapter for hunting suitability. It reads
+    /// ThingDef verbs/projectiles/comps/tags/classes without ThingMaker or
+    /// CompUniqueWeapon inspection so special DLC/mod weapons are excluded
+    /// conservatively.
+    /// </summary>
+    internal static class HuntingWeaponAdapter
+    {
+        internal static HuntingWeaponMetadata Describe(ThingDef? def)
+        {
+            if (def == null)
+            {
+                return default;
+            }
+            VerbProperties? verb = RangedVerb(def);
+            ProjectileProperties? projectile = verb?.defaultProjectile?.projectile;
+            bool hasProjectile = projectile != null;
+            float range = 0f;
+            if (verb != null && hasProjectile)
+            {
+                float multiplier = 1f;
+                try
+                {
+                    multiplier = def.GetStatValueAbstract(
+                        StatDefOf.RangedWeapon_RangeMultiplier);
+                }
+                catch (Exception)
+                {
+                    multiplier = 1f;
+                }
+                if (float.IsNaN(multiplier) || multiplier <= 0f)
+                {
+                    multiplier = 1f;
+                }
+                range = Math.Max(0f, verb.range) * multiplier;
+            }
+            string verbName = verb?.verbClass?.Name ?? "";
+            bool explosive = HasCompKeyword(def, "Explosive")
+                || (projectile != null && projectile.explosionRadius > 0f)
+                || (verb != null && verb.CausesExplosion);
+            bool grenadeLike = HasCompKeyword(def, "Throwable")
+                || HasTagContaining(def.weaponTags, "Grenade")
+                || HasCategoryContaining(def.thingCategories, "Grenade");
+            bool throwable = grenadeLike;
+            bool launcher = HasTagContaining(def.weaponTags, "Launcher")
+                || HasTagContaining(def.weaponTags, "Rocket")
+                || HasNameContaining(def, "Launcher")
+                || HasNameContaining(def, "Rocket")
+                || (!grenadeLike
+                    && (verbName.Contains("LaunchProjectile")
+                        || verbName.Contains("Bombardment")));
+            bool singleUse = HasCompKeyword(def, "SingleUse")
+                || HasTagContaining(def.weaponTags, "SingleUse")
+                || HasTagListContaining(def.thingSetMakerTags, "SingleUse")
+                || verbName.Contains("OneUse");
+            bool reloadable = HasCompKeyword(def, "Reloadable")
+                || HasCompKeyword(def, "Charged")
+                || (verb != null && (verb.consumeFuelPerShot > 0f
+                    || verb.consumeFuelPerBurst > 0f));
+            bool conditional = HasCompKeyword(def, "Ability")
+                || HasCompKeyword(def, "Targeter")
+                || (verb != null && (verb.onlyManualCast
+                    || verb.ForcedMissRadius > 0f
+                    || verb.targetParams?.canTargetLocations == true))
+                || (projectile != null
+                    && (projectile.damageDef == null
+                            && (verb == null || verb.beamDamageDef == null)
+                        || projectile.spawnsThingDef != null
+                        || projectile.spawnsPawnKind != null));
+            if (verb != null && (verb.verbClass == null
+                || !typeof(Verb_Shoot).IsAssignableFrom(verb.verbClass)))
+            {
+                conditional = true;
+            }
+            return new HuntingWeaponMetadata(def.IsRangedWeapon,
+                hasProjectile, range, explosive, throwable, launcher, singleUse,
+                reloadable, conditional);
+        }
+
+        private static VerbProperties? RangedVerb(ThingDef def)
+        {
+            if (def.Verbs == null)
+            {
+                return null;
+            }
+            foreach (VerbProperties verb in def.Verbs)
+            {
+                if (verb?.defaultProjectile?.projectile != null)
+                {
+                    return verb;
+                }
+            }
+            foreach (VerbProperties verb in def.Verbs)
+            {
+                if (verb != null && verb.Ranged)
+                {
+                    return verb;
+                }
+            }
+            return null;
+        }
+
+        private static bool HasCompKeyword(ThingDef def, string keyword)
+        {
+            if (def.comps == null)
+            {
+                return false;
+            }
+            foreach (CompProperties comp in def.comps)
+            {
+                if (comp == null)
+                {
+                    continue;
+                }
+                Type? type = comp.GetType();
+                while (type != null && type != typeof(object))
+                {
+                    if (type.Name.IndexOf(keyword,
+                            StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return true;
+                    }
+                    type = type.BaseType;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasTagContaining(IEnumerable<string>? tags,
+            string keyword)
+        {
+            return HasTagListContaining(tags, keyword);
+        }
+
+        private static bool HasTagListContaining(IEnumerable<string>? tags,
+            string keyword)
+        {
+            if (tags == null)
+            {
+                return false;
+            }
+            foreach (string tag in tags)
+            {
+                if (!string.IsNullOrEmpty(tag) && tag.IndexOf(keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasCategoryContaining(
+            IEnumerable<ThingCategoryDef>? categories, string keyword)
+        {
+            if (categories == null)
+            {
+                return false;
+            }
+            foreach (ThingCategoryDef category in categories)
+            {
+                if (category?.defName != null && category.defName.IndexOf(keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasNameContaining(ThingDef def, string keyword)
+        {
+            return !string.IsNullOrEmpty(def.defName)
+                && def.defName.IndexOf(keyword,
+                    StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

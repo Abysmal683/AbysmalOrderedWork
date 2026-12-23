@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322).
 
 
 Persistence split:
@@ -84,6 +84,13 @@ reserving an item.
   `equipmentAutoPrimary = false` → `Off`; `true + defer = true` → `Secondary`;
   `true + defer = false` → `Primary`. Old fields remain read-only compatibility
   and new configs write the mode.
+
+## Hunting weapon policy
+
+- `huntingWeaponMode` (General → Equipment system segmented control `Hunting policy: Vanilla / Search ranged / Melee fallback`; `HuntingWeaponMode` enum `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean. Legacy configs migrate read-only (`true` → `MeleeFallback`, `false`/absent → `SearchRanged`); saves write only `huntingWeaponMode` and unknown values normalize to `SearchRanged`.
+- `HuntingWeaponRules` (pure `OrderedWork.Core`) defines suitability metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) and excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons conservatively (S6). Selection ranks usable candidates by greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def name.
+- `HuntingWeaponAdapter` reads def metadata only (verbs/projectiles/comps/tags/categories/verb classes; no `ThingMaker`, no `CompUniqueWeapon`). `EquipmentStockService.FindBestHuntingWeapon` searches inventory, worn primary (via `HasUsableRangedHuntingWeapon`), spawned ground/storage and player `ThingOwner` containers within the existing search origin/anchors/work destination and gates (ownership, forbidden, reachable, reservable, biocode, pending).
+- `HuntingMeleePatch` has no effect in `Vanilla`, allows hunt start for `SearchRanged`/`MeleeFallback` when vanilla skips for lack of a usable ranged weapon (preserving shield/other vanilla skips), suppresses retry loops during SearchRanged backoff and respects forced hunts. `EquipmentPreWorkService` handles Hunting before the normal plan: equips the best valid ranged weapon + hunt as one plan cycle when found, continues normal when already armed, blocks/cancels `SearchRanged` with per-pawn 600-tick backoff when none exists, allows melee/unarmed hunting in `MeleeFallback` with a 300-tick negative-search throttle, and respects forced hunts. Logs are throttled in `Equipment`/`EquipmentVerbose`; suite 322.
 
 ## Tag status
 

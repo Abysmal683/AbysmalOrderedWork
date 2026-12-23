@@ -507,8 +507,13 @@
   <OrderedWork.Config.General.LockManualPrimaryTip>Activado: equipar manualmente una primaria desde Addable o equipo directo bloquea esa arma contra cambios automáticos de primaria. Desactivado: el equipo manual no cambia el plan de primaria actual.</OrderedWork.Config.General.LockManualPrimaryTip>
   <OrderedWork.Config.General.EquipmentAnchorSearchMargin>Margen de búsqueda de anclas: +{0}% (alcance {1})</OrderedWork.Config.General.EquipmentAnchorSearchMargin>
   <OrderedWork.Config.General.EquipmentAnchorSearchCount>Anclas exploradas: {0}</OrderedWork.Config.General.EquipmentAnchorSearchCount>
-  <OrderedWork.Config.General.AllowMeleeUnarmedHunting>Permitir caza con melee o sin arma</OrderedWork.Config.General.AllowMeleeUnarmedHunting>
-  <OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>Permite que un cazador sin arma a distancia válida acepte trabajos de caza, para que el pre-work equipare el arma de caza del WorkType, o cace sin arma si no hay ninguna.</OrderedWork.Config.General.AllowMeleeUnarmedHuntingTip>
+  <OrderedWork.Config.General.HuntingWeaponMode>Política de caza: Vanilla / Buscar a distancia / Respaldo cuerpo a cuerpo</OrderedWork.Config.General.HuntingWeaponMode>
+  <OrderedWork.Config.General.HuntingWeaponModeVanilla>Vanilla</OrderedWork.Config.General.HuntingWeaponModeVanilla>
+  <OrderedWork.Config.General.HuntingWeaponModeVanillaTip>Vanilla: sin búsqueda personalizada de arma de caza. Los cazadores usan las reglas vanilla y Ordered Work solo los viste con normalidad para el WorkType.</OrderedWork.Config.General.HuntingWeaponModeVanillaTip>
+  <OrderedWork.Config.General.HuntingWeaponModeSearchRanged>Buscar a distancia</OrderedWork.Config.General.HuntingWeaponModeSearchRanged>
+  <OrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>Buscar a distancia: busca el arma a distancia válida con mayor alcance efectivo en el área de búsqueda (inventario, equipada, suelo, almacenamiento, contenedores y anclas), excluyendo granadas, lanzadores, armas explosivas, de un solo uso y condicionales. Si no encuentra ninguna, cancela la caza con un tiempo de espera por peón hasta el siguiente intento.</OrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>
+  <OrderedWork.Config.General.HuntingWeaponModeMeleeFallback>Respaldo cuerpo a cuerpo</OrderedWork.Config.General.HuntingWeaponModeMeleeFallback>
+  <OrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>Respaldo cuerpo a cuerpo: busca primero la misma arma a distancia válida; si no encuentra ninguna, permite cazar cuerpo a cuerpo o sin arma.</OrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>
   <OrderedWork.Config.General.EquipmentPrimaryMode>Primaria/herramienta automática: Desactivado / Secundario / Primario</OrderedWork.Config.General.EquipmentPrimaryMode>
   <OrderedWork.Config.General.EquipmentPrimaryModeOff>Desactivado</OrderedWork.Config.General.EquipmentPrimaryModeOff>
   <OrderedWork.Config.General.EquipmentPrimaryModeSecondary>Secundario</OrderedWork.Config.General.EquipmentPrimaryModeSecondary>

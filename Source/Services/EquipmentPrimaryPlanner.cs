@@ -53,29 +53,17 @@ namespace OrderedWork.Services
                     : new List<string> { plan.PrimaryEquipmentDefName });
             string? currentPrimary = pawn.equipment?.Primary?.def.defName;
             string? forcedDef = PrimaryEquipmentPolicy.LockedDefName(entry);
-            List<string> huntingAlternatives = activeWork?.defName == "Hunting"
-                ? WorkTypePrimaryAlternatives(activeSets, activeWork)
-                : new List<string>();
-            if (huntingAlternatives.Count > 0)
-            {
-                primaryAlternatives = huntingAlternatives
-                    .Concat(primaryAlternatives.Where(value =>
-                        !huntingAlternatives.Contains(value, StringComparer.Ordinal)))
-                    .ToList();
-            }
             if (EquipmentDiagnostics.VerboseEnabled)
             {
                 EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryProbe] " + pawn.LabelShort
                     + " current=" + (currentPrimary ?? "none")
                     + " alternatives=" + string.Join(",", primaryAlternatives)
-                    + " huntingAlternatives=" + string.Join(",", huntingAlternatives)
                     + " forced=" + (forcedDef ?? "none"));
             }
 
             if (activeWork?.defName == "Hunting"
-                && TryBuildHuntingWeaponJob(pawn, huntingAlternatives,
-                    currentPrimary, searchRadiusOverride, wholeMap, pathCosts, jobs,
-                    searchOrigin))
+                && TryBuildHuntingWeaponJob(pawn, searchRadiusOverride,
+                    wholeMap, pathCosts, jobs, searchOrigin))
             {
                 return;
             }
@@ -167,68 +155,32 @@ namespace OrderedWork.Services
             }
         }
 
-        private static List<string> WorkTypePrimaryAlternatives(
-            IReadOnlyList<EquipmentSet> sets, WorkTypeDef workType)
-        {
-            EquipmentSet? set = sets.FirstOrDefault(value =>
-                value != null
-                && value.Role == EquipmentSetRole.WorkType
-                && string.Equals(value.WorkTypeDefName, workType.defName,
-                    StringComparison.Ordinal));
-            return set != null
-                ? EquipmentInventoryOrder.HandAlternatives(set)
-                : new List<string>();
-        }
-
         private static bool TryBuildHuntingWeaponJob(Pawn pawn,
-            IReadOnlyList<string> workTypeAlternatives, string? currentPrimary,
             int? searchRadiusOverride, bool wholeMap, PathCostCache pathCosts,
             List<Job> jobs, EquipmentSearchOrigin? searchOrigin = null)
         {
-            ThingWithComps? current = pawn.equipment?.Primary;
-            bool currentRanged = current?.def?.IsRangedWeapon == true;
-            bool currentMatches = currentRanged
-                && (workTypeAlternatives.Count == 0
-                    || workTypeAlternatives.Contains(current!.def.defName,
-                        StringComparer.Ordinal));
-            if (currentMatches)
+            HuntingWeaponMode mode = OrderedWorkMod.Settings?.huntingWeaponMode
+                ?? HuntingWeaponMode.SearchRanged;
+            if (mode == HuntingWeaponMode.Vanilla)
+            {
+                return false;
+            }
+            if (EquipmentStockService.HasUsableRangedHuntingWeapon(pawn))
             {
                 return true;
             }
-
-            foreach (string defName in workTypeAlternatives)
+            ThingWithComps? best = EquipmentStockService.FindBestHuntingWeapon(
+                pawn, searchRadiusOverride, wholeMap, pathCosts, searchOrigin);
+            if (best == null)
             {
-                ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
-                if (def?.IsRangedWeapon != true)
-                {
-                    continue;
-                }
-                if (TryBuildPrimaryJob(pawn, defName, searchRadiusOverride,
-                    wholeMap, pathCosts, jobs, searchOrigin: searchOrigin))
-                {
-                    return true;
-                }
+                return false;
             }
-
-            foreach (Thing thing in pawn.inventory.innerContainer)
-            {
-                if (thing is not ThingWithComps weapon
-                    || weapon.def?.IsRangedWeapon != true)
-                {
-                    continue;
-                }
-                if (string.Equals(currentPrimary, weapon.def.defName,
-                    StringComparison.Ordinal))
-                {
-                    return true;
-                }
-                jobs.Add(EquipmentJobFactory.Equip(weapon, true, autonomous: true));
-                EquipmentDiagnostics.Summary("[OrderedWork][HuntWeapon] pawn="
-                    + pawn.LabelShort + " def=" + weapon.def.defName
-                    + " source=inventory");
-                return true;
-            }
-            return currentRanged;
+            EquipmentJobFactory.AddEquipJobs(jobs, best, autonomous: true);
+            EquipmentDiagnostics.Summary("[OrderedWork][HuntWeapon] pawn="
+                + pawn.LabelShort + " def=" + best.def.defName
+                + " range=" + HuntingWeaponAdapter.Describe(best.def)
+                    .EffectiveRange.ToString("0.0"));
+            return true;
         }
 
         private static bool TryBuildWorkToolJob(Pawn pawn, WorkTypeDef? workType,

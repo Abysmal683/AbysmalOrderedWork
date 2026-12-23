@@ -408,6 +408,273 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
+    /// 3-state hunting weapon policy persisted as an integer: Vanilla keeps
+    /// vanilla hunter rules with no custom fetch, SearchRanged equips a valid
+    /// ranged weapon or cancels the hunt with backoff, and MeleeFallback also
+    /// allows melee/unarmed hunting when no valid ranged weapon exists.
+    /// </summary>
+    public enum HuntingWeaponMode
+    {
+        Vanilla = 0,
+        SearchRanged = 1,
+        MeleeFallback = 2
+    }
+
+    /// <summary>
+    /// Def-level weapon metadata used by the pure hunting suitability rules.
+    /// The RimWorld adapter fills this from ThingDef verbs, projectiles, comps,
+    /// tags and classes only (no ThingMaker and no CompUniqueWeapon probe).
+    /// </summary>
+    public readonly struct HuntingWeaponMetadata
+    {
+        public bool IsRanged { get; }
+        public bool HasProjectile { get; }
+        public float EffectiveRange { get; }
+        public bool Explosive { get; }
+        public bool Throwable { get; }
+        public bool Launcher { get; }
+        public bool SingleUse { get; }
+        public bool Reloadable { get; }
+        public bool Conditional { get; }
+
+        public HuntingWeaponMetadata(bool isRanged, bool hasProjectile,
+            float effectiveRange, bool explosive, bool throwable, bool launcher,
+            bool singleUse, bool reloadable, bool conditional)
+        {
+            IsRanged = isRanged;
+            HasProjectile = hasProjectile;
+            EffectiveRange = effectiveRange;
+            Explosive = explosive;
+            Throwable = throwable;
+            Launcher = launcher;
+            SingleUse = singleUse;
+            Reloadable = reloadable;
+            Conditional = conditional;
+        }
+    }
+
+    /// <summary>One concrete hunting weapon candidate with its tie-break data.</summary>
+    public readonly struct HuntingWeaponCandidate
+    {
+        public string DefName { get; }
+        public HuntingWeaponMetadata Metadata { get; }
+        public float Score { get; }
+        public int Quality { get; }
+
+        public HuntingWeaponCandidate(string defName, HuntingWeaponMetadata metadata,
+            float score, int quality)
+        {
+            DefName = defName ?? "";
+            Metadata = metadata;
+            Score = score;
+            Quality = quality;
+        }
+    }
+
+    /// <summary>
+    /// Pure hunting weapon suitability and selection (S6): only ordinary,
+    /// reliable ranged weapons are eligible; special weapons are excluded
+    /// conservatively and selection prioritizes greatest effective range then
+    /// score and quality.
+    /// </summary>
+    public static class HuntingWeaponRules
+    {
+        public static bool IsUsableRangedHuntingWeapon(HuntingWeaponMetadata metadata)
+        {
+            return metadata.IsRanged && metadata.HasProjectile
+                && metadata.EffectiveRange > 0f
+                && !metadata.Explosive && !metadata.Throwable
+                && !metadata.Launcher && !metadata.SingleUse
+                && !metadata.Reloadable && !metadata.Conditional;
+        }
+
+        public static bool IsBetter(HuntingWeaponCandidate candidate,
+            HuntingWeaponCandidate current)
+        {
+            int range = candidate.Metadata.EffectiveRange
+                .CompareTo(current.Metadata.EffectiveRange);
+            if (range != 0)
+            {
+                return range > 0;
+            }
+            int score = candidate.Score.CompareTo(current.Score);
+            if (score != 0)
+            {
+                return score > 0;
+            }
+            int quality = candidate.Quality.CompareTo(current.Quality);
+            if (quality != 0)
+            {
+                return quality > 0;
+            }
+            return string.CompareOrdinal(candidate.DefName, current.DefName) < 0;
+        }
+
+        public static HuntingWeaponCandidate? SelectBest(
+            IEnumerable<HuntingWeaponCandidate>? candidates)
+        {
+            return TrySelectBest(candidates, out HuntingWeaponCandidate best)
+                ? best : (HuntingWeaponCandidate?)null;
+        }
+
+        public static bool TrySelectBest(
+            IEnumerable<HuntingWeaponCandidate>? candidates,
+            out HuntingWeaponCandidate best)
+        {
+            best = default;
+            if (candidates == null)
+            {
+                return false;
+            }
+            bool found = false;
+            foreach (HuntingWeaponCandidate candidate in candidates)
+            {
+                if (!IsUsableRangedHuntingWeapon(candidate.Metadata))
+                {
+                    continue;
+                }
+                if (!found || IsBetter(candidate, best))
+                {
+                    best = candidate;
+                    found = true;
+                }
+            }
+            return found;
+        }
+    }
+
+    public enum HuntingDecision
+    {
+        Vanilla = 0,
+        ContinueNormal = 1,
+        EquipRanged = 2,
+        AllowMeleeFallback = 3,
+        AllowForcedHunt = 4,
+        CancelHunt = 5
+    }
+
+    /// <summary>
+    /// Pure 3-state hunting policy state machine, migration and per-pawn
+    /// backoff/throttle helpers. No RimWorld types so the decisions stay
+    /// deterministic and testable.
+    /// </summary>
+    public static class HuntingStateRules
+    {
+        public const int CancelBackoffTicks = 600;
+        public const int NegativeSearchThrottleTicks = 300;
+
+        public static HuntingWeaponMode MigrateLegacyMode(
+            bool allowMeleeUnarmedHunting)
+        {
+            return allowMeleeUnarmedHunting
+                ? HuntingWeaponMode.MeleeFallback
+                : HuntingWeaponMode.SearchRanged;
+        }
+
+        public static HuntingWeaponMode NormalizeMode(int value)
+        {
+            if (value == (int)HuntingWeaponMode.Vanilla)
+            {
+                return HuntingWeaponMode.Vanilla;
+            }
+            if (value == (int)HuntingWeaponMode.MeleeFallback)
+            {
+                return HuntingWeaponMode.MeleeFallback;
+            }
+            return HuntingWeaponMode.SearchRanged;
+        }
+
+        public static bool IsHuntingWorkType(string? workTypeDefName)
+        {
+            return !string.IsNullOrWhiteSpace(workTypeDefName)
+                && string.Equals(workTypeDefName!.Trim(), "Hunting",
+                    StringComparison.Ordinal);
+        }
+
+        public static bool IsHuntingJob(string? workTypeDefName,
+            string? jobDefName)
+        {
+            return IsHuntingWorkType(workTypeDefName)
+                || (!string.IsNullOrWhiteSpace(jobDefName)
+                    && string.Equals(jobDefName!.Trim(), "Hunt",
+                        StringComparison.Ordinal));
+        }
+
+        public static HuntingDecision Decide(HuntingWeaponMode mode,
+            bool hasUsableRanged, bool hasRangedCandidate, bool forced)
+        {
+            if (mode == HuntingWeaponMode.Vanilla)
+            {
+                return HuntingDecision.Vanilla;
+            }
+            if (hasUsableRanged)
+            {
+                return HuntingDecision.ContinueNormal;
+            }
+            if (hasRangedCandidate)
+            {
+                return HuntingDecision.EquipRanged;
+            }
+            if (forced)
+            {
+                return HuntingDecision.AllowForcedHunt;
+            }
+            return mode == HuntingWeaponMode.MeleeFallback
+                ? HuntingDecision.AllowMeleeFallback
+                : HuntingDecision.CancelHunt;
+        }
+
+        public static int BackoffUntil(int now, int ticks)
+        {
+            return now + Math.Max(0, ticks);
+        }
+
+        public static bool IsBackoffActive(int now, int backoffUntil)
+        {
+            return now < backoffUntil;
+        }
+
+        public static bool IsBackoffCovered(string? lastSignature,
+            string? currentSignature, int now, int backoffUntil)
+        {
+            return !string.IsNullOrEmpty(lastSignature)
+                && string.Equals(lastSignature, currentSignature ?? "",
+                    StringComparison.Ordinal)
+                && IsBackoffActive(now, backoffUntil);
+        }
+
+        public static bool IsThrottled(int lastTick, int now,
+            int intervalTicks)
+        {
+            return lastTick >= 0 && now >= lastTick && intervalTicks > 0
+                && now - lastTick < intervalTicks;
+        }
+
+        public static bool IsNegativeSearchThrottled(string? lastSignature,
+            string? currentSignature, int lastTick, int now,
+            int intervalTicks)
+        {
+            return !string.IsNullOrEmpty(lastSignature)
+                && string.Equals(lastSignature, currentSignature ?? "",
+                    StringComparison.Ordinal)
+                && IsThrottled(lastTick, now, intervalTicks);
+        }
+
+        public static string AttemptSignature(string? huntSignature,
+            string? weaponStateSignature)
+        {
+            return (huntSignature ?? "") + "|"
+                + (weaponStateSignature ?? "");
+        }
+
+        public static bool ShouldSearch(bool backoffActive,
+            bool negativeThrottled)
+        {
+            return !backoffActive && !negativeThrottled;
+        }
+    }
+
+    /// <summary>
     /// Automatic primary/tool ownership setting:
     /// Off = Ordered Work never selects or switches automatically (explicit
     /// player actions still work); Secondary = stay subordinate to another
