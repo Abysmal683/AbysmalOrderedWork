@@ -572,8 +572,14 @@ namespace OrderedWork.Services
 
         private static IntVec3 SearchCenter(Pawn pawn)
         {
-            Thing? target = pawn.CurJob?.targetA.Thing ?? pawn.CurJob?.targetB.Thing;
-            return target is Building_WorkTable ? target.Position : pawn.Position;
+            if (pawn == null)
+            {
+                return IntVec3.Invalid;
+            }
+            IntVec3 center = pawn.CurJob != null
+                ? EquipmentSearchOrigin.WorkCenterFor(pawn, pawn.CurJob)
+                : pawn.Position;
+            return center.IsValid ? center : pawn.Position;
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Localization;
 using RimWorld;
@@ -123,17 +124,35 @@ namespace OrderedWork.Services
         }
 
         internal static Thing? FindNearestAnchor(Pawn pawn,
-            WorkTypeDef? workType)
+            WorkTypeDef? workType, IntVec3? destination = null)
         {
             if (pawn?.Map == null)
             {
                 return null;
             }
+            IntVec3 workCenter = destination.HasValue
+                && destination.Value.IsValid
+                ? destination.Value : pawn.Position;
+            int baseVisionRange = Math.Max(1,
+                OrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
+            int marginPercent = Math.Max(0, Math.Min(100,
+                OrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
+            float visionRange = baseVisionRange * (100 + marginPercent) / 100f;
             PathCostCache costs = new PathCostCache();
             return FindAnchors(pawn.Map)
                 .Where(anchor => MatchesWorkType(Get(anchor), workType))
                 .Where(anchor => pawn.CanReach(anchor, PathEndMode.ClosestTouch,
                     Danger.Deadly))
+                .Where(anchor =>
+                {
+                    float pawnDistance = costs.Distance(pawn, anchor);
+                    float destinationDistance = workCenter == pawn.Position
+                        ? pawnDistance
+                        : anchor.Position.DistanceTo(workCenter);
+                    return AnchorStationRules.IsAnchorInVision(false,
+                        pawnDistance, destinationDistance, visionRange);
+                })
                 .OrderBy(anchor => costs.Cost(pawn, anchor))
                 .FirstOrDefault();
         }
@@ -199,7 +218,10 @@ namespace OrderedWork.Services
                     Danger.Deadly);
                 int anchorRadius = RadiusFor(anchor);
                 float pawnDistance = costs.Distance(pawn, anchor);
-                bool withinVision = wholeMap || pawnDistance <= visionRange;
+                float destinationDistance = hasRoute
+                    ? anchor.Position.DistanceTo(workCenter) : pawnDistance;
+                bool withinVision = AnchorStationRules.IsAnchorInVision(
+                    wholeMap, pawnDistance, destinationDistance, visionRange);
                 float routeDistance = hasRoute && route != null
                     ? RouteDistance(route, pawn.Position, workCenter,
                         anchor.Position)
@@ -215,6 +237,8 @@ namespace OrderedWork.Services
                         + " pos=" + anchor.Position
                         + " radius=" + anchorRadius
                         + " pawnPathDistance=" + pawnDistance.ToString("0.##")
+                        + " destinationDistance=" + destinationDistance.ToString("0.##")
+                        + " destinationReference=" + workCenter
                         + " withinVision=" + withinVision
                         + " workTypes=" + (settings?.workTypes == null
                             || settings.workTypes.Count == 0
@@ -258,20 +282,90 @@ namespace OrderedWork.Services
         private static bool MatchesWorkType(DressingAnchorSettings? settings,
             WorkTypeDef? workType)
         {
-            if (workType == null)
+            return AnchorStationRules.MatchesWorkType(settings?.workTypes,
+                workType?.defName);
+        }
+
+        /// <summary>
+        /// S1.2/S1.5 local release station: the selected compatible anchor near
+        /// the pawn or work destination when it has a free drop cell next to its
+        /// InteractionCell. Returns null so the caller drops at the pawn cell.
+        /// </summary>
+        internal static Thing? FindReleaseAnchor(Pawn pawn, WorkTypeDef? workType,
+            IntVec3 destination, out IntVec3 dropCell)
+        {
+            dropCell = IntVec3.Invalid;
+            if (pawn?.Map == null)
             {
+                return null;
+            }
+            if (!destination.IsValid)
+            {
+                destination = pawn.Position;
+            }
+            int count = Math.Max(1,
+                OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
+            PathCostCache costs = new PathCostCache();
+            List<Thing> anchors = FindBest(pawn, workType, count, costs,
+                destination, wholeMap: false);
+            foreach (Thing anchor in anchors)
+            {
+                if (anchor == null || anchor.Map != pawn.Map)
+                {
+                    continue;
+                }
+                bool compatible = MatchesWorkType(Get(anchor), workType);
+                bool reachable = pawn.CanReach(anchor, PathEndMode.ClosestTouch,
+                    Danger.Deadly);
+                bool hasDropCell = TryFindReleaseDropCell(pawn, anchor,
+                    out IntVec3 cell);
+                if (!AnchorStationRules.UseAnchorForRelease(false, compatible,
+                        reachable, nearRouteOrDestination: true, hasDropCell))
+                {
+                    continue;
+                }
+                dropCell = cell;
+                EquipmentDiagnostics.Search("[AnchorRelease] pawn=" + pawn.LabelShort
+                    + " workType=" + (workType?.defName ?? "-")
+                    + " anchor=" + anchor.LabelShort
+                    + " cell=" + cell.x + "," + cell.z);
+                return anchor;
+            }
+            return null;
+        }
+
+        internal static bool TryFindReleaseDropCell(Pawn pawn, Thing anchor,
+            out IntVec3 cell)
+        {
+            cell = IntVec3.Invalid;
+            if (pawn?.Map == null || anchor?.Map != pawn.Map)
+            {
+                return false;
+            }
+            IntVec3 preferred = anchor.InteractionCell.IsValid
+                ? anchor.InteractionCell : anchor.Position;
+            if (IsUsableDropCell(pawn, preferred))
+            {
+                cell = preferred;
                 return true;
             }
-            if (settings == null)
+            foreach (IntVec3 candidate in anchor.OccupiedRect().ExpandedBy(1).Cells
+                .OrderBy(value => value.DistanceTo(preferred)))
             {
-                return true;
+                if (IsUsableDropCell(pawn, candidate))
+                {
+                    cell = candidate;
+                    return true;
+                }
             }
-            if (settings.workTypes == null || settings.workTypes.Count == 0)
-            {
-                // Empty work-type list means "all WorkTypes" for search.
-                return true;
-            }
-            return settings.workTypes.Contains(workType.defName);
+            return false;
+        }
+
+        private static bool IsUsableDropCell(Pawn pawn, IntVec3 cell)
+        {
+            return cell.IsValid && cell.InBounds(pawn.Map)
+                && cell.Standable(pawn.Map)
+                && pawn.CanReach(cell, PathEndMode.OnCell, Danger.Deadly);
         }
 
         private static float ScoreAnchor(float cost, Thing anchor,

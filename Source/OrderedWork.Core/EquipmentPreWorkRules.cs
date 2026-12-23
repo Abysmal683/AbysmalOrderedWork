@@ -388,6 +388,301 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>
+    /// Map cell coordinate used by the pure WorkDestination resolver. It carries
+    /// only the x/z pair so Core stays independent of RimWorld's IntVec3.
+    /// </summary>
+    public readonly struct WorkDestinationCell : IEquatable<WorkDestinationCell>
+    {
+        public bool IsValid { get; }
+        public int X { get; }
+        public int Z { get; }
+
+        private WorkDestinationCell(bool isValid, int x, int z)
+        {
+            IsValid = isValid;
+            X = x;
+            Z = z;
+        }
+
+        public static WorkDestinationCell Invalid => default;
+
+        public static WorkDestinationCell Of(int x, int z)
+        {
+            return new WorkDestinationCell(true, x, z);
+        }
+
+        public bool Equals(WorkDestinationCell other)
+        {
+            return IsValid == other.IsValid && X == other.X && Z == other.Z;
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is WorkDestinationCell other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(IsValid, X, Z);
+        }
+
+        public static bool operator ==(WorkDestinationCell left, WorkDestinationCell right)
+        {
+            return left.Equals(right);
+        }
+
+        public static bool operator !=(WorkDestinationCell left, WorkDestinationCell right)
+        {
+            return !left.Equals(right);
+        }
+    }
+
+    public enum WorkDestinationTargetKind
+    {
+        None = 0,
+        Cell = 1,
+        Building = 2,
+        Unit = 3,
+        Thing = 4,
+        Self = 5
+    }
+
+    /// <summary>
+    /// Adapter-neutral description of one job target. RimWorld jobs expose
+    /// targetA/targetB, which are translated to this shape before resolution so
+    /// the destination priority is pure and testable.
+    /// </summary>
+    public readonly struct WorkDestinationTarget
+    {
+        public WorkDestinationTargetKind Kind { get; }
+        public WorkDestinationCell Position { get; }
+        public WorkDestinationCell InteractionCell { get; }
+        public WorkDestinationCell BedCell { get; }
+
+        private WorkDestinationTarget(WorkDestinationTargetKind kind,
+            WorkDestinationCell position, WorkDestinationCell interactionCell,
+            WorkDestinationCell bedCell)
+        {
+            Kind = kind;
+            Position = position;
+            InteractionCell = interactionCell;
+            BedCell = bedCell;
+        }
+
+        public static WorkDestinationTarget None => default;
+
+        public static WorkDestinationTarget Self()
+        {
+            return new WorkDestinationTarget(WorkDestinationTargetKind.Self,
+                WorkDestinationCell.Invalid, WorkDestinationCell.Invalid,
+                WorkDestinationCell.Invalid);
+        }
+
+        public static WorkDestinationTarget Cell(int x, int z)
+        {
+            return new WorkDestinationTarget(WorkDestinationTargetKind.Cell,
+                WorkDestinationCell.Of(x, z), WorkDestinationCell.Invalid,
+                WorkDestinationCell.Invalid);
+        }
+
+        public static WorkDestinationTarget Building(WorkDestinationCell position,
+            WorkDestinationCell interactionCell)
+        {
+            return new WorkDestinationTarget(WorkDestinationTargetKind.Building,
+                position, interactionCell, WorkDestinationCell.Invalid);
+        }
+
+        public static WorkDestinationTarget Unit(WorkDestinationCell position,
+            WorkDestinationCell bedCell)
+        {
+            return new WorkDestinationTarget(WorkDestinationTargetKind.Unit,
+                position, WorkDestinationCell.Invalid, bedCell);
+        }
+
+        public static WorkDestinationTarget Thing(WorkDestinationCell position)
+        {
+            return new WorkDestinationTarget(WorkDestinationTargetKind.Thing,
+                position, WorkDestinationCell.Invalid,
+                WorkDestinationCell.Invalid);
+        }
+    }
+
+    public enum WorkDestinationSource
+    {
+        PawnFallback = 0,
+        Building = 1,
+        Unit = 2,
+        UnitBed = 3,
+        Thing = 4,
+        TargetCell = 5
+    }
+
+    public readonly struct WorkDestination
+    {
+        public WorkDestinationCell Cell { get; }
+        public WorkDestinationSource Source { get; }
+        public bool IsValid => Cell.IsValid;
+
+        internal WorkDestination(WorkDestinationCell cell,
+            WorkDestinationSource source)
+        {
+            Cell = cell;
+            Source = source;
+        }
+    }
+
+    /// <summary>
+    /// S2 WorkDestination resolver: the work action destination is the default
+    /// reference instead of the pawn cell. Priority: building InteractionCell
+    /// (or position), target unit/bed position, spawned thing position, target
+    /// cell (work area/giver) and finally the pawn position.
+    /// </summary>
+    public static class WorkDestinationRules
+    {
+        public static WorkDestination Resolve(WorkDestinationTarget targetA,
+            WorkDestinationTarget targetB, WorkDestinationCell pawnPosition)
+        {
+            WorkDestination result;
+            if (TryBuilding(targetB, out result) || TryBuilding(targetA, out result)
+                || TryUnit(targetB, out result) || TryUnit(targetA, out result)
+                || TryThing(targetB, out result) || TryThing(targetA, out result)
+                || TryCell(targetA, out result) || TryCell(targetB, out result))
+            {
+                return result;
+            }
+            return new WorkDestination(pawnPosition.IsValid
+                ? pawnPosition : WorkDestinationCell.Invalid,
+                WorkDestinationSource.PawnFallback);
+        }
+
+        private static bool TryBuilding(WorkDestinationTarget target,
+            out WorkDestination result)
+        {
+            result = default;
+            if (target.Kind != WorkDestinationTargetKind.Building)
+            {
+                return false;
+            }
+            WorkDestinationCell cell = target.InteractionCell.IsValid
+                ? target.InteractionCell : target.Position;
+            if (!cell.IsValid)
+            {
+                return false;
+            }
+            result = new WorkDestination(cell, WorkDestinationSource.Building);
+            return true;
+        }
+
+        private static bool TryUnit(WorkDestinationTarget target,
+            out WorkDestination result)
+        {
+            result = default;
+            if (target.Kind != WorkDestinationTargetKind.Unit)
+            {
+                return false;
+            }
+            if (target.BedCell.IsValid)
+            {
+                result = new WorkDestination(target.BedCell,
+                    WorkDestinationSource.UnitBed);
+                return true;
+            }
+            if (!target.Position.IsValid)
+            {
+                return false;
+            }
+            result = new WorkDestination(target.Position,
+                WorkDestinationSource.Unit);
+            return true;
+        }
+
+        private static bool TryThing(WorkDestinationTarget target,
+            out WorkDestination result)
+        {
+            result = default;
+            if (target.Kind != WorkDestinationTargetKind.Thing
+                || !target.Position.IsValid)
+            {
+                return false;
+            }
+            result = new WorkDestination(target.Position,
+                WorkDestinationSource.Thing);
+            return true;
+        }
+
+        private static bool TryCell(WorkDestinationTarget target,
+            out WorkDestination result)
+        {
+            result = default;
+            if (target.Kind != WorkDestinationTargetKind.Cell
+                || !target.Position.IsValid)
+            {
+                return false;
+            }
+            result = new WorkDestination(target.Position,
+                WorkDestinationSource.TargetCell);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// S1.2/S1.5/S3.2 anchor station rules: anchors filter by WorkType (empty =
+    /// all), qualify through the pawn or the work destination reference, and
+    /// serve as the optional local release station when Pick Up and Haul is not
+    /// taking the handoff.
+    /// </summary>
+    public static class AnchorStationRules
+    {
+        public static bool MatchesWorkType(IReadOnlyList<string>? anchorWorkTypes,
+            string? workTypeDefName)
+        {
+            if (string.IsNullOrWhiteSpace(workTypeDefName))
+            {
+                return true;
+            }
+            if (anchorWorkTypes == null || anchorWorkTypes.Count == 0)
+            {
+                return true;
+            }
+            string wanted = workTypeDefName!.Trim();
+            for (int i = 0; i < anchorWorkTypes.Count; i++)
+            {
+                string? value = anchorWorkTypes[i];
+                if (!string.IsNullOrWhiteSpace(value)
+                    && string.Equals(value.Trim(), wanted,
+                        StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static bool IsAnchorInVision(bool wholeMap,
+            float pawnPathDistance, float destinationDistance, float visionRange)
+        {
+            if (wholeMap)
+            {
+                return true;
+            }
+            float range = Math.Max(0f, visionRange);
+            if (pawnPathDistance <= range)
+            {
+                return true;
+            }
+            return destinationDistance >= 0f && destinationDistance <= range;
+        }
+
+        public static bool UseAnchorForRelease(bool puahAvailable,
+            bool compatible, bool reachable, bool nearRouteOrDestination,
+            bool hasDropCell)
+        {
+            return !puahAvailable && compatible && reachable
+                && nearRouteOrDestination && hasDropCell;
+        }
+    }
+
     public enum PendingWorkRestoreWorkDecision
     {
         Restore = 0,

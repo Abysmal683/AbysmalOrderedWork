@@ -6,12 +6,15 @@ using Verse.AI;
 namespace OrderedWork.Jobs
 {
     /// <summary>
-    /// Drops the selected surplus inventory stacks at the pawn's own cell,
-    /// vanilla-style, with no travel and no destination reservation. Items that
-    /// are no longer in inventory are skipped.
+    /// Drops the selected surplus inventory stacks locally, either at the
+    /// optional anchor station drop cell (targetB) or at the pawn's own cell,
+    /// vanilla-style, with no storage routing and no destination reservation.
+    /// Items that are no longer in inventory are skipped.
     /// </summary>
     internal sealed class JobDriver_CleanInventory : JobDriver
     {
+        private const TargetIndex StationInd = TargetIndex.B;
+
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
             return true;
@@ -28,6 +31,11 @@ namespace OrderedWork.Jobs
 
         protected override IEnumerable<Toil> MakeNewToils()
         {
+            IntVec3 station = job.targetB.Cell;
+            if (station.IsValid && station != pawn.Position)
+            {
+                yield return Toils_Goto.GotoCell(StationInd, PathEndMode.OnCell);
+            }
             yield return Toils_General.Do(DropSelected);
         }
 
@@ -40,6 +48,8 @@ namespace OrderedWork.Jobs
                 EndJobWith(JobCondition.Incompletable);
                 return;
             }
+            IntVec3 dropCell = job.targetB.Cell.IsValid
+                ? job.targetB.Cell : pawn.Position;
             foreach (LocalTargetInfo target in targets)
             {
                 Thing thing = target.Thing;
@@ -48,7 +58,7 @@ namespace OrderedWork.Jobs
                 {
                     continue;
                 }
-                pawn.inventory.innerContainer.TryDrop(thing, pawn.Position,
+                pawn.inventory.innerContainer.TryDrop(thing, dropCell,
                     pawn.Map, ThingPlaceMode.Near, out _, null, null, false);
             }
         }

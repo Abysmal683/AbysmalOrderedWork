@@ -43,6 +43,11 @@ namespace OrderedWork.Services
             PathCostCache pathCosts = new PathCostCache();
             int count = Math.Max(1, OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
             IntVec3 workCenter = EquipmentSearchOrigin.WorkCenterFor(pawn, sourceJob);
+            if (sourceJob == null && originOverride.HasValue
+                && originOverride.Value.IsValid)
+            {
+                workCenter = originOverride.Value;
+            }
             List<Thing> anchors = activeWorkOverride != null
                 ? DressingAnchorService.FindBest(pawn, activeWorkOverride, count,
                     pathCosts, workCenter, wholeMap)
@@ -56,7 +61,7 @@ namespace OrderedWork.Services
             if (anchors.Count > 0)
             {
                 searchOrigin = EquipmentSearchOrigin.FromAnchors(pawn, anchors,
-                    searchRadiusOverride, wholeMap);
+                    searchRadiusOverride, wholeMap, workCenter);
             }
             else if (originOverride.HasValue && originOverride.Value.IsValid)
             {

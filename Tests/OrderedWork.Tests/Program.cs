@@ -139,6 +139,10 @@ namespace OrderedWork.Tests
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
+            Run("Work destination resolves building, bed, unit, target cell and pawn fallback", TestWorkDestinationRules);
+            Run("Anchor station eligibility uses destination reference and WorkType filter", TestAnchorStationRules);
+            Run("Anchor release destination prefers compatible station and falls back to pawn", TestAnchorReleaseDestinationSelection);
+            Run("Doctor patient work destination makes hospital anchor eligible", TestDoctorPatientAnchorEligibility);
             Run("Equipment plan job rules recognize every plan job def as pending", TestEquipmentPlanJobRules);
             Run("Equipment cycle rules gate pending plans, new cycles and no-op backoff", TestEquipmentCycleRules);
             Run("Equipment pending wear rules compare and own the pending slot", TestEquipmentPendingWearRules);
@@ -3036,6 +3040,185 @@ namespace OrderedWork.Tests
                 "routine tend is dressable");
             Assert(!EquipmentPreWorkRules.ShouldPrepare("FightFires", "BeatFire", true, false, true),
                 "forced emergency giver is still excluded");
+        }
+
+        private static void TestWorkDestinationRules()
+        {
+            WorkDestinationCell pawnCell = WorkDestinationCell.Of(5, 5);
+            WorkDestination table = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Building(WorkDestinationCell.Of(10, 10),
+                    WorkDestinationCell.Of(11, 10)),
+                WorkDestinationTarget.None, pawnCell);
+            Assert(table.Source == WorkDestinationSource.Building,
+                "a worktable/building resolves to its InteractionCell");
+            Assert(table.Cell == WorkDestinationCell.Of(11, 10),
+                "building InteractionCell is the destination cell");
+
+            WorkDestination bedPosition = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Building(WorkDestinationCell.Of(20, 20),
+                    WorkDestinationCell.Invalid),
+                WorkDestinationTarget.None, pawnCell);
+            Assert(bedPosition.Source == WorkDestinationSource.Building
+                && bedPosition.Cell == WorkDestinationCell.Of(20, 20),
+                "a building without an InteractionCell falls back to its position");
+
+            WorkDestination bedTarget = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Unit(WorkDestinationCell.Of(30, 30),
+                    WorkDestinationCell.Of(31, 30)),
+                WorkDestinationTarget.Building(WorkDestinationCell.Of(40, 40),
+                    WorkDestinationCell.Of(41, 40)), pawnCell);
+            Assert(bedTarget.Source == WorkDestinationSource.Building
+                && bedTarget.Cell == WorkDestinationCell.Of(41, 40),
+                "a bed/building target wins over the unit target with its InteractionCell");
+
+            WorkDestination patientInBed = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Unit(WorkDestinationCell.Of(30, 30),
+                    WorkDestinationCell.Of(31, 30)),
+                WorkDestinationTarget.Thing(WorkDestinationCell.Of(35, 35)), pawnCell);
+            Assert(patientInBed.Source == WorkDestinationSource.UnitBed
+                && patientInBed.Cell == WorkDestinationCell.Of(31, 30),
+                "a target patient resolves to the bed cell when applicable");
+
+            WorkDestination patient = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Unit(WorkDestinationCell.Of(30, 30),
+                    WorkDestinationCell.Invalid),
+                WorkDestinationTarget.Thing(WorkDestinationCell.Of(35, 35)), pawnCell);
+            Assert(patient.Source == WorkDestinationSource.Unit
+                && patient.Cell == WorkDestinationCell.Of(30, 30),
+                "a target pawn/unit resolves to its own position");
+
+            WorkDestination workArea = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Cell(12, 13), WorkDestinationTarget.None, pawnCell);
+            Assert(workArea.Source == WorkDestinationSource.TargetCell
+                && workArea.Cell == WorkDestinationCell.Of(12, 13),
+                "a work-area/giver target cell resolves to the target cell");
+
+            WorkDestination targetBCell = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.None, WorkDestinationTarget.Cell(14, 15), pawnCell);
+            Assert(targetBCell.Source == WorkDestinationSource.TargetCell
+                && targetBCell.Cell == WorkDestinationCell.Of(14, 15),
+                "targetB cell is used when targetA has no destination");
+
+            WorkDestination thing = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Thing(WorkDestinationCell.Of(7, 8)),
+                WorkDestinationTarget.None, pawnCell);
+            Assert(thing.Source == WorkDestinationSource.Thing
+                && thing.Cell == WorkDestinationCell.Of(7, 8),
+                "a thing target resolves to its spawned position");
+
+            WorkDestination self = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Self(), WorkDestinationTarget.None, pawnCell);
+            Assert(self.Source == WorkDestinationSource.PawnFallback
+                && self.Cell == pawnCell,
+                "a self target falls back to the pawn position");
+
+            WorkDestination fallback = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.None,
+                WorkDestinationTarget.Thing(WorkDestinationCell.Invalid), pawnCell);
+            Assert(fallback.Source == WorkDestinationSource.PawnFallback
+                && fallback.Cell == pawnCell,
+                "missing/unspawned targets fall back to the pawn position");
+        }
+
+        private static void TestAnchorStationRules()
+        {
+            List<string> doctor = new List<string> { "Doctor" };
+            List<string> cook = new List<string> { "Cook" };
+            Assert(AnchorStationRules.MatchesWorkType(null, "Doctor"),
+                "an empty WorkType list matches all WorkTypes");
+            Assert(AnchorStationRules.MatchesWorkType(new List<string>(), "Doctor"),
+                "an empty WorkType list matches all WorkTypes");
+            Assert(AnchorStationRules.MatchesWorkType(doctor, "Doctor"),
+                "an anchor matches its configured WorkType");
+            Assert(!AnchorStationRules.MatchesWorkType(cook, "Doctor"),
+                "an anchor for another WorkType does not match");
+            Assert(AnchorStationRules.MatchesWorkType(cook, ""),
+                "no active/ended WorkType context matches every anchor");
+            Assert(AnchorStationRules.IsAnchorInVision(false, 50f, 3f, 16f),
+                "an anchor near the work destination is eligible when the pawn is far");
+            Assert(AnchorStationRules.IsAnchorInVision(false, 50f, 16f, 16f),
+                "destination reference uses the vision boundary inclusive");
+            Assert(!AnchorStationRules.IsAnchorInVision(false, 50f, 17f, 16f),
+                "an anchor beyond both pawn and destination range is rejected");
+            Assert(AnchorStationRules.IsAnchorInVision(false, 10f, 99f, 16f),
+                "an anchor near the pawn stays eligible");
+            Assert(AnchorStationRules.IsAnchorInVision(true, 99f, 99f, 16f),
+                "whole-map search skips the vision filter");
+            Assert(!AnchorStationRules.IsAnchorInVision(false, 50f, -1f, 16f),
+                "missing destination distance never qualifies an anchor");
+        }
+
+        private static void TestAnchorReleaseDestinationSelection()
+        {
+            List<string> activeDoctor = new List<string> { "Doctor" };
+            List<string> endedCook = new List<string> { "Cook" };
+            Assert(AnchorStationRules.UseAnchorForRelease(false, true, true, true, true),
+                "a compatible reachable anchor near the route/destination with a drop cell is used");
+            Assert(!AnchorStationRules.UseAnchorForRelease(true, true, true, true, true),
+                "PUAH keeps mark/handoff and never routes to an anchor");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, false, true, true, true),
+                "an anchor without the active/ended WorkType is not a release station");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, true, false, true, true),
+                "an unreachable anchor is not a release station");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, true, true, false, true),
+                "an anchor away from route/destination is not a release station");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, true, true, true, false),
+                "an anchor with no free drop cell falls back to the pawn cell");
+            Assert(AnchorStationRules.UseAnchorForRelease(false,
+                    AnchorStationRules.MatchesWorkType(activeDoctor, "Doctor"),
+                    true, true, true),
+                "release filters by the active WorkType");
+            Assert(AnchorStationRules.UseAnchorForRelease(false,
+                    AnchorStationRules.MatchesWorkType(endedCook, "Cook"),
+                    true, true, true),
+                "release filters by the ended WorkType");
+            Assert(AnchorStationRules.UseAnchorForRelease(false,
+                    AnchorStationRules.MatchesWorkType(null, "Cook"),
+                    true, true, true),
+                "an all-WorkTypes anchor is a valid release station");
+        }
+
+        private static void TestDoctorPatientAnchorEligibility()
+        {
+            WorkDestinationCell pawnCell = WorkDestinationCell.Of(0, 0);
+            WorkDestinationCell patientCell = WorkDestinationCell.Of(40, 20);
+            WorkDestinationTarget patient = WorkDestinationTarget.Unit(patientCell,
+                WorkDestinationCell.Of(41, 20));
+            WorkDestinationTarget medicine = WorkDestinationTarget.Thing(
+                WorkDestinationCell.Of(43, 20));
+            WorkDestination destination = WorkDestinationRules.Resolve(patient, medicine,
+                pawnCell);
+            Assert(destination.Source == WorkDestinationSource.UnitBed
+                && destination.Cell == WorkDestinationCell.Of(41, 20),
+                "a routine tend job targets the patient's bed cell instead of the doctor");
+
+            WorkDestination noBed = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Unit(patientCell, WorkDestinationCell.Invalid),
+                medicine, pawnCell);
+            Assert(noBed.Source == WorkDestinationSource.Unit
+                && noBed.Cell == patientCell,
+                "a patient outside a bed resolves to the patient position");
+
+            List<string> doctorAnchor = new List<string> { "Doctor" };
+            List<string> cookAnchor = new List<string> { "Cook" };
+            Assert(AnchorStationRules.MatchesWorkType(doctorAnchor, "Doctor")
+                && AnchorStationRules.IsAnchorInVision(false, 45f, 2f, 16f),
+                "an anchor with medicine near the patient is eligible for a far doctor");
+            Assert(!AnchorStationRules.MatchesWorkType(cookAnchor, "Doctor"),
+                "an anchor assigned to another WorkType is not eligible for Doctor");
+
+            Assert(!EquipmentPreWorkRules.ShouldPrepare("DoctorTendEmergency",
+                    "TendPatient", false, false, true),
+                "true emergency givers still skip pre-work");
+            Assert(!EquipmentPreWorkRules.ShouldPrepare("FightFires", "BeatFire",
+                    false, false, true),
+                "other true emergency givers still skip pre-work");
+            Assert(EquipmentPreWorkRules.ShouldPrepare("DoctorTendToHumanlikes",
+                    "TendPatient", false, false, false),
+                "routine Doctor tending remains dressable");
+            Assert(EquipmentPreWorkRules.ShouldPrepare("DoctorTendEmergency",
+                    "TendPatient", false, false, false),
+                "only the WorkGiverDef emergency flag gates pre-work, not the def name");
         }
 
         private static void TestEquipmentPlanJobRules()

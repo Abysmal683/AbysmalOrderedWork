@@ -48,7 +48,8 @@ namespace OrderedWork.Services
             IReadOnlyCollection<string>? extraRequiredDefs = null,
             bool ignoreThrottle = false,
             bool allowEmptyPlan = false,
-            int maxItems = MaxCleanupItemsPerPass)
+            int maxItems = MaxCleanupItemsPerPass,
+            IntVec3? releaseDestination = null)
         {
             List<Job> result = new List<Job>();
             if (!CanRun(pawn, ignoreBusy, ignoreThrottle) || plan == null
@@ -162,14 +163,37 @@ namespace OrderedWork.Services
             }
             MarkAttempt(pawn);
 
-            Job job = EquipmentJobFactory.CleanInventory(items);
+            IntVec3 dropCell = ResolveReleaseDropCell(pawn, activeWork,
+                releaseDestination);
+            bool stationDrop = dropCell.IsValid;
+            Job job = stationDrop
+                ? EquipmentJobFactory.CleanInventory(items, dropCell)
+                : EquipmentJobFactory.CleanInventory(items);
             RegisterRequired(job, required, trimExcess);
             result.Add(job);
             EquipmentDiagnostics.Summary("[InventoryCleanup] pawn=" + pawn.LabelShort
                 + " mode=OrderedWork items=" + items.Count
                 + " workTypeItems=" + items.Count(item =>
-                    item?.def != null && workTypeDefs.Contains(item.def.defName)));
+                    item?.def != null && workTypeDefs.Contains(item.def.defName))
+                + " release=" + (stationDrop ? "anchor" : "pawn")
+                + (stationDrop
+                    ? " cell=" + dropCell.x + "," + dropCell.z : ""));
             return result;
+        }
+
+        private static IntVec3 ResolveReleaseDropCell(Pawn pawn,
+            WorkTypeDef? workType, IntVec3? releaseDestination)
+        {
+            if (pawn?.Map == null)
+            {
+                return IntVec3.Invalid;
+            }
+            IntVec3 destination = releaseDestination.HasValue
+                && releaseDestination.Value.IsValid
+                ? releaseDestination.Value : pawn.Position;
+            DressingAnchorService.FindReleaseAnchor(pawn, workType, destination,
+                out IntVec3 dropCell);
+            return dropCell.IsValid ? dropCell : IntVec3.Invalid;
         }
 
         // The work job may sit in the queue long enough for the inventory to

@@ -9,7 +9,7 @@ status: current
 
 # Post-work and inventory cleanup — implementation plan
 
-Last reviewed: **2026-12-22**
+Last reviewed: **2026-12-22** (L3 WorkDestination + anchor release station)
 
 This document records the design boundary and current implementation. Inventory
 cleanup is implemented for Equip Now, autonomous Equip Now, post-work session
@@ -38,7 +38,9 @@ inventory trim are implemented; runtime in-game validation remains pending.
 - `EquipmentPreWorkService` prepares apparel, primary and inventory before direct
   and queued work jobs, then hands the pawn to the work job. When the session
   changes or carried surplus exists it appends one minimal local-drop cleanup
-  job (T1/T2); it never walks to storage or marks PUAH items.
+  job (T1/T2); it never walks to storage or marks PUAH items. The optional
+  release station drop cell is the only travel and stays near a compatible
+  anchor or the pawn cell.
 - `EquipmentDressTracker` tracks the equipment jobs that belong to one dress
   attempt, can cancel them, and reports pending apparel/equipment/inventory
   (including `OrderedWork_TakeFromContainer` jobs) for the pawn workspace.
@@ -53,8 +55,15 @@ inventory trim are implemented; runtime in-game validation remains pending.
 - `PendingWorkRestore` is persisted in `PawnWorkOrder` (policy schema 10) and
   drives the `EndCurrentJob` hook, pre-work cancellation and the autonomy
   restore pass.
-- Anchors are map-scoped search references for WorkTypes; cleanup never routes
-  items to an anchor and `CleanupDestination` no longer exists (`DressingAnchorService.FindNearestReleaseAnchor` and `allowCleanupDrop` removed in T1).
+- Anchors are map-scoped stations for WorkType search and optional fast local
+  release. `WorkDestinationRules` resolves the action destination (building
+  InteractionCell/position, patient/unit/bed, target cell, pawn fallback) for
+  anchor eligibility/scoring, shared search origin and release decisions;
+  Doctor/patient anchors near the patient/bed qualify even when the pawn is far.
+  Cleanup may drop near a compatible selected/reachable anchor InteractionCell
+  free cell or fall back to the pawn cell; there is no cleanup-basket flag,
+  destination bucket, storage slot routing or `CleanupDestination` (removed in
+  T1).
 
 ## Post-work contract
 
@@ -67,14 +76,16 @@ invalid/blank sessions.
 On work end, the implemented flow is:
 
 1. Record the ended WorkType, session map id, session identity, nearest
-   compatible anchor and session origin; set the 300-tick grace deadline.
+   compatible anchor (destination-aware via the ended job's WorkDestination)
+   and session origin; set the 300-tick grace deadline.
 2. Wait for the grace window and a safe, non-work, non-need state, then run the
    normal equipment plan (apparel -> primary -> inventory) with the ended
    WorkType tag excluded, restoring the civilian/normal outfit and primary.
 3. Run inventory cleanup: required items stay, work-only WorkType items and
-   other leftovers are dropped locally at the pawn (replace + drop, no travel or
-   storage destination), and surplus of required stacks is trimmed to the plan
-   target.
+   other leftovers are dropped locally at a nearby compatible anchor station
+   when one is selected/reachable or otherwise at the pawn cell (replace + drop,
+   no storage destination), and surplus of required stacks is trimmed to the
+   plan target.
 4. Do not undress while sleeping in v1; sleep waits and retries on wake or the
    next safe idle window. Eating resets the 300-tick grace.
 5. Do not mutate equipment while sleeping, downed, drafted, in a mental state,
@@ -95,7 +106,8 @@ tracked pending session anchor/origin as search fallbacks
 -> civilian/normal plan first (build a search origin from the pawn and target)
 -> work-only inventory and tools
 -> required inventory trim to target (non-merging split)
--> local drop at the pawn cell (vanilla-style, ThingPlaceMode.Near)
+-> local drop at optional anchor station drop cell or pawn cell
+   (vanilla-style, ThingPlaceMode.Near)
 ```
 
 Never delete an item. Keep required, forced, mandatory, emergency, default and
@@ -122,9 +134,15 @@ so PUAH cannot unload before the outfit is worn. Ordered Work does not duplicate
 the hauling.
 
 Without PUAH, one `OrderedWork_CleanInventory` job drops every targeted stack at
-the pawn's own cell:
-- `TryDrop(..., ThingPlaceMode.Near)` with no travel, no reserved destination
-  cell, no container transfer and no storage destination walking;
+the optional anchor station drop cell or the pawn's own cell:
+- `TryDrop(..., ThingPlaceMode.Near)` at `job.targetB` when a compatible
+  selected/reachable anchor near the pawn/route/destination has a free cell by
+  its `InteractionCell`, otherwise at `pawn.Position`; no destination buckets,
+  no reserved destination cell, no container transfer and no storage slot
+  walking;
+- anchor WorkType filters apply to release too (active or ended WorkType; empty
+  list matches all) through `AnchorStationRules.UseAnchorForRelease`; with PUAH
+  the mark/handoff path returns before any anchor routing;
 - work-only clothing moved into inventory by a storing wear job feeds the same
   local drop;
 - replaced apparel and the old primary drop on the ground (vanilla-style) and
@@ -154,12 +172,14 @@ Release rules:
 - keep entries still required by mandatory/emergency/default/next WorkType or
   forced overrides;
 - release work-only resources and tools (dropped locally with the rest of the
-  surplus; anchors are not storage destinations);
+  surplus; anchors may provide the nearby drop cell but are not storage
+  destinations);
 - trim surplus of required stacks to the target with `SplitOff` into a
   non-merging stack; the release quantity comes from the pure
   `PendingWorkRestoreRules.SurplusToRelease` rule, and inventory upgrades release
   only the replaced quantity (`InventoryCleanupRules.ReleaseCountForUpgrade`);
-- drop every released stack locally at the pawn cell (`ThingPlaceMode.Near`);
+- drop every released stack locally at the optional anchor station drop cell
+  or pawn cell (`ThingPlaceMode.Near`);
 - PUAH may later haul released spawned items normally;
 - never leave the pawn silently saturated because a later mod could move it.
 
@@ -189,13 +209,13 @@ Rules:
   of marking a newly stored stack;
 - if the mod is absent, the same path drops the item locally with vanilla rules.
 
-There is no clothing basket: anchors are search references only and no basket
-building or storage destination exists.
+There is no clothing basket: anchors are stations for search and optional local
+release only, and no basket building or storage destination exists.
 
 ## Failure cases
 
-- anchor full or unreachable: no effect (anchors are search references, not
-  cleanup destinations); released items drop locally;
+- anchor full, incompatible by WorkType, unreachable or without a free drop
+  cell: no effect; released items drop at the pawn cell;
 - map destroyed or pawn teleported: discard session, restore only what is
   already worn/equipped;
 - work interrupted: cancel pending restore and let the next pre-work decide;
@@ -217,7 +237,10 @@ Automated pure coverage now asserts the post-work rules:
 - map change and missing recorded anchor discard (`ShouldDiscardSession`);
 - sleeping/downed/drafted/mental/short-need mutation gates and sleep/eat/idle
   job classification;
-- required-stack surplus math (`SurplusToRelease`) and policy schema 10.
+- required-stack surplus math (`SurplusToRelease`) and policy schema 10;
+- WorkDestination resolution (`WorkDestinationRules`), destination-reference
+  anchor eligibility and release-station selection (`AnchorStationRules`),
+  including the hospital Doctor/patient anchor and emergency gating checks.
 
 Runtime/in-game validation remains pending for the job/hook scenarios:
 
@@ -225,8 +248,8 @@ Runtime/in-game validation remains pending for the job/hook scenarios:
 2. Sleep/eat immediately after work: no undress; restore after waking/long idle.
 3. Same WorkType again: keep work setup, no swap loop.
 4. Different WorkType: old restore is cancelled, new pre-work wins.
-5. Anchor full/unreachable: item drops locally at the pawn; no anchor storage
-   dependency.
+5. Anchor full/unreachable/other WorkType: item drops at the pawn; compatible
+   nearby anchor with free cell receives the local station drop.
 6. Work-only resource/tool: released; mandatory/default/next-WorkType item kept.
 7. PUAH enabled: released item is hauled normally; no API call/no double job.
 8. PUAH absent: same cleanup works through the local drop job.

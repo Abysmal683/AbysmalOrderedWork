@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using RimWorld;
 using Verse;
@@ -78,7 +79,8 @@ namespace OrderedWork.Services
         }
 
         internal static EquipmentSearchOrigin? FromAnchors(Pawn pawn,
-            IReadOnlyList<Thing> anchors, int? searchRadiusOverride, bool wholeMap)
+            IReadOnlyList<Thing> anchors, int? searchRadiusOverride, bool wholeMap,
+            IntVec3? destinationCenter = null)
         {
             if (pawn?.Map == null || anchors == null || anchors.Count == 0)
             {
@@ -107,7 +109,17 @@ namespace OrderedWork.Services
                 radii.Add(searchRadiusOverride
                     ?? DressingAnchorService.RadiusFor(anchor));
             }
-            IntVec3 target = centers.Count > 1 ? centers[1] : pawn.Position;
+            IntVec3 destination = destinationCenter.HasValue
+                && destinationCenter.Value.IsValid
+                ? destinationCenter.Value : pawn.Position;
+            if (destination != pawn.Position && !centers.Contains(destination))
+            {
+                centers.Add(destination);
+                radii.Add(Math.Max(1, pawnRadius));
+            }
+            IntVec3 target = destination != pawn.Position
+                ? destination
+                : (centers.Count > 1 ? centers[1] : pawn.Position);
             EquipmentSearchOrigin origin = new EquipmentSearchOrigin(pawn.Map,
                 centers, radii, pawn.Position, target, wholeMap);
             List<AreaCenter> debugAreas = new List<AreaCenter>(centers.Count);
@@ -170,37 +182,78 @@ namespace OrderedWork.Services
 
         internal static IntVec3 WorkCenterFor(Pawn pawn, Job? job)
         {
-            Thing? targetA = job?.targetA.Thing;
-            Thing? targetB = job?.targetB.Thing;
-            if (targetB is Building buildingB && buildingB.InteractionCell.IsValid)
+            if (pawn == null)
             {
-                return buildingB.InteractionCell;
+                return IntVec3.Invalid;
             }
-            if (targetA is Building buildingA && buildingA.InteractionCell.IsValid)
-            {
-                return buildingA.InteractionCell;
-            }
-            if (targetA is Pawn || targetB is Pawn)
+            WorkDestination destination = ResolveWorkDestination(pawn, job);
+            if (!destination.Cell.IsValid)
             {
                 return pawn.Position;
             }
-            if (targetB != null && targetB.Spawned)
+            return new IntVec3(destination.Cell.X, 0, destination.Cell.Z);
+        }
+
+        internal static WorkDestination ResolveWorkDestination(Pawn pawn, Job? job)
+        {
+            if (pawn == null)
             {
-                return targetB.Position;
+                return default;
             }
-            if (targetA != null && targetA.Spawned)
+            WorkDestinationCell pawnCell = pawn.Position.IsValid
+                ? WorkDestinationCell.Of(pawn.Position.x, pawn.Position.z)
+                : WorkDestinationCell.Invalid;
+            return WorkDestinationRules.Resolve(
+                TargetFor(pawn, job?.targetA ?? default),
+                TargetFor(pawn, job?.targetB ?? default), pawnCell);
+        }
+
+        private static WorkDestinationTarget TargetFor(Pawn pawn,
+            LocalTargetInfo target)
+        {
+            Thing? thing = target.Thing;
+            if (thing is Building building)
             {
-                return targetA.Position;
+                WorkDestinationCell position = building.Spawned
+                    ? WorkDestinationCell.Of(building.Position.x,
+                        building.Position.z)
+                    : WorkDestinationCell.Invalid;
+                WorkDestinationCell interaction = building.InteractionCell.IsValid
+                    ? WorkDestinationCell.Of(building.InteractionCell.x,
+                        building.InteractionCell.z)
+                    : WorkDestinationCell.Invalid;
+                return WorkDestinationTarget.Building(position, interaction);
             }
-            if (job?.targetA.Cell.IsValid == true)
+            if (thing is Pawn other)
             {
-                return job.targetA.Cell;
+                if (ReferenceEquals(other, pawn))
+                {
+                    return WorkDestinationTarget.Self();
+                }
+                WorkDestinationCell position = other.Spawned
+                    ? WorkDestinationCell.Of(other.Position.x, other.Position.z)
+                    : WorkDestinationCell.Invalid;
+                WorkDestinationCell bedCell = WorkDestinationCell.Invalid;
+                if (other.InBed() && other.CurrentBed() is Building_Bed bed
+                    && bed.Spawned)
+                {
+                    bedCell = WorkDestinationCell.Of(bed.Position.x,
+                        bed.Position.z);
+                }
+                return WorkDestinationTarget.Unit(position, bedCell);
             }
-            if (job?.targetB.Cell.IsValid == true)
+            if (thing != null)
             {
-                return job.targetB.Cell;
+                WorkDestinationCell position = thing.Spawned
+                    ? WorkDestinationCell.Of(thing.Position.x, thing.Position.z)
+                    : WorkDestinationCell.Invalid;
+                return WorkDestinationTarget.Thing(position);
             }
-            return pawn.Position;
+            if (target.Cell.IsValid)
+            {
+                return WorkDestinationTarget.Cell(target.Cell.x, target.Cell.z);
+            }
+            return WorkDestinationTarget.None;
         }
     }
 }

@@ -29,9 +29,12 @@ namespace OrderedWork.Services
                 return -1;
             }
 
-            // Capture the active WorkType before interrupting or queueing: the
-            // current job is the only source for the WorkType set in Equip now.
+            // Capture the active WorkType and work destination before interrupting
+            // or queueing: the current job is the only source in Equip now.
             WorkTypeDef? activeWork = ActiveWorkService.GetActiveWorkType(pawn);
+            Job? activeJob = pawn.jobs?.curJob;
+            IntVec3 workDestination = EquipmentSearchOrigin.WorkCenterFor(pawn,
+                activeJob);
             bool effectiveWholeMap = wholeMap
                 || (activeWork == null
                     && OrderedWorkMod.Settings?.equipmentIdleWholeMap == true);
@@ -46,7 +49,7 @@ namespace OrderedWork.Services
                     entry.equipmentActiveWorkType = activeWork;
                 }
                 EquipmentDressTracker.Register(pawn, new[] { intent });
-                pawn.jobs.jobQueue.EnqueueLast(intent, JobTag.Misc);
+                pawn.jobs!.jobQueue.EnqueueLast(intent, JobTag.Misc);
                 return 1;
             }
 
@@ -73,9 +76,11 @@ namespace OrderedWork.Services
                     storeReplaced: true,
                     out plan,
                     primaryOnly,
+                    sourceJob: activeJob,
                     explicitPrimaryIntent: true);
                 jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan,
-                    sets, activeWork, dressJobs: jobs));
+                    sets, activeWork, dressJobs: jobs,
+                    releaseDestination: workDestination));
                 if (jobs.Count == 0)
                 {
                     if (plan.Selections.Count == 0 && string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)

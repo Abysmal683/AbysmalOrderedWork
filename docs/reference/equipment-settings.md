@@ -177,9 +177,17 @@ This is the real fallback to vanilla apparel policy/other mods.
 shows it as `Search whole map outside work`.
 
 - Off: idle/autonomous equipment search stays in the configured local radius, centered
-  on the current job worktable when the job targets one and otherwise on the pawn.
+  on the current job work destination when the job targets one and otherwise on the pawn.
+  `EquipmentSearchOrigin.WorkCenterFor` delegates to the pure `WorkDestinationRules`:
+  building/worktable/bed `InteractionCell` (or position), target pawn/unit position (or
+  bed cell when applicable), target cell (work area/giver), and pawn fallback for
+  self-target or missing targets. Doctor/patient tending therefore uses the patient/bed
+  destination instead of the doctor cell.
 - On: idle/autonomous equipment search (and `Equip now` without an active WorkType) may
-  use the whole map. Work and anchors always use their local search areas.
+  use the whole map. Work and anchors always use their local search areas. The same
+  WorkDestination reference is shared by anchor selection/scoring, search origin and
+  release routing; `EquipmentSearchOrigin` carries selected anchors plus the destination
+  center to the apparel, primary and inventory planners.
 
 Whole-map search still finds stockpiles, outfit stands and ground items. The legacy
 `equipmentSearchAreaEnabled` key, `equipmentSearchSettingsVersion` and their one-time
@@ -303,7 +311,7 @@ immediately, persists with the mod settings and is unrelated to the Equipment sy
 
 Automatic dressing runs through a `StartJob` prefix for the v1 allowlist only. It preserves existing queued jobs and prepends `[dress]` before them and before the original work.
 
-Before a work job exists there is no current worktable target, so the search center is the pawn. A true pre-work worktable area needs an explicit WorkType/workstation anchor; vanilla has no reliable WorkType-to-worktable mapping.
+Before a work job exists there is no current worktable target, so the search center is the pawn. Once the queued work job is assigned, pre-work uses its WorkDestination reference (table/building `InteractionCell`, bed/patient/unit, target cell, or pawn fallback) for anchors, search origin and local release.
 3. Trigger dressing only after a worktable job is assigned.
 
 Do not invent a worktable mapping.
@@ -336,10 +344,16 @@ inventory from saturating.
   PUAH-hauled and PUAH queues its unload job after the dress jobs; the unload
   request is queued only after the equipment jobs, so PUAH cannot unload before
   the outfit is worn.
-- Without PUAH: one `OrderedWork_CleanInventory` job drops every targeted stack
-  at the pawn's own cell (`TryDrop(..., ThingPlaceMode.Near)`). There is no
-  travel, no reserved destination cell, no container transfer and no storage
-  destination walking; the worn-apparel handoff feeds the same local drop.
+- Without PUAH: one `OrderedWork_CleanInventory` job releases every targeted
+  stack at a compatible anchor station when a selected/reachable anchor is near
+  the pawn or work destination and has a free drop cell next to its
+  `InteractionCell`; otherwise it drops at the pawn's own cell. The optional
+  station cell is carried by `job.targetB` and the driver walks there once; there
+  are no destination buckets, storage slot groups, reservations, container
+  transfers or storage walking. `AnchorStationRules.UseAnchorForRelease` is the
+  pure gate (PUAH available, WorkType compatibility, reachability, route /
+  destination proximity and drop cell), and the fallback is the pawn cell.
+  The worn-apparel handoff feeds the same drop.
 - Replace + drop is vanilla-style: `Equip now` keeps `storeReplaced: true` while
   pre-work and post-work restore pass `storeReplaced: false`, so replaced
   apparel and the old primary drop on the ground and stay available naturally.
@@ -352,10 +366,19 @@ inventory from saturating.
   drop. The post-work restore resolves work-only defs from the configured ended
   WorkType set (cells, inventory groups and hand alternatives), even though
   that tag is excluded from the normal restore plan.
-- Anchors are search references only. `DressingAnchorService.FindNearestAnchor`
-  and `FindBest` scope local search for WorkTypes; no cleanup destination,
-  cleanup-basket switch or anchor storage routing exists (`CleanupDestination`
-  and `FindNearestReleaseAnchor` were removed).
+- Anchors are WorkType-compatible stations for both local search and fast
+  local release (empty WorkType list = all WorkTypes).
+  `DressingAnchorService.FindBest`/`FindNearestAnchor` scope search with the
+  WorkDestination reference:
+  an anchor near the work destination qualifies even when the pawn-to-anchor
+  path exceeds the vision radius (hospital Doctor/patient case), so medicine
+  docked near the patient is searchable. `FindReleaseAnchor` filters by the
+  active/ended WorkType, requires reachability near the pawn/route/destination
+  and uses a free cell near the anchor `InteractionCell`; without a valid anchor
+  or cell the release falls back to the pawn cell. There is no cleanup-basket
+  flag (`allowCleanupDrop`, `CleanupDestination` and storage routing stay
+  removed); with PUAH only mark/handoff runs and Ordered Work does no routing.
+  Vanilla replaced-clothing drops on wear stay untouched (`storeReplaced: false`).
 - A per-pawn 2500-tick cooldown and a 16-item cap bound `Equip now` / autonomous
   / pre-work cleanup jobs; post-work restore is a single per-session pass
   bounded by live inventory size (`maxItems: int.MaxValue`) and bypasses that
@@ -408,7 +431,7 @@ Dressing anchor configuration and navigation:
 - activating an inactive anchor opens a non-pausing combined configuration dialog;
 - the dialog has a live 5–80 radius slider and a searchable WorkType checklist, with bottom `Accept` and `Default`; the X/Esc is the cancel;
 - moving the slider previews the selected anchor area; X/Esc restores the previous radius/WorkTypes and cancels a just-activated anchor;
-- anchors are WorkType search references only: an anchor's radius scopes the local search for its WorkTypes, and cleanup never routes items to an anchor;
+- anchors are WorkType stations for search and fast local release: an anchor's radius scopes the local search for its WorkTypes, release may use a nearby compatible anchor drop cell (never storage routing), and PUAH keeps mark/handoff only; no cleanup-basket flag exists;
 - WorkType rows support click-and-drag painting; the editor allows an empty list as a draft, and a stored empty list still matches all WorkTypes;
 - `Accept` requires at least one WorkType; otherwise a rejection message appears and the dialog stays open;
 - `Default` applies the global default radius and an explicit standard all-WorkTypes set, then closes;
@@ -504,7 +527,7 @@ Anchor overlap:
 Anchor exploration and debug:
 
 - `Anchors explored` is a 1–10 slider, default 3;
-- anchor centers must be within the pawn's current search/vision radius plus the anchor search margin before ranking; the distance is measured by the actual pawn path, not Euclidean distance;
+- anchor centers must be within the pawn's current search/vision radius plus the anchor search margin OR within that range of the WorkDestination reference before ranking; pawn distance uses the actual pawn path, destination distance uses the work destination cell (hospital Doctor anchors near the patient/bed remain eligible);
 - this only moves the candidate range, while each anchor's own radius still controls its search area;
 - `Anchor search margin` is 0–100%: 0 keeps the base range (16), 100 doubles it (32); it does not enlarge the pawn area or any anchor area;
 - route proximity, target proximity, path cost and stored apparel defs then rank those visible anchors;
@@ -517,7 +540,7 @@ Anchor exploration and debug:
 Diagnostics:
 
 - enable `Diagnostics → Equipment / anchors` in Mod Settings to write candidate, selected-anchor, route, work-tool and autonomy lines to `Player.log`;
-- every candidate logs work-type match, reachability, route distance, score and acceptance;
+- every candidate logs work-type match, reachability, pawn path distance, destination distance/reference, route distance, score and acceptance; selected Doctor/patient anchors and release-station decisions stay in the Search+Anchors scope;
 - every selected set logs the final anchor list, so a full-candidate count mismatching the debug rings is obvious;
 - work tools log relevant stats, current tool, actual carried inventory, inventory scores and keep/equip decisions; inventory planning logs target/current/remaining and candidate counts; autonomy logs why it skipped an active or queued work job.
 

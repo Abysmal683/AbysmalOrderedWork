@@ -172,8 +172,11 @@ normalized by kind + groupId + def; the last value wins.
 - `PawnWorkOrder.pendingWorkRestore` is additive and normalized; invalid/blank
   sessions clear to an empty record. The policy schema is 10.
 - Work end records the ended WorkType, map id, per-session identity, nearest
-  compatible anchor, origin cell and 300-tick grace deadline. The `EndCurrentJob`
-  prefix records it before the next queued job can start.
+  compatible anchor (destination-aware via the pure `WorkDestinationRules` /
+  `EquipmentSearchOrigin.WorkCenterFor`), origin cell and 300-tick grace
+  deadline. Doctor/patient jobs use the patient/bed destination instead of the
+  doctor cell. The `EndCurrentJob` prefix records it before the next queued job
+  can start.
 - Pre-work cancels the pending restore on the next work job: the same WorkType
   keeps the work setup; a different WorkType lets its pre-work plan replace it.
 - The autonomy pass restores the normal plan (WorkType tag excluded) after the
@@ -182,12 +185,14 @@ normalized by kind + groupId + def; the last value wins.
   eating resets the grace. Map changes or a missing recorded anchor discard the
   session.
 - The post-work cleanup keeps required/forced/mandatory/emergency/default/
-  next-WorkType items, drops work-only items and other leftovers locally at the
-  pawn (replace + drop, vanilla-style, no anchor/storage destination routing),
-  trims surplus of required stacks to target with `SurplusToRelease`, and never
-  deletes an item. PUAH uses the existing `PickUpAndHaulCompat` seam; replaced
-  apparel is dropped normally (`storeReplaced: false`) so it remains a normal
-  haulable.
+  next-WorkType items, drops work-only items and other leftovers locally at a
+  nearby compatible anchor station (optional station drop cell near its
+  `InteractionCell`) or at the pawn cell (replace + drop, vanilla-style, no
+  storage destination routing), trims surplus of required stacks to target with
+  `SurplusToRelease`, and never deletes an item. Anchor WorkType filters apply
+  to release; PUAH uses the existing `PickUpAndHaulCompat` seam with mark/handoff
+  only; replaced apparel is dropped normally (`storeReplaced: false`) so it
+  remains a normal haulable.
 
 ## Save behavior
 

@@ -61,7 +61,9 @@ namespace OrderedWork.Services
                 return;
             }
             int now = Find.TickManager?.TicksGame ?? 0;
-            Thing? anchor = DressingAnchorService.FindNearestAnchor(pawn, workType);
+            IntVec3 workDestination = EquipmentSearchOrigin.WorkCenterFor(pawn, job);
+            Thing? anchor = DressingAnchorService.FindNearestAnchor(pawn, workType,
+                workDestination);
             PendingWorkRestore pending = new PendingWorkRestore
             {
                 workTypeDefName = workType.defName,
@@ -335,7 +337,9 @@ namespace OrderedWork.Services
                     cleanupAttempted = true;
                     jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan,
                         sets, workType, ignoreBusy: true, dressJobs: jobs,
-                        trimExcess: true, extraRequiredDefs: nextRequired));
+                        trimExcess: true, extraRequiredDefs: nextRequired,
+                        releaseDestination: EquipmentSearchOrigin.WorkCenterFor(
+                            pawn, newJob)));
                 }
                 if (jobs.Count == 0)
                 {

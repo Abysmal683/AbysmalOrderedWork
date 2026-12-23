@@ -607,7 +607,7 @@
   <OrderedWork.Equipment.WeaponCaC>CaC</OrderedWork.Equipment.WeaponCaC>
   <OrderedWork.Equipment.DressingAnchorOn>Ancla de vestir (activa)</OrderedWork.Equipment.DressingAnchorOn>
   <OrderedWork.Equipment.DressingAnchorOff>Ancla de vestir (inactiva)</OrderedWork.Equipment.DressingAnchorOff>
-  <OrderedWork.Equipment.DressingAnchorTip>Usa este almacén como referencia de búsqueda para vestirse y equipo de trabajo.</OrderedWork.Equipment.DressingAnchorTip>
+  <OrderedWork.Equipment.DressingAnchorTip>Usa este almacén como estación de anclaje para vestirte: busca equipo de trabajo para sus WorkTypes y suelta el excedente cerca.</OrderedWork.Equipment.DressingAnchorTip>
   <OrderedWork.Equipment.DressingAnchorRadius>Radio de búsqueda: {0}</OrderedWork.Equipment.DressingAnchorRadius>
   <OrderedWork.Equipment.DressingAnchorWorkTypes>WorkTypes: {0}</OrderedWork.Equipment.DressingAnchorWorkTypes>
   <OrderedWork.Equipment.DressingAnchorArea>Área: modelo del beacon orbital. Las paredes y puertas cerradas bloquean la búsqueda.</OrderedWork.Equipment.DressingAnchorArea>
