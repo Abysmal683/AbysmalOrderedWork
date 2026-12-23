@@ -3066,6 +3066,22 @@ namespace OrderedWork.Tests
                 && bedPosition.Cell == WorkDestinationCell.Of(20, 20),
                 "a building without an InteractionCell falls back to its position");
 
+            WorkDestination frameFallback = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Building(WorkDestinationCell.Of(22, 24),
+                    WorkDestinationCell.Invalid),
+                WorkDestinationTarget.None, pawnCell);
+            Assert(frameFallback.Source == WorkDestinationSource.Building
+                && frameFallback.Cell == WorkDestinationCell.Of(22, 24),
+                "a frame/blueprint building with an unsafe InteractionCell falls back to its position");
+
+            WorkDestination unspawnedBuilding = WorkDestinationRules.Resolve(
+                WorkDestinationTarget.Building(WorkDestinationCell.Invalid,
+                    WorkDestinationCell.Invalid),
+                WorkDestinationTarget.Thing(WorkDestinationCell.Of(7, 8)), pawnCell);
+            Assert(unspawnedBuilding.Source == WorkDestinationSource.Thing
+                && unspawnedBuilding.Cell == WorkDestinationCell.Of(7, 8),
+                "an unspawned building target is skipped in favor of the next target");
+
             WorkDestination bedTarget = WorkDestinationRules.Resolve(
                 WorkDestinationTarget.Unit(WorkDestinationCell.Of(30, 30),
                     WorkDestinationCell.Of(31, 30)),

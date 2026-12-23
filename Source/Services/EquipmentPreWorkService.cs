@@ -62,9 +62,25 @@ namespace OrderedWork.Services
                 return;
             }
             int now = Find.TickManager?.TicksGame ?? 0;
-            IntVec3 workDestination = EquipmentSearchOrigin.WorkCenterFor(pawn, job);
-            Thing? anchor = DressingAnchorService.FindNearestAnchor(pawn, workType,
-                workDestination);
+            IntVec3 workDestination = pawn.Position;
+            Thing? anchor = null;
+            try
+            {
+                workDestination = EquipmentSearchOrigin.WorkCenterFor(pawn, job);
+            }
+            catch (Exception exception)
+            {
+                LogPostWorkResolutionFailure(pawn, workType, "destination", exception);
+            }
+            try
+            {
+                anchor = DressingAnchorService.FindNearestAnchor(pawn, workType,
+                    workDestination);
+            }
+            catch (Exception exception)
+            {
+                LogPostWorkResolutionFailure(pawn, workType, "anchor", exception);
+            }
             PendingWorkRestore pending = new PendingWorkRestore
             {
                 workTypeDefName = workType.defName,
@@ -86,6 +102,16 @@ namespace OrderedWork.Services
                 + " anchor=" + pending.anchorThingId
                 + " graceUntil=" + pending.graceUntilTick
                 + " condition=" + condition);
+        }
+
+        private static void LogPostWorkResolutionFailure(Pawn pawn,
+            WorkTypeDef workType, string stage, Exception exception)
+        {
+            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] " + stage
+                + " resolution failed pawn=" + pawn.LabelShort
+                + " workType=" + workType.defName
+                + " error=" + exception.GetType().Name + ": "
+                + exception.Message);
         }
 
         private static bool HasEquipmentAssignment(PawnWorkOrder? entry,

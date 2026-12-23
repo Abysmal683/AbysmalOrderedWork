@@ -99,13 +99,20 @@ namespace OrderedWork.Services
             };
             foreach (Thing anchor in anchors)
             {
-                if (anchor?.Spawned != true)
+                if (anchor == null)
                 {
                     continue;
                 }
-                centers.Add(anchor.InteractionCell.IsValid
-                    ? anchor.InteractionCell
-                    : anchor.Position);
+                WorkDestinationCell anchorCell = SafeInteractionCell(anchor);
+                if (!anchorCell.IsValid)
+                {
+                    anchorCell = SafePositionCell(anchor);
+                }
+                if (!anchorCell.IsValid)
+                {
+                    continue;
+                }
+                centers.Add(new IntVec3(anchorCell.X, 0, anchorCell.Z));
                 radii.Add(searchRadiusOverride
                     ?? DressingAnchorService.RadiusFor(anchor));
             }
@@ -204,8 +211,69 @@ namespace OrderedWork.Services
                 ? WorkDestinationCell.Of(pawn.Position.x, pawn.Position.z)
                 : WorkDestinationCell.Invalid;
             return WorkDestinationRules.Resolve(
-                TargetFor(pawn, job?.targetA ?? default),
-                TargetFor(pawn, job?.targetB ?? default), pawnCell);
+                SafeTargetFor(pawn, job?.targetA ?? default),
+                SafeTargetFor(pawn, job?.targetB ?? default), pawnCell);
+        }
+
+        private static WorkDestinationTarget SafeTargetFor(Pawn pawn,
+            LocalTargetInfo target)
+        {
+            try
+            {
+                return TargetFor(pawn, target);
+            }
+            catch (Exception)
+            {
+                // WorkDestination runs inside job/equipment prefixes; an
+                // unexpected target getter failure degrades to no target
+                // instead of aborting EndCurrentJob or job start.
+                return WorkDestinationTarget.None;
+            }
+        }
+
+        private static WorkDestinationCell SafePositionCell(Thing? thing)
+        {
+            if (thing == null || !thing.Spawned || thing.Map == null)
+            {
+                return WorkDestinationCell.Invalid;
+            }
+            IntVec3 position = thing.Position;
+            if (!position.IsValid || !position.InBounds(thing.Map))
+            {
+                return WorkDestinationCell.Invalid;
+            }
+            return WorkDestinationCell.Of(position.x, position.z);
+        }
+
+        // Frames/blueprints and modded building defs can make vanilla
+        // Thing.get_InteractionCell -> ThingUtility.InteractionCellWhenAt throw
+        // (NullReferenceException); resolve Invalid so the destination falls
+        // back to the building position.
+        private static WorkDestinationCell SafeInteractionCell(Thing? thing)
+        {
+            if (thing == null || !thing.Spawned || thing.Map == null
+                || thing.def == null || thing.def.IsBlueprint
+                || thing.def.IsFrame || thing.def.building == null)
+            {
+                return WorkDestinationCell.Invalid;
+            }
+            try
+            {
+                IntVec3 interaction = thing.InteractionCell;
+                if (!interaction.IsValid || !interaction.InBounds(thing.Map))
+                {
+                    return WorkDestinationCell.Invalid;
+                }
+                return WorkDestinationCell.Of(interaction.x, interaction.z);
+            }
+            catch (NullReferenceException)
+            {
+                return WorkDestinationCell.Invalid;
+            }
+            catch (UnityEngine.MissingReferenceException)
+            {
+                return WorkDestinationCell.Invalid;
+            }
         }
 
         private static WorkDestinationTarget TargetFor(Pawn pawn,
@@ -214,13 +282,9 @@ namespace OrderedWork.Services
             Thing? thing = target.Thing;
             if (thing is Building building)
             {
-                WorkDestinationCell position = building.Spawned
-                    ? WorkDestinationCell.Of(building.Position.x,
-                        building.Position.z)
-                    : WorkDestinationCell.Invalid;
-                WorkDestinationCell interaction = building.InteractionCell.IsValid
-                    ? WorkDestinationCell.Of(building.InteractionCell.x,
-                        building.InteractionCell.z)
+                WorkDestinationCell position = SafePositionCell(building);
+                WorkDestinationCell interaction = position.IsValid
+                    ? SafeInteractionCell(building)
                     : WorkDestinationCell.Invalid;
                 return WorkDestinationTarget.Building(position, interaction);
             }
@@ -230,24 +294,18 @@ namespace OrderedWork.Services
                 {
                     return WorkDestinationTarget.Self();
                 }
-                WorkDestinationCell position = other.Spawned
-                    ? WorkDestinationCell.Of(other.Position.x, other.Position.z)
-                    : WorkDestinationCell.Invalid;
+                WorkDestinationCell position = SafePositionCell(other);
                 WorkDestinationCell bedCell = WorkDestinationCell.Invalid;
-                if (other.InBed() && other.CurrentBed() is Building_Bed bed
-                    && bed.Spawned)
+                if (other.Spawned && other.Map != null && other.InBed()
+                    && other.CurrentBed() is Building_Bed bed)
                 {
-                    bedCell = WorkDestinationCell.Of(bed.Position.x,
-                        bed.Position.z);
+                    bedCell = SafePositionCell(bed);
                 }
                 return WorkDestinationTarget.Unit(position, bedCell);
             }
             if (thing != null)
             {
-                WorkDestinationCell position = thing.Spawned
-                    ? WorkDestinationCell.Of(thing.Position.x, thing.Position.z)
-                    : WorkDestinationCell.Invalid;
-                return WorkDestinationTarget.Thing(position);
+                return WorkDestinationTarget.Thing(SafePositionCell(thing));
             }
             if (target.Cell.IsValid)
             {

@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using OrderedWork.Services;
 using RimWorld;
@@ -105,7 +106,18 @@ namespace OrderedWork.Harmony
             {
                 Pawn? pawn = __instance != null
                     ? EquipmentPreWorkPatch.PawnRef(__instance) : null;
-                EquipmentPreWorkService.NoteWorkEnded(pawn, __state, condition);
+                try
+                {
+                    EquipmentPreWorkService.NoteWorkEnded(pawn, __state, condition);
+                }
+                catch (Exception exception)
+                {
+                    EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] "
+                        + "NoteWorkEnded failed pawn="
+                        + (pawn?.LabelShort ?? "?")
+                        + " error=" + exception.GetType().Name + ": "
+                        + exception.Message);
+                }
             }
         }
 

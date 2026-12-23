@@ -182,8 +182,12 @@ normalized by kind + groupId + def; the last value wins.
   compatible anchor (destination-aware via the pure `WorkDestinationRules` /
   `EquipmentSearchOrigin.WorkCenterFor`), origin cell and 300-tick grace
   deadline. Doctor/patient jobs use the patient/bed destination instead of the
-  doctor cell. The `EndCurrentJob` prefix records it before the next queued job
-  can start.
+  doctor cell. Building/thing destinations use safe cell helpers that skip
+  frames/blueprints and unspawned/map-less targets (falling back to the building
+  position) and catch vanilla `InteractionCell` failures; destination/anchor
+  resolution failure degrades to the pawn position/null anchor instead of
+  throwing from `NoteWorkEnded`. The `EndCurrentJob` prefix records it before
+  the next queued job can start.
 - Pre-work cancels the pending restore on the next work job: the same WorkType
   keeps the work setup; a different WorkType lets its pre-work plan replace it.
 - The autonomy pass restores the normal plan (WorkType tag excluded) after the
