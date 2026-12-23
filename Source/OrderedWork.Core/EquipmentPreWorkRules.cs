@@ -229,6 +229,42 @@ namespace OrderedWork.Core
             }
             return candidateQualityDelta <= 0;
         }
+
+        /// <summary>
+        /// B4 no-downgrade comparison: the candidate is blocked only when the
+        /// pending wear/equip target occupies the slot and matches or beats it.
+        /// A better candidate is allowed to replace a worse pending target.
+        /// </summary>
+        public static bool PendingBlocksCandidate(bool sameDef, bool footprintOverlaps,
+            int candidateRank, int candidateOrder, int pendingRank, int pendingOrder,
+            int candidateQualityDelta)
+        {
+            return BlocksSlot(sameDef, footprintOverlaps)
+                && PendingMatchesOrBeats(candidateRank, candidateOrder,
+                    pendingRank, pendingOrder, sameDef, candidateQualityDelta);
+        }
+
+        /// <summary>
+        /// Worn comparison: a higher-priority candidate may replace worn gear;
+        /// a lower-priority candidate is blocked; at equal priority a different
+        /// Def follows the plan order while the same Def only upgrades when the
+        /// replacement comparison accepts the candidate.
+        /// </summary>
+        public static bool WornBlocksCandidate(int candidateRank, int candidateOrder,
+            int wornRank, int wornOrder, bool sameDef, bool replaceSameDef)
+        {
+            if (candidateRank < wornRank
+                || (candidateRank == wornRank && candidateOrder < wornOrder))
+            {
+                return false;
+            }
+            if (candidateRank > wornRank
+                || (candidateRank == wornRank && candidateOrder > wornOrder))
+            {
+                return true;
+            }
+            return sameDef && !replaceSameDef;
+        }
     }
 
     /// <summary>
@@ -1094,6 +1130,44 @@ namespace OrderedWork.Core
         {
             return !puahAvailable && compatible && reachable
                 && nearRouteOrDestination && hasDropCell;
+        }
+
+        /// <summary>
+        /// B4 route corridor: every cell within the given radius of a valid
+        /// route node. Used to union the route between the pawn and the work
+        /// objective into the search area alongside pawn, destination and
+        /// candidate anchor areas.
+        /// </summary>
+        public static HashSet<WorkDestinationCell> RouteCorridorCells(
+            IReadOnlyList<WorkDestinationCell>? route, int radius)
+        {
+            HashSet<WorkDestinationCell> cells = new HashSet<WorkDestinationCell>();
+            if (route == null || route.Count == 0)
+            {
+                return cells;
+            }
+            int r = radius < 0 ? 0 : radius;
+            int rSquared = r * r;
+            for (int i = 0; i < route.Count; i++)
+            {
+                WorkDestinationCell node = route[i];
+                if (!node.IsValid)
+                {
+                    continue;
+                }
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dz = -r; dz <= r; dz++)
+                    {
+                        if (dx * dx + dz * dz > rSquared)
+                        {
+                            continue;
+                        }
+                        cells.Add(WorkDestinationCell.Of(node.X + dx, node.Z + dz));
+                    }
+                }
+            }
+            return cells;
         }
     }
 

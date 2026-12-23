@@ -22,7 +22,7 @@ namespace OrderedWork.Services
         private readonly HashSet<IntVec3>? areaCells;
 
         private EquipmentSearchOrigin(Map map, IntVec3 pawnCenter, IntVec3 targetCenter,
-            int radius, bool wholeMap)
+            int radius, bool wholeMap, IReadOnlyCollection<IntVec3>? routeCorridor)
         {
             PawnCenter = pawnCenter;
             TargetCenter = targetCenter;
@@ -32,11 +32,15 @@ namespace OrderedWork.Services
                 ? new[] { pawnCenter }
                 : new[] { pawnCenter, targetCenter };
             areaCells = wholeMap ? null : WallAwareArea.Build(map, Centers, Radius);
+            if (areaCells != null && routeCorridor != null && routeCorridor.Count > 0)
+            {
+                areaCells.UnionWith(routeCorridor);
+            }
         }
 
         private EquipmentSearchOrigin(Map map, IReadOnlyList<IntVec3> centers,
             IReadOnlyList<int> radii, IntVec3 pawnCenter, IntVec3 targetCenter,
-            bool wholeMap)
+            bool wholeMap, IReadOnlyCollection<IntVec3>? routeCorridor)
         {
             PawnCenter = pawnCenter;
             TargetCenter = targetCenter;
@@ -58,6 +62,10 @@ namespace OrderedWork.Services
                 points.Add(new AreaCenter(centers[i], radius));
             }
             areaCells = WallAwareArea.Build(map, points);
+            if (routeCorridor != null && routeCorridor.Count > 0)
+            {
+                areaCells.UnionWith(routeCorridor);
+            }
         }
 
         internal bool Contains(IntVec3 cell)
@@ -127,8 +135,10 @@ namespace OrderedWork.Services
             IntVec3 target = destination != pawn.Position
                 ? destination
                 : (centers.Count > 1 ? centers[1] : pawn.Position);
+            IReadOnlyCollection<IntVec3>? routeCorridor =
+                RouteCorridor(pawn, pawn.Position, destination);
             EquipmentSearchOrigin origin = new EquipmentSearchOrigin(pawn.Map,
-                centers, radii, pawn.Position, target, wholeMap);
+                centers, radii, pawn.Position, target, wholeMap, routeCorridor);
             List<AreaCenter> debugAreas = new List<AreaCenter>(centers.Count);
             for (int i = 0; i < centers.Count; i++)
             {
@@ -164,8 +174,10 @@ namespace OrderedWork.Services
         private static EquipmentSearchOrigin Record(Pawn pawn, IntVec3 pawnCenter,
             IntVec3 targetCenter, int radius, bool wholeMap)
         {
+            IReadOnlyCollection<IntVec3>? routeCorridor =
+                RouteCorridor(pawn, pawnCenter, targetCenter);
             EquipmentSearchOrigin origin = new EquipmentSearchOrigin(pawn.Map,
-                pawnCenter, targetCenter, radius, wholeMap);
+                pawnCenter, targetCenter, radius, wholeMap, routeCorridor);
             List<AreaCenter> debugAreas = new List<AreaCenter>
             {
                 new AreaCenter(pawnCenter, radius)
@@ -199,6 +211,54 @@ namespace OrderedWork.Services
                 return pawn.Position;
             }
             return new IntVec3(destination.Cell.X, 0, destination.Cell.Z);
+        }
+
+        private static IReadOnlyCollection<IntVec3>? RouteCorridor(Pawn pawn,
+            IntVec3 start, IntVec3 target)
+        {
+            if (pawn?.Map == null || !start.IsValid || !target.IsValid
+                || start == target)
+            {
+                return null;
+            }
+            List<IntVec3>? nodes;
+            try
+            {
+                nodes = DressingAnchorService.RouteNodes(pawn, target);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            if (nodes == null || nodes.Count == 0)
+            {
+                return null;
+            }
+            List<WorkDestinationCell> path =
+                new List<WorkDestinationCell>(nodes.Count);
+            foreach (IntVec3 node in nodes)
+            {
+                if (node.IsValid)
+                {
+                    path.Add(WorkDestinationCell.Of(node.x, node.z));
+                }
+            }
+            if (path.Count == 0)
+            {
+                return null;
+            }
+            HashSet<WorkDestinationCell> corridor =
+                AnchorStationRules.RouteCorridorCells(path, 1);
+            if (corridor.Count == 0)
+            {
+                return null;
+            }
+            HashSet<IntVec3> result = new HashSet<IntVec3>();
+            foreach (WorkDestinationCell cell in corridor)
+            {
+                result.Add(new IntVec3(cell.X, 0, cell.Z));
+            }
+            return result;
         }
 
         internal static WorkDestination ResolveWorkDestination(Pawn pawn, Job? job)

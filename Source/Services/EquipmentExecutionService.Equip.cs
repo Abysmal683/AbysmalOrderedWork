@@ -177,7 +177,9 @@ namespace OrderedWork.Services
                     extraRequiredDefs: nextRequired,
                     ignoreThrottle: true,
                     allowEmptyPlan: true,
-                    maxItems: int.MaxValue));
+                    maxItems: int.MaxValue,
+                    releaseDestination: sessionAnchor != null
+                        ? (IntVec3?)sessionAnchor.Position : null));
                 if (jobs.Count > 0)
                 {
                     EquipmentDressTracker.Register(pawn, jobs, manual: false);

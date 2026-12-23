@@ -78,6 +78,13 @@ namespace OrderedWork.Services
                     return true;
                 }
                 (int Rank, int Order) wornPriority = WornPriority(worn, activeSets, catalog);
+                bool sameDef = string.Equals(candidate.def.defName, worn.def.defName,
+                    StringComparison.Ordinal);
+                bool blocks = EquipmentPendingWearRules.WornBlocksCandidate(
+                    candidatePriority.Rank, candidatePriority.Order,
+                    wornPriority.Rank, wornPriority.Order, sameDef,
+                    sameDef && EquipmentStockService.ShouldReplaceApparel(
+                        pawn, worn, candidate));
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
                     EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] priority candidate="
@@ -85,32 +92,13 @@ namespace OrderedWork.Services
                         + " worn=" + wornPriority.Rank + ":" + wornPriority.Order
                         + " candidateDef=" + selection.DefName
                         + " wornDef=" + worn.def.defName
-                        + " forced=" + IsForced(pawn, worn));
+                        + " forced=" + IsForced(pawn, worn)
+                        + " blocks=" + blocks);
                 }
-                // Tag priority is the outer decision. Vanilla outfit clothes
-                // have no active-set priority and must not block a higher tag,
-                // even when they are the same Def.
-                if (candidatePriority.Rank < wornPriority.Rank
-                    || (candidatePriority.Rank == wornPriority.Rank
-                        && candidatePriority.Order < wornPriority.Order))
-                {
-                    return false;
-                }
-                if (candidatePriority.Rank > wornPriority.Rank
-                    || (candidatePriority.Rank == wornPriority.Rank
-                        && candidatePriority.Order > wornPriority.Order))
+                if (blocks)
                 {
                     return true;
                 }
-                // Equal tag priority: same Def is a quality/material choice;
-                // different Defs are allowed to follow the plan order.
-                if (string.Equals(candidate.def.defName, worn.def.defName,
-                    StringComparison.Ordinal))
-                {
-                    return !EquipmentStockService.ShouldReplaceApparel(
-                        pawn, worn, candidate);
-                }
-                return false;
             }
             return false;
         }
@@ -187,10 +175,11 @@ namespace OrderedWork.Services
                     && string.Equals(item.def.defName, candidate.def.defName,
                         StringComparison.Ordinal);
                 int qualityDelta = candidate == null ? 0 : ApparelComparer.Compare(candidate, item);
-                bool pendingDominates = EquipmentPendingWearRules.PendingMatchesOrBeats(
-                    candidatePriority.Rank, candidatePriority.Order,
-                    pendingPriority.Rank, pendingPriority.Order,
-                    sameCandidateDef, qualityDelta);
+                bool pendingDominates = EquipmentPendingWearRules
+                    .PendingBlocksCandidate(sameCandidateDef, overlaps,
+                        candidatePriority.Rank, candidatePriority.Order,
+                        pendingPriority.Rank, pendingPriority.Order,
+                        qualityDelta);
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
                     EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] pendingWorn "
@@ -202,7 +191,10 @@ namespace OrderedWork.Services
                         + " qualityDelta=" + qualityDelta
                         + " pendingDominates=" + pendingDominates);
                 }
-                return true;
+                if (pendingDominates)
+                {
+                    return true;
+                }
             }
             return false;
         }

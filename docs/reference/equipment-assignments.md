@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322; B3 Zones button relocation (Work Control top bar and Equipment details action removed; Schedule Zone module switch row hosts the horizontal Zones button with `ZoneManagerMetrics.DetailsZoneRowWidths` and top-bar `TopBarZoneToggleLayout`); B4 anchors success audit/refinements (route-corridor search union, worn/pending no-downgrade comparison fix, recorded objective anchor release, direct next-WorkType cycle tests); suite 327).
 
 
 Persistence split:
@@ -210,7 +210,65 @@ normalized by kind + groupId + def; the last value wins.
   `SurplusToRelease`, and never deletes an item. Anchor WorkType filters apply
   to release; PUAH uses the existing `PickUpAndHaulCompat` seam with mark/handoff
   only; replaced apparel is dropped normally (`storeReplaced: false`) so it
-  remains a normal haulable.
+  remains a normal haulable. B4 passes the recorded session anchor position as
+  `releaseDestination` to `InventoryCleanupService.BuildJobs`, so post-work
+  restore releases surplus at the compatible anchor near the work objective
+  when it exists and otherwise falls back to normal local/pawn drop; the
+  objective-cell-only deposit fallback is deliberately discarded and not
+  implemented.
+
+## Anchors success criteria (S5 / B4)
+
+Verified success behavior and its implementation mapping:
+
+- **Search union around a pending WorkType**: `EquipmentJobPlanner.BuildDressJobs`
+  resolves the active WorkType anchors with `DressingAnchorService.FindBest`
+  around the work destination (`EquipmentSearchOrigin.WorkCenterFor` from the
+  pure `WorkDestinationRules`), then builds the shared search area with
+  `EquipmentSearchOrigin.FromAnchors`: pawn center + work objective + each
+  candidate anchor center with its own radius. B4 also unions the route
+  corridor between pawn and objective (`DressingAnchorService.RouteNodes` +
+  pure `AnchorStationRules.RouteCorridorCells`, radius 1) into the same area.
+  Apparel, primary and inventory searches all consume that origin while pawn
+  inventory is read unconditionally (`EquipmentStockService.FindInventory*`,
+  `EquipmentPlanBuilder.PopulateInventoryAvailability`).
+- **No downgrade of better worn/carried/pending gear**: `EquipmentApparelPlanner`
+  compares the candidate against worn apparel through
+  `EquipmentPendingWearRules.WornBlocksCandidate` (tag/set priority first, then
+  same-Def armor/comfort/quality replacement via `ShouldReplaceApparel`) and
+  against pending wear/equip targets through
+  `EquipmentPendingWearRules.PendingBlocksCandidate`. The B4 fix makes a worse
+  pending target stop blocking a better candidate (previously
+  `PendingBlocksSelection` ignored `PendingMatchesOrBeats` and always blocked);
+  primary comparisons use `WeaponComparer.IsBetter` / tool score and never
+  replace a better same-Def primary or tool, and inventory keeps every active
+  alternative while `TrimExcessInventory`/`TryScheduleUpgrade` release only
+  surplus/worst-priority copies without dropping below target.
+- **Work-end release station**: `EquipmentPreWorkService.NoteWorkEnded` records
+  the ended WorkType and the nearest compatible anchor around the work objective
+  (falling back to pawn position). `RestoreAfterWork` restores the normal plan
+  without the ended WorkType tag, then B4 routes cleanup to the recorded anchor
+  near the objective; otherwise cleanup uses the normal local/pawn drop. No
+  objective-cell deposit fallback is attempted. Vanilla replaced clothes still
+  drop (`storeReplaced: false`); PUAH marking/handoff stays optional.
+- **Direct next-WorkType cycle / no pending WorkType**: with no active/queued
+  work the autonomy/restore path builds the normal plan with no WorkType tag;
+  when a different WorkType is already queued, `CancelPendingRestoreOnWork`
+  returns `CancelReplace`, `IsDifferentWorkSession` marks the transition and
+  pre-work builds the next WorkType plan directly (`NeedsInventoryReleaseBeforeWork`),
+  preserving next-WorkType required defs via `NextWorkTypeRequiredDefs` and
+  starting a fresh `EquipmentCycleRules` cycle without an intermediate normal
+  restore. Same-WorkType queued work keeps its setup (`CancelKeepSetup`).
+- **Verification**: pure tests cover route corridor cells, anchor release
+  eligibility/fallback (no objective fallback), worn/pending no-downgrade
+  comparisons, direct WorkType cycle rules, Details switch+Zones row metrics and
+  top-bar zone-column toggle layout (`TestAnchorRouteCorridorAndRelease`,
+  `TestEquipmentWornAndPendingNoDowngrade`, `TestDirectNextWorkTypeCycleRules`,
+  `TestDetailsZoneRowLayout`, `TestWorkControlTopBarZoneToggleLayout`); suite 327.
+  Runtime check in-game: assign work near anchors/route stocks, verify a pawn
+  keeps a better worn piece and upgrades a worse pending one, leaves surplus at
+  the objective anchor or local pawn drop, and dresses directly for a queued
+  different WorkType.
 
 ## Save behavior
 

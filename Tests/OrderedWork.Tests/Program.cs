@@ -142,11 +142,14 @@ namespace OrderedWork.Tests
             Run("Work destination resolves building, bed, unit, target cell and pawn fallback", TestWorkDestinationRules);
             Run("Anchor station eligibility uses destination reference and WorkType filter", TestAnchorStationRules);
             Run("Anchor release destination prefers compatible station and falls back to pawn", TestAnchorReleaseDestinationSelection);
+            Run("Anchor route corridor unions search surroundings and release falls back locally", TestAnchorRouteCorridorAndRelease);
             Run("Doctor patient work destination makes hospital anchor eligible", TestDoctorPatientAnchorEligibility);
             Run("Equipment plan job rules recognize every plan job def as pending", TestEquipmentPlanJobRules);
             Run("Equipment cycle rules gate pending plans, new cycles and no-op backoff", TestEquipmentCycleRules);
             Run("Equipment pending wear rules compare and own the pending slot", TestEquipmentPendingWearRules);
+            Run("Worn and pending comparisons never block a better candidate", TestEquipmentWornAndPendingNoDowngrade);
             Run("Pending work restore rules honor grace, cancellation and map discard", TestPendingWorkRestoreRules);
+            Run("Queued different WorkType cancels restore and starts direct dressing cycle", TestDirectNextWorkTypeCycleRules);
             Run("Pre-work release rules keep required groups and drop surplus", TestPreWorkInventoryReleaseRules);
             Run("Inventory upgrade release count preserves the group target", TestInventoryUpgradeReleaseCount);
             Run("Inventory cleanup keeps plan required defs and drops surplus", TestInventoryCleanupRequiredDefs);
@@ -245,6 +248,8 @@ namespace OrderedWork.Tests
             Run("Zone color hex formats and clamps RGB components", TestZoneColorFormat);
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
+            Run("Details zone override switch and Zones button share a row without overlap", TestDetailsZoneRowLayout);
+            Run("Work Control top-bar zone toggle stays in place without the Zones button", TestWorkControlTopBarZoneToggleLayout);
             Run("Zone manager safe-zone header allocates title and chip widths dynamically", TestSafeZoneHeaderLayoutMetrics);
             Run("Normal-zone link rules mirror per-map pawn overrides", TestNormalZoneLinkRules);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
@@ -3179,6 +3184,55 @@ namespace OrderedWork.Tests
                 "missing destination distance never qualifies an anchor");
         }
 
+        private static void TestAnchorRouteCorridorAndRelease()
+        {
+            WorkDestinationCell start = WorkDestinationCell.Of(0, 0);
+            WorkDestinationCell mid = WorkDestinationCell.Of(4, 0);
+            WorkDestinationCell end = WorkDestinationCell.Of(8, 0);
+            List<WorkDestinationCell> route = new List<WorkDestinationCell>
+            {
+                start, mid, end, WorkDestinationCell.Invalid
+            };
+            HashSet<WorkDestinationCell> corridor =
+                AnchorStationRules.RouteCorridorCells(route, 1);
+            Assert(corridor.Contains(start) && corridor.Contains(mid)
+                    && corridor.Contains(end),
+                "every valid route node joins the corridor");
+            Assert(corridor.Contains(WorkDestinationCell.Of(4, 1))
+                    && corridor.Contains(WorkDestinationCell.Of(4, -1))
+                    && corridor.Contains(WorkDestinationCell.Of(3, 0))
+                    && corridor.Contains(WorkDestinationCell.Of(5, 0)),
+                "corridor includes adjacent cells around the route");
+            Assert(!corridor.Contains(WorkDestinationCell.Of(4, 2))
+                    && !corridor.Contains(WorkDestinationCell.Of(2, 2)),
+                "corridor excludes cells beyond its radius");
+            HashSet<WorkDestinationCell> nodesOnly =
+                AnchorStationRules.RouteCorridorCells(route, 0);
+            AssertEqual(3, nodesOnly.Count);
+            Assert(!nodesOnly.Contains(WorkDestinationCell.Of(4, 1)),
+                "radius zero keeps only the route nodes");
+            AssertEqual(1, AnchorStationRules.RouteCorridorCells(
+                new[] { WorkDestinationCell.Of(2, 2) }, -2).Count);
+            AssertEqual(0, AnchorStationRules.RouteCorridorCells(null, 1).Count);
+            AssertEqual(0, AnchorStationRules.RouteCorridorCells(
+                new[] { WorkDestinationCell.Invalid }, 1).Count);
+
+            List<string> doctor = new List<string> { "Doctor" };
+            Assert(AnchorStationRules.MatchesWorkType(doctor, "Doctor")
+                    && AnchorStationRules.IsAnchorInVision(false, 60f, 3f, 16f),
+                "a doctor anchor near the work objective qualifies for search");
+            Assert(AnchorStationRules.UseAnchorForRelease(false, true, true, true, true),
+                "a compatible reachable anchor near the objective releases surplus there");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, true, true, true, false),
+                "an objective anchor without a drop cell falls back to local release");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, false, true, true, true),
+                "an incompatible objective anchor is not a release station");
+            Assert(!AnchorStationRules.UseAnchorForRelease(false, true, false, true, true),
+                "an unreachable objective anchor falls back to local release");
+            Assert(!AnchorStationRules.UseAnchorForRelease(true, true, true, true, true),
+                "PUAH keeps mark/handoff instead of anchor routing");
+        }
+
         private static void TestAnchorReleaseDestinationSelection()
         {
             List<string> activeDoctor = new List<string> { "Doctor" };
@@ -3346,6 +3400,43 @@ namespace OrderedWork.Tests
             AssertEqual("empty", EquipmentCycleRules.HashState(new[] { " ", "" }));
         }
 
+        private static void TestEquipmentWornAndPendingNoDowngrade()
+        {
+            Assert(!EquipmentPendingWearRules.WornBlocksCandidate(1, 0, 4, 0, false, false),
+                "a higher-priority candidate replaces lower-priority worn gear");
+            Assert(EquipmentPendingWearRules.WornBlocksCandidate(4, 0, 1, 0, false, false),
+                "a lower-priority candidate never downgrades better worn gear");
+            Assert(!EquipmentPendingWearRules.WornBlocksCandidate(3, 1, 3, 2, false, false),
+                "an earlier set order replaces later worn gear");
+            Assert(EquipmentPendingWearRules.WornBlocksCandidate(3, 2, 3, 1, false, false),
+                "a later set order does not replace earlier worn gear");
+            Assert(!EquipmentPendingWearRules.WornBlocksCandidate(3, 0, 3, 0, true, true),
+                "a better same-Def candidate upgrades worn gear");
+            Assert(EquipmentPendingWearRules.WornBlocksCandidate(3, 0, 3, 0, true, false),
+                "a worse or equal same-Def candidate keeps worn gear");
+            Assert(!EquipmentPendingWearRules.WornBlocksCandidate(3, 0, 3, 0, false, false),
+                "a different Def at equal priority follows plan order");
+
+            Assert(EquipmentPendingWearRules.PendingBlocksCandidate(true, false,
+                    1, 0, 1, 0, 0),
+                "an equal-quality pending wear target owns the slot");
+            Assert(EquipmentPendingWearRules.PendingBlocksCandidate(true, false,
+                    1, 0, 1, 0, -2),
+                "a better pending target blocks a worse candidate");
+            Assert(!EquipmentPendingWearRules.PendingBlocksCandidate(true, false,
+                    1, 0, 1, 0, 2),
+                "a worse pending target allows a better candidate");
+            Assert(EquipmentPendingWearRules.PendingBlocksCandidate(false, true,
+                    4, 0, 1, 0, 2),
+                "an overlapping higher-priority pending target blocks the candidate");
+            Assert(!EquipmentPendingWearRules.PendingBlocksCandidate(false, true,
+                    1, 0, 4, 0, 2),
+                "an overlapping lower-priority pending target yields to a better candidate");
+            Assert(!EquipmentPendingWearRules.PendingBlocksCandidate(false, false,
+                    1, 0, 1, 0, 0),
+                "a non-overlapping pending target does not block");
+        }
+
         private static void TestEquipmentPendingWearRules()
         {
             Assert(EquipmentPendingWearRules.BlocksSlot(true, false),
@@ -3369,6 +3460,34 @@ namespace OrderedWork.Tests
                 "a lower pending set order beats a different Def at the same rank");
             Assert(!EquipmentPendingWearRules.PendingMatchesOrBeats(0, 0, 0, 1, false, -1),
                 "a different Def at lower pending order does not beat the candidate");
+        }
+
+        private static void TestDirectNextWorkTypeCycleRules()
+        {
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Doctor", "Cook")
+                    == PendingWorkRestoreWorkDecision.CancelReplace,
+                "a different queued WorkType replaces the pending restore");
+            Assert(PendingWorkRestoreRules.IsDifferentWorkSession(
+                    "Doctor", "Cook", 1, 1),
+                "a different queued WorkType starts a new work session");
+            Assert(EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(
+                    PendingWorkRestoreRules.IsDifferentWorkSession(
+                        "Doctor", "Cook", 1, 1), false),
+                "a direct WorkType transfer releases surplus without a normal restore");
+            Assert(EquipmentCycleRules.StartsNewCycle(
+                    "Doctor", "Cook", "state", "state"),
+                "a direct WorkType transfer starts a new dressing cycle");
+            Assert(EquipmentCycleRules.Decide(false, false, true, false)
+                    == EquipmentCycleDecision.StartPlan,
+                "the next WorkType begins dressing immediately when no plan is pending");
+            Assert(EquipmentCycleRules.Decide(true, false, true, false)
+                    == EquipmentCycleDecision.DeferToPendingPlan,
+                "pending equipment jobs still defer a second plan");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Doctor", "Doctor")
+                    == PendingWorkRestoreWorkDecision.CancelKeepSetup,
+                "the same WorkType keeps its work setup");
+            Assert(!EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(false, false),
+                "the same session without surplus skips cleanup");
         }
 
         private static void TestPendingWorkRestoreRules()
@@ -7614,6 +7733,60 @@ namespace OrderedWork.Tests
                 AssertEqual(ZonePolicyRules.NormalizeColorHex(hex),
                     ZonePolicyRules.FormatColorHex(red, green, blue));
             }
+        }
+
+        private static void TestDetailsZoneRowLayout()
+        {
+            ZoneManagerMetrics.DetailsZoneRowWidths(400f,
+                out float switchWidth, out float actionWidth, out float gap);
+            AssertEqualFloat(ZoneManagerMetrics.DetailsZoneActionGap, gap);
+            AssertEqualFloat(ZoneManagerMetrics.DetailsZoneActionButtonWidth,
+                actionWidth);
+            Assert(switchWidth >= 120f,
+                "the override switch keeps room for its label");
+            AssertEqualFloat(400f, switchWidth + actionWidth + gap);
+
+            ZoneManagerMetrics.DetailsZoneRowWidths(100f,
+                out float narrowSwitch, out float narrowAction, out float narrowGap);
+            Assert(narrowSwitch > 0f && narrowAction > 0f,
+                "a narrow row keeps both controls non-empty");
+            Assert(narrowAction < ZoneManagerMetrics.DetailsZoneActionButtonWidth,
+                "the Zones button shrinks before overlapping the switch");
+            AssertEqualFloat(100f, narrowSwitch + narrowAction + narrowGap);
+
+            ZoneManagerMetrics.DetailsZoneRowWidths(0f,
+                out float zeroSwitch, out float zeroAction, out float zeroGap);
+            AssertEqualFloat(0f, zeroSwitch);
+            AssertEqualFloat(0f, zeroAction);
+            AssertEqualFloat(0f, zeroGap);
+            ZoneManagerMetrics.DetailsZoneRowWidths(-50f,
+                out float negativeSwitch, out float negativeAction, out float negativeGap);
+            AssertEqualFloat(0f, negativeSwitch);
+            AssertEqualFloat(0f, negativeAction);
+            AssertEqualFloat(0f, negativeGap);
+        }
+
+        private static void TestWorkControlTopBarZoneToggleLayout()
+        {
+            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(900f, 80f, true, 104f, 4f,
+                out float visibleX, out float visibleWidth);
+            AssertEqualFloat(104f, visibleWidth);
+            AssertEqualFloat(900f - 4f - 104f, visibleX);
+            Assert(visibleX + visibleWidth <= 900f - 4f,
+                "the visible Equipment slot keeps its gap from the zone toggle");
+
+            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(900f, 80f, false, 104f, 4f,
+                out float hiddenX, out float hiddenWidth);
+            AssertEqualFloat(80f, hiddenWidth);
+            AssertEqualFloat(900f, hiddenX);
+            AssertEqualFloat(980f, hiddenX + hiddenWidth);
+            Assert(hiddenX + hiddenWidth <= 900f + 80f + 4f,
+                "the hidden Equipment slot keeps the zone toggle clear of Recommend");
+
+            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(0f, 0f, false, 104f, 4f,
+                out float emptyX, out float emptyWidth);
+            AssertEqualFloat(0f, emptyWidth);
+            AssertEqualFloat(0f, emptyX);
         }
 
         private static void TestZoneManagerMetrics()

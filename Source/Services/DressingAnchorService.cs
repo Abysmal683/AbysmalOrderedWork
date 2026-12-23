@@ -398,7 +398,7 @@ namespace OrderedWork.Services
             return SegmentDistance(start, end, point);
         }
 
-        private static List<IntVec3>? RouteNodes(Pawn pawn, IntVec3 target)
+        internal static List<IntVec3>? RouteNodes(Pawn pawn, IntVec3 target)
         {
             if (pawn?.Map == null || !target.IsValid)
             {

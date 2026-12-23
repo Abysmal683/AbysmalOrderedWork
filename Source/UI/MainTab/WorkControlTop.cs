@@ -29,21 +29,12 @@ namespace OrderedWork.UI
                     TooltipHandler.TipRegion(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
                 }
             }
-            Rect zonesRect = showEquipment
-                ? new Rect(clothesRect.x - UiSpacing.Gap - clothesRect.width, clothesRect.y,
-                    clothesRect.width, clothesRect.height)
-                : clothesRect;
-            if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
-            {
-                Find.WindowStack.Add(new Dialog_ZoneManager());
-            }
-            if (Mouse.IsOver(zonesRect))
-            {
-                TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Global zones for every map"));
-            }
-
-            Rect zoneColumnRect = new Rect(zonesRect.x - UiSpacing.Gap - ZoneColumnToggleWidth,
-                zonesRect.y, ZoneColumnToggleWidth, zonesRect.height);
+            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(
+                clothesRect.x, clothesRect.width, showEquipment,
+                ZoneColumnToggleWidth, UiSpacing.Gap,
+                out float zoneColumnX, out float zoneColumnWidth);
+            Rect zoneColumnRect = new Rect(zoneColumnX, clothesRect.y,
+                zoneColumnWidth, clothesRect.height);
             bool zoneColumn = OrderedWorkMod.Settings != null
                 && OrderedWorkMod.Settings.workControlZoneColumn;
             if (UiButtonBar.ButtonEllipsis(zoneColumnRect,

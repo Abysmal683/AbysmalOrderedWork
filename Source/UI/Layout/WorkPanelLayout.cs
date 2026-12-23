@@ -271,6 +271,8 @@ namespace OrderedWork.UI.Layout
         public const float SafeZoneAddMaxRatio = 0.24f;
         public const float SafeZoneSwitchMaxRatio = 0.36f;
         public const float MapSelectorMinWidth = 120f;
+        public const float DetailsZoneActionButtonWidth = 80f;
+        public const float DetailsZoneActionGap = UiSpacing.Small;
         public const float SafeZoneSectionHeight = UiSpacing.Pad * 2f
             + SafeZoneHeaderHeight
             + SafeZoneRows * (SafeZoneRowHeight + SafeZoneRowGap);
@@ -392,6 +394,42 @@ namespace OrderedWork.UI.Layout
         {
             float width = rowWidth - titleWidth - UiSpacing.Small - UiSpacing.Pad;
             return width > 0f ? width : 0f;
+        }
+
+        /// <summary>
+        /// B3: the Details normal-zone override switch shares its row horizontally
+        /// with the Zones button. The switch keeps the flexible remainder and the
+        /// button keeps its measured width up to 35% on very narrow rows, so the
+        /// two never overlap or leave an empty slot.
+        /// </summary>
+        public static void DetailsZoneRowWidths(float rowWidth,
+            out float switchWidth, out float actionWidth, out float gap)
+        {
+            switchWidth = 0f;
+            actionWidth = 0f;
+            gap = 0f;
+            if (rowWidth <= 0f)
+            {
+                return;
+            }
+            gap = rowWidth > DetailsZoneActionGap ? DetailsZoneActionGap : 0f;
+            float available = rowWidth - gap;
+            if (available <= 0f)
+            {
+                available = 0f;
+            }
+            if (available <= 0f)
+            {
+                return;
+            }
+            float maxAction = available * 0.35f;
+            actionWidth = DetailsZoneActionButtonWidth < maxAction
+                ? DetailsZoneActionButtonWidth : maxAction;
+            switchWidth = available - actionWidth;
+            if (switchWidth < 0f)
+            {
+                switchWidth = 0f;
+            }
         }
 
         public const int ActionCount = 6;
@@ -699,6 +737,29 @@ namespace OrderedWork.UI.Layout
         public static float ColumnExtent(bool visible)
         {
             return visible ? ColumnWidth : 0f;
+        }
+
+        /// <summary>
+        /// B3: the zone-column toggle stays in the Work Control top bar without
+        /// the removed global Zones button. With equipment visible it sits to
+        /// the left of the Equipment slot; otherwise it occupies that slot clamped
+        /// to its width so it never overlaps Recommend.
+        /// </summary>
+        public static void TopBarZoneToggleLayout(float equipmentSlotX,
+            float equipmentSlotWidth, bool equipmentVisible, float toggleWidth,
+            float gap, out float toggleX, out float shownWidth)
+        {
+            float slotWidth = equipmentSlotWidth > 0f ? equipmentSlotWidth : 0f;
+            float width = toggleWidth > 0f ? toggleWidth : 0f;
+            float spacing = gap > 0f ? gap : 0f;
+            if (equipmentVisible)
+            {
+                shownWidth = width;
+                toggleX = equipmentSlotX - spacing - width;
+                return;
+            }
+            shownWidth = width < slotWidth ? width : slotWidth;
+            toggleX = equipmentSlotX + slotWidth - shownWidth;
         }
 
         /// <summary>Lane content origin x inside the body for the toggle state.</summary>

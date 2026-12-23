@@ -144,7 +144,7 @@ namespace OrderedWork.UI
             TooltipHandler.TipRegion(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.SetsReadHint",
                     "Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment."));
-            Rect[] actions = UiFlex.Columns(headerRows.Next(24f), 4f, 1.2f, 0.85f, 1.05f, 0.75f);
+            Rect[] actions = UiFlex.Columns(headerRows.Next(24f), 4f, 1.2f, 0.85f, 1.05f);
             if (UiButtonBar.ButtonEllipsis(actions[0],
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNow", "Equip now"), entry != null,
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNowTip",
@@ -178,12 +178,6 @@ namespace OrderedWork.UI
             {
                 Find.WindowStack.Add(new Dialog_EquipmentEditor(
                     LoadedModManager.GetMod<OrderedWorkMod>(), selectedEquipmentSetId));
-            }
-            if (UiButtonBar.ButtonEllipsis(actions[3],
-                OrderedWorkText.T("OrderedWork.Zone.Open", "Zones"), true,
-                OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Global zones for every map")))
-            {
-                Find.WindowStack.Add(new Dialog_ZoneManager(pawn != null ? pawn.Map : null));
             }
 
             Rect list = headerRows.Remaining;

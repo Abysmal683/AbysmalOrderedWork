@@ -103,9 +103,18 @@ namespace OrderedWork.UI
             }
 
             // R48 S79: the normal-zone link/override toggle is a switch row.
+            // B3: the Zones button sits horizontally beside the override switch.
             bool normalOverride = SafeZoneRules.ResolveNormalZoneOverrideSwitch(
                 hasNormalMap, normalLinked);
             Rect normalSwitchRow = rows.Next();
+            ZoneManagerMetrics.DetailsZoneRowWidths(normalSwitchRow.width,
+                out float normalSwitchWidth, out float zonesButtonWidth,
+                out float zonesRowGap);
+            Rect[] normalSwitchColumns = UiFlex.Columns(normalSwitchRow, zonesRowGap,
+                Mathf.Max(0.0001f, normalSwitchWidth),
+                Mathf.Max(0.0001f, zonesButtonWidth));
+            Rect normalSwitchRect = normalSwitchColumns[0];
+            Rect zonesButtonRect = normalSwitchColumns[1];
             string normalSwitchLabel = SafeZoneRules.FormatSwitchLabel(
                 T("OrderedWork.Zone.NormalLinkSwitch", "Unique for this map: {0}"),
                 normalOverride,
@@ -118,13 +127,20 @@ namespace OrderedWork.UI
                         "Unique for this map: this pawn has a per-map normal-zone override on this map. Click to link back to the shared normal zone.")
                     : T("OrderedWork.Zone.NormalLinkLinkedTip",
                         "Linked to this pawn's shared normal zone: inherits the shared area by name on this map. Click to unlink and create a per-map override copying the current assignment.");
-            if (UiButtonBar.ButtonEllipsis(normalSwitchRow, normalSwitchLabel,
+            if (UiButtonBar.ButtonEllipsis(normalSwitchRect, normalSwitchLabel,
                 hasNormalMap && pawn != null, normalSwitchTip,
                 normalOverride ? UiColors.SelectionGreen : (Color?)null))
             {
                 ZoneAssignmentService.ToggleNormalZoneLink(pawn, normalMapId);
                 RefreshZoneAssignmentForMap();
                 return;
+            }
+            if (UiButtonBar.ButtonEllipsis(zonesButtonRect,
+                T("OrderedWork.Zone.Open", "Zones"),
+                hasNormalMap && pawn != null,
+                T("OrderedWork.Zone.OpenTip", "Manage this map's zones")))
+            {
+                Find.WindowStack.Add(new Dialog_ZoneManager(detailZoneMap));
             }
 
             if (detailZoneResetArmed && Time.realtimeSinceStartup >= detailZoneResetUntil)
