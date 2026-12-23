@@ -29,6 +29,24 @@ namespace OrderedWork.Services
             return Get(thing) != null;
         }
 
+        internal static Thing? FindAnchorById(Map? map, int thingId)
+        {
+            if (map?.listerBuildings?.allBuildingsColonist == null || thingId <= 0)
+            {
+                return null;
+            }
+            foreach (Building building in map.listerBuildings.allBuildingsColonist)
+            {
+                if (building != null && building.thingIDNumber == thingId
+                    && building.Spawned && IsEligible(building)
+                    && IsAnchor(building))
+                {
+                    return building;
+                }
+            }
+            return null;
+        }
+
         internal static int RadiusFor(Thing anchor)
         {
             DressingAnchorSettings? settings = Get(anchor);

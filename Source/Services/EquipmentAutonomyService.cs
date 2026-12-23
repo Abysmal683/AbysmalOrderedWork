@@ -222,19 +222,7 @@ namespace OrderedWork.Services
 
         private static bool AnchorExists(Map? map, int thingId)
         {
-            if (map?.listerBuildings?.allBuildingsColonist == null || thingId <= 0)
-            {
-                return false;
-            }
-            foreach (Building building in map.listerBuildings.allBuildingsColonist)
-            {
-                if (building != null && building.thingIDNumber == thingId
-                    && building.Spawned && DressingAnchorService.IsEligible(building))
-                {
-                    return DressingAnchorService.IsAnchor(building);
-                }
-            }
-            return false;
+            return DressingAnchorService.FindAnchorById(map, thingId) != null;
         }
 
         private static string? SkipReason(Pawn pawn)

@@ -12,7 +12,7 @@ namespace OrderedWork.Services
     {
         internal static void AddInventoryJobs(Pawn pawn, EquipmentPlan plan,
             int? searchRadiusOverride, bool wholeMap, PathCostCache pathCosts,
-            List<Job> jobs)
+            List<Job> jobs, EquipmentSearchOrigin? searchOrigin = null)
         {
             if (pawn.Drafted || pawn.inventory?.innerContainer == null
                 || plan.InventoryEntries.Count == 0)
@@ -31,12 +31,12 @@ namespace OrderedWork.Services
                 if (missing > 0)
                 {
                     AddFillJobs(pawn, entry, missing, searchRadiusOverride, wholeMap,
-                        pathCosts, jobs);
+                        pathCosts, jobs, searchOrigin);
                 }
                 if (entry.Missing <= 0 && !entry.EquipInHand)
                 {
                     TryScheduleUpgrade(pawn, entry, searchRadiusOverride, wholeMap,
-                        pathCosts, jobs);
+                        pathCosts, jobs, searchOrigin);
                 }
             }
         }
@@ -55,7 +55,7 @@ namespace OrderedWork.Services
 
         private static void AddFillJobs(Pawn pawn, InventoryPlanEntry entry, int missing,
             int? searchRadiusOverride, bool wholeMap, PathCostCache pathCosts,
-            List<Job> jobs)
+            List<Job> jobs, EquipmentSearchOrigin? searchOrigin = null)
         {
             int remaining = missing;
             foreach (InventoryAlternativeState alternative in entry.ActiveAlternatives
@@ -71,7 +71,7 @@ namespace OrderedWork.Services
                     continue;
                 }
                 List<Thing> found = EquipmentStockService.FindMapItemsForInventory(
-                    pawn, def, searchRadiusOverride, wholeMap, pathCosts);
+                    pawn, def, searchRadiusOverride, wholeMap, pathCosts, searchOrigin);
                 if (EquipmentDiagnostics.Enabled)
                 {
                     EquipmentDiagnostics.Log("[InventoryPlan] pawn=" + pawn.LabelShort
@@ -100,11 +100,12 @@ namespace OrderedWork.Services
         /// <summary>
         /// Upgrade when complete: a carried worse alternative may be replaced by a
         /// better available alternative of the same group while demand stays met.
-        /// The better item is fetched first, then the worse stack is released.
+        /// The better item is fetched first, then only the replaced quantity of the
+        /// worse stack is released so the group target stays satisfied.
         /// </summary>
         private static void TryScheduleUpgrade(Pawn pawn, InventoryPlanEntry entry,
             int? searchRadiusOverride, bool wholeMap, PathCostCache pathCosts,
-            List<Job> jobs)
+            List<Job> jobs, EquipmentSearchOrigin? searchOrigin = null)
         {
             List<InventoryAlternativeState> active = entry.ActiveAlternatives
                 .OrderBy(alternative => alternative.Priority)
@@ -138,18 +139,10 @@ namespace OrderedWork.Services
                     continue;
                 }
                 List<Thing> found = EquipmentStockService.FindMapItemsForInventory(
-                    pawn, def, searchRadiusOverride, wholeMap, pathCosts);
+                    pawn, def, searchRadiusOverride, wholeMap, pathCosts, searchOrigin);
                 if (found.Count == 0)
                 {
                     continue;
-                }
-                Thing? worseThing = pawn.inventory.innerContainer
-                    .FirstOrDefault(thing => thing?.def != null
-                        && string.Equals(thing.def.defName, worst.DefName,
-                            StringComparison.Ordinal));
-                if (worseThing == null)
-                {
-                    return;
                 }
                 int count = Math.Min(worst.Carried, found.Sum(thing => thing.stackCount));
                 if (count <= 0)
@@ -174,15 +167,63 @@ namespace OrderedWork.Services
                     remaining -= take;
                 }
                 int taken = count - remaining;
-                if (taken <= 0)
+                int releaseCount = InventoryCleanupRules.ReleaseCountForUpgrade(
+                    entry.Carried, entry.Equipped, entry.Target, taken);
+                if (taken <= 0 || releaseCount <= 0)
+                {
+                    continue;
+                }
+                List<Thing> release = SplitReleaseTargets(pawn, worst.DefName,
+                    releaseCount);
+                if (release.Count == 0)
                 {
                     continue;
                 }
                 jobs.AddRange(takes);
-                jobs.Add(EquipmentJobFactory.CleanInventory(
-                    new List<Thing> { worseThing }));
+                jobs.Add(EquipmentJobFactory.CleanInventory(release));
                 return;
             }
+        }
+
+        private static List<Thing> SplitReleaseTargets(Pawn pawn, string defName,
+            int count)
+        {
+            List<Thing> release = new List<Thing>();
+            if (pawn?.inventory?.innerContainer == null || string.IsNullOrWhiteSpace(defName)
+                || count <= 0)
+            {
+                return release;
+            }
+            int remaining = count;
+            foreach (Thing stack in pawn.inventory.innerContainer
+                .Where(thing => thing?.def != null && !thing.Destroyed
+                    && string.Equals(thing.def.defName, defName, StringComparison.Ordinal))
+                .ToList())
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+                int take = Math.Min(remaining, stack.stackCount);
+                if (take <= 0)
+                {
+                    continue;
+                }
+                if (take >= stack.stackCount)
+                {
+                    release.Add(stack);
+                    remaining -= take;
+                    continue;
+                }
+                Thing split = stack.SplitOff(take);
+                if (split == null)
+                {
+                    continue;
+                }
+                release.Add(split);
+                remaining -= take;
+            }
+            return remaining <= 0 ? release : new List<Thing>();
         }
     }
 }

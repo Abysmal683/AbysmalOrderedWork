@@ -104,24 +104,24 @@ namespace OrderedWork.Services
                 && !string.IsNullOrWhiteSpace(config.EquipmentSetId);
         }
 
-        private static void CancelPendingRestoreOnWork(Pawn? pawn,
+        private static PendingWorkRestore? CancelPendingRestoreOnWork(Pawn? pawn,
             WorkTypeDef? workType)
         {
             if (pawn == null || workType == null)
             {
-                return;
+                return null;
             }
             PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             PendingWorkRestore? pending = entry?.pendingWorkRestore;
             if (entry == null || pending == null || !pending.IsPending)
             {
-                return;
+                return null;
             }
             PendingWorkRestoreWorkDecision decision = PendingWorkRestoreRules
                 .ResolveWorkStart(pending.workTypeDefName, workType.defName);
             if (decision == PendingWorkRestoreWorkDecision.Restore)
             {
-                return;
+                return null;
             }
             string previousWork = pending.workTypeDefName;
             string previousSession = pending.sessionId;
@@ -131,10 +131,12 @@ namespace OrderedWork.Services
                 + pawn.LabelShort + " previous=" + previousWork
                 + " next=" + workType.defName + " decision=" + decision
                 + " session=" + previousSession);
+            return pending;
         }
 
         public static bool TryPrepare(Pawn? pawn, Job? newJob, bool fromQueue)
         {
+            PendingWorkRestore? previousPending = null;
             if (pawn != null && newJob?.workGiverDef != null)
             {
                 EquipmentDiagnostics.Log("[OrderedWork][PreWork] begin pawn=" + pawn.LabelShort
@@ -148,7 +150,8 @@ namespace OrderedWork.Services
                     && OrderedWorkMod.Settings.equipmentEnabled
                     && pawn.IsColonistPlayerControlled)
                 {
-                    CancelPendingRestoreOnWork(pawn, newJob.workGiverDef.workType);
+                    previousPending = CancelPendingRestoreOnWork(pawn,
+                        newJob.workGiverDef.workType);
                 }
             }
             if (pawn == null || newJob?.def == null || newJob.workGiverDef == null
@@ -209,6 +212,7 @@ namespace OrderedWork.Services
                 return false;
             }
 
+            bool cleanupAttempted = false;
             try
             {
                 PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
@@ -219,6 +223,23 @@ namespace OrderedWork.Services
 
                 EquipmentCatalogSnapshot catalog = EquipmentCatalogBuilder.Build(pawn);
                 List<EquipmentSet> sets = EquipmentSetStore.LoadCached();
+                Thing? sessionAnchor = null;
+                IntVec3? sessionOrigin = null;
+                if (previousPending != null && pawn.Map != null
+                    && previousPending.mapUniqueId == pawn.Map.uniqueID)
+                {
+                    sessionAnchor = DressingAnchorService.FindAnchorById(pawn.Map,
+                        previousPending.anchorThingId);
+                    if (previousPending.hasOrigin)
+                    {
+                        IntVec3 origin = new IntVec3(previousPending.originX, 0,
+                            previousPending.originZ);
+                        if (origin.IsValid)
+                        {
+                            sessionOrigin = origin;
+                        }
+                    }
+                }
                 EquipmentPlan plan;
                 List<Job> jobs = EquipmentExecutionService.BuildDressJobs(
                     pawn,
@@ -230,21 +251,30 @@ namespace OrderedWork.Services
                     false,
                     storeReplaced: false,
                     out plan,
-                    sourceJob: newJob);
-                // Inventory cleanup is deliberately absent here. Pre-work is a
-                // single dress pass that hands the pawn straight to the work
-                // job; releasing non-required inventory belongs to Equip Now,
-                // autonomous idle and (pending) session end, per
-                // docs/explanation/post-work-cleanup-plan.md.
-                if (jobs.Count == 0)
+                    sourceJob: newJob,
+                    anchorOverride: sessionAnchor,
+                    originOverride: sessionOrigin);
+                WorkTypeDef? workType = newJob.workGiverDef.workType;
+                HashSet<string> nextRequired = EquipmentExecutionService
+                    .NextWorkTypeRequiredDefs(pawn, sets, newJob);
+                bool transitioning = previousPending != null
+                    && PendingWorkRestoreRules.IsDifferentWorkSession(
+                        previousPending.workTypeDefName, workType?.defName,
+                        previousPending.mapUniqueId,
+                        pawn.Map?.uniqueID ?? -1);
+                List<string> carriedDefs = pawn.inventory?.innerContainer == null
+                    ? new List<string>()
+                    : pawn.inventory.innerContainer
+                        .Where(thing => thing?.def != null)
+                        .Select(thing => thing.def.defName)
+                        .ToList();
+                bool hasSurplus = InventoryCleanupRules.HasSurplus(plan,
+                    carriedDefs, nextRequired);
+                bool shouldRelease = EquipmentPreWorkRules
+                    .NeedsInventoryReleaseBeforeWork(transitioning, hasSurplus);
+                if (jobs.Count == 0 && !shouldRelease)
                 {
-                    EquipmentDiagnostics.Log("[OrderedWork][PreWork] no jobs pawn="
-                        + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
-                        + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-")
-                        + " selections=" + plan.Selections.Count
-                        + " defs=" + string.Join(",", plan.Selections.Select(value => value.DefName))
-                        + " inventory=" + string.Join(",", plan.InventoryEntries.Select(value =>
-                            value.DefName + ":" + value.Missing + "/" + value.Target)));
+                    LogNoDressJobs(pawn, newJob, workType, plan);
                     return false;
                 }
 
@@ -252,11 +282,28 @@ namespace OrderedWork.Services
                 // releases any reservation the job used to hold.
                 pawn.jobs.jobQueue.RemoveAll(pawn,
                     job => ReferenceEquals(job, newJob));
-                if (!TryReserveWorkTargets(pawn, newJob, out _))
+                if (!TryReserveWorkTargets(pawn, newJob, out List<LocalTargetInfo> reserved))
                 {
                     EquipmentDiagnostics.Log("[OrderedWork][PreWork] skip pawn="
                         + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                         + " target already reserved");
+                    return false;
+                }
+                if (shouldRelease)
+                {
+                    cleanupAttempted = true;
+                    jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan,
+                        sets, workType, ignoreBusy: true, dressJobs: jobs,
+                        trimExcess: true, extraRequiredDefs: nextRequired));
+                }
+                if (jobs.Count == 0)
+                {
+                    ReleaseWorkTargets(pawn, newJob, reserved);
+                    if (cleanupAttempted)
+                    {
+                        PickUpAndHaulCompat.TryQueueUnload(pawn);
+                    }
+                    LogNoDressJobs(pawn, newJob, workType, plan);
                     return false;
                 }
 
@@ -273,6 +320,10 @@ namespace OrderedWork.Services
                 {
                     pawn.jobs.jobQueue.EnqueueFirst(jobs[index], JobTag.Misc);
                 }
+                if (cleanupAttempted)
+                {
+                    PickUpAndHaulCompat.TryQueueUnload(pawn);
+                }
 
                 EquipmentDiagnostics.Log("[OrderedWork][Autonomy] trigger=work-type "
                     + newJob.workGiverDef.defName + " pawn=" + pawn.LabelShort
@@ -288,9 +339,25 @@ namespace OrderedWork.Services
                 EquipmentJobScheduler.CancelQueued(pawn);
                 pawn.Map?.reservationManager?.ReleaseClaimedBy(pawn, newJob);
                 pawn.jobs?.jobQueue?.RemoveAll(pawn, job => ReferenceEquals(job, newJob));
+                if (cleanupAttempted)
+                {
+                    PickUpAndHaulCompat.TryQueueUnload(pawn);
+                }
                 Log.ErrorOnce("[Ordered Work] Pre-work dressing failed: " + exception, 817239);
                 return false;
             }
+        }
+
+        private static void LogNoDressJobs(Pawn pawn, Job newJob,
+            WorkTypeDef? workType, EquipmentPlan plan)
+        {
+            EquipmentDiagnostics.Log("[OrderedWork][PreWork] no jobs pawn="
+                + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
+                + " workType=" + (workType?.defName ?? "-")
+                + " selections=" + plan.Selections.Count
+                + " defs=" + string.Join(",", plan.Selections.Select(value => value.DefName))
+                + " inventory=" + string.Join(",", plan.InventoryEntries.Select(value =>
+                    value.DefName + ":" + value.Missing + "/" + value.Target)));
         }
 
         internal static void NoteDressFailed(Pawn? pawn, Job? job, JobCondition condition)

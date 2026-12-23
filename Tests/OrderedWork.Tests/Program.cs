@@ -140,6 +140,8 @@ namespace OrderedWork.Tests
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
             Run("Pending work restore rules honor grace, cancellation and map discard", TestPendingWorkRestoreRules);
+            Run("Pre-work release rules keep required groups and drop surplus", TestPreWorkInventoryReleaseRules);
+            Run("Inventory upgrade release count preserves the group target", TestInventoryUpgradeReleaseCount);
             Run("Inventory cleanup keeps plan required defs and drops surplus", TestInventoryCleanupRequiredDefs);
             Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
             Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
@@ -3045,6 +3047,28 @@ namespace OrderedWork.Tests
             Assert(PendingWorkRestoreRules.ResolveWorkStart(null, "Mine")
                     == PendingWorkRestoreWorkDecision.Restore,
                 "missing pending work type does not cancel a restore");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart(" Mine ", "Mine")
+                    == PendingWorkRestoreWorkDecision.CancelKeepSetup,
+                "trimmed same WorkType keeps the setup");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Mine", " Cooking ")
+                    == PendingWorkRestoreWorkDecision.CancelReplace,
+                "trimmed different WorkType replaces the setup");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("   ", "Mine")
+                    == PendingWorkRestoreWorkDecision.Restore,
+                "blank pending WorkType restores instead of cancelling");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Mine", "   ")
+                    == PendingWorkRestoreWorkDecision.Restore,
+                "blank next WorkType restores instead of cancelling");
+            Assert(!PendingWorkRestoreRules.IsDifferentWorkSession("Mine", "Mine", 2, 2),
+                "same WorkType on the same map keeps the session");
+            Assert(PendingWorkRestoreRules.IsDifferentWorkSession("Mine", "Cooking", 2, 2),
+                "different WorkType starts a new work session");
+            Assert(PendingWorkRestoreRules.IsDifferentWorkSession("Mine", "Mine", 2, 3),
+                "map change starts a new work session");
+            Assert(!PendingWorkRestoreRules.IsDifferentWorkSession("Mine", null, 2, 2),
+                "missing next WorkType does not report a transition");
+            Assert(!PendingWorkRestoreRules.IsDifferentWorkSession(null, "Mine", 2, 2),
+                "missing pending WorkType does not report a transition");
 
             Assert(!PendingWorkRestoreRules.ShouldDiscardSession(2, 2, true, true),
                 "same map with a live anchor keeps the session");
@@ -3081,6 +3105,76 @@ namespace OrderedWork.Tests
             AssertEqual(2, PendingWorkRestoreRules.SurplusToRelease(2, 1, 1));
             AssertEqual(1, PendingWorkRestoreRules.SurplusToRelease(1, 1, 1));
             AssertEqual(0, PendingWorkRestoreRules.SurplusToRelease(-1, 0, 2));
+        }
+
+        private static void TestPreWorkInventoryReleaseRules()
+        {
+            EquipmentPlan plan = new EquipmentPlan();
+            InventoryPlanEntry food = new InventoryPlanEntry
+            {
+                GroupId = "food",
+                Target = 2,
+                Carried = 2,
+                Equipped = 0
+            };
+            food.Alternatives.Add(new InventoryAlternativeState
+            {
+                DefName = "Meal",
+                Priority = 0,
+                Active = true
+            });
+            plan.InventoryEntries.Add(food);
+            plan.Selections.Add(new EquipmentSelection
+            {
+                DefName = "Parka",
+                Source = EquipmentSelectionSource.Forced
+            });
+
+            Assert(!InventoryCleanupRules.HasSurplus(plan,
+                    new[] { "Meal", "Parka" }, null),
+                "required group and selection items are kept");
+            Assert(!InventoryCleanupRules.HasSurplus(plan,
+                    new[] { "Meal", "Parka", "Bandage" },
+                    new[] { "Bandage" }),
+                "explicit extra required def is kept");
+            Assert(InventoryCleanupRules.HasSurplus(plan,
+                    new[] { "Meal", "Parka", "OldParka" }, null),
+                "non-required carried def is surplus");
+            Assert(InventoryCleanupRules.HasSurplus(plan,
+                    new[] { "Meal", "Parka", "Bandage" }, null),
+                "carried def outside explicit extras is surplus");
+            food.Carried = 3;
+            Assert(InventoryCleanupRules.HasSurplus(plan,
+                    new[] { "Meal", "Parka" }, null),
+                "required stack above target is surplus");
+            Assert(InventoryCleanupRules.HasSurplus(null,
+                    new[] { "Parka" }, null),
+                "a carried def with no plan is surplus");
+            Assert(!InventoryCleanupRules.HasSurplus(null,
+                    new[] { " ", "" }, null),
+                "blank carried names are not surplus");
+            Assert(!InventoryCleanupRules.HasSurplus(null, null, null),
+                "missing carried list has no surplus");
+
+            Assert(!EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(false, false),
+                "same session with no surplus skips cleanup");
+            Assert(EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(true, false),
+                "different work session runs local release");
+            Assert(EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(false, true),
+                "surplus inventory runs local release");
+            Assert(EquipmentPreWorkRules.NeedsInventoryReleaseBeforeWork(true, true),
+                "transition with surplus runs local release");
+        }
+
+        private static void TestInventoryUpgradeReleaseCount()
+        {
+            AssertEqual(1, InventoryCleanupRules.ReleaseCountForUpgrade(2, 0, 2, 1));
+            AssertEqual(2, InventoryCleanupRules.ReleaseCountForUpgrade(2, 0, 2, 2));
+            AssertEqual(0, InventoryCleanupRules.ReleaseCountForUpgrade(2, 0, 2, 0));
+            AssertEqual(0, InventoryCleanupRules.ReleaseCountForUpgrade(1, 0, 2, 1));
+            AssertEqual(1, InventoryCleanupRules.ReleaseCountForUpgrade(3, 0, 2, 1));
+            AssertEqual(0, InventoryCleanupRules.ReleaseCountForUpgrade(-1, 0, 2, 1));
+            AssertEqual(0, InventoryCleanupRules.ReleaseCountForUpgrade(2, 0, 2, -1));
         }
 
         private static void TestInventoryCleanupRequiredDefs()

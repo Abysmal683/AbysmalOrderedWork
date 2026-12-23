@@ -134,12 +134,28 @@ namespace OrderedWork.Services
                 // The ended WorkType tag is deliberately excluded by passing no
                 // active WorkType while the pawn is in a non-work state, so the
                 // normal/Mandatory/Emergency/Principal plan and primary restore.
+                Map map = pawn.MapHeld;
+                Thing? sessionAnchor = pending.mapUniqueId == map.uniqueID
+                    ? DressingAnchorService.FindAnchorById(map, pending.anchorThingId)
+                    : null;
+                IntVec3? sessionOrigin = null;
+                if (pending.mapUniqueId == map.uniqueID && pending.hasOrigin)
+                {
+                    IntVec3 origin = new IntVec3(pending.originX, 0,
+                        pending.originZ);
+                    if (origin.IsValid)
+                    {
+                        sessionOrigin = origin;
+                    }
+                }
                 List<Job> jobs = BuildDressJobs(pawn, entry, catalog, sets,
                     activeWorkOverride: null,
                     searchRadiusOverride: null,
                     wholeMap: OrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
-                    storeReplaced: !PickUpAndHaulCompat.IsAvailableFor(pawn),
-                    out plan);
+                    storeReplaced: false,
+                    out plan,
+                    anchorOverride: sessionAnchor,
+                    originOverride: sessionOrigin);
                 WorkTypeDef? endedWorkType = DefDatabase<WorkTypeDef>
                     .GetNamedSilentFail(pending.workTypeDefName);
                 HashSet<string> workOnlyDefs = InventoryCleanupService
@@ -179,8 +195,8 @@ namespace OrderedWork.Services
             }
         }
 
-        private static HashSet<string> NextWorkTypeRequiredDefs(Pawn pawn,
-            List<EquipmentSet> sets)
+        internal static HashSet<string> NextWorkTypeRequiredDefs(Pawn pawn,
+            List<EquipmentSet> sets, Job? skipJob = null)
         {
             HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
             if (pawn?.jobs?.jobQueue == null || sets == null)
@@ -189,6 +205,10 @@ namespace OrderedWork.Services
             }
             foreach (QueuedJob queued in pawn.jobs.jobQueue)
             {
+                if (skipJob != null && ReferenceEquals(queued?.job, skipJob))
+                {
+                    continue;
+                }
                 WorkTypeDef? workType = queued?.job?.workGiverDef?.workType;
                 if (workType == null)
                 {

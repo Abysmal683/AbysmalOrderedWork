@@ -28,7 +28,9 @@ namespace OrderedWork.Services
             bool storeReplaced,
             out EquipmentPlan plan,
             bool primaryOnly = false,
-            Job? sourceJob = null)
+            Job? sourceJob = null,
+            Thing? anchorOverride = null,
+            IntVec3? originOverride = null)
         {
             List<Job> jobs = new List<Job>();
             plan = new EquipmentPlan();
@@ -44,11 +46,27 @@ namespace OrderedWork.Services
                 ? DressingAnchorService.FindBest(pawn, activeWorkOverride, count,
                     pathCosts, workCenter, wholeMap)
                 : new List<Thing>();
-            EquipmentSearchOrigin? searchOrigin = anchors.Count > 0
-                ? EquipmentSearchOrigin.FromAnchors(pawn, anchors,
-                    searchRadiusOverride, wholeMap)
-                : EquipmentSearchOrigin.FromJob(pawn, sourceJob, searchRadiusOverride,
-                    wholeMap);
+            if (anchors.Count == 0 && anchorOverride != null
+                && anchorOverride.Spawned && anchorOverride.Map == pawn.Map)
+            {
+                anchors.Add(anchorOverride);
+            }
+            EquipmentSearchOrigin? searchOrigin;
+            if (anchors.Count > 0)
+            {
+                searchOrigin = EquipmentSearchOrigin.FromAnchors(pawn, anchors,
+                    searchRadiusOverride, wholeMap);
+            }
+            else if (originOverride.HasValue && originOverride.Value.IsValid)
+            {
+                searchOrigin = EquipmentSearchOrigin.FromCenter(pawn,
+                    originOverride.Value, searchRadiusOverride, wholeMap);
+            }
+            else
+            {
+                searchOrigin = EquipmentSearchOrigin.FromJob(pawn, sourceJob,
+                    searchRadiusOverride, wholeMap);
+            }
             Func<string, bool> available = defName =>
                 EquipmentStockService.IsApparelAvailable(pawn, defName,
                     searchRadiusOverride, wholeMap, searchOrigin);
@@ -76,11 +94,11 @@ namespace OrderedWork.Services
             }
             EquipmentPrimaryPlanner.BuildPrimaryJobs(pawn, entry!, plan,
                 build.ActiveSets, activeWorkOverride, sourceJob,
-                searchRadiusOverride, wholeMap, pathCosts, jobs);
+                searchRadiusOverride, wholeMap, pathCosts, jobs, searchOrigin);
             if (!primaryOnly)
             {
                 EquipmentInventoryPlanner.AddInventoryJobs(pawn, plan,
-                    searchRadiusOverride, wholeMap, pathCosts, jobs);
+                    searchRadiusOverride, wholeMap, pathCosts, jobs, searchOrigin);
             }
             return EquipmentJobOrderer.OrderGroundByDistance(pawn,
                 EquipmentJobOrderer.OrderJobs(plan, jobs), pathCosts);

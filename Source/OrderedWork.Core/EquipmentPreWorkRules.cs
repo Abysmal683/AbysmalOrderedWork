@@ -52,6 +52,12 @@ namespace OrderedWork.Core
 
             return true;
         }
+
+        public static bool NeedsInventoryReleaseBeforeWork(bool transitioningSession,
+            bool hasSurplus)
+        {
+            return transitioningSession || hasSurplus;
+        }
     }
 
     public enum PendingWorkRestoreWorkDecision
@@ -117,6 +123,23 @@ namespace OrderedWork.Core
                 StringComparison.Ordinal)
                 ? PendingWorkRestoreWorkDecision.CancelKeepSetup
                 : PendingWorkRestoreWorkDecision.CancelReplace;
+        }
+
+        public static bool IsDifferentWorkSession(string? pendingWorkType,
+            string? nextWorkType, int pendingMapUniqueId, int currentMapUniqueId)
+        {
+            if (string.IsNullOrWhiteSpace(pendingWorkType)
+                || string.IsNullOrWhiteSpace(nextWorkType))
+            {
+                return false;
+            }
+            if (pendingMapUniqueId >= 0 && currentMapUniqueId >= 0
+                && pendingMapUniqueId != currentMapUniqueId)
+            {
+                return true;
+            }
+            return !string.Equals(pendingWorkType.Trim(), nextWorkType.Trim(),
+                StringComparison.Ordinal);
         }
 
         public static bool ShouldDiscardSession(int sessionMapUniqueId,
@@ -232,6 +255,54 @@ namespace OrderedWork.Core
         {
             return !string.IsNullOrWhiteSpace(defName) && required != null
                 && required.Contains(defName);
+        }
+
+        public static bool HasSurplus(EquipmentPlan? plan,
+            IEnumerable<string>? carriedDefNames,
+            IEnumerable<string>? extraRequiredDefs = null)
+        {
+            HashSet<string> required = RequiredDefs(plan, extraRequiredDefs);
+            if (carriedDefNames != null)
+            {
+                foreach (string defName in carriedDefNames)
+                {
+                    if (!string.IsNullOrWhiteSpace(defName)
+                        && !required.Contains(defName))
+                    {
+                        return true;
+                    }
+                }
+            }
+            if (plan == null)
+            {
+                return false;
+            }
+            foreach (InventoryPlanEntry entry in plan.InventoryEntries)
+            {
+                if (entry == null || entry.Deactivated || entry.Target <= 0)
+                {
+                    continue;
+                }
+                if (PendingWorkRestoreRules.SurplusToRelease(entry.Carried,
+                    entry.Equipped, entry.Target) > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static int ReleaseCountForUpgrade(int carried, int equipped,
+            int target, int taken)
+        {
+            if (taken <= 0)
+            {
+                return 0;
+            }
+            int availableAfter = Math.Max(0, carried) + Math.Max(0, equipped)
+                + taken;
+            int keep = Math.Max(0, target);
+            return Math.Min(taken, Math.Max(0, availableAfter - keep));
         }
 
         public static List<string> SurplusDefNames(
