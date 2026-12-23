@@ -929,6 +929,16 @@ namespace OrderedWork.Core
             return sleeping || downed || drafted || mental || shortNeedJob;
         }
 
+        /// <summary>
+        /// Lifecycle summary is reserved for actionable restore work; clearing
+        /// a pending session with no queued jobs stays in verbose diagnostics
+        /// so short-job cycles do not flood the default log.
+        /// </summary>
+        public static bool ShouldLogRestoreSummary(int queuedJobCount)
+        {
+            return queuedJobCount > 0;
+        }
+
         public static bool IsSleepJobName(string? jobDefName)
         {
             return !string.IsNullOrWhiteSpace(jobDefName)

@@ -18,9 +18,10 @@ namespace OrderedWork.Services
             public int DressBackoffUntil;
             public int PlanWindowStart = int.MinValue;
             public int PlanCount;
-            public OrderedWorkLogThrottle BeginSummary = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle AllowedSummary = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle NoJobsSummary = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle BeginLog = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle AllowedLog = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle NoJobsLog = new OrderedWorkLogThrottle();
+            public OrderedWorkLogThrottle QueuedSummary = new OrderedWorkLogThrottle();
         }
 
         // A dress job that ends without completing (reservation failure,
@@ -29,7 +30,7 @@ namespace OrderedWork.Services
         private const int DressFailureBackoffTicks = 300;
         private const int PlanBudgetWindowTicks = 60;
         private const int MaxPlanBuildsPerWindow = 3;
-        private const int PreWorkSummaryThrottleTicks = 600;
+        private const int PreWorkDiagnosticThrottleTicks = 600;
 
         private static readonly ConditionalWeakTable<Pawn, PreWorkState> states =
             new ConditionalWeakTable<Pawn, PreWorkState>();
@@ -79,7 +80,7 @@ namespace OrderedWork.Services
             pending.Normalize();
             entry.pendingWorkRestore = pending;
             entry.orderVersion++;
-            EquipmentDiagnostics.Summary("[OrderedWork][PostWork] record pawn="
+            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] record pawn="
                 + pawn.LabelShort + " workType=" + workType.defName
                 + " map=" + pending.mapUniqueId + " session=" + pending.sessionId
                 + " anchor=" + pending.anchorThingId
@@ -133,7 +134,7 @@ namespace OrderedWork.Services
             string previousSession = pending.sessionId;
             entry.pendingWorkRestore = new PendingWorkRestore();
             entry.orderVersion++;
-            EquipmentDiagnostics.Summary("[OrderedWork][PostWork] cancel pawn="
+            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] cancel pawn="
                 + pawn.LabelShort + " previous=" + previousWork
                 + " next=" + workType.defName + " decision=" + decision
                 + " session=" + previousSession);
@@ -154,7 +155,7 @@ namespace OrderedWork.Services
                     + "|" + newJob.playerForced
                     + "|" + newJob.workGiverDef.emergency
                     + "|" + fromQueue;
-                LogPreWorkState(logState.BeginSummary, beginKey,
+                LogPreWorkVerbose(logState.BeginLog, beginKey,
                     "[OrderedWork][PreWork] begin pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " job=" + newJob.def.defName
@@ -197,7 +198,7 @@ namespace OrderedWork.Services
             string? workTypeName = newJob.workGiverDef.workType?.defName;
             string allowedKey = (newJob.workGiverDef.workType?.defName ?? "-")
                 + "|" + newJob.workGiverDef.defName;
-            LogPreWorkState(state.AllowedSummary, allowedKey,
+            LogPreWorkVerbose(state.AllowedLog, allowedKey,
                 "[OrderedWork][PreWork] allowed pawn=" + pawn.LabelShort
                 + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-"));
@@ -237,7 +238,7 @@ namespace OrderedWork.Services
                 pawn, workTypeName, now, manualAction: false, out string signature);
             if (cycle == EquipmentCycleDecision.SkipNoOp)
             {
-                LogPreWorkState(state.NoJobsSummary, NoJobsKey(newJob, signature),
+                LogPreWorkVerbose(state.NoJobsLog, NoJobsKey(newJob, signature),
                     "[OrderedWork][PreWork] noop pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " workType=" + (workTypeName ?? "-")
@@ -375,12 +376,23 @@ namespace OrderedWork.Services
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
                 }
 
-                EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] trigger=work-type "
+                string jobDefs = string.Join(",", jobs.Select(value => value.def.defName));
+                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] trigger=work-type "
                     + newJob.workGiverDef.defName + " pawn=" + pawn.LabelShort
                     + " radius=" + (OrderedWorkMod.Settings?.equipmentSearchRadius ?? -1)
                     + " wholeMap=false jobs=" + jobs.Count
                     + " queued=" + pawn.jobs.jobQueue.Count
-                    + " defs=" + string.Join(",", jobs.Select(value => value.def.defName)));
+                    + " defs=" + jobDefs);
+                string queuedKey = (newJob.workGiverDef.workType?.defName ?? "-")
+                    + "|" + newJob.workGiverDef.defName
+                    + "|" + jobs.Count + "|" + jobDefs;
+                LogPreWorkSummary(state.QueuedSummary, queuedKey,
+                    "[OrderedWork][PreWork] queued pawn=" + pawn.LabelShort
+                    + " work=" + newJob.workGiverDef.defName
+                    + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-")
+                    + " jobs=" + jobs.Count
+                    + " queued=" + pawn.jobs.jobQueue.Count
+                    + " defs=" + jobDefs);
                 return true;
             }
             catch (Exception exception)
@@ -402,7 +414,7 @@ namespace OrderedWork.Services
             Job newJob, WorkTypeDef? workType, EquipmentPlan plan, string signature)
         {
             string key = NoJobsKey(newJob, signature);
-            LogPreWorkState(state.NoJobsSummary, key,
+            LogPreWorkVerbose(state.NoJobsLog, key,
                 "[OrderedWork][PreWork] no jobs pawn="
                 + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (workType?.defName ?? "-")
@@ -417,22 +429,32 @@ namespace OrderedWork.Services
             return signature + "|" + newJob.workGiverDef.defName;
         }
 
-        private static void LogPreWorkState(OrderedWorkLogThrottle throttle,
+        private static void LogPreWorkVerbose(OrderedWorkLogThrottle throttle,
             string key, string message)
         {
-            if (!EquipmentDiagnostics.SummaryEnabled
-                && !EquipmentDiagnostics.VerboseEnabled)
+            if (!EquipmentDiagnostics.VerboseEnabled)
             {
                 return;
             }
             int now = Find.TickManager?.TicksGame ?? 0;
-            if (EquipmentDiagnostics.SummaryEnabled
-                && throttle.Allow(key, now, PreWorkSummaryThrottleTicks))
+            if (throttle.Allow(key, now, PreWorkDiagnosticThrottleTicks))
             {
-                EquipmentDiagnostics.Summary(message);
+                EquipmentDiagnostics.Verbose(message);
+            }
+        }
+
+        private static void LogPreWorkSummary(OrderedWorkLogThrottle throttle,
+            string key, string message)
+        {
+            if (!EquipmentDiagnostics.SummaryEnabled)
+            {
                 return;
             }
-            EquipmentDiagnostics.Verbose(message);
+            int now = Find.TickManager?.TicksGame ?? 0;
+            if (throttle.Allow(key, now, PreWorkDiagnosticThrottleTicks))
+            {
+                EquipmentDiagnostics.Summary(message);
+            }
         }
 
         internal static void NoteDressFailed(Pawn? pawn, Job? job, JobCondition condition)

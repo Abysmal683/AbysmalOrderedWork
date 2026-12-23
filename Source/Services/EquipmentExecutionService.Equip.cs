@@ -190,13 +190,23 @@ namespace OrderedWork.Services
                 }
                 ClearPendingWorkRestore(entry);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);
-                EquipmentDiagnostics.Summary("[OrderedWork][PostWork] restore pawn="
-                    + pawn.LabelShort + " workType=" + pending.workTypeDefName
+                string restoreDetails = " pawn=" + pawn.LabelShort
+                    + " workType=" + pending.workTypeDefName
                     + " session=" + pending.sessionId
                     + " jobs=" + jobs.Count
                     + " selections=" + plan.Selections.Count
                     + " inventory=" + plan.InventoryEntries.Count
-                    + " now=" + now);
+                    + " now=" + now;
+                if (PendingWorkRestoreRules.ShouldLogRestoreSummary(jobs.Count))
+                {
+                    EquipmentDiagnostics.Summary("[OrderedWork][PostWork] restore"
+                        + restoreDetails);
+                }
+                else
+                {
+                    EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] cleared"
+                        + restoreDetails);
+                }
                 return jobs.Count > 0
                     ? PostWorkRestoreOutcome.Queued
                     : PostWorkRestoreOutcome.Cleared;

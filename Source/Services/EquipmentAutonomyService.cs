@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using OrderedWork.Config;
 using OrderedWork.Core;
@@ -25,6 +26,7 @@ namespace OrderedWork.Services
         private sealed class AutonomyState
         {
             public int NextAllowedTick;
+            public OrderedWorkLogThrottle QueuedSummary = new OrderedWorkLogThrottle();
         }
 
         private static readonly ConditionalWeakTable<Pawn, AutonomyState> states =
@@ -128,9 +130,17 @@ namespace OrderedWork.Services
                 EquipmentJobScheduler.EnqueueAutonomous(pawn, jobs);
                 PickUpAndHaulCompat.TryQueueUnload(pawn);
                 state.NextAllowedTick = now + SuccessCooldownTicks;
-                EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] queued "
-                    + jobs.Count + " job(s) for " + pawn.LabelShort
-                    + ", plan selections=" + plan.Selections.Count);
+                string jobDefs = string.Join(",", jobs.Select(value => value.def.defName));
+                string queuedKey = jobs.Count + "|" + jobDefs;
+                if (EquipmentDiagnostics.SummaryEnabled
+                    && state.QueuedSummary.Allow(queuedKey, now,
+                        SuccessCooldownTicks))
+                {
+                    EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] queued "
+                        + jobs.Count + " job(s) for " + pawn.LabelShort
+                        + ", plan selections=" + plan.Selections.Count
+                        + ", defs=" + jobDefs);
+                }
             }
             catch (Exception exception)
             {

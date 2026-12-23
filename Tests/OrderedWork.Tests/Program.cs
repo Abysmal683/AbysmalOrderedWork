@@ -294,6 +294,7 @@ namespace OrderedWork.Tests
             Run("Equipment log routing maps scopes and legacy tags without overlap", TestEquipmentLogRouting);
             Run("Safe zone verbose logging requires both safe-zone and verbose scopes", TestSafeZoneLogVerboseGating);
             Run("Log throttle dedupes repeated keys and re-emits on key change or interval", TestLogThrottle);
+            Run("Post-work restore summary only logs actionable queued work", TestPendingWorkRestoreSummaryPredicate);
             Run("Safe zone assignment runs only when unsafe or a need requires it", TestSafeZoneAssignmentDecision);
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
             Run("Safe zone threat need requires real hostile or manhunter pawns with fresh cache",
@@ -9484,6 +9485,46 @@ namespace OrderedWork.Tests
             Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
                     "[OrderedWork][PreWork] queued workType=Doctor") == OrderedWorkLogCategory.Equipment,
                 "Lifecycle decisions remain in the summary scope");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] begin pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PreWork begin diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] allowed pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PreWork allowed diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] no jobs pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PreWork no-jobs diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PreWork] wait pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PreWork wait diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PostWork] record pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PostWork record diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PostWork] cancel pawn=Bob") == OrderedWorkLogCategory.EquipmentVerbose,
+                "PostWork cancel diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][Autonomy] trigger=work-type Doctor") == OrderedWorkLogCategory.EquipmentVerbose,
+                "Autonomy trigger diagnostics route to verbose");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PostWork] restore pawn=Bob jobs=1") == OrderedWorkLogCategory.Equipment,
+                "Actionable post-work restore stays in the lifecycle scope");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][PostWork] discard pawn=Bob") == OrderedWorkLogCategory.Equipment,
+                "Post-work discard stays in the lifecycle scope");
+            Assert(OrderedWorkLogRouting.LegacyEquipmentLogCategory(
+                    "[OrderedWork][Autonomy] queued 1 job(s) for Bob") == OrderedWorkLogCategory.Equipment,
+                "Actionable autonomy queued summary stays in the lifecycle scope");
+        }
+
+        private static void TestPendingWorkRestoreSummaryPredicate()
+        {
+            Assert(!PendingWorkRestoreRules.ShouldLogRestoreSummary(0),
+                "A restore that clears pending with no queued jobs is not a lifecycle summary");
+            Assert(PendingWorkRestoreRules.ShouldLogRestoreSummary(1),
+                "A restore that queues one job logs a lifecycle summary");
+            Assert(PendingWorkRestoreRules.ShouldLogRestoreSummary(3),
+                "A restore that queues cleanup plus dress jobs logs a lifecycle summary");
         }
 
         private static void TestSafeZoneLogVerboseGating()

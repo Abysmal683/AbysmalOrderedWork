@@ -378,18 +378,22 @@ Do not invent a worktable mapping.
 
 | Bit | Value | Checkbox (General → Diagnostics) | Scope |
 |---|---:|---|---|
-| `Equipment` | 64 | `Equipment lifecycle` | Lifecycle decisions, queued dress jobs, restores, cancels, cleanup/PUAH summaries and failures (one summary line per decision) |
+| `Equipment` | 64 | `Equipment lifecycle` | Actionable events only: queued dress/cleanup jobs (count/defs), PUAH mark/handoff, restore queued/restored/discarded, failures/backoff and explicit errors |
 | `EquipmentSearch` | 256 | `Equipment search / anchors` | Anchor selection and search decision summaries (`[AnchorCandidate]`, `[AnchorSelected]`, `[AnchorRelease]`), deduped/rate-limited |
-| `EquipmentVerbose` | 512 | `Equipment verbose diagnostics` | Candidate probes, per-pawn skip lines, plan details and verbose SafeZone per-pawn lines (off by default) |
+| `EquipmentVerbose` | 512 | `Equipment verbose diagnostics` | PreWork begin/allowed/no-jobs/covered/defer/wait, PostWork record/cancel/wait/cleared, Autonomy trigger/skip/idle diagnostics, candidate probes, per-pawn skip lines, plan details and verbose SafeZone per-pawn lines (off by default) |
 
 `SafeZone` (128) stays the safe-zone summary scope: per-pawn safe-zone lines
 require `SafeZone` + `EquipmentVerbose` (512) while the map summary stays on
-`SafeZone` alone. `All = 1023`; default is `0`. Repeated PreWork
-begin/allowed/no-jobs summaries are deduped per pawn + state with a 600-tick
-throttle (`OrderedWorkLogThrottle`), and anchor/search summaries are throttled
-through the same pure helper. Technical warnings/errors are never gated.
-`EquipmentDiagnostics.Log` remains only as a legacy call-site entry point whose
-plan/probe tags route to `EquipmentVerbose`
+`SafeZone` alone. `All = 1023`; default is `0`. Short-job cycles with no
+required jobs emit zero lifecycle lines; PreWork begin/allowed/no-jobs/noop
+diagnostics and remaining lifecycle summaries are deduped per pawn + signature
+with a 600-tick throttle (`OrderedWorkLogThrottle`), and anchor/search summaries
+are throttled through the same pure helper. Post-work restore only logs a
+lifecycle summary when jobs are queued
+(`PendingWorkRestoreRules.ShouldLogRestoreSummary`). Technical warnings/errors
+are never gated. `EquipmentDiagnostics.Log` remains only as a legacy call-site
+entry point whose plan/probe tags, including the PreWork/PostWork/Autonomy
+diagnostics, route to `EquipmentVerbose`
 (`OrderedWorkLogRouting.LegacyEquipmentLogCategory`).
 ## Biocoded items
 

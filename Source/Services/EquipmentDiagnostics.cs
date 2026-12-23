@@ -1,8 +1,9 @@
 namespace OrderedWork.Services
 {
     /// <summary>
-    /// Equipment logging scopes: Summary (lifecycle, default), Search (anchor/search
-    /// decision summaries) and Verbose (candidate probes, per-pawn skips, plan traces).
+    /// Equipment logging scopes: Summary (actionable lifecycle events, default),
+    /// Search (anchor/search decision summaries) and Verbose (PreWork/PostWork/
+    /// Autonomy diagnostics, candidate probes, per-pawn skips, plan traces).
     /// </summary>
     internal static class EquipmentDiagnostics
     {

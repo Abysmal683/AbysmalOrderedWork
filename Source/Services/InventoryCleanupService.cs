@@ -23,11 +23,13 @@ namespace OrderedWork.Services
         private sealed class Throttle
         {
             public int NextAttemptTick;
+            public OrderedWorkLogThrottle SummaryLog = new OrderedWorkLogThrottle();
         }
 
         private static readonly ConditionalWeakTable<Pawn, Throttle> throttles =
             new ConditionalWeakTable<Pawn, Throttle>();
         private const int CleanupCooldownTicks = 2500;
+        private const int SummaryThrottleTicks = 600;
         private const int MaxCleanupItemsPerPass = 16;
 
         private sealed class RequiredDefs
@@ -130,7 +132,8 @@ namespace OrderedWork.Services
             if (PickUpAndHaulCompat.TryMarkItems(pawn, items))
             {
                 MarkAttempt(pawn);
-                EquipmentDiagnostics.Summary("[InventoryCleanup] pawn="
+                LogSummary(pawn, "PUAH|" + items.Count,
+                    "[InventoryCleanup] pawn="
                     + pawn.LabelShort + " mode=PUAH items=" + items.Count);
                 return result;
             }
@@ -171,11 +174,17 @@ namespace OrderedWork.Services
                 : EquipmentJobFactory.CleanInventory(items);
             RegisterRequired(job, required, trimExcess);
             result.Add(job);
-            EquipmentDiagnostics.Summary("[InventoryCleanup] pawn=" + pawn.LabelShort
+            int workTypeItems = items.Count(item =>
+                item?.def != null && workTypeDefs.Contains(item.def.defName));
+            string release = stationDrop ? "anchor" : "pawn";
+            string summaryKey = "OrderedWork|" + items.Count + "|" + workTypeItems
+                + "|" + release
+                + (stationDrop ? "|" + dropCell.x + "," + dropCell.z : "");
+            LogSummary(pawn, summaryKey,
+                "[InventoryCleanup] pawn=" + pawn.LabelShort
                 + " mode=OrderedWork items=" + items.Count
-                + " workTypeItems=" + items.Count(item =>
-                    item?.def != null && workTypeDefs.Contains(item.def.defName))
-                + " release=" + (stationDrop ? "anchor" : "pawn")
+                + " workTypeItems=" + workTypeItems
+                + " release=" + release
                 + (stationDrop
                     ? " cell=" + dropCell.x + "," + dropCell.z : ""));
             return result;
@@ -355,6 +364,20 @@ namespace OrderedWork.Services
                 }
             }
             return true;
+        }
+
+        private static void LogSummary(Pawn pawn, string key, string message)
+        {
+            if (pawn == null || !EquipmentDiagnostics.SummaryEnabled)
+            {
+                return;
+            }
+            int now = Find.TickManager?.TicksGame ?? 0;
+            Throttle throttle = throttles.GetOrCreateValue(pawn);
+            if (throttle.SummaryLog.Allow(key, now, SummaryThrottleTicks))
+            {
+                EquipmentDiagnostics.Summary(message);
+            }
         }
 
         private static void MarkAttempt(Pawn pawn)
