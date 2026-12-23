@@ -47,6 +47,7 @@ namespace OrderedWork.Tests
             Run("HourFocusStack moves and adds priority rows within the configured columns", TestFocusMoveAndAddPriority);
             Run("AtomicJsonRecordStore roundtrips and backs up", TestAtomicStoreRoundtrip);
             Run("AtomicJsonRecordStore rejects unsupported schema", TestAtomicStoreSchema);
+            Run("AtomicJsonRecordStore load all ignores backup files", TestAtomicStoreLoadAllIgnoresBackups);
             Run("Profile normalize drops null, empty and duplicate givers", TestProfileNormalize);
             Run("Profile clone rebuilds an independent reference copy", TestProfileClone);
             Run("Profile create split moves selected givers", TestProfileCreateSplit);
@@ -662,6 +663,62 @@ namespace OrderedWork.Tests
                 }
             }
         }
+        private static void TestAtomicStoreLoadAllIgnoresBackups()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "orderedwork-store-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(root);
+                List<string> warnings = new List<string>();
+                AtomicJsonRecordStore<AtomicTestRecord> store = new AtomicJsonRecordStore<AtomicTestRecord>(
+                    root,
+                    value => value.SchemaVersion,
+                    1,
+                    1,
+                    null,
+                    null,
+                    null,
+                    value => value.Id,
+                    value => AtomicJsonRecordStore<AtomicTestRecord>.SanitizeFileName(value, "record", false),
+                    value => value.Name,
+                    false,
+                    message => warnings.Add(message),
+                    null);
+
+                File.WriteAllText(Path.Combine(root, "one.json"),
+                    "{\"SchemaVersion\":1,\"Id\":\"one\",\"Name\":\"Main\"}");
+                File.WriteAllText(Path.Combine(root, "one.json.bak"),
+                    "{\"SchemaVersion\":1,\"Id\":\"one\",\"Name\":\"Backup\"}");
+                File.WriteAllText(Path.Combine(root, "orphan.json.bak"),
+                    "{\"SchemaVersion\":1,\"Id\":\"orphan\",\"Name\":\"Orphan\"}");
+                File.WriteAllText(Path.Combine(root, "legacy.json.bak"),
+                    "{\"SchemaVersion\":2,\"Id\":\"legacy\",\"Name\":\"Legacy\"}");
+
+                List<AtomicTestRecord> loaded = store.LoadAll();
+                AssertEqual(1, loaded.Count);
+                AssertEqual("one", loaded[0].Id);
+                AssertEqual("Main", loaded[0].Name);
+                AssertEqual(0, warnings.Count);
+
+                File.WriteAllText(Path.Combine(root, "bad.json"),
+                    "{\"SchemaVersion\":2,\"Id\":\"bad\",\"Name\":\"bad\"}");
+                loaded = store.LoadAll();
+                AssertEqual(1, loaded.Count);
+                AssertEqual(1, warnings.Count);
+                Assert(warnings[0].Contains("unsupported schema"), "unsupported schema of a main file still warns");
+
+                AtomicTestRecord recovered = store.TryLoadById("orphan");
+                Assert(recovered != null && recovered.Name == "Orphan", "backup stays recovery-only via TryLoad");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
         private static void TestFocusPrepends()
         {
             List<string> effective = HourFocusStack.BuildEffectiveOrder(

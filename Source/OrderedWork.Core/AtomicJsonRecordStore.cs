@@ -80,6 +80,10 @@ namespace OrderedWork.Core
                 Directory.CreateDirectory(directory);
                 foreach (string path in Directory.GetFiles(directory, "*.json"))
                 {
+                    if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
                     T? value = TryLoad(path);
                     if (value != null)
                     {
