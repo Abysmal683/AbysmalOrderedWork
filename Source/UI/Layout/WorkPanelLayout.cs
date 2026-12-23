@@ -740,26 +740,37 @@ namespace OrderedWork.UI.Layout
         }
 
         /// <summary>
-        /// B3: the zone-column toggle stays in the Work Control top bar without
-        /// the removed global Zones button. With equipment visible it sits to
-        /// the left of the Equipment slot; otherwise it occupies that slot clamped
-        /// to its width so it never overlaps Recommend.
+        /// B3 follow-up: lays out the direct Zones button and the zone-column
+        /// toggle together beside the Equipment slot. With equipment visible the
+        /// Zones button sits to its left and the toggle to the left of Zones;
+        /// when equipment is hidden Zones occupies that slot clamped to its width
+        /// and the toggle sits to the left with the same gap, so nothing overlaps
+        /// Recommend or the Equipment control.
         /// </summary>
-        public static void TopBarZoneToggleLayout(float equipmentSlotX,
-            float equipmentSlotWidth, bool equipmentVisible, float toggleWidth,
-            float gap, out float toggleX, out float shownWidth)
+        public static void TopBarZoneControlsLayout(float equipmentSlotX,
+            float equipmentSlotWidth, bool equipmentVisible,
+            float zonesButtonWidth, float toggleWidth, float gap,
+            out float zonesX, out float zonesWidth,
+            out float toggleX, out float toggleShownWidth)
         {
             float slotWidth = equipmentSlotWidth > 0f ? equipmentSlotWidth : 0f;
-            float width = toggleWidth > 0f ? toggleWidth : 0f;
-            float spacing = gap > 0f ? gap : 0f;
-            if (equipmentVisible)
+            if (slotWidth <= 0f)
             {
-                shownWidth = width;
-                toggleX = equipmentSlotX - spacing - width;
+                zonesX = equipmentSlotX;
+                zonesWidth = 0f;
+                toggleX = equipmentSlotX;
+                toggleShownWidth = 0f;
                 return;
             }
-            shownWidth = width < slotWidth ? width : slotWidth;
-            toggleX = equipmentSlotX + slotWidth - shownWidth;
+            float spacing = gap > 0f ? gap : 0f;
+            float wantedZones = zonesButtonWidth > 0f ? zonesButtonWidth : 0f;
+            zonesWidth = wantedZones < slotWidth ? wantedZones : slotWidth;
+            zonesX = equipmentVisible
+                ? equipmentSlotX - spacing - zonesWidth
+                : equipmentSlotX + slotWidth - zonesWidth;
+            float wantedToggle = toggleWidth > 0f ? toggleWidth : 0f;
+            toggleShownWidth = wantedToggle;
+            toggleX = zonesX - spacing - toggleShownWidth;
         }
 
         /// <summary>Lane content origin x inside the body for the toggle state.</summary>

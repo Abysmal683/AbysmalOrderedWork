@@ -249,7 +249,7 @@ namespace OrderedWork.Tests
             Run("Zone color source always follows the live area color", TestZoneColorSourceLive);
             Run("Zone manager metrics fit the reduced window and wrap actions", TestZoneManagerMetrics);
             Run("Details zone override switch and Zones button share a row without overlap", TestDetailsZoneRowLayout);
-            Run("Work Control top-bar zone toggle stays in place without the Zones button", TestWorkControlTopBarZoneToggleLayout);
+            Run("Work Control top-bar Zones button and zone toggle share Equipment row without overlap", TestWorkControlTopBarZoneControlsLayout);
             Run("Zone manager safe-zone header allocates title and chip widths dynamically", TestSafeZoneHeaderLayoutMetrics);
             Run("Normal-zone link rules mirror per-map pawn overrides", TestNormalZoneLinkRules);
             Run("Work Control zone column metrics stay hidden by default and align with rows",
@@ -7766,25 +7766,46 @@ namespace OrderedWork.Tests
             AssertEqualFloat(0f, negativeGap);
         }
 
-        private static void TestWorkControlTopBarZoneToggleLayout()
+        private static void TestWorkControlTopBarZoneControlsLayout()
         {
-            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(900f, 80f, true, 104f, 4f,
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(900f, 80f, true,
+                80f, 104f, 4f, out float zonesX, out float zonesWidth,
                 out float visibleX, out float visibleWidth);
+            AssertEqualFloat(80f, zonesWidth);
             AssertEqualFloat(104f, visibleWidth);
-            AssertEqualFloat(900f - 4f - 104f, visibleX);
-            Assert(visibleX + visibleWidth <= 900f - 4f,
-                "the visible Equipment slot keeps its gap from the zone toggle");
+            AssertEqualFloat(900f - 4f - 80f, zonesX);
+            AssertEqualFloat(900f - 4f - 80f, visibleX + visibleWidth + 4f);
+            Assert(zonesX + zonesWidth <= 900f - 4f,
+                "the visible Equipment slot keeps its gap from the Zones button");
+            Assert(visibleX + visibleWidth <= zonesX - 4f,
+                "the zone toggle keeps its gap left of the Zones button");
 
-            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(900f, 80f, false, 104f, 4f,
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(900f, 80f, false,
+                80f, 104f, 4f, out float hiddenZonesX, out float hiddenZonesWidth,
                 out float hiddenX, out float hiddenWidth);
-            AssertEqualFloat(80f, hiddenWidth);
-            AssertEqualFloat(900f, hiddenX);
-            AssertEqualFloat(980f, hiddenX + hiddenWidth);
-            Assert(hiddenX + hiddenWidth <= 900f + 80f + 4f,
-                "the hidden Equipment slot keeps the zone toggle clear of Recommend");
+            AssertEqualFloat(80f, hiddenZonesWidth);
+            AssertEqualFloat(900f, hiddenZonesX);
+            AssertEqualFloat(980f, hiddenZonesX + hiddenZonesWidth);
+            AssertEqualFloat(104f, hiddenWidth);
+            AssertEqualFloat(hiddenZonesX - 4f - 104f, hiddenX);
+            Assert(hiddenZonesX + hiddenZonesWidth <= 900f + 80f + 4f,
+                "the hidden Equipment slot keeps Zones clear of Recommend");
 
-            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(0f, 0f, false, 104f, 4f,
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(900f, 60f, true,
+                80f, 104f, 4f, out float narrowZonesX, out float narrowZonesWidth,
+                out float narrowX, out float narrowWidth);
+            AssertEqualFloat(60f, narrowZonesWidth);
+            AssertEqualFloat(900f - 4f - 60f, narrowZonesX);
+            AssertEqualFloat(104f, narrowWidth);
+            AssertEqualFloat(narrowZonesX - 4f - 104f, narrowX);
+            Assert(narrowX + narrowWidth <= narrowZonesX - 4f,
+                "a narrow Equipment slot still leaves a gap before Zones");
+
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(0f, 0f, false,
+                80f, 104f, 4f, out float emptyZonesX, out float emptyZonesWidth,
                 out float emptyX, out float emptyWidth);
+            AssertEqualFloat(0f, emptyZonesWidth);
+            AssertEqualFloat(0f, emptyZonesX);
             AssertEqualFloat(0f, emptyWidth);
             AssertEqualFloat(0f, emptyX);
         }

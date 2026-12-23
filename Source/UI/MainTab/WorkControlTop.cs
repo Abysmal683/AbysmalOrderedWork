@@ -29,10 +29,21 @@ namespace OrderedWork.UI
                     TooltipHandler.TipRegion(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
                 }
             }
-            WorkControlZoneColumnMetrics.TopBarZoneToggleLayout(
+            WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(
                 clothesRect.x, clothesRect.width, showEquipment,
-                ZoneColumnToggleWidth, UiSpacing.Gap,
+                clothesRect.width, ZoneColumnToggleWidth, UiSpacing.Gap,
+                out float zonesX, out float zonesWidth,
                 out float zoneColumnX, out float zoneColumnWidth);
+            Rect zonesRect = new Rect(zonesX, clothesRect.y, zonesWidth,
+                clothesRect.height);
+            if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
+            {
+                Find.WindowStack.Add(new Dialog_ZoneManager());
+            }
+            if (Mouse.IsOver(zonesRect))
+            {
+                TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Manage this map's zones"));
+            }
             Rect zoneColumnRect = new Rect(zoneColumnX, clothesRect.y,
                 zoneColumnWidth, clothesRect.height);
             bool zoneColumn = OrderedWorkMod.Settings != null
