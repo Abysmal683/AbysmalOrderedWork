@@ -299,6 +299,12 @@ namespace OrderedWork.Tests
             Run("Safe zone selection is stable after restoring a safe zone", TestSafeZoneSelectionStableAfterSwitch);
             Run("Safe zone threat need requires real hostile or manhunter pawns with fresh cache",
                 TestSafeZoneThreatRules);
+            Run("Safe zone active threat gating rejects downed sleeping inactive and hidden threats",
+                TestSafeZoneActiveThreatRules);
+            Run("Safe zone threat cell predicate requires an inside standable resolved safe zone",
+                TestSafeZoneThreatCellRules);
+            Run("Safe zone per-pawn selection remains driven by distance and temperature",
+                TestSafeZonePerPawnSelectionPreserved);
             Run("Safe zone comfort weight and richness score value bigger richer areas",
                 TestSafeZoneComfortScore);
             Run("Safe zone selection prefers richer and food-rich areas on a distance tie",
@@ -9625,6 +9631,110 @@ namespace OrderedWork.Tests
             Assert(!SafeZoneRules.ShouldAssign(restored.HasSelection, restored.CurrentMatched,
                     restored.CurrentSafe, false),
                 "Stable safe selection is a no-op");
+        }
+
+        private static void TestSafeZoneActiveThreatRules()
+        {
+            Assert(SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, false, false, false),
+                "Visible awake hostile pawns are active threats");
+            Assert(SafeZoneRules.IsActiveThreat(true, false, true, false, true,
+                    false, false, false, false, false, false),
+                "Visible awake manhunter pawns are active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, false, false, false, true,
+                    false, false, false, false, false, false),
+                "Neutral pawns are never active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, true, true,
+                    false, false, false, false, false, false),
+                "Dead hostile pawns are not active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, false,
+                    false, false, false, false, false, false),
+                "Unspawned hostile pawns are not active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    true, false, false, false, false, false),
+                "Downed hostile pawns are not active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, true, false, false, false, false),
+                "Sleeping hostile pawns are not active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, true, false, false, false),
+                "Unconscious hostile pawns are not active threats");
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, true, false, false),
+                "Dormant or inactive hostile pawns are not active threats");
+
+            Assert(!SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, false, true, false),
+                "Invisible undetected hostile pawns are ignored");
+            Assert(SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, false, true, true),
+                "Invisible detected hostile pawns are active threats");
+            Assert(SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, false, false, false),
+                "Visible hostile pawns are active threats even without detection");
+            Assert(SafeZoneRules.IsActiveThreat(true, true, false, false, true,
+                    false, false, false, false, false, true),
+                "Visible detected hostile pawns are active threats");
+
+            Assert(SafeZoneRules.IsThreatVisible(false, false),
+                "Visible threats stay visible without detection");
+            Assert(SafeZoneRules.IsThreatVisible(false, true),
+                "Visible detected threats stay visible");
+            Assert(SafeZoneRules.IsThreatVisible(true, true),
+                "Detected invisible threats become visible");
+            Assert(!SafeZoneRules.IsThreatVisible(true, false),
+                "Invisible undetected threats stay hidden");
+        }
+
+        private static void TestSafeZoneThreatCellRules()
+        {
+            Assert(SafeZoneRules.IsThreatCellInSafeZone(true, true),
+                "Inside an area on a standable cell is a valid threat cell");
+            Assert(!SafeZoneRules.IsThreatCellInSafeZone(false, true),
+                "Outside the area is not a valid threat cell");
+            Assert(!SafeZoneRules.IsThreatCellInSafeZone(true, false),
+                "Inside a wall or non-standable cell is not a valid threat cell");
+            Assert(!SafeZoneRules.IsThreatCellInSafeZone(false, false),
+                "Outside on a non-standable cell is not a valid threat cell");
+
+            Assert(SafeZoneRules.HasThreatNeed(1, true),
+                "Resolved safe-zone areas with an active in-area threat create a threat need");
+            Assert(!SafeZoneRules.HasThreatNeed(0, true),
+                "No active in-area threat means no threat need");
+            Assert(!SafeZoneRules.HasThreatNeed(3, false),
+                "No resolved safe-zone candidate areas never create a false alarm");
+            Assert(!SafeZoneRules.HasThreatNeed(-1, true),
+                "Negative in-area counts do not create a threat need");
+        }
+
+        private static void TestSafeZonePerPawnSelectionPreserved()
+        {
+            SafeZoneWeights weights = SafeZoneWeights.Default;
+            SafeZoneCandidate coldArea = SafeCandidate("cold", 1f,
+                SafeZoneRules.TemperatureScore(5f, 0f, 10f), 1f,
+                SafeZoneRules.DistanceScore(4f));
+            coldArea.Comfort = 0.5f;
+            SafeZoneCandidate warmArea = SafeCandidate("warm", 1f,
+                SafeZoneRules.TemperatureScore(24f, 0f, 10f), 1f,
+                SafeZoneRules.DistanceScore(4f));
+            warmArea.Comfort = 0.5f;
+            SafeZoneDecision coldPawn = SafeZoneRules.Select("",
+                new[] { coldArea, warmArea }, weights);
+            AssertEqual("cold", coldPawn.Key);
+
+            SafeZoneCandidate coldForWarmPawn = SafeCandidate("cold", 1f,
+                SafeZoneRules.TemperatureScore(5f, 20f, 30f), 1f,
+                SafeZoneRules.DistanceScore(20f));
+            coldForWarmPawn.Comfort = 0.5f;
+            SafeZoneCandidate warmForWarmPawn = SafeCandidate("warm", 1f,
+                SafeZoneRules.TemperatureScore(24f, 20f, 30f), 1f,
+                SafeZoneRules.DistanceScore(2f));
+            warmForWarmPawn.Comfort = 0.5f;
+            SafeZoneDecision warmPawn = SafeZoneRules.Select("",
+                new[] { coldForWarmPawn, warmForWarmPawn }, weights);
+            AssertEqual("warm", warmPawn.Key);
+            Assert(coldPawn.Safe && warmPawn.Safe,
+                "Per-pawn distance and temperature still drive safe selection");
         }
 
         private static void TestSafeZoneThreatRules()

@@ -78,7 +78,7 @@ namespace OrderedWork.Services
             }
             if (map != null)
             {
-                ProcessMap(map, true, kind);
+                ProcessMap(map, true, kind, ResolveMapCandidates(map));
                 return;
             }
             if (Find.Maps == null)
@@ -90,7 +90,7 @@ namespace OrderedWork.Services
                 Map? current = Find.Maps[i];
                 if (current != null)
                 {
-                    ProcessMap(current, true, kind);
+                    ProcessMap(current, true, kind, ResolveMapCandidates(current));
                 }
             }
         }
@@ -474,16 +474,22 @@ namespace OrderedWork.Services
         }
 
         private static void ProcessMap(Map map, bool forceThreatRefresh,
-            SafeZoneTrigger trigger)
+            SafeZoneTrigger trigger, List<CandidateArea>? mapCandidates = null)
         {
             if (!SafeZoneRules.IsMapUsable(true, map.Disposed) || map.mapPawns == null)
             {
                 return;
             }
             ZoneAssignmentService.RefreshEffectiveNormalZones(map, false);
+            if (mapCandidates == null)
+            {
+                mapCandidates = ResolveMapCandidates(map);
+            }
             MapThreatSnapshot snapshot = GetThreatSnapshot(map, forceThreatRefresh);
             int snapshotAge = CurrentTick() - snapshot.BuiltTick;
-            bool threatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);
+            ThreatAreaCounts mapThreatCounts = CountThreatPoints(snapshot, mapCandidates);
+            bool threatPresent = SafeZoneRules.HasThreatNeed(
+                mapThreatCounts.InAreaStandable, mapCandidates.Count > 0);
             MapThreatState state = GetThreatState(map);
             bool threatStarted = state.Initialized && !state.LastThreatPresent && threatPresent;
             bool calmTransition = SafeZoneRules.IsCalmTransition(state.Initialized,
@@ -497,7 +503,8 @@ namespace OrderedWork.Services
                 LogMessage("threat_start map=" + map.uniqueID + " trigger=" + trigger
                     + " hostile=" + snapshot.HostileCount
                     + " manhunter=" + snapshot.ManhunterCount
-                    + " threats=" + snapshot.Points.Count);
+                    + " threats=" + snapshot.Points.Count
+                    + " threatsInArea=" + mapThreatCounts.InAreaStandable);
             }
             if (calmTransition)
             {
@@ -514,6 +521,9 @@ namespace OrderedWork.Services
             LogMessage("threat map=" + map.uniqueID + " points=" + snapshot.Points.Count
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
+                + " threatsInArea=" + mapThreatCounts.InAreaStandable
+                + " threatsOutsideArea=" + mapThreatCounts.OutsideArea
+                + " threatsNonStandable=" + mapThreatCounts.InAreaNonStandable
                 + " snapshotTick=" + snapshot.BuiltTick
                 + " cacheAge=" + snapshotAge
                 + " threatNeed=" + threatPresent);
@@ -558,22 +568,24 @@ namespace OrderedWork.Services
                         continue;
                     }
                 }
+                bool pawnThreatPresent = ComputePawnThreatPresent(pawn, map, snapshot,
+                    globalNames, component);
                 if (!IsEligiblePawn(pawn, map))
                 {
                     ineligible++;
-                    bool pendingRestore = !threatPresent && memory != null;
+                    bool pendingRestore = !pawnThreatPresent && memory != null;
                     LogSkip(pawn, effectiveTrigger,
                         pendingRestore ? "restore_ineligible" : "ineligible", null);
                     continue;
                 }
                 eligible++;
-                if (memory != null && threatPresent)
+                if (memory != null && pawnThreatPresent)
                 {
                     memory.threatSeen = true;
                 }
                 if (trigger == SafeZoneTrigger.Undraft && memory != null
                     && SafeZoneRules.ShouldReactivateAfterDraft(enabled,
-                        pawn.Drafted, true, threatPresent))
+                        pawn.Drafted, true, pawnThreatPresent))
                 {
                     LogMessage("trigger=" + effectiveTrigger + " reactivate pawn="
                         + PawnName(pawn) + " map=" + map.uniqueID
@@ -581,7 +593,7 @@ namespace OrderedWork.Services
                         + " threatNeed=true");
                 }
                 if (memory != null && memory.threatSeen
-                    && SafeZoneRules.ShouldRestoreRememberedArea(true, threatPresent))
+                    && SafeZoneRules.ShouldRestoreRememberedArea(true, pawnThreatPresent))
                 {
                     if (RestorePawn(pawn, map, entry!, memory, effectiveTrigger, snapshot))
                     {
@@ -621,6 +633,7 @@ namespace OrderedWork.Services
                 + " ineligible=" + ineligible + " threats=" + snapshot.Points.Count
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
+                + " threatsInArea=" + mapThreatCounts.InAreaStandable
                 + " snapshotTick=" + snapshot.BuiltTick
                 + " cacheAge=" + snapshotAge
                 + " threatNeed=" + threatPresent);

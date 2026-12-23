@@ -9,7 +9,7 @@ status: stale
 
 # Schedule focus reference
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides; Round 39-45: layered safe-zone overrides per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view switch, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, policy schema 9), removed map-selector link `UiMiniCheck`/metrics so map safe config is only via the scope picker, Details switch rows with whole-pawn `Reset overrides` + `Clipboard` directly visible (per-map reset and `Dialog_PawnZoneScopePicker` removed), global `Assign normal zone to all pawns` modal with link-aware/unlink actions; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — close via X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths` with explicit scope tooltips) and localized vanilla area default names (`ZoneAssignmentService.DefaultAreaName` → `ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat` over vanilla `AreaDefaultLabel` `Area {0}`/`Área {0}`, created through vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed equipment set schema<3 migration (current schema 3 only), legacy equipment settings/anchor migrations, `PolicySource.Legacy`, persisted `forced_apparel` overrides, `PassionWeightPolicy` migration, `verboseLogging` and dead Config helpers; suite 288).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides; Round 39-45: layered safe-zone overrides per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view switch, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, policy schema 9), removed map-selector link `UiMiniCheck`/metrics so map safe config is only via the scope picker, Details switch rows with whole-pawn `Reset overrides` + `Clipboard` directly visible (per-map reset and `Dialog_PawnZoneScopePicker` removed), global `Assign normal zone to all pawns` modal with link-aware/unlink actions; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — close via X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths` with explicit scope tooltips) and localized vanilla area default names (`ZoneAssignmentService.DefaultAreaName` → `ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat` over vanilla `AreaDefaultLabel` `Area {0}`/`Área {0}`, created through vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed equipment set schema<3 migration (current schema 3 only), legacy equipment settings/anchor migrations, `PolicySource.Legacy`, persisted `forced_apparel` overrides, `PassionWeightPolicy` migration, `verboseLogging` and dead Config helpers; suite 288; B1: strict active/visible safe-zone threats (`SafeZoneRules.IsActiveThreat`/`IsThreatVisible`/`IsThreatCellInSafeZone`/`HasThreatNeed(activeInArea, hasResolvedArea)`), active-filtered threat snapshots, candidate-area requirement, guarded invisibility/detection reflection, diagnostics and tests; suite 317).
 
 ## Runtime fields
 
@@ -428,11 +428,30 @@ and the 24 hour cells share the remaining width proportionally.
   names skipped). `SafeZoneTrigger` kinds `Manual`, `Draft`/`Undraft`, `Threat`/
   `ThreatChanged`/`HostileChange`, `MapChange`/`MapChanged`, `Spawn`/`Spawned`,
   `Load`/`Loaded`, `Periodic`, `Calm` (= 8); public `SafeZoneTriggers.Notify(kind,
-  map?)`. Per-map threat snapshots (`ConditionalWeakTable<Map, ...>`) count only live
-  hostile enemy pawns and manhunter pawns (`IsRealThreat`), are invalidated on every
-  trigger, checked for freshness/TTL and rebuilt on explicit apply.
+  map?)`. Per-map threat snapshots (`ConditionalWeakTable<Map, ...>`) keep only
+  active threats: live hostile/manhunter pawns that are spawned/non-dead, not
+  downed, awake/not sleeping/not unconscious, not dormant/inactive and visible
+  or detected (`SafeZoneRules.IsActiveThreat`/`IsThreatVisible`). Invisibility
+  and detection use guarded reflection over installed
+  `RimWorld.InvisibilityUtility` (`IsHiddenFromPlayer`/
+  `IsPsychologicallyInvisible`; `HediffComp_Invisibility` is hidden when
+  `visibleToPlayer` is false and not psychologically visible
+  (`ForcedVisible || FadePct > 0`), and `CompSightstealer.CheckDetected` reveals
+  via `BecomeVisible(false)`/`lastDetectedTick` with a 1200-tick window; a missing
+  API falls back to visible). `RestUtility.Awake`/`capacities.CanBeAwake` gate
+  sleep/unconscious, `CompCanBeDormant.Awake`, `CompActivity.IsActive`/
+  `Deactivated` and `RestUtility.IsDeactivated`/`IsSelfShutdown` gate
+  dormant/inactive. `HandleTrigger` resolves per-map candidate safe-zone areas
+  (effective map names + per-pawn own names) and passes them into `ProcessMap`;
+  `EvaluateForMap` resolves per-pawn candidates and sets `ThreatPresent` only
+  when `IsThreatCellInSafeZone(area[cell], map standable)` matches an active
+  point (`HasThreatNeed(activeInArea, hasResolvedArea)`), so no resolved
+  candidate areas means no trigger. Snapshots are invalidated on every trigger,
+  checked for freshness/TTL and rebuilt on explicit apply.
 - Candidate scoring: zone danger samples up to 16 cells and counts threats inside or within
-  12 cells; temperature compares sampled cells with
+  12 cells using the active-filtered snapshot points (nearby danger does not require the
+  threat to be inside the area, but `EnemyInside` requires an active point inside the area
+  on a standable cell); temperature compares sampled cells with
   `GenTemperature.ComfortableTemperatureRange(pawn)`; environment blends roof (0.4), light
   (0.3) and standable terrain (0.3); distance uses the nearest sampled cell; external rule
   bonuses are clamped to -1..1; per-area `AreaContentStats` caches cells (`area.TrueCount`),
@@ -465,6 +484,10 @@ and the 24 hour cells share the remaining width proportionally.
   `All`, General → Diagnostics checkbox `LogSafeZone`) covers trigger/evaluate/assign/skip
   details plus threat counts, cache age, weights, scores, decision inputs,
   `threat_start`/`calm`/`restore from-to`/`reactivate` lines and per-trigger summary.
+  B1 diagnostics add active `threats` plus `threatsInArea`/`threatsOutsideArea`/
+  `threatsNonStandable` and excluded `downed`/`sleeping`/`unconscious`/`inactive`/
+  `hidden` counts on evaluation/skip lines; a verbose `threat_filter` line
+  summarizes excluded threats once per snapshot, while summary counts stay active.
 - `SafeZoneApi`: `Evaluate(pawn, force)`, `ApplySafeZone(pawn)`, `EffectiveKeys(pawn)`,
   `RegisterRule`/`RegisterEvaluator` (return `IDisposable`), `UnregisterRule`,
   `ClearRules`, `SafeZoneChanged` event with `SafeZoneChangedEventArgs { Pawn, Map,
@@ -480,7 +503,7 @@ and the 24 hour cells share the remaining width proportionally.
   `Dialog_SafeZoneCandidatePicker`, `Dialog_SafeZoneScopePicker`,
   `Dialog_ZoneManagerApplyAllNormalZone`, and the Details Zone module. `UiMiniCheck` was
   removed in Round 48 with the map-selector link checks.
-- Pure test coverage (suite 288): `TestSafeZoneWeights`, `TestSafeZoneWeightedScore`,
+- Pure test coverage (suite 317): `TestSafeZoneWeights`, `TestSafeZoneWeightedScore`,
   `TestSafeZoneScoreHelpers`, `TestSafeZoneSelectionKeepsSafeCurrent`,
   `TestSafeZoneSelectionBestAndTieBreak`, `TestSafeZoneSelectionFallback`,
   `TestSafeZoneGuards`, `TestSafeZoneEffectiveList`, `TestSafeZoneKeyNormalization`,
@@ -496,7 +519,8 @@ and the 24 hour cells share the remaining width proportionally.
   `TestZonePickerSelection`, `TestZoneDefaultAreaName`,
   `TestApplyAllDialogSideBySideLayout`,
   `TestZoneCreateAvailability`, `TestZoneDeleteReassignState`,
-  `TestSafeZoneThreatRules`,
+  `TestSafeZoneThreatRules`, `TestSafeZoneActiveThreatRules`,
+  `TestSafeZoneThreatCellRules`, `TestSafeZonePerPawnSelectionPreserved`,
   `TestZonePickerWindowHeight`, `TestSafeZoneComfortScore`,
   `TestSafeZoneComfortTieBreak`, `TestSafeZoneCalmRestoreRules`,
   `TestSafeZoneEnemyInsideRules`, `TestSafeZoneMasterSwitch`,

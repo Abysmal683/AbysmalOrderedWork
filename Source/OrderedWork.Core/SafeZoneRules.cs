@@ -455,6 +455,57 @@ namespace OrderedWork.Core
             return hostileToPlayer || manhunter;
         }
 
+        /// <summary>
+        /// B1 S2: visibility/detection gate for a threat. A visible pawn is active
+        /// even without detection; an invisible pawn is active only once detected.
+        /// </summary>
+        public static bool IsThreatVisible(bool invisible, bool detected)
+        {
+            return !invisible || detected;
+        }
+
+        /// <summary>
+        /// B1 S1/S2: strict active threat classification. Keeps IsRealThreat
+        /// (pawn, spawned, alive, hostile or manhunter) and additionally rejects
+        /// downed, sleeping, unconscious, dormant/inactive and invisible undetected
+        /// pawns. Visible or detected threats remain active.
+        /// </summary>
+        public static bool IsActiveThreat(bool isPawn, bool hostileToPlayer,
+            bool manhunter, bool dead, bool spawned, bool downed, bool sleeping,
+            bool unconscious, bool dormantOrInactive, bool invisible, bool detected)
+        {
+            if (!IsRealThreat(isPawn, hostileToPlayer, manhunter, dead, spawned))
+            {
+                return false;
+            }
+            if (downed || sleeping || unconscious || dormantOrInactive)
+            {
+                return false;
+            }
+            return IsThreatVisible(invisible, detected);
+        }
+
+        /// <summary>
+        /// B1 S1: a threat point only triggers a safe zone when its cell is inside
+        /// a resolved safe-zone area and the map reports the cell as standable /
+        /// traversable (adapter passes the map standable flag; pure input).
+        /// </summary>
+        public static bool IsThreatCellInSafeZone(bool insideArea, bool standable)
+        {
+            return insideArea && standable;
+        }
+
+        /// <summary>
+        /// B1 S1: strict safe-zone trigger need. At least one active in-area
+        /// standable threat point and at least one resolved eligible safe-zone area
+        /// are required; no resolved candidate area means no trigger.
+        /// </summary>
+        public static bool HasThreatNeed(int activeThreatsInSafeZone,
+            bool hasResolvedArea)
+        {
+            return hasResolvedArea && activeThreatsInSafeZone > 0;
+        }
+
         public static bool HasThreatNeed(int threatCount)
         {
             return threatCount > 0;

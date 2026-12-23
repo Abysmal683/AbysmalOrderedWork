@@ -70,6 +70,7 @@ namespace OrderedWork.Services
         {
             public IntVec3 Cell;
             public float Weight;
+            public bool Standable;
         }
 
         private sealed class MapThreatSnapshot
@@ -77,6 +78,11 @@ namespace OrderedWork.Services
             public int BuiltTick = -1;
             public int HostileCount;
             public int ManhunterCount;
+            public int ExcludedDowned;
+            public int ExcludedSleeping;
+            public int ExcludedUnconscious;
+            public int ExcludedInactive;
+            public int ExcludedHidden;
             public List<ThreatPoint> Points = new List<ThreatPoint>();
             public Dictionary<Area, AreaContentStats> AreaContents =
                 new Dictionary<Area, AreaContentStats>();
@@ -119,6 +125,14 @@ namespace OrderedWork.Services
             public int ThreatCount;
             public int HostileCount;
             public int ManhunterCount;
+            public int ThreatInAreaCount;
+            public int ThreatOutsideAreaCount;
+            public int ThreatNonStandableCount;
+            public int ExcludedDowned;
+            public int ExcludedSleeping;
+            public int ExcludedUnconscious;
+            public int ExcludedInactive;
+            public int ExcludedHidden;
             public int SnapshotTick = -1;
             public int SnapshotAgeTicks;
             public string CandidateScores = "";
@@ -341,6 +355,14 @@ namespace OrderedWork.Services
                 + " threats=" + result.ThreatCount
                 + " hostile=" + result.HostileCount
                 + " manhunter=" + result.ManhunterCount
+                + " threatsInArea=" + result.ThreatInAreaCount
+                + " threatsOutsideArea=" + result.ThreatOutsideAreaCount
+                + " threatsNonStandable=" + result.ThreatNonStandableCount
+                + " excludedDowned=" + result.ExcludedDowned
+                + " excludedSleeping=" + result.ExcludedSleeping
+                + " excludedUnconscious=" + result.ExcludedUnconscious
+                + " excludedInactive=" + result.ExcludedInactive
+                + " excludedHidden=" + result.ExcludedHidden
                 + " cacheTick=" + result.SnapshotTick
                 + " cacheAge=" + result.SnapshotAgeTicks
                 + " weights=" + (string.IsNullOrEmpty(result.Weights)

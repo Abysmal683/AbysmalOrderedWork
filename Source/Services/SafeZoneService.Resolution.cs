@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using OrderedWork.Config;
@@ -82,9 +83,14 @@ namespace OrderedWork.Services
             result.ThreatCount = snapshot.Points.Count;
             result.HostileCount = snapshot.HostileCount;
             result.ManhunterCount = snapshot.ManhunterCount;
+            result.ExcludedDowned = snapshot.ExcludedDowned;
+            result.ExcludedSleeping = snapshot.ExcludedSleeping;
+            result.ExcludedUnconscious = snapshot.ExcludedUnconscious;
+            result.ExcludedInactive = snapshot.ExcludedInactive;
+            result.ExcludedHidden = snapshot.ExcludedHidden;
             result.SnapshotTick = snapshot.BuiltTick;
             result.SnapshotAgeTicks = CurrentTick() - snapshot.BuiltTick;
-            result.ThreatPresent = SafeZoneRules.HasThreatNeed(snapshot.Points.Count);
+            result.ThreatPresent = false;
             if (!result.Public.Eligible)
             {
                 return result;
@@ -99,6 +105,12 @@ namespace OrderedWork.Services
             List<string> names = SafeZoneStore.CopyEffectivePawnNames(component, entry,
                 map.uniqueID, globalNames);
             List<CandidateArea> candidates = ResolveCandidates(names, map);
+            ThreatAreaCounts threatCounts = CountThreatPoints(snapshot, candidates);
+            result.ThreatInAreaCount = threatCounts.InAreaStandable;
+            result.ThreatOutsideAreaCount = threatCounts.OutsideArea;
+            result.ThreatNonStandableCount = threatCounts.InAreaNonStandable;
+            result.ThreatPresent = SafeZoneRules.HasThreatNeed(
+                threatCounts.InAreaStandable, candidates.Count > 0);
             Area? currentArea = pawn.playerSettings?.AreaRestrictionInPawnCurrentMap;
             result.CurrentArea = currentArea;
             result.Public.CurrentKey = "";
@@ -155,6 +167,95 @@ namespace OrderedWork.Services
                 }
             }
             return result;
+        }
+
+        private sealed class ThreatAreaCounts
+        {
+            public int InAreaStandable;
+            public int InAreaNonStandable;
+            public int OutsideArea;
+        }
+
+        private static List<CandidateArea> ResolveMapCandidates(Map map)
+        {
+            List<string> names = new List<string>();
+            names.AddRange(SafeZoneStore.CopyEffectiveMapNames(map.uniqueID));
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component?.entries != null)
+            {
+                for (int i = 0; i < component.entries.Count; i++)
+                {
+                    PawnWorkOrder? entry = component.entries[i];
+                    if (entry == null)
+                    {
+                        continue;
+                    }
+                    Pawn? pawn = entry.pawn;
+                    if (pawn == null || pawn.Map != map)
+                    {
+                        continue;
+                    }
+                    PawnSafeZoneList? own = SafeZoneStore.FindPawnMapList(entry,
+                        map.uniqueID);
+                    if (own == null)
+                    {
+                        continue;
+                    }
+                    List<string> ownNames = SafeZoneRules.NormalizeNames(own.names);
+                    for (int n = 0; n < ownNames.Count; n++)
+                    {
+                        names.Add(ownNames[n]);
+                    }
+                }
+            }
+            return ResolveCandidates(names, map);
+        }
+
+        private static ThreatAreaCounts CountThreatPoints(MapThreatSnapshot snapshot,
+            List<CandidateArea> candidates)
+        {
+            ThreatAreaCounts counts = new ThreatAreaCounts();
+            for (int i = 0; i < snapshot.Points.Count; i++)
+            {
+                ThreatPoint point = snapshot.Points[i];
+                bool inside = false;
+                for (int c = 0; c < candidates.Count; c++)
+                {
+                    Area? area = candidates[c].Area;
+                    if (area != null && area[point.Cell])
+                    {
+                        inside = true;
+                        break;
+                    }
+                }
+                if (!inside)
+                {
+                    counts.OutsideArea++;
+                    continue;
+                }
+                if (SafeZoneRules.IsThreatCellInSafeZone(true, point.Standable))
+                {
+                    counts.InAreaStandable++;
+                }
+                else
+                {
+                    counts.InAreaNonStandable++;
+                }
+            }
+            return counts;
+        }
+
+        private static bool ComputePawnThreatPresent(Pawn pawn, Map map,
+            MapThreatSnapshot snapshot, List<string> globalNames,
+            OrderedWorkGameComponent? component)
+        {
+            PawnWorkOrder? entry = component?.GetEntry(pawn);
+            List<string> names = SafeZoneStore.CopyEffectivePawnNames(component, entry,
+                map.uniqueID, globalNames);
+            List<CandidateArea> candidates = ResolveCandidates(names, map);
+            ThreatAreaCounts counts = CountThreatPoints(snapshot, candidates);
+            return SafeZoneRules.HasThreatNeed(counts.InAreaStandable,
+                candidates.Count > 0);
         }
 
         private static List<CandidateArea> ResolveCandidates(List<string> names, Map map)
@@ -488,7 +589,9 @@ namespace OrderedWork.Services
         {
             for (int i = 0; i < snapshot.Points.Count; i++)
             {
-                if (area[snapshot.Points[i].Cell])
+                ThreatPoint point = snapshot.Points[i];
+                if (SafeZoneRules.IsThreatCellInSafeZone(area[point.Cell],
+                    point.Standable))
                 {
                     return true;
                 }
@@ -640,6 +743,258 @@ namespace OrderedWork.Services
             return state;
         }
 
+        private sealed class ThreatBuildStats
+        {
+            public int HostileCount;
+            public int ManhunterCount;
+            public int ExcludedDowned;
+            public int ExcludedSleeping;
+            public int ExcludedUnconscious;
+            public int ExcludedInactive;
+            public int ExcludedHidden;
+        }
+
+        private static class ThreatVisibilityApi
+        {
+            private static readonly object Gate = new object();
+            private static bool resolved;
+            private static MethodInfo? isHiddenFromPlayer;
+            private static MethodInfo? isPsychologicallyInvisible;
+            private static Type? sightstealerType;
+            private static FieldInfo? sightstealerLastDetectedTick;
+
+            public static void EnsureResolved()
+            {
+                if (resolved)
+                {
+                    return;
+                }
+                lock (Gate)
+                {
+                    if (resolved)
+                    {
+                        return;
+                    }
+                    resolved = true;
+                    try
+                    {
+                        Type? utility = typeof(Pawn).Assembly.GetType(
+                            "RimWorld.InvisibilityUtility", false);
+                        if (utility != null)
+                        {
+                            isHiddenFromPlayer = utility.GetMethod(
+                                "IsHiddenFromPlayer",
+                                BindingFlags.Public | BindingFlags.Static, null,
+                                new[] { typeof(Pawn) }, null);
+                            isPsychologicallyInvisible = utility.GetMethod(
+                                "IsPsychologicallyInvisible",
+                                BindingFlags.Public | BindingFlags.Static, null,
+                                new[] { typeof(Pawn) }, null);
+                        }
+                        sightstealerType = typeof(Pawn).Assembly.GetType(
+                            "RimWorld.CompSightstealer", false);
+                        if (sightstealerType != null)
+                        {
+                            sightstealerLastDetectedTick = sightstealerType.GetField(
+                                "lastDetectedTick",
+                                BindingFlags.Instance | BindingFlags.NonPublic);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        isHiddenFromPlayer = null;
+                        isPsychologicallyInvisible = null;
+                        sightstealerType = null;
+                        sightstealerLastDetectedTick = null;
+                    }
+                }
+            }
+
+            public static bool HasInvisibilityApi => isHiddenFromPlayer != null
+                || isPsychologicallyInvisible != null;
+
+            public static MethodInfo? HiddenFromPlayerMethod => isHiddenFromPlayer;
+            public static MethodInfo? PsychologicallyInvisibleMethod
+                => isPsychologicallyInvisible;
+            public static Type? SightstealerType => sightstealerType;
+            public static FieldInfo? SightstealerLastDetectedTick
+                => sightstealerLastDetectedTick;
+
+            public static bool InvokeBool(MethodInfo? method, Pawn pawn)
+            {
+                if (method == null)
+                {
+                    return false;
+                }
+                try
+                {
+                    object? value = method.Invoke(null, new object[] { pawn });
+                    return value is bool flag && flag;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
+        private static void GetThreatRestState(Pawn pawn, out bool sleeping,
+            out bool unconscious)
+        {
+            sleeping = false;
+            unconscious = false;
+            try
+            {
+                bool canBeAwake = pawn.health?.capacities?.CanBeAwake ?? true;
+                if (!canBeAwake)
+                {
+                    unconscious = true;
+                    return;
+                }
+                if (!RestUtility.Awake(pawn))
+                {
+                    sleeping = true;
+                }
+            }
+            catch (Exception)
+            {
+                // Missing health/rest APIs fall back to awake.
+            }
+        }
+
+        private static bool IsThreatInactive(Pawn pawn)
+        {
+            try
+            {
+                if (pawn.canBeDormant != null && !pawn.canBeDormant.Awake)
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // Optional dormant API fallback: treat as active.
+            }
+            try
+            {
+                if (pawn.activity != null
+                    && (!pawn.activity.IsActive || pawn.activity.Deactivated))
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // Optional activity API fallback: treat as active.
+            }
+            try
+            {
+                if (RestUtility.IsDeactivated(pawn)
+                    || RestUtility.IsSelfShutdown(pawn))
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // Optional mechanoid state API fallback: treat as active.
+            }
+            return false;
+        }
+
+        private static void GetThreatVisibility(Pawn pawn, out bool invisible,
+            out bool detected)
+        {
+            invisible = false;
+            detected = true;
+            ThreatVisibilityApi.EnsureResolved();
+            if (!ThreatVisibilityApi.HasInvisibilityApi)
+            {
+                return;
+            }
+            bool hasHidden = ThreatVisibilityApi.HiddenFromPlayerMethod != null;
+            bool hidden = hasHidden && ThreatVisibilityApi.InvokeBool(
+                ThreatVisibilityApi.HiddenFromPlayerMethod, pawn);
+            bool psychologicallyInvisible = ThreatVisibilityApi.InvokeBool(
+                ThreatVisibilityApi.PsychologicallyInvisibleMethod, pawn);
+            if (!hasHidden && ThreatVisibilityApi.PsychologicallyInvisibleMethod != null)
+            {
+                hidden = psychologicallyInvisible;
+            }
+            bool detectedBySightstealer = IsSightstealerDetected(pawn);
+            invisible = hidden || (psychologicallyInvisible && !detectedBySightstealer);
+            detected = !hidden || detectedBySightstealer;
+        }
+
+        private static bool IsSightstealerDetected(Pawn pawn)
+        {
+            Type? type = ThreatVisibilityApi.SightstealerType;
+            FieldInfo? field = ThreatVisibilityApi.SightstealerLastDetectedTick;
+            if (type == null || field == null)
+            {
+                return false;
+            }
+            try
+            {
+                List<ThingComp>? comps = pawn.AllComps;
+                if (comps == null)
+                {
+                    return false;
+                }
+                int tick = CurrentTick();
+                for (int i = 0; i < comps.Count; i++)
+                {
+                    ThingComp? comp = comps[i];
+                    if (comp == null || !type.IsInstanceOfType(comp))
+                    {
+                        continue;
+                    }
+                    object? value = field.GetValue(comp);
+                    if (value is int last && last > 0 && tick >= last
+                        && tick - last <= 1200)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Optional sightstealer detection fallback: rely on visibility.
+            }
+            return false;
+        }
+
+        private static bool IsStandableThreatCell(Map map, IntVec3 cell)
+        {
+            try
+            {
+                return cell.InBounds(map) && cell.Standable(map);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void LogThreatFilterSummary(Map map, MapThreatSnapshot snapshot)
+        {
+            if (snapshot.ExcludedDowned + snapshot.ExcludedSleeping
+                    + snapshot.ExcludedUnconscious + snapshot.ExcludedInactive
+                    + snapshot.ExcludedHidden <= 0)
+            {
+                return;
+            }
+            LogVerbose("threat_filter map=" + map.uniqueID
+                + " active=" + snapshot.Points.Count
+                + " hostile=" + snapshot.HostileCount
+                + " manhunter=" + snapshot.ManhunterCount
+                + " excludedDowned=" + snapshot.ExcludedDowned
+                + " excludedSleeping=" + snapshot.ExcludedSleeping
+                + " excludedUnconscious=" + snapshot.ExcludedUnconscious
+                + " excludedInactive=" + snapshot.ExcludedInactive
+                + " excludedHidden=" + snapshot.ExcludedHidden);
+        }
+
         private static MapThreatSnapshot GetThreatSnapshot(Map map, bool force)
         {
             MapThreatSnapshot? found;
@@ -657,12 +1012,18 @@ namespace OrderedWork.Services
             if (force || !SafeZoneRules.IsThreatSnapshotFresh(snapshot.BuiltTick, tick,
                     PeriodicTicks))
             {
-                snapshot.Points = BuildThreatPoints(map, out int hostileCount,
-                    out int manhunterCount);
-                snapshot.HostileCount = hostileCount;
-                snapshot.ManhunterCount = manhunterCount;
+                ThreatBuildStats stats = new ThreatBuildStats();
+                snapshot.Points = BuildThreatPoints(map, stats);
+                snapshot.HostileCount = stats.HostileCount;
+                snapshot.ManhunterCount = stats.ManhunterCount;
+                snapshot.ExcludedDowned = stats.ExcludedDowned;
+                snapshot.ExcludedSleeping = stats.ExcludedSleeping;
+                snapshot.ExcludedUnconscious = stats.ExcludedUnconscious;
+                snapshot.ExcludedInactive = stats.ExcludedInactive;
+                snapshot.ExcludedHidden = stats.ExcludedHidden;
                 snapshot.AreaContents = new Dictionary<Area, AreaContentStats>();
                 snapshot.BuiltTick = tick;
+                LogThreatFilterSummary(map, snapshot);
             }
             return snapshot;
         }
@@ -677,15 +1038,13 @@ namespace OrderedWork.Services
             threatSnapshots = new ConditionalWeakTable<Map, MapThreatSnapshot>();
         }
 
-        private static List<ThreatPoint> BuildThreatPoints(Map map, out int hostileCount,
-            out int manhunterCount)
+        private static List<ThreatPoint> BuildThreatPoints(Map map, ThreatBuildStats stats)
         {
-            // S35: strict threat set = live hostile enemy pawns or manhunter pawns
-            // on this map. Fires, neutral/ambient animals and non-pawn targets from
-            // the attack-target cache never create a threat need.
+            // S35 + B1 S1/S2: strict active threat set = live hostile enemy pawns
+            // or manhunter pawns on this map that are awake, not downed, not
+            // dormant/inactive and visible or detected. Fires, neutral animals,
+            // non-pawn targets and hidden undetected enemies never create a threat.
             List<ThreatPoint> points = new List<ThreatPoint>();
-            hostileCount = 0;
-            manhunterCount = 0;
             Faction? player = Faction.OfPlayer;
             if (map.mapPawns?.AllPawnsSpawned == null)
             {
@@ -710,16 +1069,51 @@ namespace OrderedWork.Services
                 {
                     continue;
                 }
+                bool downed = pawn.Downed;
+                GetThreatRestState(pawn, out bool sleeping, out bool unconscious);
+                bool inactive = IsThreatInactive(pawn);
+                GetThreatVisibility(pawn, out bool invisible, out bool detected);
+                if (!SafeZoneRules.IsActiveThreat(true, hostile, manhunter, pawn.Dead,
+                    pawn.Spawned, downed, sleeping, unconscious, inactive, invisible,
+                    detected))
+                {
+                    if (downed)
+                    {
+                        stats.ExcludedDowned++;
+                    }
+                    else if (unconscious)
+                    {
+                        stats.ExcludedUnconscious++;
+                    }
+                    else if (sleeping)
+                    {
+                        stats.ExcludedSleeping++;
+                    }
+                    else if (inactive)
+                    {
+                        stats.ExcludedInactive++;
+                    }
+                    else
+                    {
+                        stats.ExcludedHidden++;
+                    }
+                    continue;
+                }
                 if (hostile)
                 {
-                    hostileCount++;
+                    stats.HostileCount++;
                 }
                 if (manhunter)
                 {
-                    manhunterCount++;
+                    stats.ManhunterCount++;
                 }
                 float weight = hostile ? 1.5f : 1f;
-                points.Add(new ThreatPoint { Cell = pawn.Position, Weight = weight });
+                points.Add(new ThreatPoint
+                {
+                    Cell = pawn.Position,
+                    Weight = weight,
+                    Standable = IsStandableThreatCell(map, pawn.Position)
+                });
             }
             return points;
         }
