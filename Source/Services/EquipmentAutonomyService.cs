@@ -60,6 +60,13 @@ namespace OrderedWork.Services
                 return;
             }
 
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            if (entry?.pendingWorkRestore?.IsPending == true)
+            {
+                HandlePendingRestore(pawn, entry, state, now);
+                return;
+            }
+
             string? skip = SkipReason(pawn);
             if (skip != null)
             {
@@ -68,7 +75,6 @@ namespace OrderedWork.Services
                 return;
             }
 
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry == null
                 || !EquipmentActionAvailability.HasAssignedSet(pawn, entry))
             {
@@ -113,6 +119,124 @@ namespace OrderedWork.Services
             }
         }
 
+        private static void HandlePendingRestore(Pawn pawn, PawnWorkOrder entry,
+            AutonomyState state, int now)
+        {
+            PendingWorkRestore pending = entry.pendingWorkRestore;
+            if (pending == null || !pending.IsPending)
+            {
+                return;
+            }
+            if (!pawn.IsColonistPlayerControlled || pawn.Dead || pawn.Destroyed
+                || !pawn.Spawned || pawn.MapHeld == null)
+            {
+                EquipmentExecutionService.ClearPendingWorkRestore(entry);
+                return;
+            }
+            if (EquipmentDressTracker.HasQueued(pawn)
+                || EquipmentDressTracker.HasCurrent(pawn))
+            {
+                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait equipment busy pawn="
+                    + pawn.LabelShort);
+                return;
+            }
+            if (HasActiveOrQueuedWork(pawn))
+            {
+                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait work active pawn="
+                    + pawn.LabelShort);
+                return;
+            }
+            bool hasAnchor = pending.anchorThingId > 0;
+            bool anchorExists = !hasAnchor
+                || AnchorExists(pawn.MapHeld, pending.anchorThingId);
+            if (PendingWorkRestoreRules.ShouldDiscardSession(pending.mapUniqueId,
+                pawn.MapHeld.uniqueID, hasAnchor, anchorExists))
+            {
+                EquipmentExecutionService.ClearPendingWorkRestore(entry);
+                EquipmentDiagnostics.Log("[OrderedWork][PostWork] discard pawn="
+                    + pawn.LabelShort + " map=" + pending.mapUniqueId
+                    + " currentMap=" + pawn.MapHeld.uniqueID
+                    + " anchor=" + pending.anchorThingId
+                    + " anchorExists=" + anchorExists);
+                return;
+            }
+            string? jobDefName = pawn.jobs?.curJob?.def?.defName;
+            bool sleeping = PendingWorkRestoreRules.IsSleepJobName(jobDefName);
+            bool trackedEquipmentJob = pawn.jobs?.curJob != null
+                && EquipmentDressTracker.IsTracked(pawn, pawn.jobs.curJob);
+            bool idle = pawn.jobs?.curJob == null || trackedEquipmentJob
+                || PendingWorkRestoreRules.IsIdleJobName(jobDefName);
+            bool shortNeedJob = !sleeping && !idle
+                && pawn.jobs?.curJob?.workGiverDef == null;
+            if (PendingWorkRestoreRules.BlocksMutation(sleeping, pawn.Downed,
+                pawn.Drafted, pawn.InMentalState, shortNeedJob))
+            {
+                if (PendingWorkRestoreRules.IsEatingJobName(jobDefName))
+                {
+                    pending.graceUntilTick = PendingWorkRestoreRules.GraceUntil(now);
+                    entry.orderVersion++;
+                }
+                EquipmentDiagnostics.Log("[OrderedWork][PostWork] wait pawn="
+                    + pawn.LabelShort + " sleeping=" + sleeping
+                    + " shortNeed=" + shortNeedJob + " downed=" + pawn.Downed
+                    + " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState
+                    + " job=" + (jobDefName ?? "-"));
+                return;
+            }
+            if (!PendingWorkRestoreRules.GraceElapsed(now, pending.graceUntilTick))
+            {
+                return;
+            }
+            try
+            {
+                EquipmentExecutionService.RestoreAfterWork(pawn, entry, pending, now);
+                state.NextAllowedTick = now + SuccessCooldownTicks;
+            }
+            catch (Exception exception)
+            {
+                state.NextAllowedTick = now + FailureCooldownTicks;
+                Log.ErrorOnce("[Ordered Work] Post-work restore failed: " + exception,
+                    817251);
+            }
+        }
+
+        private static bool HasActiveOrQueuedWork(Pawn pawn)
+        {
+            if (pawn.CurJob?.workGiverDef != null)
+            {
+                return true;
+            }
+            if (pawn.jobs?.jobQueue == null)
+            {
+                return false;
+            }
+            foreach (QueuedJob queued in pawn.jobs.jobQueue)
+            {
+                if (queued?.job?.workGiverDef != null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool AnchorExists(Map? map, int thingId)
+        {
+            if (map?.listerBuildings?.allBuildingsColonist == null || thingId <= 0)
+            {
+                return false;
+            }
+            foreach (Building building in map.listerBuildings.allBuildingsColonist)
+            {
+                if (building != null && building.thingIDNumber == thingId
+                    && building.Spawned && DressingAnchorService.IsEligible(building))
+                {
+                    return DressingAnchorService.IsAnchor(building);
+                }
+            }
+            return false;
+        }
+
         private static string? SkipReason(Pawn pawn)
         {
             if (!pawn.IsColonistPlayerControlled) return "not-player-colonist";
@@ -142,6 +266,16 @@ namespace OrderedWork.Services
                 // Autonomy must not replace a work tool with the idle/tag
                 // primary between individual work actions.
                 return "work-active";
+            }
+            string? jobDefName = pawn.jobs.curJob?.def?.defName;
+            if (PendingWorkRestoreRules.IsSleepJobName(jobDefName))
+            {
+                return "sleeping";
+            }
+            if (pawn.jobs.curJob != null
+                && !PendingWorkRestoreRules.IsIdleJobName(jobDefName))
+            {
+                return "need-job";
             }
             return null;
         }

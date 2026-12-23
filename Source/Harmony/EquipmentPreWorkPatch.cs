@@ -98,9 +98,15 @@ namespace OrderedWork.Harmony
     internal static class EquipmentDressCancellationPatch
     {
         [HarmonyPrefix]
-        private static void Prefix(Pawn_JobTracker __instance, out Job? __state)
+        private static void Prefix(Pawn_JobTracker __instance, JobCondition condition, out Job? __state)
         {
             __state = __instance?.curJob;
+            if (__state != null && __state.workGiverDef != null)
+            {
+                Pawn? pawn = __instance != null
+                    ? EquipmentPreWorkPatch.PawnRef(__instance) : null;
+                EquipmentPreWorkService.NoteWorkEnded(pawn, __state, condition);
+            }
         }
 
         [HarmonyPostfix]

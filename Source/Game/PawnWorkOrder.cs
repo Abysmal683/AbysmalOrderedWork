@@ -11,7 +11,7 @@ namespace OrderedWork.Data
     /// </summary>
     public class PawnWorkOrder : IExposable
     {
-        public const int CurrentPolicySchemaVersion = 9;
+        public const int CurrentPolicySchemaVersion = 10;
 
         public Pawn pawn = null!;
         public string pawnId = "";
@@ -55,6 +55,8 @@ namespace OrderedWork.Data
         public List<string> inventoryOrder = new List<string>();
         // Pawn-owned custom inventory groups created by generic add.
         public List<PawnInventoryGroup> inventoryGroups = new List<PawnInventoryGroup>();
+        // Post-work restore session, additive and normalized (presence means pending).
+        public PendingWorkRestore pendingWorkRestore = new PendingWorkRestore();
 
         /// <summary>
         /// Runtime-only: while the current tick is below this value, vanilla SetPriority
@@ -100,6 +102,7 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref equipmentOverrides, "equipmentOverrides", LookMode.Deep);
             Scribe_Collections.Look(ref inventoryOrder, "inventoryOrder", LookMode.Value);
             Scribe_Collections.Look(ref inventoryGroups, "inventoryGroups", LookMode.Deep);
+            Scribe_Deep.Look(ref pendingWorkRestore, "pendingWorkRestore");
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
@@ -117,6 +120,7 @@ namespace OrderedWork.Data
                 if (equipmentOverrides == null) equipmentOverrides = new List<PawnEquipmentOverride>();
                 if (inventoryOrder == null) inventoryOrder = new List<string>();
                 if (inventoryGroups == null) inventoryGroups = new List<PawnInventoryGroup>();
+                if (pendingWorkRestore == null) pendingWorkRestore = new PendingWorkRestore();
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -166,6 +170,8 @@ namespace OrderedWork.Data
             if (equipmentOverrides == null) equipmentOverrides = new List<PawnEquipmentOverride>();
             if (inventoryOrder == null) inventoryOrder = new List<string>();
             if (inventoryGroups == null) inventoryGroups = new List<PawnInventoryGroup>();
+            if (pendingWorkRestore == null) pendingWorkRestore = new PendingWorkRestore();
+            pendingWorkRestore.Normalize();
 
             PolicyValidation.Normalize(workOverrides);
             PolicyValidation.NormalizeWorkGivers(workGiverOrders);
@@ -184,6 +190,73 @@ namespace OrderedWork.Data
             PolicyValidation.NormalizeEquipmentOverrides(equipmentOverrides);
             PolicyValidation.NormalizePawnInventoryGroups(inventoryGroups);
             inventoryOrder = EquipmentInventoryOrder.Normalize(inventoryOrder);
+        }
+    }
+
+    /// <summary>
+    /// Persisted post-work restore marker. It carries the ended WorkType, the
+    /// session map id, a per-session identity and an optional recorded anchor and
+    /// origin. An invalid record normalizes to empty (not pending).
+    /// </summary>
+    public class PendingWorkRestore : IExposable
+    {
+        public string workTypeDefName = "";
+        public int mapUniqueId = -1;
+        public string sessionId = "";
+        public int anchorThingId;
+        public bool hasOrigin;
+        public int originX;
+        public int originZ;
+        public int recordedTick;
+        public int graceUntilTick;
+
+        public bool IsPending => mapUniqueId >= 0
+            && !string.IsNullOrWhiteSpace(workTypeDefName)
+            && !string.IsNullOrWhiteSpace(sessionId);
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
+            Scribe_Values.Look(ref mapUniqueId, "mapUniqueId", -1);
+            Scribe_Values.Look(ref sessionId, "sessionId", "");
+            Scribe_Values.Look(ref anchorThingId, "anchorThingId", 0);
+            Scribe_Values.Look(ref hasOrigin, "hasOrigin", false);
+            Scribe_Values.Look(ref originX, "originX", 0);
+            Scribe_Values.Look(ref originZ, "originZ", 0);
+            Scribe_Values.Look(ref recordedTick, "recordedTick", 0);
+            Scribe_Values.Look(ref graceUntilTick, "graceUntilTick", 0);
+            if (Scribe.mode == LoadSaveMode.LoadingVars
+                || Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                Normalize();
+            }
+        }
+
+        public void Normalize()
+        {
+            workTypeDefName = (workTypeDefName ?? "").Trim();
+            sessionId = (sessionId ?? "").Trim();
+            if (mapUniqueId < -1) mapUniqueId = -1;
+            if (anchorThingId < 0) anchorThingId = 0;
+            if (recordedTick < 0) recordedTick = 0;
+            if (graceUntilTick < 0) graceUntilTick = 0;
+            if (!IsPending)
+            {
+                Reset();
+            }
+        }
+
+        public void Reset()
+        {
+            workTypeDefName = "";
+            mapUniqueId = -1;
+            sessionId = "";
+            anchorThingId = 0;
+            hasOrigin = false;
+            originX = 0;
+            originZ = 0;
+            recordedTick = 0;
+            graceUntilTick = 0;
         }
     }
 }

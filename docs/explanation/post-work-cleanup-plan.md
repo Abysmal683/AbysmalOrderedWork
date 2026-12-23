@@ -3,59 +3,68 @@ title: post-work-cleanup-plan
 owner: TBD
 sources:
   - docs/explanation/post-work-cleanup-plan.md
-verified: 9ba4402
-status: stale
+verified: 2ab492e
+status: current
 ---
 
 # Post-work and inventory cleanup — implementation plan
 
-Last reviewed: 2026-12-09
+Last reviewed: **2026-12-22**
 
-This document records the design boundary. Inventory cleanup is now implemented
-for Equip Now and autonomous Equip Now; post-work restore and session-end
-cleanup remain pending.
+This document records the design boundary and current implementation. Inventory
+cleanup is implemented for Equip Now, autonomous Equip Now and post-work
+session end. Post-work restore and session-end inventory trim are implemented;
+runtime in-game validation remains pending.
 
 ## Current state
 
 - `EquipmentPreWorkService` prepares apparel, primary and inventory before direct
   and queued work jobs, then hands the pawn to the work job. It does **not**
-  queue inventory cleanup or PUAH marking (removed 2026-12-09); cleanup before a
-  work session belongs to the pending post-work/session-end flow.
+  queue inventory cleanup or PUAH marking (removed 2026-12-09); cleanup belongs
+  to Equip Now, idle autonomy and the post-work/session-end flow.
 - `EquipmentDressTracker` tracks the equipment jobs that belong to one dress
   attempt and can cancel them.
 - `EquipmentTransferService` stores a replaced primary/apparel or drops it near
   the pawn when storage fails.
 - `EquipmentExecutionService.DropNonRequiredInventory` remains manual UI cleanup.
-- `InventoryCleanupService` now releases non-required inventory on Equip Now and
-  autonomous Equip Now, using PUAH when detected or a grouped drop job
-  otherwise.
-- There is no `PendingWorkRestore`, no automatic work-session end cleanup, and
-  no automatic `TrimFixedInventory` yet.
+- `InventoryCleanupService` releases non-required inventory on Equip Now,
+  autonomous Equip Now and post-work restore, using PUAH when detected or a
+  grouped cleanup job otherwise. Post-work passes `trimExcess`, explicit
+  work-only defs, next-WorkType required defs and the session origin.
+- `PendingWorkRestore` is persisted in `PawnWorkOrder` (policy schema 10) and
+  drives the `EndCurrentJob` hook, pre-work cancellation and the autonomy
+  restore pass.
 - The anchor is the work-session storage reference; it is not a new container.
 
 ## Post-work contract
 
 `PendingWorkRestore` is persisted in `PawnWorkOrder`, scoped to the pawn and
-work type. It is not a static `Pawn`/`Thing` cache.
+work type. It is not a static `Pawn`/`Thing` cache. It stores the ended WorkType
+def name, session map id, equipment session identity, optional anchor thing id,
+session origin cell, recorded tick and grace-until tick; normalization clears
+invalid/blank sessions.
 
-On work end, the intended flow is:
+On work end, the implemented flow is:
 
-1. Record the ended WorkType, session map, and the equipment session identity.
-2. Run Equip Now with the WorkType tag excluded, so the normal/casual outfit and
-   primary are restored.
-3. Run inventory cleanup: required items stay, work-only items go to the chosen
-   anchor, and a cleanup basket may receive non-WorkType leftovers.
-4. Do not undress while sleeping in v1; use the eating grace and retry on wake or
-   the next safe idle window.
+1. Record the ended WorkType, session map id, session identity, nearest
+   compatible anchor and session origin; set the 300-tick grace deadline.
+2. Wait for the grace window and a safe, non-work, non-need state, then run the
+   normal equipment plan (apparel -> primary -> inventory) with the ended
+   WorkType tag excluded, restoring the civilian/normal outfit and primary.
+3. Run inventory cleanup: required items stay, work-only WorkType items go to
+   the nearest compatible anchor, non-WorkType leftovers go to a cleanup
+   basket/storage per the destination order, and surplus of required stacks is
+   trimmed to the plan target.
+4. Do not undress while sleeping in v1; sleep waits and retries on wake or the
+   next safe idle window. Eating resets the 300-tick grace.
 5. Do not mutate equipment while sleeping, downed, drafted, in a mental state,
-   or during a short need job.
+   during a short need job or while equipment jobs are active/queued.
 6. On the next work job:
    - same WorkType: cancel the pending restore and keep the work setup;
    - different WorkType: cancel the pending restore and let the new pre-work
      plan replace it;
-   - no work: process the restore after a short idle grace.
-7. Eating has a 300-tick grace; sleeping does not trigger automatic undressing
-   in v1. Restore after waking.
+   - no work: process the restore after the grace window in a safe idle state.
+7. Sleeping does not trigger automatic undressing in v1. Restore after waking.
 8. If the pawn changes map or the anchor/map disappears, discard the session;
    do not carry work clothes across maps.
 
@@ -74,13 +83,16 @@ mandatory, emergency, default and next-WorkType items.
 
 ## Inventory cleanup implementation
 
-`InventoryCleanupService` runs after the equipment plan on Equip Now and
-autonomous Equip Now, never before the work plan and not on ordinary pre-work.
+`InventoryCleanupService` runs after the equipment plan on Equip Now, autonomous
+Equip Now and post-work restore, never before the work plan and not on ordinary
+pre-work.
 
 It ignores items that are still required by:
 - a positive inventory target;
 - a selected apparel/primary plan;
-- a primary alternative.
+- a primary alternative;
+- the next queued WorkType's configured set (plus explicit next-WorkType keep
+  defs).
 
 When PUAH is detected at runtime, those non-required items are registered with
 `CompHauledToInventory`; the unload request is queued only after the dress jobs,
@@ -93,12 +105,15 @@ reserves the cell, and places the inventory stack directly:
   compatible anchor exists they are kept, never thrown;
 - other items go to the nearest anchor with `Allow cleanup drops at this anchor`;
 - if no release anchor storage is available they use map-wide accepting storage;
-- only when no storage accepts an item is it dropped at the pawn.
+- only when no storage accepts an item is it dropped at the pawn (or the
+  recorded session origin for post-work restore).
 
 Cleanup runs after the dress jobs and is skipped while working, with queued
-work, drafted, downed, in a mental state, or under a player-forced job.
+work, drafted, downed, in a mental state, or under a player-forced job. Worn
+pieces are targeted only when a queued removal/store job can move them;
+work-only clothing replaced by a storing wear job is routed to the work anchor.
 
-## Session-end inventory rules (pending)
+## Session-end inventory rules
 
 The session-end cleanup is not a per-tick trim.
 
@@ -115,13 +130,21 @@ Release rules:
 
 - keep entries still required by mandatory/emergency/default/next WorkType or
   forced overrides;
-- release work-only resources and tools;
-- try anchor storage first, then origin-side storage, then unlocked ground;
+- release work-only resources and tools (routed to the work anchor when one
+  exists, otherwise kept rather than thrown);
+- trim surplus of required stacks to the target with `SplitOff` into a
+  non-merging stack; the release quantity comes from the pure
+  `PendingWorkRestoreRules.SurplusToRelease` rule;
+- try anchor storage first, then origin-side storage, then unlocked ground near
+  the origin;
 - PUAH may later haul released spawned items normally;
 - never leave the pawn silently saturated because a later mod could move it.
 
 `Fixed` is the execution model; Dynamic remains legacy/save normalization only.
 There is no pre-dress trim. Trim happens at session end and only to the target.
+Mutations are never performed when the restored stack cannot be placed: the
+split falls back to origin-side ground, then absorbs back into the source stack
+rather than deleting or losing the item.
 
 ## PUAH compatibility
 
@@ -133,10 +156,14 @@ API contract.
 Rules:
 
 - no hard dependency;
-- do not call PUAH internals or force its unload jobs;
+- existing reflection bridge (`PickUpAndHaulCompat`) is the only compatibility
+  seam; no new PUAH internals or forced unload jobs are added in post-work;
 - do not steal or mark items that `CompHauledToInventory` owns;
 - leave released items spawned/stored with normal vanilla rules;
 - let PUAH consume them as normal haulables;
+- when restoring with PUAH available, replaced apparel is dropped normally
+  (`storeReplaced: false`) so PUAH can consume it as a normal haulable instead
+  of marking a newly stored stack;
 - if the mod is absent, the same path uses vanilla storage/drop.
 
 The anchor is the basket. No new basket building is introduced.
@@ -155,6 +182,19 @@ The anchor is the basket. No new basket building is introduced.
   emit primary equip jobs against Sidearms' hand.
 
 ## Test plan
+
+Automated pure coverage now asserts the post-work rules:
+
+- grace deadline and elapsed check (`PendingWorkRestoreRules.GraceUntil`
+  `GraceElapsed`, 300 ticks);
+- same-WorkType cancel/keep, different-WorkType cancel/replace and no-work
+  restore decisions (`ResolveWorkStart`);
+- map change and missing recorded anchor discard (`ShouldDiscardSession`);
+- sleeping/downed/drafted/mental/short-need mutation gates and sleep/eat/idle
+  job classification;
+- required-stack surplus math (`SurplusToRelease`) and policy schema 10.
+
+Runtime/in-game validation remains pending for the job/hook scenarios:
 
 1. End a WorkType and go idle: restore normal outfit after grace.
 2. Sleep/eat immediately after work: no undress; restore after waking/long idle.

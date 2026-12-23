@@ -3,7 +3,8 @@
 Branch: `feat/equipment-v1` (current)
 Source of truth: `docs/explanation/clothing-equipment-design.md`
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
-Baseline: build 0/0; 39 tests passing; no code changes yet.
+Status: v1 implementation slices reconciled with the logs through L192 and `equipment-next-batches.md` L322; suite 289; build 0/0; localization 0/0. Remaining items are runtime-only validation (see `## Pending runtime validation`).
+Historical baseline: build 0/0; 39 tests passing; no code changes yet.
 
 ## Specs
 
@@ -85,7 +86,7 @@ Baseline: build 0/0; 39 tests passing; no code changes yet.
   - Catalog cached per panel; sets reloaded on a 250-tick TTL.
   - Old clothing overview/preview/grid/list removed; localization warnings 0.
 
-- T9: Equip now and execution. In progress — first execution slice.
+- T9: Equip now and execution. Done (implemented through L36).
   - Resolver plan feeds `Equip now`.
   - Queues vanilla `JobDefOf.Wear` per missing apparel and `JobDefOf.Equip` for primary.
   - Uses map availability, reachability, forbid and pawn reservation checks.
@@ -94,7 +95,7 @@ Baseline: build 0/0; 39 tests passing; no code changes yet.
   - Feature toggle `equipmentEnabled`: hides UI/tab and skips jobs when off; WorkType equipment is inert. Master guards search-area UI.
   - Approved: automatic bounded coverage repair; vanilla fallback when no set; compact gizmo with temporary search widening; authorized interruptions cancel dress; apparel -> primary -> inventory.
   - Inventory execution is last and deferred until apparel/primary settles.
-  - Pending: workstation/home anchor model only; coverage repair, fallback, gizmo, interruption and the automatic pre-work hook landed in L32–L36.
+  - Implemented since the first slice: coverage repair, fallback, gizmo, interruption, the automatic pre-work hook (L32–L36) and the B6 anchor model/UI/search with wall-aware areas and overlap alert (L265–L318). Remaining: runtime-only validation.
   - Common Sense precedent reviewed: narrow `Pawn_JobTracker.StartJob` prefix, enqueue original before dress jobs, return false; no `TryTakeOrderedJob`.
   - No-worktable cases: use home/outfit-stand anchor for fishing/hunting/far cleaning, not pawn.
 
@@ -123,7 +124,7 @@ Baseline: build 0/0; 39 tests passing; no code changes yet.
   - One order; legacy cleanup (catalog/MoveCell out, schema 2, `EquipmentItemDetails`).
   - UI: no red; green/blue/yellow/gray; primary/substitute/reserver badges; `Set ready / Holes: N`; Available markers; full-cell deletion; unique New/Save As names.
   - Tests 75; build 0/0; localization 0/0.
-  - Still pending outside T13: Fase 4 (pawn tab), Fase 5 residuals, Fase 6 runtime, UI-LocalOrder multi-select.
+  - Implemented after T13: Fase 4 pawn Equipment tab (L159–L188) and UI-LocalOrder multi-select (L150). Remaining: Fase 6 runtime validation and any Fase 5 residual polish found in play.
 
 - T14: Mannequin preview in the Detail pane. Done.
   - Placement: right 70% Detail pane, `Detail | Mannequin`; Summary stays visible; no cell-area noise.
@@ -135,15 +136,26 @@ Baseline: build 0/0; 39 tests passing; no code changes yet.
   - Acceptance: selected set shown, blue substitutes shown as worn, no live pawn, no per-frame loads, per-item fallback, Detail/Compare unaffected.
   - Future: weapon slot, holes/yellow legend, exact stuff color.
 
-- T15: Pawn equipment Detail uses the real pawn plan. Planned, no code.
-  - Current: the pawn Equipment tab exists in `Dialog_WorkControlDetails.Equipment.cs`; its Detail previews the selected set and its summary rebuilds that set, not the pawn plan. The mannequin is neutral Human.
-  - Goal: Detail shows what the pawn will actually wear with active roles (Mandatory/Emergency/WorkType/Principal), overrides, real body/policy/stock and the real execution order. The selected set remains a preview.
-  - P1: real plan view (`EquipmentEffectivePlan.FromResolvedPlan`), analysis over the union of active sets, Summary weight/features/sources, status holes/stock; default Pawn plan.
-  - P2: source toggle Pawn/Selected set; in Pawn plan use the real pawn portrait for the preview (existing pawn, no new Pawn); synthetic mannequin remains for set preview.
-  - P3: expected vs worn mismatch, Equip now polish, overrides/stock status, cache invalidation per pawn/orderVersion/tick.
+- T15: Pawn equipment Detail uses the real pawn plan. Done — implemented in L159–L188.
+  - Implemented: real pawn plan default (`EquipmentPlanBuilder.Build` + `EquipmentEffectivePlan.FromResolvedPlan`), multi-set union analysis, Summary using plan items/primary/inventory, real pawn portrait, `Pawn plan | Set preview` toggle and cache invalidation. The pawn Equipment workspace, Cells/Addable/Weapons/Summary/inventory views, assigned-only Role sets, map-only exact-copy add/force/lock/release/remove/cancel flows and tests landed in L159–L188.
+  - Remaining: runtime visual/behavior validation only; no feature code is pending for T15.
+  - P1 (implemented): real plan view (`EquipmentEffectivePlan.FromResolvedPlan`), analysis over the union of active sets, Summary weight/features/sources, status holes/stock; default Pawn plan.
+  - P2 (implemented): source toggle Pawn/Selected set; in Pawn plan use the real pawn portrait for the preview (existing pawn, no new Pawn); synthetic mannequin remains for set preview.
+  - P3 (implemented; runtime validation pending): expected vs worn mismatch, Equip now polish, overrides/stock status, cache invalidation per pawn/orderVersion/tick.
   - Core tests: union active-set analysis, plan view mapping, source/primary/inventory. UI manual: roles, stock, mismatch, portrait, modes.
   - Decisions: exact Thing forced (option A); identical-copy rebind; no silent quality/durability downgrade; no hard UI reservation (the equip job reserves; show reserved/conflict); search text + quality + durability + cell compatibility; group identical copies; map floor/storage only; Quitar/Cancelar unequips or cancels but leaves the lock, Desbloquear releases; missing exact Thing keeps the lock and shows red. The cell module reuses the editor grid as a shared component; no cell-rule editing in the pawn tab.
   - UI contract (user): actual pawn portrait; assigned-only role lists (Emergency/Primary/Mandatory/Job, Job only when an active WorkType set exists); interactions instead of buttons: `+` beside the role header, drag to reorder, left-click select, right-click menu for modify/unassign, one Modificar button, never a literal delete. The cell module reuses the editor grid design and content (onion/layers + rows) so cells relate visually; no separate RPG redesign. Right-click cell: Bloquear/Desbloquear only; Quitar/Cancelar is one contextual action (pending order cancels, otherwise unequips the worn item without destroying). Adding from the map is forced by default and locks the cell; release with Desbloquear. Selecting a cell refreshes a **searchable** add panel with map floor/storage apparel only (no other pawn inventories, no already-worn items), showing quality, durability and stuff. Search must find the exact requested copy, not just one representative: identical copies grouped with count, different quality/durability/stuff separate. Adding sends the pawn to wear the selected **exact Thing** like a manual order; icon semi-transparent until worn, cancelable. No open-set action here and no overrides view; the editor owns set editing. Current-benefits summary for what is equipped right now.
+
+## Pending runtime validation
+
+Reconciled as implemented per the logs, not pending code:
+
+- UI-LocalOrder multi-select (L150).
+- T15 pawn Equipment Detail/workspace (L159–L188).
+- B6 anchor assignment, search origin, wall-aware areas, anchor lifecycle and overlap alert (L265–L318).
+- Post-work restore and session-end inventory cleanup/trim (equipment-next-batches L322).
+
+Genuine remaining work is runtime-only: in-game validation of Harmony equipment hooks, pre-work/interruption, post-work restore (sleep/eat grace, map/anchor discard, PUAH/vanilla cleanup), anchor configuration/UI, gizmo/palette and the T15 visual/interaction workspace. Fix any Fase 5 residual polish if a runtime defect appears.
 
 ## Deferred
 

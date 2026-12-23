@@ -114,6 +114,105 @@ namespace OrderedWork.Services
                 return -1;
             }
         }
+        internal static PostWorkRestoreOutcome RestoreAfterWork(Pawn pawn,
+            PawnWorkOrder entry, PendingWorkRestore pending, int now)
+        {
+            if (pawn == null || entry == null || pending == null || !pending.IsPending)
+            {
+                return PostWorkRestoreOutcome.None;
+            }
+            if (!CanExecute(pawn, entry) || pawn.MapHeld == null)
+            {
+                ClearPendingWorkRestore(entry);
+                return PostWorkRestoreOutcome.Discarded;
+            }
+            try
+            {
+                EquipmentCatalogSnapshot catalog = EquipmentCatalogBuilder.Build(pawn);
+                List<EquipmentSet> sets = EquipmentSetStore.LoadCached();
+                EquipmentPlan plan;
+                // The ended WorkType tag is deliberately excluded by passing no
+                // active WorkType while the pawn is in a non-work state, so the
+                // normal/Mandatory/Emergency/Principal plan and primary restore.
+                List<Job> jobs = BuildDressJobs(pawn, entry, catalog, sets,
+                    activeWorkOverride: null,
+                    searchRadiusOverride: null,
+                    wholeMap: OrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
+                    storeReplaced: !PickUpAndHaulCompat.IsAvailableFor(pawn),
+                    out plan);
+                WorkTypeDef? endedWorkType = DefDatabase<WorkTypeDef>
+                    .GetNamedSilentFail(pending.workTypeDefName);
+                HashSet<string> workOnlyDefs = InventoryCleanupService
+                    .ResolveConfiguredSetDefs(pending.workTypeDefName, sets);
+                HashSet<string> nextRequired = NextWorkTypeRequiredDefs(pawn, sets);
+                IntVec3 origin = pending.hasOrigin
+                    && new IntVec3(pending.originX, 0, pending.originZ).IsValid
+                    ? new IntVec3(pending.originX, 0, pending.originZ)
+                    : pawn.PositionHeld;
+                PathCostCache costs = new PathCostCache();
+                jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan, sets,
+                    endedWorkType, costs, ignoreBusy: true, dressJobs: jobs,
+                    trimExcess: true,
+                    extraWorkOnlyDefs: workOnlyDefs,
+                    extraRequiredDefs: nextRequired,
+                    origin: origin,
+                    ignoreThrottle: true,
+                    allowEmptyPlan: true,
+                    maxItems: int.MaxValue));
+                if (jobs.Count > 0)
+                {
+                    EquipmentDressTracker.Register(pawn, jobs, manual: false);
+                    EquipmentJobScheduler.EnqueueAutonomous(pawn, jobs);
+                }
+                ClearPendingWorkRestore(entry);
+                PickUpAndHaulCompat.TryQueueUnload(pawn);
+                EquipmentDiagnostics.Log("[OrderedWork][PostWork] restore pawn="
+                    + pawn.LabelShort + " workType=" + pending.workTypeDefName
+                    + " session=" + pending.sessionId
+                    + " jobs=" + jobs.Count
+                    + " selections=" + plan.Selections.Count
+                    + " inventory=" + plan.InventoryEntries.Count
+                    + " now=" + now);
+                return jobs.Count > 0
+                    ? PostWorkRestoreOutcome.Queued
+                    : PostWorkRestoreOutcome.Cleared;
+            }
+            catch (Exception exception)
+            {
+                Log.ErrorOnce("[Ordered Work] Post-work restore failed: " + exception,
+                    817250);
+                return PostWorkRestoreOutcome.None;
+            }
+        }
+
+        private static HashSet<string> NextWorkTypeRequiredDefs(Pawn pawn,
+            List<EquipmentSet> sets)
+        {
+            HashSet<string> required = new HashSet<string>(StringComparer.Ordinal);
+            if (pawn?.jobs?.jobQueue == null || sets == null)
+            {
+                return required;
+            }
+            foreach (QueuedJob queued in pawn.jobs.jobQueue)
+            {
+                WorkTypeDef? workType = queued?.job?.workGiverDef?.workType;
+                if (workType == null)
+                {
+                    continue;
+                }
+                foreach (string defName in InventoryCleanupService
+                    .ResolveConfiguredSetDefs(workType.defName, sets))
+                {
+                    if (!string.IsNullOrWhiteSpace(defName))
+                    {
+                        required.Add(defName);
+                    }
+                }
+                break;
+            }
+            return required;
+        }
+
         public static bool EquipApparelNow(Pawn pawn, Apparel apparel)
         {
             if (pawn == null || pawn.jobs == null || apparel == null

@@ -3,13 +3,13 @@ title: Equipment assignments — reference
 owner: TBD
 sources:
   - Source/Services/Equipment*.cs
-verified: 9ba4402
-status: stale
+verified: 2ab492e
+status: current
 ---
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 51: persisted `forced_apparel` override support removed; equipment sets accept current schema only).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289).
 
 
 Persistence split:
@@ -20,6 +20,7 @@ PawnWorkOrder
   emergencyEquipmentSetIds
   principalEquipmentSetIds
   equipmentOverrides
+  pendingWorkRestore (work type, session map id, session identity, anchor, origin, grace)
 
 WorkTypeConfig
   EquipmentSetId
@@ -122,9 +123,31 @@ normalized by kind + groupId + def; the last value wins.
 - Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker (click selects, double-click or `Assign` assigns, `New set` creates; Up/Down move, Enter confirms, Esc closes); drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
 - The metadata detail panel and the separate worn-apparel list were removed from this tab; the editor keeps the metadata panel.
 
+## Post-work restore
+
+- `PawnWorkOrder.pendingWorkRestore` is additive and normalized; invalid/blank
+  sessions clear to an empty record. The policy schema is 10.
+- Work end records the ended WorkType, map id, per-session identity, nearest
+  compatible anchor, origin cell and 300-tick grace deadline. The `EndCurrentJob`
+  prefix records it before the next queued job can start.
+- Pre-work cancels the pending restore on the next work job: the same WorkType
+  keeps the work setup; a different WorkType lets its pre-work plan replace it.
+- The autonomy pass restores the normal plan (WorkType tag excluded) after the
+  grace in a safe idle state. It never mutates while sleeping, downed, drafted,
+  in a mental state, during a short need job or with equipment jobs pending;
+  eating resets the grace. Map changes or a missing recorded anchor discard the
+  session.
+- The post-work cleanup keeps required/forced/mandatory/emergency/default/
+  next-WorkType items, releases work-only items to the work anchor, trims surplus
+  of required stacks to target with `SurplusToRelease`, routes other leftovers to
+  the cleanup basket/storage or origin-side ground, and never deletes an item.
+  PUAH uses the existing `PickUpAndHaulCompat` seam; replaced apparel is dropped
+  normally when PUAH is present so it remains a normal haulable.
+
 ## Save behavior
 
-- Fields are additive to `PawnWorkOrder`; old saves load with empty lists.
+- Fields are additive to `PawnWorkOrder`; old saves load with empty lists and an
+  empty pending-restore record (no legacy migration).
 - Equipment sets accept only the current schema (3); older set files are rejected and
   legacy `ClothingPresets` are not read.
 - The pawn Equipment tab manages Mandatory/Emergency/Principal and overrides. The WorkType palette manages the global `EquipmentSetId`.

@@ -3,13 +3,13 @@ title: Equipment system settings — reference
 owner: TBD
 sources:
   - Source/Config/OrderedWorkSettings.cs
-verified: 9ba4402
-status: stale
+verified: 2ab492e
+status: current
 ---
 
 # Equipment system settings — reference
 
-Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288).
+Last reviewed: **2026-12-22** (round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289).
 
 ## Settings layout
 
@@ -66,7 +66,7 @@ an enemy inside is multiplied by 0.25 and is never `IsSafe`. The effective enabl
 linked-maps layered: a per-pawn per-map `PawnSafeZoneList` entry's `enabledOverride` (`Inherit`/`On`/`Off`)
 wins (Inherit follows the effective map enabled). The effective map enabled is the map's
 `SafeZoneMapOverride.enabledDefault` when the map is unlinked (unique for this map),
-otherwise the per-save shared default (`safeZoneDefaultEnabled`). Policy schema 9 has no
+otherwise the per-save shared default (`safeZoneDefaultEnabled`). Policy schema 10 has no
 legacy pawn-wide fields or migrations: the zones/safe-zone module no longer accepts legacy
 saves (breaking), and the remaining legacy follow-up audit items outside the module were
 resolved in Round 51 (see `odd/tasks/legacy-cleanup-audit.md`). Toggling the shared or map default
@@ -82,7 +82,7 @@ via `ResolveNormalZoneOverrideSwitch`/`ToggleNormalZoneLink`), `Clipboard` copy/
 shared normal zone + per-map overrides + safe per-map config, and the directly visible
 whole-pawn two-phase `Reset overrides` (resets every override of the pawn keeping the shared
 base). Normal zones use the linked model: one per-pawn shared assignment
-(`hasSharedNormalZone`/`sharedNormalZoneUnrestricted`/`sharedNormalZoneArea`, schema 9)
+(`hasSharedNormalZone`/`sharedNormalZoneUnrestricted`/`sharedNormalZoneArea`, schema 10)
 inherited by linked maps plus per-map overrides (`zones[]` holds overrides only, explicit
 Unrestricted included).
 The Zone Manager map row has a session-only default-OFF `Follow map view` switch
@@ -266,29 +266,54 @@ Do not invent a worktable mapping.
 
 ## Inventory cleanup
 
-Equip Now and autonomous Equip Now release inventory items that the current
-equipment plan does not require.
+Equip Now, autonomous Equip Now and post-work restore release inventory items that
+the current equipment plan does not require.
 
-- No configuration toggle: PUAH is auto-detected.
-- With PUAH: items are registered as PUAH-hauled and PUAH queues its unload job.
+- No configuration toggle: PUAH is auto-detected through the existing
+  `PickUpAndHaulCompat` reflection bridge (no hard dependency, no new PUAH
+  internals).
+- With PUAH: non-required inventory items are registered as PUAH-hauled and
+  PUAH queues its unload job after the dress jobs. With PUAH available,
+  post-work restore drops replaced apparel normally (`storeReplaced: false`) so
+  PUAH can consume it as a normal haulable instead of marking a newly stored
+  stack.
 - Without PUAH: one `OrderedWork_CleanInventory` job per accepted destination
   cell walks there, reserves the cell, and places the inventory stack directly.
 - WorkType-sourced items go to the nearest compatible anchor and are stored
-  inside its radius; if no compatible anchor exists they are kept.
+  inside its radius; if no compatible anchor exists they are kept. The
+  post-work restore resolves work-only defs from the configured ended WorkType
+  set (cells, inventory groups and hand alternatives), even though that tag is
+  excluded from the normal restore plan.
 - Other items go to the nearest anchor with `Allow cleanup drops at this anchor`,
   then to accepted storage inside its radius, then map-wide accepting storage;
   storage includes stockpile zones, storage buildings/shelves, and compatible
   `IHaulDestination` containers such as mannequins and bookcases; only then to
-  the ground. Items transferred to a container use its `ThingOwner`.
-- Pre-work cleanup runs only when PUAH is absent; with PUAH the handoff remains
-  PUAH-only. A stale PUAH type is ignored unless the pawn actually has the comp.
-- Worn pieces are targeted only when a queued removal job exists, preventing
-  unreplaced clothing from being retried forever.
+  the ground (session origin for post-work restore when recorded, otherwise the
+  pawn cell). Items transferred to a container use its `ThingOwner`.
+- Equip Now, autonomous Equip Now and post-work restore are the cleanup entry
+  points; pre-work never queues cleanup or PUAH marking. A stale PUAH type is
+  ignored unless the pawn actually has the comp.
 - Cleanup runs after dress jobs; with PUAH the unload request is queued after
-  those jobs. A per-pawn 2500-tick cooldown and a 16-item cap bound cleanup jobs.
+  those jobs. A per-pawn 2500-tick cooldown and a 16-item cap bound Equip Now /
+  autonomous cleanup jobs; post-work restore is a single per-session pass bounded
+  by live inventory size and bypasses that short cleanup cooldown.
 - Cleanup is skipped while working, with queued work, drafted, downed, in a
   mental state, or under a player-forced job.
-- Post-work/session-end cleanup is not implemented yet; see
+- Worn pieces are targeted only when a queued removal job exists or a storing
+  wear job will move work-only clothing into inventory; revalidation keeps the
+  destination category (work-only vs other items) and preserves split trim
+  targets while filtering required defs and missing items live.
+- Post-work restore (`PendingWorkRestore`, policy schema 10) persists the ended
+  WorkType, session map id, session identity, optional anchor and origin, and
+  the 300-tick grace deadline. Restore runs the normal plan with the WorkType
+  tag excluded, trims required inventory surplus to target via `SurplusToRelease`
+  (releasing lower-priority alternatives first without deleting below target),
+  routes work-only items to the anchor, keeps required/forced/mandatory/
+  emergency/default/next-WorkType items, and discards the session on map change
+  or a missing recorded anchor. Mutation waits while sleeping, downed,
+  drafted, in a mental state or in a short need job; eating resets the grace.
+  The next work job cancels the pending restore, keeping the setup for the same
+  WorkType and letting pre-work replace it for a different WorkType. See
   `docs/explanation/post-work-cleanup-plan.md`.
 
 ## Gizmo search widening

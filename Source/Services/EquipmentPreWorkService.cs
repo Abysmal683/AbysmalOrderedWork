@@ -30,6 +30,109 @@ namespace OrderedWork.Services
         private static readonly ConditionalWeakTable<Pawn, PreWorkState> states =
             new ConditionalWeakTable<Pawn, PreWorkState>();
 
+        internal static void NoteWorkEnded(Pawn? pawn, Job? job, JobCondition condition)
+        {
+            if (pawn == null || job?.workGiverDef?.workType == null
+                || pawn.Dead || pawn.Destroyed || !pawn.Spawned || pawn.Map == null
+                || OrderedWorkMod.Settings == null
+                || !OrderedWorkMod.Settings.equipmentEnabled
+                || !pawn.IsColonistPlayerControlled)
+            {
+                return;
+            }
+            WorkTypeDef workType = job.workGiverDef.workType;
+            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            if (component == null)
+            {
+                return;
+            }
+            PawnWorkOrder? entry = component.GetEntry(pawn);
+            if (!HasEquipmentAssignment(entry, workType))
+            {
+                return;
+            }
+            entry ??= component.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                return;
+            }
+            int now = Find.TickManager?.TicksGame ?? 0;
+            Thing? anchor = DressingAnchorService.FindNearestAnchor(pawn, workType);
+            PendingWorkRestore pending = new PendingWorkRestore
+            {
+                workTypeDefName = workType.defName,
+                mapUniqueId = pawn.Map.uniqueID,
+                sessionId = Guid.NewGuid().ToString("N"),
+                anchorThingId = anchor?.thingIDNumber ?? 0,
+                hasOrigin = pawn.Position.IsValid,
+                originX = pawn.Position.x,
+                originZ = pawn.Position.z,
+                recordedTick = now,
+                graceUntilTick = PendingWorkRestoreRules.GraceUntil(now)
+            };
+            pending.Normalize();
+            entry.pendingWorkRestore = pending;
+            entry.orderVersion++;
+            EquipmentDiagnostics.Log("[OrderedWork][PostWork] record pawn="
+                + pawn.LabelShort + " workType=" + workType.defName
+                + " map=" + pending.mapUniqueId + " session=" + pending.sessionId
+                + " anchor=" + pending.anchorThingId
+                + " graceUntil=" + pending.graceUntilTick
+                + " condition=" + condition);
+        }
+
+        private static bool HasEquipmentAssignment(PawnWorkOrder? entry,
+            WorkTypeDef workType)
+        {
+            if (entry != null
+                && ((entry.mandatoryEquipmentSetIds?.Count ?? 0) > 0
+                    || (entry.emergencyEquipmentSetIds?.Count ?? 0) > 0
+                    || (entry.principalEquipmentSetIds?.Count ?? 0) > 0
+                    || (entry.inventoryGroups?.Count ?? 0) > 0
+                    || (entry.equipmentOverrides?.Count ?? 0) > 0))
+            {
+                return true;
+            }
+            if (workType == null)
+            {
+                return false;
+            }
+            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
+            return profile != null
+                && profile.WorkTypes.TryGetValue(workType.defName, out WorkTypeConfig? config)
+                && config != null
+                && !string.IsNullOrWhiteSpace(config.EquipmentSetId);
+        }
+
+        private static void CancelPendingRestoreOnWork(Pawn? pawn,
+            WorkTypeDef? workType)
+        {
+            if (pawn == null || workType == null)
+            {
+                return;
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PendingWorkRestore? pending = entry?.pendingWorkRestore;
+            if (entry == null || pending == null || !pending.IsPending)
+            {
+                return;
+            }
+            PendingWorkRestoreWorkDecision decision = PendingWorkRestoreRules
+                .ResolveWorkStart(pending.workTypeDefName, workType.defName);
+            if (decision == PendingWorkRestoreWorkDecision.Restore)
+            {
+                return;
+            }
+            string previousWork = pending.workTypeDefName;
+            string previousSession = pending.sessionId;
+            entry.pendingWorkRestore = new PendingWorkRestore();
+            entry.orderVersion++;
+            EquipmentDiagnostics.Log("[OrderedWork][PostWork] cancel pawn="
+                + pawn.LabelShort + " previous=" + previousWork
+                + " next=" + workType.defName + " decision=" + decision
+                + " session=" + previousSession);
+        }
+
         public static bool TryPrepare(Pawn? pawn, Job? newJob, bool fromQueue)
         {
             if (pawn != null && newJob?.workGiverDef != null)
@@ -40,6 +143,13 @@ namespace OrderedWork.Services
                     + " forced=" + newJob.playerForced
                     + " emergency=" + newJob.workGiverDef.emergency
                     + " fromQueue=" + fromQueue);
+                if (newJob.workGiverDef.workType != null
+                    && OrderedWorkMod.Settings != null
+                    && OrderedWorkMod.Settings.equipmentEnabled
+                    && pawn.IsColonistPlayerControlled)
+                {
+                    CancelPendingRestoreOnWork(pawn, newJob.workGiverDef.workType);
+                }
             }
             if (pawn == null || newJob?.def == null || newJob.workGiverDef == null
                 || OrderedWorkMod.Settings == null || !OrderedWorkMod.Settings.equipmentEnabled

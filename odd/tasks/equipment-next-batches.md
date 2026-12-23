@@ -1,8 +1,15 @@
 # Equipment next batches
 
-Last updated: **2026-12-09**
+Last updated: **2026-12-22**
 Branch: `feat/equipment-drag-reset`
-Status: **B2-B5, B7, B8 and B10 complete**; B6.2.3 anchor lifecycle, wall-aware area and overlap alert complete; pre-work loop/backoff, outfit-stand store and cleanup revalidation applied (L318); post-work and PUAH cleanup pending.
+Status: **B2-B5, B7, B8 and B10 complete**; B6.2.3 anchor lifecycle, wall-aware area and overlap alert complete; pre-work loop/backoff, outfit-stand store and cleanup revalidation applied (L318); **post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim implemented (L322)**; runtime in-game verification pending.
+
+> Status reconciliation (2026-12-22): older sections below still contain historical
+> “pending/no code” design notes (for example B6 rollback and pre-work/cleanup
+> drafts). Those are historical design context, not current TODOs. The current
+> state is this header plus the latest log entries; inventory cleanup is
+> implemented for Equip Now, autonomous Equip Now and post-work session end,
+> and post-work/PUAH cleanup remains only runtime-verification-pending.
 
 ## B6 approved design (2026-12-07)
 
@@ -71,6 +78,9 @@ analysis. B6 implementation is intentionally paused until B8 is complete.
 - `EndCurrentJob` only marks a pending restore. `EquipmentAutonomyService` runs
   it later when the pawn is in a normal state; it never starts equipment jobs
   directly from the end-job postfix.
+- Implemented (L322, policy schema 10): `PawnWorkOrder.pendingWorkRestore` stores
+  WorkType, map/session identity, optional anchor/origin and grace; the
+  `EndCurrentJob` prefix records before the next queued job starts.
 - Restore reuses `EquipNow`/the existing planner and search origins.
 - Persistence: dressing-anchor settings are keyed by Thing/Zone identity; losing
   them when the building is destroyed is accepted. Vanilla already persists the
@@ -2689,3 +2699,5 @@ Rules:
 - L320: Store/drop split. `BuildApparelJobs` and both `BuildDressJobs` overloads now take an explicit `storeReplaced` flag instead of hardcoding `true`. Pre-work and autonomous idle pass `false`, so a replaced piece falls to the ground exactly like vanilla `Wear` (and like the vanilla free-cell fallback already did); Equip Now, `Equip now` apparel-only and the intent job pass `true` and keep running cleanup. The inventory float menu already offered both choices (`Wear apparel` = store, `Wear and drop replaced` = drop) and is unchanged. `EquipmentJobDefs.StoresReplaced` is now name-based through a new pure `IsStoreDefName`, so it no longer does six `DefDatabase` lookups and cannot throw on a missing def; added a test that every wear def name's store flag follows its `_Store` suffix (guards the `a4f4ee8` class of regression) and that `RemoveAllWorn_Store` stays out of it. Build 0/0, tests 92/92, localization 0/0. Installed `5D730DE23370863412C12DEB2178F45F31D9C9B6E520AF71555975DE5CB85988`.
 
 - L321: Emergency givers skip pre-work dressing. A pawn starting a life-at-stake job (`FightFires`, urgent tending) used to get dress jobs queued in front of it, delaying firefighting and medical care. The identifier is vanilla's own `WorkGiverDef.emergency` bool — the "(E)" shown in the Work tab — so there is no name list to maintain and any mod marking a giver emergency is covered automatically. `EquipmentPreWorkRules.ShouldPrepare` takes a fifth `bool emergency` and returns `false` when it is set; `EquipmentPreWorkService.TryPrepare` passes `newJob.workGiverDef.emergency` and logs it in the `[PreWork] begin` line. The rule stays pure in `OrderedWork.Core`, so it remains testable without RimWorld types. Exact vanilla Core set (verified in `Data\Core\Defs\WorkGiverDefs\WorkGivers.xml`): `FightFires`, `PatientGoToBedEmergencyTreatment`, `DoctorTendEmergency`, `DoctorTendToSelfEmergency`; no DLC adds more. `DoctorRescue` is **not** marked emergency in vanilla, so rescue still dresses first — left as-is because the contract is the "(E)" flag, not a hand-picked list; revisit only if that proves wrong in play. Combat is untouched: no combat giver carries the flag, and think-tree emergencies (`Flee`, `AttackStatic`, `Wait_Combat`) already skip because `workGiverDef` is null. `EquipmentDressCancellationPatch` already cancels queued dress when a running dress is interrupted, so the only gap closed here is fresh emergency jobs. Extended `TestEquipmentPreWorkRules` with four assertions (emergency excluded, urgent tend excluded, routine tend still dressable, forced emergency still excluded) and renamed the test label. Build 0/0, tests 92/92, localization 0/0. Installed `0D34F2935FF89B77C28F8DFB5ACCD48D9418225FA384EC0FFE497EDE186071A3`.
+
+- L322: Post-work restore and session-end inventory trim implemented. `PawnWorkOrder.pendingWorkRestore` (policy schema 10, additive normalization only) stores ended WorkType, session map id, session identity, nearest compatible anchor, origin and 300-tick grace. `EndCurrentJob` prefix records before the next queued job starts; pre-work cancels on the next work job (same WorkType keeps setup, different WorkType lets pre-work replace); autonomy restores the normal plan with WorkType tag excluded after grace in safe idle states, blocks sleeping/downed/drafted/mental/short-need/equipment-busy mutation, resets grace while eating, waits on sleep/wake, and discards on map change or missing recorded anchor. Inventory cleanup now implements session-end trim (`SurplusToRelease`, split into a non-merging stack, lower-priority alternatives released first), keeps required/forced/mandatory/emergency/default/next-WorkType items, routes work-only cells/inventory/tools to the work anchor, uses origin-side ground fallback, revalidates with destination-category and trim-target preservation, and keeps the existing PUAH reflection seam (replaced apparel drops normally under PUAH). Pure rules and schema test added (`TestPendingWorkRestoreRules`, schema 10); suite 289; build 0/0; localization 0/0; docs/tasks reconciled. Runtime in-game verification remains pending.

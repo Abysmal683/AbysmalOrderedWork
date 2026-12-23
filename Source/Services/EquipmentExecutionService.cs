@@ -36,5 +36,23 @@ namespace OrderedWork.Services
             return pawn != null && entry != null && pawn.Map != null && pawn.jobs != null
                 && OrderedWorkMod.Settings != null && OrderedWorkMod.Settings.equipmentEnabled;
         }
+
+        internal static void ClearPendingWorkRestore(PawnWorkOrder? entry)
+        {
+            if (entry?.pendingWorkRestore == null || !entry.pendingWorkRestore.IsPending)
+            {
+                return;
+            }
+            entry.pendingWorkRestore.Reset();
+            entry.orderVersion++;
+        }
+    }
+
+    internal enum PostWorkRestoreOutcome
+    {
+        None = 0,
+        Queued = 1,
+        Cleared = 2,
+        Discarded = 3
     }
 }

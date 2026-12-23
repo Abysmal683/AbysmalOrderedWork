@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Data;
+using OrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
@@ -30,6 +32,10 @@ namespace OrderedWork.Services
         private sealed class RequiredDefs
         {
             public HashSet<string> Defs = new HashSet<string>(StringComparer.Ordinal);
+            public HashSet<string> WorkTypeDefs = new HashSet<string>(StringComparer.Ordinal);
+            public bool AcceptsWorkTypeItems;
+            public bool AcceptsOtherItems;
+            public bool PreserveTargets;
         }
 
         private static readonly ConditionalWeakTable<Job, RequiredDefs> requiredByJob =
@@ -38,15 +44,23 @@ namespace OrderedWork.Services
         internal static List<Job> BuildJobs(Pawn pawn, EquipmentPlan plan,
             IReadOnlyList<EquipmentSet> activeSets, WorkTypeDef? activeWork,
             PathCostCache? costs = null, bool ignoreBusy = false,
-            IReadOnlyList<Job>? dressJobs = null)
+            IReadOnlyList<Job>? dressJobs = null,
+            bool trimExcess = false,
+            IReadOnlyCollection<string>? extraWorkOnlyDefs = null,
+            IReadOnlyCollection<string>? extraRequiredDefs = null,
+            IntVec3? origin = null,
+            bool ignoreThrottle = false,
+            bool allowEmptyPlan = false,
+            int maxItems = MaxCleanupItemsPerPass)
         {
             List<Job> result = new List<Job>();
-            if (!CanRun(pawn, ignoreBusy) || plan == null
+            if (!CanRun(pawn, ignoreBusy, ignoreThrottle) || plan == null
                 || pawn.inventory?.innerContainer == null)
             {
                 return result;
             }
-            if (plan.InventoryEntries.Count == 0
+            if (!allowEmptyPlan
+                && plan.InventoryEntries.Count == 0
                 && string.IsNullOrWhiteSpace(plan.PrimaryEquipmentDefName)
                 && plan.Selections.Count == 0)
             {
@@ -54,6 +68,16 @@ namespace OrderedWork.Services
             }
 
             HashSet<string> required = RequiredDefsFor(plan);
+            if (extraRequiredDefs != null)
+            {
+                foreach (string defName in extraRequiredDefs)
+                {
+                    if (!string.IsNullOrWhiteSpace(defName))
+                    {
+                        required.Add(defName);
+                    }
+                }
+            }
 
             HashSet<string> workTypeSources = new HashSet<string>(
                 activeSets
@@ -74,11 +98,45 @@ namespace OrderedWork.Services
                     workTypeDefs.Add(alternative.DefName);
                 }
             }
+            if (extraWorkOnlyDefs != null)
+            {
+                foreach (string defName in extraWorkOnlyDefs)
+                {
+                    if (!string.IsNullOrWhiteSpace(defName))
+                    {
+                        workTypeDefs.Add(defName);
+                    }
+                }
+            }
+            if (activeWork != null)
+            {
+                foreach (string defName in ResolveConfiguredSetDefs(activeWork.defName,
+                    activeSets))
+                {
+                    if (!string.IsNullOrWhiteSpace(defName))
+                    {
+                        workTypeDefs.Add(defName);
+                    }
+                }
+            }
 
+            IntVec3 groundCell = origin.HasValue && origin.Value.IsValid
+                && pawn.Map != null && origin.Value.InBounds(pawn.Map)
+                ? origin.Value : pawn.Position;
             List<Thing> items = pawn.inventory.innerContainer
                 .Where(thing => thing != null && thing.def != null
                     && !required.Contains(thing.def.defName))
                 .ToList();
+            if (trimExcess)
+            {
+                foreach (Thing trimmedThing in TrimExcessInventory(pawn, plan, groundCell))
+                {
+                    if (trimmedThing != null && !items.Contains(trimmedThing))
+                    {
+                        items.Add(trimmedThing);
+                    }
+                }
+            }
             if (PickUpAndHaulCompat.TryMarkItems(pawn, items))
             {
                 MarkAttempt(pawn);
@@ -87,14 +145,19 @@ namespace OrderedWork.Services
                 return result;
             }
 
-            // Only target worn pieces that have a queued removal job. Without
-            // that condition an unreplaced worn item would be retried forever.
+            // Only target worn pieces that have a queued removal job or are
+            // work-only clothing that a storing wear job will move into
+            // inventory. Otherwise an unreplaced worn item would be retried
+            // forever.
             if (pawn.apparel?.WornApparel != null && dressJobs != null)
             {
+                bool anyStoreWear = HasStoreReplacedWearJob(dressJobs);
                 foreach (Apparel worn in pawn.apparel.WornApparel)
                 {
                     if (worn?.def != null && !required.Contains(worn.def.defName)
-                        && HasRemovalJob(dressJobs, worn))
+                        && (HasRemovalJob(dressJobs, worn)
+                            || (anyStoreWear
+                                && workTypeDefs.Contains(worn.def.defName))))
                     {
                         items.Add(worn);
                     }
@@ -104,9 +167,9 @@ namespace OrderedWork.Services
             {
                 return result;
             }
-            if (items.Count > MaxCleanupItemsPerPass)
+            if (maxItems > 0 && items.Count > maxItems)
             {
-                items = items.Take(MaxCleanupItemsPerPass).ToList();
+                items = items.Take(maxItems).ToList();
             }
             MarkAttempt(pawn);
 
@@ -136,9 +199,10 @@ namespace OrderedWork.Services
                         workAnchor, DressingAnchorService.RadiusFor(workAnchor),
                         costs, assignedCells)
                         ?? FindStorageDestination(pawn, item, null, 0f, costs,
-                            assignedCells);
+                            assignedCells, groundCell);
                     destination = storageDestination
-                        ?? new CleanupDestination(AnchorCell(workAnchor), null);
+                        ?? new CleanupDestination(origin.HasValue
+                            ? groundCell : AnchorCell(workAnchor), null);
                 }
                 else if (releaseAnchor != null)
                 {
@@ -147,16 +211,17 @@ namespace OrderedWork.Services
                         DressingAnchorService.RadiusFor(releaseAnchor), costs,
                         assignedCells)
                         ?? FindStorageDestination(pawn, item, null, 0f, costs,
-                            assignedCells);
+                            assignedCells, groundCell);
                     destination = storageDestination
-                        ?? new CleanupDestination(AnchorCell(releaseAnchor), null);
+                        ?? new CleanupDestination(origin.HasValue
+                            ? groundCell : AnchorCell(releaseAnchor), null);
                 }
                 else
                 {
                     storageDestination = FindStorageDestination(pawn, item,
-                        null, 0f, costs, assignedCells);
+                        null, 0f, costs, assignedCells, groundCell);
                     destination = storageDestination
-                        ?? new CleanupDestination(pawn.Position, null);
+                        ?? new CleanupDestination(groundCell, null);
                 }
                 if (storageDestination.HasValue)
                 {
@@ -185,7 +250,12 @@ namespace OrderedWork.Services
             {
                 Job job = EquipmentJobFactory.CleanInventory(group.Key,
                     group.Value);
-                RegisterRequired(job, required);
+                bool acceptsWork = group.Value.Any(item => item?.def != null
+                    && workTypeDefs.Contains(item.def.defName));
+                bool acceptsOther = group.Value.Any(item => item?.def != null
+                    && !workTypeDefs.Contains(item.def.defName));
+                RegisterRequired(job, required, workTypeDefs, acceptsWork,
+                    acceptsOther, trimExcess);
                 result.Add(job);
             }
             EquipmentDiagnostics.Log("[InventoryCleanup] pawn=" + pawn.LabelShort
@@ -239,9 +309,29 @@ namespace OrderedWork.Services
                 return;
             }
             List<LocalTargetInfo> targets = new List<LocalTargetInfo>();
+            if (required.PreserveTargets && job.targetQueueA != null)
+            {
+                foreach (LocalTargetInfo target in job.targetQueueA)
+                {
+                    Thing? thing = target.Thing;
+                    if (thing != null && !thing.Destroyed
+                        && pawn.inventory.innerContainer.Contains(thing)
+                        && !targets.Any(value => ReferenceEquals(value.Thing, thing)))
+                    {
+                        targets.Add(new LocalTargetInfo(thing));
+                    }
+                }
+            }
             foreach (Thing thing in pawn.inventory.innerContainer)
             {
-                if (thing?.def != null && !required.Defs.Contains(thing.def.defName))
+                if (thing?.def == null || required.Defs.Contains(thing.def.defName)
+                    || targets.Any(value => ReferenceEquals(value.Thing, thing)))
+                {
+                    continue;
+                }
+                bool workItem = required.WorkTypeDefs.Contains(thing.def.defName);
+                if (workItem ? required.AcceptsWorkTypeItems
+                    : required.AcceptsOtherItems)
                 {
                     targets.Add(new LocalTargetInfo(thing));
                 }
@@ -291,7 +381,69 @@ namespace OrderedWork.Services
             return required;
         }
 
-        private static void RegisterRequired(Job job, HashSet<string> required)
+        /// <summary>
+        /// Defs belonging to the configured WorkType set: cells, inventory
+        /// groups and hand alternatives. Used to route ended-work clothing/tools
+        /// to the work anchor even when the WorkType tag is excluded from the
+        /// restore plan.
+        /// </summary>
+        internal static HashSet<string> ResolveConfiguredSetDefs(string? workTypeDefName,
+            IReadOnlyList<EquipmentSet>? sets)
+        {
+            HashSet<string> defs = new HashSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrWhiteSpace(workTypeDefName) || sets == null)
+            {
+                return defs;
+            }
+            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
+            if (profile == null
+                || !profile.WorkTypes.TryGetValue(workTypeDefName, out WorkTypeConfig? config)
+                || config == null
+                || string.IsNullOrWhiteSpace(config.EquipmentSetId))
+            {
+                return defs;
+            }
+            EquipmentSet? set = sets.FirstOrDefault(value => value != null
+                && string.Equals(value.Id, config.EquipmentSetId, StringComparison.Ordinal));
+            if (set == null)
+            {
+                return defs;
+            }
+            foreach (CellRule rule in set.Cells ?? new List<CellRule>())
+            {
+                if (rule?.Alternatives == null) continue;
+                foreach (CellAlternative alternative in rule.Alternatives)
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        defs.Add(alternative.DefName);
+                    }
+                }
+            }
+            foreach (InventoryGroup group in set.Inventory ?? new List<InventoryGroup>())
+            {
+                if (group?.Alternatives == null) continue;
+                foreach (InventoryAlternative alternative in group.Alternatives)
+                {
+                    if (alternative != null && !string.IsNullOrWhiteSpace(alternative.DefName))
+                    {
+                        defs.Add(alternative.DefName);
+                    }
+                }
+            }
+            foreach (string defName in EquipmentInventoryOrder.HandAlternatives(set))
+            {
+                if (!string.IsNullOrWhiteSpace(defName))
+                {
+                    defs.Add(defName);
+                }
+            }
+            return defs;
+        }
+
+        private static void RegisterRequired(Job job, HashSet<string> required,
+            HashSet<string> workTypeDefs, bool acceptsWork,
+            bool acceptsOther, bool preserveTargets = false)
         {
             if (job == null || required == null)
             {
@@ -301,12 +453,19 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            requiredByJob.Add(job, new RequiredDefs { Defs = required });
+            requiredByJob.Add(job, new RequiredDefs
+            {
+                Defs = required,
+                WorkTypeDefs = workTypeDefs,
+                AcceptsWorkTypeItems = acceptsWork,
+                AcceptsOtherItems = acceptsOther,
+                PreserveTargets = preserveTargets
+            });
         }
 
         private static CleanupDestination? FindStorageDestination(Pawn pawn,
             Thing item, Thing? centerAnchor, float radius, PathCostCache? costs,
-            ISet<IntVec3> assigned)
+            ISet<IntVec3> assigned, IntVec3? preference = null)
         {
             if (pawn?.Map == null || item == null)
             {
@@ -316,7 +475,9 @@ namespace OrderedWork.Services
             foreach (IHaulDestination destination in pawn.Map.haulDestinationManager
                 .AllHaulDestinationsListForReading
                 .Where(value => value != null && value.Accepts(item))
-                .OrderBy(value => pathCosts.Cost(pawn, value.Position)))
+                .OrderBy(value => preference.HasValue
+                    ? value.Position.DistanceTo(preference.Value)
+                    : pathCosts.Cost(pawn, value.Position)))
             {
                 if (destination is ISlotGroupParent parent)
                 {
@@ -387,7 +548,7 @@ namespace OrderedWork.Services
             return true;
         }
 
-        private static bool CanRun(Pawn pawn, bool ignoreBusy)
+        private static bool CanRun(Pawn pawn, bool ignoreBusy, bool ignoreThrottle)
         {
             if (pawn == null || pawn.Dead || pawn.Downed || pawn.Drafted
                 || pawn.InMentalState || pawn.jobs?.jobQueue == null)
@@ -395,7 +556,8 @@ namespace OrderedWork.Services
                 return false;
             }
             int now = Find.TickManager?.TicksGame ?? 0;
-            if (throttles.TryGetValue(pawn, out Throttle? throttle)
+            if (!ignoreThrottle
+                && throttles.TryGetValue(pawn, out Throttle? throttle)
                 && now < throttle.NextAttemptTick)
             {
                 return false;
@@ -446,6 +608,124 @@ namespace OrderedWork.Services
                 }
             }
             return false;
+        }
+
+        private static bool HasStoreReplacedWearJob(IReadOnlyList<Job> dressJobs)
+        {
+            foreach (Job job in dressJobs)
+            {
+                if (job != null && EquipmentJobDefs.IsWearJob(job)
+                    && EquipmentJobDefs.StoresReplaced(job))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static List<Thing> TrimExcessInventory(Pawn pawn, EquipmentPlan plan,
+            IntVec3 groundCell)
+        {
+            List<Thing> trimmed = new List<Thing>();
+            if (pawn?.inventory?.innerContainer == null || plan?.InventoryEntries == null)
+            {
+                return trimmed;
+            }
+            foreach (InventoryPlanEntry entry in plan.InventoryEntries)
+            {
+                if (entry == null || entry.Deactivated || entry.Target <= 0)
+                {
+                    continue;
+                }
+                List<InventoryAlternativeState> active = entry.ActiveAlternatives
+                    .OrderByDescending(alternative => alternative.Priority)
+                    .ToList();
+                if (active.Count == 0)
+                {
+                    continue;
+                }
+                HashSet<string> activeDefs = new HashSet<string>(
+                    active.Select(alternative => alternative.DefName)
+                        .Where(value => !string.IsNullOrWhiteSpace(value)),
+                    StringComparer.Ordinal);
+                int liveCarried = 0;
+                foreach (Thing thing in pawn.inventory.innerContainer)
+                {
+                    if (thing?.def != null && !thing.Destroyed
+                        && activeDefs.Contains(thing.def.defName)
+                        && EquipmentStockService.CanUseByBiocode(pawn, thing))
+                    {
+                        liveCarried += thing.stackCount;
+                    }
+                }
+                int surplus = PendingWorkRestoreRules.SurplusToRelease(
+                    liveCarried, entry.Equipped, entry.Target);
+                if (surplus <= 0)
+                {
+                    continue;
+                }
+                foreach (InventoryAlternativeState alternative in active)
+                {
+                    if (surplus <= 0)
+                    {
+                        break;
+                    }
+                    List<Thing> stacks = pawn.inventory.innerContainer
+                        .Where(thing => thing?.def != null && !thing.Destroyed
+                            && string.Equals(thing.def.defName, alternative.DefName,
+                                StringComparison.Ordinal)
+                            && EquipmentStockService.CanUseByBiocode(pawn, thing))
+                        .ToList();
+                    foreach (Thing stack in stacks)
+                    {
+                        if (surplus <= 0)
+                        {
+                            break;
+                        }
+                        int take = Math.Min(surplus, stack.stackCount);
+                        if (take <= 0)
+                        {
+                            continue;
+                        }
+                        if (take >= stack.stackCount)
+                        {
+                            if (!trimmed.Contains(stack))
+                            {
+                                trimmed.Add(stack);
+                            }
+                            surplus -= stack.stackCount;
+                            continue;
+                        }
+                        Thing surplusThing = stack.SplitOff(take);
+                        if (surplusThing == null)
+                        {
+                            continue;
+                        }
+                        if (pawn.inventory.innerContainer.TryAdd(surplusThing, false))
+                        {
+                            if (!trimmed.Contains(surplusThing))
+                            {
+                                trimmed.Add(surplusThing);
+                            }
+                            surplus -= take;
+                            continue;
+                        }
+                        IntVec3 dropCell = groundCell.IsValid && pawn.MapHeld != null
+                            && groundCell.InBounds(pawn.MapHeld)
+                            ? groundCell : pawn.PositionHeld;
+                        if (pawn.MapHeld != null
+                            && GenPlace.TryPlaceThing(surplusThing, dropCell,
+                                pawn.MapHeld, ThingPlaceMode.Near))
+                        {
+                            ForbidUtility.SetForbidden(surplusThing, false, false);
+                            surplus -= take;
+                            continue;
+                        }
+                        stack.TryAbsorbStack(surplusThing, true);
+                    }
+                }
+            }
+            return trimmed;
         }
     }
 }

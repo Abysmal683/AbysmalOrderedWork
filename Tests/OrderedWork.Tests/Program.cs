@@ -138,6 +138,7 @@ namespace OrderedWork.Tests
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
+            Run("Pending work restore rules honor grace, cancellation and map discard", TestPendingWorkRestoreRules);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
             Run("Equipment editor context cell selection clears weapon and inventory", TestEquipmentEditorContextCellClearsPickers);
             Run("Equipment editor context keeps modes exclusive", TestEquipmentEditorContextModesExclusive);
@@ -301,7 +302,7 @@ namespace OrderedWork.Tests
                 TestSafeZoneCandidatePickerFormatting);
             Run("Safe zone pawn-map override hierarchy keeps map ownership per map",
                 TestSafeZonePawnMapOverrideHierarchy);
-            Run("Safe zone legacy removal keeps policy schema 9 and drops pawn-wide fallback",
+            Run("Safe zone legacy removal keeps policy schema 10 and drops pawn-wide fallback",
                 TestSafeZoneLegacyNormalizationRemoved);
             Run("Normal zone shared assignment and per-map override resolve map by map",
                 TestNormalZoneInheritanceRules);
@@ -2962,6 +2963,64 @@ namespace OrderedWork.Tests
                 "routine tend is dressable");
             Assert(!EquipmentPreWorkRules.ShouldPrepare("FightFires", "BeatFire", true, false, true),
                 "forced emergency giver is still excluded");
+        }
+
+        private static void TestPendingWorkRestoreRules()
+        {
+            AssertEqual(400, PendingWorkRestoreRules.GraceUntil(100));
+            Assert(!PendingWorkRestoreRules.GraceElapsed(399, 400),
+                "restore waits through the 300-tick grace");
+            Assert(PendingWorkRestoreRules.GraceElapsed(400, 400),
+                "restore runs at the end of the grace");
+
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Mine", "Mine")
+                    == PendingWorkRestoreWorkDecision.CancelKeepSetup,
+                "same WorkType keeps the work setup");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Mine", "Cooking")
+                    == PendingWorkRestoreWorkDecision.CancelReplace,
+                "different WorkType replaces the setup through pre-work");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart("Mine", null)
+                    == PendingWorkRestoreWorkDecision.Restore,
+                "no next work restores the normal plan");
+            Assert(PendingWorkRestoreRules.ResolveWorkStart(null, "Mine")
+                    == PendingWorkRestoreWorkDecision.Restore,
+                "missing pending work type does not cancel a restore");
+
+            Assert(!PendingWorkRestoreRules.ShouldDiscardSession(2, 2, true, true),
+                "same map with a live anchor keeps the session");
+            Assert(PendingWorkRestoreRules.ShouldDiscardSession(2, 3, true, true),
+                "map change discards the session");
+            Assert(PendingWorkRestoreRules.ShouldDiscardSession(2, 2, true, false),
+                "missing recorded anchor discards the session");
+            Assert(!PendingWorkRestoreRules.ShouldDiscardSession(2, 2, false, false),
+                "a session without an anchor is valid on the same map");
+            Assert(PendingWorkRestoreRules.ShouldDiscardSession(-1, 0, false, false),
+                "an unset session map discards instead of carrying clothes across maps");
+
+            Assert(!PendingWorkRestoreRules.BlocksMutation(false, false, false, false, false),
+                "safe idle state allows restoration");
+            Assert(PendingWorkRestoreRules.BlocksMutation(true, false, false, false, false),
+                "sleeping blocks automatic undressing");
+            Assert(PendingWorkRestoreRules.BlocksMutation(false, true, false, false, false),
+                "downed blocks mutation");
+            Assert(PendingWorkRestoreRules.BlocksMutation(false, false, true, false, false),
+                "drafted blocks mutation");
+            Assert(PendingWorkRestoreRules.BlocksMutation(false, false, false, true, false),
+                "mental state blocks mutation");
+            Assert(PendingWorkRestoreRules.BlocksMutation(false, false, false, false, true),
+                "short need job blocks mutation");
+
+            Assert(PendingWorkRestoreRules.IsSleepJobName("LayDown"), "LayDown is sleeping");
+            Assert(PendingWorkRestoreRules.IsEatingJobName("Ingest"), "Ingest is eating");
+            Assert(PendingWorkRestoreRules.IsIdleJobName("Wait"), "Wait is idle");
+            Assert(PendingWorkRestoreRules.IsIdleJobName(null), "missing job is idle");
+            Assert(!PendingWorkRestoreRules.IsIdleJobName("Ingest"), "eating is not idle");
+
+            AssertEqual(1, PendingWorkRestoreRules.SurplusToRelease(3, 0, 2));
+            AssertEqual(0, PendingWorkRestoreRules.SurplusToRelease(2, 0, 3));
+            AssertEqual(2, PendingWorkRestoreRules.SurplusToRelease(2, 1, 1));
+            AssertEqual(1, PendingWorkRestoreRules.SurplusToRelease(1, 1, 1));
+            AssertEqual(0, PendingWorkRestoreRules.SurplusToRelease(-1, 0, 2));
         }
 
         private static void TestEquipmentJobDefStoreFlags()
@@ -7127,7 +7186,7 @@ namespace OrderedWork.Tests
 
         private static void TestSafeZoneLegacyNormalizationRemoved()
         {
-            AssertEqual(9, PawnWorkOrder.CurrentPolicySchemaVersion);
+            AssertEqual(10, PawnWorkOrder.CurrentPolicySchemaVersion);
             AssertSequence(new[] { "Home" },
                 SafeZoneRules.EffectiveNames((IEnumerable<string>?)null));
             AssertEqual(0, SafeZoneRules.EffectiveNames(new List<string>()).Count);

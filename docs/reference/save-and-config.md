@@ -3,15 +3,15 @@ title: save-and-config
 owner: TBD
 sources:
   - docs/reference/save-and-config.md
-verified: 9ba4402
-status: stale
+verified: 2ab492e
+status: current
 ---
 
 # Ordered Work — save/config design
 
 Status: profile JSON is wired to the Rules UI. Global rule preferences live in ModSettings XML; profile state lives in JSON; per-pawn orders live in the save.
 
-Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, shared default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe zones per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save config independent of any map plus per-map link overrides, `SafeZoneApi.ResolveSourceMapUniqueId` legacy -1 shim, policy schema 8 shared normal-zone fields and `zones[]` overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, legacy pawn-wide fields removed, policy schema 9, retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding, removed map-selector link `UiMiniCheck`, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed equipment set schema<3 migration (current schema 3 only), legacy equipment settings/anchor migrations, `PolicySource.Legacy`, persisted `forced_apparel` overrides, `PassionWeightPolicy` migration, `verboseLogging` and dead Config helpers; suite 288).
+Last reviewed: **2026-12-22** (rounds 22-38: zones/safe zones, threat gating, calm/draft restore, shared default and per-pawn `safeZoneEnabledOverride`; Round 39-45: layered safe zones per save, map id 0 valid with -1 unset, scope picker/resets, follow-map-view, dynamic header allocation and bold title measurement, dead-helper cleanup; Round 46: `PawnSafeZoneList.enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save config independent of any map plus per-map link overrides, `SafeZoneApi.ResolveSourceMapUniqueId` legacy -1 shim, policy schema 8 shared normal-zone fields and `zones[]` overrides only; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, breaking) — legacy `safe-zones.json`/migrations removed, `ZoneDefinitionStore.LegacyKeyToNameMap` removed, legacy pawn-wide fields removed, policy schema 9, retired source-map/init fields removed, shared list defaults `[Home]` on null and explicit empty preserved, new saves default enabled Off with no ModSettings seeding, removed map-selector link `UiMiniCheck`, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed equipment set schema<3 migration (current schema 3 only), legacy equipment settings/anchor migrations, `PolicySource.Legacy`, persisted `forced_apparel` overrides, `PassionWeightPolicy` migration, `verboseLogging` and dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented (`PawnWorkOrder.pendingWorkRestore`, policy schema 10), suite 289).
 
 ## Preset JSON stores
 
@@ -50,11 +50,11 @@ Zone data (Round 34 S26/S27, Round 35 S34, Round 48):
   `PrepareMapEdit` never auto-creates an override). The zones/safe-zone module **no longer
   accepts legacy saves** (breaking): the legacy shared `Config/OrderedWork/safe-zones.json`
   read, schema/pawn migrations, retired source-map fields/flags and initialization flags
-  are removed (policy schema 9). The store exposes `CopyEffectiveNames`, `SaveNames`,
+  are removed (policy schema 9; current policy schema 10 adds `pendingWorkRestore`). The store exposes `CopyEffectiveNames`, `SaveNames`,
   `CopyDefaultEnabled`, `SaveDefaultEnabled`, per-map mode helpers (`HasMapOverride`,
   `EnableMapOverride`, `SaveMapOverride`, `DisableMapOverride`, `PrepareMapEdit`,
   `CopyEffectiveMapNames`/`CopyEffectiveMapEnabled`), per-pawn helpers and `RenameName`.
-- Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (policy schema **9**):
+- Per-pawn zone and safe-zone state lives only in `PawnWorkOrder` (current policy schema **10**; safe-zone fields since schema 9; schema 10 adds additive `pendingWorkRestore`):
   shared normal-zone assignment (`hasSharedNormalZone`, `sharedNormalZoneUnrestricted`,
   `sharedNormalZoneArea`), `zones[]` holding per-map normal-zone overrides only (unlinked
   maps; explicit Unrestricted included; additive `zoneKey` on bindings), per-map
@@ -119,7 +119,7 @@ Per-save state lives in `OrderedWorkGameComponent` (`entries[]` per pawn, `dress
 and the linked-maps safe-zone configuration: `safeZoneNames`, `safeZoneDefaultEnabled`,
 `safeZoneMapOverrides`). Round 48 removed the retired source-map fields/flags and the
 initialization flags; the zones/safe-zone module no longer accepts legacy saves (breaking,
-policy schema 9).
+policy schema 9; current policy schema 10 adds additive `pendingWorkRestore` without migration).
 Pawn-specific data inside the save:
 
 ```text
@@ -149,9 +149,13 @@ PawnWorkOrder
   safeZoneRestore: [           one per map, normalized (Round 36 S39)
     { mapUniqueId, hadArea, areaId, areaUniqueId, areaLabel, threatSeen }
   ]
+  pendingWorkRestore: {       post-work restore session (Round 52, policy schema 10)
+    workTypeDefName, mapUniqueId, sessionId, anchorThingId,
+    hasOrigin, originX, originZ, recordedTick, graceUntilTick
+  }
 ```
 
-`Pawn` uses `Scribe_References.Look`, which is the unique save-scoped identity and survives resurrection. `ThingIDNumber` is diagnostic/failure fallback only; names are never identities.
+`pendingWorkRestore` is normalized on load and on policy normalization: trimmed names/session, non-negative ids/ticks, and any record missing a WorkType, map id or session identity resets to empty. Existing saves keep an empty record; no legacy migration runs. `Pawn` uses `Scribe_References.Look`, which is the unique save-scoped identity and survives resurrection. `ThingIDNumber` is diagnostic/failure fallback only; names are never identities.
 
 ## 2. Files
 
