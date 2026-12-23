@@ -12,6 +12,14 @@ namespace OrderedWork.Services
     /// <summary>
     /// RimWorld stock adapter: finds reachable, unforbidden and reservable apparel,
     /// primary equipment or inventory items. It never reserves or mutates a Thing.
+    ///
+    /// Vanilla keeps items in two storage models and both are searched here:
+    /// spawned things (ground, stockpiles and shelves keep items spawned on cells
+    /// through SlotGroup/ISlotGroupParent) and buildings that own a ThingOwner
+    /// (IThingHolder, enumerated through Map.haulDestinationManager.
+    /// AllHaulSourcesListForReading like vanilla JobGiver_OptimizeApparel: outfit
+    /// stands, bookcases and DLC/mod containers). For held items the building is
+    /// the reach, forbidden, ownership and reservation target, never the item.
     /// </summary>
     internal static class EquipmentStockService
     {
@@ -42,53 +50,66 @@ namespace OrderedWork.Services
             return FirstReachable(pawn, candidates);
         }
 
-        public static Apparel? FindOutfitStandApparel(Pawn pawn, string defName,
-            out Building_OutfitStand? stand, EquipmentSearchOrigin? origin = null)
+        /// <summary>
+        /// Vanilla held-container search for apparel: any player building that owns
+        /// a ThingOwner (outfit stand, kid outfit stand, bookcase or DLC/mod
+        /// IHaulSource holder). Reach, forbidden and reservation apply to the
+        /// container building because the apparel inside is not spawned.
+        /// </summary>
+        public static Apparel? FindStoredApparel(Pawn pawn, string defName,
+            out Thing? container, int? searchRadiusOverride, bool wholeMap,
+            EquipmentSearchOrigin? origin = null, PathCostCache? cache = null)
         {
-            stand = null;
-            if (!ModsConfig.OdysseyActive || pawn?.Map == null)
+            container = null;
+            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            if (def == null || pawn?.Map == null)
             {
                 return null;
             }
-            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
-            if (def == null) return null;
-
+            Danger maxDanger = DangerUtility.NormalMaxDanger(pawn);
             Apparel? best = null;
-            foreach (Thing thing in pawn.Map.listerThings.AllThings)
+            float bestCost = float.MaxValue;
+            foreach (Thing candidate in HeldContainers(pawn))
             {
-                if (!(thing is Building_OutfitStand candidateStand)
-                    || !candidateStand.Spawned
-                    || !((IApparelSource)candidateStand).ApparelSourceEnabled
-                    || (origin != null && !origin.WholeMap
-                        && !origin.Contains(candidateStand.InteractionCell.IsValid
-                            ? candidateStand.InteractionCell
-                            : candidateStand.Position))
-                    || !pawn.CanReach(candidateStand, PathEndMode.InteractionCell,
-                        Danger.Deadly)
-                    // The wear driver reserves the stand, so a stand already in
-                    // use by another pawn would fail every rebuild instantly.
-                    || !pawn.CanReserve(candidateStand))
+                if (!CanUseContainer(pawn, candidate, requireRemovalEnabled: true, maxDanger)
+                    || !InSearchArea(pawn, ContainerSearchCell(candidate),
+                        searchRadiusOverride, wholeMap, origin))
                 {
                     continue;
                 }
-                foreach (Apparel apparel in (candidateStand.HeldItems?.OfType<Apparel>() ?? Enumerable.Empty<Apparel>()))
+                ThingOwner? held = (candidate as IThingHolder)?.GetDirectlyHeldThings();
+                if (held == null)
+                {
+                    continue;
+                }
+                foreach (Apparel apparel in held.OfType<Apparel>())
                 {
                     if (apparel == null || apparel.Destroyed || apparel.def != def
-                        || apparel.Wearer != null || !PolicyAllows(pawn, apparel)
+                        || apparel.Wearer != null || IsForbiddenForEquipment(apparel, pawn)
+                        || !PolicyAllows(pawn, apparel)
                         || !CanUseByBiocode(pawn, apparel))
                     {
                         continue;
                     }
-                    if (best == null
-                        || ApparelComparer.Compare(apparel, best) > 0)
+                    int comparison = best == null ? 1 : ApparelComparer.Compare(apparel, best);
+                    if (comparison < 0)
                     {
-                        best = apparel;
-                        stand = candidateStand;
+                        continue;
                     }
+                    float cost = cache?.Cost(pawn, candidate)
+                        ?? PathCost(pawn, candidate);
+                    if (comparison == 0 && cost >= bestCost)
+                    {
+                        continue;
+                    }
+                    best = apparel;
+                    container = candidate;
+                    bestCost = cost;
                 }
             }
             return best;
         }
+
         public static Apparel? FindInventoryApparel(Pawn pawn, string defName,
             ISet<int>? excluded = null)
         {
@@ -153,7 +174,9 @@ namespace OrderedWork.Services
                 return true;
             }
             return FindInventoryApparel(pawn, defName) != null
-                || FindAvailableApparel(pawn, defName, searchRadiusOverride, wholeMap, origin: origin) != null;
+                || FindAvailableApparel(pawn, defName, searchRadiusOverride, wholeMap, origin: origin) != null
+                || FindStoredApparel(pawn, defName, out _, searchRadiusOverride,
+                    wholeMap, origin) != null;
         }
 
         public static ThingWithComps? FindAvailableEquipment(
@@ -173,6 +196,7 @@ namespace OrderedWork.Services
 
             IEnumerable<ThingWithComps> candidates = GroundThings(pawn, def,
                     searchRadiusOverride, wholeMap, origin)
+                .Concat(StoredThings(pawn, def, searchRadiusOverride, wholeMap, origin))
                 .OfType<ThingWithComps>()
                 .Where(value => CanEquipByBiocode(pawn, value));
             if (qualityFirst)
@@ -183,8 +207,7 @@ namespace OrderedWork.Services
                     .ThenByDescending(WeaponPenetration)
                     .ThenByDescending(WeaponRange)
                     .ThenBy(value => cache?.Cost(pawn, value) ?? PathCost(pawn, value))
-                    .FirstOrDefault(value => pawn.CanReach(value,
-                        PathEndMode.ClosestTouch, Danger.Deadly));
+                    .FirstOrDefault(value => ReachableFor(pawn, value));
             }
             return candidates.OrderByDescending(WeaponDps)
                 .ThenByDescending(WeaponAccuracy)
@@ -192,8 +215,7 @@ namespace OrderedWork.Services
                 .ThenByDescending(WeaponRange)
                 .ThenByDescending(ThingQuality)
                 .ThenBy(value => cache?.Cost(pawn, value) ?? PathCost(pawn, value))
-                .FirstOrDefault(value => pawn.CanReach(value,
-                    PathEndMode.ClosestTouch, Danger.Deadly));
+                .FirstOrDefault(value => ReachableFor(pawn, value));
         }
 
         public static List<Thing> FindMapItemsForInventory(
@@ -210,10 +232,11 @@ namespace OrderedWork.Services
             }
 
             return GroundThings(pawn, def, searchRadiusOverride, wholeMap, origin)
+                .Concat(StoredThings(pawn, def, searchRadiusOverride, wholeMap, origin))
                 .Where(value => value.stackCount > 0)
                 .Where(value => CanUseByBiocode(pawn, value))
                 .Where(value => pawn.inventory.innerContainer.CanAcceptAnyOf(value, true))
-                .Where(value => pawn.CanReach(value, PathEndMode.ClosestTouch, Danger.Deadly))
+                .Where(value => ReachableFor(pawn, value))
                 .OrderByDescending(InventoryArmor)
                 .ThenByDescending(InventoryComfort)
                 .ThenByDescending(ThingQuality)
@@ -223,13 +246,154 @@ namespace OrderedWork.Services
                 .ToList();
         }
 
+        /// <summary>
+        /// Building that owns a held thing (ThingOwner.Owner). Spawned things and
+        /// pawn inventory return null; held items always resolve to the container
+        /// that must be reached, checked and reserved.
+        /// </summary>
+        internal static Thing? ContainerThing(Thing? thing)
+        {
+            if (thing == null || thing.Spawned)
+            {
+                return null;
+            }
+            Thing? container = thing.ParentHolder as Thing;
+            while (container != null && container is not Pawn && !container.Spawned)
+            {
+                container = container.ParentHolder as Thing;
+            }
+            return container is Pawn ? null : container;
+        }
+
+        /// <summary>
+        /// Vanilla ownership/forbidden/removal gate for a building that owns
+        /// inventory. Player-owned buildings only; IHaulSource.HaulSourceEnabled
+        /// and IApparelSource.ApparelSourceEnabled (allowRemovingItems on
+        /// Building_OutfitStand) gate whether pawns may remove items.
+        /// </summary>
+        internal static bool CanUseContainer(Pawn pawn, Thing? container,
+            bool requireRemovalEnabled)
+        {
+            if (pawn?.Map == null || container == null || container is Pawn)
+            {
+                return false;
+            }
+            bool removalEnabled = true;
+            if (container is IHaulSource haulSource && !haulSource.HaulSourceEnabled)
+            {
+                removalEnabled = false;
+            }
+            if (container is IApparelSource apparelSource
+                && !apparelSource.ApparelSourceEnabled)
+            {
+                removalEnabled = false;
+            }
+            return EquipmentContainerRules.CanExtractFromBuilding(
+                container.Spawned,
+                container.Map == pawn.Map,
+                container.Faction == Faction.OfPlayer,
+                IsForbiddenForEquipment(container, pawn),
+                requireRemovalEnabled ? removalEnabled : true);
+        }
+
+        internal static bool CanUseContainer(Pawn pawn, Thing? container,
+            bool requireRemovalEnabled, Danger maxDanger)
+        {
+            if (!CanUseContainer(pawn, container, requireRemovalEnabled)
+                || container == null)
+            {
+                return false;
+            }
+            return pawn.CanReach(container, ContainerPathEndMode(container), maxDanger)
+                && pawn.CanReserve(container);
+        }
+
+        internal static PathEndMode ContainerPathEndMode(Thing container)
+        {
+            return container.InteractionCell.IsValid
+                ? PathEndMode.InteractionCell
+                : PathEndMode.ClosestTouch;
+        }
+
         private static IEnumerable<Thing> GroundThings(Pawn pawn, ThingDef def,
             int? searchRadiusOverride, bool wholeMap, EquipmentSearchOrigin? origin)
         {
             return pawn.Map.listerThings.ThingsOfDef(def)
                 .Where(value => value.Spawned && !IsForbiddenForEquipment(value, pawn))
-                .Where(value => InSearchArea(pawn, value, searchRadiusOverride, wholeMap, origin))
+                .Where(value => InSearchArea(pawn, value.Position, searchRadiusOverride,
+                    wholeMap, origin))
                 .Where(value => pawn.CanReserve(value));
+        }
+
+        /// <summary>
+        /// Items inside buildings that own a ThingOwner, enumerated the vanilla
+        /// way (Map.haulDestinationManager.AllHaulSourcesListForReading). Reach,
+        /// forbidden and reservation are evaluated on the container building.
+        /// </summary>
+        private static IEnumerable<Thing> StoredThings(Pawn pawn, ThingDef def,
+            int? searchRadiusOverride, bool wholeMap, EquipmentSearchOrigin? origin)
+        {
+            Danger maxDanger = DangerUtility.NormalMaxDanger(pawn);
+            foreach (Thing container in HeldContainers(pawn))
+            {
+                if (!CanUseContainer(pawn, container, requireRemovalEnabled: true, maxDanger)
+                    || !InSearchArea(pawn, ContainerSearchCell(container),
+                        searchRadiusOverride, wholeMap, origin))
+                {
+                    continue;
+                }
+                ThingOwner? held = (container as IThingHolder)?.GetDirectlyHeldThings();
+                if (held == null)
+                {
+                    continue;
+                }
+                foreach (Thing thing in held)
+                {
+                    if (thing == null || thing.Destroyed || thing.def != def
+                        || IsForbiddenForEquipment(thing, pawn))
+                    {
+                        continue;
+                    }
+                    yield return thing;
+                }
+            }
+        }
+
+        private static IEnumerable<Thing> HeldContainers(Pawn pawn)
+        {
+            HaulDestinationManager? manager = pawn?.Map?.haulDestinationManager;
+            if (manager == null)
+            {
+                yield break;
+            }
+            foreach (IHaulSource source in manager.AllHaulSourcesListForReading)
+            {
+                if (source is Thing container && source is IThingHolder)
+                {
+                    yield return container;
+                }
+            }
+        }
+
+        internal static IntVec3 ContainerSearchCell(Thing container)
+        {
+            return container.InteractionCell.IsValid
+                ? container.InteractionCell
+                : container.PositionHeld;
+        }
+
+        private static bool ReachableFor(Pawn pawn, Thing thing)
+        {
+            Thing target = ContainerThing(thing) ?? thing;
+            if (!target.Spawned)
+            {
+                return false;
+            }
+            return pawn.CanReach(target,
+                ContainerThing(thing) != null
+                    ? ContainerPathEndMode(target)
+                    : PathEndMode.ClosestTouch,
+                DangerUtility.NormalMaxDanger(pawn));
         }
 
         private static T? FirstReachable<T>(Pawn pawn, IEnumerable<T> candidates)
@@ -237,7 +401,8 @@ namespace OrderedWork.Services
         {
             foreach (T candidate in candidates)
             {
-                if (pawn.CanReach(candidate, PathEndMode.ClosestTouch, Danger.Deadly))
+                if (pawn.CanReach(candidate, PathEndMode.ClosestTouch,
+                    DangerUtility.NormalMaxDanger(pawn)))
                 {
                     return candidate;
                 }
@@ -314,13 +479,19 @@ namespace OrderedWork.Services
 
         internal static float PathCost(Pawn pawn, Thing thing, IntVec3 from)
         {
-            if (pawn?.Map == null || thing == null || !thing.Spawned
-                || from == thing.Position)
+            if (pawn?.Map == null || thing == null
+                || !from.IsValid)
+            {
+                return 0f;
+            }
+            // Held items are reached through the container building.
+            Thing target = ContainerThing(thing) ?? thing;
+            if (!target.Spawned || from == target.Position)
             {
                 return 0f;
             }
             PawnPath path = pawn.Map.pathFinder.FindPathNow(
-                from, new LocalTargetInfo(thing), pawn, null,
+                from, new LocalTargetInfo(target), pawn, null,
                 PathEndMode.ClosestTouch);
             try
             {
@@ -332,9 +503,11 @@ namespace OrderedWork.Services
             }
         }
 
-        private static bool IsForbiddenForEquipment(Thing thing, Pawn pawn)
+        private static bool IsForbiddenForEquipment(Thing thing, Pawn? pawn)
         {
-            return ForbidUtility.IsForbidden(thing, pawn?.Faction ?? Faction.OfPlayer);
+            return pawn != null
+                ? ForbidUtility.IsForbidden(thing, pawn)
+                : ForbidUtility.IsForbidden(thing, Faction.OfPlayer);
         }
 
         internal static bool CanEquipByBiocode(Pawn pawn, ThingWithComps thing)
@@ -365,7 +538,7 @@ namespace OrderedWork.Services
             return policy?.filter == null || policy.filter.Allows(thing);
         }
 
-        private static bool InSearchArea(Pawn pawn, Thing thing, int? searchRadiusOverride,
+        private static bool InSearchArea(Pawn pawn, IntVec3 cell, int? searchRadiusOverride,
             bool wholeMap, EquipmentSearchOrigin? origin = null)
         {
             if (wholeMap || OrderedWorkMod.Settings == null)
@@ -378,9 +551,9 @@ namespace OrderedWork.Services
                 ?? OrderedWorkMod.Settings.equipmentSearchRadius;
             if (origin != null)
             {
-                return origin.Contains(thing.Position);
+                return origin.Contains(cell);
             }
-            return thing.Position.DistanceTo(SearchCenter(pawn)) <= radius;
+            return cell.DistanceTo(SearchCenter(pawn)) <= radius;
         }
 
         private static IntVec3 SearchCenter(Pawn pawn)

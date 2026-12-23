@@ -354,8 +354,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            Job job = EquipmentJobFactory.Equip(candidate!, !candidate!.Spawned, autonomous: true);
-            jobs.Add(job);
+            EquipmentJobFactory.AddEquipJobs(jobs, candidate!, autonomous: true);
             return true;
         }
 
@@ -383,16 +382,18 @@ namespace OrderedWork.Services
                 pawn, defName, qualityFirst);
             if (equipment != null)
             {
-                jobs.Add(EquipmentJobFactory.Equip(equipment, true, autonomous: true));
+                EquipmentJobFactory.AddEquipJobs(jobs, equipment, autonomous: true);
                 return true;
             }
 
+            // Ground, storage cells and buildings that own inventory (outfit
+            // stands and containers) share the same map search.
             equipment = EquipmentStockService.FindAvailableEquipment(
                 pawn, defName, searchRadiusOverride, wholeMap, pathCosts,
                 qualityFirst, searchOrigin);
             if (equipment != null)
             {
-                jobs.Add(EquipmentJobFactory.Equip(equipment, false, autonomous: true));
+                EquipmentJobFactory.AddEquipJobs(jobs, equipment, autonomous: true);
                 return true;
             }
             return false;

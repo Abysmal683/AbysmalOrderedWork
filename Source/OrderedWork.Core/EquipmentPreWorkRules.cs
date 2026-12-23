@@ -60,6 +60,75 @@ namespace OrderedWork.Core
         }
     }
 
+    /// <summary>
+    /// Physical source of an apparel, weapon or inventory item. Vanilla uses two
+    /// storage models: spawned things (ground, stockpiles and shelves keep their
+    /// items spawned on map cells through SlotGroup/ISlotGroupParent) and
+    /// buildings that own a ThingOwner (IThingHolder: outfit stands, bookcases
+    /// and DLC/mod containers).
+    /// </summary>
+    public enum EquipmentItemSource
+    {
+        Ground = 0,
+        Inventory = 1,
+        OutfitStand = 2,
+        ApparelSource = 3,
+        Container = 4
+    }
+
+    /// <summary>
+    /// Pure container extraction rules mirroring the vanilla API contract:
+    /// a building that owns inventory is only usable when it is spawned on the
+    /// pawn map, player owned, not forbidden for the pawn and allows removing
+    /// its contents (IApparelSource.ApparelSourceEnabled / IHaulSource.HaulSourceEnabled).
+    /// </summary>
+    public static class EquipmentContainerRules
+    {
+        public static bool CanExtractFromBuilding(bool spawned, bool sameMap,
+            bool playerOwned, bool forbidden, bool removalEnabled)
+        {
+            return spawned && sameMap && playerOwned && !forbidden && removalEnabled;
+        }
+
+        public static EquipmentItemSource Classify(bool spawned, bool inPawnInventory,
+            bool heldByApparelSource, bool heldByOutfitStand)
+        {
+            if (spawned)
+            {
+                return EquipmentItemSource.Ground;
+            }
+            if (inPawnInventory)
+            {
+                return EquipmentItemSource.Inventory;
+            }
+            if (heldByOutfitStand)
+            {
+                return EquipmentItemSource.OutfitStand;
+            }
+            return heldByApparelSource
+                ? EquipmentItemSource.ApparelSource
+                : EquipmentItemSource.Container;
+        }
+
+        public static bool IsHeldSource(EquipmentItemSource source)
+        {
+            return source == EquipmentItemSource.OutfitStand
+                || source == EquipmentItemSource.ApparelSource
+                || source == EquipmentItemSource.Container;
+        }
+
+        /// <summary>
+        /// Vanilla JobDriver_Equip handles a spawned weapon and a weapon held by
+        /// Building_OutfitStand only; every other holder needs the take to
+        /// inventory step before equipping.
+        /// </summary>
+        public static bool NeedsTakeStepBeforeEquip(EquipmentItemSource source)
+        {
+            return source == EquipmentItemSource.ApparelSource
+                || source == EquipmentItemSource.Container;
+        }
+    }
+
     public enum PendingWorkRestoreWorkDecision
     {
         Restore = 0,

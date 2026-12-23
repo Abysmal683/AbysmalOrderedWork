@@ -145,6 +145,7 @@ namespace OrderedWork.Tests
             Run("Inventory cleanup keeps plan required defs and drops surplus", TestInventoryCleanupRequiredDefs);
             Run("Inventory cleanup adds only explicit extra required defs", TestInventoryCleanupExtraRequiredDefs);
             Run("Inventory cleanup surplus list keeps required and drops the rest", TestInventoryCleanupSurplusDefs);
+            Run("Container extraction rules gate building use and classify item sources", TestEquipmentContainerRules);
             Run("Equipment editor context starts empty", TestEquipmentEditorContextStartsEmpty);
             Run("Equipment editor context cell selection clears weapon and inventory", TestEquipmentEditorContextCellClearsPickers);
             Run("Equipment editor context keeps modes exclusive", TestEquipmentEditorContextModesExclusive);
@@ -3291,6 +3292,66 @@ namespace OrderedWork.Tests
                 "missing required set keeps nothing");
             Assert(InventoryCleanupRules.SurplusDefNames(null, required).Count == 0,
                 "missing carried list has no surplus");
+        }
+
+        private static void TestEquipmentContainerRules()
+        {
+            // Vanilla extraction gates: the building that owns the inventory must be
+            // spawned on the pawn map, player owned, not forbidden for the pawn and
+            // allow removing its contents (IApparelSource/IThingHolder removal).
+            Assert(EquipmentContainerRules.CanExtractFromBuilding(true, true, true, false, true),
+                "player building on the pawn map with removal enabled is usable");
+            Assert(!EquipmentContainerRules.CanExtractFromBuilding(false, true, true, false, true),
+                "despawned building is not usable");
+            Assert(!EquipmentContainerRules.CanExtractFromBuilding(true, false, true, false, true),
+                "building on another map is not usable");
+            Assert(!EquipmentContainerRules.CanExtractFromBuilding(true, true, false, false, true),
+                "non-player building is not usable");
+            Assert(!EquipmentContainerRules.CanExtractFromBuilding(true, true, true, true, true),
+                "forbidden building is not usable");
+            Assert(!EquipmentContainerRules.CanExtractFromBuilding(true, true, true, false, false),
+                "building with removal disabled is not usable");
+
+            // Vanilla storage models: spawned cells (shelves/storage), pawn inventory,
+            // outfit stands (Building_OutfitStand) and any other IThingHolder building.
+            Assert(EquipmentContainerRules.Classify(true, false, false, false) == EquipmentItemSource.Ground,
+                "spawned item stays on the ground source even inside a shelf cell");
+            Assert(EquipmentContainerRules.Classify(true, true, false, false) == EquipmentItemSource.Ground,
+                "spawned source wins over a stale inventory flag");
+            Assert(EquipmentContainerRules.Classify(false, true, false, false) == EquipmentItemSource.Inventory,
+                "unspawned item held by the pawn is inventory");
+            Assert(EquipmentContainerRules.Classify(false, false, true, true) == EquipmentItemSource.OutfitStand,
+                "outfit stand wins when the holder is both apparel source and outfit stand");
+            Assert(EquipmentContainerRules.Classify(false, false, false, true) == EquipmentItemSource.OutfitStand,
+                "outfit stand holder is recognized without the apparel source flag");
+            Assert(EquipmentContainerRules.Classify(false, false, true, false) == EquipmentItemSource.ApparelSource,
+                "generic apparel source holder is classified as apparel source");
+            Assert(EquipmentContainerRules.Classify(false, false, false, false) == EquipmentItemSource.Container,
+                "other IThingHolder holders are generic containers");
+
+            Assert(EquipmentContainerRules.IsHeldSource(EquipmentItemSource.Container),
+                "container source is held");
+            Assert(EquipmentContainerRules.IsHeldSource(EquipmentItemSource.OutfitStand),
+                "outfit stand is held");
+            Assert(EquipmentContainerRules.IsHeldSource(EquipmentItemSource.ApparelSource),
+                "apparel source is held");
+            Assert(!EquipmentContainerRules.IsHeldSource(EquipmentItemSource.Ground),
+                "ground source is spawned");
+            Assert(!EquipmentContainerRules.IsHeldSource(EquipmentItemSource.Inventory),
+                "inventory source is carried, not held by a building");
+
+            // Job shape: vanilla JobDriver_Equip/Wear handle spawned items and
+            // Building_OutfitStand; other holders need take-then-use.
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Ground),
+                "spawned weapons equip directly");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Inventory),
+                "inventory weapons equip from inventory");
+            Assert(!EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.OutfitStand),
+                "vanilla JobDriver_Equip handles an outfit stand weapon");
+            Assert(EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.ApparelSource),
+                "generic apparel source weapon needs take then equip");
+            Assert(EquipmentContainerRules.NeedsTakeStepBeforeEquip(EquipmentItemSource.Container),
+                "generic container weapon needs take then equip");
         }
 
         private static void TestEquipmentJobDefStoreFlags()

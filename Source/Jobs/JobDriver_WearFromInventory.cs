@@ -25,7 +25,10 @@ namespace OrderedWork.Jobs
 
         private bool StoreReplaced => EquipmentJobDefs.StoresReplaced(job);
         private bool StartedInInventory => EquipmentJobDefs.IsInventoryWear(job);
-        private bool FromOutfitStand => EquipmentJobDefs.IsOutfitStandWear(job);
+        // Vanilla JobDriver_Wear treats any unspawned apparel whose parent holder
+        // is a Thing IApparelSource (outfit stands, DLC/mod containers) the same
+        // way: the container is reserved and used as the travel target.
+        private bool FromContainer => EquipmentJobDefs.IsOutfitStandWear(job);
 
         public override void ExposeData()
         {
@@ -45,11 +48,12 @@ namespace OrderedWork.Jobs
             {
                 return true;
             }
-            if (FromOutfitStand)
+            if (FromContainer)
             {
-                Thing? stand = job.targetB.Thing;
-                return stand != null && stand.Spawned
-                    && pawn.Reserve(stand, job, 1, -1, null, errorOnFailed);
+                Thing? container = job.targetB.Thing;
+                return container != null && container.Spawned
+                    && container is IApparelSource
+                    && pawn.Reserve(container, job, 1, -1, null, errorOnFailed);
             }
             return pawn.Reserve(target, job, 1, -1, null, errorOnFailed);
         }
@@ -65,7 +69,7 @@ namespace OrderedWork.Jobs
             }
             EquipmentDiagnostics.Log("[OrderedWork][WearJob] start " + pawn.LabelShort
                 + " source=" + (StartedInInventory ? "inventory"
-                    : FromOutfitStand ? "outfitStand" : "ground")
+                    : FromContainer ? "container" : "ground")
                 + " target=" + (Apparel == null ? "null" : Apparel.LabelShort)
                 + " id=" + (Apparel == null ? -1 : Apparel.thingIDNumber)
                 + " forced=" + job.playerForced
@@ -94,16 +98,22 @@ namespace OrderedWork.Jobs
         {
             this.FailOnDestroyedOrNull(ApparelInd);
             this.FailOn(() => !IsTargetAvailable());
-            if (!StartedInInventory && !FromOutfitStand)
+            if (!StartedInInventory && !FromContainer)
             {
                 yield return Toils_Goto.GotoThing(ApparelInd, PathEndMode.ClosestTouch)
                     .FailOnDespawnedNullOrForbidden(ApparelInd);
             }
-            else if (FromOutfitStand)
+            else if (FromContainer)
             {
-                yield return Toils_Goto.GotoThing(ContainerInd, PathEndMode.InteractionCell)
+                // Vanilla JobDriver_Wear walks to the IApparelSource container
+                // interaction spot and removes the apparel through the source.
+                Thing? container = job.targetB.Thing;
+                yield return Toils_Goto.GotoThing(ContainerInd,
+                        container != null
+                            ? EquipmentStockService.ContainerPathEndMode(container)
+                            : PathEndMode.InteractionCell)
                     .FailOnDespawnedNullOrForbidden(ContainerInd);
-                yield return Toils_General.Do(TakeFromOutfitStand);
+                yield return Toils_General.Do(TakeFromContainer);
             }
 
             Toil prepare = new Toil();
@@ -138,11 +148,13 @@ namespace OrderedWork.Jobs
             {
                 return pawn?.inventory?.innerContainer?.Contains(target) == true;
             }
-            if (FromOutfitStand)
+            if (FromContainer)
             {
                 return pawn?.inventory?.innerContainer?.Contains(target) == true
-                    || (job.targetB.Thing is Building_OutfitStand stand
-                        && stand.HeldItems.Any(value => ReferenceEquals(value, target)));
+                    || (job.targetB.Thing is IApparelSource source
+                        && source.ApparelSourceEnabled
+                        && source is IThingHolder holder
+                        && holder.GetDirectlyHeldThings()?.Contains(target) == true);
             }
             return target.Spawned && target.Map == pawn?.Map;
         }

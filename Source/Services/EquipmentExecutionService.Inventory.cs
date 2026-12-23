@@ -136,18 +136,29 @@ namespace OrderedWork.Services
         }
         public static bool TakeInventoryNow(Pawn pawn, Thing thing, int count, bool queue = false)
         {
-            bool stored = thing?.ParentHolder is ThingOwner
-                || thing?.ParentHolder is Building;
-            Thing? container = thing?.ParentHolder as Thing;
-            if (container == null && thing?.ParentHolder is ThingOwner owner)
-            {
-                container = owner.Owner as Thing;
-            }
+            Thing? container = EquipmentStockService.ContainerThing(thing);
+            bool stored = container != null;
             if (pawn?.jobs == null || pawn.inventory?.innerContainer == null
+                || pawn.Map == null
                 || thing == null || thing.Destroyed || thing is Corpse
                 || thing is Pawn || count <= 0
-                || (!stored && (!thing.Spawned || thing.Map != pawn.Map))
                 || !pawn.inventory.innerContainer.CanAcceptAnyOf(thing, true))
+            {
+                return false;
+            }
+            if (stored)
+            {
+                if (!EquipmentStockService.CanUseContainer(pawn, container,
+                        requireRemovalEnabled: false)
+                    || !pawn.CanReach(container!,
+                        EquipmentStockService.ContainerPathEndMode(container!),
+                        Danger.Deadly))
+                {
+                    return false;
+                }
+            }
+            else if (!thing.Spawned || thing.Map != pawn.Map
+                || !pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly))
             {
                 return false;
             }

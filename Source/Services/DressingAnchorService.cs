@@ -101,8 +101,13 @@ namespace OrderedWork.Services
 
         internal static bool IsEligible(Thing thing)
         {
-            return thing is Building_Storage || thing is Building_OutfitStand
-                || thing is Building_Bookcase;
+            // Vanilla storage buildings: ISlotGroupParent (storage buildings and
+            // shelves keep items spawned on cells) and IHaulSource containers
+            // (Building_OutfitStand, kid outfit stand, Building_Bookcase and
+            // DLC/mod equivalents that own a ThingOwner).
+            return thing is Building
+                && (thing is ISlotGroupParent || thing is IHaulSource)
+                && thing is IStoreSettingsParent;
         }
 
         internal static Thing? FindNearestAnchor(Pawn pawn,
@@ -326,11 +331,18 @@ namespace OrderedWork.Services
         private static int CountDistinctApparelDefs(Thing anchor)
         {
             HashSet<string> defs = new HashSet<string>(StringComparer.Ordinal);
-            if (anchor is Building_OutfitStand stand)
+            if (anchor is IThingHolder holder)
             {
-                foreach (Thing thing in stand.HeldItems)
+                ThingOwner? held = holder.GetDirectlyHeldThings();
+                if (held != null)
                 {
-                    AddApparelDef(defs, thing);
+                    foreach (Thing thing in held)
+                    {
+                        if (thing != anchor)
+                        {
+                            AddApparelDef(defs, thing);
+                        }
+                    }
                 }
             }
             foreach (IntVec3 cell in anchor.OccupiedRect().Cells)

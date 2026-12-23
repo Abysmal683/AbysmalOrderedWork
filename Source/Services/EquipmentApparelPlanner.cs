@@ -218,8 +218,9 @@ namespace OrderedWork.Services
                 Apparel? ground = EquipmentStockService.FindAvailableApparel(
                     pawn, selection.DefName, searchRadiusOverride, wholeMap, pathCosts,
                     searchOrigin);
-                Apparel? stored = EquipmentStockService.FindOutfitStandApparel(
-                    pawn, selection.DefName, out Building_OutfitStand? stand, searchOrigin);
+                Apparel? stored = EquipmentStockService.FindStoredApparel(
+                    pawn, selection.DefName, out Thing? container, searchRadiusOverride,
+                    wholeMap, searchOrigin, pathCosts);
                 Apparel? apparel = EquipmentCandidateSelector.Best(inventory, ground);
                 if (stored != null
                     && (apparel == null || ApparelComparer.Compare(stored, apparel) > 0))
@@ -227,12 +228,13 @@ namespace OrderedWork.Services
                     apparel = stored;
                 }
                 bool fromInventory = apparel != null && ReferenceEquals(apparel, inventory);
-                bool fromStand = apparel != null && ReferenceEquals(apparel, stored);
+                bool fromContainer = apparel != null && ReferenceEquals(apparel, stored)
+                    && container != null;
                 EquipmentDiagnostics.Log("[OrderedWork][EquipProbe] selection=" + selection.DefName
                     + " set=" + selection.SetId
                     + " priority=" + selection.Source
                     + " source=" + (fromInventory ? "inventory"
-                        : fromStand ? "outfitStand" : "ground")
+                        : fromContainer ? "container" : "ground")
                     + " inventoryQ=" + ApparelComparer.Quality(inventory)
                     + " storedQ=" + ApparelComparer.Quality(stored)
                     + " groundQ=" + ApparelComparer.Quality(ground));
@@ -254,8 +256,8 @@ namespace OrderedWork.Services
                     continue;
                 }
                 usedTargets.Add(apparel.thingIDNumber);
-                jobs.Add(fromStand
-                    ? EquipmentJobFactory.WearFromOutfitStand(apparel, stand!,
+                jobs.Add(fromContainer
+                    ? EquipmentJobFactory.WearFromContainer(apparel, container!,
                         storeReplaced)
                     : EquipmentJobFactory.Wear(apparel, fromInventory, storeReplaced));
             }

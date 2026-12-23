@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OrderedWork.Core;
 using OrderedWork.Jobs;
 using RimWorld;
 using Verse;
@@ -25,11 +26,17 @@ namespace OrderedWork.Services
                 EquipmentJobDefs.ForSource(fromInventory, store), apparel);
         }
 
-        internal static Job WearFromOutfitStand(Apparel apparel, Thing stand,
+        /// <summary>
+        /// Wear job for an apparel held by a building that owns inventory
+        /// (IApparelSource: outfit stands, DLC/mod containers). The job targets
+        /// the apparel inside the container plus the container building, as
+        /// vanilla JobDriver_Wear does with its ApparelSource target.
+        /// </summary>
+        internal static Job WearFromContainer(Apparel apparel, Thing container,
             bool store)
         {
             return JobMaker.MakeJob(EquipmentJobDefs.ForOutfitStand(store),
-                apparel, stand);
+                apparel, container);
         }
 
         internal static Job Equip(ThingWithComps weapon, bool fromInventory,
@@ -65,6 +72,44 @@ namespace OrderedWork.Services
             Job job = JobMaker.MakeJob(JobDefOf.TakeInventory, thing);
             job.count = count;
             return job;
+        }
+
+        /// <summary>
+        /// Take job that matches the physical source: vanilla TakeInventory for
+        /// spawned items (ground, stockpiles and shelves keep items spawned) or
+        /// the container take job for items held by a building ThingOwner.
+        /// </summary>
+        internal static Job TakeJob(Thing thing, int count)
+        {
+            Thing? container = EquipmentStockService.ContainerThing(thing);
+            return container != null
+                ? TakeFromContainer(thing, container, count)
+                : TakeStack(thing, count);
+        }
+
+        /// <summary>
+        /// Appends the vanilla-consistent equip sequence: a single vanilla Equip
+        /// job for spawned weapons and Building_OutfitStand (JobDriver_Equip
+        /// reserves the stand and removes the held weapon), or take then equip
+        /// from inventory for any other ThingOwner container.
+        /// </summary>
+        internal static void AddEquipJobs(List<Job> jobs, ThingWithComps equipment,
+            bool autonomous)
+        {
+            Thing? container = EquipmentStockService.ContainerThing(equipment);
+            EquipmentItemSource source = EquipmentContainerRules.Classify(
+                equipment.Spawned,
+                equipment.ParentHolder is Pawn_InventoryTracker,
+                container is IApparelSource,
+                container is Building_OutfitStand);
+            if (EquipmentContainerRules.NeedsTakeStepBeforeEquip(source))
+            {
+                jobs.Add(TakeJob(equipment, equipment.stackCount < 1 ? 1 : equipment.stackCount));
+                jobs.Add(Equip(equipment, fromInventory: true, autonomous: autonomous));
+                return;
+            }
+            jobs.Add(Equip(equipment, source == EquipmentItemSource.Inventory,
+                autonomous));
         }
 
         internal static Job RemoveWorn(Apparel apparel)

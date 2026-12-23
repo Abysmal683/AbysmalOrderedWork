@@ -8,16 +8,28 @@ namespace OrderedWork.Jobs
 {
     public partial class JobDriver_WearFromInventory
     {
-        private void TakeFromOutfitStand()
+        /// <summary>
+        /// Vanilla JobDriver_Wear completion for an IApparelSource: call
+        /// RemoveApparel on the source, keep the apparel in pawn inventory for
+        /// the shared wear toils and stop the current path. Generic across
+        /// outfit stands and any other building that owns apparel.
+        /// </summary>
+        private void TakeFromContainer()
         {
             Apparel? target = Apparel;
-            if (target == null || !(job.targetB.Thing is Building_OutfitStand stand)
-                || !stand.HeldItems.Any(value => ReferenceEquals(value, target)))
+            if (target == null || job.targetB.Thing is not IApparelSource source
+                || source is not IThingHolder holder || !source.ApparelSourceEnabled)
             {
                 EndJobWith(JobCondition.Incompletable);
                 return;
             }
-            if (!stand.RemoveApparel(target))
+            ThingOwner? owner = holder.GetDirectlyHeldThings();
+            if (owner == null || !owner.Contains(target))
+            {
+                EndJobWith(JobCondition.Incompletable);
+                return;
+            }
+            if (!source.RemoveApparel(target))
             {
                 EndJobWith(JobCondition.Incompletable);
                 return;
@@ -27,7 +39,7 @@ namespace OrderedWork.Jobs
                 MakeRoomForTarget(target);
                 if (pawn.inventory?.innerContainer?.TryAdd(target) != true)
                 {
-                    stand.AddApparel(target);
+                    owner.TryAdd(target, false);
                     EndJobWith(JobCondition.Incompletable);
                     return;
                 }

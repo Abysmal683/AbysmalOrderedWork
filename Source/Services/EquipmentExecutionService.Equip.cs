@@ -231,33 +231,58 @@ namespace OrderedWork.Services
         {
             if (pawn == null || pawn.jobs == null || apparel == null
                 || apparel.Destroyed || apparel.Wearer != null || pawn.Map == null
-                || !WearEligibility.CanWear(pawn, apparel, playerForced: true))
+                || !WearEligibility.CanWear(pawn, apparel, playerForced: true)
+                || ForbidUtility.IsForbidden(apparel, pawn))
             {
                 return false;
             }
 
             try
             {
+                // A held apparel is reached through the building that owns it;
+                // vanilla float menu checks the apparel and resolves its
+                // PositionHeld to that container building.
+                Thing? container = EquipmentStockService.ContainerThing(apparel);
+                bool fromInventory = apparel.ParentHolder is Pawn_InventoryTracker;
+                if (container != null)
+                {
+                    if (!EquipmentStockService.CanUseContainer(pawn, container,
+                            requireRemovalEnabled: false)
+                        || !pawn.CanReach(container,
+                            EquipmentStockService.ContainerPathEndMode(container),
+                            Danger.Deadly))
+                    {
+                        return false;
+                    }
+                }
+                else if (!fromInventory
+                    && (!apparel.Spawned || apparel.Map != pawn.Map
+                        || !pawn.CanReach(apparel, PathEndMode.ClosestTouch,
+                            Danger.Deadly)))
+                {
+                    return false;
+                }
+
                 EquipmentJobScheduler.StopCurrentWork(pawn);
-                Job job;
-                Thing? container = apparel.ParentHolder as Thing;
-                if (container == null
-                    && apparel.ParentHolder is ThingOwner owner
-                    && owner.Owner is Thing ownerThing)
+                if (container != null && container is not IApparelSource)
                 {
-                    container = ownerThing;
+                    // Generic ThingOwner building: empty it into the inventory
+                    // first, then wear it with the inventory wear driver.
+                    Job take = EquipmentJobFactory.TakeFromContainer(apparel, container,
+                        Mathf.Max(1, apparel.stackCount));
+                    take.playerForced = true;
+                    Job wear = EquipmentJobFactory.Wear(apparel, fromInventory: true,
+                        store: true);
+                    wear.playerForced = true;
+                    EquipmentDressTracker.Register(pawn, new[] { take, wear });
+                    pawn.jobs.StartJob(take, JobCondition.InterruptForced);
+                    pawn.jobs.jobQueue.EnqueueLast(wear, JobTag.Misc);
+                    return true;
                 }
-                if (container != null && container is Building)
-                {
-                    job = EquipmentJobFactory.WearFromOutfitStand(apparel, container, true);
-                    job.playerForced = true;
-                }
-                else
-                {
-                    bool fromInventory = apparel.ParentHolder is Pawn_InventoryTracker;
-                    job = EquipmentJobFactory.Wear(apparel, fromInventory, true);
-                    job.playerForced = true;
-                }
+                Job job = container != null
+                    ? EquipmentJobFactory.WearFromContainer(apparel, container, true)
+                    : EquipmentJobFactory.Wear(apparel, fromInventory, true);
+                job.playerForced = true;
                 EquipmentDressTracker.Register(pawn, new[] { job });
                 EquipmentJobScheduler.StartOrQueue(pawn, job, false);
                 return true;
@@ -273,19 +298,34 @@ namespace OrderedWork.Services
         {
             if (pawn == null || pawn.jobs == null || pawn.equipment == null || equipment == null
                 || equipment.Destroyed || pawn.Map == null
-                || equipment.def.equipmentType != EquipmentType.Primary)
+                || equipment.def.equipmentType != EquipmentType.Primary
+                || ForbidUtility.IsForbidden(equipment, pawn))
             {
                 return false;
             }
-            Thing? container = equipment.ParentHolder as Thing
-                ?? (equipment.ParentHolder as ThingOwner)?.Owner as Thing;
-            if (container is IThingHolder && container is not Pawn
-                && container is not Corpse)
+            Thing? container = EquipmentStockService.ContainerThing(equipment);
+            if (container != null)
             {
-                return EquipPrimaryFromContainer(pawn, equipment, container, queue,
-                    lockAfterEquip);
+                if (!EquipmentStockService.CanUseContainer(pawn, container,
+                        requireRemovalEnabled: false)
+                    || !pawn.CanReach(container,
+                        EquipmentStockService.ContainerPathEndMode(container),
+                        Danger.Deadly))
+                {
+                    return false;
+                }
+                // Vanilla JobDriver_Equip reserves Building_OutfitStand and
+                // removes the held weapon itself, so the stand uses the single
+                // vanilla Equip job below. Other ThingOwner buildings are
+                // emptied first and then equipped from inventory.
+                if (container is not Building_OutfitStand)
+                {
+                    return EquipPrimaryFromContainer(pawn, equipment, container, queue,
+                        lockAfterEquip);
+                }
             }
-            if (!equipment.Spawned)
+            else if (!equipment.Spawned || equipment.Map != pawn.Map
+                || !pawn.CanReach(equipment, PathEndMode.ClosestTouch, Danger.Deadly))
             {
                 return false;
             }
@@ -314,7 +354,9 @@ namespace OrderedWork.Services
         private static bool EquipPrimaryFromContainer(Pawn pawn, ThingWithComps equipment,
             Thing container, bool queue, bool lockAfterEquip)
         {
-            if (container == null || !container.Spawned)
+            if (container == null || !container.Spawned
+                || container is not IThingHolder holder
+                || holder.GetDirectlyHeldThings()?.Contains(equipment) != true)
             {
                 return false;
             }

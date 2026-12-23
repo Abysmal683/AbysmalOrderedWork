@@ -184,6 +184,53 @@ Whole-map search still finds stockpiles, outfit stands and ground items. The leg
 migration were removed in Round 51 (breaking config: old configs keep the default
 `equipmentIdleWholeMap=false`). The editor catalog is not radius-filtered.
 
+## Container and storage extraction (vanilla API)
+
+Vanilla keeps items in two storage models and Ordered Work reads both through the
+vanilla APIs instead of hardcoded building types:
+
+- **Spawned storage** (`Building_Storage`, shelves, stockpiles): items stay spawned on
+  map cells through `SlotGroup`/`ISlotGroupParent` and
+  `StoreUtility.CurrentHaulDestinationOf(thing)` is the slot group parent. Ordered Work
+  targets the spawned item with the existing cell, reach and reservation checks.
+- **Buildings that own a `ThingOwner`** (`IThingHolder` + `IHaulSource`):
+  `Building_OutfitStand` (Odyssey), `Building_KidOutfitStand` (Biotech),
+  `Building_Bookcase` and DLC/mod equivalents. Candidate buildings come from
+  `Map.haulDestinationManager.AllHaulSourcesListForReading` — the same list vanilla
+  `JobGiver_OptimizeApparel.TryGiveJob` iterates — and their items come from
+  `IThingHolder.GetDirectlyHeldThings()`. No hard dependency on a DLC: only the runtime
+  types are used.
+
+Rules applied to every held item (evaluated on the container building, never on the
+unspawned item):
+
+- the container must be spawned on the pawn map, player owned
+  (`Faction == Faction.OfPlayer`) and not forbidden
+  (`ForbidUtility.IsForbidden(thing, pawn)`);
+- removal must be enabled: `IHaulSource.HaulSourceEnabled` /
+  `IApparelSource.ApparelSourceEnabled` (`Building_OutfitStand.allowRemovingItems`);
+- reach and reservation use the container: `pawn.CanReach(container,
+  PathEndMode.InteractionCell, DangerUtility.NormalMaxDanger(pawn))` and
+  `pawn.CanReserve(container)` (vanilla `JobDriver_Wear` reserves
+  `Apparel.ParentHolder`; vanilla `JobDriver_Equip` reserves the outfit stand);
+- the item still needs the apparel policy filter, biocoding, its own forbidden check
+  and the wear eligibility rules; search radius/whole-map is tested on the container
+  interaction cell.
+
+Job shapes follow vanilla:
+
+- apparel in an `IApparelSource` building: `OrderedWork_WearFromOutfitStand_*` walks to
+  the container interaction cell (vanilla `JobDriver_Wear` uses
+  `Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.InteractionCell)`) and removes the
+  piece through `IApparelSource.RemoveApparel` before wearing; replaced apparel keeps
+  the drop/store flag;
+- weapons in `Building_OutfitStand`: one vanilla `JobDefOf.Equip` job, which
+  `JobDriver_Equip` completes (`RemoveHeldWeapon`, `MakeRoomFor`, `AddEquipment`).
+  Weapons in any other `IThingHolder` building use `OrderedWork_TakeFromContainer`
+  then `OrderedWork_EquipFromInventory`;
+- inventory stock held by a building (for example books in a bookcase):
+  `OrderedWork_TakeFromContainer` instead of `TakeInventory`.
+
 ## Drag destination preview
 
 `OrderedWorkSettings.equipmentApparelDragGap` (default `true`), shown in General

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Core;
 using OrderedWork.Data;
+using OrderedWork.Jobs;
 using OrderedWork.Services;
 using RimWorld;
 using UnityEngine;
@@ -15,8 +16,8 @@ namespace OrderedWork.UI
     {
         private bool IsAddableThingAvailable(Thing thing)
         {
-            bool stored = thing?.ParentHolder is ThingOwner
-                || thing?.ParentHolder is Building;
+            Thing? container = EquipmentStockService.ContainerThing(thing);
+            bool stored = container != null;
             if (thing == null || thing.Destroyed || thing is Corpse
                 || thing is Pawn || thing is Building
                 || (!stored && (!thing.Spawned || thing.Map != pawn.Map))
@@ -27,9 +28,13 @@ namespace OrderedWork.UI
             {
                 return false;
             }
-            if (stored && thing.ParentHolder is ThingOwner storedOwner
-                && storedOwner.Owner is Thing container
-                && !pawn.CanReach(container, PathEndMode.ClosestTouch, Danger.Deadly))
+            if (stored
+                && (!EquipmentStockService.CanUseContainer(pawn, container,
+                        requireRemovalEnabled: false)
+                    || !pawn.CanReach(container!,
+                        EquipmentStockService.ContainerPathEndMode(container!),
+                        Danger.Deadly)
+                    || !pawn.CanReserve(container!)))
             {
                 return false;
             }
@@ -39,12 +44,51 @@ namespace OrderedWork.UI
             }
             if (EquipmentDressTracker.PendingApparel(pawn).Any(value => value == thing)
                 || EquipmentDressTracker.PendingEquip(pawn).Any(value => value == thing)
-                || EquipmentDressTracker.PendingInventory(pawn).Any(value => value.Thing == thing))
+                || EquipmentDressTracker.PendingInventory(pawn).Any(value => value.Thing == thing)
+                || HasQueuedTakeFromContainer(thing))
             {
                 return false;
             }
             return stored || (pawn.CanReserve(thing)
                 && pawn.CanReach(thing, PathEndMode.ClosestTouch, Danger.Deadly));
+        }
+
+        /// <summary>
+        /// A held inventory stack is fetched by OrderedWork_TakeFromContainer,
+        /// which EquipmentDressTracker.PendingInventory does not report; check
+        /// the live job and queue so a queued take is not offered twice.
+        /// </summary>
+        private bool HasQueuedTakeFromContainer(Thing thing)
+        {
+            if (pawn?.jobs == null || thing == null)
+            {
+                return false;
+            }
+            if (IsTakeFromContainerJob(pawn.jobs.curJob, thing))
+            {
+                return true;
+            }
+            if (pawn.jobs.jobQueue == null)
+            {
+                return false;
+            }
+            foreach (QueuedJob queued in pawn.jobs.jobQueue)
+            {
+                if (IsTakeFromContainerJob(queued?.job, thing))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsTakeFromContainerJob(Job? job, Thing thing)
+        {
+            if (job == null || !EquipmentJobDefs.IsTakeFromContainer(job))
+            {
+                return false;
+            }
+            return job.targetA.Thing == thing;
         }
 
         private List<AddableCandidate> GetAddableCandidates(EquipmentEffectivePlan? plan,
@@ -273,27 +317,31 @@ namespace OrderedWork.UI
                     : ThingRequestGroup.Apparel;
             List<Thing> source = pawn.Map?.listerThings?.ThingsInGroup(group)
                 ?? new List<Thing>();
-            if (pawn.Map != null)
+            if (pawn.Map?.haulDestinationManager != null)
             {
-                // Only player-owned buildings: no full-map AllThings scan,
-                // no enemy/neutral stock, and no pawn/corpse inventories.
-                foreach (Building holderThing in pawn.Map.listerBuildings.allBuildingsColonist)
+                // Vanilla held-inventory buildings: the same
+                // Map.haulDestinationManager.AllHaulSourcesListForReading list
+                // JobGiver_OptimizeApparel reads (IHaulSource + IThingHolder:
+                // outfit stands, bookcases, DLC/mod containers). Player-owned
+                // only; no full-map AllThings scan, no enemy/neutral stock and
+                // no pawn/corpse/shuttle holder scan.
+                foreach (IHaulSource haulSource in pawn.Map.haulDestinationManager
+                    .AllHaulSourcesListForReading)
                 {
-                    // Keep Addable to real storage/outfit/bookcase buildings;
-                    // no pawn, corpse, shuttle or arbitrary holder scan.
-                    if (holderThing is not Building_Storage
-                        && holderThing is not Building_OutfitStand
-                        && holderThing is not Building_Bookcase)
+                    if (haulSource is not Thing holderThing
+                        || haulSource is not IThingHolder holder)
                     {
                         continue;
                     }
-                    if (holderThing is IThingHolder holder)
+                    if (!EquipmentStockService.CanUseContainer(pawn, holderThing,
+                            requireRemovalEnabled: false))
                     {
-                        ThingOwner? held = holder.GetDirectlyHeldThings();
-                        if (held != null)
-                        {
-                            source.AddRange(held);
-                        }
+                        continue;
+                    }
+                    ThingOwner? held = holder.GetDirectlyHeldThings();
+                    if (held != null)
+                    {
+                        source.AddRange(held);
                     }
                 }
             }
@@ -368,8 +416,8 @@ namespace OrderedWork.UI
 
         private void ScanAddableThing(Thing? thing)
         {
-            bool stored = thing?.ParentHolder is ThingOwner
-                || thing?.ParentHolder is Building;
+            Thing? container = EquipmentStockService.ContainerThing(thing);
+            bool stored = container != null;
             if (thing == null || thing.Destroyed || thing is Corpse
                 || thing is Pawn || thing is Building
                 || (!stored && (!thing.Spawned || thing.Map != pawn.Map))
@@ -381,9 +429,12 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            if (stored && thing.ParentHolder is ThingOwner storedOwner
-                && storedOwner.Owner is Thing container
-                && !pawn.CanReach(container, PathEndMode.ClosestTouch, Danger.Deadly))
+            if (stored
+                && (!EquipmentStockService.CanUseContainer(pawn, container,
+                        requireRemovalEnabled: false)
+                    || !pawn.CanReach(container!,
+                        EquipmentStockService.ContainerPathEndMode(container!),
+                        Danger.Deadly)))
             {
                 return;
             }
@@ -430,8 +481,7 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Thing? storedContainer = thing.ParentHolder as Thing
-                ?? (thing.ParentHolder as ThingOwner)?.Owner as Thing;
+            Thing? storedContainer = container;
             if (storedContainer is Pawn || storedContainer is Corpse)
             {
                 storedContainer = null;

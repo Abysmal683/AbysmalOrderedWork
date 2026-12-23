@@ -91,7 +91,7 @@ namespace OrderedWork.Services
                     {
                         continue;
                     }
-                    jobs.Add(EquipmentJobFactory.TakeStack(thing, count));
+                    jobs.Add(EquipmentJobFactory.TakeJob(thing, count));
                     remaining -= count;
                 }
             }
@@ -163,7 +163,7 @@ namespace OrderedWork.Services
                     {
                         continue;
                     }
-                    takes.Add(EquipmentJobFactory.TakeStack(thing, take));
+                    takes.Add(EquipmentJobFactory.TakeJob(thing, take));
                     remaining -= take;
                 }
                 int taken = count - remaining;
