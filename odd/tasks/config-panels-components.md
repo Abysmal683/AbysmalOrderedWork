@@ -2,6 +2,8 @@
 
 Goal: move config-tab state and drawing out of `OrderedWorkMod`.
 
+Related: module-tab reorganization of the Mod settings window is tracked in [config-module-tabs.md](config-module-tabs.md).
+
 ## Done
 
 - [x] `ProfilesPanel`.
