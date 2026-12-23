@@ -9,7 +9,7 @@ status: current
 
 # Post-work and inventory cleanup — implementation plan
 
-Last reviewed: **2026-12-22** (L1–L6: split log scopes, L3 WorkDestination + anchor release station, L4 vanilla `JobDefOf.Wear` from outfit stands with explicit-only swap, L5 3-state `equipmentPrimaryMode`, L6 container-cell route for vanilla Wear and suite 313)
+Last reviewed: **2026-12-22** (L1–L6: split log scopes, L3 WorkDestination + anchor release station, L4 vanilla `JobDefOf.Wear` from outfit stands with explicit-only swap, L5 3-state `equipmentPrimaryMode`, L6 container-cell route for vanilla Wear, L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated) and suite 314)
 
 This document records the design boundary and current implementation. Inventory
 cleanup is implemented for Equip Now, autonomous Equip Now, post-work session

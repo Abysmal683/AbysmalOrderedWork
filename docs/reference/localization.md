@@ -24,7 +24,7 @@ User-facing UI text is keyed. Technical identifiers and support data stay fixed.
 
 English, Spanish and SpanishLatin must stay synchronized. Logs remain English.
 
-Log category checkboxes in General → Diagnostics use `OrderedWork.Config.General.Log*` keys; the equipment split logs use `LogEquipment`, `LogEquipmentSearch` and `LogEquipmentVerbose` with their `*Tip` tooltip keys (EN/ES/ES-LatAm parity), and Safe zones keeps `LogSafeZone`. Lifecycle (`LogEquipment`) logs only actionable events (queued dress/cleanup, PUAH mark/handoff, restore queued/restored/discarded, failures/backoff, explicit errors); PreWork/PostWork/Autonomy diagnostics require `LogEquipmentVerbose`, so short-job cycles with no required jobs stay quiet.
+Log category checkboxes in General → Diagnostics use `OrderedWork.Config.General.Log*` keys; the equipment split logs use `LogEquipment`, `LogEquipmentSearch` and `LogEquipmentVerbose` with their `*Tip` tooltip keys (EN/ES/ES-LatAm parity), and Safe zones keeps `LogSafeZone`. Lifecycle (`LogEquipment`) logs only actionable events (queued dress/cleanup, PUAH mark/handoff, restore queued/restored/discarded, failures/backoff, explicit errors) and the post-work restore summary only when jobs are queued; PreWork/PostWork/Autonomy diagnostics require `LogEquipmentVerbose`, so short-job cycles with no required jobs stay quiet.
 
 ## Deliberately not localized
 

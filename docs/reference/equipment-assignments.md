@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; suite 313).
+Last reviewed: **2026-12-22** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314).
 
 
 Persistence split:

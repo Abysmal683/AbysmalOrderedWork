@@ -2,14 +2,14 @@
 
 Last updated: **2026-12-22**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **313/313**, localization **0/0**.
+Automated state: build **0/0**, tests **314/314**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 313 tests pass.
+- [x] 314 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -21,7 +21,7 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 - [x] Unified EquipmentEntry/ExecutionOrder for cells, weapon and inventory.
 - [x] Restored the pawn Profile inspect tab as a direct launcher for the per-pawn details.
 - [x] Removed diagnostic resize/tab logs.
-- [x] Equipment workflow refinement L1–L6 pure rules covered: log split/routing/throttle, plan-cycle/pending-wear, WorkDestination, AnchorStation, container source/swap, primary control modes + legacy migration, container-cell route (incl. vanilla Wear from a held source); suite 313.
+- [x] Equipment workflow refinement L1–L6 pure rules covered: log split/routing/throttle, verbose gating (PreWork/PostWork/Autonomy diagnostics in verbose, lifecycle actionable events only, restore summary gate), plan-cycle/pending-wear, WorkDestination, AnchorStation, container source/swap, primary control modes + legacy migration, container-cell route (incl. vanilla Wear from a held source); suite 314.
 
 ## Completed cleanup
 
