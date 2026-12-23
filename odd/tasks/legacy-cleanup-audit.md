@@ -1,5 +1,7 @@
 # Legacy cleanup audit (follow-up, outside zones/safe-zone module)
 
+Status: complete (Round 51; Phase 1 close suite 289/289; remaining legacy list: none).
+
 Round 48 removed legacy save/config support from the zones/safe-zone module only
 (breaking: that module no longer accepts legacy saves). This task tracks the
 remaining legacy code found during the Round 48 health audit. These items are
@@ -22,7 +24,8 @@ Resolved in the current cleanup pass (Round 51, breaking where noted):
   comment/test message was cleaned. `IsHomeKey` stays.
 - `PolicySource.Legacy`: removed (unused enum value; no writer). Breaking: old
   saves that serialized `source=Legacy` no longer have that value; current code
-  never writes it and the policy schema stays 9.
+  never writes it and the policy schema stayed 9 at Round 51 (Round 52 moved it
+  to 10 with additive `pendingWorkRestore`).
 - `EquipmentModels` `legacyInventory` schema < 3 normalization: removed. The
   destructive migration and its `legacyInventory` branches are gone;
   `EquipmentSetJsonStore` now accepts only `EquipmentSet.CurrentSchemaVersion`
@@ -67,5 +70,6 @@ for the removed legacy behavior.
 
 Remaining legacy list: none.
 
-Verification for this pass: build 0 warnings / 0 errors, 288/288 tests,
-localization 0/0, `pwsh scripts/verify.ps1` passes.
+Verification: Round 51 pass build 0 warnings / 0 errors, 288/288 tests,
+localization 0/0, `pwsh scripts/verify.ps1` passes; Phase 1 close (Round 52)
+suite 289/289, build 0/0, localization 0/0.

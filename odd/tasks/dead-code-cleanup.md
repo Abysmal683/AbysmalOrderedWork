@@ -1,5 +1,7 @@
 # Dead code and legacy cleanup
 
+Status: complete (Round 51; Phase 1 close).
+
 Goal: remove safe dead keys/helpers without breaking save migration.
 
 ## Tasks

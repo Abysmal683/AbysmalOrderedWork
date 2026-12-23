@@ -50,7 +50,7 @@ Zone data (Round 34 S26/S27, Round 35 S34, Round 48):
   `PrepareMapEdit` never auto-creates an override). The zones/safe-zone module **no longer
   accepts legacy saves** (breaking): the legacy shared `Config/OrderedWork/safe-zones.json`
   read, schema/pawn migrations, retired source-map fields/flags and initialization flags
-  are removed (policy schema 9; current policy schema 10 adds `pendingWorkRestore`). The store exposes `CopyEffectiveNames`, `SaveNames`,
+  are removed (policy schema 10; schema 9 removed the legacy pawn-wide fields and schema 10 adds additive `pendingWorkRestore`). The store exposes `CopyEffectiveNames`, `SaveNames`,
   `CopyDefaultEnabled`, `SaveDefaultEnabled`, per-map mode helpers (`HasMapOverride`,
   `EnableMapOverride`, `SaveMapOverride`, `DisableMapOverride`, `PrepareMapEdit`,
   `CopyEffectiveMapNames`/`CopyEffectiveMapEnabled`), per-pawn helpers and `RenameName`.
@@ -119,7 +119,7 @@ Per-save state lives in `OrderedWorkGameComponent` (`entries[]` per pawn, `dress
 and the linked-maps safe-zone configuration: `safeZoneNames`, `safeZoneDefaultEnabled`,
 `safeZoneMapOverrides`). Round 48 removed the retired source-map fields/flags and the
 initialization flags; the zones/safe-zone module no longer accepts legacy saves (breaking,
-policy schema 9; current policy schema 10 adds additive `pendingWorkRestore` without migration).
+policy schema 10 adds additive `pendingWorkRestore` without migration).
 Pawn-specific data inside the save:
 
 ```text

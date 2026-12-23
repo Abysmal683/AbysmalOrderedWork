@@ -124,8 +124,7 @@ PawnWorkOrder (per-pawn linked model, schema 10)
   legacy shared `Config/OrderedWork/safe-zones.json` read and all schema/pawn migrations are
   removed, as are `ZoneDefinitionStore.LegacyKeyToNameMap`, legacy pawn-wide
   `PawnWorkOrder` fields and the retired source-map/initialization fields on
-  `OrderedWorkGameComponent` (policy schema 9; current schema 10 adds additive
-  `pendingWorkRestore` with normalization only). Round 50 deleted `ZoneDefinitionStore.cs`
+  `OrderedWorkGameComponent` (policy schema 10; schema 9 removed the legacy pawn-wide fields, and schema 10 adds additive `pendingWorkRestore` with normalization only). Round 50 deleted `ZoneDefinitionStore.cs`
   and the `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel` plumbing plus the
   label-only binding fallback, so no legacy zone definition files are read. The remaining
   legacy follow-up audit items outside this module were resolved in Round 51 (see

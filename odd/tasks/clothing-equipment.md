@@ -3,7 +3,7 @@
 Branch: `feat/equipment-v1` (current)
 Source of truth: `docs/explanation/clothing-equipment-design.md`
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
-Status: v1 implementation slices reconciled with the logs through L192 and `equipment-next-batches.md` L322; suite 289; build 0/0; localization 0/0. Remaining items are runtime-only validation (see `## Pending runtime validation`).
+Status: v1 implementation slices reconciled with the logs through L192 and `equipment-next-batches.md` L322; suite 289; build 0/0; localization 0/0. Post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim are implemented (L322); remaining items are runtime-only validation (see `## Pending runtime validation`).
 Historical baseline: build 0/0; 39 tests passing; no code changes yet.
 
 ## Specs

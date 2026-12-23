@@ -3,8 +3,8 @@ title: README
 owner: TBD
 sources:
   - docs/README.md
-verified: 9ba4402
-status: stale
+verified: a783b58
+status: current
 ---
 
 # Ordered Work documentation map
@@ -12,7 +12,7 @@ status: stale
 > Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (nightmare123487).
 
 Start with the need, not the file list.
-Last reviewed: **2026-12-22** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers; Round 39-47: layered/new safe-zone overrides per save, source-map removal and linked maps model, `UiMiniCheck` map-selector checks, scope picker/resets, follow-map-view switch, dynamic header allocation and bold title measurement, pawn shared normal-zone assignment (schema 8), Details cleanup; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, policy schema 9), removed map-link checks and `UiMiniCheck`, simplified Details switch rows, global apply-all normal zone modal with link-aware/unlink actions; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288).
+Last reviewed: **2026-12-22** (rounds 37-38 documentation sync: safe-zone global default switch, per-pawn Inherit/On/Off override, draft restore, explicit apply-to-all and remaining pickers; Round 39-47: layered/new safe-zone overrides per save, source-map removal and linked maps model, `UiMiniCheck` map-selector checks, scope picker/resets, follow-map-view switch, dynamic header allocation and bold title measurement, pawn shared normal-zone assignment (schema 8), Details cleanup; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, policy schema 9), removed map-link checks and `UiMiniCheck`, simplified Details switch rows, global apply-all normal zone modal with link-aware/unlink actions; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy/dead cleanup closed aggressive migrations and removed dead Config helpers (suite 288); Round 52: post-work restore (`PawnWorkOrder.pendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim implemented (suite 289)).
 
 ## How-to
 
@@ -74,6 +74,7 @@ Last reviewed: **2026-12-22** (rounds 37-38 documentation sync: safe-zone global
 | Understand | Document |
 |---|---|
 | Equipment design | [clothing-equipment-design.md](explanation/clothing-equipment-design.md) |
+| Post-work restore and inventory cleanup | [post-work-cleanup-plan.md](explanation/post-work-cleanup-plan.md) |
 | Pre-work equipment analysis | [pre-work-equipment-analysis.md](explanation/pre-work-equipment-analysis.md) |
 | Design history notebook | [design-notebook.md](explanation/design-notebook.md) |
 | Why hourly focus is an overlay | [schedule-focus.md](explanation/schedule-focus.md) |
