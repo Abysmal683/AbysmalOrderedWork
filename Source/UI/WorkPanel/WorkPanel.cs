@@ -315,28 +315,16 @@ namespace OrderedWork.UI
             float giversHeight = WorkPanelMetrics.StackedGiversHeight;
             float metadataHeight = WorkPanelMetrics.StackedMetadataHeight;
             float gap = WorkPanelMetrics.ModuleGap;
+            float contentHeight = workHeight + gap + giversHeight + gap + metadataHeight;
             Rect viewport = layout.Body;
-            float trackWidth = WorkGridScrollView.Thickness;
-            Rect contentViewport = new Rect(viewport.x, viewport.y,
-                Mathf.Max(0f, viewport.width - trackWidth - UiSpacing.Pad), viewport.height);
-            Rect track = new Rect(viewport.xMax - trackWidth, viewport.y, trackWidth, viewport.height);
-            Rect view = new Rect(0f, 0f, contentViewport.width,
-                workHeight + gap + giversHeight + gap + metadataHeight);
-            WorkGridScrollView.HandleVertical(track, contentViewport, view, ref stackedScroll, this);
-            Widgets.BeginScrollView(contentViewport, ref stackedScroll, view, false);
-            try
+            UiScrollPane.Draw(viewport, ref stackedScroll, contentHeight, this, delegate(Rect view)
             {
                 Rect workRect = new Rect(0f, 0f, view.width, workHeight);
                 Rect giversRect = new Rect(0f, workHeight + gap, view.width, giversHeight);
                 DrawWorkTypesColumn(workRect, Mouse.IsOver(giversRect));
                 DrawGiversColumn(giversRect);
                 DrawMetadataColumn(new Rect(0f, workHeight + gap + giversHeight + gap, view.width, metadataHeight));
-            }
-            finally
-            {
-                Widgets.EndScrollView();
-            }
-            WorkGridScrollView.DrawVertical(track, contentViewport, view, ref stackedScroll);
+            });
         }
 
 

@@ -338,25 +338,8 @@ namespace OrderedWork.UI
 
         private void DrawScrollableTab(Rect content, System.Action<Rect> draw, float minWidth, float minHeight)
         {
-            const float gap = UiSpacing.Pad;
-            float trackWidth = WorkGridScrollView.Thickness;
-            float trackHeight = WorkGridScrollView.Thickness;
-            Rect viewport = new Rect(content.x, content.y,
-                Mathf.Max(0f, content.width - trackWidth - gap),
-                Mathf.Max(0f, content.height - trackHeight - gap));
-            Rect vTrack = new Rect(content.xMax - trackWidth, content.y, trackWidth,
-                Mathf.Max(0f, content.height - trackHeight - gap));
-            Rect hTrack = new Rect(content.x, content.yMax - trackHeight, viewport.width, trackHeight);
-            Rect view = new Rect(0f, 0f,
-                Mathf.Max(viewport.width, minWidth),
-                Mathf.Max(viewport.height, minHeight));
-            WorkGridScrollView.HandleVertical(vTrack, viewport, view, ref detailTabScroll, this);
-            WorkGridScrollView.HandleHorizontal(hTrack, viewport, view, ref detailTabScroll, this);
-            Widgets.BeginScrollView(viewport, ref detailTabScroll, view, false);
-            draw(view);
-            Widgets.EndScrollView();
-            WorkGridScrollView.DrawVertical(vTrack, viewport, view, ref detailTabScroll);
-            WorkGridScrollView.DrawHorizontal(hTrack, viewport, view, ref detailTabScroll);
+            UiScrollPane.Draw(content, ref detailTabScroll, minHeight, this,
+                delegate(Rect view) { draw(view); }, contentWidth: minWidth);
         }
 
 

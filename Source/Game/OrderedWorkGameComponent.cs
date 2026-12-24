@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Services;
+using OrderedWork.UI.Layout;
 using Verse;
 
 namespace OrderedWork.Data
@@ -29,6 +30,7 @@ namespace OrderedWork.Data
         // has a protected parameterless constructor, so it is called implicitly here.
         public OrderedWorkGameComponent(Game game) : base()
         {
+            UiScrollPane.ResetScrollState();
             HourFocusService.Reset();
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
@@ -38,6 +40,7 @@ namespace OrderedWork.Data
         public override void LoadedGame()
         {
             base.LoadedGame();
+            UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
@@ -50,6 +53,7 @@ namespace OrderedWork.Data
         public override void StartedNewGame()
         {
             base.StartedNewGame();
+            UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);

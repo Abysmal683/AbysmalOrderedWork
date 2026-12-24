@@ -31,7 +31,7 @@ Last reviewed: **2026-12-23** (six module-centered tabs: General, Equipment, Wor
 
 - The editor under `WorkType → Split / Merge / Order` has `Split` / `Merge` / `Order` modes. Split and Merge use two columns with the left column always **Origin**; the right header is `Split destination` or `Destination`.
 - Split and Merge action buttons expose tooltips. `Add split`, `Merge selected`, `Merge all` and `Cancel draft` explain their effect on hover.
-- Candidate lists and the Order editor columns show at most **10 rows**. Use the scrollbar or `Ctrl+wheel` over the list/column; a plain wheel scrolls the outer settings.
+- Candidate lists and the Order editor columns show at most **10 rows**. Candidate lists use the shared scroll core: the hovered list scrolls with the plain wheel (falling back to horizontal only when vertical cannot scroll), Shift+wheel scrolls horizontally when available (falling back vertically), and a plain wheel outside the list scrolls the outer settings page. Nested lists take wheel priority and migrated lists have no Ctrl+wheel exception. The Split/Merge/Order giver columns keep their dedicated column scrollbar/input path until the remaining surfaces migrate.
 - Right-click a WorkType order row to toggle hidden. Hidden entries show `[hidden]`, stay in config order and remain available to Split/Merge/Order, but disappear from Work tab and Work Control. The WorkType tab shows a short hint explaining this.
 - Merge destination = existing target Givers marked `(fixed)` at the top, then incoming origin Givers, which are draggable and reorderable.
 - Each Giver column has a 6 px scrollbar with a draggable thumb and a hint tooltip.
@@ -41,7 +41,7 @@ Last reviewed: **2026-12-23** (six module-centered tabs: General, Equipment, Wor
 - Merge and Order candidate rows provide `Revert` with two-step confirmation. Merge returns extra Givers to their reference owner and restores the selected WorkType; Order restores the reference sequence.
 - There are no persistent `Reset split`, `Reset merge` or `Reset order` buttons. Use split `Delete` or candidate-row `Revert`.
 - `Reset config mod all` in `General → Danger zone` clears UI settings, colors, toggles, passion weights and drafts, then rebuilds the active profile from `reference.json`. Other profile, pending and reference JSON files are not deleted; pawn priorities are untouched.
-- The outer settings scroll is sized from `Listing_Standard.CurHeight` per tab, so each tab only spans its current content (`SettingsTabScrollState`).
+- The outer settings scroll uses `UiScrollPane` with the shared external overflow-only track and is sized from `Listing_Standard.CurHeight` per tab, so each tab only spans its current content (`SettingsTabScrollState`). Nested Profiles and SplitMerge candidate lists handle the wheel before the outer page.
 
 ## Component ownership
 

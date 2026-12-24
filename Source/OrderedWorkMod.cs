@@ -75,41 +75,42 @@ namespace OrderedWork
             Vector2 scroll = new Vector2(
                 settingsScrollState.ScrollX(activeTab),
                 settingsScrollState.ScrollY(activeTab));
-            Rect viewRect = new Rect(0f, 0f, scrollBody.width - 24f, contentHeight);
-            Widgets.BeginScrollView(scrollBody, ref scroll, viewRect);
-            Listing_Standard list = new Listing_Standard();
-            // Listing_Standard otherwise starts a second column when content exceeds the first
-            // frame's provisional view height, which hid the rest of the tab off-screen.
-            list.maxOneColumn = true;
-            list.Begin(viewRect);
-
-            switch ((SettingsModuleTab)activeTab)
+            float measuredContentHeight = contentHeight;
+            UiScrollPane.Draw(scrollBody, ref scroll, contentHeight, this, delegate(Rect view)
             {
-                case SettingsModuleTab.ClothingEquipment:
-                    DrawEquipmentTab(list);
-                    break;
-                case SettingsModuleTab.WorkType:
-                    DrawWorkTypeTab(list);
-                    break;
-                case SettingsModuleTab.SchedulerFocus:
-                    DrawSchedulerFocusTab(list);
-                    break;
-                case SettingsModuleTab.ZonesSafeZones:
-                    DrawZonesSafeZonesTab(list);
-                    break;
-                case SettingsModuleTab.AdvancedDiagnostics:
-                    DrawAdvancedDiagnosticsTab(list);
-                    break;
-                default:
-                    DrawGeneralTab(list);
-                    break;
-            }
+                Listing_Standard list = new Listing_Standard();
+                // Listing_Standard otherwise starts a second column when content exceeds the first
+                // frame's provisional view height, which hid the rest of the tab off-screen.
+                list.maxOneColumn = true;
+                list.Begin(view);
 
-            list.End();
+                switch ((SettingsModuleTab)activeTab)
+                {
+                    case SettingsModuleTab.ClothingEquipment:
+                        DrawEquipmentTab(list);
+                        break;
+                    case SettingsModuleTab.WorkType:
+                        DrawWorkTypeTab(list);
+                        break;
+                    case SettingsModuleTab.SchedulerFocus:
+                        DrawSchedulerFocusTab(list);
+                        break;
+                    case SettingsModuleTab.ZonesSafeZones:
+                        DrawZonesSafeZonesTab(list);
+                        break;
+                    case SettingsModuleTab.AdvancedDiagnostics:
+                        DrawAdvancedDiagnosticsTab(list);
+                        break;
+                    default:
+                        DrawGeneralTab(list);
+                        break;
+                }
+
+                list.End();
+                measuredContentHeight = list.CurHeight + SettingsTabs.ContentBottomPadding;
+            });
             settingsScrollState.StoreScroll(activeTab, scroll.x, scroll.y);
-            settingsScrollState.StoreContentHeight(activeTab,
-                list.CurHeight + SettingsTabs.ContentBottomPadding);
-            Widgets.EndScrollView();
+            settingsScrollState.StoreContentHeight(activeTab, measuredContentHeight);
         }
 
 

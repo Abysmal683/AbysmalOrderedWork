@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -17,30 +18,19 @@ namespace OrderedWork
         {
             int visible = Math.Min(count, MaxVisibleListRows);
             Rect outRect = list.GetRect(visible * SplitMergeRowHeight);
-            float barWidth = WorkGridScrollView.Thickness;
-            Rect viewport = new Rect(outRect.x, outRect.y, outRect.width - barWidth - UiSpacing.Micro, outRect.height);
-            Rect content = new Rect(0f, 0f, viewport.width, count * SplitMergeRowHeight);
-            Rect track = new Rect(viewport.xMax + UiSpacing.Micro, outRect.y, barWidth, outRect.height);
-            float maxScroll = Mathf.Max(0f, content.height - viewport.height);
-            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
-            OrderedWorkMod.HandleCtrlWheel(viewport, maxScroll, ref scroll, SplitMergeRowHeight);
+            float contentHeight = count * SplitMergeRowHeight;
+            float maxScroll = UiScrollRules.MaxScroll(contentHeight, outRect.height);
+            scroll = UiScrollRules.ClampScroll(scroll, maxScroll);
             Vector2 scrollVector = new Vector2(0f, scroll);
-            WorkGridScrollView.HandleVertical(track, viewport, content, ref scrollVector, owner);
-
-            GUI.BeginGroup(viewport);
-            for (int i = 0; i < count; i++)
+            UiScrollPane.Draw(outRect, ref scrollVector, contentHeight, owner, delegate(Rect view)
             {
-                float y = i * SplitMergeRowHeight - scrollVector.y;
-                if (y + SplitMergeRowHeight <= 0f || y >= viewport.height)
+                for (int i = 0; i < count; i++)
                 {
-                    continue;
+                    drawRow(new Rect(0f, i * SplitMergeRowHeight, view.width,
+                        SplitMergeRowHeight - UiSpacing.Micro), i);
                 }
-                drawRow(new Rect(0f, y, viewport.width, SplitMergeRowHeight - UiSpacing.Micro), i);
-            }
-            GUI.EndGroup();
-
-            scroll = Mathf.Clamp(scrollVector.y, 0f, maxScroll);
-            WorkGridScrollView.DrawVertical(track, viewport, content, ref scrollVector);
+            });
+            scroll = UiScrollRules.ClampScroll(scrollVector.y, maxScroll);
         }
 
 

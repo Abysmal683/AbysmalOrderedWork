@@ -51,9 +51,9 @@ Margin is outside the background. Padding is inside it.
   - `Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal, autoHide)`
     returns viewport/content/external-track rects and overflow flags for custom surfaces.
   - `DrawCustom(outer, ref scroll, contentHeight, contentWidth, owner, draw, handleWheel,
-    blockDrag, autoHide, allowVertical, allowHorizontal)` lets clipped/manual surfaces
-    (SplitMerge columns/lists, OrderEditor, WorkPanel stacked view, WorkControlGrid, Palette,
-    UiDragList, Settings) share wheel, track input and track drawing without duplicating math.
+    blockDrag, autoHide, allowVertical, allowHorizontal)` lets remaining clipped/manual
+    surfaces (SplitMerge columns, OrderEditor, WorkControlGrid, Palette, UiDragList) share
+    wheel, track input and track drawing without duplicating math.
   - `WorkGridScrollView` owns the single track/thumb visual path: `Thickness` 12,
     `TrackGap` 4, `TrackColor`, `ThumbColor`, `ThumbHoverColor`, `MinThumb` 24; vertical and
     horizontal draw helpers accept an optional tooltip. Every surface uses identical thin
@@ -79,18 +79,26 @@ Margin is outside the background. Padding is inside it.
 - Nested wheel priority (S4): the innermost scrollable region under the pointer handles the
   wheel first; the outer page handles the wheel outside the inner region or when the inner
   region cannot scroll the **requested** axis (for example the Settings page outside a
-  Profiles/SplitMerge/OrderEditor list, Details/Equipment outside an inner list, WorkPanel
-  outside an inner list). If no containing region can scroll the requested axis, the
-  innermost region that can scroll the fallback axis handles it. `UiScrollRules` exposes the
-  pure nested-owner selection (`ScrollRegion`/`ScrollWheelTarget`/`ResolveWheelOwner`) for
-  tests and future surfaces.
+  Profiles/SplitMerge list, Details/Equipment outside an inner list, WorkPanel outside an
+  inner list). A plain wheel over a migrated nested list scrolls that list; Shift+wheel
+  requests horizontal with vertical fallback. If no containing region can scroll the
+  requested axis, the innermost region that can scroll the fallback axis handles it.
+  `UiScrollRules` exposes the pure nested-owner selection (`ScrollRegion`/`ScrollWheelTarget`/
+  `ResolveWheelOwner`) for tests and future surfaces.
+- Migrated onto `UiScrollPane.Draw` in T2/T3 part A with overflow-only external tracks and no
+  Ctrl+wheel or native-scroll exceptions: Settings outer scroll (`OrderedWorkMod`),
+  Split/Merge candidate lists (`SplitMergePanel.Lists.cs`), Details outer scroll
+  (`Dialog_WorkControlDetails.DrawScrollableTab`) and WorkPanel stacked outer scroll
+  (`WorkPanel.DrawStacked`). `UiScrollPane.ResetScrollState()` is called from
+  `OrderedWorkGameComponent` construction, `LoadedGame` and `StartedNewGame`. Remaining raw
+  or custom surfaces are listed in `odd/tasks/scroll-unification.md`.
 - `UiScrollPane` implements the priority without a cross-frame geometry cache or per-frame
   allocation: track input runs before content, wheel handling is deferred until after the
   content draws (so nested panes finish first), and a balanced ancestor counter lets an
   inner fallback yield when an outer pane can handle the requested axis. No geometry is
   retained between frames, new geometry works on the next event, and
-  `UiScrollPane.ResetScrollState()` clears the nested counter and track drag capture for
-  load/reset hooks.
+  `UiScrollPane.ResetScrollState()` clears the nested counter and track drag capture on
+  game load/start/reset hooks.
 
 ## Lists and dropdowns
 
