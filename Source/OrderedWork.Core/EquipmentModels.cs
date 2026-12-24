@@ -162,6 +162,52 @@ namespace OrderedWork.Core
         public InventoryGroup? HandGroup => (Inventory ?? new List<InventoryGroup>())
             .FirstOrDefault(group => group != null && group.EquipInHand);
 
+        /// <summary>
+        /// Deep copy used by snapshots and per-save migrations so callers never
+        /// mutate the stored or imported input.
+        /// </summary>
+        public EquipmentSet Clone()
+        {
+            return new EquipmentSet
+            {
+                Id = Id,
+                Name = Name,
+                ModifiedUtc = ModifiedUtc,
+                SchemaVersion = SchemaVersion,
+                Role = Role,
+                Order = Order,
+                WorkTypeDefName = WorkTypeDefName,
+                Cells = (Cells ?? new List<CellRule>())
+                    .Where(rule => rule != null)
+                    .Select(rule => new CellRule
+                    {
+                        Cell = rule.Cell,
+                        Alternatives = (rule.Alternatives ?? new List<CellAlternative>())
+                            .Where(alternative => alternative != null)
+                            .Select(alternative => new CellAlternative
+                            {
+                                DefName = alternative.DefName,
+                                Priority = alternative.Priority
+                            })
+                            .ToList()
+                    })
+                    .ToList(),
+                Inventory = (Inventory ?? new List<InventoryGroup>())
+                    .Where(group => group != null)
+                    .Select(group => group.Clone())
+                    .ToList(),
+                ExecutionOrder = (ExecutionOrder ?? new List<EquipmentEntry>())
+                    .Where(entry => entry != null)
+                    .Select(entry => new EquipmentEntry
+                    {
+                        Kind = entry.Kind,
+                        Cell = entry.Cell,
+                        GroupId = entry.GroupId
+                    })
+                    .ToList()
+            };
+        }
+
         public void Normalize()
         {
             if (SchemaVersion <= 0)

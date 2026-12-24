@@ -140,6 +140,15 @@ namespace OrderedWork.Tests
             Run("Equipment set JSON store rejects schema 1", TestEquipmentSetJsonStoreRejectsSchemaOne);
             Run("Equipment set JSON store rejects schema 2", TestEquipmentSetJsonStoreRejectsSchemaTwo);
             Run("Equipment set naming picks a unique default", TestEquipmentSetNamingUnique);
+            Run("Snapshot envelope validates fields objects and set schema", TestSnapshotEnvelopeValidation);
+            Run("Snapshot future schema is rejected with an empty plan", TestSnapshotFutureSchemaRejected);
+            Run("Snapshot unknown object kind warns and is ignored", TestSnapshotUnknownKindWarning);
+            Run("Snapshot unknown defNames are kept and warned", TestSnapshotUnknownDefsWarnedAndKept);
+            Run("Snapshot normalization drops duplicates and invalid entries safely", TestSnapshotNormalizationSafety);
+            Run("Snapshot copy plan uses a fresh id and readable unique suffix", TestSnapshotCopyPlanFreshGuidAndUniqueName);
+            Run("Snapshot replace content keeps target identity only with confirmation", TestSnapshotReplaceContentRequiresConfirmation);
+            Run("Snapshot skip and invalid payloads plan zero mutations", TestSnapshotSkipAndInvalidPayloadNoMutation);
+            Run("Snapshot missing or empty names stay safe", TestSnapshotMissingOrEmptyNamesSafe);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -12216,6 +12225,549 @@ namespace OrderedWork.Tests
                         "localization " + language + " cell legend describes quality color, yellow and default cells");
                 }
             }
+        }
+
+        private static SnapshotEnvelope SnapshotEnvelopeWith(params SnapshotObject[] objects)
+        {
+            return new SnapshotEnvelope
+            {
+                ExportedUtc = "2026-12-24T12:00:00.0000000Z",
+                Objects = objects == null
+                    ? new List<SnapshotObject>()
+                    : objects.ToList()
+            };
+        }
+
+        private static void TestSnapshotEnvelopeValidation()
+        {
+            SnapshotEnvelope defaults = new SnapshotEnvelope();
+            AssertEqual("orderedwork.snapshot", defaults.Format);
+            AssertEqual(1, defaults.SchemaVersion);
+            Assert(defaults.Objects != null, "envelope initializes its objects list");
+
+            SnapshotValidationResult missingObjects = EquipmentSetSnapshotRules.Validate(
+                new SnapshotEnvelope { Objects = null });
+            Assert(missingObjects.IsValid, "missing/null objects are safe");
+            AssertEqual(0, missingObjects.Sets.Count);
+
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "imported",
+                Name = "Coat",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "KnownCoat") },
+                Inventory = new List<InventoryGroup> { Group("potion", 1, false, "KnownPotion") }
+            };
+            SnapshotValidationResult valid = EquipmentSetSnapshotRules.Validate(SnapshotEnvelopeWith(
+                new SnapshotObject { Data = set }));
+            Assert(valid.IsValid, "valid equipmentSet envelope accepted");
+            AssertEqual(1, valid.Sets.Count);
+            AssertEqual("imported", valid.Sets[0].Id);
+            AssertEqual("Coat", valid.Sets[0].Name);
+            Assert(!ReferenceEquals(set, valid.Sets[0]), "validation returns a cloned set");
+
+            Assert(!EquipmentSetSnapshotRules.Validate(new SnapshotEnvelope { Format = "other" }).IsValid,
+                "wrong envelope format rejected");
+            Assert(!EquipmentSetSnapshotRules.Validate(new SnapshotEnvelope { SchemaVersion = 0 }).IsValid,
+                "non-positive envelope schema rejected");
+
+            SnapshotValidationResult wrongSetSchema = EquipmentSetSnapshotRules.Validate(SnapshotEnvelopeWith(
+                new SnapshotObject { SchemaVersion = 2, Data = new EquipmentSet { Id = "old", Name = "Old" } }));
+            Assert(!wrongSetSchema.IsValid, "equipmentSet wrong schema rejected");
+            AssertEqual(0, wrongSetSchema.Sets.Count);
+            Assert(wrongSetSchema.Errors.Any(error => error.Code == SnapshotCode.UnsupportedEquipmentSetSchema),
+                "equipmentSet schema error is reported");
+
+            SnapshotValidationResult nullEntry = EquipmentSetSnapshotRules.Validate(new SnapshotEnvelope
+            {
+                Objects = new List<SnapshotObject> { null }
+            });
+            Assert(nullEntry.IsValid, "null object entry is tolerated");
+            AssertEqual(0, nullEntry.Sets.Count);
+
+            SnapshotValidationResult missingData = EquipmentSetSnapshotRules.Validate(SnapshotEnvelopeWith(
+                new SnapshotObject { Data = null }));
+            Assert(!missingData.IsValid, "equipmentSet without data is invalid");
+            Assert(missingData.Errors.Any(error => error.Code == SnapshotCode.MissingObjectData),
+                "missing object data is reported");
+        }
+
+        private static void TestSnapshotFutureSchemaRejected()
+        {
+            SnapshotEnvelope future = SnapshotEnvelopeWith(new SnapshotObject
+            {
+                Data = new EquipmentSet { Id = "future", Name = "Future" }
+            });
+            future.SchemaVersion = SnapshotEnvelope.CurrentSchemaVersion + 1;
+            List<EquipmentSet> targets = new List<EquipmentSet>
+            {
+                new EquipmentSet { Id = "target", Name = "Target" }
+            };
+
+            SnapshotValidationResult validation = EquipmentSetSnapshotRules.Validate(future);
+            Assert(!validation.IsValid, "future envelope schema rejected");
+            AssertEqual(0, validation.Sets.Count);
+            Assert(validation.Errors.Any(error => error.Code == SnapshotCode.FutureSchema),
+                "future schema error is reported");
+
+            SnapshotPlan plan = EquipmentSetSnapshotRules.BuildImportPlan(
+                future, targets, "Fallback", () => "fresh");
+            Assert(!plan.IsValid, "future schema plan is invalid");
+            AssertEqual(0, plan.Operations.Count);
+            Assert(plan.Errors.Any(error => error.Code == SnapshotCode.FutureSchema),
+                "future schema plan preserves the error");
+            AssertEqual("Target", targets[0].Name);
+        }
+
+        private static void TestSnapshotUnknownKindWarning()
+        {
+            SnapshotEnvelope mixed = SnapshotEnvelopeWith(
+                new SnapshotObject
+                {
+                    Kind = "schedulePreset",
+                    SchemaVersion = 2,
+                    Data = new EquipmentSet { Id = "ignored", Name = "Ignored" }
+                },
+                new SnapshotObject
+                {
+                    Data = new EquipmentSet { Id = "set", Name = "Coat" }
+                });
+
+            SnapshotValidationResult validation = EquipmentSetSnapshotRules.Validate(mixed);
+            Assert(validation.IsValid, "unknown kind does not invalidate the envelope");
+            AssertEqual(1, validation.Sets.Count);
+            Assert(validation.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.UnknownObjectKind
+                    && warning.Kind == "schedulePreset"),
+                "unknown kind is warned with its kind");
+
+            SnapshotValidationResult onlyUnknown = EquipmentSetSnapshotRules.Validate(SnapshotEnvelopeWith(
+                new SnapshotObject { Kind = "ruleBlock", SchemaVersion = 1, Data = null }));
+            Assert(onlyUnknown.IsValid, "unknown-only envelope remains valid");
+            AssertEqual(0, onlyUnknown.Sets.Count);
+            Assert(onlyUnknown.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.UnknownObjectKind && warning.Kind == "ruleBlock"),
+                "unknown-only object warns");
+
+            SnapshotPlan plan = EquipmentSetSnapshotRules.BuildImportPlan(
+                mixed, new List<EquipmentSet>(), "Fallback", () => "fresh");
+            AssertEqual(1, plan.Operations.Count);
+            Assert(plan.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.UnknownObjectKind),
+                "unknown kind warning is preserved in the plan");
+        }
+
+        private static void TestSnapshotUnknownDefsWarnedAndKept()
+        {
+            EquipmentSet source = new EquipmentSet
+            {
+                Id = "source",
+                Name = "Unknown gear",
+                WorkTypeDefName = "MissingModWork",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "KnownCoat", "MissingModCoat") },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("potion", 2, false, "MissingModPotion", "KnownPotion")
+                }
+            };
+            SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject { Data = source });
+            IReadOnlyCollection<string> known = new[] { "KnownCoat", "KnownPotion" };
+
+            SnapshotValidationResult validation = EquipmentSetSnapshotRules.Validate(envelope, known);
+            Assert(validation.IsValid, "envelope with unknown defs stays valid");
+            AssertEqual(1, validation.Sets.Count);
+            EquipmentSet kept = validation.Sets[0];
+            Assert(kept.Cells.Any(rule => rule.Cell == TorsoShell()
+                    && rule.Alternatives.Any(alternative => alternative.DefName == "MissingModCoat")),
+                "unknown cell defName is kept");
+            Assert(kept.Inventory.Any(group => group.Id == "potion"
+                    && group.Alternatives.Any(alternative => alternative.DefName == "MissingModPotion")),
+                "unknown inventory defName is kept");
+            Assert(kept.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.ApparelCell
+                    && entry.Cell == TorsoShell()),
+                "unknown cell keeps its execution order entry");
+            Assert(validation.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.MissingDef && warning.DefName == "MissingModCoat"),
+                "missing cell def is warned by defName");
+            Assert(validation.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.MissingDef && warning.DefName == "MissingModPotion"),
+                "missing inventory def is warned by defName");
+            Assert(validation.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.MissingDef && warning.DefName == "MissingModWork"),
+                "missing WorkType def is warned by defName");
+            Assert(!validation.Warnings.Any(warning => warning.DefName == "KnownCoat"
+                    || warning.DefName == "KnownPotion"),
+                "known defs are not warned");
+
+            SnapshotValidationResult predicate = EquipmentSetSnapshotRules.Validate(
+                envelope, defName => defName == "KnownCoat" || defName == "KnownPotion");
+            Assert(predicate.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.MissingDef && warning.DefName == "MissingModCoat"),
+                "predicate overload reports unknown defs");
+
+            SnapshotPlan plan = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, new List<EquipmentSet>(), "Fallback", () => "fresh", knownDefNames: known);
+            AssertEqual(1, plan.Operations.Count);
+            EquipmentSet copy = plan.Operations[0].Set;
+            Assert(copy.Cells[0].Alternatives.Any(alternative => alternative.DefName == "MissingModCoat"),
+                "copy keeps unknown cell defName");
+            Assert(copy.Inventory[0].Alternatives.Any(alternative => alternative.DefName == "MissingModPotion"),
+                "copy keeps unknown inventory defName");
+            Assert(plan.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.MissingDef && warning.DefName == "MissingModCoat"),
+                "plan preserves unknown def warnings");
+            AssertEqual(0, source.ExecutionOrder.Count);
+        }
+
+        private static void TestSnapshotNormalizationSafety()
+        {
+            EquipmentSet messy = new EquipmentSet
+            {
+                Id = "messy",
+                Name = "  Messy  ",
+                Cells = new List<CellRule>
+                {
+                    new CellRule
+                    {
+                        Cell = TorsoShell(),
+                        Alternatives = new List<CellAlternative>
+                        {
+                            new CellAlternative { DefName = "Coat", Priority = 1 },
+                            new CellAlternative { DefName = " Coat ", Priority = 0 },
+                            new CellAlternative { DefName = "Coat", Priority = 2 },
+                            new CellAlternative { DefName = " ", Priority = 0 },
+                            null
+                        }
+                    },
+                    new CellRule
+                    {
+                        Cell = TorsoShell(),
+                        Alternatives = new List<CellAlternative>
+                        {
+                            new CellAlternative { DefName = "Coat", Priority = 0 }
+                        }
+                    },
+                    new CellRule
+                    {
+                        Cell = default,
+                        Alternatives = new List<CellAlternative>
+                        {
+                            new CellAlternative { DefName = "Coat", Priority = 0 }
+                        }
+                    }
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    new InventoryGroup
+                    {
+                        Id = "potion",
+                        Count = 2,
+                        Alternatives = new List<InventoryAlternative>
+                        {
+                            new InventoryAlternative { DefName = "Potion" },
+                            new InventoryAlternative { DefName = " Potion " },
+                            new InventoryAlternative { DefName = "" }
+                        }
+                    },
+                    new InventoryGroup
+                    {
+                        Id = "empty",
+                        Alternatives = new List<InventoryAlternative>
+                        {
+                            new InventoryAlternative { DefName = " " }
+                        }
+                    }
+                },
+                ExecutionOrder = new List<EquipmentEntry>
+                {
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "potion" },
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "potion" }
+                }
+            };
+            SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject { Data = messy });
+
+            SnapshotValidationResult result = EquipmentSetSnapshotRules.Validate(envelope);
+            Assert(result.IsValid, "messy set still validates");
+            AssertEqual(1, result.Sets.Count);
+            EquipmentSet normalized = result.Sets[0];
+            AssertEqual("Messy", normalized.Name);
+            AssertEqual(1, normalized.Cells.Count);
+            AssertEqual(1, normalized.Cells[0].Alternatives.Count);
+            AssertEqual("Coat", normalized.Cells[0].Alternatives[0].DefName);
+            AssertEqual(1, normalized.Inventory.Count);
+            AssertEqual("potion", normalized.Inventory[0].Id);
+            AssertEqual(1, normalized.Inventory[0].Alternatives.Count);
+            AssertEqual("Potion", normalized.Inventory[0].Alternatives[0].DefName);
+            AssertEqual(2, normalized.ExecutionOrder.Count);
+            Assert(normalized.ExecutionOrder.Select(entry => entry.Key).Distinct().Count()
+                    == normalized.ExecutionOrder.Count,
+                "normalized execution order has no duplicates");
+            Assert(result.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.NormalizationDropped && warning.Count > 0),
+                "normalization drop count is warned");
+
+            AssertEqual(3, messy.Cells.Count);
+            AssertEqual(2, messy.Inventory.Count);
+            AssertEqual(2, messy.ExecutionOrder.Count);
+            AssertEqual("  Messy  ", messy.Name);
+        }
+
+        private static void TestSnapshotCopyPlanFreshGuidAndUniqueName()
+        {
+            EquipmentSet imported = new EquipmentSet
+            {
+                Id = "source-id",
+                Name = "Coat",
+                Role = EquipmentSetRole.Principal,
+                Order = 4,
+                WorkTypeDefName = "Doctor",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "MissingModCoat", "KnownCoat") },
+                Inventory = new List<InventoryGroup> { Group("hand", 1, true, "MissingModRifle") },
+                ExecutionOrder = new List<EquipmentEntry>
+                {
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "hand" }
+                }
+            };
+            SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject { Data = imported });
+            List<EquipmentSet> targets = new List<EquipmentSet>
+            {
+                new EquipmentSet { Id = "t1", Name = "coat (imported)" },
+                new EquipmentSet { Id = "t2", Name = "COAT (IMPORTED 2)" }
+            };
+
+            SnapshotPlan plan = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, targets, "Fallback", () => "fresh-id");
+            Assert(plan.IsValid, "copy plan valid");
+            AssertEqual(1, plan.Operations.Count);
+            SnapshotOperation operation = plan.Operations[0];
+            Assert(operation.Action == SnapshotAction.Copy, "copy plan uses Copy action");
+            AssertEqual("fresh-id", operation.FreshId);
+            AssertEqual("fresh-id", operation.Set.Id);
+            AssertEqual("Coat (Imported 3)", operation.FreshName);
+            AssertEqual("Coat (Imported 3)", operation.Set.Name);
+            Assert(operation.TargetId == null && operation.TargetName == null,
+                "copy has no existing target");
+            Assert(!operation.RequiresConfirmation, "copy needs no confirmation");
+            AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                operation.Set.Cells.First(rule => rule.Cell == TorsoShell())
+                    .Alternatives.Select(alternative => alternative.DefName));
+            AssertEqual("hand", operation.Set.Inventory[0].Id);
+            Assert(operation.Set.Inventory[0].EquipInHand, "copy keeps hand mark");
+            Assert(operation.Set.ExecutionOrder.Any(entry =>
+                    entry.Kind == EquipmentEntryKind.InventoryGroup && entry.GroupId == "hand"),
+                "copy keeps internal group execution entry");
+            Assert(operation.Set.ExecutionOrder.Any(entry =>
+                    entry.Kind == EquipmentEntryKind.ApparelCell && entry.Cell == TorsoShell()),
+                "copy keeps normalized cell execution entry");
+            Assert(operation.Set.Role == EquipmentSetRole.Principal, "copy keeps role");
+            AssertEqual("Doctor", operation.Set.WorkTypeDefName);
+            AssertEqual(4, operation.Set.Order);
+
+            SnapshotPlan free = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, new List<EquipmentSet>(), "Fallback", () => "fresh-2");
+            AssertEqual("Coat (Imported)", free.Operations[0].FreshName);
+            SnapshotPlan defaultGuid = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, new List<EquipmentSet>(), "Fallback");
+            string generated = defaultGuid.Operations[0].FreshId;
+            Assert(!string.IsNullOrWhiteSpace(generated) && generated != "source-id"
+                    && generated.Length == 32,
+                "default guid factory produces a fresh 32-char id");
+
+            AssertEqual("source-id", imported.Id);
+            AssertEqual("Coat", imported.Name);
+            AssertEqual(1, imported.ExecutionOrder.Count);
+            AssertEqual("coat (imported)", targets[0].Name);
+            AssertEqual("COAT (IMPORTED 2)", targets[1].Name);
+        }
+
+        private static void TestSnapshotReplaceContentRequiresConfirmation()
+        {
+            EquipmentSet target = new EquipmentSet
+            {
+                Id = "target-id",
+                Name = "Existing",
+                Role = EquipmentSetRole.Mandatory,
+                WorkTypeDefName = "OldWork",
+                Cells = new List<CellRule> { Rule(LegsShell(), "OldPants") },
+                Inventory = new List<InventoryGroup> { Group("old", 1, false, "OldPotion") }
+            };
+            EquipmentSet imported = new EquipmentSet
+            {
+                Id = "source-id",
+                Name = "Imported",
+                Role = EquipmentSetRole.Principal,
+                Order = 2,
+                WorkTypeDefName = "Doctor",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "MissingModCoat") },
+                Inventory = new List<InventoryGroup> { Group("new", 3, true, "KnownRifle") }
+            };
+            SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject { Data = imported });
+            List<EquipmentSet> targets = new List<EquipmentSet> { target };
+
+            SnapshotPlan unconfirmed = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, targets, "Fallback", () => "fresh", confirmReplace: false,
+                action: SnapshotAction.ReplaceContent, replaceTarget: target);
+            Assert(unconfirmed.IsValid, "unconfirmed replace plan is a valid confirmation preview");
+            AssertEqual(1, unconfirmed.Operations.Count);
+            SnapshotOperation pending = unconfirmed.Operations[0];
+            Assert(pending.Action == SnapshotAction.ReplaceContent, "pending replace keeps the intended action");
+            Assert(pending.RequiresConfirmation, "pending replace requires confirmation");
+            Assert(pending.Set == null, "pending replace prepares no replacement content");
+            AssertEqual("target-id", pending.TargetId);
+            AssertEqual("Existing", pending.TargetName);
+            Assert(unconfirmed.Warnings.Any(warning =>
+                    warning.Code == SnapshotCode.ReplaceConfirmationRequired),
+                "pending replace warns confirmation is required");
+            AssertEqual("OldPants", target.Cells[0].Alternatives[0].DefName);
+            AssertEqual("old", target.Inventory[0].Id);
+
+            SnapshotPlan confirmed = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, targets, "Fallback", () => "fresh", confirmReplace: true,
+                action: SnapshotAction.ReplaceContent, replaceTarget: target);
+            Assert(confirmed.IsValid, "confirmed replace plan valid");
+            AssertEqual(1, confirmed.Operations.Count);
+            SnapshotOperation replace = confirmed.Operations[0];
+            Assert(replace.Action == SnapshotAction.ReplaceContent, "replace plan uses ReplaceContent");
+            Assert(!replace.RequiresConfirmation, "confirmed replace no longer requires confirmation");
+            AssertEqual("target-id", replace.TargetId);
+            AssertEqual("Existing", replace.TargetName);
+            Assert(replace.FreshId == null && replace.FreshName == null,
+                "replace keeps the target identity instead of a fresh one");
+            Assert(replace.Set != null, "confirmed replace prepares normalized content");
+            AssertEqual("target-id", replace.Set.Id);
+            AssertEqual("Existing", replace.Set.Name);
+            Assert(replace.Set.Role == EquipmentSetRole.Principal, "replace updates role");
+            AssertEqual("Doctor", replace.Set.WorkTypeDefName);
+            AssertEqual(2, replace.Set.Order);
+            Assert(replace.Set.Cells.Any(rule => rule.Cell == TorsoShell()
+                    && rule.Alternatives.Any(alternative => alternative.DefName == "MissingModCoat")),
+                "replace updates cells including unknown defs");
+            Assert(replace.Set.Inventory.Any(group => group.Id == "new" && group.Count == 3
+                    && group.EquipInHand), "replace updates inventory");
+            Assert(replace.Set.ExecutionOrder.Any(entry =>
+                    entry.Kind == EquipmentEntryKind.InventoryGroup && entry.GroupId == "new"),
+                "replace updates execution order");
+            AssertEqual("OldPants", target.Cells[0].Alternatives[0].DefName);
+            AssertEqual("old", target.Inventory[0].Id);
+
+            SnapshotPlan overload = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, target, targets, "Fallback", () => "fresh", confirmReplace: true);
+            Assert(overload.IsValid && overload.Operations.Count == 1
+                    && overload.Operations[0].Action == SnapshotAction.ReplaceContent,
+                "target overload selects ReplaceContent");
+
+            SnapshotPlan noTarget = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, targets, "Fallback", () => "fresh", confirmReplace: true,
+                action: SnapshotAction.ReplaceContent, replaceTarget: null);
+            Assert(!noTarget.IsValid, "replace without a target is invalid");
+            AssertEqual(0, noTarget.Operations.Count);
+            Assert(noTarget.Errors.Any(error => error.Code == SnapshotCode.ReplaceTargetRequired),
+                "replace without target reports the missing target");
+
+            List<EquipmentSet> duplicates = new List<EquipmentSet>
+            {
+                new EquipmentSet { Id = "a", Name = "Shared" },
+                new EquipmentSet { Id = "b", Name = "Shared" }
+            };
+            AssertEqual("b", EquipmentSetSnapshotRules.FindTargetById(duplicates, "b").Id);
+            AssertEqual("a", EquipmentSetSnapshotRules.FindTargetByName(duplicates, " shared ").Id);
+            AssertEqual("a", EquipmentSetSnapshotRules.FindTarget(duplicates, "a").Id);
+            Assert(EquipmentSetSnapshotRules.FindTarget(duplicates, "Shared") != null,
+                "duplicate names resolve safely");
+            Assert(EquipmentSetSnapshotRules.FindTarget(duplicates, "missing") == null,
+                "missing target returns null");
+            Assert(EquipmentSetSnapshotRules.FindTarget(null, "x") == null,
+                "null target list is safe");
+        }
+
+        private static void TestSnapshotSkipAndInvalidPayloadNoMutation()
+        {
+            EquipmentSet imported = new EquipmentSet
+            {
+                Id = "source-id",
+                Name = "Coat",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "KnownCoat") },
+                Inventory = new List<InventoryGroup> { Group("potion", 1, false, "KnownPotion") }
+            };
+            EquipmentSet target = new EquipmentSet
+            {
+                Id = "target-id",
+                Name = "Target",
+                Cells = new List<CellRule> { Rule(LegsShell(), "OldPants") }
+            };
+            SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject { Data = imported });
+            List<EquipmentSet> targets = new List<EquipmentSet> { target };
+
+            SnapshotPlan skip = EquipmentSetSnapshotRules.BuildImportPlan(
+                envelope, targets, "Fallback", () => "fresh", false, SnapshotAction.Skip);
+            Assert(skip.IsValid, "Skip plan is valid");
+            AssertEqual(0, skip.Operations.Count);
+            AssertEqual("Coat", imported.Name);
+            AssertEqual("Target", target.Name);
+
+            SnapshotPlan nullPayload = EquipmentSetSnapshotRules.BuildImportPlan(
+                null, targets, "Fallback", () => "fresh");
+            Assert(!nullPayload.IsValid, "null payload invalid");
+            AssertEqual(0, nullPayload.Operations.Count);
+            Assert(!EquipmentSetSnapshotRules.Validate(null).IsValid, "null envelope invalid");
+
+            SnapshotPlan future = EquipmentSetSnapshotRules.BuildImportPlan(
+                new SnapshotEnvelope { SchemaVersion = 99 }, targets, "Fallback", () => "fresh");
+            Assert(!future.IsValid && future.Operations.Count == 0,
+                "invalid future payload produces zero operations");
+
+            SnapshotPlan missingData = EquipmentSetSnapshotRules.BuildImportPlan(
+                SnapshotEnvelopeWith(new SnapshotObject { Data = null }), targets, "Fallback", () => "fresh");
+            Assert(!missingData.IsValid && missingData.Operations.Count == 0,
+                "missing object data produces zero operations");
+
+            AssertEqual("source-id", imported.Id);
+            AssertEqual("Coat", imported.Name);
+            AssertEqual(1, imported.Cells.Count);
+            AssertEqual(1, imported.Inventory.Count);
+            AssertEqual(0, imported.ExecutionOrder.Count);
+            AssertEqual("target-id", target.Id);
+            AssertEqual("Target", target.Name);
+            AssertEqual(1, target.Cells.Count);
+            AssertEqual("OldPants", target.Cells[0].Alternatives[0].DefName);
+        }
+
+        private static void TestSnapshotMissingOrEmptyNamesSafe()
+        {
+            SnapshotEnvelope blankName = SnapshotEnvelopeWith(new SnapshotObject
+            {
+                Data = new EquipmentSet { Id = "blank", Name = "   " }
+            });
+            SnapshotPlan fallbackPlan = EquipmentSetSnapshotRules.BuildImportPlan(
+                blankName, new List<EquipmentSet>(), "Fallback", () => "fresh-a");
+            Assert(fallbackPlan.IsValid && fallbackPlan.Operations.Count == 1,
+                "blank imported name still plans a copy");
+            AssertEqual("Fallback (Imported)", fallbackPlan.Operations[0].FreshName);
+            AssertEqual("Fallback (Imported)", fallbackPlan.Operations[0].Set.Name);
+
+            SnapshotEnvelope nullName = SnapshotEnvelopeWith(new SnapshotObject
+            {
+                Data = new EquipmentSet { Id = "null-name", Name = null }
+            });
+            SnapshotPlan emptyDefault = EquipmentSetSnapshotRules.BuildImportPlan(
+                nullName, new List<EquipmentSet>(), null, () => "fresh-b");
+            Assert(emptyDefault.IsValid && emptyDefault.Operations.Count == 1,
+                "null imported name and null default name stay safe");
+            AssertEqual("Equipment set (Imported)", emptyDefault.Operations[0].FreshName);
+
+            SnapshotEnvelope noObjects = new SnapshotEnvelope { Objects = null };
+            SnapshotPlan emptyPlan = EquipmentSetSnapshotRules.BuildImportPlan(
+                noObjects, null, "Fallback", () => "fresh-c");
+            Assert(emptyPlan.IsValid && emptyPlan.Operations.Count == 0,
+                "empty envelope yields no operations");
+
+            EquipmentSet target = new EquipmentSet { Id = "blank-target", Name = "" };
+            SnapshotPlan replaceBlank = EquipmentSetSnapshotRules.BuildImportPlan(
+                blankName, new List<EquipmentSet> { target }, "Fallback", () => "fresh-d",
+                confirmReplace: true, action: SnapshotAction.ReplaceContent, replaceTarget: target);
+            Assert(replaceBlank.IsValid && replaceBlank.Operations.Count == 1,
+                "replace with blank target name stays safe");
+            AssertEqual("blank-target", replaceBlank.Operations[0].Set.Id);
+            AssertEqual("", replaceBlank.Operations[0].Set.Name);
         }
 
         private static void TestEquipmentSetNormalizePreservesUnknownDefs()

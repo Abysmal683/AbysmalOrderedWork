@@ -36,5 +36,36 @@ namespace OrderedWork.Core
             string suffix = Guid.NewGuid().ToString("N");
             return root + " " + suffix[..6];
         }
+
+        /// <summary>
+        /// Returns a readable imported-copy name: "name (Imported)", then
+        /// "name (Imported 2)"... case-insensitive against existing names.
+        /// </summary>
+        public static string ImportedCopyName(string? baseName, IEnumerable<string>? existingNames)
+        {
+            string root = string.IsNullOrWhiteSpace(baseName) ? "Equipment set" : baseName.Trim();
+            HashSet<string> existing = new HashSet<string>(
+                (existingNames ?? Enumerable.Empty<string>())
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Select(name => name.Trim()),
+                StringComparer.OrdinalIgnoreCase);
+            string candidate = root + " (Imported)";
+            if (!existing.Contains(candidate))
+            {
+                return candidate;
+            }
+
+            for (int i = 2; i < 1000; i++)
+            {
+                candidate = root + " (Imported " + i + ")";
+                if (!existing.Contains(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            string suffix = Guid.NewGuid().ToString("N");
+            return root + " (Imported " + suffix[..6] + ")";
+        }
     }
 }
