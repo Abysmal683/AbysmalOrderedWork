@@ -193,6 +193,14 @@ namespace OrderedWork
                 Settings.workTypeColors.Clear();
                 Settings.skillTintColors.Clear();
                 Settings.qualityColors.Clear();
+                Settings.autoImportTagsMode = AutoImportRules.DefaultMode;
+                Settings.autoImportTagsList.Clear();
+                Settings.autoImportTagsIncludeWorkTypes = false;
+                Settings.autoImportSchedulerMode = AutoImportRules.DefaultMode;
+                Settings.autoImportSchedulerList.Clear();
+                Settings.autoImportFocusMode = AutoImportRules.DefaultMode;
+                Settings.autoImportFocusList.Clear();
+                Settings.workTypeClothingTags.Clear();
                 WorkTypeColorRegistry.Invalidate();
                 WorkTypeTintRegistry.Invalidate();
                 QualityColorRegistry.Invalidate();

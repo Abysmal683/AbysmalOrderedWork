@@ -440,6 +440,16 @@ namespace OrderedWork.Tests
                 TestFocusPlanningSettingGate);
             Run("Settings tab scroll state isolates offsets and measured heights",
                 TestSettingsTabScrollState);
+            Run("Auto-import rules resolve None, List union with extras and All",
+                TestAutoImportRules);
+            Run("Save name rules trim and reject unsafe names exactly",
+                TestSaveNameRules);
+            Run("WorkType clothing tag rules normalize template and detect missing tags",
+                TestWorkTypeClothingTagRules);
+            Run("Auto-import and WorkType clothing template settings source guards",
+                TestAutoImportAndTemplateSettingsSourceGuards);
+            Run("Whole-mod settings reset clears auto-import and clothing template defaults",
+                TestAutoImportTemplateResetGuard);
             Run("Ui refresh rules default, clamp and resolve missing or invalid intervals",
                 TestUiRefreshRulesDefaultsAndClamp);
             Run("Ui refresh rules freshness handles interval boundaries and clock reset",
@@ -529,6 +539,332 @@ namespace OrderedWork.Tests
             {
                 failures++;
                 Console.WriteLine("FAIL " + name + ": " + ex.Message);
+            }
+        }
+
+        private static void TestAutoImportRules()
+        {
+            Assert(AutoImportRules.DefaultMode == AutoImportMode.None,
+                "default auto-import mode is None");
+            Assert(AutoImportRules.NormalizeMode(0) == AutoImportMode.None,
+                "zero normalizes to None");
+            Assert(AutoImportRules.NormalizeMode(1) == AutoImportMode.List,
+                "one normalizes to List");
+            Assert(AutoImportRules.NormalizeMode(2) == AutoImportMode.All,
+                "two normalizes to All");
+            Assert(AutoImportRules.NormalizeMode(-1) == AutoImportMode.None,
+                "negative modes default to None");
+            Assert(AutoImportRules.NormalizeMode(99) == AutoImportMode.None,
+                "out-of-range modes default to None");
+            Assert(AutoImportRules.NormalizeMode((AutoImportMode)7) == AutoImportMode.None,
+                "unknown enum values default to None");
+
+            AssertSequence(new[] { "Alpha", "Beta", "beta" },
+                AutoImportRules.NormalizeNames(new[] { " Alpha ", "Alpha", "", "  ", "Beta", "beta" }));
+            AssertSequence(Array.Empty<string>(), AutoImportRules.NormalizeNames(null));
+            Assert(AutoImportRules.ContainsExact(new[] { "Alpha", " Beta " }, "Alpha"),
+                "exact contains matches trimmed names");
+            Assert(AutoImportRules.ContainsExact(new[] { "Alpha", " Beta " }, "Beta"),
+                "exact contains trims the candidate name");
+            Assert(!AutoImportRules.ContainsExact(new[] { "Alpha", "Beta" }, "beta"),
+                "exact contains never folds case");
+            Assert(!AutoImportRules.ContainsExact(new[] { "Alpha" }, "Intruder"),
+                "exact contains rejects missing names");
+            Assert(!AutoImportRules.ContainsExact(new[] { "Alpha" }, ""),
+                "exact contains rejects empty names");
+            Assert(!AutoImportRules.ContainsExact(null, "Alpha"),
+                "exact contains tolerates null lists");
+
+            AssertSequence(Array.Empty<string>(), AutoImportRules.ResolveSelection(
+                AutoImportMode.None,
+                new[] { "Alpha", "Beta" },
+                new[] { "Alpha", "Beta" },
+                new[] { "WorkTag" },
+                includeWorkTypeTags: true));
+            AssertSequence(Array.Empty<string>(), AutoImportRules.ResolveSelection(
+                (AutoImportMode)9,
+                new[] { "Alpha" },
+                new[] { "Alpha" },
+                new[] { "WorkTag" },
+                includeWorkTypeTags: true));
+
+            AssertSequence(new[] { "Alpha", "alpha" }, AutoImportRules.ResolveSelection(
+                AutoImportMode.List,
+                new[] { " Alpha ", "alpha", "Alpha", "" },
+                new[] { "Alpha", "Beta" },
+                new[] { "Extra" },
+                includeWorkTypeTags: false));
+            AssertSequence(new[] { "Alpha", "alpha", "Extra", "Beta" }, AutoImportRules.ResolveSelection(
+                AutoImportMode.List,
+                new[] { " Alpha ", "alpha" },
+                new[] { "Alpha", "Beta" },
+                new[] { " Extra ", "Alpha", "Beta" },
+                includeWorkTypeTags: true));
+            AssertSequence(Array.Empty<string>(), AutoImportRules.ResolveSelection(
+                AutoImportMode.List,
+                null,
+                new[] { "Alpha" },
+                null,
+                includeWorkTypeTags: false));
+            AssertSequence(new[] { "Extra" }, AutoImportRules.ResolveSelection(
+                AutoImportMode.List,
+                null,
+                new[] { "Alpha" },
+                new[] { "Extra" },
+                includeWorkTypeTags: true));
+
+            AssertSequence(new[] { "Beta", "Alpha", "alpha" }, AutoImportRules.ResolveSelection(
+                AutoImportMode.All,
+                new[] { "OnlySelected" },
+                new[] { " Beta ", "Alpha", "Beta", "alpha", "" },
+                new[] { "Extra" },
+                includeWorkTypeTags: true));
+            AssertSequence(Array.Empty<string>(), AutoImportRules.ResolveSelection(
+                AutoImportMode.All,
+                new[] { "Alpha" },
+                null,
+                new[] { "Extra" },
+                includeWorkTypeTags: true));
+        }
+
+        private static void TestSaveNameRules()
+        {
+            SaveNameValidation valid = SaveNameRules.Validate("  My Kit 2  ");
+            Assert(valid.IsValid, "inner spaces and outer whitespace validate after trim");
+            Assert(valid.Error == SaveNameError.None, "valid names use the None error");
+            AssertEqual("none", valid.Reason);
+            AssertEqual("My Kit 2", valid.NormalizedName);
+
+            SaveNameValidation variant = SaveNameRules.Validate("my kit 2");
+            Assert(variant.IsValid, "case variants stay valid");
+            AssertEqual("my kit 2", variant.NormalizedName);
+            Assert(variant.NormalizedName != valid.NormalizedName,
+                "names stay case-sensitive instead of folding");
+            Assert(SaveNameRules.IsValid("Okay Kit"), "helper accepts a valid name");
+            Assert(!SaveNameRules.IsValid("Bad/Name"), "helper rejects an invalid name");
+
+            Assert(SaveNameRules.Validate(null).Error == SaveNameError.Empty,
+                "null names are rejected as empty");
+            Assert(SaveNameRules.Validate("").Error == SaveNameError.Empty,
+                "empty names are rejected");
+            SaveNameValidation blank = SaveNameRules.Validate("   ");
+            Assert(blank.Error == SaveNameError.Empty, "whitespace-only names are rejected as empty");
+            AssertEqual("", blank.NormalizedName);
+            AssertEqual("empty", blank.Reason);
+
+            foreach (string invalidText in new[]
+            {
+                "Bad<Name", "Bad>Name", "Bad:Name", "Bad\"Name", "Bad/Name",
+                "Bad\\Name", "Bad|Name", "Bad?Name", "Bad*Name"
+            })
+            {
+                SaveNameValidation invalid = SaveNameRules.Validate(invalidText);
+                Assert(invalid.Error == SaveNameError.InvalidCharacter,
+                    "invalid filename symbol is rejected: " + invalidText);
+                AssertEqual("invalid-character", invalid.Reason);
+            }
+
+            SaveNameValidation tab = SaveNameRules.Validate("Bad\tName");
+            Assert(tab.Error == SaveNameError.ControlCharacter, "control characters are rejected");
+            AssertEqual("control-character", tab.Reason);
+            Assert(SaveNameRules.Validate("Bad\nName").Error == SaveNameError.ControlCharacter,
+                "newline control characters are rejected");
+
+            foreach (string reserved in new[]
+            {
+                "CON", "con", "Prn.txt", "AUX.tar.gz", "NUL", "COM1", "com9.txt",
+                "LPT1", "lpt9.log"
+            })
+            {
+                SaveNameValidation result = SaveNameRules.Validate(reserved);
+                Assert(result.Error == SaveNameError.ReservedDeviceName,
+                    "reserved device name is rejected: " + reserved);
+                AssertEqual("reserved-device-name", result.Reason);
+            }
+            Assert(SaveNameRules.Validate("COM0").IsValid, "COM0 is not a reserved device name");
+            Assert(SaveNameRules.Validate("CONSOLE").IsValid,
+                "longer names starting with a reserved prefix are allowed");
+
+            SaveNameValidation trailingDot = SaveNameRules.Validate("Name.");
+            Assert(trailingDot.Error == SaveNameError.TrailingDotOrSpace,
+                "trailing dots are rejected");
+            AssertEqual("trailing-dot-or-space", trailingDot.Reason);
+            Assert(SaveNameRules.Validate("Name . ").Error == SaveNameError.TrailingDotOrSpace,
+                "trailing dot after trimming outer whitespace is rejected");
+            Assert(SaveNameRules.Validate("Name .txt").IsValid,
+                "dots inside the name stay valid");
+            SaveNameValidation trimmed = SaveNameRules.Validate("Name ");
+            Assert(trimmed.IsValid && trimmed.NormalizedName == "Name",
+                "outer whitespace is trimmed before checking trailing state");
+        }
+
+        private static void TestWorkTypeClothingTagRules()
+        {
+            List<WorkTypeClothingTag> normalized = WorkTypeClothingTagRules.Normalize(new[]
+            {
+                new WorkTypeClothingTag(" Doctor ", " Formal "),
+                null,
+                new WorkTypeClothingTag("", "Orphan"),
+                new WorkTypeClothingTag("Cook", "   "),
+                new WorkTypeClothingTag("Doctor", "MissingGlobal"),
+                new WorkTypeClothingTag("Haul", "missing case variant")
+            });
+            AssertSequence(new[] { "Doctor", "Haul" },
+                normalized.Select(entry => entry.workTypeDefName));
+            AssertEqual("Formal", normalized[0].tagName);
+            AssertEqual("missing case variant", normalized[1].tagName);
+            Assert(WorkTypeClothingTagRules.Normalize(null).Count == 0,
+                "null template normalizes to empty");
+
+            AssertEqual("Formal", WorkTypeClothingTagRules.LookupTagName(normalized, "  Doctor  "));
+            Assert(WorkTypeClothingTagRules.LookupTagName(normalized, "doctor") == null,
+                "WorkType lookup stays exact");
+            Assert(WorkTypeClothingTagRules.LookupTagName(null, "Doctor") == null,
+                "null template lookup is safe");
+            AssertEqual("missing case variant",
+                WorkTypeClothingTagRules.LookupTagName(normalized, "Haul"));
+
+            List<string> available = new List<string> { "Formal", "Cook" };
+            Assert(WorkTypeClothingTagRules.TagExists(available, "Formal"),
+                "available exact tag name exists");
+            Assert(!WorkTypeClothingTagRules.TagExists(available, "formal"),
+                "tag existence never folds case");
+            Assert(!WorkTypeClothingTagRules.TagExists(available, "missing case variant"),
+                "missing tag names are reported before recreation");
+            Assert(!WorkTypeClothingTagRules.TagExists(null, "Formal"),
+                "tag existence tolerates null available lists");
+            AssertSequence(new[] { "Haul" },
+                WorkTypeClothingTagRules.FindMissing(normalized, available)
+                    .Select(entry => entry.workTypeDefName));
+            AssertSequence(new[] { "missing case variant" },
+                WorkTypeClothingTagRules.FindMissingTagNames(normalized, available));
+
+            available.Add("missing case variant");
+            AssertEqual(0, WorkTypeClothingTagRules.FindMissing(normalized, available).Count);
+            AssertEqual(0, WorkTypeClothingTagRules.FindMissingTagNames(normalized, available).Count);
+            AssertEqual("missing case variant",
+                WorkTypeClothingTagRules.LookupTagName(normalized, "Haul"));
+
+            List<WorkTypeClothingTag> assigned = WorkTypeClothingTagRules.SetTag(
+                normalized, "Cook", " CookTag ");
+            AssertSequence(new[] { "Doctor", "Haul", "Cook" },
+                assigned.Select(entry => entry.workTypeDefName));
+            AssertEqual("CookTag", WorkTypeClothingTagRules.LookupTagName(assigned, "Cook"));
+            List<WorkTypeClothingTag> replaced = WorkTypeClothingTagRules.SetTag(
+                assigned, " Doctor ", "NewTag");
+            AssertEqual(3, replaced.Count);
+            AssertEqual("NewTag", replaced[0].tagName);
+            AssertEqual("CookTag", WorkTypeClothingTagRules.LookupTagName(replaced, "Cook"));
+
+            List<WorkTypeClothingTag> cleared = WorkTypeClothingTagRules.ClearTag(replaced, "Doctor");
+            AssertEqual(2, cleared.Count);
+            Assert(WorkTypeClothingTagRules.LookupTagName(cleared, "Doctor") == null,
+                "clear removes the WorkType entry");
+            List<WorkTypeClothingTag> clearedBlank = WorkTypeClothingTagRules.SetTag(
+                cleared, "Haul", "   ");
+            AssertEqual(1, clearedBlank.Count);
+            Assert(WorkTypeClothingTagRules.LookupTagName(clearedBlank, "Haul") == null,
+                "blank tag clears the assignment");
+            Assert(WorkTypeClothingTagRules.SetTag(null, "", "Tag").Count == 0,
+                "blank WorkType assignment is a safe no-op");
+            AssertEqual("no se encontró archivo con dicho nombre",
+                WorkTypeClothingTagRules.MissingTagTooltipText);
+        }
+
+        private static void TestAutoImportAndTemplateSettingsSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string autoRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "AutoImportRules.cs");
+            string saveNamePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveNameRules.cs");
+            string tagRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "WorkTypeClothingTagRules.cs");
+            Assert(File.Exists(autoRulesPath) && File.Exists(saveNamePath)
+                    && File.Exists(tagRulesPath),
+                "Batch 1 pure Core rule files exist");
+            foreach (string path in new[] { autoRulesPath, saveNamePath, tagRulesPath })
+            {
+                string core = File.ReadAllText(path);
+                Assert(core.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                        && core.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                        && core.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                    "Core rule file stays free of RimWorld types: " + Path.GetFileName(path));
+            }
+
+            string settings = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "OrderedWorkSettings.cs"));
+            foreach (string field in new[]
+            {
+                "public AutoImportMode autoImportTagsMode = AutoImportRules.DefaultMode;",
+                "public List<string> autoImportTagsList = new List<string>();",
+                "public bool autoImportTagsIncludeWorkTypes;",
+                "public AutoImportMode autoImportSchedulerMode = AutoImportRules.DefaultMode;",
+                "public List<string> autoImportSchedulerList = new List<string>();",
+                "public AutoImportMode autoImportFocusMode = AutoImportRules.DefaultMode;",
+                "public List<string> autoImportFocusList = new List<string>();",
+                "public List<WorkTypeClothingTagEntry> workTypeClothingTags = new List<WorkTypeClothingTagEntry>();"
+            })
+            {
+                Assert(settings.IndexOf(field, StringComparison.Ordinal) >= 0,
+                    "settings field with default exists: " + field);
+            }
+            foreach (string key in new[]
+            {
+                "\"autoImportTagsMode\"", "\"autoImportTagsList\"",
+                "\"autoImportTagsIncludeWorkTypes\"", "\"autoImportSchedulerMode\"",
+                "\"autoImportSchedulerList\"", "\"autoImportFocusMode\"",
+                "\"autoImportFocusList\"", "\"workTypeClothingTags\""
+            })
+            {
+                Assert(settings.IndexOf(key, StringComparison.Ordinal) >= 0,
+                    "settings Scribe exposes key " + key);
+            }
+            Assert(settings.IndexOf("class WorkTypeClothingTagEntry : IExposable",
+                        StringComparison.Ordinal) >= 0
+                    && settings.IndexOf("Scribe_Values.Look(ref workTypeDefName, \"workTypeDefName\", \"\")",
+                        StringComparison.Ordinal) >= 0
+                    && settings.IndexOf("Scribe_Values.Look(ref tagName, \"tagName\", \"\")",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType clothing template entry is Scribe exposable by exact names");
+            foreach (string normalization in new[]
+            {
+                "AutoImportRules.NormalizeMode(tagsMode)",
+                "AutoImportRules.NormalizeMode(schedulerMode)",
+                "AutoImportRules.NormalizeMode(focusMode)",
+                "AutoImportRules.NormalizeNames(autoImportTagsList)",
+                "AutoImportRules.NormalizeNames(autoImportSchedulerList)",
+                "AutoImportRules.NormalizeNames(autoImportFocusList)",
+                "if (autoImportTagsList == null) autoImportTagsList = new List<string>();",
+                "if (autoImportSchedulerList == null) autoImportSchedulerList = new List<string>();",
+                "if (autoImportFocusList == null) autoImportFocusList = new List<string>();",
+                "if (workTypeClothingTags == null) workTypeClothingTags = new List<WorkTypeClothingTagEntry>();",
+                "WorkTypeClothingTagRules.Normalize"
+            })
+            {
+                Assert(settings.IndexOf(normalization, StringComparison.Ordinal) >= 0,
+                    "settings load normalization exists: " + normalization);
+            }
+        }
+
+        private static void TestAutoImportTemplateResetGuard()
+        {
+            string root = FindRepoRoot();
+            string mod = File.ReadAllText(Path.Combine(root, "Source", "OrderedWorkMod.cs"));
+            foreach (string reset in new[]
+            {
+                "Settings.autoImportTagsMode = AutoImportRules.DefaultMode;",
+                "Settings.autoImportTagsList.Clear();",
+                "Settings.autoImportTagsIncludeWorkTypes = false;",
+                "Settings.autoImportSchedulerMode = AutoImportRules.DefaultMode;",
+                "Settings.autoImportSchedulerList.Clear();",
+                "Settings.autoImportFocusMode = AutoImportRules.DefaultMode;",
+                "Settings.autoImportFocusList.Clear();",
+                "Settings.workTypeClothingTags.Clear();"
+            })
+            {
+                Assert(mod.IndexOf(reset, StringComparison.Ordinal) >= 0,
+                    "ResetAllSettings covers " + reset);
             }
         }
 

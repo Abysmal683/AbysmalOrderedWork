@@ -10,9 +10,11 @@ Missing-mod/new-object tolerance keeps stored equipment set/tag defNames as text
 
 Each save keeps its own equipment configuration: save-local equipment sets (tags) and the WorkType→set assignment map live in an additive `saveEquipmentConfig` Scribe block on `OrderedWorkGameComponent`. Existing saves copy the current global library/profile once, new saves are seeded from it at new-game start, and after the migration marker is set the save never re-syncs from global files. During play the editor, pickers, pawn Equipment tab, WorkType palette, planning/execution/autonomy/pre-work and inventory cleanup all read/write these save-local copies; in-game WorkType assignment edits persist only in the save map, and the global library stays available behind explicit library methods for migration and the upcoming export/import work (T6+).
 
+Batch 1 foundations for the per-save config/import-export plan are persisted in ModSettings XML without UI yet: per-system new-save auto-import settings for Tags, Scheduler and Focus (`None`/`List`/`All`, default `None`, selected name lists, Tags include-WorkType-tags checkbox) plus the global one-tag-per-WorkType clothing compatibility template, all normalized on load with pure Core rules (`AutoImportRules`, `SaveNameRules`, `WorkTypeClothingTagRules`) and reset by whole-mod reset.
+
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **405/405 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **410/410 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 

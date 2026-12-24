@@ -46,6 +46,14 @@ namespace OrderedWork
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
         public List<SkillTintColorEntry> skillTintColors = new List<SkillTintColorEntry>();
         public List<QualityColorEntry> qualityColors = new List<QualityColorEntry>();
+        public AutoImportMode autoImportTagsMode = AutoImportRules.DefaultMode;
+        public List<string> autoImportTagsList = new List<string>();
+        public bool autoImportTagsIncludeWorkTypes;
+        public AutoImportMode autoImportSchedulerMode = AutoImportRules.DefaultMode;
+        public List<string> autoImportSchedulerList = new List<string>();
+        public AutoImportMode autoImportFocusMode = AutoImportRules.DefaultMode;
+        public List<string> autoImportFocusList = new List<string>();
+        public List<WorkTypeClothingTagEntry> workTypeClothingTags = new List<WorkTypeClothingTagEntry>();
         public bool zoneSystemEnabled = DefaultZoneSystemEnabled;
         public bool safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;
         public bool safeZonesEnabled;
@@ -236,6 +244,32 @@ namespace OrderedWork
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
             Scribe_Collections.Look(ref skillTintColors, "skillTintColors", LookMode.Deep);
             Scribe_Collections.Look(ref qualityColors, "qualityColors", LookMode.Deep);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                int tagsMode = (int)AutoImportMode.None;
+                Scribe_Values.Look(ref tagsMode, "autoImportTagsMode", (int)AutoImportMode.None);
+                autoImportTagsMode = AutoImportRules.NormalizeMode(tagsMode);
+                int schedulerMode = (int)AutoImportMode.None;
+                Scribe_Values.Look(ref schedulerMode, "autoImportSchedulerMode", (int)AutoImportMode.None);
+                autoImportSchedulerMode = AutoImportRules.NormalizeMode(schedulerMode);
+                int focusMode = (int)AutoImportMode.None;
+                Scribe_Values.Look(ref focusMode, "autoImportFocusMode", (int)AutoImportMode.None);
+                autoImportFocusMode = AutoImportRules.NormalizeMode(focusMode);
+            }
+            else if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                int tagsMode = (int)AutoImportRules.NormalizeMode(autoImportTagsMode);
+                Scribe_Values.Look(ref tagsMode, "autoImportTagsMode", (int)AutoImportMode.None, true);
+                int schedulerMode = (int)AutoImportRules.NormalizeMode(autoImportSchedulerMode);
+                Scribe_Values.Look(ref schedulerMode, "autoImportSchedulerMode", (int)AutoImportMode.None, true);
+                int focusMode = (int)AutoImportRules.NormalizeMode(autoImportFocusMode);
+                Scribe_Values.Look(ref focusMode, "autoImportFocusMode", (int)AutoImportMode.None, true);
+            }
+            Scribe_Values.Look(ref autoImportTagsIncludeWorkTypes, "autoImportTagsIncludeWorkTypes", false);
+            Scribe_Collections.Look(ref autoImportTagsList, "autoImportTagsList", LookMode.Value);
+            Scribe_Collections.Look(ref autoImportSchedulerList, "autoImportSchedulerList", LookMode.Value);
+            Scribe_Collections.Look(ref autoImportFocusList, "autoImportFocusList", LookMode.Value);
+            Scribe_Collections.Look(ref workTypeClothingTags, "workTypeClothingTags", LookMode.Deep);
             Scribe_Values.Look(ref zoneSystemEnabled, "zoneSystemEnabled", DefaultZoneSystemEnabled);
             Scribe_Values.Look(ref safeZoneModuleEnabled, "safeZoneModuleEnabled", DefaultSafeZoneModuleEnabled);
             Scribe_Values.Look(ref safeZonesEnabled, "safeZonesEnabled", false);
@@ -252,6 +286,14 @@ namespace OrderedWork
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
                 if (skillTintColors == null) skillTintColors = new List<SkillTintColorEntry>();
                 if (qualityColors == null) qualityColors = new List<QualityColorEntry>();
+                if (autoImportTagsList == null) autoImportTagsList = new List<string>();
+                if (autoImportSchedulerList == null) autoImportSchedulerList = new List<string>();
+                if (autoImportFocusList == null) autoImportFocusList = new List<string>();
+                if (workTypeClothingTags == null) workTypeClothingTags = new List<WorkTypeClothingTagEntry>();
+                autoImportTagsList = AutoImportRules.NormalizeNames(autoImportTagsList);
+                autoImportSchedulerList = AutoImportRules.NormalizeNames(autoImportSchedulerList);
+                autoImportFocusList = AutoImportRules.NormalizeNames(autoImportFocusList);
+                NormalizeWorkTypeClothingTags();
                 foreach (SkillTintColorEntry entry in skillTintColors)
                 {
                     entry?.Normalize();
@@ -269,6 +311,29 @@ namespace OrderedWork
                 safeZoneEnvironmentWeight = SafeZoneWeights.Clamp(safeZoneEnvironmentWeight);
                 safeZoneDistanceWeight = SafeZoneWeights.Clamp(safeZoneDistanceWeight);
                 safeZoneComfortWeight = SafeZoneWeights.Clamp(safeZoneComfortWeight);
+            }
+        }
+
+        private void NormalizeWorkTypeClothingTags()
+        {
+            List<WorkTypeClothingTag> entries = new List<WorkTypeClothingTag>();
+            foreach (WorkTypeClothingTagEntry entry in workTypeClothingTags)
+            {
+                if (entry == null)
+                {
+                    continue;
+                }
+                entries.Add(new WorkTypeClothingTag(entry.workTypeDefName, entry.tagName));
+            }
+            List<WorkTypeClothingTag> normalized = WorkTypeClothingTagRules.Normalize(entries);
+            workTypeClothingTags.Clear();
+            foreach (WorkTypeClothingTag tag in normalized)
+            {
+                workTypeClothingTags.Add(new WorkTypeClothingTagEntry
+                {
+                    workTypeDefName = tag.workTypeDefName,
+                    tagName = tag.tagName
+                });
             }
         }
     }
@@ -355,6 +420,23 @@ namespace OrderedWork
             r = SkillTintRules.Clamp01(r);
             g = SkillTintRules.Clamp01(g);
             b = SkillTintRules.Clamp01(b);
+        }
+    }
+
+    /// <summary>
+    /// Global WorkType → clothing tag compatibility template entry. Names are
+    /// exact ordinals with outer whitespace trimmed; the list keeps one entry
+    /// per WorkType after load normalization.
+    /// </summary>
+    public class WorkTypeClothingTagEntry : IExposable
+    {
+        public string workTypeDefName = "";
+        public string tagName = "";
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
+            Scribe_Values.Look(ref tagName, "tagName", "");
         }
     }
 
