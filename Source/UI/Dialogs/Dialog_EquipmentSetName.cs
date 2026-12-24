@@ -24,6 +24,7 @@ namespace OrderedWork.UI
         private readonly Func<string, EquipmentSet?> onSave;
         private readonly Func<string, bool> isUnique;
         private readonly Func<string, EquipmentSet>? exportSnapshot;
+        private readonly bool libraryMode;
         private string name;
         private SaveNameFieldState state;
         private string validationName = "";
@@ -34,12 +35,14 @@ namespace OrderedWork.UI
 
         public Dialog_EquipmentSetName(string title, string initialName,
             Func<string, EquipmentSet?> onSave, Func<string, bool> isUnique,
-            Func<string, EquipmentSet>? exportSnapshot = null)
+            Func<string, EquipmentSet>? exportSnapshot = null,
+            bool libraryMode = false)
         {
             this.title = title ?? "";
             this.onSave = onSave;
             this.isUnique = isUnique;
             this.exportSnapshot = exportSnapshot;
+            this.libraryMode = libraryMode;
             name = initialName ?? "";
             doCloseX = true;
             doCloseButton = false;
@@ -62,13 +65,19 @@ namespace OrderedWork.UI
                     string errorText = OrderedWorkText.T(
                         "OrderedWork.Equipment.Editor.NameExists",
                         "That name already exists.");
-                    float actionRowWidth = PresetDialogMetrics.ActionRowWidth(new[]
-                    {
-                        PresetDialogMetrics.FooterButtonWidth,
-                        PresetDialogMetrics.FooterButtonWidth,
-                        PresetDialogMetrics.FooterButtonWidth,
-                        SaveAndExportWidth
-                    }, PresetDialogMetrics.Gap);
+                    float actionRowWidth = libraryMode
+                        ? PresetDialogMetrics.ActionRowWidth(new[]
+                        {
+                            PresetDialogMetrics.FooterButtonWidth,
+                            PresetDialogMetrics.FooterButtonWidth
+                        }, PresetDialogMetrics.Gap)
+                        : PresetDialogMetrics.ActionRowWidth(new[]
+                        {
+                            PresetDialogMetrics.FooterButtonWidth,
+                            PresetDialogMetrics.FooterButtonWidth,
+                            PresetDialogMetrics.FooterButtonWidth,
+                            SaveAndExportWidth
+                        }, PresetDialogMetrics.Gap);
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
                         UiPresetDialog.MeasureTextWidth(errorText));
@@ -131,6 +140,27 @@ namespace OrderedWork.UI
             Rect buttons = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
+            if (libraryMode)
+            {
+                int libraryClicked = UiPresetDialog.DrawActionRow(buttons, new[]
+                {
+                    UiPresetDialog.Button(
+                        OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                        null, true, null, PresetDialogMetrics.FooterButtonWidth),
+                    UiPresetDialog.Button(
+                        OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                        null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth)
+                });
+                if (libraryClicked == 0)
+                {
+                    Close();
+                }
+                else if (libraryClicked == 1)
+                {
+                    SaveOnly();
+                }
+                return;
+            }
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
@@ -271,6 +301,7 @@ namespace OrderedWork.UI
         {
             if (result.Success)
             {
+                EquipmentTransferUi.NotifyGlobalLibraryChanged(null);
                 Messages.Message(string.Format(OrderedWorkText.T(
                     "OrderedWork.Equipment.Export.Success", "Exported \"{0}\"."),
                     result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
@@ -295,6 +326,7 @@ namespace OrderedWork.UI
                                 snapshot, normalizedName, replaceGlobalId: conflictId);
                         if (retried.Success)
                         {
+                            EquipmentTransferUi.NotifyGlobalLibraryChanged(null);
                             Messages.Message(string.Format(OrderedWorkText.T(
                                 "OrderedWork.Equipment.Export.Success",
                                 "Exported \"{0}\"."),

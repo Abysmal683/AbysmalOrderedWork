@@ -942,4 +942,39 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Elegir tag de ropa</OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No hay tags globales legibles. Usa Ninguno para limpiar.</OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Haz clic para seleccionar; doble clic o Seleccionar para elegir. Limpia con Ninguno.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
+  <OrderedWork.Config.General.GlobalTagManagerSection>Biblioteca global de etiquetas</OrderedWork.Config.General.GlobalTagManagerSection>
+  <OrderedWork.Config.General.GlobalTagManagerInfo>Crea, edita, elimina y reemplaza etiquetas globales en la biblioteca global fija. Los cambios no afectan a ninguna partida activa hasta que importes una etiqueta o apliques la plantilla de WorkType.</OrderedWork.Config.General.GlobalTagManagerInfo>
+  <OrderedWork.Config.General.GlobalTagManagerOpen>Abrir gestor de etiquetas globales</OrderedWork.Config.General.GlobalTagManagerOpen>
+  <OrderedWork.Config.General.GlobalTagManagerOpenTip>Abre el gestor de etiquetas globales de equipamiento. Funciona fuera o durante una partida y solo edita la biblioteca global.</OrderedWork.Config.General.GlobalTagManagerOpenTip>
+  <OrderedWork.GlobalTag.Manager.Title>Etiquetas globales de equipamiento</OrderedWork.GlobalTag.Manager.Title>
+  <OrderedWork.GlobalTag.Manager.Info>Solo biblioteca global: estas acciones editan archivos de etiquetas globales y nunca cambian la partida actual. Importa o aplica la plantilla para afectar a una partida.</OrderedWork.GlobalTag.Manager.Info>
+  <OrderedWork.GlobalTag.Manager.Empty>No hay etiquetas globales.</OrderedWork.GlobalTag.Manager.Empty>
+  <OrderedWork.GlobalTag.Manager.Hint>Haz clic para seleccionar; doble clic o Editar para abrir.</OrderedWork.GlobalTag.Manager.Hint>
+  <OrderedWork.GlobalTag.Manager.New>Nuevo</OrderedWork.GlobalTag.Manager.New>
+  <OrderedWork.GlobalTag.Manager.NewTip>Crea una etiqueta global nueva en el editor en modo biblioteca.</OrderedWork.GlobalTag.Manager.NewTip>
+  <OrderedWork.GlobalTag.Manager.Edit>Editar</OrderedWork.GlobalTag.Manager.Edit>
+  <OrderedWork.GlobalTag.Manager.EditTip>Edita la etiqueta global seleccionada en el editor en modo biblioteca.</OrderedWork.GlobalTag.Manager.EditTip>
+  <OrderedWork.GlobalTag.Manager.Delete>Eliminar</OrderedWork.GlobalTag.Manager.Delete>
+  <OrderedWork.GlobalTag.Manager.DeleteTip>Elimina la etiqueta global seleccionada de la biblioteca global tras confirmar.</OrderedWork.GlobalTag.Manager.DeleteTip>
+  <OrderedWork.GlobalTag.Manager.Replace>Reemplazar contenido</OrderedWork.GlobalTag.Manager.Replace>
+  <OrderedWork.GlobalTag.Manager.ReplaceTip>Elige una etiqueta global de origen cuyo contenido reemplaza a la seleccionada conservando su nombre e id.</OrderedWork.GlobalTag.Manager.ReplaceTip>
+  <OrderedWork.GlobalTag.Manager.SelectRequired>Selecciona primero una etiqueta global.</OrderedWork.GlobalTag.Manager.SelectRequired>
+  <OrderedWork.GlobalTag.Manager.Deleted>Etiqueta global "{0}" eliminada.</OrderedWork.GlobalTag.Manager.Deleted>
+  <OrderedWork.GlobalTag.Manager.Replaced>Contenido de la etiqueta global "{0}" reemplazado desde "{1}".</OrderedWork.GlobalTag.Manager.Replaced>
+  <OrderedWork.GlobalTag.Delete.ConfirmTitle>Eliminar etiqueta global</OrderedWork.GlobalTag.Delete.ConfirmTitle>
+  <OrderedWork.GlobalTag.Delete.ConfirmMessage>¿Eliminar la etiqueta global "{0}" de la biblioteca global? Esto nunca cambia la partida actual; cualquier partida activa conserva sus copias locales.</OrderedWork.GlobalTag.Delete.ConfirmMessage>
+  <OrderedWork.GlobalTag.Delete.ConfirmButton>Eliminar etiqueta global</OrderedWork.GlobalTag.Delete.ConfirmButton>
+  <OrderedWork.GlobalTag.Replace.ConfirmTitle>Reemplazar contenido de etiqueta global</OrderedWork.GlobalTag.Replace.ConfirmTitle>
+  <OrderedWork.GlobalTag.Replace.ConfirmMessage>¿Reemplazar el contenido de la etiqueta global "{0}" con el contenido de la etiqueta global "{1}"? La etiqueta global "{0}" conserva su nombre e id; la partida actual no se ve afectada.</OrderedWork.GlobalTag.Replace.ConfirmMessage>
+  <OrderedWork.GlobalTag.Replace.ConfirmButton>Reemplazar contenido</OrderedWork.GlobalTag.Replace.ConfirmButton>
+  <OrderedWork.GlobalTag.Replace.SourceTitle>Etiquetas globales para reemplazar contenido</OrderedWork.GlobalTag.Replace.SourceTitle>
+  <OrderedWork.GlobalTag.Replace.Choose>Reemplazar</OrderedWork.GlobalTag.Replace.Choose>
+  <OrderedWork.GlobalTag.Editor.Title>Editor de etiquetas globales de equipamiento</OrderedWork.GlobalTag.Editor.Title>
+  <OrderedWork.GlobalTag.Editor.NewTitle>Nueva etiqueta global</OrderedWork.GlobalTag.Editor.NewTitle>
+  <OrderedWork.GlobalTag.Editor.SaveAsTitle>Guardar etiqueta global como</OrderedWork.GlobalTag.Editor.SaveAsTitle>
+  <OrderedWork.GlobalTag.Editor.Saved>Etiqueta global guardada.</OrderedWork.GlobalTag.Editor.Saved>
+  <OrderedWork.GlobalTag.LoadTitle>Etiquetas globales de equipamiento</OrderedWork.GlobalTag.LoadTitle>
+  <OrderedWork.GlobalTag.LoadInfo>Solo biblioteca global: Cargar abre una etiqueta global y Eliminar la quita de la biblioteca global. Las copias de la partida actual no se tocan.</OrderedWork.GlobalTag.LoadInfo>
+  <OrderedWork.GlobalTag.Load.DeleteConfirm>¿Eliminar la etiqueta global "{0}"? Las copias de la partida actual no se tocan.</OrderedWork.GlobalTag.Load.DeleteConfirm>
+  <OrderedWork.Equipment.Transfer.Error.DeleteFailed>No se pudo eliminar la etiqueta global.</OrderedWork.Equipment.Transfer.Error.DeleteFailed>
 </LanguageData>

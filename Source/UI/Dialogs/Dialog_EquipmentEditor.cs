@@ -23,6 +23,9 @@ namespace OrderedWork.UI
         private EquipmentSet? setField;
         private EquipmentCatalogSnapshot catalog = new EquipmentCatalogSnapshot();
         private bool effectivePlanDirty = true;
+        private readonly bool libraryMode;
+        private readonly Action? onLibraryChanged;
+        private bool pendingNewGlobalSet;
 
         private EquipmentSet? set
         {
@@ -74,15 +77,23 @@ namespace OrderedWork.UI
         private HashSet<ApparelSlotKey>? previewCells;
         private EquipmentEffectivePlan? effectivePlan;
 
-        public Dialog_EquipmentEditor(OrderedWorkMod host, string? initialSetId = null)
+        public Dialog_EquipmentEditor(OrderedWorkMod host, string? initialSetId = null,
+            bool libraryMode = false, Action? onLibraryChanged = null,
+            bool startNew = false)
         {
+            this.libraryMode = libraryMode;
+            this.onLibraryChanged = onLibraryChanged;
+            pendingNewGlobalSet = libraryMode && startNew;
             doCloseX = true;
             doCloseButton = false;
             resizeable = true;
             draggable = true;
             UiWindowPolicy.ApplyWorkspace(this);
             LoadCatalog();
-            LoadSet(initialSetId);
+            if (!(libraryMode && startNew))
+            {
+                LoadSet(initialSetId);
+            }
         }
 
         public override Vector2 InitialSize
@@ -174,6 +185,11 @@ namespace OrderedWork.UI
         public override void DoWindowContents(Rect inRect)
         {
             EnforceMinimumWindowSize();
+            if (pendingNewGlobalSet)
+            {
+                pendingNewGlobalSet = false;
+                OpenNewSet();
+            }
             if (Event.current.type == EventType.MouseDown)
             {
                 ClearInventoryDragState();
@@ -183,7 +199,10 @@ namespace OrderedWork.UI
             draggable = false;
             windowDragPriority.Begin();
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(0f, 0f, inRect.width, UiSpacing.RowHeight), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
+            string editorTitle = libraryMode
+                ? T("OrderedWork.GlobalTag.Editor.Title", "Global equipment tag editor")
+                : T("OrderedWork.Equipment.Editor.Title", "Equipment editor");
+            Widgets.Label(new Rect(0f, 0f, inRect.width, UiSpacing.RowHeight), editorTitle);
             Text.Font = GameFont.Small;
 
             if (set == null)
@@ -459,16 +478,93 @@ namespace OrderedWork.UI
                 cell => cell.BodyPartGroupDefName);
         }
 
+        private List<EquipmentSet> LoadLibraryForEditor(string? id)
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                if (EquipmentConfigSnapshotService.TryLoadGlobalTag(id,
+                    out EquipmentSet? loaded, out string errorCode, out string message)
+                    && loaded != null)
+                {
+                    return new List<EquipmentSet> { loaded };
+                }
+                EquipmentTransferUi.ShowFailure("load", errorCode, message);
+                return new List<EquipmentSet>();
+            }
+            GlobalLibraryListResult result = EquipmentConfigSnapshotService.ListGlobalLibrary();
+            EquipmentTransferUi.ReportGlobalLibraryRead(result, out _);
+            return result?.Sets ?? new List<EquipmentSet>();
+        }
+
+        private bool TryLoadEditorSets(out List<EquipmentSet> sets)
+        {
+            if (!libraryMode)
+            {
+                sets = EquipmentSetStore.LoadAll();
+                return true;
+            }
+            GlobalLibraryListResult result = EquipmentConfigSnapshotService.ListGlobalLibrary();
+            EquipmentTransferUi.ReportGlobalLibraryRead(result, out string notice);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                sets = new List<EquipmentSet>();
+                return false;
+            }
+            sets = result.Sets ?? new List<EquipmentSet>();
+            return true;
+        }
+
+        private bool SaveEditorSet(EquipmentSet value)
+        {
+            if (!libraryMode)
+            {
+                return EquipmentSetStore.Save(value);
+            }
+            ExportEquipmentSetResult result =
+                EquipmentConfigSnapshotService.ExportTagToGlobal(value, value.Name);
+            if (!result.Success)
+            {
+                EquipmentTransferUi.ShowFailure("save", result);
+                return false;
+            }
+            EquipmentTransferUi.NotifyGlobalLibraryChanged(onLibraryChanged);
+            return true;
+        }
+
         private void LoadSet(string? id)
         {
-            List<EquipmentSet> all = EquipmentSetStore.LoadAll();
+            List<EquipmentSet> all;
+            if (libraryMode)
+            {
+                all = LoadLibraryForEditor(id);
+            }
+            else
+            {
+                all = EquipmentSetStore.LoadAll();
+            }
             set = !string.IsNullOrWhiteSpace(id)
                 ? all.FirstOrDefault(value => value.Id == id)
                 : all.FirstOrDefault();
             if (set == null)
             {
-                set = new EquipmentSet { Name = "New equipment", Role = EquipmentSetRole.Principal };
-                EquipmentSetStore.Save(set);
+                if (!libraryMode)
+                {
+                    set = new EquipmentSet
+                    {
+                        Name = "New equipment",
+                        Role = EquipmentSetRole.Principal
+                    };
+                    EquipmentSetStore.Save(set);
+                }
+                else
+                {
+                    set = new EquipmentSet
+                    {
+                        Name = UniqueSetName(T("OrderedWork.Equipment.Editor.NewDefaultName",
+                            "New equipment"), all),
+                        Role = EquipmentSetRole.Principal
+                    };
+                }
             }
             selectedCells.Clear();
             selectedTab = 0;
@@ -516,7 +612,7 @@ namespace OrderedWork.UI
                 {
                     LoadSet(replaced.Id);
                 }
-            }));
+            }, libraryMode: libraryMode, onLibraryChanged: onLibraryChanged));
         }
 
         private static string UniqueSetName(string baseName, IEnumerable<EquipmentSet> existingSets)
@@ -529,9 +625,15 @@ namespace OrderedWork.UI
         private void OpenNewSet()
         {
             string baseName = T("OrderedWork.Equipment.Editor.NewDefaultName", "New equipment");
-            List<EquipmentSet> existingSets = EquipmentSetStore.LoadAll();
+            if (!TryLoadEditorSets(out List<EquipmentSet> existingSets))
+            {
+                return;
+            }
+            string title = libraryMode
+                ? T("OrderedWork.GlobalTag.Editor.NewTitle", "New global tag")
+                : T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
-                T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set"),
+                title,
                 UniqueSetName(baseName, existingSets),
                 delegate(string name)
                 {
@@ -540,10 +642,14 @@ namespace OrderedWork.UI
                         Name = name,
                         Role = EquipmentSetRole.Principal
                     };
-                    if (!EquipmentSetStore.Save(created))
+                    if (!SaveEditorSet(created))
                     {
-                        Messages.Message(T("OrderedWork.Equipment.Editor.SaveFailed", "The equipment set could not be saved."),
-                            MessageTypeDefOf.RejectInput, false);
+                        if (!libraryMode)
+                        {
+                            Messages.Message(T("OrderedWork.Equipment.Editor.SaveFailed",
+                                    "The equipment set could not be saved."),
+                                MessageTypeDefOf.RejectInput, false);
+                        }
                         return null;
                     }
 
@@ -567,11 +673,14 @@ namespace OrderedWork.UI
                 },
                 name => !existingSets.Any(item =>
                     string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)),
-                exportSnapshot: name => new EquipmentSet
-                {
-                    Name = name,
-                    Role = EquipmentSetRole.Principal
-                }));
+                exportSnapshot: libraryMode
+                    ? null
+                    : new Func<string, EquipmentSet>(name => new EquipmentSet
+                    {
+                        Name = name,
+                        Role = EquipmentSetRole.Principal
+                    }),
+                libraryMode: libraryMode));
         }
         private void OpenSaveAs()
         {
@@ -580,14 +689,20 @@ namespace OrderedWork.UI
                 return;
             }
             EquipmentSet source = set;
-            List<EquipmentSet> existingSets = EquipmentSetStore.LoadAll();
+            if (!TryLoadEditorSets(out List<EquipmentSet> existingSets))
+            {
+                return;
+            }
+            string title = libraryMode
+                ? T("OrderedWork.GlobalTag.Editor.SaveAsTitle", "Save global tag as")
+                : T("OrderedWork.Equipment.Editor.SaveAsTitle", "Save equipment set as");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
-                T("OrderedWork.Equipment.Editor.SaveAsTitle", "Save equipment set as"),
+                title,
                 UniqueSetName(source.Name + " copy", existingSets),
                 delegate(string name)
                 {
                     EquipmentSet copy = CopySet(source, name);
-                    if (EquipmentSetStore.Save(copy))
+                    if (SaveEditorSet(copy))
                     {
                         set = copy;
                         dirty = false;
@@ -597,7 +712,10 @@ namespace OrderedWork.UI
                 },
                 name => !existingSets.Any(item =>
                     string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)),
-                exportSnapshot: name => CopySet(source, name)));
+                exportSnapshot: libraryMode
+                    ? null
+                    : new Func<string, EquipmentSet>(name => CopySet(source, name)),
+                libraryMode: libraryMode));
         }
 
         private void SaveSet()
@@ -607,10 +725,13 @@ namespace OrderedWork.UI
                 return;
             }
             set.Normalize();
-            if (EquipmentSetStore.Save(set))
+            if (SaveEditorSet(set))
             {
                 dirty = false;
-                Messages.Message(T("OrderedWork.Equipment.Editor.Saved", "Equipment set saved."), MessageTypeDefOf.TaskCompletion, false);
+                Messages.Message(libraryMode
+                        ? T("OrderedWork.GlobalTag.Editor.Saved", "Global tag saved.")
+                        : T("OrderedWork.Equipment.Editor.Saved", "Equipment set saved."),
+                    MessageTypeDefOf.TaskCompletion, false);
             }
         }
 

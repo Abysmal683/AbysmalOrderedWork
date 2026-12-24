@@ -2,18 +2,19 @@
 
 Last updated: **2026-12-24**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **425/425**, localization **0/0**.
+Automated state: build **0/0**, tests **428/428**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 425 tests pass.
+- [x] 428 tests pass.
+- [x] Per-save config/import-export Batch 3b: Config Mod Equipment tab global tag library section + `Dialog_GlobalEquipmentTagManager` (strict list refresh, invalid-file alert/log, New/Edit via library-mode editor, Delete and Replace content with blocking confirm modals naming the target, global-only delete/replace preserving target name/id and local save isolation), library-mode `Dialog_EquipmentEditor`/`Dialog_EquipmentSetLoad`/`Dialog_EquipmentSetName` over the fixed global library with shared validation, strict reads and invalid-abort behavior, core `TryLoadGlobalTag`/`DeleteGlobalTag`/`ReplaceGlobalTagContent`, host cache invalidation and EN/ES/ES-LatAm keys/source tests (suite 428).
 - [x] Per-save equipment config container + one-time copy migration/seeding (T4, suite 397).
 - [x] Per-save equipment store routing + explicit library methods + save-local WorkType→set runtime/UI resolution, delete reference cleanup and lifecycle/cache invalidation (T5, suite 405).
 - [x] Per-save config/import-export Batch 1 foundations: pure AutoImportRules/SaveNameRules/WorkTypeClothingTagRules and persisted global auto-import + WorkType clothing template settings with load normalization and reset defaults (no UI/backend yet, suite 410).
-- [x] Per-save config/import-export Batch 3a: new-save Tags auto-import seeding (None/Lista include union/Todo, missing reports, exact-name dangling fallback reconnect, existing-save copy-all migration unchanged), WorkType clothing template UI (one tag per WorkType, exact-global picker + None/Clear, exact missing tooltip, active-game Apply to current save), General auto-import section (3 segmented state buttons, Lista-only editable checkboxes retained disabled in other modes, Tags include-WorkTypes checkbox), Scheduler/Focus settings persisted for later batches, EN/ES/ES-LatAm keys and source/localization tests (suite 425); no global tag manager/editor-global mode yet (Batch 3b).
+- [x] Per-save config/import-export Batch 3a: new-save Tags auto-import seeding (None/Lista include union/Todo, missing reports, exact-name dangling fallback reconnect, existing-save copy-all migration unchanged), WorkType clothing template UI (one tag per WorkType, exact-global picker + None/Clear, exact missing tooltip, active-game Apply to current save), General auto-import section (3 segmented state buttons, Lista-only editable checkboxes retained disabled in other modes, Tags include-WorkTypes checkbox), Scheduler/Focus settings persisted for later batches, EN/ES/ES-LatAm keys and source/localization tests (suite 425); global tag manager/editor-global mode delivered in Batch 3b (suite 428).
 - [x] Per-save config/import-export T7 UI: shared `UiNameField`/`SaveNameFieldRules` name validation, Save/Export/Save & Export with conflict replace modal, Import/Import & Replace with target-first destructive modal, refreshed global source picker, optional import name, missing-def warnings, failure alerts/logs and no-mutation aborts (suite 421).
 - [x] Per-save config/import-export T6 backend: fixed global library export/import/replace with shared name validation, strict file/schema validation with no-mutation aborts, conflict/explicit-replace semantics, fresh local Guid + readable unique names, unknown-def preservation/warnings, pre-import backup (failure aborts), local revision/cache invalidation and source guards (no UI dialogs yet, suite 419).
 - [x] EN/ES/ES-LatAm key parity.

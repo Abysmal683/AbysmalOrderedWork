@@ -21,6 +21,44 @@ namespace OrderedWork.Services
             return service.ListGlobalLibrary();
         }
 
+        public static bool TryLoadGlobalTag(string? globalId, out EquipmentSet? set,
+            out string errorCode, out string errorMessage)
+        {
+            EquipmentSetSnapshotService service = CreateService();
+            return service.TryLoadGlobalTag(globalId, out set, out errorCode,
+                out errorMessage);
+        }
+
+        public static bool DeleteGlobalTag(string? globalId, out string errorCode,
+            out string errorMessage)
+        {
+            EquipmentSetSnapshotService service = CreateService();
+            bool deleted = service.DeleteGlobalTag(globalId, out errorCode,
+                out errorMessage);
+            if (!deleted)
+            {
+                LogFailure("delete", errorCode, errorMessage);
+            }
+            return deleted;
+        }
+
+        public static ReplaceEquipmentSetResult ReplaceGlobalTagContent(
+            string? targetGlobalId,
+            string? sourceGlobalId,
+            bool confirmReplace,
+            Func<string, bool>? isDefKnown = null)
+        {
+            EquipmentSetSnapshotService service = CreateService();
+            ReplaceEquipmentSetResult result = service.ReplaceGlobalTagContent(
+                targetGlobalId, sourceGlobalId, confirmReplace,
+                isDefKnown ?? EquipmentDefRules.HasThingDef);
+            if (!result.Success)
+            {
+                LogFailure("replace-global", result);
+            }
+            return result;
+        }
+
         public static ExportEquipmentSetResult ExportTagToGlobal(
             EquipmentSet? source,
             string? requestedName = null,
@@ -124,7 +162,8 @@ namespace OrderedWork.Services
                 WorkConfigPaths.BackupsDirectory,
                 message => Log.Warning(message),
                 message => Log.ErrorOnce(message, TransferLogKey),
-                EquipmentSetStore.SaveLibrary);
+                EquipmentSetStore.SaveLibrary,
+                EquipmentSetStore.DeleteLibrary);
         }
 
         private static void LogFailure(string operation, EquipmentSetTransferResult result)
@@ -133,20 +172,28 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            string message = "[Ordered Work] Equipment " + operation
-                + " failed (" + result.ErrorCode + "): " + result.Message;
-            if (result.ErrorCode == SnapshotTransferCode.GlobalInvalid
-                || result.ErrorCode == SnapshotTransferCode.UnsupportedSchema
-                || result.ErrorCode == SnapshotTransferCode.ExportFailed
-                || result.ErrorCode == SnapshotTransferCode.ImportFailed
-                || result.ErrorCode == SnapshotTransferCode.ReplaceFailed
-                || result.ErrorCode == SnapshotTransferCode.BackupFailed)
+            LogFailure(operation, result.ErrorCode, result.Message);
+        }
+
+        private static void LogFailure(string operation, string? errorCode,
+            string? message)
+        {
+            string code = errorCode ?? "";
+            string text = "[Ordered Work] Equipment " + operation
+                + " failed (" + code + "): " + (message ?? "");
+            if (code == SnapshotTransferCode.GlobalInvalid
+                || code == SnapshotTransferCode.UnsupportedSchema
+                || code == SnapshotTransferCode.ExportFailed
+                || code == SnapshotTransferCode.ImportFailed
+                || code == SnapshotTransferCode.ReplaceFailed
+                || code == SnapshotTransferCode.DeleteFailed
+                || code == SnapshotTransferCode.BackupFailed)
             {
-                Log.ErrorOnce(message, TransferLogKey);
+                Log.ErrorOnce(text, TransferLogKey);
             }
             else
             {
-                Log.Warning(message);
+                Log.Warning(text);
             }
         }
     }

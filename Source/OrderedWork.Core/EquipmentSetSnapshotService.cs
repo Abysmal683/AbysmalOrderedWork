@@ -24,6 +24,7 @@ namespace OrderedWork.Core
         public const string TargetNotFound = "target-not-found";
         public const string ConfirmationRequired = "confirmation-required";
         public const string BackupFailed = "backup-failed";
+        public const string DeleteFailed = "delete-failed";
         public const string ExportFailed = "export-failed";
         public const string ImportFailed = "import-failed";
         public const string ReplaceFailed = "replace-failed";
@@ -103,6 +104,7 @@ namespace OrderedWork.Core
         private readonly string backupsDirectory;
         private readonly Action<string>? warning;
         private readonly Func<EquipmentSet, bool>? saveGlobal;
+        private readonly Func<string, bool>? deleteGlobal;
         private readonly EquipmentSetJsonStore libraryStore;
 
         public EquipmentSetSnapshotService(
@@ -110,12 +112,14 @@ namespace OrderedWork.Core
             string backupsDirectory,
             Action<string>? warning = null,
             Action<string>? error = null,
-            Func<EquipmentSet, bool>? saveGlobal = null)
+            Func<EquipmentSet, bool>? saveGlobal = null,
+            Func<string, bool>? deleteGlobal = null)
         {
             this.libraryDirectory = libraryDirectory ?? "";
             this.backupsDirectory = backupsDirectory ?? "";
             this.warning = warning;
             this.saveGlobal = saveGlobal;
+            this.deleteGlobal = deleteGlobal;
             libraryStore = new EquipmentSetJsonStore(this.libraryDirectory, warning, error);
         }
 
@@ -126,6 +130,129 @@ namespace OrderedWork.Core
         public GlobalLibraryListResult ListGlobalLibrary()
         {
             return ScanLibrary(emitDiagnostics: true);
+        }
+
+        public bool TryLoadGlobalTag(string? globalId, out EquipmentSet? set,
+            out string errorCode, out string errorMessage)
+        {
+            return TryLoadGlobalById(globalId, out set, out errorCode, out errorMessage);
+        }
+
+        public bool DeleteGlobalTag(string? globalId, out string errorCode,
+            out string errorMessage)
+        {
+            errorCode = SnapshotTransferCode.None;
+            errorMessage = "";
+            if (!TryLoadGlobalById(globalId, out EquipmentSet? existing, out errorCode,
+                out errorMessage))
+            {
+                return false;
+            }
+            string targetId = existing!.Id ?? "";
+            bool deleted = deleteGlobal != null
+                ? deleteGlobal(targetId)
+                : libraryStore.Delete(targetId);
+            if (!deleted)
+            {
+                errorCode = SnapshotTransferCode.DeleteFailed;
+                errorMessage = "Could not delete global equipment set '" + targetId + "'.";
+                return false;
+            }
+            return true;
+        }
+
+        public ReplaceEquipmentSetResult ReplaceGlobalTagContent(
+            string? targetGlobalId,
+            string? sourceGlobalId,
+            bool confirmReplace,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ReplaceEquipmentSetResult result = new ReplaceEquipmentSetResult
+            {
+                TargetId = (targetGlobalId ?? "").Trim()
+            };
+            if (!confirmReplace)
+            {
+                return Fail(result, SnapshotTransferCode.ConfirmationRequired,
+                    "Replacing global equipment set content requires confirmation.");
+            }
+            if (!TryLoadGlobalById(targetGlobalId, out EquipmentSet? target,
+                out string targetCode, out string targetMessage))
+            {
+                return Fail(result, targetCode, targetMessage);
+            }
+            result.TargetId = target!.Id ?? "";
+            result.TargetName = target.Name ?? "";
+            if (!TryLoadGlobalById(sourceGlobalId, out EquipmentSet? source,
+                out string sourceCode, out string sourceMessage))
+            {
+                return Fail(result, sourceCode, sourceMessage);
+            }
+            return ReplaceGlobalTagContent(result, target, source, isDefKnown);
+        }
+
+        public ReplaceEquipmentSetResult ReplaceGlobalTagContent(
+            string? targetGlobalId,
+            EquipmentSet? source,
+            bool confirmReplace,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ReplaceEquipmentSetResult result = new ReplaceEquipmentSetResult
+            {
+                TargetId = (targetGlobalId ?? "").Trim()
+            };
+            if (!confirmReplace)
+            {
+                return Fail(result, SnapshotTransferCode.ConfirmationRequired,
+                    "Replacing global equipment set content requires confirmation.");
+            }
+            if (!TryLoadGlobalById(targetGlobalId, out EquipmentSet? target,
+                out string targetCode, out string targetMessage))
+            {
+                return Fail(result, targetCode, targetMessage);
+            }
+            result.TargetId = target!.Id ?? "";
+            result.TargetName = target.Name ?? "";
+            return ReplaceGlobalTagContent(result, target, source, isDefKnown);
+        }
+
+        private ReplaceEquipmentSetResult ReplaceGlobalTagContent(
+            ReplaceEquipmentSetResult result,
+            EquipmentSet target,
+            EquipmentSet? source,
+            Func<string, bool>? isDefKnown)
+        {
+            if (source == null)
+            {
+                return Fail(result, SnapshotTransferCode.InvalidSource,
+                    "No global equipment set was provided to replace from.");
+            }
+            result.GlobalId = source.Id ?? "";
+            result.GlobalName = source.Name ?? "";
+            SnapshotValidationResult validation = ValidateSet(source, isDefKnown);
+            result.Warnings.AddRange(validation.Warnings);
+            if (!validation.IsValid || validation.Sets.Count == 0)
+            {
+                return Fail(result, SnapshotTransferCode.GlobalInvalid,
+                    FirstValidationMessage(validation, "Global equipment set is invalid."));
+            }
+            EquipmentSet content = validation.Sets[0].Clone();
+            content.Id = target.Id ?? "";
+            content.Name = target.Name ?? "";
+            content.Normalize();
+            content.SchemaVersion = EquipmentSet.CurrentSchemaVersion;
+            bool saved = saveGlobal != null
+                ? saveGlobal(content)
+                : libraryStore.Save(content);
+            if (!saved)
+            {
+                return Fail(result, SnapshotTransferCode.ReplaceFailed,
+                    "Could not save the replaced global equipment set content.");
+            }
+            result.Success = true;
+            result.ErrorCode = SnapshotTransferCode.None;
+            result.Message = "";
+            return result;
         }
 
         public ExportEquipmentSetResult ExportTagToGlobal(

@@ -29,6 +29,8 @@ namespace OrderedWork.UI
         private readonly Action<EquipmentSet> onLoad;
         private readonly Action<string>? onDeleted;
         private readonly Action<EquipmentSet>? onUpdated;
+        private readonly bool libraryMode;
+        private readonly Action? onLibraryChanged;
         private List<EquipmentSet> sets;
         private EquipmentSet? pendingDelete;
         private int selectedIndex = -1;
@@ -39,12 +41,16 @@ namespace OrderedWork.UI
         private Vector2 computedInitialSize;
 
         public Dialog_EquipmentSetLoad(Action<EquipmentSet> onLoad,
-            Action<string>? onDeleted = null, Action<EquipmentSet>? onUpdated = null)
+            Action<string>? onDeleted = null, Action<EquipmentSet>? onUpdated = null,
+            bool libraryMode = false, Action? onLibraryChanged = null)
         {
             this.onLoad = onLoad;
             this.onDeleted = onDeleted;
             this.onUpdated = onUpdated;
-            sets = EquipmentSetStore.LoadAll();
+            this.libraryMode = libraryMode;
+            this.onLibraryChanged = onLibraryChanged;
+            sets = LoadSets(out string libraryNotice);
+            notice = libraryNotice;
             newSetName = UniqueNewSetName();
             doCloseX = true;
             doCloseButton = false;
@@ -102,7 +108,11 @@ namespace OrderedWork.UI
             }
 
             Text.Font = GameFont.Small;
-            string title = OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle", "Equipment sets");
+            string title = libraryMode
+                ? OrderedWorkText.T("OrderedWork.GlobalTag.LoadTitle",
+                    "Global equipment tags")
+                : OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle",
+                    "Equipment sets");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             UiPresetDialog.HandleListKeys(sets.Count, ref selectedIndex);
 
@@ -185,8 +195,14 @@ namespace OrderedWork.UI
                 Rect confirmRect = new Rect(content.x,
                     content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
                     PresetDialogMetrics.ConfirmBarHeight);
-                UiPresetDialog.DrawConfirmBar(confirmRect,
-                    OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm", "Delete this set?"),
+                string deleteConfirm = libraryMode
+                    ? string.Format(OrderedWorkText.T(
+                        "OrderedWork.GlobalTag.Load.DeleteConfirm",
+                        "Delete global tag \"{0}\"? Current save copies are untouched."),
+                        pendingDelete.Name ?? "")
+                    : OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm",
+                        "Delete this set?");
+                UiPresetDialog.DrawConfirmBar(confirmRect, deleteConfirm,
                     OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
                     OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
                     out bool confirmed, out bool cancelled);
@@ -195,21 +211,36 @@ namespace OrderedWork.UI
                     EquipmentSet? deleting = pendingDelete;
                     if (deleting != null)
                     {
-                        OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
-                        if (host != null)
+                        if (libraryMode)
                         {
-                            host.DeleteEquipmentSet(deleting.Id);
+                            if (!DeleteGlobalSet(deleting))
+                            {
+                                pendingDelete = null;
+                                return;
+                            }
                         }
                         else
                         {
-                            EquipmentSetStore.Delete(deleting.Id);
+                            OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
+                            if (host != null)
+                            {
+                                host.DeleteEquipmentSet(deleting.Id);
+                            }
+                            else
+                            {
+                                EquipmentSetStore.Delete(deleting.Id);
+                            }
                         }
                         onDeleted?.Invoke(deleting.Id);
                     }
                     pendingDelete = null;
                     selectedIndex = -1;
                     notice = "";
-                    sets = EquipmentSetStore.LoadAll();
+                    sets = LoadSets(out string deleteNotice);
+                    if (libraryMode)
+                    {
+                        notice = deleteNotice;
+                    }
                 }
                 else if (cancelled)
                 {
@@ -223,36 +254,50 @@ namespace OrderedWork.UI
                     - PresetDialogMetrics.ActionRowHeight,
                 content.width, PresetDialogMetrics.ActionRowHeight);
             bool hasTarget = selectedIndex >= 0 && selectedIndex < sets.Count;
-            string targetHint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
-                "Select a local set first to replace its content.");
-            string importLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import");
-            string replaceLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceAction",
-                "Import & Replace");
-            float importWidth = PresetDialogMetrics.FooterButtonWidth;
-            Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
-                ReplaceActionWidth, actionRow.height);
-            Rect importRect = new Rect(replaceRect.x - PresetDialogMetrics.Gap - importWidth,
-                actionRow.y, importWidth, actionRow.height);
-            Rect messageRect = new Rect(actionRow.x, actionRow.y,
-                Mathf.Max(0f, importRect.x - PresetDialogMetrics.Gap - actionRow.x),
-                actionRow.height);
-            if (!string.IsNullOrEmpty(notice))
+            bool clickedImport = false;
+            bool clickedReplace = false;
+            if (libraryMode)
             {
-                UiPresetDialog.DrawMessage(messageRect, notice);
+                string message = !string.IsNullOrEmpty(notice)
+                    ? notice
+                    : OrderedWorkText.T("OrderedWork.GlobalTag.LoadInfo",
+                        "Global library only: Load opens a global tag and Delete removes it from the global library. Current save copies are untouched.");
+                UiPresetDialog.DrawMessage(actionRow, message,
+                    string.IsNullOrEmpty(notice));
             }
-            else if (!hasTarget)
+            else
             {
-                UiPresetDialog.DrawMessage(messageRect, targetHint, true);
+                string targetHint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
+                    "Select a local set first to replace its content.");
+                string importLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import");
+                string replaceLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceAction",
+                    "Import & Replace");
+                float importWidth = PresetDialogMetrics.FooterButtonWidth;
+                Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
+                    ReplaceActionWidth, actionRow.height);
+                Rect importRect = new Rect(replaceRect.x - PresetDialogMetrics.Gap - importWidth,
+                    actionRow.y, importWidth, actionRow.height);
+                Rect messageRect = new Rect(actionRow.x, actionRow.y,
+                    Mathf.Max(0f, importRect.x - PresetDialogMetrics.Gap - actionRow.x),
+                    actionRow.height);
+                if (!string.IsNullOrEmpty(notice))
+                {
+                    UiPresetDialog.DrawMessage(messageRect, notice);
+                }
+                else if (!hasTarget)
+                {
+                    UiPresetDialog.DrawMessage(messageRect, targetHint, true);
+                }
+                clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
+                    OrderedWorkText.T("OrderedWork.Equipment.Import.ImportTip",
+                        "Choose a global tag and import it as a new local copy."));
+                clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
+                    hasTarget,
+                    hasTarget
+                        ? OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceTip",
+                            "Choose a global tag whose content will replace the selected local set.")
+                        : targetHint);
             }
-            bool clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
-                OrderedWorkText.T("OrderedWork.Equipment.Import.ImportTip",
-                    "Choose a global tag and import it as a new local copy."));
-            bool clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
-                hasTarget,
-                hasTarget
-                    ? OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceTip",
-                        "Choose a global tag whose content will replace the selected local set.")
-                    : targetHint);
 
             Rect saveRect = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
@@ -281,6 +326,31 @@ namespace OrderedWork.UI
             }
         }
 
+        private List<EquipmentSet> LoadSets(out string libraryNotice)
+        {
+            libraryNotice = "";
+            if (!libraryMode)
+            {
+                return EquipmentSetStore.LoadAll();
+            }
+            GlobalLibraryListResult result = EquipmentConfigSnapshotService.ListGlobalLibrary();
+            EquipmentTransferUi.ReportGlobalLibraryRead(result, out libraryNotice);
+            return result?.Sets ?? new List<EquipmentSet>();
+        }
+
+        private bool DeleteGlobalSet(EquipmentSet deleting)
+        {
+            if (!EquipmentConfigSnapshotService.DeleteGlobalTag(deleting.Id,
+                out string errorCode, out string message))
+            {
+                notice = EquipmentTransferUi.ErrorMessage(errorCode);
+                EquipmentTransferUi.ShowFailure("delete", errorCode, message);
+                return false;
+            }
+            EquipmentTransferUi.NotifyGlobalLibraryChanged(onLibraryChanged);
+            return true;
+        }
+
         private string UniqueNewSetName()
         {
             string baseName = OrderedWorkText.T("OrderedWork.Equipment.Editor.NewDefaultName",
@@ -294,13 +364,30 @@ namespace OrderedWork.UI
             string initialName = string.IsNullOrWhiteSpace(newSetName)
                 ? UniqueNewSetName()
                 : newSetName.Trim();
+            string title = libraryMode
+                ? OrderedWorkText.T("OrderedWork.GlobalTag.Editor.NewTitle",
+                    "New global tag")
+                : OrderedWorkText.T("OrderedWork.Equipment.Editor.NewTitle",
+                    "New equipment set");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set"),
+                title,
                 initialName,
                 delegate(string name)
                 {
                     EquipmentSet created = new EquipmentSet { Name = name, Role = EquipmentSetRole.Principal };
-                    if (!EquipmentSetStore.Save(created))
+                    if (libraryMode)
+                    {
+                        ExportEquipmentSetResult result =
+                            EquipmentConfigSnapshotService.ExportTagToGlobal(created, name);
+                        if (!result.Success)
+                        {
+                            notice = EquipmentTransferUi.ErrorMessage(result);
+                            EquipmentTransferUi.ShowFailure("save", result);
+                            return null;
+                        }
+                        EquipmentTransferUi.NotifyGlobalLibraryChanged(onLibraryChanged);
+                    }
+                    else if (!EquipmentSetStore.Save(created))
                     {
                         return null;
                     }
@@ -309,10 +396,13 @@ namespace OrderedWork.UI
                     return created;
                 },
                 IsUniqueName,
-                delegate(string name)
-                {
-                    return new EquipmentSet { Name = name, Role = EquipmentSetRole.Principal };
-                }));
+                libraryMode
+                    ? (Func<string, EquipmentSet>?)null
+                    : delegate(string name)
+                    {
+                        return new EquipmentSet { Name = name, Role = EquipmentSetRole.Principal };
+                    },
+                libraryMode: libraryMode));
         }
 
         private void OpenImportFlow()

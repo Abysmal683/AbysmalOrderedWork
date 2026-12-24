@@ -34,6 +34,8 @@ namespace OrderedWork.UI
                     return "OrderedWork.Equipment.Transfer.Error.TargetNotFound";
                 case SnapshotTransferCode.BackupFailed:
                     return "OrderedWork.Equipment.Transfer.Error.BackupFailed";
+                case SnapshotTransferCode.DeleteFailed:
+                    return "OrderedWork.Equipment.Transfer.Error.DeleteFailed";
                 default:
                     return "OrderedWork.Equipment.Transfer.Error.Failed";
             }
@@ -41,7 +43,12 @@ namespace OrderedWork.UI
 
         public static string ErrorMessage(EquipmentSetTransferResult result)
         {
-            string key = ErrorKey(result != null ? result.ErrorCode : "");
+            return ErrorMessage(result != null ? result.ErrorCode : "");
+        }
+
+        public static string ErrorMessage(string? code)
+        {
+            string key = ErrorKey(code);
             string fallback = key.EndsWith("InvalidName", StringComparison.Ordinal)
                 ? "The name is not valid."
                 : "The operation failed.";
@@ -50,11 +57,54 @@ namespace OrderedWork.UI
 
         public static void ShowFailure(string operation, EquipmentSetTransferResult result)
         {
-            string message = ErrorMessage(result);
-            Messages.Message(message, MessageTypeDefOf.RejectInput, false);
+            if (result == null)
+            {
+                ShowFailure(operation, "", "");
+                return;
+            }
+            ShowFailure(operation, result.ErrorCode, result.Message);
+        }
+
+        public static void ShowFailure(string operation, string? errorCode,
+            string? message)
+        {
+            string resultMessage = ErrorMessage(errorCode);
+            Messages.Message(resultMessage, MessageTypeDefOf.RejectInput, false);
             Log.Warning("[Ordered Work] Equipment " + (operation ?? "transfer")
-                + " failed (" + (result != null ? result.ErrorCode : "") + "): "
-                + (result != null ? result.Message : ""));
+                + " failed (" + (errorCode ?? "") + "): " + (message ?? ""));
+        }
+
+        public static bool ReportGlobalLibraryRead(GlobalLibraryListResult? result,
+            out string notice)
+        {
+            notice = "";
+            if (result == null || !result.Success)
+            {
+                notice = OrderedWorkText.T("OrderedWork.Equipment.Import.GlobalListFailed",
+                    "The global tag library could not be read.");
+                Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
+                Log.Warning("[Ordered Work] Global tag library list failed ("
+                    + (result != null ? result.ErrorCode : "") + "): "
+                    + (result != null ? result.Message : ""));
+                return false;
+            }
+            if (result.Diagnostics != null && result.Diagnostics.Count > 0)
+            {
+                notice = string.Format(OrderedWorkText.T(
+                    "OrderedWork.Equipment.Import.GlobalListInvalid",
+                    "Some global tag files are unreadable or invalid ({0}); they were skipped."),
+                    result.Diagnostics.Count);
+                Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
+                Log.Warning("[Ordered Work] Global tag library contains "
+                    + result.Diagnostics.Count + " unreadable or invalid file(s).");
+            }
+            return true;
+        }
+
+        public static void NotifyGlobalLibraryChanged(Action? onChanged)
+        {
+            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            onChanged?.Invoke();
         }
 
         public static string MissingDefWarning(IEnumerable<SnapshotWarning>? warnings)

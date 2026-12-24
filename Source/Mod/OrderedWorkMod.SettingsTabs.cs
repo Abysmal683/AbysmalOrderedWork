@@ -38,6 +38,7 @@ namespace OrderedWork
         public const string GeneralDangerSection = "general-danger";
         public const string EquipmentSection = "general-equipment";
         public const string EquipmentQualityColorsSection = "equipment-quality-colors";
+        public const string GlobalTagManagerSection = "equipment-global-tags";
         public const string WorkOrderSection = "work-order";
         public const string WorkTypeClothingSection = "work-type-clothing-tags";
         public const string RecommendationPinsSection = "recommendation-pins";
@@ -78,7 +79,7 @@ namespace OrderedWork
                 GeneralProfilesSection,
                 GeneralDangerSection
             },
-            new[] { EquipmentSection, EquipmentQualityColorsSection },
+            new[] { EquipmentSection, EquipmentQualityColorsSection, GlobalTagManagerSection },
             new[]
             {
                 WorkOrderSection,
@@ -263,6 +264,23 @@ namespace OrderedWork
                     list.Label(ConfigText(
                         "OrderedWork.Config.General.EquipmentQualityColorsDisabled",
                         "Quality colors are inactive while the equipment system is disabled."));
+                }
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.GlobalTagManagerSection,
+                ConfigText("OrderedWork.Config.General.GlobalTagManagerSection",
+                    "Global tag library")))
+            {
+                list.Label(ConfigText("OrderedWork.Config.General.GlobalTagManagerInfo",
+                    "Create, edit, delete and replace global tags in the fixed global library. Changes never affect an active save until you import a tag or apply the WorkType template."));
+                if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
+                    ConfigText("OrderedWork.Config.General.GlobalTagManagerOpen",
+                        "Open global tag manager"), true,
+                    ConfigText("OrderedWork.Config.General.GlobalTagManagerOpenTip",
+                        "Open the global equipment tag manager. It works outside or during a game and edits only the global library.")))
+                {
+                    Find.WindowStack.Add(new Dialog_GlobalEquipmentTagManager());
                 }
             }
             list.Gap(UiSpacing.MediumLarge);

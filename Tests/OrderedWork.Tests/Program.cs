@@ -157,6 +157,9 @@ namespace OrderedWork.Tests
             Run("Snapshot name validation rejects unsafe names without writing", TestSnapshotNameValidationRejectsUnsafeNames);
             Run("Snapshot invalid global files abort with no local mutation", TestSnapshotInvalidGlobalFilesAbortWithoutMutation);
             Run("Snapshot pre-import backup is written and backup failure aborts", TestSnapshotBackupCreatedAndFailureAborts);
+            Run("Snapshot replace global content requires confirmation and keeps target identity", TestSnapshotReplaceGlobalContentKeepsTargetIdentity);
+            Run("Snapshot global library strict load and delete abort on invalid files", TestSnapshotGlobalLibraryStrictLoadAndDelete);
+            Run("Global tag manager and library-mode editor wiring and localization stay connected", TestGlobalTagManagerAndLibraryEditorWiring);
             Run("Snapshot transfer service source guards pin fixed paths logging and invalidation", TestSnapshotServiceSourceGuards);
             Run("Save name field rules validate shared names duplicates and error keys", TestSaveNameFieldRules);
             Run("Equipment transfer UI wiring and localization stay connected", TestEquipmentTransferUiWiringAndLocalization);
@@ -11251,7 +11254,8 @@ namespace OrderedWork.Tests
             AssertSequence(new[]
             {
                 "general-equipment",
-                "equipment-quality-colors"
+                "equipment-quality-colors",
+                "equipment-global-tags"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.ClothingEquipment));
             AssertSequence(new[]
             {
@@ -11269,7 +11273,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[] { "general-diagnostics" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(16, allSections.Length);
+            AssertEqual(17, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -15386,6 +15390,450 @@ namespace OrderedWork.Tests
                     Directory.Delete(failedRoot, true);
                 }
             }
+        }
+
+        private static void TestSnapshotReplaceGlobalContentKeepsTargetIdentity()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet target = new EquipmentSet
+                {
+                    Id = "global-target",
+                    Name = "Target Global",
+                    Role = EquipmentSetRole.Principal,
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                };
+                EquipmentSet source = new EquipmentSet
+                {
+                    Id = "global-source",
+                    Name = "Source Global",
+                    Role = EquipmentSetRole.Emergency,
+                    Order = 4,
+                    WorkTypeDefName = "Cook",
+                    Cells = new List<CellRule>
+                    {
+                        Rule(TorsoShell(), "NewCoat", "MissingModCoat")
+                    },
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("food", 3, false, "Meal", "MissingModMeal")
+                    }
+                };
+                EquipmentSet other = new EquipmentSet { Id = "other", Name = "Other" };
+                Assert(store.Save(target), "global target saves");
+                Assert(store.Save(source), "global source saves");
+                Assert(store.Save(other), "unrelated global saves");
+                string sourceBefore = File.ReadAllText(store.PathFor("global-source"));
+                string otherBefore = File.ReadAllText(store.PathFor("other"));
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                Func<string, bool> known = name => name == "NewCoat" || name == "Meal";
+
+                ReplaceEquipmentSetResult unconfirmed = service.ReplaceGlobalTagContent(
+                    "global-target", "global-source", confirmReplace: false, isDefKnown: known);
+                Assert(!unconfirmed.Success, "global replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, unconfirmed.ErrorCode);
+                EquipmentSet? unchanged = store.TryLoadById("global-target");
+                Assert(unchanged != null && unchanged.Cells[0].Alternatives[0].DefName == "OldCoat",
+                    "unconfirmed global replace leaves target unchanged");
+
+                ReplaceEquipmentSetResult missingTarget = service.ReplaceGlobalTagContent(
+                    "missing", "global-source", confirmReplace: true, isDefKnown: known);
+                Assert(!missingTarget.Success, "missing global target aborts");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingTarget.ErrorCode);
+
+                ReplaceEquipmentSetResult missingSource = service.ReplaceGlobalTagContent(
+                    "global-target", "missing", confirmReplace: true, isDefKnown: known);
+                Assert(!missingSource.Success, "missing global source aborts");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingSource.ErrorCode);
+                unchanged = store.TryLoadById("global-target");
+                Assert(unchanged != null && unchanged.Cells[0].Alternatives[0].DefName == "OldCoat",
+                    "missing source leaves target unchanged");
+
+                ReplaceEquipmentSetResult replaced = service.ReplaceGlobalTagContent(
+                    "global-target", "global-source", confirmReplace: true, isDefKnown: known);
+                Assert(replaced.Success, "confirmed global replace succeeds: " + replaced.Message);
+                AssertEqual("global-target", replaced.TargetId);
+                AssertEqual("Target Global", replaced.TargetName);
+                Assert(replaced.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModCoat"),
+                    "global replace reports missing cell defs");
+                Assert(replaced.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModMeal"),
+                    "global replace reports missing inventory defs");
+                EquipmentSet? after = store.TryLoadById("global-target");
+                Assert(after != null, "replaced target still loads");
+                AssertEqual("global-target", after.Id);
+                AssertEqual("Target Global", after.Name);
+                Assert(after.Role == EquipmentSetRole.Emergency && after.Order == 4
+                        && after.WorkTypeDefName == "Cook",
+                    "global replace copies all content fields");
+                AssertSequence(new[] { "NewCoat", "MissingModCoat" },
+                    after.Cells[0].Alternatives.Select(alternative => alternative.DefName));
+                AssertEqual("Meal", after.Inventory[0].Alternatives[0].DefName);
+                Assert(sourceBefore == File.ReadAllText(store.PathFor("global-source")),
+                    "global replace never modifies the source file");
+                Assert(otherBefore == File.ReadAllText(store.PathFor("other")),
+                    "global replace never modifies unrelated files");
+                Assert(File.Exists(store.PathFor("global-target") + ".bak"),
+                    "global replace keeps the previous record backup");
+
+                Directory.CreateDirectory(library);
+                File.WriteAllText(store.PathFor("broken"), "{ not json");
+                File.WriteAllText(store.PathFor("legacy"),
+                    "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"legacy\",\n  \"Name\": \"Legacy\"\n}");
+                string targetBefore = File.ReadAllText(store.PathFor("global-target"));
+                ReplaceEquipmentSetResult invalidSource = service.ReplaceGlobalTagContent(
+                    "global-target", "broken", confirmReplace: true, isDefKnown: known);
+                Assert(!invalidSource.Success, "malformed global source aborts replace");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, invalidSource.ErrorCode);
+                Assert(targetBefore == File.ReadAllText(store.PathFor("global-target")),
+                    "malformed global source leaves target unchanged");
+
+                ReplaceEquipmentSetResult invalidTarget = service.ReplaceGlobalTagContent(
+                    "broken", "global-source", confirmReplace: true, isDefKnown: known);
+                Assert(!invalidTarget.Success, "malformed global target aborts replace");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, invalidTarget.ErrorCode);
+                AssertEqual(sourceBefore, File.ReadAllText(store.PathFor("global-source")));
+
+                ReplaceEquipmentSetResult unsupportedSource = service.ReplaceGlobalTagContent(
+                    "global-target", "legacy", confirmReplace: true, isDefKnown: known);
+                Assert(!unsupportedSource.Success, "unsupported global source schema aborts replace");
+                AssertEqual(SnapshotTransferCode.UnsupportedSchema, unsupportedSource.ErrorCode);
+                Assert(targetBefore == File.ReadAllText(store.PathFor("global-target")),
+                    "unsupported global source leaves target unchanged");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotGlobalLibraryStrictLoadAndDelete()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                Assert(store.Save(new EquipmentSet { Id = "good", Name = "Good" }),
+                    "valid global tag saves");
+                Directory.CreateDirectory(library);
+                File.WriteAllText(store.PathFor("broken"), "{ not json");
+                File.WriteAllText(store.PathFor("legacy"),
+                    "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"legacy\",\n  \"Name\": \"Legacy\"\n}");
+                string brokenBefore = File.ReadAllText(store.PathFor("broken"));
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+
+                Assert(service.TryLoadGlobalTag("good", out EquipmentSet? good, out _, out _)
+                        && good != null && good.Name == "Good",
+                    "strict global load reads a valid tag");
+                Assert(!service.TryLoadGlobalTag("broken", out _, out string brokenCode, out _),
+                    "strict global load rejects a malformed tag without repair");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenCode);
+                Assert(!service.TryLoadGlobalTag("legacy", out _, out string legacyCode, out _),
+                    "strict global load rejects an unsupported schema");
+                AssertEqual(SnapshotTransferCode.UnsupportedSchema, legacyCode);
+                Assert(!service.TryLoadGlobalTag("missing", out _, out string missingCode, out _),
+                    "strict global load reports a missing tag");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingCode);
+
+                Assert(service.DeleteGlobalTag("good", out _, out _), "valid global tag deletes");
+                Assert(!File.Exists(store.PathFor("good")), "deleted global file is removed");
+                Assert(!service.DeleteGlobalTag("broken", out string brokenDeleteCode, out _),
+                    "malformed global tag delete aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenDeleteCode);
+                Assert(File.Exists(store.PathFor("broken"))
+                        && brokenBefore == File.ReadAllText(store.PathFor("broken")),
+                    "aborted delete leaves the malformed file untouched");
+                Assert(!service.DeleteGlobalTag("missing", out string missingDeleteCode, out _),
+                    "missing global tag delete aborts");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingDeleteCode);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalTagManagerAndLibraryEditorWiring()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string managerPath = Path.Combine(dialogs, "Dialog_GlobalEquipmentTagManager.cs");
+            string editorPath = Path.Combine(dialogs, "Dialog_EquipmentEditor.cs");
+            string loadPath = Path.Combine(dialogs, "Dialog_EquipmentSetLoad.cs");
+            string namePath = Path.Combine(dialogs, "Dialog_EquipmentSetName.cs");
+            string transferPath = Path.Combine(dialogs, "Dialog_EquipmentSetTransfer.cs");
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "EquipmentConfigSnapshotService.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "EquipmentSetSnapshotService.cs");
+            string settingsTabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            foreach (string path in new[]
+            {
+                managerPath, editorPath, loadPath, namePath, transferPath,
+                servicePath, coreServicePath, settingsTabsPath
+            })
+            {
+                Assert(File.Exists(path), "Batch 3b source file exists: " + path);
+            }
+
+            string manager = File.ReadAllText(managerPath);
+            foreach (string marker in new[]
+            {
+                "public sealed class Dialog_GlobalEquipmentTagManager : Window",
+                "UiWindowPolicy.ApplyWorkspace(this)",
+                "EquipmentConfigSnapshotService.ListGlobalLibrary",
+                "private void RefreshLibrary()",
+                "refreshPending",
+                "Dialog_EquipmentEditor",
+                "libraryMode: true",
+                "startNew: true",
+                "EquipmentConfigSnapshotService.TryLoadGlobalTag",
+                "EquipmentConfigSnapshotService.DeleteGlobalTag",
+                "EquipmentConfigSnapshotService.ReplaceGlobalTagContent",
+                "confirmReplace: true",
+                "Dialog_GlobalEquipmentTagDeleteConfirm",
+                "Dialog_GlobalEquipmentTagReplaceConfirm",
+                "OrderedWork.GlobalTag.Manager.Info",
+                "OrderedWork.GlobalTag.Manager.New",
+                "OrderedWork.GlobalTag.Manager.Edit",
+                "OrderedWork.GlobalTag.Manager.Delete",
+                "OrderedWork.GlobalTag.Manager.Replace",
+                "EquipmentTransferUi.MissingDefWarning",
+                "EquipmentTransferUi.NotifyGlobalLibraryChanged",
+                "EquipmentTransferUi.ReportGlobalLibraryRead",
+                "EquipmentTransferUi.ShowFailure",
+                "Messages.Message"
+            })
+            {
+                Assert(manager.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global tag manager wiring marker exists: " + marker);
+            }
+            Assert(manager.IndexOf("EquipmentSetStore.", StringComparison.Ordinal) < 0,
+                "global tag manager never touches the local equipment store");
+            int blockingModals = CountOccurrences(manager, "absorbInputAroundWindow = true");
+            Assert(blockingModals >= 2,
+                "global tag manager confirm modals block background input");
+            Assert(manager.IndexOf("OrderedWork.GlobalTag.Delete.ConfirmMessage",
+                        StringComparison.Ordinal) >= 0
+                    && manager.IndexOf("OrderedWork.GlobalTag.Replace.ConfirmMessage",
+                        StringComparison.Ordinal) >= 0,
+                "global tag manager confirm modals name the target tag");
+            string deleteMethod = Between(manager, "private void DeleteGlobalTag",
+                "private void OpenReplaceSource");
+            Assert(deleteMethod.IndexOf("if (!EquipmentConfigSnapshotService.DeleteGlobalTag",
+                        StringComparison.Ordinal) >= 0
+                    && deleteMethod.IndexOf("if (!EquipmentConfigSnapshotService.DeleteGlobalTag",
+                        StringComparison.Ordinal) < deleteMethod.IndexOf("RefreshLibrary()",
+                        StringComparison.Ordinal),
+                "global delete aborts before list refresh on failure");
+            string replaceMethod = Between(manager, "private void ReplaceGlobalTagContent",
+                "private void RefreshLibrary");
+            Assert(replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < replaceMethod.IndexOf("RefreshLibrary()", StringComparison.Ordinal),
+                "global replace aborts before list refresh on failure");
+
+            string editor = File.ReadAllText(editorPath);
+            foreach (string marker in new[]
+            {
+                "private readonly bool libraryMode;",
+                "bool libraryMode = false",
+                "private List<EquipmentSet> LoadLibraryForEditor",
+                "EquipmentConfigSnapshotService.ListGlobalLibrary",
+                "EquipmentConfigSnapshotService.TryLoadGlobalTag",
+                "EquipmentConfigSnapshotService.ExportTagToGlobal",
+                "private bool SaveEditorSet",
+                "if (!libraryMode)",
+                "libraryMode: libraryMode",
+                "OrderedWork.GlobalTag.Editor.Title",
+                "EquipmentSetStore.LoadAll()",
+                "EquipmentSetStore.Save("
+            })
+            {
+                Assert(editor.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "library-mode editor wiring marker exists: " + marker);
+            }
+            string libraryLoader = Between(editor, "private List<EquipmentSet> LoadLibraryForEditor",
+                "private bool TryLoadEditorSets");
+            Assert(libraryLoader.IndexOf("EquipmentSetStore.", StringComparison.Ordinal) < 0,
+                "library-mode editor loader never calls the local equipment store");
+            string saveEditorSet = Between(editor, "private bool SaveEditorSet",
+                "private void OpenLoad");
+            Assert(saveEditorSet.IndexOf("if (!libraryMode)", StringComparison.Ordinal) >= 0
+                    && saveEditorSet.IndexOf("EquipmentConfigSnapshotService.ExportTagToGlobal",
+                        StringComparison.Ordinal) >= 0
+                    && saveEditorSet.IndexOf("EquipmentSetStore.Save(",
+                        StringComparison.Ordinal)
+                        < saveEditorSet.IndexOf("EquipmentConfigSnapshotService.ExportTagToGlobal",
+                        StringComparison.Ordinal),
+                "library-mode save uses the global library backend and only non-library mode writes locally");
+            Assert(editor.IndexOf("OrderedWork.GlobalTag.Editor.Title",
+                        StringComparison.Ordinal) >= 0,
+                "library-mode editor labels its global scope");
+
+            string load = File.ReadAllText(loadPath);
+            foreach (string marker in new[]
+            {
+                "bool libraryMode = false",
+                "EquipmentConfigSnapshotService.ListGlobalLibrary",
+                "EquipmentConfigSnapshotService.DeleteGlobalTag",
+                "EquipmentConfigSnapshotService.ExportTagToGlobal",
+                "private bool DeleteGlobalSet",
+                "OrderedWork.GlobalTag.LoadTitle",
+                "OrderedWork.GlobalTag.LoadInfo"
+            })
+            {
+                Assert(load.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "library-mode load dialog wiring marker exists: " + marker);
+            }
+            string deleteSet = Between(load, "private bool DeleteGlobalSet",
+                "private void OpenNameDialog");
+            Assert(deleteSet.IndexOf("EquipmentConfigSnapshotService.DeleteGlobalTag",
+                        StringComparison.Ordinal) >= 0
+                    && deleteSet.IndexOf("EquipmentSetStore.", StringComparison.Ordinal) < 0,
+                "library-mode load dialog delete uses only the global library");
+            Assert(load.IndexOf("EquipmentSetStore.Delete", StringComparison.Ordinal) >= 0,
+                "normal in-game load dialog delete path is preserved");
+
+            string name = File.ReadAllText(namePath);
+            Assert(name.IndexOf("bool libraryMode = false", StringComparison.Ordinal) >= 0
+                    && name.IndexOf("if (libraryMode)", StringComparison.Ordinal) >= 0
+                    && name.IndexOf("SaveNameFieldRules.Evaluate", StringComparison.Ordinal) >= 0
+                    && name.IndexOf("UiPresetDialog.DrawNameField", StringComparison.Ordinal) >= 0
+                    && name.IndexOf("invalid: !state.IsValid", StringComparison.Ordinal) >= 0
+                    && name.IndexOf("UiNameField.ShowTemporaryNameError", StringComparison.Ordinal) >= 0,
+                "library-mode name dialog reuses shared validation with red border and disabled save");
+
+            string transfer = File.ReadAllText(transferPath);
+            foreach (string marker in new[]
+            {
+                "ReportGlobalLibraryRead",
+                "NotifyGlobalLibraryChanged",
+                "DeleteFailed",
+                "Log.Warning",
+                "Messages.Message"
+            })
+            {
+                Assert(transfer.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global transfer UI helper marker exists: " + marker);
+            }
+
+            string service = File.ReadAllText(servicePath);
+            foreach (string marker in new[]
+            {
+                "TryLoadGlobalTag",
+                "ReplaceGlobalTagContent",
+                "DeleteGlobalTag",
+                "EquipmentSetStore.SaveLibrary",
+                "EquipmentSetStore.DeleteLibrary"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global library adapter marker exists: " + marker);
+            }
+            string coreService = File.ReadAllText(coreServicePath);
+            foreach (string marker in new[]
+            {
+                "ReplaceGlobalTagContent",
+                "TryLoadGlobalTag",
+                "DeleteGlobalTag",
+                "ConfirmationRequired",
+                "SaveNameRules.Validate",
+                "Clone()",
+                "Normalize()"
+            })
+            {
+                Assert(coreService.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global library core service marker exists: " + marker);
+            }
+
+            string settingsTabs = File.ReadAllText(settingsTabsPath);
+            Assert(settingsTabs.IndexOf("GlobalTagManagerSection = \"equipment-global-tags\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("SettingsTabs.GlobalTagManagerSection",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("Dialog_GlobalEquipmentTagManager",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("OrderedWork.Config.General.GlobalTagManagerOpen",
+                        StringComparison.Ordinal) >= 0,
+                "Config Mod Equipment tab wires the global tag manager entry section");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.General.GlobalTagManagerSection",
+                "OrderedWork.Config.General.GlobalTagManagerInfo",
+                "OrderedWork.Config.General.GlobalTagManagerOpen",
+                "OrderedWork.Config.General.GlobalTagManagerOpenTip",
+                "OrderedWork.GlobalTag.Manager.Title",
+                "OrderedWork.GlobalTag.Manager.Info",
+                "OrderedWork.GlobalTag.Manager.Empty",
+                "OrderedWork.GlobalTag.Manager.Hint",
+                "OrderedWork.GlobalTag.Manager.New",
+                "OrderedWork.GlobalTag.Manager.NewTip",
+                "OrderedWork.GlobalTag.Manager.Edit",
+                "OrderedWork.GlobalTag.Manager.EditTip",
+                "OrderedWork.GlobalTag.Manager.Delete",
+                "OrderedWork.GlobalTag.Manager.DeleteTip",
+                "OrderedWork.GlobalTag.Manager.Replace",
+                "OrderedWork.GlobalTag.Manager.ReplaceTip",
+                "OrderedWork.GlobalTag.Manager.SelectRequired",
+                "OrderedWork.GlobalTag.Manager.Deleted",
+                "OrderedWork.GlobalTag.Manager.Replaced",
+                "OrderedWork.GlobalTag.Delete.ConfirmTitle",
+                "OrderedWork.GlobalTag.Delete.ConfirmMessage",
+                "OrderedWork.GlobalTag.Delete.ConfirmButton",
+                "OrderedWork.GlobalTag.Replace.ConfirmTitle",
+                "OrderedWork.GlobalTag.Replace.ConfirmMessage",
+                "OrderedWork.GlobalTag.Replace.ConfirmButton",
+                "OrderedWork.GlobalTag.Replace.SourceTitle",
+                "OrderedWork.GlobalTag.Replace.Choose",
+                "OrderedWork.GlobalTag.Editor.Title",
+                "OrderedWork.GlobalTag.Editor.NewTitle",
+                "OrderedWork.GlobalTag.Editor.SaveAsTitle",
+                "OrderedWork.GlobalTag.Editor.Saved",
+                "OrderedWork.GlobalTag.LoadTitle",
+                "OrderedWork.GlobalTag.LoadInfo",
+                "OrderedWork.GlobalTag.Load.DeleteConfirm",
+                "OrderedWork.Equipment.Transfer.Error.DeleteFailed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static int CountOccurrences(string text, string value)
+        {
+            int count = 0;
+            int index = 0;
+            while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+            {
+                count++;
+                index += value.Length;
+            }
+            return count;
         }
 
         private static void TestSnapshotServiceSourceGuards()

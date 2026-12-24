@@ -942,4 +942,39 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Choose clothing tag</OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No readable global tags. Use None to clear.</OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Click to select; double-click or Select to choose. Clear with None.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
+  <OrderedWork.Config.General.GlobalTagManagerSection>Global tag library</OrderedWork.Config.General.GlobalTagManagerSection>
+  <OrderedWork.Config.General.GlobalTagManagerInfo>Create, edit, delete and replace global tags in the fixed global library. Changes never affect an active save until you import a tag or apply the WorkType template.</OrderedWork.Config.General.GlobalTagManagerInfo>
+  <OrderedWork.Config.General.GlobalTagManagerOpen>Open global tag manager</OrderedWork.Config.General.GlobalTagManagerOpen>
+  <OrderedWork.Config.General.GlobalTagManagerOpenTip>Open the global equipment tag manager. It works outside or during a game and edits only the global library.</OrderedWork.Config.General.GlobalTagManagerOpenTip>
+  <OrderedWork.GlobalTag.Manager.Title>Global equipment tags</OrderedWork.GlobalTag.Manager.Title>
+  <OrderedWork.GlobalTag.Manager.Info>Global library only: these actions edit global tag files and never change the current save. Import or apply the template to affect a save.</OrderedWork.GlobalTag.Manager.Info>
+  <OrderedWork.GlobalTag.Manager.Empty>No global tags.</OrderedWork.GlobalTag.Manager.Empty>
+  <OrderedWork.GlobalTag.Manager.Hint>Click to select; double-click or Edit to open.</OrderedWork.GlobalTag.Manager.Hint>
+  <OrderedWork.GlobalTag.Manager.New>New</OrderedWork.GlobalTag.Manager.New>
+  <OrderedWork.GlobalTag.Manager.NewTip>Create a new global tag in the library-mode editor.</OrderedWork.GlobalTag.Manager.NewTip>
+  <OrderedWork.GlobalTag.Manager.Edit>Edit</OrderedWork.GlobalTag.Manager.Edit>
+  <OrderedWork.GlobalTag.Manager.EditTip>Edit the selected global tag in the library-mode editor.</OrderedWork.GlobalTag.Manager.EditTip>
+  <OrderedWork.GlobalTag.Manager.Delete>Delete</OrderedWork.GlobalTag.Manager.Delete>
+  <OrderedWork.GlobalTag.Manager.DeleteTip>Delete the selected global tag from the global library after confirmation.</OrderedWork.GlobalTag.Manager.DeleteTip>
+  <OrderedWork.GlobalTag.Manager.Replace>Replace content</OrderedWork.GlobalTag.Manager.Replace>
+  <OrderedWork.GlobalTag.Manager.ReplaceTip>Choose a global source tag whose content replaces the selected tag while keeping its name and id.</OrderedWork.GlobalTag.Manager.ReplaceTip>
+  <OrderedWork.GlobalTag.Manager.SelectRequired>Select a global tag first.</OrderedWork.GlobalTag.Manager.SelectRequired>
+  <OrderedWork.GlobalTag.Manager.Deleted>Deleted global tag "{0}".</OrderedWork.GlobalTag.Manager.Deleted>
+  <OrderedWork.GlobalTag.Manager.Replaced>Replaced the content of global tag "{0}" from "{1}".</OrderedWork.GlobalTag.Manager.Replaced>
+  <OrderedWork.GlobalTag.Delete.ConfirmTitle>Delete global tag</OrderedWork.GlobalTag.Delete.ConfirmTitle>
+  <OrderedWork.GlobalTag.Delete.ConfirmMessage>Delete global tag "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</OrderedWork.GlobalTag.Delete.ConfirmMessage>
+  <OrderedWork.GlobalTag.Delete.ConfirmButton>Delete global tag</OrderedWork.GlobalTag.Delete.ConfirmButton>
+  <OrderedWork.GlobalTag.Replace.ConfirmTitle>Replace global tag content</OrderedWork.GlobalTag.Replace.ConfirmTitle>
+  <OrderedWork.GlobalTag.Replace.ConfirmMessage>Replace the content of global tag "{0}" with the content of global tag "{1}"? Global tag "{0}" keeps its name and id; the current save is not affected.</OrderedWork.GlobalTag.Replace.ConfirmMessage>
+  <OrderedWork.GlobalTag.Replace.ConfirmButton>Replace content</OrderedWork.GlobalTag.Replace.ConfirmButton>
+  <OrderedWork.GlobalTag.Replace.SourceTitle>Global tags to replace content from</OrderedWork.GlobalTag.Replace.SourceTitle>
+  <OrderedWork.GlobalTag.Replace.Choose>Replace</OrderedWork.GlobalTag.Replace.Choose>
+  <OrderedWork.GlobalTag.Editor.Title>Global equipment tag editor</OrderedWork.GlobalTag.Editor.Title>
+  <OrderedWork.GlobalTag.Editor.NewTitle>New global tag</OrderedWork.GlobalTag.Editor.NewTitle>
+  <OrderedWork.GlobalTag.Editor.SaveAsTitle>Save global tag as</OrderedWork.GlobalTag.Editor.SaveAsTitle>
+  <OrderedWork.GlobalTag.Editor.Saved>Global tag saved.</OrderedWork.GlobalTag.Editor.Saved>
+  <OrderedWork.GlobalTag.LoadTitle>Global equipment tags</OrderedWork.GlobalTag.LoadTitle>
+  <OrderedWork.GlobalTag.LoadInfo>Global library only: Load opens a global tag and Delete removes it from the global library. Current save copies are untouched.</OrderedWork.GlobalTag.LoadInfo>
+  <OrderedWork.GlobalTag.Load.DeleteConfirm>Delete global tag "{0}"? Current save copies are untouched.</OrderedWork.GlobalTag.Load.DeleteConfirm>
+  <OrderedWork.Equipment.Transfer.Error.DeleteFailed>The global tag could not be deleted.</OrderedWork.Equipment.Transfer.Error.DeleteFailed>
 </LanguageData>
