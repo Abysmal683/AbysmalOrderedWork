@@ -931,7 +931,6 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>None</OrderedWork.Config.Rules.WorkTypeClothing.None>
-  <OrderedWork.Config.Rules.WorkTypeClothing.Select>Select</OrderedWork.Config.Rules.WorkTypeClothing.Select>
   <OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>Click to choose one global tag for this WorkType or clear it.</OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>no se encontró archivo con dicho nombre</OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.Apply>Apply to current save</OrderedWork.Config.Rules.WorkTypeClothing.Apply>
@@ -941,7 +940,7 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>WorkType clothing template applied; missing global tags were not assigned: {0}</OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Choose clothing tag</OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No readable global tags. Use None to clear.</OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
-  <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Click to select; double-click or Select to choose. Clear with None.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
+  <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Click a row or press Enter to choose; Esc closes without changes.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
   <OrderedWork.Config.General.GlobalTagManagerSection>Global tag library</OrderedWork.Config.General.GlobalTagManagerSection>
   <OrderedWork.Config.General.GlobalTagManagerInfo>Create, edit, delete and replace global tags in the fixed global library. Changes never affect an active save until you import a tag or apply the WorkType template.</OrderedWork.Config.General.GlobalTagManagerInfo>
   <OrderedWork.Config.General.GlobalTagManagerOpen>Open global tag manager</OrderedWork.Config.General.GlobalTagManagerOpen>

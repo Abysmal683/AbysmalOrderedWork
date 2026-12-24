@@ -1,6 +1,6 @@
 # Config Mod UI refinement — next implementation batch
 
-Status: `Evaluation organized — next batch planned; not implemented.`
+Status: `R1 (WorkType clothing picker refinement) implemented pending runtime validation; R2–R5 planned.`
 
 Date: 2026-12-24 (docs-only; no code, schema or UI changes).
 
@@ -96,7 +96,7 @@ Source: user post-implementation feedback after Batches 1–6 (per-save import/e
 
 ## Next batch plan
 
-- R1 — WorkType clothing picker UI standardization (S1).
+- R1 — WorkType clothing picker UI standardization (S1). — **Done 2026-12-24 (suite 458; pending in-game visual/input validation)**: compact text-dynamic picker button (measured + `CompactTagButtonPadding`, clamped to `CompactTagButtonMinWidth`/`CompactTagButtonMaxWidth`, ellipsized with full-name tooltip) and standardized `Dialog_WorkTypeClothingTagPicker` (None first zebra row, existing global tag rows, missing stored name warning row, no footer buttons, click/Enter selects and closes, Esc/X closes unchanged); see L3.
   - Scope: compact dynamic-width tag button bounded to a maximum so long WorkType names keep space; standardize `Dialog_WorkTypeClothingTagPicker` to the known picker pattern, remove footer Cancel/None/Select buttons, add `None` as the first zebra row option (clearing the tag), preserve click/double-click/keyboard selection, exact-global-name list, missing-tag tooltip and clear behavior.
   - Files: `Source/Mod/OrderedWorkMod.WorkTypeClothing.cs`, `Source/UI/Dialogs/Dialog_WorkTypeClothingTagPicker.cs`, shared picker/metrics helper if needed, EN/ES/ES-LatAm keys, focused UI wiring/structure tests.
   - Acceptance/tests: picker exposes `None` in the list and no footer action row; row button is bounded to the text with a max limit; selection still updates the WorkType template and missing tags still show the exact tooltip.
@@ -150,3 +150,4 @@ L1. User (verbatim):
 > fueron varios elementos que vi asi que primero seria bueno reorganizar lo evaluado para la siguiente tanda.
 
 L2. 2026-12-24 — Docs-only organization (no code/schema/UI changes): evaluated post-implementation Config Mod feedback organized into Specs S1–S6, current-code audit findings, R1–R5 next-batch plan and open confirmation points; pointer added in `odd/tasks/per-save-config-import-export.md` L19.
+L3. 2026-12-24 — R1 (S1) implemented (suite 456→458; build 0 warnings/0 errors; localization 0/0). `WorkTypeClothingTagRules` adds pure `CompactTagButtonWidth`/`FitCompactTagButtonLabel`/`BuildPickerOptions`/`InitialPickerSelection`/`ResolvePickerSelection` plus `WorkTypeClothingTagPickerOption` (None first, existing exact global names, missing stored name warning row, exact selection). `OrderedWorkMod.WorkTypeClothing.cs` replaces the full-width ellipsis tag button with a measured compact button clamped to 72–180 px (available width capped), ellipsized label with full-name tooltip, existing warning tint/tooltip and Apply flow unchanged. `Dialog_WorkTypeClothingTagPicker` now uses `UiPresetDialog.DrawPickerRow`/`UiScrollPane`/`HandleListKeys`/`TryConsumeConfirm`, has no footer None/Cancel/Select action row, selects None (clear) or a row immediately on click/Enter and closes, and shows the current selection (selected border) including a missing stored tag with the exact `no se encontró archivo con dicho nombre` warning tooltip; no free-text field. EN/ES/ES-LatAm `PickerHint` copy updated and unused `WorkTypeClothing.Select` removed with parity 0/0. Tests first: `TestWorkTypeClothingPickerRules` and `TestWorkTypeClothingPickerRefinementWiring` (plus updated existing wiring expectations) observed RED (missing rules/types) then GREEN; 458/458 tests.

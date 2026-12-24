@@ -699,10 +699,15 @@ exact name is imported/recreated. Runtime resolution/UI reads/writes these save-
 and only the explicit T6/T7 export/import dialogs read/update the fixed global
 `EquipmentSets` library.
 
-WorkType clothing template UI (Batch 3a): Config Mod → WorkType includes the one-tag-per-WorkType
-global template with an exact-global-library single-select picker plus None/Clear, a missing
-global name kept with the exact tooltip `no se encontró archivo con dicho nombre`, the
-advance notice that auto-import requires Tags Lista/Todo, and `Apply to current save` (enabled
+WorkType clothing template UI (Batch 3a + config UI refinement R1): Config Mod → WorkType includes
+the one-tag-per-WorkType global template with a compact measured picker button (dynamic tag text
+width clamped to a readable min/max, ellipsis plus full-name tooltip, missing-name warning tint
+kept) opening the shared zebra single-select picker: `None` is the first selectable row and
+clears the tag, followed by existing exact global library names and a warning row for a stored
+missing name shown with the exact tooltip `no se encontró archivo con dicho nombre`; there are no
+footer buttons and no free-typed names, clicking a row or pressing Enter selects and closes, the
+current selection uses the standard selected border, Esc/X closes unchanged, and the advance
+notice that auto-import requires Tags Lista/Todo plus `Apply to current save` remain (enabled
 only with an active game; copies/reuses local tags, replaces template-covered assignments,
 reports missing names via temporary message + log, leaves non-template WorkTypes untouched,
 non-blocking and manually replaceable/clearable).

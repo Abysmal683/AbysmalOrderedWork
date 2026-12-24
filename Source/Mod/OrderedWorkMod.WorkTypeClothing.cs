@@ -42,8 +42,6 @@ namespace OrderedWork
                 string? tagName = WorkTypeClothingTagRules.LookupTagName(template, type.defName);
                 bool missing = tagName != null
                     && !WorkTypeClothingTagRules.TagExists(globalNames, tagName);
-                Rect tagRect = new Rect(row.x + labelWidth, row.y,
-                    Mathf.Max(0f, row.width - labelWidth - UiSpacing.Pad), row.height);
                 string tagLabel = tagName ?? ConfigText(
                     "OrderedWork.Config.Rules.WorkTypeClothing.None", "None");
                 string tagTip = missing
@@ -52,7 +50,26 @@ namespace OrderedWork
                     : ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
                         "Click to choose one global tag for this WorkType or clear it.");
                 Color? tint = missing ? UiColors.WarningText : (Color?)null;
-                if (UiButtonBar.ButtonEllipsis(tagRect, tagLabel, true, tagTip, tint))
+                float maxTagWidth = Mathf.Max(0f, Mathf.Min(
+                    WorkTypeClothingTagRules.CompactTagButtonMaxWidth,
+                    row.width - labelWidth - UiSpacing.Pad));
+                float minTagWidth = Mathf.Min(
+                    WorkTypeClothingTagRules.CompactTagButtonMinWidth, maxTagWidth);
+                float tagWidth = WorkTypeClothingTagRules.CompactTagButtonWidth(
+                    UiPresetDialog.MeasureTextWidth(tagLabel), minTagWidth, maxTagWidth);
+                Rect tagRect = new Rect(row.x + labelWidth, row.y, tagWidth, row.height);
+                string shownLabel = WorkTypeClothingTagRules.FitCompactTagButtonLabel(
+                    tagLabel,
+                    Mathf.Max(0f,
+                        tagWidth - WorkTypeClothingTagRules.CompactTagButtonPadding),
+                    delegate(string text)
+                    {
+                        return UiPresetDialog.MeasureTextWidth(text);
+                    });
+                string fullTagTip = shownLabel == tagLabel
+                    ? tagTip
+                    : tagTip + "\n" + tagLabel;
+                if (UiButtonBar.Button(tagRect, shownLabel, true, fullTagTip, tint))
                 {
                     OpenWorkTypeClothingTagPicker(type, tagName);
                 }
@@ -80,11 +97,10 @@ namespace OrderedWork
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle",
                     "Choose clothing tag"),
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.None", "None"),
-                ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.Select", "Select"),
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty",
                     "No readable global tags. Use None to clear."),
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.PickerHint",
-                    "Click to select; double-click or Select to choose. Clear with None."),
+                    "Click a row or press Enter to choose; Esc closes without changes."),
                 currentTag,
                 delegate(string? tagName)
                 {

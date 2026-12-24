@@ -931,7 +931,6 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>
-  <OrderedWork.Config.Rules.WorkTypeClothing.Select>Seleccionar</OrderedWork.Config.Rules.WorkTypeClothing.Select>
   <OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>Haz clic para elegir un tag global para este WorkType o quitarlo.</OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>no se encontró archivo con dicho nombre</OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.Apply>Aplicar a la partida actual</OrderedWork.Config.Rules.WorkTypeClothing.Apply>
@@ -941,7 +940,7 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>Plantilla de ropa de WorkType aplicada; los tags globales faltantes no se asignaron: {0}</OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Elegir tag de ropa</OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No hay tags globales legibles. Usa Ninguno para limpiar.</OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
-  <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Haz clic para seleccionar; doble clic o Seleccionar para elegir. Limpia con Ninguno.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
+  <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Haz clic en una fila o presiona Intro para elegir; Esc cierra sin cambios.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
   <OrderedWork.Config.General.GlobalTagManagerSection>Biblioteca global de etiquetas</OrderedWork.Config.General.GlobalTagManagerSection>
   <OrderedWork.Config.General.GlobalTagManagerInfo>Crea, edita, elimina y reemplaza etiquetas globales en la biblioteca global fija. Los cambios no afectan a ninguna partida activa hasta que importes una etiqueta o apliques la plantilla de WorkType.</OrderedWork.Config.General.GlobalTagManagerInfo>
   <OrderedWork.Config.General.GlobalTagManagerOpen>Abrir gestor de etiquetas globales</OrderedWork.Config.General.GlobalTagManagerOpen>

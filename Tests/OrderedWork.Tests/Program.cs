@@ -500,6 +500,10 @@ namespace OrderedWork.Tests
                 TestWorkTypeFallbackMapReconnect);
             Run("Auto-import and WorkType clothing UI wiring and localization stay connected",
                 TestAutoImportAndWorkTypeClothingUiWiring);
+            Run("WorkType clothing compact picker rules clamp labels and list None plus missing",
+                TestWorkTypeClothingPickerRules);
+            Run("WorkType clothing picker uses standard compact rows, no footer and localized copy",
+                TestWorkTypeClothingPickerRefinementWiring);
             Run("Ui refresh rules default, clamp and resolve missing or invalid intervals",
                 TestUiRefreshRulesDefaultsAndClamp);
             Run("Ui refresh rules freshness handles interval boundaries and clock reset",
@@ -1258,13 +1262,14 @@ namespace OrderedWork.Tests
                 "UiPresetDialog.DrawPickerRow",
                 "UiScrollPane.Draw",
                 "absorbInputAroundWindow = true",
-                "WorkTypeClothing.None",
-                "WorkTypeClothing.Select"
+                "WorkTypeClothing.None"
             })
             {
                 Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
                     "WorkType clothing picker marker exists: " + marker);
             }
+            Assert(picker.IndexOf("WorkTypeClothing.Select", StringComparison.Ordinal) < 0,
+                "WorkType clothing picker no longer offers a footer Select action");
             Assert(picker.IndexOf("TextField", StringComparison.Ordinal) < 0
                     && picker.IndexOf("UiNameField", StringComparison.Ordinal) < 0,
                 "WorkType clothing picker offers only existing global tags and no free-typed name");
@@ -1294,7 +1299,6 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.Rules.WorkTypeClothing.Info",
                 "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "OrderedWork.Config.Rules.WorkTypeClothing.None",
-                "OrderedWork.Config.Rules.WorkTypeClothing.Select",
                 "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
                 "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
                 "OrderedWork.Config.Rules.WorkTypeClothing.Apply",
@@ -1326,6 +1330,175 @@ namespace OrderedWork.Tests
                 Assert(loc.IndexOf("<OrderedWork.Config.AutoImport.IncludeWorkTypeTags>Incluir tags asignados a WorkTypes</OrderedWork.Config.AutoImport.IncludeWorkTypeTags>",
                         StringComparison.Ordinal) >= 0,
                     "include WorkType checkbox label is exact in " + language);
+            }
+        }
+
+        private static void TestWorkTypeClothingPickerRules()
+        {
+            float min = WorkTypeClothingTagRules.CompactTagButtonMinWidth;
+            float max = WorkTypeClothingTagRules.CompactTagButtonMaxWidth;
+            float padding = WorkTypeClothingTagRules.CompactTagButtonPadding;
+            Assert(min > 0f && max > min, "compact button bounds are readable");
+            AssertEqualFloat(min,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(0f, min, max));
+            AssertEqualFloat(min,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(-10f, min, max));
+            AssertEqualFloat(60f + padding,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(60f, min, max));
+            AssertEqualFloat(max,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(500f, min, max));
+            AssertEqualFloat(40f,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(500f, 80f, 40f));
+            AssertEqualFloat(0f,
+                WorkTypeClothingTagRules.CompactTagButtonWidth(500f, min, 0f));
+
+            Func<string, float> measure = text => (text ?? "").Length * 10f;
+            AssertEqual("Casual",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("Casual", 60f, measure));
+            AssertEqual("Ca...",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("Casual", 50f, measure));
+            AssertEqual("...",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("Casual", 30f, measure));
+            AssertEqual("",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("Casual", 20f, measure));
+            AssertEqual("",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("", 60f, measure));
+            AssertEqual("",
+                WorkTypeClothingTagRules.FitCompactTagButtonLabel("Casual", 0f, measure));
+
+            List<WorkTypeClothingTagPickerOption> options =
+                WorkTypeClothingTagRules.BuildPickerOptions(
+                    new[] { " Formal ", "Casual", "Formal", "", "  " }, "MissingTag");
+            AssertEqual(4, options.Count);
+            Assert(options[0].IsNone, "None is always the first picker row");
+            AssertEqual("Formal", options[1].TagName);
+            Assert(!options[1].IsMissing, "existing global tag row is not missing");
+            AssertEqual("Casual", options[2].TagName);
+            AssertEqual("MissingTag", options[3].TagName);
+            Assert(options[3].IsMissing, "stored missing name stays as a warning row");
+            AssertEqual(3,
+                WorkTypeClothingTagRules.InitialPickerSelection(options, "MissingTag"));
+            AssertEqual(1,
+                WorkTypeClothingTagRules.InitialPickerSelection(options, " Formal "));
+            AssertEqual(0,
+                WorkTypeClothingTagRules.InitialPickerSelection(options, " "));
+            AssertEqual(0, WorkTypeClothingTagRules.InitialPickerSelection(options, "formal"));
+            AssertEqual(null,
+                WorkTypeClothingTagRules.ResolvePickerSelection(options, 0));
+            AssertEqual("Formal",
+                WorkTypeClothingTagRules.ResolvePickerSelection(options, 1));
+            AssertEqual("MissingTag",
+                WorkTypeClothingTagRules.ResolvePickerSelection(options, 3));
+            AssertEqual(null,
+                WorkTypeClothingTagRules.ResolvePickerSelection(options, 99));
+
+            List<WorkTypeClothingTagPickerOption> onlyNone =
+                WorkTypeClothingTagRules.BuildPickerOptions(null, "");
+            AssertEqual(1, onlyNone.Count);
+            Assert(onlyNone[0].IsNone, "empty library still lists None first");
+            AssertEqual(0,
+                WorkTypeClothingTagRules.InitialPickerSelection(onlyNone, null));
+
+            List<WorkTypeClothingTagPickerOption> caseVariant =
+                WorkTypeClothingTagRules.BuildPickerOptions(new[] { "Formal" }, "formal");
+            AssertEqual(3, caseVariant.Count);
+            Assert(caseVariant[2].IsMissing,
+                "case variant of a global tag is preserved as a missing warning row");
+            AssertEqual(2,
+                WorkTypeClothingTagRules.InitialPickerSelection(caseVariant, "formal"));
+        }
+
+        private static void TestWorkTypeClothingPickerRefinementWiring()
+        {
+            string root = FindRepoRoot();
+            string clothingPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.WorkTypeClothing.cs");
+            string pickerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkTypeClothingTagPicker.cs");
+            string clothing = File.ReadAllText(clothingPath);
+            string picker = File.ReadAllText(pickerPath);
+
+            foreach (string marker in new[]
+            {
+                "UiZebra.Draw(row, index)",
+                "UiPresetDialog.MeasureTextWidth",
+                "WorkTypeClothingTagRules.CompactTagButtonWidth",
+                "WorkTypeClothingTagRules.CompactTagButtonMinWidth",
+                "WorkTypeClothingTagRules.CompactTagButtonMaxWidth",
+                "WorkTypeClothingTagRules.FitCompactTagButtonLabel",
+                "UiButtonBar.Button(tagRect",
+                "UiColors.WarningText",
+                "WorkTypeClothingTagRules.MissingTagTooltipText"
+            })
+            {
+                Assert(clothing.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing row refinement marker exists: " + marker);
+            }
+            Assert(clothing.IndexOf("UiButtonBar.ButtonEllipsis", StringComparison.Ordinal) < 0,
+                "WorkType clothing row no longer uses the full-width ellipsis button");
+            Assert(clothing.IndexOf("WorkTypeClothing.Select", StringComparison.Ordinal) < 0,
+                "WorkType clothing row no longer passes a Select footer label");
+
+            foreach (string marker in new[]
+            {
+                "WorkTypeClothingTagRules.BuildPickerOptions",
+                "WorkTypeClothingTagRules.InitialPickerSelection",
+                "WorkTypeClothingTagRules.ResolvePickerSelection",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.HandleListKeys",
+                "UiPresetDialog.TryConsumeConfirm",
+                "PresetRowHitKind.Select",
+                "PresetRowHitKind.Activate",
+                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                "WorkTypeClothingTagRules.MissingTagTooltipText",
+                "OrderedWork.Config.Rules.WorkTypeClothing.None",
+                "doCloseX = true",
+                "closeOnCancel = true"
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "Refined WorkType clothing picker marker exists: " + marker);
+            }
+            foreach (string removed in new[]
+            {
+                "DrawActionRow",
+                "PresetDialogMetrics.ActionRowHeight",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Select",
+                "OrderedWork.Common.Cancel",
+                "UiButtonBar",
+                "TextField",
+                "UiNameField"
+            })
+            {
+                Assert(picker.IndexOf(removed, StringComparison.Ordinal) < 0,
+                    "Refined WorkType clothing picker removed footer/free-text marker: " + removed);
+            }
+
+            string[] keys =
+            {
+                "OrderedWork.Config.Rules.WorkTypeClothing.None",
+                "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerHint"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "refined picker localization " + language + " defines " + key);
+                }
+                Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothing.Select>",
+                        StringComparison.Ordinal) < 0,
+                    "refined picker localization removes the footer Select key in " + language);
+                Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>",
+                            StringComparison.Ordinal) >= 0,
+                    "refined picker localization keeps a picker hint in " + language);
             }
         }
 

@@ -26,6 +26,18 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
+    /// One row of the WorkType clothing tag picker list: None first, then
+    /// existing exact global tag names, plus a stored-but-missing current name
+    /// kept visible as a warning row so it can be replaced.
+    /// </summary>
+    public sealed class WorkTypeClothingTagPickerOption
+    {
+        public bool IsNone { get; set; }
+        public string TagName { get; set; } = "";
+        public bool IsMissing { get; set; }
+    }
+
+    /// <summary>
     /// Result of applying the WorkType clothing template to a save-local
     /// configuration (explicit Apply to current save).
     /// </summary>
@@ -46,6 +58,9 @@ namespace OrderedWork.Core
     public static class WorkTypeClothingTagRules
     {
         public const string MissingTagTooltipText = "no se encontró archivo con dicho nombre";
+        public const float CompactTagButtonMinWidth = 72f;
+        public const float CompactTagButtonMaxWidth = 180f;
+        public const float CompactTagButtonPadding = 16f;
 
         /// <summary>
         /// Returns independent normalized entries: trims both names, drops null
@@ -320,6 +335,162 @@ namespace OrderedWork.Core
                 }
             }
             return missing;
+        }
+
+        /// <summary>
+        /// Width for the compact WorkType clothing tag button: the measured label
+        /// plus horizontal padding, clamped to a readable minimum/maximum so it
+        /// stays text-sized without fighting the WorkType name. Never exceeds
+        /// <paramref name="maxWidth"/> even when the requested minimum is larger.
+        /// </summary>
+        public static float CompactTagButtonWidth(float measuredLabelWidth,
+            float minWidth, float maxWidth)
+        {
+            if (maxWidth <= 0f)
+            {
+                return 0f;
+            }
+            float max = maxWidth;
+            float min = minWidth > 0f ? minWidth : 0f;
+            if (min > max)
+            {
+                min = max;
+            }
+            float measured = measuredLabelWidth > 0f ? measuredLabelWidth : 0f;
+            float wanted = measured + CompactTagButtonPadding;
+            if (wanted < min)
+            {
+                return min;
+            }
+            return wanted > max ? max : wanted;
+        }
+
+        /// <summary>
+        /// Returns the full label while it fits or the longest prefix plus "..."
+        /// that fits the available text width; the measurement delegate lets the
+        /// caller supply the live UI font measurement.
+        /// </summary>
+        public static string FitCompactTagButtonLabel(string? label,
+            float availableWidth, Func<string, float>? measure)
+        {
+            if (string.IsNullOrEmpty(label) || availableWidth <= 0f || measure == null)
+            {
+                return "";
+            }
+            if (measure(label) <= availableWidth)
+            {
+                return label;
+            }
+            const string ellipsis = "...";
+            if (measure(ellipsis) > availableWidth)
+            {
+                return "";
+            }
+            for (int length = label.Length - 1; length > 0; length--)
+            {
+                string candidate = string.Concat(label.AsSpan(0, length), ellipsis);
+                if (measure(candidate) <= availableWidth)
+                {
+                    return candidate;
+                }
+            }
+            return ellipsis;
+        }
+
+        /// <summary>
+        /// Builds picker rows: None first, then distinct existing exact global
+        /// tag names in library order, and finally the current stored name as a
+        /// warning row when it is missing from the global library.
+        /// </summary>
+        public static List<WorkTypeClothingTagPickerOption> BuildPickerOptions(
+            IEnumerable<string?>? availableTagNames, string? currentTagName)
+        {
+            List<WorkTypeClothingTagPickerOption> options =
+                new List<WorkTypeClothingTagPickerOption>
+                {
+                    new WorkTypeClothingTagPickerOption { IsNone = true }
+                };
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            if (availableTagNames != null)
+            {
+                foreach (string? raw in availableTagNames)
+                {
+                    string name = (raw ?? "").Trim();
+                    if (name.Length > 0 && seen.Add(name))
+                    {
+                        options.Add(new WorkTypeClothingTagPickerOption { TagName = name });
+                    }
+                }
+            }
+            string current = (currentTagName ?? "").Trim();
+            if (current.Length > 0 && !seen.Contains(current))
+            {
+                options.Add(new WorkTypeClothingTagPickerOption
+                {
+                    TagName = current,
+                    IsMissing = true
+                });
+            }
+            return options;
+        }
+
+        /// <summary>
+        /// Initial picker selection: the current exact tag row (including a
+        /// missing warning row), or None when the current tag is blank/unknown.
+        /// </summary>
+        public static int InitialPickerSelection(
+            IReadOnlyList<WorkTypeClothingTagPickerOption>? options,
+            string? currentTagName)
+        {
+            if (options == null || options.Count == 0)
+            {
+                return -1;
+            }
+            string current = (currentTagName ?? "").Trim();
+            if (current.Length > 0)
+            {
+                for (int index = 0; index < options.Count; index++)
+                {
+                    WorkTypeClothingTagPickerOption? option = options[index];
+                    if (option == null || option.IsNone)
+                    {
+                        continue;
+                    }
+                    if (string.Equals((option.TagName ?? "").Trim(), current,
+                            StringComparison.Ordinal))
+                    {
+                        return index;
+                    }
+                }
+            }
+            for (int index = 0; index < options.Count; index++)
+            {
+                if (options[index] != null && options[index].IsNone)
+                {
+                    return index;
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Resolves a picker row index to the selected tag name, with null for
+        /// the None row (clear) and for invalid indexes.
+        /// </summary>
+        public static string? ResolvePickerSelection(
+            IReadOnlyList<WorkTypeClothingTagPickerOption>? options, int index)
+        {
+            if (options == null || index < 0 || index >= options.Count)
+            {
+                return null;
+            }
+            WorkTypeClothingTagPickerOption? option = options[index];
+            if (option == null || option.IsNone)
+            {
+                return null;
+            }
+            string name = (option.TagName ?? "").Trim();
+            return name.Length == 0 ? (string?)null : name;
         }
     }
 }
