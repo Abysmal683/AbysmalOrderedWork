@@ -211,6 +211,8 @@ namespace OrderedWork.Tests
             Run("Global config future schema and invalid payloads abort with zero mutation", TestGlobalConfigInvalidPayloadsAbort);
             Run("Global config missing defs and mods are preserved and warned", TestGlobalConfigMissingDefsAndModsPreserved);
             Run("Global config import requires confirmation writes a backup and rolls back on failure", TestGlobalConfigImportConfirmationBackupRollback);
+            Run("Global config profile-defined synthetic WorkTypes merge into validation context", TestGlobalConfigProfileDefinedWorkTypeContext);
+            Run("Global config same-environment synthetic profile export-import emits no false missing-def warning", TestGlobalConfigSyntheticWorkTypeExportImportWarnings);
             Run("Global config UI wiring fixed path and localization stay connected", TestGlobalConfigUiWiringAndLocalization);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
@@ -19987,6 +19989,379 @@ namespace OrderedWork.Tests
             return previous;
         }
 
+        private static void TestGlobalConfigProfileDefinedWorkTypeContext()
+        {
+            GlobalConfigValidationContext baseContext = SyntheticProfileGlobalConfigContext();
+            Assert(GlobalConfigSnapshotRules.IsProfileDefinedWorkType("OrderedWork_ds_1"),
+                "OrderedWork_ synthetic defNames are profile-defined WorkTypes");
+            Assert(!GlobalConfigSnapshotRules.IsProfileDefinedWorkType("Cooking")
+                    && !GlobalConfigSnapshotRules.IsProfileDefinedWorkType("Unknown.MissingWorkType")
+                    && !GlobalConfigSnapshotRules.IsProfileDefinedWorkType(" "),
+                "external and vanilla WorkTypes are not profile-defined synthetics");
+            GlobalConfigValidationContext? merged =
+                GlobalConfigSnapshotRules.WithProfileDefinedWorkTypes(baseContext,
+                    new[]
+                    {
+                        "Cooking", "OrderedWork_ds_1", "  OrderedWork_ds_1  ", null,
+                        "", "Unknown.MissingWorkType"
+                    });
+            Assert(merged != null && merged!.IsWorkTypeDefKnown != null,
+                "merging retains the WorkType predicate");
+            Assert(merged!.IsWorkTypeDefKnown!("OrderedWork_ds_1"),
+                "merged context recognizes the active-profile synthetic WorkType");
+            Assert(merged.IsWorkTypeDefKnown("Cooking"),
+                "merged context keeps live known WorkTypes");
+            Assert(!merged.IsWorkTypeDefKnown("Unknown.MissingWorkType"),
+                "merged context does not hide a genuinely unknown WorkType");
+            Assert(merged.IsThingDefKnown!("MealSimple") && !merged.IsThingDefKnown("Unknown.MissingApparel")
+                    && merged.IsGiverDefKnown!("CookMeal")
+                    && merged.IsTimeAssignmentDefKnown!("Work")
+                    && merged.IsModKnown!("Ludeon.RimWorld"),
+                "merging preserves every other validation predicate");
+            Assert(GlobalConfigSnapshotRules.WithProfileDefinedWorkTypes(
+                    new GlobalConfigValidationContext(), new[] { "OrderedWork_ds_1" })!.IsWorkTypeDefKnown == null,
+                "merging never invents a WorkType predicate when none was supplied");
+
+            GlobalConfigSnapshot fixture = BuildSyntheticProfileGlobalConfigSnapshot();
+            HashSet<string> profileNames =
+                GlobalConfigSnapshotRules.CollectProfileDefinedWorkTypes(fixture);
+            Assert(profileNames.Count == 1 && profileNames.Contains("OrderedWork_ds_1"),
+                "snapshot profile synthetic names are collected");
+            List<SnapshotWarning> warnings =
+                GlobalConfigSnapshotRules.CollectWarnings(fixture, baseContext);
+            Assert(!warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                    && warning.DefName == "OrderedWork_ds_1"),
+                "snapshot-contained synthetic profile WorkType is recognized as config-defined");
+
+            GlobalConfigSnapshot missing = GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            missing.Profiles!.Profiles[0].WorkTypes["Unknown.MissingWorkType"] =
+                new GlobalConfigWorkTypeData
+                {
+                    Vanilla = false,
+                    Base = "Cooking",
+                    Label = "Missing",
+                    ActionWord = "missing",
+                    Order = 2,
+                    Mod = "Ludeon.RimWorld"
+                };
+            missing.Profiles.Profiles[0].Mods.Add(new GlobalConfigModData
+            {
+                PackageId = "Unknown.MissingMod",
+                Name = "Missing Mod"
+            });
+            List<SnapshotWarning> missingWarnings =
+                GlobalConfigSnapshotRules.CollectWarnings(missing, baseContext);
+            Assert(missingWarnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                    && warning.DefName == "Unknown.MissingWorkType"),
+                "real unknown WorkType still warns next to a recognized synthetic WorkType");
+            Assert(!missingWarnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                    && warning.DefName == "OrderedWork_ds_1"),
+                "recognized synthetic WorkType stays warning-free");
+            Assert(missingWarnings.Any(warning => warning.Code == GlobalConfigCode.MissingMod
+                    && warning.DefName == "Unknown.MissingMod"),
+                "missing mod warning is preserved");
+        }
+
+        private static void TestGlobalConfigSyntheticWorkTypeExportImportWarnings()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "global-config.owconfig.json");
+            string backups = Path.Combine(root, "backups");
+            string missingPath = Path.Combine(root, "missing", "global-config.owconfig.json");
+            string missingBackups = Path.Combine(root, "missing", "backups");
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+                GlobalConfigSnapshot fixture = BuildSyntheticProfileGlobalConfigSnapshot();
+                GlobalConfigValidationContext context = SyntheticProfileGlobalConfigContext();
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    path, backups, null, null, () => fixedTime);
+                GlobalConfigExportResult exported = service.Export(fixture, true);
+                Assert(exported.Success, "same-profile snapshot exports: " + exported.Message);
+
+                GlobalConfigReadResult read = service.Read(context);
+                Assert(read.Success, "same-profile snapshot reads back: " + read.Message);
+                Assert(!read.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "OrderedWork_ds_1"),
+                    "same-environment synthetic split WorkType emits no missing-def warning");
+                Assert(!read.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef),
+                    "same-environment read has no false missing-def warnings: "
+                    + string.Join(", ", read.Warnings.Select(warning => warning.Code + ":" + warning.DefName)));
+                Assert(!read.Warnings.Any(warning => warning.Code == GlobalConfigCode.MissingMod),
+                    "known profile mods emit no missing-mod warnings");
+                GlobalConfigSnapshot readSnapshot = read.Snapshot!;
+                Assert(readSnapshot.Profiles!.Profiles[0].WorkTypes.ContainsKey("OrderedWork_ds_1")
+                        && readSnapshot.FocusPresets[0].Slots[0].Contains("OrderedWork_ds_1")
+                        && readSnapshot.EquipmentSets[0].WorkTypeDefName == "OrderedWork_ds_1"
+                        && readSnapshot.WorkPresets[0].WorkTypes.Contains("OrderedWork_ds_1"),
+                    "synthetic profile WorkType and its references are preserved");
+
+                GlobalConfigProfilesData? appliedProfiles = null;
+                List<string> applied = new List<string>();
+                GlobalConfigImportResult imported = service.Import(new GlobalConfigImportOptions
+                {
+                    ConfirmImport = true,
+                    CurrentSnapshot = fixture,
+                    Context = context,
+                    ApplySettings = _ => { applied.Add("settings"); return true; },
+                    ApplyProfiles = data => { applied.Add("profiles"); appliedProfiles = data; return true; },
+                    ApplyEquipmentSets = _ => { applied.Add("equipment"); return true; },
+                    ApplySchedulePresets = _ => { applied.Add("schedule"); return true; },
+                    ApplyFocusPresets = _ => { applied.Add("focus"); return true; },
+                    ApplyWorkPresets = _ => { applied.Add("work"); return true; }
+                });
+                Assert(imported.Success, "same-profile snapshot imports: " + imported.Message);
+                Assert(!imported.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef)
+                        && !imported.Warnings.Any(warning => warning.Code == GlobalConfigCode.MissingMod),
+                    "same-environment import emits no false missing-def or missing-mod warnings: "
+                    + string.Join(", ", imported.Warnings.Select(warning => warning.Code + ":" + warning.DefName)));
+                Assert(appliedProfiles != null
+                        && appliedProfiles!.Profiles[0].WorkTypes.ContainsKey("OrderedWork_ds_1"),
+                    "import preserves the synthetic profile WorkType for application");
+                Assert(File.Exists(imported.BackupPath), "import keeps the pre-import backup");
+
+                GlobalConfigSnapshot withMissing =
+                    GlobalConfigSnapshotRules.CloneNormalized(fixture);
+                withMissing.Profiles!.Profiles[0].WorkTypes["Unknown.MissingWorkType"] =
+                    new GlobalConfigWorkTypeData
+                    {
+                        Vanilla = false,
+                        Base = "Cooking",
+                        Label = "Missing",
+                        ActionWord = "missing",
+                        Order = 2,
+                        Mod = "Unknown.MissingMod"
+                    };
+                withMissing.Profiles.Profiles[0].Mods.Add(new GlobalConfigModData
+                {
+                    PackageId = "Unknown.MissingMod",
+                    Name = "Missing Mod"
+                });
+                GlobalConfigSnapshotService missingService = new GlobalConfigSnapshotService(
+                    missingPath, missingBackups, null, null, () => fixedTime);
+                Assert(missingService.Export(withMissing, true).Success,
+                    "snapshot with real missing def and mod exports");
+                GlobalConfigReadResult missingRead = missingService.Read(context);
+                Assert(missingRead.Success, "snapshot with real missing def and mod reads");
+                Assert(missingRead.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "Unknown.MissingWorkType"),
+                    "real unknown WorkTypeDef still warns");
+                Assert(!missingRead.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "OrderedWork_ds_1"),
+                    "synthetic WorkType stays warning-free beside a real missing def");
+                Assert(missingRead.Warnings.Any(warning => warning.Code == GlobalConfigCode.MissingMod
+                        && warning.DefName == "Unknown.MissingMod"),
+                    "missing mods warning is preserved");
+                GlobalConfigProfileData preserved = missingRead.Snapshot!.Profiles!.Profiles[0];
+                Assert(preserved.WorkTypes.ContainsKey("Unknown.MissingWorkType")
+                        && preserved.WorkTypes.ContainsKey("OrderedWork_ds_1")
+                        && preserved.Mods.Any(mod => mod.PackageId == "Unknown.MissingMod"),
+                    "missing WorkType and mod are preserved as text references");
+                GlobalConfigImportResult missingImport = missingService.Import(
+                    new GlobalConfigImportOptions
+                    {
+                        ConfirmImport = true,
+                        CurrentSnapshot = fixture,
+                        Context = context,
+                        ApplySettings = _ => true,
+                        ApplyProfiles = _ => true,
+                        ApplyEquipmentSets = _ => true,
+                        ApplySchedulePresets = _ => true,
+                        ApplyFocusPresets = _ => true,
+                        ApplyWorkPresets = _ => true
+                    });
+                Assert(missingImport.Success, "snapshot with real missing def imports");
+                Assert(missingImport.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "Unknown.MissingWorkType")
+                        && missingImport.Warnings.Any(warning => warning.Code == GlobalConfigCode.MissingMod
+                            && warning.DefName == "Unknown.MissingMod")
+                        && !missingImport.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                            && warning.DefName == "OrderedWork_ds_1"),
+                    "import reports real missing def/mod warnings without the synthetic false positive");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static GlobalConfigValidationContext SyntheticProfileGlobalConfigContext()
+        {
+            return new GlobalConfigValidationContext
+            {
+                IsThingDefKnown = name => name == "MealSimple",
+                IsWorkTypeDefKnown = name => name == "Cooking",
+                IsGiverDefKnown = name => name == "CookMeal",
+                IsTimeAssignmentDefKnown = name => name == "Work",
+                IsModKnown = name => name == "Ludeon.RimWorld"
+            };
+        }
+
+        private static GlobalConfigSnapshot BuildSyntheticProfileGlobalConfigSnapshot()
+        {
+            List<List<string>> focusSlots = FocusPresetData.NewSlots();
+            focusSlots[0].Add("OrderedWork_ds_1");
+            focusSlots[1].Add("Cooking");
+            SchedulePresetData schedule = new SchedulePresetData
+            {
+                SchemaVersion = SchedulePresetData.CurrentSchemaVersion,
+                Id = "sched-split",
+                Name = "Split Day",
+                ModifiedUtc = "2026-12-24T12:00:00.0000000Z"
+            };
+            schedule.Slots[0] = "Work";
+            schedule.Slots[1] = "Work";
+            WorkPresetData work = new WorkPresetData
+            {
+                SchemaVersion = WorkPresetData.CurrentSchemaVersion,
+                Name = "Split Work",
+                CreatedUtc = "2026-12-24T12:00:00.0000000Z",
+                WorkTypes = new List<string> { "Cooking", "OrderedWork_ds_1" },
+                Givers = new Dictionary<string, List<string>>(StringComparer.Ordinal)
+                {
+                    { "OrderedWork_ds_1", new List<string> { "CookMeal" } }
+                },
+                Mods = new List<string> { "Ludeon.RimWorld" },
+                WorkTypeMods = new Dictionary<string, int>(StringComparer.Ordinal)
+                {
+                    { "Cooking", 0 },
+                    { "OrderedWork_ds_1", 0 }
+                },
+                WorkTypeLabels = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    { "Cooking", "Cook" },
+                    { "OrderedWork_ds_1", "Deep split" }
+                },
+                GiverMods = new Dictionary<string, int>(StringComparer.Ordinal)
+                {
+                    { "CookMeal", 0 }
+                }
+            };
+            return new GlobalConfigSnapshot
+            {
+                ExportedUtc = "2026-12-24T12:00:00.0000000Z",
+                Source = new GlobalConfigSource
+                {
+                    ModVersion = "0.3.0-alpha.340",
+                    GameVersion = "1.7",
+                    ActiveMods = new List<string> { "Ludeon.RimWorld" }
+                },
+                Settings = new GlobalConfigSettingsData(),
+                Profiles = new GlobalConfigProfilesData
+                {
+                    ActiveProfile = "default",
+                    Profiles = new List<GlobalConfigProfileData>
+                    {
+                        new GlobalConfigProfileData
+                        {
+                            SchemaVersion = GlobalConfigProfileData.CurrentSchemaVersion,
+                            Profile = "default",
+                            CreatedUtc = "2026-12-24T12:00:00.0000000Z",
+                            Mods = new List<GlobalConfigModData>
+                            {
+                                new GlobalConfigModData
+                                {
+                                    PackageId = "Ludeon.RimWorld",
+                                    Name = "Core"
+                                }
+                            },
+                            WorkTypes = new Dictionary<string, GlobalConfigWorkTypeData>(StringComparer.Ordinal)
+                            {
+                                {
+                                    "Cooking",
+                                    new GlobalConfigWorkTypeData
+                                    {
+                                        Vanilla = true,
+                                        Label = "Cook",
+                                        ActionWord = "cooking",
+                                        Description = "Cook meals",
+                                        Visible = true,
+                                        Order = 0,
+                                        Mod = "Ludeon.RimWorld",
+                                        Givers = new List<GlobalConfigGiverData>
+                                        {
+                                            new GlobalConfigGiverData
+                                            {
+                                                DefName = "CookMeal",
+                                                Order = 0,
+                                                Mod = "Ludeon.RimWorld"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "OrderedWork_ds_1",
+                                    new GlobalConfigWorkTypeData
+                                    {
+                                        Vanilla = false,
+                                        Base = "Cooking",
+                                        Label = "Deep split",
+                                        ActionWord = "deep splitting",
+                                        Description = "",
+                                        Visible = true,
+                                        Order = 1,
+                                        Mod = "Ludeon.RimWorld",
+                                        Givers = new List<GlobalConfigGiverData>
+                                        {
+                                            new GlobalConfigGiverData
+                                            {
+                                                DefName = "CookMeal",
+                                                Order = 0,
+                                                Mod = "Ludeon.RimWorld"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                EquipmentSets = new List<EquipmentSet>
+                {
+                    new EquipmentSet
+                    {
+                        Id = "split-set",
+                        Name = "Split Set",
+                        SchemaVersion = EquipmentSet.CurrentSchemaVersion,
+                        Role = EquipmentSetRole.WorkType,
+                        Order = 1,
+                        WorkTypeDefName = "OrderedWork_ds_1",
+                        Cells = new List<CellRule>(),
+                        Inventory = new List<InventoryGroup>
+                        {
+                            new InventoryGroup
+                            {
+                                Id = "split-group",
+                                Count = 1,
+                                EquipInHand = false,
+                                Alternatives = new List<InventoryAlternative>
+                                {
+                                    new InventoryAlternative { DefName = "MealSimple", Priority = 0 }
+                                }
+                            }
+                        }
+                    }
+                },
+                SchedulePresets = new List<SchedulePresetData> { schedule },
+                FocusPresets = new List<FocusPresetData>
+                {
+                    new FocusPresetData
+                    {
+                        SchemaVersion = FocusPresetData.CurrentSchemaVersion,
+                        Id = "focus-split",
+                        Name = "Split Focus",
+                        ModifiedUtc = "2026-12-24T12:00:00.0000000Z",
+                        Slots = focusSlots
+                    }
+                },
+                WorkPresets = new List<WorkPresetData> { work }
+            };
+        }
+
         private static void TestGlobalConfigSnapshotRoundTrip()
         {
             string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
@@ -20640,6 +21015,9 @@ namespace OrderedWork.Tests
                 "DefDatabase<WorkGiverDef>.GetNamedSilentFail",
                 "DefDatabase<ThingDef>.GetNamedSilentFail",
                 "DefDatabase<TimeAssignmentDef>.GetNamedSilentFail",
+                "GlobalConfigSnapshotRules.WithProfileDefinedWorkTypes",
+                "CurrentProfileWorkTypeDefNames",
+                "WorkConfigStore.LoadCachedActive",
                 "LoadedModManager.RunningModsListForReading",
                 "Log.Warning",
                 "Log.ErrorOnce"

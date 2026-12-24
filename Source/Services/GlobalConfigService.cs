@@ -91,7 +91,7 @@ namespace OrderedWork.Services
 
         private static GlobalConfigValidationContext BuildContext()
         {
-            return new GlobalConfigValidationContext
+            GlobalConfigValidationContext context = new GlobalConfigValidationContext
             {
                 IsThingDefKnown = name =>
                     DefDatabase<ThingDef>.GetNamedSilentFail(name) != null,
@@ -104,6 +104,37 @@ namespace OrderedWork.Services
                 IsModKnown = name =>
                     ModLister.GetActiveModWithIdentifier(name, true) != null
             };
+            return GlobalConfigSnapshotRules.WithProfileDefinedWorkTypes(
+                context, CurrentProfileWorkTypeDefNames())!;
+        }
+
+        private static List<string> CurrentProfileWorkTypeDefNames()
+        {
+            List<string> names = new List<string>();
+            try
+            {
+                WorkConfigProfile? active = WorkConfigStore.LoadCachedActive()?.Profile;
+                AddProfileWorkTypeNames(active, names);
+                string selected = WorkConfigStore.LoadSelectedProfileName();
+                WorkConfigProfile? pending = WorkConfigStore.LoadPending(selected);
+                AddProfileWorkTypeNames(pending, names);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[Ordered Work] Could not read profile-defined WorkTypes "
+                    + "for global config validation: " + exception.Message);
+            }
+            return names;
+        }
+
+        private static void AddProfileWorkTypeNames(WorkConfigProfile? profile,
+            List<string> names)
+        {
+            if (profile == null || profile.WorkTypes == null)
+            {
+                return;
+            }
+            names.AddRange(profile.WorkTypes.Keys);
         }
 
         private static GlobalConfigSnapshot CaptureSnapshot()

@@ -1068,14 +1068,110 @@ namespace OrderedWork.Core
             return copy;
         }
 
+        public const string ProfileDefinedWorkTypePrefix = "OrderedWork_";
+
+        /// <summary>
+        /// Synthetic WorkTypes created by Split/Merge live in the reserved
+        /// OrderedWork_ namespace and are defined by the profile itself before
+        /// the profile is materialized into the live DefDatabase.
+        /// </summary>
+        public static bool IsProfileDefinedWorkType(string? defName)
+        {
+            string name = (defName ?? "").Trim();
+            return name.Length > ProfileDefinedWorkTypePrefix.Length
+                && name.StartsWith(ProfileDefinedWorkTypePrefix,
+                    StringComparison.Ordinal);
+        }
+
+        public static HashSet<string> CollectProfileDefinedWorkTypes(
+            GlobalConfigSnapshot? snapshot)
+        {
+            HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (GlobalConfigProfileData? profile in snapshot?.Profiles?.Profiles
+                ?? new List<GlobalConfigProfileData>())
+            {
+                if (profile?.WorkTypes == null)
+                {
+                    continue;
+                }
+                foreach (string key in profile.WorkTypes.Keys)
+                {
+                    if (IsProfileDefinedWorkType(key))
+                    {
+                        names.Add(key.Trim());
+                    }
+                }
+            }
+            return names;
+        }
+
+        public static HashSet<string> CollectProfileDefinedWorkTypes(
+            IEnumerable<string?>? defNames)
+        {
+            HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
+            if (defNames == null)
+            {
+                return names;
+            }
+            foreach (string? defName in defNames)
+            {
+                if (IsProfileDefinedWorkType(defName))
+                {
+                    names.Add(defName!.Trim());
+                }
+            }
+            return names;
+        }
+
+        /// <summary>
+        /// Adds profile-defined synthetic WorkType defNames to the WorkType
+        /// knowledge predicate without suppressing genuinely missing external
+        /// defs or changing any other predicate. Missing predicates stay absent.
+        /// </summary>
+        public static GlobalConfigValidationContext? WithProfileDefinedWorkTypes(
+            GlobalConfigValidationContext? context, IEnumerable<string?>? defNames)
+        {
+            if (context == null || context.IsWorkTypeDefKnown == null)
+            {
+                return context;
+            }
+            HashSet<string> defined = CollectProfileDefinedWorkTypes(defNames);
+            if (defined.Count == 0)
+            {
+                return context;
+            }
+            Func<string, bool> existing = context.IsWorkTypeDefKnown;
+            return new GlobalConfigValidationContext
+            {
+                IsThingDefKnown = context.IsThingDefKnown,
+                IsWorkTypeDefKnown = name =>
+                {
+                    string normalized = (name ?? "").Trim();
+                    return (normalized.Length > 0 && defined.Contains(normalized))
+                        || existing(name ?? "");
+                },
+                IsGiverDefKnown = context.IsGiverDefKnown,
+                IsTimeAssignmentDefKnown = context.IsTimeAssignmentDefKnown,
+                IsModKnown = context.IsModKnown
+            };
+        }
+
         public static List<SnapshotWarning> CollectWarnings(GlobalConfigSnapshot? snapshot,
             GlobalConfigValidationContext? context)
         {
             List<SnapshotWarning> warnings = new List<SnapshotWarning>();
-            if (snapshot == null || context == null)
+            if (snapshot == null)
             {
                 return warnings;
             }
+            GlobalConfigValidationContext? effectiveContext =
+                WithProfileDefinedWorkTypes(context,
+                    CollectProfileDefinedWorkTypes(snapshot));
+            if (effectiveContext == null)
+            {
+                return warnings;
+            }
+            context = effectiveContext;
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             CollectModWarnings(snapshot.Source?.ActiveMods, "source", context, warnings,
                 seen);

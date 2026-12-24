@@ -20,9 +20,11 @@ Focus presets now follow the same per-save model (Batch 5): an additive `saveFoc
 
 R3 part 2 adds dedicated global library managers for Scheduler and Focus presets in Config Mod → Scheduler → `Global schedule presets` (`scheduler-global-presets`) and `Global focus presets` (`focus-global-presets`): refreshed strict fixed-global list with invalid-file alert/log, preview/review details and tooltips, `New`, `Edit`, `Delete`, `Replace content` and `Close`; Delete/Replace use blocking confirmations naming the target and preserve the target name/id on replace, while practical modal editors provide 24 schedule `TimeAssignmentDef` slots (with assignment picker) or 24 ordered focus WorkType lists (hour grid, Up/Down/Remove, Clear hour, WorkType picker). Backend `CreateGlobalPreset`/`UpdateGlobalPreset`/`DeleteGlobalPreset`/`ReplaceGlobalPresetContent` for Scheduler/Focus use shared `SaveNameRules` validation, strict whole-library validation, atomic saves/backups and missing-def warnings while never touching the active save or save-local containers; Tags management remains in Equipment.
 
+R4 fixes the false global-config missing-def warning for profile-defined synthetic WorkTypes (`OrderedWork_*`, e.g. `OrderedWork_ds_1`): global config validation now merges synthetic profile WorkTypes from the active/pending profile and the imported snapshot's own profiles as defined by the configuration itself, while genuinely unknown external defs and missing mods still warn and remain preserved as text. A profiles audit/consolidation proposal (recommended Option A: full global config as the user-facing config profile with named slots and review/safety, structural WorkType profiles internal) is documented in `odd/tasks/config-ui-refinement.md` and remains pending user decision; no profile system rewrite yet.
+
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **466/466 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **468/468 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -58,7 +60,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 466 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 468 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 
