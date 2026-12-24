@@ -48,6 +48,7 @@ namespace OrderedWork
         public const string SchedulerFocusSection = "scheduler-focus";
         public const string SafeZonesSection = "general-safezones";
         public const string DiagnosticsSection = "general-diagnostics";
+        public const string GlobalConfigSection = "general-global-config";
 
         public static readonly string[] LabelKeys =
         {
@@ -91,7 +92,7 @@ namespace OrderedWork
             },
             new[] { SchedulerFocusSection },
             new[] { SafeZonesSection },
-            new[] { DiagnosticsSection }
+            new[] { DiagnosticsSection, GlobalConfigSection }
         };
 
         public static int ClampTab(int tab)
@@ -576,6 +577,14 @@ namespace OrderedWork
                 {
                     ApplyTestDenseRank();
                 }
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.GlobalConfigSection,
+                ConfigText("OrderedWork.Config.GlobalConfig.Section",
+                    "Global configuration")))
+            {
+                DrawGlobalConfigSection(list);
             }
             list.Gap(UiSpacing.MediumLarge);
         }

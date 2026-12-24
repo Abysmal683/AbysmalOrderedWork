@@ -1051,4 +1051,35 @@
   <OrderedWork.Focus.Transfer.Error.TargetNotFound>No se encontró el preset de foco local seleccionado.</OrderedWork.Focus.Transfer.Error.TargetNotFound>
   <OrderedWork.Focus.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Focus.Transfer.Error.BackupFailed>
   <OrderedWork.Focus.Transfer.Error.Failed>La operación falló.</OrderedWork.Focus.Transfer.Error.Failed>
+  <OrderedWork.Config.GlobalConfig.Section>Configuración global</OrderedWork.Config.GlobalConfig.Section>
+  <OrderedWork.Config.GlobalConfig.Info>Configuración global de esta instalación, no de la partida actual. Exportar escribe un JSON portátil con copia perfecta de todos los ajustes globales, perfiles y bibliotecas globales. Importar reemplaza toda la configuración global tras confirmar, guarda una copia de seguridad y aplica el perfil importado al reiniciar.</OrderedWork.Config.GlobalConfig.Info>
+  <OrderedWork.Config.GlobalConfig.Path>Archivo fijo: {0}</OrderedWork.Config.GlobalConfig.Path>
+  <OrderedWork.Config.GlobalConfig.Export>Exportar configuración global</OrderedWork.Config.GlobalConfig.Export>
+  <OrderedWork.Config.GlobalConfig.ExportTip>Escribe todos los ajustes globales, perfiles de WorkType y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo en el archivo fijo de configuración global. Nunca cambia los ajustes activos ni las bibliotecas locales de la partida.</OrderedWork.Config.GlobalConfig.ExportTip>
+  <OrderedWork.Config.GlobalConfig.Import>Importar configuración global</OrderedWork.Config.GlobalConfig.Import>
+  <OrderedWork.Config.GlobalConfig.ImportTip>Reemplaza toda la configuración global desde el archivo fijo tras una confirmación destructiva. Primero se escribe una copia de seguridad y nunca se tocan la partida actual ni sus bibliotecas locales.</OrderedWork.Config.GlobalConfig.ImportTip>
+  <OrderedWork.Config.GlobalConfig.ExportSuccess>Configuración global exportada a {0}.</OrderedWork.Config.GlobalConfig.ExportSuccess>
+  <OrderedWork.Config.GlobalConfig.ImportSuccess>Configuración global importada.</OrderedWork.Config.GlobalConfig.ImportSuccess>
+  <OrderedWork.Config.GlobalConfig.RestartRequired>Reinicia el juego para aplicar el perfil de WorkType importado.</OrderedWork.Config.GlobalConfig.RestartRequired>
+  <OrderedWork.Config.GlobalConfig.ImportWarnings>Avisos de importación de la configuración global: {0}</OrderedWork.Config.GlobalConfig.ImportWarnings>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmTitle>Sobrescribir exportación de configuración global</OrderedWork.Config.GlobalConfig.ExportConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmMessage>Ya existe una exportación de configuración global en {0}. ¿Sobrescribirla con la configuración global actual?</OrderedWork.Config.GlobalConfig.ExportConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmButton>Sobrescribir exportación</OrderedWork.Config.GlobalConfig.ExportConfirmButton>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmTitle>Importar configuración global (destructivo)</OrderedWork.Config.GlobalConfig.ImportConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmMessage>Importar reemplaza TODA la configuración global desde {0}: cada valor de ModSettings, los perfiles globales de WorkType y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo. La partida actual y sus bibliotecas locales nunca cambian. Primero se escribe una copia de seguridad de la configuración global actual. El perfil de WorkType importado se aplica después de reiniciar el juego.</OrderedWork.Config.GlobalConfig.ImportConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmButton>Importar configuración global</OrderedWork.Config.GlobalConfig.ImportConfirmButton>
+  <OrderedWork.Config.GlobalConfig.MissingDefs>Defs faltantes conservadas como texto: {0}</OrderedWork.Config.GlobalConfig.MissingDefs>
+  <OrderedWork.Config.GlobalConfig.MissingMods>Mods faltantes conservados como referencia: {0}</OrderedWork.Config.GlobalConfig.MissingMods>
+  <OrderedWork.Config.GlobalConfig.Error.MissingFile>No se encontró el archivo de exportación de configuración global en la ruta fija.</OrderedWork.Config.GlobalConfig.Error.MissingFile>
+  <OrderedWork.Config.GlobalConfig.Error.Unreadable>No se pudo leer el archivo de exportación de configuración global; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.Unreadable>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidFormat>La exportación no es un archivo de configuración global de Ordered Work válido; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidFormat>
+  <OrderedWork.Config.GlobalConfig.Error.FutureSchema>La exportación fue escrita por una versión de esquema más nueva; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.FutureSchema>
+  <OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>La versión de esquema de la exportación no está soportada; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>
+  <OrderedWork.Config.GlobalConfig.Error.MissingSection>La exportación no tiene una sección requerida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.MissingSection>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidSection>Una sección de la exportación está vacía o es inválida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidSection>
+  <OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>Se requiere confirmación antes de sobrescribir o importar la configuración global.</OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>
+  <OrderedWork.Config.GlobalConfig.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.BackupFailed>
+  <OrderedWork.Config.GlobalConfig.Error.ExportFailed>No se pudo exportar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
+  <OrderedWork.Config.GlobalConfig.Error.ImportFailed>No se pudo importar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
+  <OrderedWork.Config.GlobalConfig.Error.Failed>La operación de configuración global falló.</OrderedWork.Config.GlobalConfig.Error.Failed>
 </LanguageData>

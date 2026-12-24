@@ -13,6 +13,7 @@ namespace OrderedWork.Config
     {
         public const string ActiveProfileFile = "active-profile.txt";
         public const string ReferenceFile = "reference.json";
+        public const string GlobalConfigFile = "global-config.owconfig.json";
 
         public static string RootDirectory
         {
@@ -32,6 +33,15 @@ namespace OrderedWork.Config
         public static string ActiveProfilePath
         {
             get { return Path.Combine(RootDirectory, ActiveProfileFile); }
+        }
+
+        /// <summary>
+        /// Fixed portable perfect-copy location of the global configuration
+        /// snapshot. The path is never configurable.
+        /// </summary>
+        public static string GlobalConfigPath
+        {
+            get { return Path.Combine(RootDirectory, GlobalConfigFile); }
         }
 
         public static string ReferencePath

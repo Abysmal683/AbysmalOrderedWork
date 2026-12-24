@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-12-24** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363; measures-aesthetics T4: set dialogs/pickers use shared 10-row large / 5-row compact sizing and clamp to screen; suite 370; T7: shared name validation, Save/Export/Save & Export and Load Import/Import & Replace over the fixed global library with conflict/replace modals and missing-def alerts; suite 421; Batch 3b: Config Mod global tag manager panel and library-mode editor/load/name flows over the fixed global library; suite 428).
+Last reviewed: **2026-12-24** (Batch 6 adds full global config export/import at `Config/OrderedWork/global-config.owconfig.json`, including the global equipment library and never the save-local sets; suite 456; rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363; measures-aesthetics T4: set dialogs/pickers use shared 10-row large / 5-row compact sizing and clamp to screen; suite 370; T7: shared name validation, Save/Export/Save & Export and Load Import/Import & Replace over the fixed global library with conflict/replace modals and missing-def alerts; suite 421; Batch 3b: Config Mod global tag manager panel and library-mode editor/load/name flows over the fixed global library; suite 428).
 
 
 1. Open `Work Control → Equipment`.
@@ -88,6 +88,10 @@ Metadata stays below them. The tabs are the six vanilla apparel layers plus `Oth
 - Select a cell to filter candidates to that exact cell.
 - Hovering a candidate outlines its footprint.
 - Empty target cells show the candidate icon at 50%; occupied cells only get the outline.
+
+## Global configuration backup (Batch 6)
+
+Mod Settings → **Advanced → Global configuration** exports/imports the whole global configuration (settings, profiles and global equipment/schedule/focus/work libraries) as one fixed file `Config/OrderedWork/global-config.owconfig.json`. Use it to move your global tag library to another PC; import requires a destructive confirmation, backs up current global config under `Config/OrderedWork/backups/`, and never changes the current save's local equipment sets or WorkType assignments.
 
 ## Metadata
 

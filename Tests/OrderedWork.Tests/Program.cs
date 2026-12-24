@@ -201,6 +201,12 @@ namespace OrderedWork.Tests
             Run("Focus snapshot pre-import backup is written and backup failure aborts", TestFocusSnapshotBackupCreatedAndFailureAborts);
             Run("Focus transfer UI wiring and localization stay connected", TestFocusTransferUiWiringAndLocalization);
             Run("Focus per-save lifecycle source guards pin Scribe store and cache invalidation", TestFocusPerSaveLifecycleSourceGuards);
+            Run("Global config snapshot round-trips every global section without save-local fields", TestGlobalConfigSnapshotRoundTrip);
+            Run("Global config settings normalize modes colors lists and clamps", TestGlobalConfigSettingsNormalize);
+            Run("Global config future schema and invalid payloads abort with zero mutation", TestGlobalConfigInvalidPayloadsAbort);
+            Run("Global config missing defs and mods are preserved and warned", TestGlobalConfigMissingDefsAndModsPreserved);
+            Run("Global config import requires confirmation writes a backup and rolls back on failure", TestGlobalConfigImportConfirmationBackupRollback);
+            Run("Global config UI wiring fixed path and localization stay connected", TestGlobalConfigUiWiringAndLocalization);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -11292,10 +11298,10 @@ namespace OrderedWork.Tests
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
             AssertSequence(new[] { "general-safezones" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.ZonesSafeZones));
-            AssertSequence(new[] { "general-diagnostics" },
+            AssertSequence(new[] { "general-diagnostics", "general-global-config" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(17, allSections.Length);
+            AssertEqual(18, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -18025,6 +18031,1185 @@ namespace OrderedWork.Tests
                         && text.IndexOf("static Thing", StringComparison.Ordinal) < 0
                         && text.IndexOf("static Game ", StringComparison.Ordinal) < 0,
                     "focus per-save code keeps no static Pawn/Thing/Game caches: " + path);
+            }
+        }
+
+        private static GlobalConfigSnapshot BuildGlobalConfigFixture()
+        {
+            GlobalConfigSettingsData settings = new GlobalConfigSettingsData
+            {
+                AutoRecommendNewColony = false,
+                KeepDestroyedPawnOrders = true,
+                AllowEmptyOrigin = true,
+                WorkControlHeight = 321f,
+                WorkControlDragSlotBody = false,
+                WorkControlZoneColumn = false,
+                WorkControlZoneColumnVersion = 3,
+                UiRefreshIntervalTicks = 45,
+                FocusPlanningEnabled = true,
+                FocusPriorityColumns = 5,
+                PrioritizeLowSkillPassion = false,
+                EquipmentEnabled = true,
+                EquipmentIdleWholeMap = true,
+                EquipmentSearchRadius = 24,
+                EquipmentAnchorSearchMarginPercent = 10,
+                EquipmentAnchorSearchCount = 5,
+                EquipmentPrimaryMode = (int)PrimaryControlMode.Primary,
+                HuntingWeaponMode = (int)HuntingWeaponMode.MeleeFallback,
+                EquipmentAnchorOverlapWarning = false,
+                EquipmentDebugSearchAreas = true,
+                EquipmentApparelDragGap = false,
+                LockManualPrimary = true,
+                LogCategories = 5,
+                SkillFilterLevel = false,
+                SkillFilterPassion = false,
+                SkillFilterExpertise = true,
+                SkillFilterMods = false,
+                RecommendationPins = new List<string> { "Patient", "Firefighter" },
+                PassionWeights = new List<GlobalConfigPassionWeightData>
+                {
+                    new GlobalConfigPassionWeightData
+                    {
+                        DefName = "Minor",
+                        Level0Score = 4,
+                        PerLevelBonus = 2,
+                        MinLevel = 2
+                    }
+                },
+                WorkTypeColors = new List<GlobalConfigWorkTypeColorData>
+                {
+                    new GlobalConfigWorkTypeColorData
+                    {
+                        DefName = "Cooking",
+                        R = 0.1f,
+                        G = 0.2f,
+                        B = 0.3f
+                    }
+                },
+                SkillTintColors = new List<GlobalConfigSkillTintColorData>
+                {
+                    new GlobalConfigSkillTintColorData
+                    {
+                        Stop = 2,
+                        R = 0.4f,
+                        G = 0.5f,
+                        B = 0.6f
+                    }
+                },
+                QualityColors = new List<GlobalConfigQualityColorData>
+                {
+                    new GlobalConfigQualityColorData
+                    {
+                        Quality = 4,
+                        R = 0.7f,
+                        G = 0.8f,
+                        B = 0.9f
+                    }
+                },
+                AutoImportTagsMode = (int)AutoImportMode.List,
+                AutoImportTagsList = new List<string> { "Field", "Colony" },
+                AutoImportTagsIncludeWorkTypes = true,
+                AutoImportSchedulerMode = (int)AutoImportMode.All,
+                AutoImportSchedulerList = new List<string> { "Day" },
+                AutoImportFocusMode = (int)AutoImportMode.List,
+                AutoImportFocusList = new List<string> { "Night" },
+                WorkTypeClothingTags = new List<GlobalConfigClothingTagData>
+                {
+                    new GlobalConfigClothingTagData
+                    {
+                        WorkTypeDefName = "Cooking",
+                        TagName = "Field"
+                    }
+                },
+                ZoneSystemEnabled = false,
+                SafeZoneModuleEnabled = false,
+                SafeZonesEnabled = true,
+                SafeZoneDangerWeight = 55,
+                SafeZoneTemperatureWeight = 35,
+                SafeZoneEnvironmentWeight = 25,
+                SafeZoneDistanceWeight = 15,
+                SafeZoneComfortWeight = 45
+            };
+
+            GlobalConfigProfileData custom = new GlobalConfigProfileData
+            {
+                SchemaVersion = 3,
+                Profile = "custom",
+                CreatedUtc = "2026-12-24T12:00:00.0000000Z",
+                Mods = new List<GlobalConfigModData>
+                {
+                    new GlobalConfigModData { PackageId = "Ludeon.RimWorld", Name = "Core" },
+                    new GlobalConfigModData
+                    {
+                        PackageId = "Unknown.MissingMod",
+                        Name = "Missing Mod"
+                    }
+                },
+                WorkTypes = new Dictionary<string, GlobalConfigWorkTypeData>(StringComparer.Ordinal)
+                {
+                    {
+                        "Cooking",
+                        new GlobalConfigWorkTypeData
+                        {
+                            Vanilla = true,
+                            Label = "Cook",
+                            ActionWord = "cooking",
+                            Description = "Cook meals",
+                            Visible = true,
+                            Hidden = false,
+                            EquipmentSetId = "set-1",
+                            Order = 0,
+                            Mod = "Ludeon.RimWorld",
+                            Givers = new List<GlobalConfigGiverData>
+                            {
+                                new GlobalConfigGiverData
+                                {
+                                    DefName = "CookMeal",
+                                    Order = 0,
+                                    Mod = "Ludeon.RimWorld"
+                                },
+                                new GlobalConfigGiverData
+                                {
+                                    DefName = "Unknown.MissingGiver",
+                                    Order = 1,
+                                    Mod = "Unknown.MissingMod"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "Unknown.MissingWorkType",
+                        new GlobalConfigWorkTypeData
+                        {
+                            Vanilla = false,
+                            Base = "Cooking",
+                            Label = "Split",
+                            ActionWord = "split",
+                            Description = "",
+                            Visible = true,
+                            Hidden = false,
+                            EquipmentSetId = "",
+                            Order = 1,
+                            Mod = "Unknown.MissingMod",
+                            Givers = new List<GlobalConfigGiverData>()
+                        }
+                    }
+                }
+            };
+            GlobalConfigProfileData fallback = new GlobalConfigProfileData
+            {
+                SchemaVersion = 3,
+                Profile = "default",
+                CreatedUtc = "2026-12-24T12:00:00.0000000Z",
+                WorkTypes = new Dictionary<string, GlobalConfigWorkTypeData>(StringComparer.Ordinal)
+                {
+                    {
+                        "Cooking",
+                        new GlobalConfigWorkTypeData
+                        {
+                            Vanilla = true,
+                            Label = "Cook",
+                            ActionWord = "cooking",
+                            Description = "",
+                            Visible = true,
+                            Hidden = false,
+                            Order = 0,
+                            Mod = "Ludeon.RimWorld",
+                            Givers = new List<GlobalConfigGiverData>()
+                        }
+                    }
+                }
+            };
+
+            SchedulePresetData schedule = new SchedulePresetData
+            {
+                SchemaVersion = SchedulePresetData.CurrentSchemaVersion,
+                Id = "sched-1",
+                Name = "Work Day",
+                ModifiedUtc = "2026-12-24T12:00:00.0000000Z",
+                Mods = new List<string> { "Ludeon.RimWorld" }
+            };
+            schedule.Slots[0] = "Work";
+            schedule.Slots[1] = "Unknown.MissingAssign";
+            schedule.Slots[23] = "Sleep";
+            schedule.SlotMods[0] = 0;
+
+            List<List<string>> focusSlots = FocusPresetData.NewSlots();
+            focusSlots[0].Add("Cooking");
+            focusSlots[0].Add("Unknown.MissingWork");
+            focusSlots[8].Add("Cooking");
+            FocusPresetData focus = new FocusPresetData
+            {
+                SchemaVersion = FocusPresetData.CurrentSchemaVersion,
+                Id = "focus-1",
+                Name = "Day Focus",
+                ModifiedUtc = "2026-12-24T12:00:00.0000000Z",
+                Slots = focusSlots
+            };
+
+            WorkPresetData work = new WorkPresetData
+            {
+                SchemaVersion = WorkPresetData.CurrentSchemaVersion,
+                Name = "Default Work",
+                CreatedUtc = "2026-12-24T12:00:00.0000000Z",
+                WorkTypes = new List<string> { "Cooking", "Unknown.MissingWorkType" },
+                Givers = new Dictionary<string, List<string>>(StringComparer.Ordinal)
+                {
+                    { "Cooking", new List<string> { "CookMeal", "Unknown.MissingGiver" } }
+                },
+                Mods = new List<string> { "Ludeon.RimWorld", "Unknown.MissingMod" },
+                WorkTypeMods = new Dictionary<string, int>(StringComparer.Ordinal)
+                {
+                    { "Cooking", 0 }
+                },
+                WorkTypeLabels = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    { "Cooking", "Cook" }
+                },
+                GiverMods = new Dictionary<string, int>(StringComparer.Ordinal)
+                {
+                    { "CookMeal", 0 }
+                }
+            };
+
+            return new GlobalConfigSnapshot
+            {
+                ExportedUtc = "2026-12-24T12:00:00.0000000Z",
+                Source = new GlobalConfigSource
+                {
+                    ModVersion = "0.3.0-alpha.339",
+                    GameVersion = "1.7",
+                    ActiveMods = new List<string>
+                    {
+                        "Ludeon.RimWorld",
+                        "Unknown.MissingActiveMod"
+                    }
+                },
+                Settings = settings,
+                Profiles = new GlobalConfigProfilesData
+                {
+                    ActiveProfile = "custom",
+                    Profiles = new List<GlobalConfigProfileData> { custom, fallback }
+                },
+                EquipmentSets = new List<EquipmentSet> { BuildGlobalConfigEquipmentSet() },
+                SchedulePresets = new List<SchedulePresetData> { schedule },
+                FocusPresets = new List<FocusPresetData> { focus },
+                WorkPresets = new List<WorkPresetData> { work }
+            };
+        }
+
+        private static EquipmentSet BuildGlobalConfigEquipmentSet()
+        {
+            ApparelSlotKey cell = new ApparelSlotKey("Human", "Torso", "OnSkin");
+            return new EquipmentSet
+            {
+                Id = "set-1",
+                Name = "Field",
+                SchemaVersion = EquipmentSet.CurrentSchemaVersion,
+                Role = EquipmentSetRole.WorkType,
+                Order = 1,
+                WorkTypeDefName = "Cooking",
+                Cells = new List<CellRule>
+                {
+                    new CellRule
+                    {
+                        Cell = cell,
+                        Alternatives = new List<CellAlternative>
+                        {
+                            new CellAlternative { DefName = "Apparel_Jacket", Priority = 0 },
+                            new CellAlternative { DefName = "Unknown.MissingApparel", Priority = 1 }
+                        }
+                    }
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    new InventoryGroup
+                    {
+                        Id = "group-1",
+                        Count = 2,
+                        EquipInHand = false,
+                        Alternatives = new List<InventoryAlternative>
+                        {
+                            new InventoryAlternative { DefName = "MealSimple", Priority = 0 },
+                            new InventoryAlternative { DefName = "Unknown.MissingMeal", Priority = 1 }
+                        }
+                    }
+                }
+            };
+        }
+
+        private static GlobalConfigValidationContext AllKnownGlobalConfigContext()
+        {
+            return new GlobalConfigValidationContext
+            {
+                IsThingDefKnown = _ => true,
+                IsWorkTypeDefKnown = _ => true,
+                IsGiverDefKnown = _ => true,
+                IsTimeAssignmentDefKnown = _ => true,
+                IsModKnown = _ => true
+            };
+        }
+
+        private static GlobalConfigValidationContext NoDefsGlobalConfigContext()
+        {
+            return new GlobalConfigValidationContext
+            {
+                IsThingDefKnown = _ => false,
+                IsWorkTypeDefKnown = _ => false,
+                IsGiverDefKnown = _ => false,
+                IsTimeAssignmentDefKnown = _ => false,
+                IsModKnown = _ => false
+            };
+        }
+
+        private static GlobalConfigSnapshot BuildPreviousGlobalConfigSnapshot()
+        {
+            GlobalConfigSnapshot previous = BuildGlobalConfigFixture();
+            previous.Settings = new GlobalConfigSettingsData
+            {
+                AutoRecommendNewColony = true,
+                RecommendationPins = new List<string> { "Patient" }
+            };
+            previous.Profiles = new GlobalConfigProfilesData
+            {
+                ActiveProfile = "old",
+                Profiles = new List<GlobalConfigProfileData>
+                {
+                    new GlobalConfigProfileData
+                    {
+                        SchemaVersion = 3,
+                        Profile = "old",
+                        WorkTypes = new Dictionary<string, GlobalConfigWorkTypeData>(StringComparer.Ordinal)
+                        {
+                            {
+                                "Cooking",
+                                new GlobalConfigWorkTypeData
+                                {
+                                    Vanilla = true,
+                                    Label = "Old Cook",
+                                    ActionWord = "cooking",
+                                    Visible = true,
+                                    Order = 0,
+                                    Mod = "Ludeon.RimWorld",
+                                    Givers = new List<GlobalConfigGiverData>()
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            previous.EquipmentSets = new List<EquipmentSet>
+            {
+                new EquipmentSet
+                {
+                    Id = "old-set",
+                    Name = "Old Set",
+                    SchemaVersion = EquipmentSet.CurrentSchemaVersion,
+                    Order = 0,
+                    Cells = new List<CellRule>(),
+                    Inventory = new List<InventoryGroup>()
+                }
+            };
+            previous.SchedulePresets = new List<SchedulePresetData>
+            {
+                new SchedulePresetData { Id = "old-sched", Name = "Old Schedule" }
+            };
+            previous.FocusPresets = new List<FocusPresetData>
+            {
+                new FocusPresetData { Id = "old-focus", Name = "Old Focus" }
+            };
+            previous.WorkPresets = new List<WorkPresetData>
+            {
+                new WorkPresetData { Name = "Old Work" }
+            };
+            return previous;
+        }
+
+        private static void TestGlobalConfigSnapshotRoundTrip()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "global-config.owconfig.json");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    path, backups, null, null,
+                    () => new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc));
+                GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+
+                GlobalConfigExportResult exported = service.Export(fixture, confirmOverwrite: true);
+                Assert(exported.Success, "export succeeds: " + exported.Message);
+                AssertEqual(path, exported.Path);
+                Assert(File.Exists(path), "export writes the fixed snapshot file");
+                Assert(exported.Warnings.Count == 0,
+                    "all-known fixture reports no missing def or mod warnings");
+
+                string firstJson = File.ReadAllText(path);
+                GlobalConfigExportResult blocked = service.Export(fixture, confirmOverwrite: false);
+                Assert(!blocked.Success, "overwriting an existing export needs confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, blocked.ErrorCode);
+                Assert(string.Equals(firstJson, File.ReadAllText(path),
+                        StringComparison.Ordinal),
+                    "a blocked overwrite leaves the snapshot untouched");
+
+                GlobalConfigReadResult read = service.Read(AllKnownGlobalConfigContext());
+                Assert(read.Success, "read succeeds: " + read.Message);
+                GlobalConfigSnapshot snapshot = read.Snapshot!;
+                AssertEqual(GlobalConfigSnapshot.CurrentFormat, snapshot.Format);
+                AssertEqual(GlobalConfigSnapshot.CurrentSchemaVersion, snapshot.SchemaVersion);
+                AssertEqual("2026-12-24T12:34:56.0000000Z", snapshot.ExportedUtc);
+                Assert(snapshot.Source != null
+                        && snapshot.Source.ModVersion == "0.3.0-alpha.339"
+                        && snapshot.Source.GameVersion == "1.7"
+                        && snapshot.Source.ActiveMods.Contains("Ludeon.RimWorld"),
+                    "source mod and game metadata round-trips");
+
+                GlobalConfigSettingsData settings = snapshot.Settings!;
+                Assert(!settings.AutoRecommendNewColony && settings.KeepDestroyedPawnOrders
+                        && settings.AllowEmptyOrigin,
+                    "general toggles round-trip");
+                AssertEqualFloat(321f, settings.WorkControlHeight);
+                Assert(!settings.WorkControlDragSlotBody
+                        && !settings.WorkControlZoneColumn
+                        && settings.WorkControlZoneColumnVersion == 3
+                        && settings.UiRefreshIntervalTicks == 45,
+                    "work control settings round-trip");
+                Assert(settings.FocusPriorityColumns == 5
+                        && !settings.PrioritizeLowSkillPassion
+                        && settings.EquipmentIdleWholeMap
+                        && settings.EquipmentSearchRadius == 24
+                        && settings.EquipmentAnchorSearchMarginPercent == 10
+                        && settings.EquipmentAnchorSearchCount == 5
+                        && settings.EquipmentPrimaryMode == (int)PrimaryControlMode.Primary
+                        && settings.HuntingWeaponMode == (int)HuntingWeaponMode.MeleeFallback
+                        && !settings.EquipmentAnchorOverlapWarning
+                        && settings.EquipmentDebugSearchAreas
+                        && !settings.EquipmentApparelDragGap
+                        && settings.LockManualPrimary
+                        && settings.LogCategories == 5,
+                    "tuning and equipment settings round-trip");
+                Assert(!settings.SkillFilterLevel && !settings.SkillFilterPassion
+                        && settings.SkillFilterExpertise && !settings.SkillFilterMods,
+                    "skill filter settings round-trip");
+                AssertSequence(new[] { "Patient", "Firefighter" },
+                    (IEnumerable<string>)settings.RecommendationPins);
+                Assert(settings.PassionWeights.Count == 1
+                        && settings.PassionWeights[0].DefName == "Minor"
+                        && settings.PassionWeights[0].Level0Score == 4
+                        && settings.PassionWeights[0].PerLevelBonus == 2
+                        && settings.PassionWeights[0].MinLevel == 2,
+                    "passion weights round-trip");
+                Assert(settings.WorkTypeColors.Count == 1
+                        && settings.WorkTypeColors[0].DefName == "Cooking"
+                        && Math.Abs(settings.WorkTypeColors[0].R - 0.1f) < 0.0001f,
+                    "WorkType colors round-trip");
+                Assert(settings.SkillTintColors.Count == 1
+                        && settings.SkillTintColors[0].Stop == 2
+                        && Math.Abs(settings.SkillTintColors[0].G - 0.5f) < 0.0001f,
+                    "skill tint colors round-trip");
+                Assert(settings.QualityColors.Count == 1
+                        && settings.QualityColors[0].Quality == 4
+                        && Math.Abs(settings.QualityColors[0].B - 0.9f) < 0.0001f,
+                    "quality colors round-trip");
+                Assert(settings.AutoImportTagsMode == (int)AutoImportMode.List
+                        && settings.AutoImportTagsIncludeWorkTypes
+                        && settings.AutoImportSchedulerMode == (int)AutoImportMode.All
+                        && settings.AutoImportFocusMode == (int)AutoImportMode.List,
+                    "auto-import modes round-trip");
+                AssertSequence(new[] { "Field", "Colony" },
+                    (IEnumerable<string>)settings.AutoImportTagsList);
+                Assert(settings.WorkTypeClothingTags.Count == 1
+                        && settings.WorkTypeClothingTags[0].WorkTypeDefName == "Cooking"
+                        && settings.WorkTypeClothingTags[0].TagName == "Field",
+                    "WorkType clothing template round-trips");
+                Assert(!settings.ZoneSystemEnabled && !settings.SafeZoneModuleEnabled
+                        && settings.SafeZonesEnabled
+                        && settings.SafeZoneDangerWeight == 55
+                        && settings.SafeZoneTemperatureWeight == 35
+                        && settings.SafeZoneEnvironmentWeight == 25
+                        && settings.SafeZoneDistanceWeight == 15
+                        && settings.SafeZoneComfortWeight == 45,
+                    "zone and safe-zone settings round-trip");
+
+                Assert(snapshot.Profiles != null
+                        && snapshot.Profiles.ActiveProfile == "custom"
+                        && snapshot.Profiles.Profiles.Count == 2,
+                    "active profile and all profiles round-trip");
+                GlobalConfigProfileData profile = snapshot.Profiles!.Profiles
+                    .First(entry => entry.Profile == "custom");
+                Assert(profile.WorkTypes.ContainsKey("Cooking")
+                        && profile.WorkTypes.ContainsKey("Unknown.MissingWorkType")
+                        && profile.WorkTypes["Cooking"].EquipmentSetId == "set-1"
+                        && profile.WorkTypes["Cooking"].Givers.Count == 2
+                        && profile.Mods.Any(mod => mod.PackageId == "Unknown.MissingMod"),
+                    "profile WorkTypes givers and mods round-trip");
+
+                Assert(snapshot.EquipmentSets.Count == 1
+                        && snapshot.EquipmentSets[0].Id == "set-1"
+                        && snapshot.EquipmentSets[0].Cells.Count == 1
+                        && snapshot.EquipmentSets[0].Cells[0].Alternatives.Count == 2
+                        && snapshot.EquipmentSets[0].Inventory.Count == 1
+                        && snapshot.EquipmentSets[0].Inventory[0].Id == "group-1"
+                        && snapshot.EquipmentSets[0].ExecutionOrder.Count == 2,
+                    "global equipment set library round-trips");
+                Assert(snapshot.SchedulePresets.Count == 1
+                        && snapshot.SchedulePresets[0].Id == "sched-1"
+                        && snapshot.SchedulePresets[0].Slots[0] == "Work"
+                        && snapshot.SchedulePresets[0].Slots[23] == "Sleep"
+                        && snapshot.SchedulePresets[0].SlotMods[0] == 0,
+                    "global schedule preset library round-trips");
+                Assert(snapshot.FocusPresets.Count == 1
+                        && snapshot.FocusPresets[0].Id == "focus-1"
+                        && snapshot.FocusPresets[0].Slots[0].SequenceEqual(
+                            new[] { "Cooking", "Unknown.MissingWork" }),
+                    "global focus preset library round-trips");
+                Assert(snapshot.WorkPresets.Count == 1
+                        && snapshot.WorkPresets[0].Name == "Default Work"
+                        && snapshot.WorkPresets[0].WorkTypes.Contains("Cooking")
+                        && snapshot.WorkPresets[0].Givers["Cooking"].Count == 2
+                        && snapshot.WorkPresets[0].WorkTypeLabels["Cooking"] == "Cook",
+                    "global work preset library round-trips");
+
+                foreach (string forbidden in new[]
+                {
+                    "pawn", "pawnId", "mapUniqueId", "thingId", "anchorThingId",
+                    "pendingWorkRestore", "safeZoneRestore", "dressingAnchors"
+                })
+                {
+                    Assert(firstJson.IndexOf("\"" + forbidden + "\"",
+                            StringComparison.OrdinalIgnoreCase) < 0,
+                        "global config snapshot excludes save-local field: " + forbidden);
+                }
+                Assert(firstJson.IndexOf(root, StringComparison.Ordinal) < 0,
+                    "global config snapshot contains no absolute paths");
+                Assert(!Directory.Exists(backups),
+                    "export never writes a pre-import backup");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalConfigSettingsNormalize()
+        {
+            GlobalConfigSettingsData settings = new GlobalConfigSettingsData
+            {
+                UiRefreshIntervalTicks = 9999,
+                FocusPriorityColumns = 99,
+                WorkControlZoneColumn = false,
+                WorkControlZoneColumnVersion = 0,
+                EquipmentPrimaryMode = 99,
+                HuntingWeaponMode = 99,
+                AutoImportTagsMode = 99,
+                AutoImportSchedulerMode = -3,
+                AutoImportFocusMode = 7,
+                AutoImportTagsList = new List<string> { "  Field  ", "", "Field", "Colony" },
+                AutoImportSchedulerList = new List<string> { null!, "  Day ", "Day" },
+                AutoImportFocusList = null!,
+                SkillTintColors = new List<GlobalConfigSkillTintColorData>
+                {
+                    new GlobalConfigSkillTintColorData { Stop = 99, R = 2f, G = -1f, B = 0.5f }
+                },
+                QualityColors = new List<GlobalConfigQualityColorData>
+                {
+                    new GlobalConfigQualityColorData { Quality = -5, R = -2f, G = 1.5f, B = 0.25f }
+                },
+                WorkTypeColors = new List<GlobalConfigWorkTypeColorData>
+                {
+                    new GlobalConfigWorkTypeColorData { DefName = "  Cooking ", R = 2f, G = 0.5f, B = -1f },
+                    null!
+                },
+                SafeZoneDangerWeight = 500,
+                SafeZoneTemperatureWeight = -10,
+                SafeZoneEnvironmentWeight = 15,
+                SafeZoneDistanceWeight = 20,
+                SafeZoneComfortWeight = 75,
+                WorkTypeClothingTags = new List<GlobalConfigClothingTagData>
+                {
+                    new GlobalConfigClothingTagData { WorkTypeDefName = " Cooking ", TagName = " Field " },
+                    new GlobalConfigClothingTagData { WorkTypeDefName = "Cooking", TagName = "Other" },
+                    new GlobalConfigClothingTagData { WorkTypeDefName = "", TagName = "Ignored" }
+                },
+                RecommendationPins = new List<string> { " Patient ", null!, "Patient" },
+                PassionWeights = new List<GlobalConfigPassionWeightData>
+                {
+                    new GlobalConfigPassionWeightData { DefName = "Minor", Level0Score = 4 },
+                    null!
+                }
+            };
+
+            GlobalConfigSnapshotRules.Normalize(settings);
+
+            AssertEqual(250, settings.UiRefreshIntervalTicks);
+            AssertEqual(8, settings.FocusPriorityColumns);
+            Assert(settings.WorkControlZoneColumn
+                    && settings.WorkControlZoneColumnVersion == ZonePolicyRules.WorkControlZoneColumnSettingsVersion,
+                "legacy work control zone column migrates to the default");
+            AssertEqual((int)PrimaryControlMode.Secondary, settings.EquipmentPrimaryMode);
+            AssertEqual((int)HuntingWeaponMode.SearchRanged, settings.HuntingWeaponMode);
+            AssertEqual((int)AutoImportMode.None, settings.AutoImportTagsMode);
+            AssertEqual((int)AutoImportMode.None, settings.AutoImportSchedulerMode);
+            AssertEqual((int)AutoImportMode.None, settings.AutoImportFocusMode);
+            AssertSequence(new[] { "Field", "Colony" }, settings.AutoImportTagsList);
+            AssertSequence(new[] { "Day" }, settings.AutoImportSchedulerList);
+            Assert(settings.AutoImportFocusList != null && settings.AutoImportFocusList.Count == 0,
+                "null auto-import list resolves empty");
+            Assert(settings.SkillTintColors.Count == 1
+                    && settings.SkillTintColors[0].Stop == SkillTintRules.MaxStop
+                    && Math.Abs(settings.SkillTintColors[0].R - 1f) < 0.0001f
+                    && Math.Abs(settings.SkillTintColors[0].G) < 0.0001f,
+                "skill tint entries clamp stop and rgb");
+            Assert(settings.QualityColors.Count == 1
+                    && settings.QualityColors[0].Quality == 0
+                    && Math.Abs(settings.QualityColors[0].G - 1f) < 0.0001f,
+                "quality color entries clamp quality and rgb");
+            Assert(settings.WorkTypeColors.Count == 1
+                    && settings.WorkTypeColors[0].DefName == "Cooking"
+                    && Math.Abs(settings.WorkTypeColors[0].R - 1f) < 0.0001f
+                    && Math.Abs(settings.WorkTypeColors[0].B) < 0.0001f,
+                "WorkType color entries trim and clamp");
+            Assert(settings.SafeZoneDangerWeight == SafeZoneWeights.MaxWeight
+                    && settings.SafeZoneTemperatureWeight == SafeZoneWeights.MinWeight
+                    && settings.SafeZoneComfortWeight == 75,
+                "safe-zone weights clamp into 0..100");
+            Assert(settings.WorkTypeClothingTags.Count == 1
+                    && settings.WorkTypeClothingTags[0].WorkTypeDefName == "Cooking"
+                    && settings.WorkTypeClothingTags[0].TagName == "Field",
+                "WorkType clothing template trims and keeps one tag per WorkType");
+            AssertSequence(new[] { "Patient" }, settings.RecommendationPins);
+            Assert(settings.PassionWeights.Count == 1
+                    && settings.PassionWeights[0].DefName == "Minor",
+                "passion weights drop null entries");
+        }
+
+        private static void TestGlobalConfigInvalidPayloadsAbort()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "global-config.owconfig.json");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                Directory.CreateDirectory(root);
+                GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(path, backups);
+                int mutations = 0;
+                GlobalConfigImportOptions options = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = true,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = _ => { mutations++; return true; },
+                    ApplyProfiles = _ => { mutations++; return true; },
+                    ApplyEquipmentSets = _ => { mutations++; return true; },
+                    ApplySchedulePresets = _ => { mutations++; return true; },
+                    ApplyFocusPresets = _ => { mutations++; return true; },
+                    ApplyWorkPresets = _ => { mutations++; return true; }
+                };
+
+                File.WriteAllText(path, "{ not valid json");
+                AssertReadFails(service, GlobalConfigCode.InvalidFormat, "malformed JSON");
+                AssertImportAborts(service, options, GlobalConfigCode.InvalidFormat, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"other.format\",\"schemaVersion\":1,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.InvalidFormat, "wrong format tag");
+                AssertImportAborts(service, options, GlobalConfigCode.InvalidFormat, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":2,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.FutureSchema, "future schema");
+                AssertImportAborts(service, options, GlobalConfigCode.FutureSchema, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":0,\"settings\":{},\"profiles\":{},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.UnsupportedSchema, "unsupported schema");
+                AssertImportAborts(service, options, GlobalConfigCode.UnsupportedSchema, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":1,\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.MissingSection, "missing settings section");
+                AssertImportAborts(service, options, GlobalConfigCode.MissingSection, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":1,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.InvalidSection, "empty profiles section");
+                AssertImportAborts(service, options, GlobalConfigCode.InvalidSection, ref mutations);
+
+                File.WriteAllText(path,
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":1,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[{\"schemaVersion\":3,\"profile\":\"default\",\"workTypes\":{}}]},\"equipmentSets\":[{\"Id\":\"future-set\",\"Name\":\"Future\",\"SchemaVersion\":99}],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                AssertReadFails(service, GlobalConfigCode.FutureSchema, "future equipment set schema");
+                AssertImportAborts(service, options, GlobalConfigCode.FutureSchema, ref mutations);
+
+                File.Delete(path);
+                AssertReadFails(service, GlobalConfigCode.MissingFile, "missing snapshot file");
+                AssertImportAborts(service, options, GlobalConfigCode.MissingFile, ref mutations);
+                AssertEqual(0, mutations);
+                Assert(!Directory.Exists(backups),
+                    "invalid imports never write a backup or mutate state");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void AssertReadFails(GlobalConfigSnapshotService service,
+            string expectedCode, string label)
+        {
+            GlobalConfigReadResult result = service.Read(AllKnownGlobalConfigContext());
+            Assert(!result.Success, label + " must fail validation");
+            AssertEqual(expectedCode, result.ErrorCode);
+            Assert(result.Snapshot == null, label + " returns no snapshot");
+            Assert(result.Message.Length > 0, label + " reports a message");
+        }
+
+        private static void AssertImportAborts(GlobalConfigSnapshotService service,
+            GlobalConfigImportOptions options, string expectedCode, ref int mutations)
+        {
+            GlobalConfigImportResult result = service.Import(options);
+            Assert(!result.Success, "invalid file aborts import");
+            AssertEqual(expectedCode, result.ErrorCode);
+            AssertEqual(0, mutations);
+        }
+
+        private static void TestGlobalConfigMissingDefsAndModsPreserved()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "global-config.owconfig.json");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(path, backups);
+                Assert(service.Export(BuildGlobalConfigFixture(), true).Success,
+                    "fixture exports");
+
+                GlobalConfigReadResult read = service.Read(NoDefsGlobalConfigContext());
+                Assert(read.Success, "read succeeds with missing defs and mods: " + read.Message);
+                GlobalConfigSnapshot snapshot = read.Snapshot!;
+                List<SnapshotWarning> defWarnings = read.Warnings
+                    .Where(warning => warning.Code == SnapshotCode.MissingDef)
+                    .ToList();
+                List<SnapshotWarning> modWarnings = read.Warnings
+                    .Where(warning => warning.Code == GlobalConfigCode.MissingMod)
+                    .ToList();
+                foreach (string defName in new[]
+                {
+                    "Unknown.MissingApparel", "Unknown.MissingMeal",
+                    "Unknown.MissingAssign", "Unknown.MissingWork",
+                    "Unknown.MissingWorkType", "Unknown.MissingGiver"
+                })
+                {
+                    Assert(defWarnings.Any(warning => warning.DefName == defName),
+                        "missing def warning kept: " + defName);
+                }
+                foreach (string modName in new[]
+                {
+                    "Unknown.MissingMod", "Unknown.MissingActiveMod"
+                })
+                {
+                    Assert(modWarnings.Any(warning => warning.DefName == modName),
+                        "missing mod warning kept: " + modName);
+                }
+
+                Assert(snapshot.EquipmentSets[0].Cells[0].Alternatives.Any(
+                        alternative => alternative.DefName == "Unknown.MissingApparel")
+                        && snapshot.EquipmentSets[0].Inventory[0].Alternatives.Any(
+                            alternative => alternative.DefName == "Unknown.MissingMeal")
+                        && snapshot.SchedulePresets[0].Slots[1] == "Unknown.MissingAssign"
+                        && snapshot.FocusPresets[0].Slots[0].Contains("Unknown.MissingWork")
+                        && snapshot.WorkPresets[0].WorkTypes.Contains("Unknown.MissingWorkType")
+                        && snapshot.WorkPresets[0].Givers["Cooking"].Contains("Unknown.MissingGiver")
+                        && snapshot.Profiles!.Profiles[0].WorkTypes.ContainsKey("Unknown.MissingWorkType")
+                        && snapshot.Profiles.Profiles[0].Mods.Any(mod =>
+                            mod.PackageId == "Unknown.MissingMod"),
+                    "unknown defs and mods are preserved without stripping");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalConfigImportConfirmationBackupRollback()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(root, "global-config.owconfig.json");
+            string backups = Path.Combine(root, "backups");
+            string failedRoot = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    path, backups, null, null, () => fixedTime);
+                Assert(service.Export(BuildGlobalConfigFixture(), true).Success,
+                    "incoming snapshot exports");
+                GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
+
+                List<string> applied = new List<string>();
+                List<bool> autoRecommendHistory = new List<bool>();
+                bool failSchedule = false;
+                GlobalConfigImportOptions options = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = false,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = data =>
+                    {
+                        applied.Add("settings");
+                        autoRecommendHistory.Add(data.AutoRecommendNewColony);
+                        return true;
+                    },
+                    ApplyProfiles = data => { applied.Add("profiles"); return true; },
+                    ApplyEquipmentSets = data => { applied.Add("equipment"); return true; },
+                    ApplySchedulePresets = data =>
+                    {
+                        applied.Add("schedule");
+                        if (failSchedule)
+                        {
+                            failSchedule = false;
+                            return false;
+                        }
+                        return true;
+                    },
+                    ApplyFocusPresets = data => { applied.Add("focus"); return true; },
+                    ApplyWorkPresets = data => { applied.Add("work"); return true; }
+                };
+
+                GlobalConfigImportResult unconfirmed = service.Import(options);
+                Assert(!unconfirmed.Success, "import without confirmation fails");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, unconfirmed.ErrorCode);
+                AssertEqual(0, applied.Count);
+                Assert(!Directory.Exists(backups),
+                    "unconfirmed import writes no backup or mutation");
+
+                failSchedule = true;
+                options.ConfirmImport = true;
+                GlobalConfigImportResult failed = service.Import(options);
+                Assert(!failed.Success, "failing section aborts the import");
+                AssertEqual(GlobalConfigCode.ImportFailed, failed.ErrorCode);
+                string expectedBackup = Path.Combine(backups,
+                    "global-config-20261224123456.owconfig.json");
+                AssertEqual(expectedBackup, failed.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup exists at the fixed path");
+                string backupJson = File.ReadAllText(expectedBackup);
+                Assert(backupJson.IndexOf("Old Set", StringComparison.Ordinal) >= 0
+                        && backupJson.IndexOf("\"old\"", StringComparison.Ordinal) >= 0,
+                    "pre-import backup captures the previous global config");
+                Assert(autoRecommendHistory.Count >= 2
+                        && autoRecommendHistory[0] == false
+                        && autoRecommendHistory[1] == true,
+                    "failed import rolls back settings from the previous snapshot");
+                Assert(applied.Contains("schedule") && applied.Contains("work"),
+                    "all sections are applied through the import callbacks");
+
+                applied.Clear();
+                autoRecommendHistory.Clear();
+                string secondBackupRoot = Path.Combine(root, "second");
+                string secondPath = Path.Combine(secondBackupRoot, "global-config.owconfig.json");
+                string secondBackups = Path.Combine(secondBackupRoot, "backups");
+                GlobalConfigSnapshotService successService = new GlobalConfigSnapshotService(
+                    secondPath, secondBackups, null, null, () => fixedTime);
+                Assert(successService.Export(BuildGlobalConfigFixture(), true).Success,
+                    "incoming snapshot exports for success path");
+                GlobalConfigImportResult success = successService.Import(options);
+                Assert(success.Success, "confirmed import succeeds: " + success.Message);
+                Assert(success.BackupPath.Length > 0 && File.Exists(success.BackupPath),
+                    "successful import keeps its pre-import backup");
+                AssertSequence(new[] { "settings", "profiles", "equipment", "schedule", "focus", "work" },
+                    applied);
+                Assert(autoRecommendHistory.Count == 1 && autoRecommendHistory[0] == false,
+                    "successful import applies the incoming settings");
+                Assert(success.EquipmentSetCount == 1
+                        && success.SchedulePresetCount == 1
+                        && success.FocusPresetCount == 1
+                        && success.WorkPresetCount == 1,
+                    "import result reports section counts");
+
+                string blockedRoot = Path.Combine(failedRoot, "blocked");
+                string blockedPath = Path.Combine(blockedRoot, "global-config.owconfig.json");
+                string blockedBackups = Path.Combine(blockedRoot, "backups");
+                GlobalConfigSnapshotService blockedService = new GlobalConfigSnapshotService(
+                    blockedPath, blockedBackups, null, null, () => fixedTime);
+                Assert(blockedService.Export(BuildGlobalConfigFixture(), true).Success,
+                    "incoming snapshot exports for backup failure path");
+                Directory.CreateDirectory(blockedRoot);
+                File.WriteAllText(blockedBackups, "backup path is a file");
+                int blockedMutations = 0;
+                GlobalConfigImportOptions blockedOptions = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = true,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = _ => { blockedMutations++; return true; },
+                    ApplyProfiles = _ => { blockedMutations++; return true; },
+                    ApplyEquipmentSets = _ => { blockedMutations++; return true; },
+                    ApplySchedulePresets = _ => { blockedMutations++; return true; },
+                    ApplyFocusPresets = _ => { blockedMutations++; return true; },
+                    ApplyWorkPresets = _ => { blockedMutations++; return true; }
+                };
+                GlobalConfigImportResult blocked = blockedService.Import(blockedOptions);
+                Assert(!blocked.Success, "backup failure aborts the import");
+                AssertEqual(GlobalConfigCode.BackupFailed, blocked.ErrorCode);
+                AssertEqual(0, blockedMutations);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+                if (Directory.Exists(failedRoot))
+                {
+                    Directory.Delete(failedRoot, true);
+                }
+            }
+        }
+
+        private static void TestGlobalConfigUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string pathsPath = Path.Combine(root, "Source", "Config", "WorkConfigPaths.cs");
+            string coreModelPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshot.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshotService.cs");
+            string workPresetCorePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "WorkPresetData.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services",
+                "GlobalConfigService.cs");
+            string settingsPath = Path.Combine(root, "Source", "Config", "OrderedWorkSettings.cs");
+            string tabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            string sectionPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GlobalConfig.cs");
+            string dialogPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigConfirm.cs");
+            foreach (string path in new[]
+            {
+                pathsPath, coreModelPath, coreServicePath, workPresetCorePath,
+                adapterPath, settingsPath, tabsPath, sectionPath, dialogPath
+            })
+            {
+                Assert(File.Exists(path), "global config source file exists: " + path);
+            }
+
+            AssertEqual("global-config.owconfig.json", WorkConfigPaths.GlobalConfigFile);
+            AssertEqual("orderedwork.globalconfig", GlobalConfigSnapshot.CurrentFormat);
+            AssertEqual(1, GlobalConfigSnapshot.CurrentSchemaVersion);
+            string paths = File.ReadAllText(pathsPath);
+            foreach (string marker in new[]
+            {
+                "GlobalConfigFile = \"global-config.owconfig.json\"",
+                "GlobalConfigPath",
+                "BackupsDirectory"
+            })
+            {
+                Assert(paths.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "fixed global config path marker exists: " + marker);
+            }
+            string settings = File.ReadAllText(settingsPath);
+            Assert(settings.IndexOf("globalConfigPath", StringComparison.Ordinal) < 0
+                    && settings.IndexOf("globalConfigExportPath", StringComparison.Ordinal) < 0,
+                "global config path stays fixed and is never a configurable setting");
+
+            string coreModel = File.ReadAllText(coreModelPath);
+            string coreService = File.ReadAllText(coreServicePath);
+            string workPresetCore = File.ReadAllText(workPresetCorePath);
+            foreach (string text in new[] { coreModel, coreService, workPresetCore })
+            {
+                Assert(text.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                        && text.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                        && text.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0,
+                    "global config snapshot model and service stay in pure Core");
+            }
+            Assert(coreModel.IndexOf("orderedwork.globalconfig", StringComparison.Ordinal) >= 0
+                    && coreModel.IndexOf("CurrentSchemaVersion", StringComparison.Ordinal) >= 0
+                    && coreModel.IndexOf("exportedUtc", StringComparison.Ordinal) >= 0
+                    && coreService.IndexOf("FutureSchema", StringComparison.Ordinal) >= 0
+                    && coreService.IndexOf("MissingMod", StringComparison.Ordinal) >= 0
+                    && coreService.IndexOf("ConfirmationRequired", StringComparison.Ordinal) >= 0
+                    && coreService.IndexOf("global-config-", StringComparison.Ordinal) >= 0,
+                "Core snapshot model and service own format, schema, warnings and backup naming");
+
+            string adapter = File.ReadAllText(adapterPath);
+            foreach (string marker in new[]
+            {
+                "WorkConfigPaths.GlobalConfigPath",
+                "WorkConfigPaths.BackupsDirectory",
+                "EquipmentSetStore.LoadLibraryAll",
+                "EquipmentSetStore.SaveLibrary",
+                "EquipmentSetStore.DeleteLibrary",
+                "SchedulePresetStore.LoadLibraryAll",
+                "SchedulePresetStore.SaveLibrary",
+                "SchedulePresetStore.DeleteLibrary",
+                "WorkFocusPresetStore.LoadLibraryAll",
+                "WorkFocusPresetStore.SaveLibrary",
+                "WorkFocusPresetStore.DeleteLibrary",
+                "WorkPresetStore.List",
+                "WorkPresetStore.Save",
+                "WorkPresetStore.Delete",
+                "WorkConfigSerializer.SaveProfile",
+                "WorkConfigStore.SavePending",
+                "WorkConfigStore.SaveSelectedProfileName",
+                "WorkConfigStore.InvalidateCache",
+                "EquipmentSetStore.InvalidateCache",
+                "SchedulePresetStore.InvalidateCache",
+                "WorkFocusPresetStore.InvalidateCache",
+                "WorkTypeColorRegistry.Invalidate",
+                "WorkTypeTintRegistry.Invalidate",
+                "QualityColorRegistry.Invalidate",
+                "EquipmentCatalogBuilder.Invalidate",
+                "DefDatabase<WorkTypeDef>.GetNamedSilentFail",
+                "DefDatabase<WorkGiverDef>.GetNamedSilentFail",
+                "DefDatabase<ThingDef>.GetNamedSilentFail",
+                "DefDatabase<TimeAssignmentDef>.GetNamedSilentFail",
+                "LoadedModManager.RunningModsListForReading",
+                "Log.Warning",
+                "Log.ErrorOnce"
+            })
+            {
+                Assert(adapter.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config adapter marker exists: " + marker);
+            }
+            foreach (string forbidden in new[]
+            {
+                "TryGetLocalEquipmentConfig", "TryGetLocalScheduleConfig",
+                "TryGetLocalFocusConfig", "LocalEquipmentConfig", "LocalScheduleConfig",
+                "LocalFocusConfig", "SaveEquipmentConfigLocalStore",
+                "SaveScheduleConfigLocalStore", "SaveFocusConfigLocalStore",
+                "PawnWorkOrder", "Current.Game"
+            })
+            {
+                Assert(adapter.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "global config import/export never touches save-local containers: " + forbidden);
+            }
+
+            string tabs = File.ReadAllText(tabsPath);
+            Assert(tabs.IndexOf("GlobalConfigSection = \"general-global-config\"",
+                        StringComparison.Ordinal) >= 0
+                    && tabs.IndexOf("GlobalConfigSection", StringComparison.Ordinal) >= 0,
+                "settings tabs define the dedicated global configuration section");
+
+            string section = File.ReadAllText(sectionPath);
+            foreach (string marker in new[]
+            {
+                "DrawGlobalConfigSection",
+                "OrderedWork.Config.GlobalConfig.Export",
+                "OrderedWork.Config.GlobalConfig.Import",
+                "GlobalConfigService.ExportGlobalConfig",
+                "GlobalConfigService.ImportGlobalConfig",
+                "confirmOverwrite: true",
+                "confirmImport: true",
+                "Dialog_GlobalConfigConfirm",
+                "Messages.Message",
+                "Log.Warning",
+                "OrderedWork.Config.GlobalConfig.RestartRequired"
+            })
+            {
+                Assert(section.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config settings section marker exists: " + marker);
+            }
+            string dialog = File.ReadAllText(dialogPath);
+            Assert(dialog.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && dialog.IndexOf("UiPresetDialog.DrawActionRow", StringComparison.Ordinal) >= 0,
+                "global config confirmation uses a blocking modal window");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.GlobalConfig.Section",
+                "OrderedWork.Config.GlobalConfig.Info",
+                "OrderedWork.Config.GlobalConfig.Path",
+                "OrderedWork.Config.GlobalConfig.Export",
+                "OrderedWork.Config.GlobalConfig.ExportTip",
+                "OrderedWork.Config.GlobalConfig.Import",
+                "OrderedWork.Config.GlobalConfig.ImportTip",
+                "OrderedWork.Config.GlobalConfig.ExportSuccess",
+                "OrderedWork.Config.GlobalConfig.ImportSuccess",
+                "OrderedWork.Config.GlobalConfig.RestartRequired",
+                "OrderedWork.Config.GlobalConfig.ImportWarnings",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmButton",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmButton",
+                "OrderedWork.Config.GlobalConfig.MissingDefs",
+                "OrderedWork.Config.GlobalConfig.MissingMods",
+                "OrderedWork.Config.GlobalConfig.Error.MissingFile",
+                "OrderedWork.Config.GlobalConfig.Error.Unreadable",
+                "OrderedWork.Config.GlobalConfig.Error.InvalidFormat",
+                "OrderedWork.Config.GlobalConfig.Error.FutureSchema",
+                "OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema",
+                "OrderedWork.Config.GlobalConfig.Error.MissingSection",
+                "OrderedWork.Config.GlobalConfig.Error.InvalidSection",
+                "OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired",
+                "OrderedWork.Config.GlobalConfig.Error.BackupFailed",
+                "OrderedWork.Config.GlobalConfig.Error.ExportFailed",
+                "OrderedWork.Config.GlobalConfig.Error.ImportFailed",
+                "OrderedWork.Config.GlobalConfig.Error.Failed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+
+            string settingsExpose = Between(settings,
+                "public override void ExposeData()",
+                "private void NormalizeWorkTypeClothingTags()");
+            System.Text.RegularExpressions.MatchCollection scribeKeys =
+                System.Text.RegularExpressions.Regex.Matches(settingsExpose,
+                    "Scribe_(?:Values|Collections)\\.Look\\(ref [^,]+, \"([^\"]+)\"");
+            HashSet<string> persistedKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (System.Text.RegularExpressions.Match match in scribeKeys)
+            {
+                string key = match.Groups[1].Value;
+                if (key == "equipmentAutoPrimary" || key == "equipmentDeferWeaponsToSidearms"
+                    || key == "allowMeleeUnarmedHunting")
+                {
+                    continue;
+                }
+                persistedKeys.Add(key);
+            }
+            HashSet<string> dtoKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (System.Reflection.PropertyInfo property in
+                typeof(GlobalConfigSettingsData).GetProperties())
+            {
+                foreach (object attribute in property.GetCustomAttributes(
+                    typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false))
+                {
+                    if (attribute is System.Text.Json.Serialization.JsonPropertyNameAttribute named)
+                    {
+                        dtoKeys.Add(named.Name);
+                    }
+                }
+                Assert(adapter.IndexOf(property.Name, StringComparison.Ordinal) >= 0,
+                    "adapter mapping covers settings field: " + property.Name);
+            }
+            foreach (string key in persistedKeys)
+            {
+                Assert(dtoKeys.Contains(key),
+                    "global config settings snapshot covers persisted key: " + key);
             }
         }
 
