@@ -1,6 +1,6 @@
 # Measures & Aesthetics
 
-Status: In progress — T1 complete pending final runtime visual check (T7); T2–T7 planned.
+Status: In progress — T1–T3 complete pending final runtime visual check (T7); T4–T7 planned.
 
 Goal: remove the remaining Work Control scroll exception and standardize input, panel sizing/content fit, quality colors and Mod Config color customization across the mod.
 
@@ -28,11 +28,11 @@ Related:
   - Spec: S1, S2, S8 (auto-hide slice).
   - Route: `Source/Config/OrderedWorkSettings.cs`, `Source/OrderedWorkMod.cs`, `Source/Mod/OrderedWorkMod.GeneralTab.cs`, `Source/OrderedWork.Core/UiScrollRules.cs`, `Source/UI/Layout/UiScrollPane.cs`, `Source/UI/WorkPanel/WorkGridScrollView.cs`, `Source/UI/MainTab/MainTabWindow_WorkControl.cs`, `Source/UI/MainTab/WorkControlGrid.cs`, `Source/UI/Palette/WorkTypePaletteView.cs`, `Languages/{English,Spanish,SpanishLatin}/Keyed/OrderedWork.Config.xml`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
   - Commit: `<pending>`
-- T2: Standardize key capture and camera/time/movement input across active panels. Planned.
+- T2: Standardize key capture and camera/time/movement input across active panels. Done (this work; runtime visual check in T7).
   - Spec: S3.
   - Route: mod/window/dialog input handling (`Source/Mod/OrderedWorkMod*.cs`, `Source/UI/Dialogs/Dialog_*.cs`, `Source/UI/MainTab/*.cs`, `Source/UI/Layout/*.cs`), docs and tests.
   - Commit: `<pending>`
-- T3: Detail Find button font size and PawnPicker pawn portraits. Planned.
+- T3: Detail Find button font size and PawnPicker pawn portraits. Done (this work; runtime visual check in T7).
   - Spec: S4.
   - Route: `Source/UI/Dialogs/Dialog_WorkControlDetails*.cs`, `Source/UI/Dialogs/Dialog_PawnPicker.cs`, docs and tests.
   - Commit: `<pending>`
@@ -72,3 +72,9 @@ sobre el ultimo dll, ya comprobe y se ve muy bien el comportamiento. pero si not
 - Removed Work Control auto-hide scrollbar option/behavior (S2): deleted `OrderedWorkSettings.autoHideScrollbars`/Scribe/reset, General → Work Control checkbox, EN/ES/ES-LatAm `OrderedWork.Config.General.AutoHideScrollbars`/`...Tip` keys, `UiScrollRules.ShouldRevealTracks`, `UiScrollPane` `autoHide` parameters and reveal state, `WorkGridScrollView` recent-scroll tracking and palette/grid/Work Control plumbing. Tracks are now always drawn on real overflow; wheel/Shift/nested priority, drag/drop, explicit matrix track overrides and palette height stay unchanged. Old configs with the obsolete key are ignored safely.
 - Test-first: replaced the removed reveal test with `TestScrollRulesNoAutoHideOption` (source/key guard); observed RED before implementation (`removed auto-hide scrollbar code must not remain: autoHide (...OrderedWorkSettings.cs)`) then GREEN (all 352 tests pass).
 - Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 352/352 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed. Follow-up outside T1 allowed edit surfaces: `docs/reference/equipment-settings.md` still lists `Auto-hide scrollbars` in the General → Work Control settings summary; parent should authorize that doc update.
+### L3 — T2/T3 implementation
+
+- T2 (S3): added `Source/UI/Layout/UiWindowPolicy.cs` with workspace flags constants and `ApplyWorkspace(Window)` (`absorbInputAroundWindow=false`, `closeOnClickedOutside=false`, `forcePause=false`, `preventCameraMotion=false`, `focusWhenOpened=false`; resizeable/draggable/close flags preserved per window). Applied to workspace panels `Dialog_WorkControlDetails`, `Dialog_EquipmentEditor`, `Dialog_ZoneManager`, `Dialog_AnchorConfig`. Small chooser/preset/confirm pickers remain modal (`absorbInputAroundWindow=true`) and `MainTabWindow_WorkControl` is untouched as a vanilla main tab. Added a shared `FocusGuard`/`FocusGuardRect` bridge through vanilla `Window.CommonSearchWidget` (workspace windows override `CommonSearchWidget`/`QuickSearchWidgetRect`) so vanilla key bindings ignore movement/time keys while a text field owns keyboard focus; Escape still reaches window/inline-rename cancel; no Harmony patch, no polling loop, no new per-frame update work. Removed manual `UiCameraControls.HandlePanZoom` calls, Details `HandleTimeHotkeys`/`PlayTimeSound`, and the `UiCameraControls` helper code (file emptied pending parent deletion; no references remain) so vanilla camera pan/zoom and time speed/pause match no-panel exactly without duplicate movement.
+- T3 (S4): `Dialog_WorkControlDetails.DrawPawnNavigation` sets `GameFont.Small` explicitly (restores previous font) and sizes **Find**/`<`/`>` from measured widths via new pure `DetailsHeaderMetrics.FindButtonWidth`/`StepButtonWidth` (`FindMinWidth` 68, `StepMinWidth` 26, `NavigationHeight` 24). `Dialog_PawnPicker` draws a 32 px `PortraitsCache.Get(pawn, new Vector2(32f, 32f), Rot4.South)` portrait per row through `UiPresetDialog.DrawPickerRow`'s icon overload (widened to `Texture?`, null-safe, no static Pawn/Thing caches); `PresetDialogMetrics` adds `PickerIconSize` 24, `PickerIconRowInset` 8, `PickerIconReserve` = icon size + `CardInset` and `PickerRowWidth(maxLabelWidth, actions, hasIcon)`; PawnPicker initial width passes `hasIcon: true`, preserving 10-row cap/search/keys/zebra/hover.
+- Tests (test-first): added `TestWorkspaceWindowPolicy` (policy constants/source guards: workspace constructors call `UiWindowPolicy.ApplyWorkspace(this)`, no manual camera/time tokens remain, modal PawnPicker stays blocking), `TestDetailsHeaderNavigationMetrics`, `TestPickerRowIconWidth`, `TestDetailsAndPawnPickerPolish`; observed RED (compile failure for missing helpers) then GREEN. Suite 356 tests.
+- Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 356/356 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed.

@@ -73,10 +73,7 @@ namespace OrderedWork.UI
             doCloseButton = false;
             resizeable = true;
             draggable = true;
-            absorbInputAroundWindow = false;
-            closeOnClickedOutside = false;
-            preventCameraMotion = false;
-            focusWhenOpened = false;
+            UiWindowPolicy.ApplyWorkspace(this);
             LoadCatalog();
             LoadSet(initialSetId);
         }
@@ -84,6 +81,13 @@ namespace OrderedWork.UI
         public override Vector2 InitialSize => new Vector2(
             Mathf.Min(1040f, Mathf.Max(760f, Screen.width - 80f)),
             Mathf.Clamp(Screen.height - 120f, 620f, 836f));
+
+        public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
+
+        protected override Rect QuickSearchWidgetRect(Rect winRect, Rect inRect)
+        {
+            return UiWindowPolicy.FocusGuardRect;
+        }
 
         public override bool OnCloseRequest()
         {
@@ -97,7 +101,6 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            UiCameraControls.HandlePanZoom();
             if (Event.current.type == EventType.MouseDown)
             {
                 ClearInventoryDragState();

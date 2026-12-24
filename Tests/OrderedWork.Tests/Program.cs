@@ -441,6 +441,14 @@ namespace OrderedWork.Tests
                 TestScrollRulesExplicitOverflow);
             Run("Scroll sources never invert wheel axes through increment keybinds",
                 TestScrollRulesSourceHasNoKeybindAxisInversion);
+            Run("Workspace windows share non-blocking policy flags and vanilla input",
+                TestWorkspaceWindowPolicy);
+            Run("Details header navigation buttons size from measured labels",
+                TestDetailsHeaderNavigationMetrics);
+            Run("Picker row width reserves the icon gutter for portrait rows",
+                TestPickerRowIconWidth);
+            Run("Details navigation uses small font and PawnPicker draws portraits",
+                TestDetailsAndPawnPickerPolish);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -10868,6 +10876,147 @@ namespace OrderedWork.Tests
             string workGrid = File.ReadAllText(files[1]);
             Assert(workGrid.IndexOf("HorizontalScroll", StringComparison.Ordinal) >= 0,
                 "WorkGridScrollView uses the real Shift horizontal modifier");
+        }
+
+        private static void TestWorkspaceWindowPolicy()
+        {
+            Assert(!UiWindowPolicy.WorkspaceAbsorbInputAroundWindow,
+                "workspace windows must not absorb input around the window");
+            Assert(!UiWindowPolicy.WorkspaceCloseOnClickedOutside,
+                "workspace windows stay open on outside clicks");
+            Assert(!UiWindowPolicy.WorkspaceForcePause,
+                "workspace windows must not force pause");
+            Assert(!UiWindowPolicy.WorkspacePreventCameraMotion,
+                "workspace windows allow vanilla camera motion");
+            Assert(!UiWindowPolicy.WorkspaceFocusWhenOpened,
+                "workspace windows do not steal focus when opened");
+
+            string root = FindRepoRoot();
+            string policyPath = Path.Combine(root, "Source", "UI", "Layout", "UiWindowPolicy.cs");
+            Assert(File.Exists(policyPath), "UiWindowPolicy helper exists");
+            string policy = File.ReadAllText(policyPath);
+            Assert(policy.IndexOf("ApplyWorkspace(Window", StringComparison.Ordinal) >= 0,
+                "UiWindowPolicy exposes the workspace configuration method");
+            Assert(policy.IndexOf("absorbInputAroundWindow = WorkspaceAbsorbInputAroundWindow",
+                    StringComparison.Ordinal) >= 0,
+                "workspace policy assigns the shared absorb flag");
+            Assert(policy.IndexOf("preventCameraMotion = WorkspacePreventCameraMotion",
+                    StringComparison.Ordinal) >= 0,
+                "workspace policy assigns the shared camera flag");
+            Assert(policy.IndexOf("focusWhenOpened = WorkspaceFocusWhenOpened",
+                    StringComparison.Ordinal) >= 0,
+                "workspace policy assigns the shared focus flag");
+
+            string[] workspaceFiles =
+            {
+                Path.Combine(root, "Source", "UI", "Dialogs", "Dialog_WorkControlDetails.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs", "Dialog_EquipmentEditor.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs", "Dialog_ZoneManager.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs", "Dialog_AnchorConfig.cs")
+            };
+            string[] forbidden =
+            {
+                "UiCameraControls", "HandlePanZoom", "HandleTimeHotkeys", "PlayTimeSound",
+                "KeyBindingDefOf.MapDolly", "KeyBindingDefOf.MapZoom",
+                "KeyBindingDefOf.TimeSpeed", "KeyBindingDefOf.TogglePause"
+            };
+            foreach (string file in workspaceFiles)
+            {
+                Assert(File.Exists(file), "workspace window source exists: " + file);
+                string text = File.ReadAllText(file);
+                Assert(text.IndexOf("UiWindowPolicy.ApplyWorkspace(this)",
+                        StringComparison.Ordinal) >= 0,
+                    "workspace window applies UiWindowPolicy: " + file);
+                Assert(text.IndexOf("UiWindowPolicy.FocusGuard", StringComparison.Ordinal) >= 0,
+                    "workspace window exposes the text focus guard: " + file);
+                foreach (string token in forbidden)
+                {
+                    Assert(text.IndexOf(token, StringComparison.Ordinal) < 0,
+                        "manual camera/time handler must not remain: " + token + " (" + file + ")");
+                }
+            }
+
+            string cameraPath = Path.Combine(root, "Source", "UI", "Layout", "UiCameraControls.cs");
+            if (File.Exists(cameraPath))
+            {
+                string camera = File.ReadAllText(cameraPath);
+                Assert(camera.IndexOf("HandlePanZoom", StringComparison.Ordinal) < 0
+                        && camera.IndexOf("MapDolly_", StringComparison.Ordinal) < 0
+                        && camera.IndexOf("MapZoom_", StringComparison.Ordinal) < 0,
+                    "manual camera helper code must not remain");
+            }
+            string pawnPicker = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_PawnPicker.cs"));
+            Assert(pawnPicker.IndexOf("absorbInputAroundWindow = true",
+                    StringComparison.Ordinal) >= 0,
+                "PawnPicker stays a modal picker");
+        }
+
+        private static void TestDetailsHeaderNavigationMetrics()
+        {
+            AssertEqualFloat(DetailsHeaderMetrics.FindMinWidth,
+                DetailsHeaderMetrics.FindButtonWidth(0f));
+            AssertEqualFloat(DetailsHeaderMetrics.FindMinWidth,
+                DetailsHeaderMetrics.FindButtonWidth(30f));
+            float wideFind = DetailsHeaderMetrics.FindButtonWidth(120f);
+            Assert(wideFind > 120f, "Find button grows to fit a wider localized label");
+            AssertEqualFloat(DetailsHeaderMetrics.StepMinWidth,
+                DetailsHeaderMetrics.StepButtonWidth(0f));
+            AssertEqualFloat(DetailsHeaderMetrics.StepMinWidth,
+                DetailsHeaderMetrics.StepButtonWidth(8f));
+            float wideStep = DetailsHeaderMetrics.StepButtonWidth(40f);
+            Assert(wideStep > 40f, "Step button grows to fit a wider measured label");
+            Assert(DetailsHeaderMetrics.NavigationHeight > 0f,
+                "navigation button height is defined");
+        }
+
+        private static void TestPickerRowIconWidth()
+        {
+            AssertEqualFloat(PresetDialogMetrics.PickerIconSize + PresetDialogMetrics.CardInset,
+                PresetDialogMetrics.PickerIconReserve);
+            float withoutIcon = PresetDialogMetrics.PickerRowWidth(120f, null);
+            float withIcon = PresetDialogMetrics.PickerRowWidth(120f, null, true);
+            AssertEqualFloat(withoutIcon + PresetDialogMetrics.PickerIconReserve, withIcon);
+            Assert(withIcon > withoutIcon, "icon reserve widens the picker row");
+            AssertEqualFloat(PresetDialogMetrics.CardInset * 2f
+                    + PresetDialogMetrics.PickerIconReserve,
+                PresetDialogMetrics.PickerRowWidth(0f, null, true));
+            PresetRowAction[] actions = { PresetRowAction.Delete };
+            AssertEqualFloat(
+                PresetDialogMetrics.PickerRowWidth(120f, actions)
+                    + PresetDialogMetrics.PickerIconReserve,
+                PresetDialogMetrics.PickerRowWidth(120f, actions, true));
+        }
+
+        private static void TestDetailsAndPawnPickerPolish()
+        {
+            string root = FindRepoRoot();
+            string detailsPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.cs");
+            string details = File.ReadAllText(detailsPath);
+            int navStart = details.IndexOf("private void DrawPawnNavigation",
+                StringComparison.Ordinal);
+            int navEnd = details.IndexOf("private void StepPawn", navStart,
+                StringComparison.Ordinal);
+            Assert(navStart >= 0 && navEnd > navStart,
+                "Details pawn navigation method is present");
+            string nav = details.Substring(navStart, navEnd - navStart);
+            Assert(nav.IndexOf("GameFont.Small", StringComparison.Ordinal) >= 0,
+                "Details navigation buttons use GameFont.Small");
+            Assert(nav.IndexOf("Text.Font = previousFont", StringComparison.Ordinal) >= 0,
+                "Details navigation restores the previous font");
+            Assert(nav.IndexOf("DetailsHeaderMetrics", StringComparison.Ordinal) >= 0,
+                "Details navigation uses measured header metrics");
+
+            string pickerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_PawnPicker.cs");
+            string picker = File.ReadAllText(pickerPath);
+            Assert(picker.IndexOf("PortraitsCache.Get(pawn, new Vector2(32f, 32f), Rot4.South)",
+                    StringComparison.Ordinal) >= 0,
+                "PawnPicker requests a small pawn portrait per row");
+            Assert(picker.IndexOf("PresetDialogMetrics.PickerRowWidth(maxLabel, null, true)",
+                    StringComparison.Ordinal) >= 0,
+                "PawnPicker row width includes the portrait icon reserve");
         }
 
         private static string FindRepoRoot()

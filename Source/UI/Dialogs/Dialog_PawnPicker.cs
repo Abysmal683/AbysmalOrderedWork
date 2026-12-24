@@ -52,7 +52,7 @@ namespace OrderedWork.UI
                     maxLabel = Math.Max(maxLabel, UiPresetDialog.MeasureTextWidth(title));
                     PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                         pawns.Count,
-                        PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
+                        PresetDialogMetrics.PickerRowWidth(maxLabel, null, true), true, 0f,
                         StandardMargin, Verse.UI.screenWidth);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
@@ -100,21 +100,28 @@ namespace OrderedWork.UI
                     for (int i = 0; i < matches.Count; i++)
                     {
                         Pawn pawn = matches[i];
+                        if (pawn == null)
+                        {
+                            continue;
+                        }
                         Rect row = new Rect(0f,
                             i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                             view.width, PresetDialogMetrics.RowHeight);
                         string label = PawnLabel(pawn);
+                        RenderTexture? portrait = pawn != null
+                            ? PortraitsCache.Get(pawn, new Vector2(32f, 32f), Rot4.South)
+                            : null;
                         PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i, label,
-                            null, i == selectedIndex, label, null, null);
+                            null, i == selectedIndex, label, portrait, null);
                         if (hit.Kind == PresetRowHitKind.Select)
                         {
                             selectedIndex = i;
-                            Pick(pawn);
+                            Pick(pawn!);
                             return;
                         }
                         if (hit.Kind == PresetRowHitKind.Activate)
                         {
-                            Pick(pawn);
+                            Pick(pawn!);
                             return;
                         }
                     }

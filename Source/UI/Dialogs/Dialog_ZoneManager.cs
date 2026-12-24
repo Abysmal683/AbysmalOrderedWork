@@ -47,18 +47,21 @@ namespace OrderedWork.UI
             doCloseButton = false;
             resizeable = true;
             draggable = true;
-            absorbInputAroundWindow = false;
-            closeOnClickedOutside = false;
             closeOnCancel = true;
-            forcePause = false;
-            preventCameraMotion = false;
-            focusWhenOpened = false;
             doWindowBackground = true;
             drawShadow = true;
+            UiWindowPolicy.ApplyWorkspace(this);
         }
 
         public override Vector2 InitialSize => new Vector2(
             ZoneManagerMetrics.DefaultWindowWidth, ZoneManagerMetrics.DefaultWindowHeight);
+
+        public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
+
+        protected override Rect QuickSearchWidgetRect(Rect winRect, Rect inRect)
+        {
+            return UiWindowPolicy.FocusGuardRect;
+        }
 
         public override void PreOpen()
         {

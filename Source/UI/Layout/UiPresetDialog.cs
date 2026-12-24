@@ -59,6 +59,9 @@ namespace OrderedWork.UI.Layout
         public const float WideActionWidth = 78f;
         public const float CompactActionWidth = 62f;
         public const float CardInset = 6f;
+        public const float PickerIconSize = 24f;
+        public const float PickerIconRowInset = 8f;
+        public const float PickerIconReserve = PickerIconSize + CardInset;
         public const float LabelColumnWidth = 96f;
         public const float LabelRightPadding = 8f;
         public const float ErrorRowHeight = 18f;
@@ -192,11 +195,21 @@ namespace OrderedWork.UI.Layout
         public static float PickerRowWidth(float maxLabelWidth,
             IReadOnlyList<PresetRowAction>? rowActions)
         {
+            return PickerRowWidth(maxLabelWidth, rowActions, false);
+        }
+
+        public static float PickerRowWidth(float maxLabelWidth,
+            IReadOnlyList<PresetRowAction>? rowActions, bool hasIcon)
+        {
             float actionsWidth = ActionsWidth(rowActions, Gap);
             float labelPart = maxLabelWidth > 0f
                 ? maxLabelWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
                     + LabelRightPadding
                 : 0f;
+            if (hasIcon)
+            {
+                labelPart += PickerIconReserve;
+            }
             return labelPart + CardInset * 2f
                 + (actionsWidth > 0f ? actionsWidth + Gap : 0f);
         }
@@ -814,7 +827,7 @@ namespace OrderedWork.UI.Layout
         }
 
         public static PresetRowHit DrawPickerRow(Rect row, int rowIndex, string label,
-            string? detail, bool selected, string? tooltip, Texture2D? icon,
+            string? detail, bool selected, string? tooltip, Texture? icon,
             IReadOnlyList<PresetRowButton>? buttons)
         {
             PresetRowHit hit = default(PresetRowHit);
@@ -844,7 +857,8 @@ namespace OrderedWork.UI.Layout
                 labelRect.height);
             if (icon != null)
             {
-                float iconSize = Mathf.Min(24f, Mathf.Max(0f, labelRect.height - 8f));
+                float iconSize = Mathf.Min(PresetDialogMetrics.PickerIconSize,
+                    Mathf.Max(0f, labelRect.height - PresetDialogMetrics.PickerIconRowInset));
                 float iconY = labelRect.y + Mathf.Max(0f, (labelRect.height - iconSize) * 0.5f);
                 Rect iconRect = new Rect(labelRect.x + PresetDialogMetrics.CardInset, iconY,
                     iconSize, iconSize);

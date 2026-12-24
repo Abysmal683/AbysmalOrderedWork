@@ -39,11 +39,7 @@ namespace OrderedWork.UI
             doCloseButton = false;
             resizeable = true;
             draggable = false;
-            absorbInputAroundWindow = false;
-            closeOnClickedOutside = false;
-            forcePause = false;
-            preventCameraMotion = false;
-            focusWhenOpened = false;
+            UiWindowPolicy.ApplyWorkspace(this);
         }
 
         /// <summary>Opens this pawn's detail window directly on the Equipment tab.</summary>
@@ -61,6 +57,13 @@ namespace OrderedWork.UI
 
         public override Vector2 InitialSize => new Vector2(
             ScheduleTabMetrics.DefaultWindowWidth, ScheduleTabMetrics.DefaultWindowHeight);
+
+        public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
+
+        protected override Rect QuickSearchWidgetRect(Rect winRect, Rect inRect)
+        {
+            return UiWindowPolicy.FocusGuardRect;
+        }
 
         private bool resizerConfigured;
 
@@ -106,8 +109,6 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            HandleTimeHotkeys();
-            UiCameraControls.HandlePanZoom();
             EnforceMinimumWindowSize();
             windowDragPriority.Begin();
             draggable = false;
@@ -222,24 +223,44 @@ namespace OrderedWork.UI
 
         private void DrawPawnNavigation(Rect inRect)
         {
-            Rect search = new Rect(inRect.xMax - 152f, 0f, 68f, 24f);
-            Rect left = new Rect(inRect.xMax - 82f, 0f, 26f, 24f);
-            Rect right = new Rect(inRect.xMax - 52f, 0f, 26f, 24f);
-            if (Widgets.ButtonText(search, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Find", "Find")))
+            GameFont previousFont = Text.Font;
+            try
             {
-                Find.WindowStack.Add(new Dialog_PawnPicker(detailPawns, SetPawn));
+                Text.Font = GameFont.Small;
+                string findLabel = OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.Main.Find", "Find");
+                float findWidth = DetailsHeaderMetrics.FindButtonWidth(
+                    UiPresetDialog.MeasureTextWidth(findLabel, GameFont.Small));
+                float stepWidth = DetailsHeaderMetrics.StepButtonWidth(Mathf.Max(
+                    UiPresetDialog.MeasureTextWidth("<", GameFont.Small),
+                    UiPresetDialog.MeasureTextWidth(">", GameFont.Small)));
+                float height = DetailsHeaderMetrics.NavigationHeight;
+                float rightEdge = inRect.xMax - DetailsHeaderMetrics.RightInset;
+                Rect right = new Rect(rightEdge - stepWidth, 0f, stepWidth, height);
+                Rect left = new Rect(right.x - DetailsHeaderMetrics.StepGap - stepWidth,
+                    0f, stepWidth, height);
+                Rect search = new Rect(left.x - DetailsHeaderMetrics.SearchStepGap - findWidth,
+                    0f, findWidth, height);
+                if (Widgets.ButtonText(search, findLabel))
+                {
+                    Find.WindowStack.Add(new Dialog_PawnPicker(detailPawns, SetPawn));
+                }
+                if (Widgets.ButtonText(left, "<"))
+                {
+                    StepPawn(-1);
+                }
+                if (Widgets.ButtonText(right, ">"))
+                {
+                    StepPawn(1);
+                }
+                TooltipHandler.TipRegion(left, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Previous", "Previous colonist"));
+                TooltipHandler.TipRegion(right, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Next", "Next colonist"));
+                TooltipHandler.TipRegion(search, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.SearchTip", "Search another colonist without closing details"));
             }
-            if (Widgets.ButtonText(left, "<"))
+            finally
             {
-                StepPawn(-1);
+                Text.Font = previousFont;
             }
-            if (Widgets.ButtonText(right, ">"))
-            {
-                StepPawn(1);
-            }
-            TooltipHandler.TipRegion(left, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Previous", "Previous colonist"));
-            TooltipHandler.TipRegion(right, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Next", "Next colonist"));
-            TooltipHandler.TipRegion(search, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.SearchTip", "Search another colonist without closing details"));
         }
 
         private void StepPawn(int delta)
@@ -274,68 +295,6 @@ namespace OrderedWork.UI
             Find.Selector.ClearSelection();
             Find.Selector.Select(pawn, true, false);
         }
-        private static void HandleTimeHotkeys()
-        {
-            Event current = Event.current;
-            if (current == null || current.type != EventType.KeyDown
-                || current.control || current.alt || current.shift
-                || Find.TickManager == null)
-            {
-                return;
-            }
-
-            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Normal))
-            {
-                Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
-                PlayTimeSound(TimeSpeed.Normal);
-                current.Use();
-                return;
-            }
-            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Fast))
-            {
-                Find.TickManager.CurTimeSpeed = TimeSpeed.Fast;
-                PlayTimeSound(TimeSpeed.Fast);
-                current.Use();
-                return;
-            }
-            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Superfast))
-            {
-                Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
-                PlayTimeSound(TimeSpeed.Superfast);
-                current.Use();
-                return;
-            }
-            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TimeSpeed_Ultrafast))
-            {
-                Find.TickManager.CurTimeSpeed = TimeSpeed.Ultrafast;
-                PlayTimeSound(TimeSpeed.Ultrafast);
-                current.Use();
-                return;
-            }
-            if (UiKeyBindings.IsEvent(current, KeyBindingDefOf.TogglePause))
-            {
-                Find.TickManager.TogglePaused();
-                PlayTimeSound(Find.TickManager.Paused
-                    ? TimeSpeed.Paused : TimeSpeed.Normal);
-                current.Use();
-            }
-        }
-        private static void PlayTimeSound(TimeSpeed speed)
-        {
-            try
-            {
-                MethodInfo? method = typeof(TimeControls).GetMethod("PlaySoundOf",
-                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-                if (method != null)
-                {
-                    method.Invoke(null, new object[] { speed });
-                }
-            }
-            catch (Exception)
-            {
-            }
-        }
-
         private void DrawScrollableTab(Rect content, System.Action<Rect> draw, float minWidth, float minHeight)
         {
             UiScrollPane.Draw(content, ref detailTabScroll, minHeight, this,

@@ -2,14 +2,14 @@
 
 Last updated: **2026-12-23**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **352/352**, localization **0/0**.
+Automated state: build **0/0**, tests **356/356**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 352 tests pass.
+- [x] 356 tests pass.
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.
@@ -25,11 +25,12 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 - [x] Strict safe-zone active/visible threat rules covered: downed/sleeping/unconscious/dormant-inactive/invisible-undetected excluded, visible/detected and too-many conditions, in-area standable requirement, no-resolved-area fallback, per-pawn selection preserved, diagnostics reason counts (suite 317).
 - [x] Hunting state machine covered: legacy migration, 3-state decision, special-weapon exclusion, effective-range priority/tie-breaks, forced hunts and cancel/negative-search backoff; logs routed to Equipment/EquipmentVerbose (suite 322).
 - [x] Zones button relocation and anchors refinements covered: Work Control top bar without Zones + clamped zone-column toggle, Details Zone switch+Zones row metrics, route-corridor search union, worn/pending no-downgrade comparison, objective-anchor release without objective-cell deposit, direct next-WorkType cycle (suite 327).
-- [x] Config module tabs covered: six-tab order/labels/unique section mapping (`SettingsTabs`) and per-tab isolated scroll offsets/measured heights (`SettingsTabScrollState`), plus `pwsh scripts/verify.ps1` (build 0/0, tests 352/352, localization 0/0).
+- [x] Config module tabs covered: six-tab order/labels/unique section mapping (`SettingsTabs`) and per-tab isolated scroll offsets/measured heights (`SettingsTabScrollState`), plus `pwsh scripts/verify.ps1` (build 0/0, tests 356/356, localization 0/0).
 - [x] Scroll unification T2/T3 part B covered: new pure `UiScrollRules.SnapScroll`/`ResolveOverflow` tests (plus `ShouldRevealTracks` until removed by measures-aesthetics T1), all remaining surfaces migrated onto `UiScrollPane`/`WorkGridScrollView` (SplitMerge columns with snap, OrderEditor, UiDragList, WorkControlGrid explicit tracks above matrix, horizontal-only palette with auto-hide until T1 removed it), grep proof of zero raw `Widgets.BeginScrollView`/custom track code outside the core, dead `SplitMerge.ScrollbarTip` removed and `SplitMerge.Tip` reworded EN/ES/ES-LatAm parity (suite 352; build 0/0; localization 0/0).
 - [x] Measures & aesthetics T1 covered: Work Control auto-hide scrollbar option/behavior removed (`OrderedWorkSettings.autoHideScrollbars`/Scribe/reset, General checkbox, EN/ES/ES-LatAm keys, `UiScrollRules.ShouldRevealTracks`, `UiScrollPane` autoHide/reveal state, `WorkGridScrollView` recent-scroll state, palette/grid plumbing), old configs ignore the obsolete key, overflow tracks always drawn; `TestScrollRulesNoAutoHideOption` source/key guard replaces the removed reveal test; suite 352 (build 0/0; localization 0/0).
+- [x] Measures & aesthetics T2/T3 covered: `UiWindowPolicy` workspace non-blocking flags and `CommonSearchWidget` text focus guard applied to Details, Equipment Editor, Zone Manager and Anchor Config; manual `UiCameraControls`/`HandlePanZoom`/`HandleTimeHotkeys`/`PlayTimeSound` removed with modal pickers unchanged; `DetailsHeaderMetrics`/`GameFont.Small` Details navigation and `Dialog_PawnPicker` 32 px portraits with `PickerIconReserve`/`PickerRowWidth(..., hasIcon:true)`; `TestWorkspaceWindowPolicy`, `TestDetailsHeaderNavigationMetrics`, `TestPickerRowIconWidth`, `TestDetailsAndPawnPickerPolish`; suite 356 (build 0/0; localization 0/0).
 - [x] Module master switches covered: Focus planning gate (`focusPlanningEnabled` defaults/resolution) and hidden Focus Schedule layout; Zones/Safe zones root gates (`zoneSystemEnabled`, `safeZoneModuleEnabled` defaults/absence compatibility, feature = zones && safe module, existing safe default beneath roots), UI visibility/release attribution rules, hidden-zones Schedule layout with no gap/height, compact Zone Manager safe-hidden layout, gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout` zero slots) and safe-zone hidden column rules; suite 336.
-- [x] Frame optimization batch covered: `UiRefreshRules` default/min/max/clamp/resolve and freshness boundary/clock-reset/new-game snapshot reuse; `FrameTimingRules.ElapsedMilliseconds` and `FrameTimingAccumulator` accumulation, frame-window emission, InvariantCulture summary formatting/reset, clock reset and invalid-sample sanitization (suite 343 at that batch; suite 352 now; build 0/0; localization 0/0).
+- [x] Frame optimization batch covered: `UiRefreshRules` default/min/max/clamp/resolve and freshness boundary/clock-reset/new-game snapshot reuse; `FrameTimingRules.ElapsedMilliseconds` and `FrameTimingAccumulator` accumulation, frame-window emission, InvariantCulture summary formatting/reset, clock reset and invalid-sample sanitization (suite 343 at that batch; suite 356 now; build 0/0; localization 0/0).
 - [ ] Runtime frame-time check with a large colony using the Work Control log category (aggregated summary every 250 frames or 60 ticks) and the General → Work Control refresh slider; gameplay/job timing must stay unchanged.
 
 ## Completed cleanup

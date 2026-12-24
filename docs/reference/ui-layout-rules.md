@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-23** (scroll unification T2/T3 part B + measures-aesthetics T1: every remaining surface on `UiScrollPane` with shared tracks, overflow-only gutters, row snap, explicit grid tracks and always-drawn overflow tracks (auto-hide option removed); suite 352; frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336).
+Last reviewed: **2026-12-23** (scroll unification T2/T3 part B + measures-aesthetics T1: every remaining surface on `UiScrollPane` with shared tracks, overflow-only gutters, row snap, explicit grid tracks and always-drawn overflow tracks (auto-hide option removed); suite 352; frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336; measures-aesthetics T2/T3 standardize workspace windows through UiWindowPolicy (non-blocking flags + text focus guard through vanilla CommonSearchWidget), remove manual camera/time handlers, fix Details Find/step navigation font and add PawnPicker portraits with icon row reserve; suite 356).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -252,12 +252,39 @@ Margin is outside the background. Padding is inside it.
   former left green strip is gone, and the number/level columns are measured with
   `UiSpacing.FitLabelWidth` so two-digit values are not elided.
 
+## Window input policy
+
+- Workspace panels (`Dialog_WorkControlDetails`, `Dialog_EquipmentEditor`,
+  `Dialog_ZoneManager`, `Dialog_AnchorConfig`) call `UiWindowPolicy.ApplyWorkspace(this)` in
+  their constructors, which sets `absorbInputAroundWindow`, `closeOnClickedOutside`,
+  `forcePause`, `preventCameraMotion` and `focusWhenOpened` false while preserving per-window
+  resizeable/draggable/close flags. Vanilla camera pan/zoom, time speed/pause and movement keys
+  therefore behave exactly as with no panel open; no manual camera/time handler remains
+  (`UiCameraControls` is removed) and no Harmony patch is added.
+- Text fields in workspace panels use `UiWindowPolicy.FocusGuard` through the vanilla
+  `Window.CommonSearchWidget` hook (and `UiWindowPolicy.FocusGuardRect` off-screen): while a
+  text field owns keyboard focus, vanilla key bindings skip movement/time keys so typing never
+  drives the map or clock; Escape still reaches the window/inline-rename cancel handler, with no
+  polling loop or per-frame update work.
+- Modal chooser/preset/confirm pickers stay modal (`absorbInputAroundWindow = true`, default
+  `preventCameraMotion = true`): `Dialog_AnchorSearch`, `Dialog_EquipmentInventoryPicker`,
+  `Dialog_EquipmentSetLoad`, `Dialog_EquipmentSetName`, `Dialog_EquipmentSetPicker`,
+  `Dialog_EquipmentUnsaved`, `Dialog_FocusPreset`, `Dialog_PawnPicker`,
+  `Dialog_SafeZoneCandidatePicker`, `Dialog_SafeZoneScopePicker`, `Dialog_SchedulePreset`,
+  `Dialog_SkillFilter`, `Dialog_WorkPreset`, `Dialog_ZonePicker`,
+  `Dialog_ZoneManagerApplyAllNormalZone`, `Dialog_ZoneDeleteConfirm`,
+  `Dialog_ZoneColorPicker`/`Dialog_ColorPickerBase`, `WorkTypeComboWindow`,
+  `WorkPanelAddTypeWindow`, `Dialog_SearchableStuff` and `Dialog_VseExpertise`. Modal windows
+  intentionally block game input/camera while open. `MainTabWindow_WorkControl` is a vanilla
+  main tab, not a workspace dialog, and is unchanged.
+
 ## Zone Manager window
 
 - `Dialog_ZoneManager` (`Source/UI/Dialogs/Dialog_ZoneManager.cs`) draws its title with
-  `UiPresetDialog.DrawFrame`, is resizable and draggable, and stays non-modal
-  (`absorbInputAroundWindow`/`forcePause`/`preventCameraMotion`/`focusWhenOpened` false);
-  `PreOpen` clears focus and sets the vanilla resizer minimum; camera/time keys stay active.
+  `UiPresetDialog.DrawFrame`, is resizable and draggable, applies
+  `UiWindowPolicy.ApplyWorkspace(this)` (non-blocking workspace flags and text focus guard, no
+  manual camera/time handler); `PreOpen` clears focus and sets the vanilla resizer minimum;
+  vanilla camera/time keys stay active and match no-panel exactly.
 - `ZoneManagerMetrics` (`Source/UI/Layout/WorkPanelLayout.cs`) owns the pure numbers:
   `DefaultWindowWidth` 560, `DefaultWindowHeight` 540, `MinWindowWidth` 460,
   `MinWindowHeight` 420, `RowHeight` 28, `RowGap` 6, `SwatchSize` 18, `InlineButtonWidth` 64,
@@ -441,11 +468,16 @@ Margin is outside the background. Padding is inside it.
   `PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin, rowHeight, rowGap)`
   and `PickerWindowSize(rowCount, rowWidth, hasSearch, footerHeight, windowMargin,
   screenWidth, rowHeight, rowGap)` let a picker keep custom row metrics through the same
-  content-capped/capped-at-10-rows math; `UiPresetDialog.DrawPickerRow` adds an icon overload
-  (`Texture2D? icon` drawn at up to 24 px left of the label and shifting the text rect, used by
-  `Dialog_EquipmentInventoryPicker`). Migrated pickers: `WorkTypeComboWindow` (Work Control Work
+  content-capped/capped-at-10-rows math; `UiPresetDialog.DrawPickerRow` has an icon overload
+  (`Texture? icon` drawn at up to `PresetDialogMetrics.PickerIconSize` 24 px left of the label
+  with `PickerIconRowInset` 8 and shifting the text rect; `PickerRowWidth(maxLabelWidth,
+  rowActions, hasIcon)` reserves `PickerIconReserve` = icon size + card inset, used by
+  `Dialog_EquipmentInventoryPicker` and `Dialog_PawnPicker`, whose rows draw 32 px pawn
+  portraits from `PortraitsCache.Get(pawn, new Vector2(32f, 32f), Rot4.South)` with no static
+  Pawn/Thing cache and null handling). Migrated pickers: `WorkTypeComboWindow` (Work Control Work
   filter, search by name or giver, `Any` row with `OrderedWork.WorkControl.AnyTip`),
-  `Dialog_SkillFilter` (searchless toggle picker on default rows), `Dialog_PawnPicker` (search),
+  `Dialog_SkillFilter` (searchless toggle picker on default rows), `Dialog_PawnPicker` (search,
+  portrait icon rows),
   `Dialog_AnchorSearch` (search, 44 px rows with 4 px gap, two-line rows) and
   `Dialog_EquipmentInventoryPicker` (search, definition icon); all draggable, non-resizable,
   content-capped at 10 rows with scroll beyond, no default selection and zebra/hover rows.

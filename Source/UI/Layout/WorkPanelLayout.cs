@@ -1034,4 +1034,39 @@ namespace OrderedWork.UI.Layout
             return rows;
         }
     }
+
+    /// <summary>
+    /// Pure metrics for the Details header navigation (Find / previous / next).
+    /// Labels are measured in the small font so the buttons keep their normalized
+    /// height/size and localized labels fit cleanly.
+    /// </summary>
+    public static class DetailsHeaderMetrics
+    {
+        public const float NavigationHeight = UiSpacing.ControlHeight;
+        public const float FindMinWidth = 68f;
+        public const float StepMinWidth = 26f;
+        public const float SearchStepGap = UiSpacing.Micro;
+        public const float StepGap = UiSpacing.Pad;
+        public const float RightInset = 26f;
+
+        public static float FindButtonWidth(float measuredLabelWidth)
+        {
+            if (measuredLabelWidth <= 0f)
+            {
+                return FindMinWidth;
+            }
+            float wanted = measuredLabelWidth + UiSpacing.Pad * 2f + UiSpacing.Micro;
+            return wanted < FindMinWidth ? FindMinWidth : wanted;
+        }
+
+        public static float StepButtonWidth(float measuredLabelWidth)
+        {
+            if (measuredLabelWidth <= 0f)
+            {
+                return StepMinWidth;
+            }
+            float wanted = measuredLabelWidth + UiSpacing.Pad * 2f;
+            return wanted < StepMinWidth ? StepMinWidth : wanted;
+        }
+    }
 }

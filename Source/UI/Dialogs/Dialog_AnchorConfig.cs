@@ -43,16 +43,22 @@ namespace OrderedWork.UI
                 ? AllWorkTypeNames()
                 : new List<string>(originalWorkTypes);
             doCloseX = true;
-            absorbInputAroundWindow = true;
             draggable = true;
-            forcePause = false;
             closeOnAccept = true;
             closeOnCancel = true;
+            UiWindowPolicy.ApplyWorkspace(this);
             optionalTitle = T("OrderedWork.Equipment.DressingAnchorConfigTitle",
                 "Dressing anchor configuration");
         }
 
         public override Vector2 InitialSize => new Vector2(520f, 640f);
+
+        public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
+
+        protected override Rect QuickSearchWidgetRect(Rect winRect, Rect inRect)
+        {
+            return UiWindowPolicy.FocusGuardRect;
+        }
 
         public override void DoWindowContents(Rect inRect)
         {
