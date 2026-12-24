@@ -1,8 +1,9 @@
-# Runtime WorkGiverDef copies per WorkType — evaluation
+# Runtime WorkGiverDef copies per WorkType — evidence evaluation ("curado y desenglose")
 
-Status: evaluated / proposed (not implemented in this task)
+Status: evaluated with real evidence; not implemented
 Date: 2026-12-23
-Related: `odd/tasks/module-master-switches.md` (S6), `docs/reference/save-and-config.md` §4.1 (giver identity), `odd/tasks/split-merge-safety.md`
+Evidence audit: 2026-12-24
+Related: `odd/tasks/module-master-switches.md` (S6/T4), `docs/reference/save-and-config.md` §4.1 (giver identity), `odd/tasks/split-merge-safety.md`
 
 ## Question
 
@@ -12,141 +13,617 @@ WorkType with independent ordering/priority, without forking the vanilla def or 
 third-party mod? This document records the evaluation only; no code, settings, schema or UI
 was added.
 
-## Evidence
+## Bottom line
 
-- Vanilla Core already ships duplicate `WorkGiverDef` definitions that share the same
-  `giverClass` under different defNames and WorkTypes, proving the engine and def system
-  tolerate multiple def instances of the same giver implementation:
-  - `ConstructDeliverResourcesToFrames` and `ConstructDeliverResourcesToBlueprints`
-    (Construction) vs `DeliverResourcesToFrames` and `DeliverResourcesToBlueprints`
-    (Hauling) are distinct defs with the same giver class, each with its own `workType`
-    and `priorityInType`.
-  - `docs/reference/save-and-config.md` §4.1 also records `WorkGiver_DoBill` in 18 defs and
-    `ConstructDeliverResourcesToFrames`/`ToBlueprints` in both Construction and Hauling
-    under different defNames; duplicate `workType + priority` also occurs in Core.
-- Work items are keyed by **defName**, never by `giverClass` or priority
-  (`Source/Config/WorkConfigModels.cs`: `GiverConfig.DefName`; `docs/reference/save-and-config.md`
-  §4.1). A copy therefore needs a deterministic, stable defName and must be treated as its
-  own giver identity.
-- Ordered Work already mutates the def database at startup and rebuilds the derived
-  WorkType lists: `Source/Startup/DynamicWorkTypeFactory.cs` creates split `WorkTypeDef`s,
-  calls `DefDatabase<WorkTypeDef>.Add(def)`, runs `PostLoad()`, rebuilds
-  `workTypeDef.workGiversByPriority` from `DefDatabase<WorkGiverDef>.AllDefsListForReading`,
-  and injects WorkTab columns (including resetting `WorkTab.Controller.allColumns` when
-  present). `Source/Startup/OrderedWorkStartup.cs` (`ApplyProfile`, `RebuildCaches`) already
-  rewrites `WorkGiverDef.workType`/`priorityInType` from the active profile, rebuilds every
-  `workType.workGiversByPriority`, hides stale `OrderedWork_` WorkTypes, and invalidates
-  `WorkOrderService`'s WorkType cache.
-- Per-pawn giver order overrides are stored by defName and applied by Harmony postfixes
-  (`Source/Services/WorkGiverOrderService.cs`: `PawnWorkGiverOrder.workTypeDefName` +
-  `giverDefNames`, `TryReorder`, `AppendRuntimeGivers`); `Source/Harmony/WorkGiverOrderPatch.cs`
-  reorders `Pawn_WorkSettings.WorkGiversInOrderNormal`/`Emergency`, and
-  `Source/Harmony/HiddenWorkTypePatches.cs` reorders/refreshes the per-pawn cache through
-  `CacheWorkGiversInOrder` (`HiddenWorkTypeService.RefreshPawn`). Any new defName that enters
-  the def database therefore flows through the existing per-pawn order path once caches are
-  rebuilt.
-- The global giver order already falls back to live `DefDatabase<WorkGiverDef>` entries for
-  a WorkType (`WorkGiverOrderService.GetGlobalOrder`), and Split/Merge/Order is profile-backed
-  with ownership moves/reverts keyed by defName (`Source/Mod/SplitMerge/*`,
-  `Source/Config/WorkConfigReconciler.cs`).
-- Profile persistence uses schema-versioned canonical JSON (`WorkConfigStore.CurrentSchemaVersion`
-  = 3, strict schema check in `WorkConfigSerializer.TryLoad`), pending files promoted at startup
-  (`WorkConfigStore.PromotePending` in `OrderedWorkStartup`), and reconciliation of live defs
-  against the profile (`WorkConfigProfileService.ReconcileWithLive`).
+- **Vanilla proves engine tolerance, not a trivial toggle.** Core and the five DLCs contain
+  multiple concrete `WorkGiverDef` instances that share a `giverClass` across different
+  WorkTypes (and even within one WorkType). They are separate static XML defs with distinct
+  `defName`s, WorkTypes, priorities and field sets; they are not one def attached to two
+  WorkTypes.
+- **Runtime copy creation is technically feasible** through Ordered Work's existing startup
+  def-injection path (`DefDatabase<WorkTypeDef>.Add`, `PostLoad`, rebuilding
+  `workGiversByPriority`, WorkTab column injection and `CacheWorkGiversInOrder`), but a
+  correct copy must own fresh identity, fresh worker/cached state, complete cloned fields,
+  profile schema/versioning, pruning/fallback and cache refresh.
+- **Recommendation:** keep this as an **opt-in expert/advanced feature**, not default
+  behavior. Complexity is **medium-high** (runtime def lifecycle, save/job references,
+  profile schema, per-pawn ordering, mod/WorkTab interactions, UI and tests). Current
+  codebase has **no copy implementation**; Split/Merge/Order only move existing defs by
+  `defName`.
 
-## Feasibility
+---
 
-Feasible, with careful ownership boundaries. A copy can be built as a runtime clone rather
-than a new XML def:
+## 1. Vanilla evidence: real `WorkGiverDef` duplication
 
-- **Runtime factory**: for each configured copy, clone the source `WorkGiverDef` (new
-  `WorkGiverDef` instance) with a deterministic defName, copying identity/labels, `giverClass`,
-  `workType`, `priorityInType`, requirements/capacities/mental-state restrictions,
-  `equivalenceGroup`, scanner flags and other def fields. Register it through
-  `DefDatabase<WorkGiverDef>.Add` (or the same startup injection path used by
-  `DynamicWorkTypeFactory`), set `workType` to the target `WorkTypeDef`, then call `PostLoad`
-  where required and rebuild `workType.workGiversByPriority` for every affected WorkType.
-- **Per-pawn caches**: rebuild `Pawn_WorkSettings` caches (for example via the existing
-  `CacheWorkGiversInOrder` path used by `HiddenWorkTypeService.RefreshPawn` or an equivalent
-  guarded cache refresh on load/apply) so spawned pawns see the copy and existing
-  `WorkGiverOrderService`/Harmony reordering can place it. The copy's `WorkGiver` instance is
-  created from the cloned def by the vanilla cache path, not cached statically.
-- **Profile schema extension**: add copy metadata to the profile (for example a stable copy
-  id/defName plus source `WorkGiverDef` defName and target WorkType) with a schema-version
-  bump and strict fallback; keep `GiverConfig` keyed by defName so Split/Merge/Order and
-  per-pawn saved orders keep working by defName. Alternatively store copies as a separate
-  table referenced from `WorkTypeConfig.Givers` to avoid confusing copy sources with player
-  splits.
-- **Startup ordering**: regenerate copies before save load/def application (StaticConstructorOnStartup
-  or a pre-load hook) so saves/jobs referencing copy defNames resolve during load, then apply
-  the profile pipeline and rebuild `workTypeDef.workGiversByPriority` and WorkTab columns if
-  needed. `ApplyProfileNow` must stay idempotent (get-or-create by deterministic defName) so
-  immediate UI apply does not duplicate defs.
-- **Deterministic naming**: derive the defName from a fixed prefix plus stable source id and
-  target WorkType (for example `OrderedWork_Copy_<SourceDefName>_<TargetWorkTypeDefName>`),
-  sanitized and collision-checked against existing defs; never derive from display labels,
-  list indices or timestamps.
-- **Prune/fallback**: on load/reconcile, remove copies whose source def, target WorkType or
-  profile entry is missing, drop dangling defNames from profile giver lists and per-pawn
-  `workGiverOrders` without touching unrelated entries, and fall back to the source giver in
-  its original WorkType when the copy cannot be created. Consider retiring deleted copy
-  defNames deterministically so stale saves fall back cleanly.
-- **Save/job references**: worker jobs and per-pawn orders store defNames. Keeping the
-  deterministic defName stable across restarts preserves references; deleting/renaming a copy
-  must normalize or fall back rather than leaving an unresolved defName that blocks jobs.
-  Copies must never mutate the source def's `workType`/`priorityInType` (clone first).
-- **Existing SplitMergePanel / WorkGiverOrderService / global order**: copies enter the
-  profile WorkType giver lists and therefore appear in Split/Merge/Order ownership and
-  ordering. The panel needs to distinguish copies from vanilla/mod givers (create/delete copy
-  instead of moving/deleting the source), while global order and `GetGlobalOrder` already read
-  profile givers and live defs by defName; per-pawn order overrides also keep working by
-  defName. Avoid re-implementing ownership inline: reuse profile normalization/ownership
-  rules and `WorkConfigProfileService.Normalize`/`ReconcileWithLive`.
+### 1.1 Core Construction vs Hauling (exact excerpts)
 
-## Risks
+Source: `D:\SteamLibrary\steamapps\common\RimWorld\Data\Core\Defs\WorkGiverDefs\WorkGivers.xml`
 
-- **Save compatibility and dangling defs**: defNames persisted in profiles, per-pawn
-  `workGiverOrders` and vanilla/ordered jobs can outlive a profile edit, mod removal or
-  schema/version change. Deleting or renaming a copy without prune/fallback leaves unresolved
-  defs; bumping the profile schema strictly (current `TryLoad` rejects mismatches) can also
-  drop old profiles unless migration/fallback is explicit.
-- **Duplicate scanner cost**: every copy instantiates another `WorkGiver` scanner per managed
-  pawn (and potentially per WorkType across all pawns), increasing WorkGiver scanning/ticking
-  cost. The WorkType/giver tooltips and global order also enumerate more defs; a copy cap and
-  clear ownership are needed to keep performance bounded.
-- **Other mods / WorkTab**: other mods may assume one giver class per def, patch
-  `WorkGiverDef`/`WorkTypeDef` lists, or mirror defs into WorkTab columns/controllers. Runtime
-  def injection works for existing Split WorkTypes but can interact with WorkTab caches and
-  other mod scanners; load order and restart boundaries matter.
-- **UI complexity**: copy creation needs source picker, target WorkType picker, naming/badges,
-  validation, delete/revert flows and tooltips explaining copy semantics — substantial new UI
-  surface in an already dense config panel; risk of confusing copies with Split WorkTypes and
-  with existing Split/Merge/Order moves.
-- **Save size**: copy metadata in profiles plus per-pawn giver orders referencing copy defs
-  grows profile JSON and pawn save data modestly; duplicates scatter across profiles and saves.
-- **Player confusion**: expert-only feature; players may expect copies to be independent
-  modded defs, wonder why changing the source affects copies, or break their own giver order
-  when deleting copies. Needs explicit badges and warnings.
+| `defName` | `giverClass` | `workType` | `priorityInType` | `verb` / `gerund` | `label` | `requiredCapacities` / flags | `equivalenceGroup` |
+|---|---|---|---:|---|---|---|---|
+| `ConstructDeliverResourcesToFrames` | `WorkGiver_ConstructDeliverResourcesToFrames` | Construction | 70 | `work on` / `working on` | deliver resources to frames | `Manipulation`; `nonColonistsCanDo=true`; `prioritizeSustains=true` | `AssistInConstruction` |
+| `ConstructDeliverResourcesToBlueprints` | `WorkGiver_ConstructDeliverResourcesToBlueprints` | Construction | 60 | `work on` / `working on` | deliver resources to blueprints | `Manipulation`; `nonColonistsCanDo=true`; `prioritizeSustains=true` | `AssistInConstruction` |
+| `DeliverResourcesToFrames` | `WorkGiver_ConstructDeliverResourcesToFrames` | Hauling | 10 | `deliver to` / `delivering to` | deliver resources to frames | `Manipulation`; `nonColonistsCanDo=true`; `prioritizeSustains=true` | `AssistInConstruction` |
+| `DeliverResourcesToBlueprints` | `WorkGiver_ConstructDeliverResourcesToBlueprints` | Hauling | 9 | `deliver to` / `delivering to` | deliver resources to blueprints | `Manipulation`; `nonColonistsCanDo=true`; `prioritizeSustains=true` | `AssistInConstruction` |
 
-## Recommendation
+Construction entries, lines 705-735:
 
-Worthwhile **only as an opt-in expert/advanced feature**, not default behavior. Complexity is
-medium-high (runtime def injection, lifecycle/versioning, UI, tests). Treat it as a future
-phased feature rather than a small config switch.
+```xml
+  <WorkGiverDef>
+    <defName>ConstructDeliverResourcesToFrames</defName>
+    <label>deliver resources to frames</label>
+    <giverClass>WorkGiver_ConstructDeliverResourcesToFrames</giverClass>
+    <workType>Construction</workType>
+    <priorityInType>70</priorityInType>
+    <verb>work on</verb>
+    <gerund>working on</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <nonColonistsCanDo>true</nonColonistsCanDo>
+    <prioritizeSustains>true</prioritizeSustains>
+    <equivalenceGroup>AssistInConstruction</equivalenceGroup>
+  </WorkGiverDef>
 
-Proposed phased plan (for a future task, not implemented here):
+  <WorkGiverDef>
+    <defName>ConstructDeliverResourcesToBlueprints</defName>
+    <label>deliver resources to blueprints</label>
+    <giverClass>WorkGiver_ConstructDeliverResourcesToBlueprints</giverClass>
+    <workType>Construction</workType>
+    <priorityInType>60</priorityInType>
+    <verb>work on</verb>
+    <gerund>working on</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <nonColonistsCanDo>true</nonColonistsCanDo>
+    <prioritizeSustains>true</prioritizeSustains>
+    <equivalenceGroup>AssistInConstruction</equivalenceGroup>
+  </WorkGiverDef>
+```
 
-1. **Runtime factory + audit prototype**: pure clone/name/cap rules plus a startup factory
-   that clones one `WorkGiverDef` per target WorkType from a hardcoded/test profile, rebuilds
-   `workGiversByPriority` and pawn caches, and audits def counts, scanner behavior and
-   WorkTab/mod interactions in a throwaway colony.
-2. **Schema + startup + prune**: extend the profile schema (copy metadata/source), regenerate
-   copies before save load, prune/fallback missing sources or dangling defNames, and update
-   reconciliation/per-pawn order normalization with tests.
-3. **UI copy/delete + docs/tests**: add copy create/delete flows and badges to the WorkType
-   panel/SplitMergePanel integration, plus localization, docs, pure tests and runtime checks.
+Hauling entries, lines 1378-1408:
 
-Guardrails: cap copies per WorkType/source (for example small fixed limit), deterministic
-defNames, clear copy badges and ownership in config/tooltips, fallback/revert that restores the
-source giver and removes orphan copies, and an expert/advanced opt-in switch. Not implemented
-in the current task.
+```xml
+  <WorkGiverDef>
+    <defName>DeliverResourcesToFrames</defName>
+    <label>deliver resources to frames</label>
+    <giverClass>WorkGiver_ConstructDeliverResourcesToFrames</giverClass>
+    <workType>Hauling</workType>
+    <priorityInType>10</priorityInType>
+    <verb>deliver to</verb>
+    <gerund>delivering to</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <nonColonistsCanDo>true</nonColonistsCanDo>
+    <prioritizeSustains>true</prioritizeSustains>
+    <equivalenceGroup>AssistInConstruction</equivalenceGroup>
+  </WorkGiverDef>
+
+  <WorkGiverDef>
+    <defName>DeliverResourcesToBlueprints</defName>
+    <label>deliver resources to blueprints</label>
+    <giverClass>WorkGiver_ConstructDeliverResourcesToBlueprints</giverClass>
+    <workType>Hauling</workType>
+    <priorityInType>9</priorityInType>
+    <verb>deliver to</verb>
+    <gerund>delivering to</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <nonColonistsCanDo>true</nonColonistsCanDo>
+    <prioritizeSustains>true</prioritizeSustains>
+    <equivalenceGroup>AssistInConstruction</equivalenceGroup>
+  </WorkGiverDef>
+```
+
+**Conclusion for Construction vs Hauling:** the paired defs use the same work
+algorithm/class and the same target/eligibility semantics, but they are **not the same
+def instance or identity**. `defName`, `workType`, `priorityInType`, `verb` and `gerund`
+all differ. Vanilla deliberately gives the two copies separate defs so each WorkType can
+order, prioritize and label the giver independently.
+
+### 1.2 Equivalence groups across defs
+
+`WorkGiverEquivalenceGroupDef` lives at
+`D:\SteamLibrary\steamapps\common\RimWorld\Data\Core\Defs\Misc\WorkGiverEquivalenceGroupDef\WorkGiverEquivalenceGroup.xml`:
+
+```xml
+  <WorkGiverEquivalenceGroupDef>
+    <defName>ReleasePrisoner</defName>
+  </WorkGiverEquivalenceGroupDef>
+
+  <WorkGiverEquivalenceGroupDef>
+    <defName>FeedPatientAnimals</defName>
+  </WorkGiverEquivalenceGroupDef>
+
+  <WorkGiverEquivalenceGroupDef>
+    <defName>AssistInConstruction</defName>
+  </WorkGiverEquivalenceGroupDef>
+```
+
+`AssistInConstruction`, `ReleasePrisoner` and `FeedPatientAnimals` show that vanilla
+**intentionally coordinates equivalent givers across different defs** instead of treating
+one `giverClass` as one identity. A runtime copy must preserve the source's
+`equivalenceGroup` when it still represents equivalent work; changing/omitting it can
+change assignment/job coordination semantics.
+
+### 1.3 Full Core + 5 DLC XML scan
+
+Read-only scan of `Data\{Core,Royalty,Ideology,Biotech,Anomaly,Odyssey}\Defs\**\*.xml`
+found **153 concrete `WorkGiverDef` defNames** across the six packs:
+
+| Pack | Concrete `WorkGiverDef` defNames |
+|---|---:|
+| Core | 105 |
+| Royalty | 0 |
+| Ideology | 9 |
+| Biotech | 26 |
+| Anomaly | 12 |
+| Odyssey | 1 |
+| **Total** | **153** |
+
+(Biotech also contains an abstract template `<WorkGiverDef Name="HaulToBase" Abstract="True">`;
+it has no `defName` and is not one of the 153 concrete defs.)
+
+#### Shared `giverClass` across more than one WorkType
+
+| `giverClass` | Def count | WorkTypes / defs / priorities | Field/equivalence notes |
+|---|---:|---|---|
+| `WorkGiver_ConstructDeliverResourcesToFrames` | 2 | Construction 70 (`ConstructDeliverResourcesToFrames`); Hauling 10 (`DeliverResourcesToFrames`) | `equivalenceGroup=AssistInConstruction`; verb/gerund differ per WorkType |
+| `WorkGiver_ConstructDeliverResourcesToBlueprints` | 2 | Construction 60 (`ConstructDeliverResourcesToBlueprints`); Hauling 9 (`DeliverResourcesToBlueprints`) | `equivalenceGroup=AssistInConstruction`; verb/gerund differ per WorkType |
+| `WorkGiver_DoBill` | 22 | Art 1; Cooking 4; Crafting 6 (incl. Anomaly); Doctor 2; Hauling 2; Smithing 6 (incl. Anomaly/Biotech); Tailoring 1 | Same class but per-def fields differ: `fixedBillGiverDefs`, `billGiversAll*`, humanlike/animal/mech flags, priority, verb/gerund |
+| `WorkGiver_FeedPatient` | 3 | `DoctorFeedHumanlikes` (Doctor, 80); `DoctorFeedAnimals` (Doctor, 40); `HandlingFeedPatientAnimals` (Handling, 150, `ParentName="FeedAnimals"`) | Humanlikes: `feedHumanlikesOnly=true`, `canBeDoneByMechs=true`; Animals: `feedAnimalsOnly=true`, `canBeDoneByMechs=false`, `equivalenceGroup=FeedPatientAnimals`; Handling child inherits `WorkGiver_FeedPatient`, `feedAnimalsOnly`, parent flags and `FeedPatientAnimals` via `ParentName` |
+| `WorkGiver_Warden_ReleasePrisoner` | 2 | `ReleasePrisoner` (Warden, 100); `BasicReleasePrisoner` (BasicWorker, 100, `ParentName="ReleasePrisoner"`) | `ReleasePrisoner` has `equivalenceGroup=ReleasePrisoner`; `BasicReleasePrisoner` inherits class/label/verb/gerund/capacities/equivalenceGroup via `ParentName` |
+
+#### Same-class duplicates within one WorkType
+
+| `giverClass` | Repeated WorkType(s) | Concrete defs / distinguishing fields |
+|---|---|---|
+| `WorkGiver_DoBill` | Cooking (4), Crafting (6 incl. Anomaly), Doctor (2), Hauling (2), Smithing (6 incl. Anomaly/Biotech) | Different bill filters, flags, priority and verb/gerund per def (e.g. `DoBillsCook`, `DoBillsMedicalAnimalOperation`, `DoBillsCremate`) |
+| `WorkGiver_FeedPatient` | Doctor (2) | `DoctorFeedHumanlikes` vs `DoctorFeedAnimals` (humanlike-only vs animal-only, different priority/equivalence) |
+| `WorkGiver_OperateScanner` | Research (2) | `LongRangeScan` (`scannerDef=LongRangeMineralScanner`) and `GroundPenetratingScan` (`scannerDef=GroundPenetratingScanner`), both priority 50 and otherwise same verb/gerund/capacities/`canBeDoneByMechs=false` |
+
+The scanner pair is especially important: two defs with the same class, same WorkType,
+same priority and near-identical fields are still semantically distinct solely through
+`scannerDef`. A runtime copy that copies only the class/identity breaks this class of
+behavior.
+
+### 1.4 XML `ParentName` inheritance proves field-set inheritance
+
+Core `WorkGivers.xml` defines named parents and derives child defs:
+
+```xml
+  <WorkGiverDef Name="FeedAnimals">
+    <defName>DoctorFeedAnimals</defName>
+    <label>feed animals</label>
+    <giverClass>WorkGiver_FeedPatient</giverClass>
+    <workType>Doctor</workType>
+    <verb>feed</verb>
+    <gerund>feeding</gerund>
+    <priorityInType>40</priorityInType>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <prioritizeSustains>true</prioritizeSustains>
+    <feedAnimalsOnly>true</feedAnimalsOnly>
+    <equivalenceGroup>FeedPatientAnimals</equivalenceGroup>
+    <canBeDoneByMechs>false</canBeDoneByMechs>
+  </WorkGiverDef>
+
+  <WorkGiverDef ParentName="FeedAnimals">
+    <defName>HandlingFeedPatientAnimals</defName>
+    <workType>Handling</workType>
+    <priorityInType>150</priorityInType>
+  </WorkGiverDef>
+
+  <WorkGiverDef Name="ReleasePrisoner">
+    <defName>ReleasePrisoner</defName>
+    <label>release prisoners</label>
+    <giverClass>WorkGiver_Warden_ReleasePrisoner</giverClass>
+    <workType>Warden</workType>
+    <verb>release</verb>
+    <gerund>releasing</gerund>
+    <priorityInType>100</priorityInType>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+    <equivalenceGroup>ReleasePrisoner</equivalenceGroup>
+  </WorkGiverDef>
+
+  <WorkGiverDef ParentName="ReleasePrisoner">
+    <defName>BasicReleasePrisoner</defName>
+    <workType>BasicWorker</workType>
+    <priorityInType>100</priorityInType>
+  </WorkGiverDef>
+```
+
+Biotech additionally uses an abstract parent (`Name="HaulToBase" Abstract="True"`) for
+`HaulToCarrier` and `HaulToSubcoreScanner`. **Implication for copies:** XML inheritance
+means a def's effective behavior comes from a **set of fields** (class, label, verb,
+gerund, capacities, flags, bill/feed/scanner fields, equivalence group, etc.), not from
+`giverClass` alone. A runtime copy has no XML parent; it must copy the effective/resolved
+functional fields from the live source def.
+
+---
+
+## 2. Runtime reflection evidence: fields, worker cache and engine consumers
+
+Reflection evidence from the current
+`D:\SteamLibrary\steamapps\common\RimWorld\Assembly-CSharp.dll` (read/inspected only; no
+DLL was copied into the repository).
+
+### 2.1 `RimWorld.WorkGiverDef` fields
+
+| Category | Fields | Copy consequence |
+|---|---|---|
+| Implementation / WorkType | `giverClass` (`Type`), `workType` (`WorkTypeDef`) | Copy keeps the same `giverClass`; copy sets `workType` to the target WorkType |
+| Ordering / display / behavior | `priorityInType`, `verb`, `gerund`, `label`, `description`, `descriptionHyperlinks`, `scanThings`, `scanCells`, `emergency`, `directOrderable`, `prioritizeSustains`, `nonColonistsCanDo`, `tagToGive`, `canBeDoneWhileDrafted`, `autoTakeablePriorityDrafted`, `forceMote`, `forceFleck`, `canBeDoneByMechs`, `doesSmoothing` | Must be copied or deliberately overridden per copy; never assume class-identical means field-identical |
+| Requirements / work metadata | `workTags`, `requiredCapacities`, `equivalenceGroup` | Must preserve effective requirements and equivalence semantics |
+| Bill / feed / scanner specialization | `fixedBillGiverDefs`, `billGiversAllHumanlikes/Corpses`, `billGiversAllMechanoids/Corpses`, `billGiversAllAnimals/Corpses`, `feedHumanlikesOnly`, `feedAnimalsOnly`, `scannerDef` | **Mandatory for copies**: `WorkGiver_DoBill`, `WorkGiver_FeedPatient` and `WorkGiver_OperateScanner` differ only/primarily through these fields |
+| Cached implementation | private `workerInt` (`WorkGiver`) | Bound to the source def; must not be shared (see 2.2) |
+| `Def` base identity / metadata | `defName`, `label`, `description`, `descriptionHyperlinks`, `modExtensions`, `ignoreConfigErrors`, `shortHash`, `index`, `modContentPack`, `fileName`, `defNameHash`, `cachedLabelCap`, `generated`, `debugRandomId` | Copy needs a fresh deterministic `defName`, own index/hash/registration metadata; preserve `modContentPack` source ownership as appropriate |
+
+### 2.2 Lifecycle and derived caches
+
+| Member | Engine behavior / reflection evidence | Copy implication |
+|---|---|---|
+| `WorkGiverDef.Worker` | Lazily creates and caches `workerInt` | Copy must obtain a fresh bare instance/worker, not the source's cached worker |
+| `WorkGiverDef.ClearCachedData()`, `PostLoad()`, `ResolveReferences()`, `PostSetIndices()`, `ResolveDefNameHash()` | Def lifecycle hooks that clear/rebuild derived data | Run/verify required lifecycle after constructing and registering the copy |
+| `RimWorld.WorkGiver.def` (`WorkGiverDef`) | Each runtime `WorkGiver` carries its def | A new def must get a fresh `WorkGiver` whose `def` is the copy, and caches must rebuild from defs |
+| `Verse.WorkTypeDef` private `List<WorkGiverDef> workGiversByPriority` | Cached per-WorkType giver list | Rebuild affected source and target WorkType lists after adding/removing/changing a copy |
+| `Verse.AI.Job` (`WorkGiverDef workGiverDef`) | Jobs reference the giver def | Save/job references to a removed/renamed copy defName must be normalized or fallen back |
+| `RimWorld.Pawn_WorkSettings` | Exposes `WorkGiversInOrderNormal`, `WorkGiversInOrderEmergency`, `CacheWorkGiversInOrder`, `Notify_UseWorkPrioritiesChanged`, `Notify_DisabledWorkTypesChanged` | Refresh per-pawn caches after def graph changes so existing pawns see/order the copy |
+
+**Critical constraint:** `WorkGiverDef.Worker` caches `workerInt`. A naive
+`MemberwiseClone()` would copy `workerInt` and cached data bound to the source def,
+including a `WorkGiver` whose `def` may still point at the source. The clone path must
+clear/reset cached data and ensure a fresh worker bound to the new def. Never share
+`workerInt` between source and copy.
+
+---
+
+## 3. Existing Ordered Work behavior and current gap
+
+### 3.1 Giver identity and profile storage
+
+`Source/Config/WorkConfigModels.cs:7-8,35-40`:
+
+```csharp
+/// Canonical global work configuration. Givers are keyed by defName; giverClass and
+/// priority are deliberately not identities (Core repeats classes/priorities).
+public sealed class GiverConfig
+{
+    public string DefName { get; set; } = "";
+    public int Order { get; set; }
+    public string Mod { get; set; } = "";
+}
+```
+
+Profile schema is currently **3**: `Source/Config/WorkConfigStore.cs:13` declares
+`CurrentSchemaVersion = 3`, and `Source/Config/WorkConfigSerializer.cs:30` rejects a
+loaded profile whose `SchemaVersion` differs from the current value. Startup promotes a
+pending file (`WorkConfigStore.PromotePending` called by `Source/Startup/OrderedWorkStartup.cs`),
+then loads active/pending with fallback. `WorkConfigProfileService.Normalize` deduplicates
+givers by `DefName`; `ReconcileWithLive` appends missing live WorkTypes/givers by
+`defName`.
+
+### 3.2 Existing runtime def and cache mutation
+
+`Source/Startup/DynamicWorkTypeFactory.cs:62-79` already creates synthetic WorkTypes at
+runtime and injects them into the def database:
+
+```csharp
+DefDatabase<WorkTypeDef>.Add(def);
+CopyLifeStageAndMech(def, baseDef);
+CopyTraitWorkTypeReferences(def, baseDef);
+
+foreach (GiverConfig giverConfig in split.Givers.Where(g => g != null))
+{
+    WorkGiverDef giver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(giverConfig.DefName);
+    if (giver != null)
+    {
+        giver.workType = def;
+    }
+}
+def.PostLoad();
+def.workGiversByPriority = DefDatabase<WorkGiverDef>.AllDefsListForReading
+    .Where(g => g != null && g.workType == def)
+    .OrderByDescending(g => g.priorityInType)
+    .ToList();
+EnsureWorkTabColumn(def);
+```
+
+`EnsureWorkTabColumn` creates a synthetic `PawnColumnDef` (`WorkPriority_<defName>`) and
+resets `WorkTab.Controller.allColumns` when WorkTab is present.
+
+`Source/Startup/OrderedWorkStartup.cs:105-114,231-245` applies the profile to existing
+givers and rebuilds caches:
+
+```csharp
+WorkGiverDef giver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(giverConfig.DefName);
+if (giver == null)
+{
+    continue;
+}
+giver.workType = def;
+giver.priorityInType = 10000 - giverOrder * 10;
+```
+
+```csharp
+private static void RebuildCaches()
+{
+    FieldInfo? field = typeof(WorkTypeDef).GetField("workGiversByPriority", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    if (field == null)
+    {
+        return;
+    }
+    foreach (WorkTypeDef workType in DefDatabase<WorkTypeDef>.AllDefsListForReading)
+    {
+        List<WorkGiverDef> list = DefDatabase<WorkGiverDef>.AllDefsListForReading
+            .Where(g => g.workType == workType)
+            .OrderByDescending(g => g.priorityInType)
+            .ToList();
+        field.SetValue(workType, list);
+    }
+}
+```
+
+`ApplyProfile` also hides stale `OrderedWork_*` WorkTypes not present in the profile,
+reorders WorkTab columns and invalidates `WorkOrderService`'s WorkType cache.
+`ApplyProfileNow` calls the same `ApplyProfile` pipeline for immediate UI feedback.
+
+### 3.3 Split/Merge/Order are ownership moves, not copies
+
+`Source/Mod/SplitMerge/SplitMergePanel.Split.cs`, `.Merge.cs` and
+`Source/Config/WorkConfigReconciler.cs` implement **moves** keyed by `GiverConfig.DefName`:
+
+- `CreateSplit` removes incoming giver defNames from every WorkType profile list and adds
+  them to the new split WorkType's list (`WorkConfigReconciler.cs:49-69`).
+- `SaveMerge` removes each incoming giver defName from all profile WorkTypes and appends
+  it to the target WorkType (`SplitMergePanel.Merge.cs:48-66`).
+- `DeleteSplit` returns the split's givers to the origin and removes the split profile
+  entry (`SplitMergePanel.Split.cs:103-121`).
+- `Order` only reorders givers already present.
+
+**There is no clone/copy creation anywhere today.** A source search for
+`OrderedWorkCopy`, `MemberwiseClone`, `new WorkGiverDef` and
+`DefDatabase<WorkGiverDef>.Add` returns no matches in `Source`/`Tests`. Because one
+profile giver entry is unique (`GiverConfig.DefName`, normalized once per profile; each
+giver appears in one WorkType), the same original `WorkGiverDef` **cannot** remain in both
+source and target WorkTypes without constructing a second def: moving it removes it from
+the source, and `ApplyProfile` only mutates the existing def's `workType`/`priorityInType`.
+
+### 3.4 Per-pawn ordering and Harmony integration
+
+`Source/Services/WorkGiverOrderService.cs`:
+
+- `GetGlobalOrder(WorkTypeDef)` (`:17-57`) first reads active profile givers in order, then
+  appends live `DefDatabase<WorkGiverDef>.AllDefsListForReading` entries whose `workType`
+  matches, ordered by `priorityInType`.
+- Per-pawn overrides are `PawnWorkGiverOrder` entries keyed by `workTypeDefName` and
+  `giverDefNames` (`:82-85`, `:120-128`); `PawnWorkOrder.workGiverOrders` is scribed in
+  saves (`Source/Game/PawnWorkOrder.cs:25,88`; `Source/Game/PolicyModels.cs:17-30`).
+- `TryReorder` (`:159-258`) groups runtime `WorkGiver` instances by
+  `giver.def.workType.defName` and orders them by stored defName rank.
+- `AppendRuntimeGivers` (`:260-274`) reads `pawn.workSettings.WorkGiversInOrderNormal` so
+  runtime-only givers are included.
+
+Harmony integration:
+
+- `Source/Harmony/WorkGiverOrderPatch.cs:21,28` postfixes
+  `Pawn_WorkSettings.WorkGiversInOrderNormal` / `WorkGiversInOrderEmergency` and calls
+  `WorkGiverOrderService.TryReorder`.
+- `Source/Harmony/HiddenWorkTypePatches.cs:44,58-59` postfixes
+  `Pawn_WorkSettings.CacheWorkGiversInOrder` and reorders normal/emergency lists.
+- `Source/Services/HiddenWorkTypeService.cs:43-57` `RefreshPawn` calls
+  `Traverse.Create(pawn.workSettings).Method("CacheWorkGiversInOrder").GetValue()`.
+
+**Consequence:** once a copy exists in `DefDatabase<WorkGiverDef>` and affected
+`workTypeDef.workGiversByPriority`/pawn caches are rebuilt, existing global-order,
+per-pawn-order and Harmony paths can place it by its new defName without redesigning order
+storage. The hard parts are def lifecycle, data lifecycle and cache invalidation, not the
+ordering key shape.
+
+### 3.5 Current feature status
+
+- **Not implemented.** Split/Merge/Order only moves existing defs; no copy metadata,
+  schema field, runtime clone or UI exists.
+- Vanilla duplicate defs are **static XML defs** shipped by Core/DLC. A mod could mimic a
+  specific pair through XML patches or a reference-profile/partial-template approach, but a
+  general player-created runtime copy still requires all of the lifecycle work in section 4.
+- Current docs remain accurate: `docs/reference/features.md:82` states "No runtime
+  `WorkGiverDef` cloning."
+
+---
+
+## 4. Copy creation blueprint with real constraints
+
+This is the implementation shape a future authorized task would need to validate; it is
+not implemented here.
+
+### 4.1 Deterministic identity and naming
+
+- Derive a deterministic synthetic defName from fixed prefix + source defName + target
+  WorkType defName, e.g. `OrderedWorkCopy_<SourceDefName>_<TargetWorkTypeDefName>`
+  (sanitize invalid characters and collision-check against the def database).
+- Never derive identity from display labels, list indices or timestamps.
+- Make creation **get-or-create/idempotent** by deterministic defName so
+  `ApplyProfileNow` and repeated startup/apply runs do not duplicate defs.
+- Keep copy identity stable across restarts so saves, jobs and per-pawn orders can keep
+  referencing its defName; changing naming later needs explicit migration/fallback.
+
+### 4.2 Clone semantics (source def must remain untouched)
+
+- Construct a fresh `WorkGiverDef` rather than sharing or implicitly copying worker state;
+  if using `MemberwiseClone`, immediately clear/reset cached data and `workerInt`, then bind
+  a fresh def identity.
+- Set/verify: new `defName`, `workType = targetWorkTypeDef`,
+  `giverClass = source.giverClass`, `modContentPack = source.modContentPack` (ownership
+  metadata), labels/description, `priorityInType` (profile/target policy), and **every
+  functional field** required by the source class:
+  `workTags`, `requiredCapacities`, `verb`, `gerund`, `scanThings`, `scanCells`,
+  `emergency`, `directOrderable`, `prioritizeSustains`, `nonColonistsCanDo`, `tagToGive`,
+  `canBeDoneWhileDrafted`, `autoTakeablePriorityDrafted`, `forceMote`, `forceFleck`,
+  `canBeDoneByMechs`, `doesSmoothing`, `equivalenceGroup`, `fixedBillGiverDefs`,
+  `billGiversAllHumanlikes/Corpses`, `billGiversAllMechanoids/Corpses`,
+  `billGiversAllAnimals/Corpses`, `feedHumanlikesOnly`, `feedAnimalsOnly`, `scannerDef`.
+- **Never mutate the source def** as part of copy creation. Current `ApplyProfile`
+  mutates `giver.workType`/`giver.priorityInType` for ownership moves; copies must be
+  separate defs so the source remains in its original WorkType unless the player also
+  explicitly moves the source.
+
+### 4.3 Registration, lifecycle and cache rebuild
+
+- Register the clone in `DefDatabase<WorkGiverDef>.Add` (or the verified startup
+  injection path), then run/verify `PostLoad`, `ResolveReferences`, `PostSetIndices`,
+  `ResolveDefNameHash`, `ClearCachedData` and any index/defName-hash maintenance needed;
+  validate the exact call order in a runtime prototype before shipping.
+- Generate/regenerate copies **before** profile application resolves givers and before
+  save/job load needs copy defNames where possible; startup static-constructor order and
+  `WorkConfigStore.PromotePending` must be accounted for.
+- Rebuild `workTypeDef.workGiversByPriority` for **both source and target** WorkTypes (and
+  any WorkType whose list changed) using the existing reflected-field pattern in
+  `OrderedWorkStartup.RebuildCaches`.
+- Refresh per-pawn caches: `Pawn_WorkSettings.CacheWorkGiversInOrder` (the path used by
+  `HiddenWorkTypeService.RefreshPawn` and `HiddenWorkTypePatches`), plus
+  `Notify_UseWorkPrioritiesChanged`/`Notify_DisabledWorkTypesChanged` where vanilla
+  requires. Per-pawn `WorkGiverOrderService` data remains keyed by WorkType/defName and
+  will resolve the copy once caches rebuild.
+- Inject/refresh WorkTab column/cache only if the target WorkType is new/generated (reuse
+  `DynamicWorkTypeFactory.EnsureWorkTabColumn`/profile column reorder; avoid duplicating
+  WorkTab logic inline).
+- Do not introduce static `Pawn`/`Thing` caches; resolve runtime state on demand and keep
+  cache invalidation tied to def/profile lifecycle.
+
+### 4.4 Profile schema extension, pruning and fallback
+
+- Extend the profile schema (currently 3) additively with copy metadata, for example a
+  stable `copyDefName`/`DefName`, `sourceDefName` and `targetWorkTypeDefName` (or a
+  separate copy table referenced from `WorkTypeConfig.Givers` to keep copy sources distinct
+  from ordinary givers). Bump `WorkConfigStore.CurrentSchemaVersion` and update
+  `WorkConfigSerializer.TryLoad` with explicit migration/fallback; current strict equality
+  rejects mismatched schemas.
+- On load/reconcile, **prune** copies whose source def, target WorkType or profile entry is
+  missing; remove their generated defs/entries deterministically and drop dangling
+  `defName`s from profile giver lists and per-pawn `PawnWorkGiverOrder.giverDefNames`
+  without touching unrelated entries.
+- Fall back to the source giver in its original WorkType when a copy cannot be created;
+  consider deterministic retirement of deleted copy defNames so stale jobs/orders resolve
+  or normalize cleanly rather than remaining unresolved.
+- Keep `WorkConfigProfileService.Normalize`/`ReconcileWithLive` and
+  `WorkConfigReconciler` ownership rules authoritative; do not reimplement profile
+  normalization inline in copy UI/factory.
+
+### 4.5 Save/job reference safety
+
+- Saves and jobs reference defNames: `PawnWorkOrder.workGiverOrders` (workTypeDefName +
+  giverDefNames) and vanilla `Verse.AI.Job.workGiverDef` (and any mod data) can outlive a
+  profile edit or mod removal. Deterministic stable copy defNames preserve references
+  across restarts; delete/rename paths must normalize dangling defNames or restore the
+  source fallback.
+- Removing a copy def from the database while a save still references it is a data-loss /
+  broken-job risk unless normalization runs on load before jobs resolve.
+
+### 4.6 UI/ownership integration
+
+- Split/Merge/Order UI currently treats every profile giver as an owned def that can be
+  moved/deleted. Copies need distinct create/delete flows, clear badges/ownership, source
+  and target display, validation, tooltips and revert behavior so a user cannot confuse a
+  **copy** (keeps source in place) with a **move/merge/split** (changes ownership of the
+  existing def).
+- Reuse existing profile persistence/apply paths (`WorkConfigReconciler`, pending/active
+  profile save, `ApplyProfileNow`) and reuse new shared helpers when introduced; avoid new
+  static caches.
+
+### 4.7 Guardrails and cap
+
+- Cap copies per source or per WorkType (small fixed limit, e.g. enough for expert cases
+  without unbounded def/scanner growth).
+- Expert/advanced opt-in switch, not default; clear badges and warnings; fallback/revert
+  that restores the source and removes orphan copies.
+
+---
+
+## 5. Risks (detailed)
+
+| Risk | Evidence / mechanism | Impact | Mitigation direction |
+|---|---|---|---|
+| Duplicate scanner/work cost | Every copy is another `WorkGiver` scanner per managed pawn and another def in `workGiversByPriority`; `DoBill`/`FeedPatient`/`OperateScanner` already show many defs | CPU/tick cost grows with copies × pawns | Copy cap; prototype profiling; avoid per-frame work/logs/disk reads; no static pawn/thing caches |
+| Duplicate jobs where same class lacks equivalence group | `equivalenceGroup` coordinates equivalent work (`AssistInConstruction`, `ReleasePrisoner`, `FeedPatientAnimals`); same-class copies without a group may be treated as independent work | Duplicate/conflicting job assignment or double reservation | Preserve `equivalenceGroup`; warn/validate when copying ungrouped classes that can target the same things |
+| Per-class assumptions/state | Vanilla `WorkGiver_*` classes may read `def` fields or assume one def/workType; `workerInt` caches state per def | Wrong targets, stale `def`, subtle behavior bugs | Clone all fields, fresh worker per def, runtime audit per source class, never share `workerInt` |
+| Save compatibility / dangling defs | Strict schema 3 check (`WorkConfigSerializer.TryLoad`), profiles + `PawnWorkOrder.workGiverOrders` + `Job.workGiverDef` store defNames; profile removal/mod removal can orphan refs | Profiles rejected or dangling defNames/jobs | Schema bump + explicit fallback/migration; prune/normalize dangling defNames on load; stable deterministic names; revert/fallback |
+| Other mods / WorkTab | `DynamicWorkTypeFactory` already reflection-patches WorkTab `allColumns`; mods may patch `WorkGiverDef`/`WorkTypeDef` lists or assume one def name per class | Cache desync, missing columns, mod conflicts | Guard reflection like existing code; prototype with WorkTab; keep source provenance (`modContentPack`); document load/restart boundary |
+| Save size / profile clutter | Copy metadata + per-pawn order entries referencing new defNames | Larger profile JSON/save data | Cap copies; keep metadata minimal; normalize stale entries |
+| UI complexity / player confusion | Dense config panel already has Split/Merge/Order ownership moves; copies are a different ownership model | Misuse, accidental deletion, inability to tell copy from move | Explicit badges, distinct create/delete copy actions, tooltips/warnings, optional expert gate |
+| Runtime def injection lifecycle | `DefDatabase` mutations cannot be cleanly rolled back (`OrderedWorkStartup.ApplyProfileNow` comment); `PostLoad`/indices/hash must be valid | Broken startup or stale def DB on immediate apply | Idempotent get-or-create, regenerate at startup boundary, runtime prototype for hook order, guarded errors |
+| No static `Pawn`/`Thing` caches | Project rules prohibit static Pawn/Thing caches; copies add another def/worker | Leaks/stale references after pawn/thing lifecycle | Resolve runtime per call; tie invalidation to profile/def lifecycle |
+
+---
+
+## 6. Recommendation and decision options
+
+**Haul/Construction proves the engine tolerates multiple defs of the same giver class;
+it does not prove runtime copy creation is a trivial toggle.** Treat this as an
+expert/advanced, opt-in feature with medium-high complexity, pending runtime verification.
+
+Backlog framing: evaluate/implement only if expert demand justifies the lifecycle and UI
+cost.
+
+### Concrete choices
+
+1. **Stop at evaluation (default for now).** Keep the feature out of the mod; document
+   that Split/Merge/Order move existing defs only and that vanilla duplicates are static
+   XML defs.
+2. **Authorize a throwaway prototype only (recommended next step if interest is real).**
+   Hardcoded/test profile creates one copy via deterministic name, fresh clone/cleared
+   cache, `DefDatabase<WorkGiverDef>.Add`, `PostLoad`/lifecycle, rebuilds
+   `workGiversByPriority` and `CacheWorkGiversInOrder`, then audits def counts, duplicate
+   job behavior, WorkTab/mod interaction, save/load with jobs and scanner cost in a
+   throwaway colony. No UI/schema shipped.
+3. **Authorize full phased implementation** only if option 2 passes: schema + startup +
+   prune/fallback, then UI create/delete/badges + docs/localization/tests.
+4. **Static-def alternative.** For a specific known pair, a mod XML patch/template could
+   add a second static `WorkGiverDef` (closer to vanilla's duplicates) without runtime
+   cloning; that does not solve player-configurable arbitrary copies and still needs
+   identity/field correctness.
+
+### Proposed phased plan (if option 2/3 is later authorized)
+
+1. **Runtime factory + audit prototype**: pure deterministic naming/cap rules plus a
+   startup factory that clones one `WorkGiverDef` per target WorkType from a
+   hardcoded/test profile, rebuilds `workGiversByPriority` and pawn caches, audits def
+   counts/scanner behavior/WorkTab/mod interactions in a throwaway colony; verify save/job
+   reference behavior and remove/re-add cleanup.
+2. **Schema + startup + prune**: extend the profile schema (copy metadata/source/target
+   stable names), regenerate copies before save load/profile application, prune/fallback
+   missing sources/targets/hidden/stale defNames, update `WorkConfigReconciler`/
+   `WorkGiverOrderService` normalization and add tests.
+3. **UI copy/delete + docs/tests**: add copy create/delete flows, ownership badges and
+   copy-vs-move validation to the WorkType/SplitMergePanel integration, plus localization,
+   docs, pure tests and runtime checks.
+
+Guardrails for every phase: small copy cap, deterministic defNames, complete field clone
+(including `scannerDef`/bill/feed/equivalenceGroup/capacities/flags), fresh worker/cache,
+source def never mutated by copy creation, explicit badge/ownership, fallback/revert, no
+static Pawn/Thing caches, no per-frame work/logs/disk reads.
+
+---
+
+## Log
+
+- 2026-12-24 — Evidence audit ("curado y desenglose", documentation only; no source,
+  settings, schema or UI changes; no commit or copied DLLs). Rewrote/expanded the
+  preliminary evaluation with exact Core Construction/Hauling excerpts and tables
+  (`WorkGivers.xml` lines 705-735 and 1378-1408), `WorkGiverEquivalenceGroupDef` file
+  evidence, the 153-def Core+5 DLC scan shared-class/same-WorkType tables, XML
+  `ParentName` inheritance excerpts, reflected `WorkGiverDef`/`WorkTypeDef`/
+  `Pawn_WorkSettings`/`Job` fields and worker-cache constraints from the installed
+  `Assembly-CSharp.dll`, current Ordered Work code-path evidence
+  (`WorkConfigModels`, `DynamicWorkTypeFactory`, `OrderedWorkStartup`,
+  `SplitMergePanel`, `WorkGiverOrderService`, Harmony patches,
+  `HiddenWorkTypeService`), and a constrained copy blueprint/prune/fallback/risks/
+  decision options. Status updated to "evaluated with real evidence; not implemented";
+  original question preserved. Cross-linked and updated `docs/reference/save-and-config.md`
+  §4.1 with the 153-def scan/shared-class evidence.

@@ -268,8 +268,9 @@ Do not persist a `modified` boolean. It goes stale after merges, mod changes, pr
 ## 4.1 Giver identity
 
 - Key givers by **defName**, never by `giverClass`.
-- Core has no duplicate WorkGiverDef defNames, but it intentionally repeats giver classes: `WorkGiver_DoBill` appears in 18 defs, and `ConstructDeliverResourcesToFrames`/`ToBlueprints` exist in both Construction and Hauling under different defNames. Duplicate `workType+priority` also occurs. Do not deduplicate by class or priority.
-- A split/merge moves the selected defName only. It must preserve sibling defs with the same class and intentional priority ties.
+- A full Core+5 DLC XML scan found **153 concrete `WorkGiverDef` defNames** across Core/Royalty/Ideology/Biotech/Anomaly/Odyssey (105/0/9/26/12/1), with intentional shared classes: `WorkGiver_ConstructDeliverResourcesToFrames` and `WorkGiver_ConstructDeliverResourcesToBlueprints` each have 2 defs (Construction + Hauling, equivalenceGroup `AssistInConstruction`); `WorkGiver_DoBill` has 22 defs (18 Core + 2 Biotech + 2 Anomaly) across Art/Cooking/Crafting/Doctor/Hauling/Smithing/Tailoring; `WorkGiver_FeedPatient` has 3 defs across Doctor/Handling; `WorkGiver_Warden_ReleasePrisoner` has 2 defs across Warden/BasicWorker; and `WorkGiver_OperateScanner` has 2 Research defs distinguished by `scannerDef`. XML `ParentName` inheritance (`FeedAnimals` -> `HandlingFeedPatientAnimals`, `ReleasePrisoner` -> `BasicReleasePrisoner`) shows defs derive field sets. Do not deduplicate by class or priority.
+- Duplicate `workType+priority` also occurs.
+- A split/merge moves the selected defName only. It must preserve sibling defs with the same class and intentional priority ties. Runtime destination copies are evaluated separately in `odd/tasks/giverdef-copies-evaluation.md` and are **not implemented**; the existing Split/Merge/Order operations only move existing defs.
 
 ## 4.2 Destroyed pawns
 
