@@ -143,11 +143,8 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
-            return profile != null
-                && profile.WorkTypes.TryGetValue(workType.defName, out WorkTypeConfig? config)
-                && config != null
-                && !string.IsNullOrWhiteSpace(config.EquipmentSetId);
+            return !string.IsNullOrWhiteSpace(
+                EquipmentSetStore.ResolveWorkTypeSetId(workType.defName));
         }
 
         private static PendingWorkRestore? CancelPendingRestoreOnWork(Pawn? pawn,

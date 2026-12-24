@@ -49,6 +49,41 @@ namespace OrderedWork.Data
 
         public bool EquipmentConfigInitialized => LocalEquipmentConfig.Initialized;
 
+        /// <summary>
+        /// T5: deletes a save-local set and clears its WorkType map and pawn role
+        /// references consistently. Never touches the global library.
+        /// </summary>
+        public bool DeleteLocalEquipmentSet(string? id)
+        {
+            SaveEquipmentConfig config = LocalEquipmentConfig;
+            if (!SaveEquipmentConfigRules.DeleteSet(config, id))
+            {
+                return false;
+            }
+            if (entries != null)
+            {
+                foreach (PawnWorkOrder entry in entries)
+                {
+                    if (entry == null)
+                    {
+                        continue;
+                    }
+                    bool changed = EquipmentSetReferenceRules.RemoveSetId(
+                        entry.mandatoryEquipmentSetIds, id) |
+                        EquipmentSetReferenceRules.RemoveSetId(
+                            entry.emergencyEquipmentSetIds, id) |
+                        EquipmentSetReferenceRules.RemoveSetId(
+                            entry.principalEquipmentSetIds, id);
+                    if (changed)
+                    {
+                        entry.NormalizePolicy();
+                        entry.orderVersion++;
+                    }
+                }
+            }
+            return true;
+        }
+
         // RimWorld instantiates GameComponents with Activator.CreateInstance(type, game),
         // so the subclass must expose a (Game) constructor. Verse.GameComponent itself only
         // has a protected parameterless constructor, so it is called implicitly here.
@@ -58,6 +93,7 @@ namespace OrderedWork.Data
             HourFocusService.Reset();
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
+            EquipmentSetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
         }
 
@@ -67,6 +103,7 @@ namespace OrderedWork.Data
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             EnsureEquipmentConfigInitialized();
+            EquipmentSetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
@@ -81,6 +118,7 @@ namespace OrderedWork.Data
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             EnsureEquipmentConfigInitialized();
+            EquipmentSetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
             SafeZoneStore.NotifyGameContextChanged();
@@ -195,7 +233,7 @@ namespace OrderedWork.Data
             {
                 return;
             }
-            List<EquipmentSet> sourceSets = EquipmentSetStore.LoadAll();
+            List<EquipmentSet> sourceSets = EquipmentSetStore.LoadLibraryAll();
             WorkConfigLoadResult activeProfile = WorkConfigStore.LoadCachedActive();
             Dictionary<string, string> assignments =
                 activeProfile?.Profile?.EquipmentSetAssignments()
@@ -296,6 +334,7 @@ namespace OrderedWork.Data
             HourFocusService.Reset();
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
+            EquipmentSetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             if (entries == null)

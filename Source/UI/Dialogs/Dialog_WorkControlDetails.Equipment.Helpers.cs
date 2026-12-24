@@ -24,23 +24,25 @@ namespace OrderedWork.UI
 
         private List<WorkTypeSetBinding> GetWorkTypeSetBindings(List<EquipmentSet> sets)
         {
-            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
-            if (profile == null)
+            Dictionary<string, string> assignments =
+                EquipmentSetStore.GetWorkTypeSetAssignments();
+            if (assignments.Count == 0)
             {
                 return new List<WorkTypeSetBinding>();
             }
 
             WorkTypeDef? active = ActiveWorkService.GetActiveWorkType(pawn);
             List<WorkTypeSetBinding> result = new List<WorkTypeSetBinding>();
-            foreach (KeyValuePair<string, WorkTypeConfig> pair in profile.WorkTypes)
+            foreach (KeyValuePair<string, string> pair in assignments)
             {
-                WorkTypeConfig? config = pair.Value;
-                if (config == null || string.IsNullOrWhiteSpace(config.EquipmentSetId))
+                string setId = (pair.Value ?? "").Trim();
+                if (setId.Length == 0)
                 {
                     continue;
                 }
                 EquipmentSet? set = sets.FirstOrDefault(value =>
-                    string.Equals(value.Id, config.EquipmentSetId, StringComparison.Ordinal));
+                    value != null
+                    && string.Equals(value.Id, setId, StringComparison.Ordinal));
                 if (set == null)
                 {
                     continue;

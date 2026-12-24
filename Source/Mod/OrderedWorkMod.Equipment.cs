@@ -18,6 +18,12 @@ namespace OrderedWork
                 return;
             }
 
+            if (EquipmentSetStore.UsingLocalEquipmentConfig)
+            {
+                EquipmentSetStore.SetLocalWorkTypeSetId(type.defName, setId ?? "");
+                return;
+            }
+
             WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(activeProfileName);
             if (profile == null)
             {
@@ -70,9 +76,18 @@ namespace OrderedWork
 
         internal bool DeleteEquipmentSet(string id)
         {
-            if (string.IsNullOrWhiteSpace(id) || !EquipmentSetStore.Delete(id))
+            if (string.IsNullOrWhiteSpace(id))
             {
                 return false;
+            }
+            bool local = EquipmentSetStore.UsingLocalEquipmentConfig;
+            if (!EquipmentSetStore.Delete(id))
+            {
+                return false;
+            }
+            if (local)
+            {
+                return true;
             }
 
             WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(activeProfileName);

@@ -115,16 +115,14 @@ namespace OrderedWork.UI
 
         private static EquipmentSet? GetWorkTypeSet(WorkTypeDef type)
         {
-            WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(
-                WorkConfigStore.LoadSelectedProfileName());
-            if (profile == null || !profile.WorkTypes.TryGetValue(type.defName, out WorkTypeConfig? config)
-                || config == null || string.IsNullOrWhiteSpace(config.EquipmentSetId))
+            string? setId = EquipmentSetStore.ResolveWorkTypeSetId(type.defName);
+            if (string.IsNullOrWhiteSpace(setId))
             {
                 return null;
             }
 
             return EquipmentSetStore.LoadCached()
-                .FirstOrDefault(set => string.Equals(set.Id, config.EquipmentSetId, StringComparison.Ordinal));
+                .FirstOrDefault(set => string.Equals(set.Id, setId, StringComparison.Ordinal));
         }
 
         private static void OpenEditor(OrderedWorkMod host, EquipmentSet? assigned)

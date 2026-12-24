@@ -55,18 +55,17 @@ namespace OrderedWork.Services
 
             WorkTypeDef? activeWork = activeWorkOverride ?? ActiveWorkService.GetActiveWorkType(pawn);
             string? workTypeDefName = activeWork?.defName;
-            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
+            string? workTypeSetId = workTypeDefName != null
+                ? EquipmentSetStore.ResolveWorkTypeSetId(workTypeDefName)
+                : null;
             EquipmentDiagnostics.Log("[OrderedWork][Plan] override="
                 + (activeWorkOverride?.defName ?? "-")
                 + " resolved=" + (workTypeDefName ?? "-")
-                + " hasConfig=" + (profile != null && workTypeDefName != null
-                    && profile.WorkTypes.ContainsKey(workTypeDefName)));
-            if (workTypeDefName != null && profile != null
-                && profile.WorkTypes.TryGetValue(workTypeDefName, out WorkTypeConfig? config)
-                && config != null && !string.IsNullOrWhiteSpace(config.EquipmentSetId)
-                && byId.TryGetValue(config.EquipmentSetId, out EquipmentSet? workSet))
+                + " hasConfig=" + !string.IsNullOrWhiteSpace(workTypeSetId));
+            if (!string.IsNullOrWhiteSpace(workTypeSetId)
+                && byId.TryGetValue(workTypeSetId, out EquipmentSet? workSet))
             {
-                active.Add(AsWorkTypeSet(workSet, workTypeDefName));
+                active.Add(AsWorkTypeSet(workSet, workTypeDefName!));
             }
 
             EquipmentOverrides overrides = EquipmentOverridesMapper.Build(entry);

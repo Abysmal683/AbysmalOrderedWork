@@ -19,13 +19,9 @@ namespace OrderedWork.Services
             }
 
             WorkTypeDef? activeWork = ActiveWorkService.GetActiveWorkType(pawn);
-            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
             return activeWork != null
-                && profile != null
-                && profile.WorkTypes.TryGetValue(activeWork.defName,
-                    out WorkTypeConfig? config)
-                && config != null
-                && !string.IsNullOrWhiteSpace(config.EquipmentSetId);
+                && !string.IsNullOrWhiteSpace(
+                    EquipmentSetStore.ResolveWorkTypeSetId(activeWork.defName));
         }
     }
 }

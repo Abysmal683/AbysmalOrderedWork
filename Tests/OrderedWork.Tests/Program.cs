@@ -157,6 +157,14 @@ namespace OrderedWork.Tests
             Run("Per-save equipment config normalizes null and legacy payloads", TestSaveEquipmentConfigNormalizeLegacyAndNull);
             Run("Per-save WorkType to set map lookup set remove and normalize", TestSaveWorkTypeEquipmentSetMapRules);
             Run("Per-save equipment config source guards pin Scribe fields and lifecycle", TestSaveEquipmentConfigSourceGuards);
+            Run("Local equipment store resolves the save copy over the global library", TestLocalEquipmentStoreResolutionPrefersSaveCopy);
+            Run("Local equipment store delete clears local WorkType and pawn references", TestLocalEquipmentStoreDeleteClearsReferences);
+            Run("Local equipment store keeps the global library isolated", TestLocalEquipmentStoreLibraryIsolation);
+            Run("Local equipment store bumps revision only when content changes", TestLocalEquipmentStoreRevisionAndInvalidation);
+            Run("Equipment set cache never leaks across game contexts or versions", TestLocalEquipmentStoreCacheContextIsolation);
+            Run("WorkType assignment changes stay in the save and never touch the profile", TestLocalWorkTypeAssignmentStaysLocal);
+            Run("Local equipment store runtime source guards pin save-local resolution", TestLocalEquipmentStoreRuntimeSourceGuards);
+            Run("Local equipment store lifecycle source guards pin context and cache invalidation", TestLocalEquipmentStoreLifecycleSourceGuards);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -13220,7 +13228,7 @@ namespace OrderedWork.Tests
                 "migration helper exists");
             string ensureBody = component.Substring(ensureStart, gameTickStart - ensureStart);
             Assert(ensureBody.IndexOf("ShouldSeedFromSource", StringComparison.Ordinal) >= 0
-                    && ensureBody.IndexOf("EquipmentSetStore.LoadAll()", StringComparison.Ordinal) >= 0
+                    && ensureBody.IndexOf("EquipmentSetStore.LoadLibraryAll()", StringComparison.Ordinal) >= 0
                     && ensureBody.IndexOf("WorkConfigStore.LoadCachedActive()", StringComparison.Ordinal) >= 0
                     && ensureBody.IndexOf("EquipmentSetAssignments()", StringComparison.Ordinal) >= 0,
                 "migration reads the global library only when the marker is absent");
@@ -13229,6 +13237,408 @@ namespace OrderedWork.Tests
                     && component.IndexOf("public Dictionary<string, string> WorkTypeEquipmentSetMap",
                         StringComparison.Ordinal) >= 0,
                 "component exposes T5 accessors for local sets and WorkType map");
+        }
+
+        private static void TestLocalEquipmentStoreResolutionPrefersSaveCopy()
+        {
+            EquipmentSet source = new EquipmentSet
+            {
+                Id = "shared-set",
+                Name = "Global kit",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "GlobalCoat") }
+            };
+            SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { source }, null, initialized: true);
+            SaveEquipmentConfigLocalStore store = new SaveEquipmentConfigLocalStore(config);
+
+            EquipmentSet? loaded = store.TryLoadById("shared-set");
+            Assert(loaded != null, "save copy resolves by id");
+            Assert(!ReferenceEquals(loaded, config.EquipmentSets[0]),
+                "loads return independent copies, not the stored instance");
+            loaded.Name = "Unsaved edit";
+            loaded.Cells[0].Alternatives[0].DefName = "UnsavedCoat";
+            AssertEqual("Global kit", config.EquipmentSets[0].Name);
+            AssertEqual("GlobalCoat", config.EquipmentSets[0].Cells[0].Alternatives[0].DefName);
+
+            EquipmentSet saved = store.TryLoadById("shared-set");
+            saved.Name = "Save kit";
+            saved.Cells[0].Alternatives[0].DefName = "SaveCoat";
+            Assert(store.Save(saved), "save copy with the same id overwrites the local set");
+            EquipmentSet? resolved = store.TryLoadById("shared-set");
+            Assert(resolved != null && resolved.Name == "Save kit",
+                "local content resolves for the shared id");
+            AssertEqual("SaveCoat", resolved.Cells[0].Alternatives[0].DefName);
+            AssertEqual(1, store.LoadAll().Count);
+            Assert(source.Name == "Global kit", "global source object is untouched");
+            AssertEqual("GlobalCoat", source.Cells[0].Alternatives[0].DefName);
+
+            EquipmentSet saveOnly = new EquipmentSet { Id = "save-only", Name = "Save only" };
+            Assert(store.Save(saveOnly), "new local-only set saves");
+            Assert(store.TryLoadById("save-only") != null, "local-only set resolves");
+            Assert(store.TryLoadById("missing-set") == null, "missing set id resolves as null");
+            Assert(store.TryLoadById(" ") == null, "blank set id resolves as null");
+        }
+
+        private static void TestLocalEquipmentStoreDeleteClearsReferences()
+        {
+            EquipmentSet first = new EquipmentSet { Id = "set-a", Name = "Set A" };
+            EquipmentSet second = new EquipmentSet { Id = "set-b", Name = "Set B" };
+            SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { first, second },
+                new Dictionary<string, string>
+                {
+                    { "Doctor", "set-a" },
+                    { "Cook", "set-a" },
+                    { "Haul", "set-b" },
+                    { "MissingWork", "unknown-set" }
+                },
+                initialized: true);
+            SaveEquipmentConfigLocalStore store = new SaveEquipmentConfigLocalStore(config);
+            int revision = config.Revision;
+
+            Assert(store.Delete("set-a"), "existing local set deletes");
+            Assert(store.TryLoadById("set-a") == null, "deleted local set is removed");
+            Assert(store.TryLoadById("set-b") != null, "unrelated local set remains");
+            Assert(store.GetWorkTypeSetId("Doctor") == null, "WorkType map clears deleted set links");
+            Assert(store.GetWorkTypeSetId("Cook") == null, "all links to the deleted set clear");
+            AssertEqual("set-b", store.GetWorkTypeSetId("Haul"));
+            AssertEqual("unknown-set", store.GetWorkTypeSetId("MissingWork"));
+            Assert(store.TryLoadById("unknown-set") == null,
+                "unknown mapped set id stays safe when no local set exists");
+            Assert(config.Revision > revision, "delete bumps the local revision");
+
+            int afterDelete = config.Revision;
+            Assert(!store.Delete("set-a"), "deleting a missing set reports no change");
+            AssertEqual(afterDelete, config.Revision);
+
+            Assert(store.Delete("set-b"), "second set deletes");
+            Assert(store.GetWorkTypeSetId("Haul") == null, "last map link clears with its set");
+            AssertEqual("unknown-set", store.GetWorkTypeSetId("MissingWork"));
+            AssertEqual(0, store.LoadAll().Count);
+
+            List<string> mandatory = new List<string> { "set-a", "set-b", "set-a" };
+            Assert(EquipmentSetReferenceRules.RemoveSetId(mandatory, "set-a"),
+                "pawn set id cleanup removes matching entries");
+            AssertSequence(new[] { "set-b" }, mandatory);
+            Assert(!EquipmentSetReferenceRules.RemoveSetId(mandatory, "set-a"),
+                "removing an absent set id is a no-op");
+            Assert(!EquipmentSetReferenceRules.RemoveSetId(null, "set-a"),
+                "null pawn lists are safe");
+            Assert(!EquipmentSetReferenceRules.RemoveSetId(mandatory, " "),
+                "blank set id is a no-op");
+        }
+
+        private static void TestLocalEquipmentStoreLibraryIsolation()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-LocalIsolationTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                EquipmentSetJsonStore library = new EquipmentSetJsonStore(directory);
+                EquipmentSet global = new EquipmentSet
+                {
+                    Id = "shared-id",
+                    Name = "Global kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "GlobalCoat") }
+                };
+                Assert(library.Save(global), "global library set saves");
+                string libraryPath = library.PathFor("shared-id");
+                string originalJson = File.ReadAllText(libraryPath);
+                List<EquipmentSet> librarySnapshot = library.LoadAll();
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    librarySnapshot, null, initialized: true);
+                SaveEquipmentConfigLocalStore local = new SaveEquipmentConfigLocalStore(config);
+
+                EquipmentSet localEdit = local.TryLoadById("shared-id");
+                localEdit.Name = "Save-local kit";
+                localEdit.Cells[0].Alternatives[0].DefName = "LocalCoat";
+                Assert(local.Save(localEdit), "local same-id save succeeds");
+                EquipmentSet newLocal = new EquipmentSet
+                {
+                    Id = "local-only",
+                    Name = "Local only",
+                    Cells = new List<CellRule> { Rule(LegsShell(), "LocalPants") }
+                };
+                Assert(local.Save(newLocal), "local-only save succeeds");
+                AssertEqual(2, local.LoadAll().Count);
+
+                Assert(local.Delete("shared-id"), "local delete removes the local copy");
+                AssertEqual(1, local.LoadAll().Count);
+                Assert(local.TryLoadById("shared-id") == null, "deleted local copy stays deleted");
+                Assert(originalJson == File.ReadAllText(libraryPath),
+                    "local save and delete never rewrite the global file");
+                EquipmentSet loadedGlobal = library.TryLoadById("shared-id");
+                Assert(loadedGlobal != null && loadedGlobal.Name == "Global kit",
+                    "global library content is unchanged");
+                AssertEqual("GlobalCoat", loadedGlobal.Cells[0].Alternatives[0].DefName);
+                AssertSequence(new[] { "shared-id" },
+                    library.LoadAll().Select(item => item.Id));
+                Assert(!File.Exists(library.PathFor("local-only")),
+                    "local-only sets never create global library files");
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        private static void TestLocalEquipmentStoreRevisionAndInvalidation()
+        {
+            SaveEquipmentConfig config = new SaveEquipmentConfig { Initialized = true };
+            SaveEquipmentConfigLocalStore store = new SaveEquipmentConfigLocalStore(config);
+            AssertEqual(0, config.Revision);
+
+            EquipmentSet set = new EquipmentSet { Id = "rev-set", Name = "Revision kit" };
+            Assert(store.Save(set), "initial save succeeds");
+            AssertEqual(1, config.Revision);
+            AssertEqual(EquipmentSet.CurrentSchemaVersion, set.SchemaVersion);
+            Assert(!string.IsNullOrWhiteSpace(set.ModifiedUtc),
+                "local save stamps ModifiedUtc");
+
+            Assert(store.Save(set.Clone()), "re-saving the same set succeeds");
+            AssertEqual(2, config.Revision);
+            Assert(store.SetWorkTypeSetId("Doctor", "rev-set"),
+                "WorkType map change reports changed");
+            AssertEqual(3, config.Revision);
+            Assert(!store.SetWorkTypeSetId("Doctor", "rev-set"),
+                "identical WorkType map change is a no-op");
+            AssertEqual(3, config.Revision);
+            Assert(store.SetWorkTypeSetId("Doctor", ""),
+                "blank assignment removes the map entry");
+            AssertEqual(4, config.Revision);
+            Assert(!store.RemoveWorkTypeSetId("Doctor"),
+                "removing an absent WorkType map entry is a no-op");
+            AssertEqual(4, config.Revision);
+            Assert(store.Save(set.Clone()), "replacement save succeeds");
+            AssertEqual(5, config.Revision);
+            Assert(store.Delete("rev-set"), "delete succeeds");
+            AssertEqual(6, config.Revision);
+            Assert(!store.Delete("rev-set"), "missing delete is a no-op");
+            AssertEqual(6, config.Revision);
+        }
+
+        private static void TestLocalEquipmentStoreCacheContextIsolation()
+        {
+            EquipmentSetCache cache = new EquipmentSetCache();
+            SaveEquipmentConfig configA = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { new EquipmentSet { Id = "a", Name = "A" } }, null, true);
+            SaveEquipmentConfig configB = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { new EquipmentSet { Id = "b", Name = "B" } }, null, true);
+            List<EquipmentSet> setsA = new SaveEquipmentConfigLocalStore(configA).LoadAll();
+            List<EquipmentSet> setsB = new SaveEquipmentConfigLocalStore(configB).LoadAll();
+
+            cache.Set(setsA, 100, configA.Revision, configA);
+            Assert(ReferenceEquals(setsA, cache.TryGet(110, configA.Revision, configA)),
+                "same context, version and fresh tick hits the cache");
+            Assert(cache.TryGet(110, configA.Revision, configB) == null,
+                "a different game context never reuses the cached sets");
+            Assert(cache.TryGet(110, configA.Revision + 1, configA) == null,
+                "a revision bump invalidates the cached sets");
+            Assert(cache.TryGet(100 + EquipmentSetCache.TtlTicks, configA.Revision, configA) == null,
+                "cache entries expire at the TTL boundary");
+            cache.Set(setsA, 100, configA.Revision, configA);
+            Assert(cache.TryGet(99, configA.Revision, configA) == null,
+                "clock reset invalidates the cached sets");
+
+            cache.Invalidate();
+            Assert(cache.TryGet(110, configA.Revision, configA) == null,
+                "explicit invalidation clears the cache");
+            cache.Set(setsB, 100, configB.Revision, configB);
+            Assert(ReferenceEquals(setsB, cache.TryGet(110, configB.Revision, configB)),
+                "new context caches independently");
+        }
+
+        private static void TestLocalWorkTypeAssignmentStaysLocal()
+        {
+            WorkConfigProfile profile = new WorkConfigProfile();
+            profile.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "global-doc" };
+            profile.WorkTypes["Cook"] = new WorkTypeConfig { EquipmentSetId = "global-cook" };
+            string profileBefore = System.Text.Json.JsonSerializer.Serialize(profile);
+
+            EquipmentSet globalDoc = new EquipmentSet { Id = "global-doc", Name = "Global doc" };
+            EquipmentSet localDoc = new EquipmentSet { Id = "local-doc", Name = "Local doc" };
+            SaveEquipmentConfig local = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { globalDoc }, profile.EquipmentSetAssignments(), initialized: true);
+            SaveEquipmentConfigLocalStore store = new SaveEquipmentConfigLocalStore(local);
+            AssertEqual("global-doc", store.GetWorkTypeSetId("Doctor"));
+            AssertEqual("global-cook", store.GetWorkTypeSetId("Cook"));
+
+            Assert(store.Save(localDoc), "local set saves beside migrated set");
+            Assert(store.SetWorkTypeSetId("Doctor", "local-doc"),
+                "WorkType reassignment mutates the save map");
+            AssertEqual("local-doc", store.GetWorkTypeSetId("Doctor"));
+            Assert(store.SetWorkTypeSetId("Haul", "missing-set"),
+                "unknown set ids are kept as text");
+            AssertEqual("missing-set", store.GetWorkTypeSetId("Haul"));
+            Assert(store.TryLoadById("missing-set") == null,
+                "missing mapped set resolves as no set without throwing");
+            AssertEqual("global-doc", profile.WorkTypes["Doctor"].EquipmentSetId);
+            AssertEqual("global-cook", profile.WorkTypes["Cook"].EquipmentSetId);
+            Assert(profileBefore == System.Text.Json.JsonSerializer.Serialize(profile),
+                "global profile JSON shape and content stay unchanged");
+
+            WorkConfigProfile nextProfile = new WorkConfigProfile();
+            nextProfile.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "global-next" };
+            nextProfile.WorkTypes["Haul"] = new WorkTypeConfig { EquipmentSetId = "global-next" };
+            EquipmentSet nextGlobal = new EquipmentSet { Id = "global-next", Name = "Global next" };
+            SaveEquipmentConfig reloaded = SaveEquipmentConfigRules.MigrateIfNeeded(
+                local, new[] { nextGlobal }, nextProfile.EquipmentSetAssignments());
+            SaveEquipmentConfigRules.Normalize(reloaded);
+            Assert(ReferenceEquals(local, reloaded), "initialized save keeps its local map instance");
+            AssertEqual("local-doc", store.GetWorkTypeSetId("Doctor"));
+            AssertEqual("missing-set", store.GetWorkTypeSetId("Haul"));
+            Assert(store.TryLoadById("global-next") == null,
+                "changed global profile never re-syncs the local map or sets");
+        }
+
+        private static void TestLocalEquipmentStoreRuntimeSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string store = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "EquipmentSetStore.cs"));
+            foreach (string symbol in new[]
+            {
+                "LoadLibraryAll", "SaveLibrary", "DeleteLibrary", "LibraryDirectoryPath",
+                "LoadAll", "LoadCached", "TryLoadById", "Save", "Delete",
+                "UsingLocalEquipmentConfig", "ResolveWorkTypeSetId",
+                "GetWorkTypeSetAssignments", "SetLocalWorkTypeSetId",
+                "NotifyGameContextChanged", "SaveEquipmentConfigLocalStore"
+            })
+            {
+                Assert(store.IndexOf(symbol, StringComparison.Ordinal) >= 0,
+                    "EquipmentSetStore exposes the local/library split symbol: " + symbol);
+            }
+            Assert(store.IndexOf("EquipmentCatalogBuilder.Invalidate()", StringComparison.Ordinal) >= 0,
+                "local mutations invalidate EquipmentCatalogBuilder snapshots");
+
+            string[] saveLocalFiles =
+            {
+                Path.Combine("Source", "Services", "EquipmentPlanBuilder.cs"),
+                Path.Combine("Source", "Services", "EquipmentPreWorkService.cs"),
+                Path.Combine("Source", "Services", "EquipmentActionAvailability.cs"),
+                Path.Combine("Source", "Services", "InventoryCleanupService.cs"),
+                Path.Combine("Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.Helpers.cs"),
+                Path.Combine("Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.cs"),
+                Path.Combine("Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.RoleRows.cs"),
+                Path.Combine("Source", "UI", "Palette", "WorkTypePaletteView.Equipment.cs")
+            };
+            foreach (string relative in saveLocalFiles)
+            {
+                string text = File.ReadAllText(Path.Combine(root, relative));
+                Assert(text.IndexOf("WorkConfigStore", StringComparison.Ordinal) < 0,
+                    "in-game path must not read the global WorkConfigStore: " + relative);
+                Assert(text.IndexOf(".EquipmentSetId", StringComparison.Ordinal) < 0,
+                    "in-game path must not read WorkTypeConfig.EquipmentSetId directly: " + relative);
+                Assert(text.IndexOf("EquipmentSetStore.", StringComparison.Ordinal) >= 0,
+                    "in-game path resolves equipment through EquipmentSetStore: " + relative);
+            }
+            string planBuilder = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentPlanBuilder.cs"));
+            Assert(planBuilder.IndexOf("EquipmentSetStore.ResolveWorkTypeSetId",
+                        StringComparison.Ordinal) >= 0,
+                "plan builder resolves WorkType sets through the save-local map");
+            string helper = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Helpers.cs"));
+            Assert(helper.IndexOf("EquipmentSetStore.GetWorkTypeSetAssignments",
+                        StringComparison.Ordinal) >= 0,
+                "pawn Equipment tab lists WorkType sets from the save-local map");
+            string palette = File.ReadAllText(Path.Combine(root, "Source", "UI", "Palette",
+                "WorkTypePaletteView.Equipment.cs"));
+            Assert(palette.IndexOf("EquipmentSetStore.ResolveWorkTypeSetId",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType palette reads the save-local assignment map");
+
+            string modEquipment = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.Equipment.cs"));
+            Assert(modEquipment.IndexOf("EquipmentSetStore.UsingLocalEquipmentConfig",
+                        StringComparison.Ordinal) >= 0
+                    && modEquipment.IndexOf("SetLocalWorkTypeSetId", StringComparison.Ordinal) >= 0,
+                "in-game WorkType assignment edits the save-local map");
+            int assignStart = modEquipment.IndexOf("internal void AssignWorkTypeEquipmentSet",
+                StringComparison.Ordinal);
+            int createStart = modEquipment.IndexOf("internal void CreateWorkTypeEquipmentSet",
+                StringComparison.Ordinal);
+            Assert(assignStart >= 0 && createStart > assignStart,
+                "WorkType assignment method stays present");
+            string assignBody = modEquipment.Substring(assignStart, createStart - assignStart);
+            int localAssign = assignBody.IndexOf("UsingLocalEquipmentConfig", StringComparison.Ordinal);
+            int globalAssign = assignBody.IndexOf("WorkConfigStore.LoadEditingProfile",
+                StringComparison.Ordinal);
+            Assert(localAssign >= 0 && (globalAssign < 0 || localAssign < globalAssign),
+                "local assignment decision happens before any global profile fallback");
+            int deleteStart = modEquipment.IndexOf("internal bool DeleteEquipmentSet",
+                StringComparison.Ordinal);
+            Assert(deleteStart >= 0, "equipment set delete method stays present");
+            string deleteBody = modEquipment.Substring(deleteStart);
+            int localDelete = deleteBody.IndexOf("UsingLocalEquipmentConfig", StringComparison.Ordinal);
+            int globalDelete = deleteBody.IndexOf("WorkConfigStore.LoadEditingProfile",
+                StringComparison.Ordinal);
+            Assert(localDelete >= 0 && (globalDelete < 0 || localDelete < globalDelete),
+                "in-game set deletion returns through the local path before global profile cleanup");
+        }
+
+        private static void TestLocalEquipmentStoreLifecycleSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string component = File.ReadAllText(Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs"));
+            int ctorStart = component.IndexOf("public OrderedWorkGameComponent(Game game)",
+                StringComparison.Ordinal);
+            int loadedStart = component.IndexOf("public override void LoadedGame()", StringComparison.Ordinal);
+            int startedStart = component.IndexOf("public override void StartedNewGame()", StringComparison.Ordinal);
+            int exposeStart = component.IndexOf("public override void ExposeData()", StringComparison.Ordinal);
+            int tickStart = component.IndexOf("public override void GameComponentTick()", StringComparison.Ordinal);
+            int getEntryStart = component.IndexOf("public PawnWorkOrder? GetEntry(Pawn? pawn)", StringComparison.Ordinal);
+            Assert(ctorStart >= 0 && loadedStart > ctorStart && startedStart > loadedStart
+                    && exposeStart > startedStart && tickStart > exposeStart && getEntryStart > tickStart,
+                "component lifecycle hooks stay present");
+            string ctorBody = component.Substring(ctorStart, loadedStart - ctorStart);
+            string loadedBody = component.Substring(loadedStart, startedStart - loadedStart);
+            string startedBody = component.Substring(startedStart, exposeStart - startedStart);
+            string tickBody = component.Substring(tickStart, getEntryStart - tickStart);
+            Assert(ctorBody.IndexOf("EquipmentSetStore.NotifyGameContextChanged()", StringComparison.Ordinal) >= 0
+                    && loadedBody.IndexOf("EquipmentSetStore.NotifyGameContextChanged()", StringComparison.Ordinal) >= 0
+                    && startedBody.IndexOf("EquipmentSetStore.NotifyGameContextChanged()", StringComparison.Ordinal) >= 0,
+                "constructor, LoadedGame and StartedNewGame clear the equipment set cache context");
+            Assert(tickBody.IndexOf("EquipmentSetStore", StringComparison.Ordinal) < 0
+                    && tickBody.IndexOf("LoadCachedActive", StringComparison.Ordinal) < 0
+                    && tickBody.IndexOf("File.", StringComparison.Ordinal) < 0,
+                "tick path never reads the local/global equipment store or disk");
+
+            int ensureStart = component.IndexOf("private void EnsureEquipmentConfigInitialized()",
+                StringComparison.Ordinal);
+            int gameTickStart = component.IndexOf("public override void GameComponentTick()", StringComparison.Ordinal);
+            string ensureBody = component.Substring(ensureStart, gameTickStart - ensureStart);
+            Assert(ensureBody.IndexOf("EquipmentSetStore.LoadLibraryAll()", StringComparison.Ordinal) >= 0
+                    && ensureBody.IndexOf("EquipmentSetStore.LoadAll()", StringComparison.Ordinal) < 0,
+                "one-time migration uses the explicit global library method, not the in-game local route");
+
+            int deleteStart = component.IndexOf("public bool DeleteLocalEquipmentSet",
+                StringComparison.Ordinal);
+            Assert(deleteStart >= 0, "component owns local delete reference cleanup");
+            string deleteBody = component.Substring(deleteStart);
+            Assert(deleteBody.IndexOf("SaveEquipmentConfigRules.DeleteSet", StringComparison.Ordinal) >= 0
+                    && deleteBody.IndexOf("EquipmentSetReferenceRules.RemoveSetId", StringComparison.Ordinal) >= 0,
+                "local delete clears the set, WorkType map and pawn role lists");
+
+            string coreStore = File.ReadAllText(Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveEquipmentConfigLocalStore.cs"));
+            Assert(coreStore.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && coreStore.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && coreStore.IndexOf("Pawn", StringComparison.Ordinal) < 0
+                    && coreStore.IndexOf("Thing", StringComparison.Ordinal) < 0,
+                "local store and cache stay pure Core with no game/pawn/thing references");
+            string store = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "EquipmentSetStore.cs"));
+            Assert(store.IndexOf("EquipmentSetCache", StringComparison.Ordinal) >= 0
+                    && store.IndexOf("NotifyLocalMutation", StringComparison.Ordinal) >= 0,
+                "EquipmentSetStore scopes its cache and centralizes local invalidation");
         }
 
         private static void TestEquipmentSetNormalizePreservesUnknownDefs()

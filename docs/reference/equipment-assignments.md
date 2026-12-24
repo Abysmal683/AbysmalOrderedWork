@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-24** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322; B3 Zones button relocation (Work Control top bar and Equipment details action removed; Schedule Zone module switch row hosts the horizontal Zones button with `ZoneManagerMetrics.DetailsZoneRowWidths` and top-bar `TopBarZoneToggleLayout`); B4 anchors success audit/refinements (route-corridor search union, worn/pending no-downgrade comparison fix, recorded objective anchor release, direct next-WorkType cycle tests); suite 327; measures-aesthetics quality colors add quality-tinted covered cells in the pawn Equipment workspace (reserved yellow, empty default, no green) with updated `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b makes unknown defNames survive normalization/load/save round-trip including the hand-group mark, keeps unresolved defs out of Addable/Available while text rows stay reorderable, and skips them in planning/execution until resolved; suite 380).
+Last reviewed: **2026-12-24** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322; B3 Zones button relocation (Work Control top bar and Equipment details action removed; Schedule Zone module switch row hosts the horizontal Zones button with `ZoneManagerMetrics.DetailsZoneRowWidths` and top-bar `TopBarZoneToggleLayout`); B4 anchors success audit/refinements (route-corridor search union, worn/pending no-downgrade comparison fix, recorded objective anchor release, direct next-WorkType cycle tests); suite 327; measures-aesthetics quality colors add quality-tinted covered cells in the pawn Equipment workspace (reserved yellow, empty default, no green) with updated `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b makes unknown defNames survive normalization/load/save round-trip including the hand-group mark, keeps unresolved defs out of Addable/Available while text rows stay reorderable, and skips them in planning/execution until resolved; suite 380; per-save equipment T5 makes in-game equipment sets and the WorkType→set assignment map authoritative from the save container while keeping the global library behind explicit library methods; suite 405).
 
 
 Persistence split:
@@ -22,15 +22,29 @@ PawnWorkOrder
   equipmentOverrides
   pendingWorkRestore (work type, session map id, session identity, anchor, origin, grace)
 
-WorkTypeConfig
-  EquipmentSetId
+OrderedWorkGameComponent.saveEquipmentConfig
+  equipmentSets[]
+  workTypeEquipmentSetMap[] (WorkTypeDefName -> EquipmentSetId)
 ```
+
+## WorkType → set map (T5)
+
+During a loaded game `WorkTypeConfig.EquipmentSetId` is only the global-profile
+migration source; resolution and edits use the save-local
+`OrderedWorkGameComponent.saveEquipmentConfig.workTypeEquipmentSetMap`
+(`WorkTypeDefName -> EquipmentSetId`). Planning, execution, autonomy, pre-work,
+inventory cleanup, the WorkType palette, the pawn Equipment tab and in-game
+assignment edit/delete read or write this map through `EquipmentSetStore`.
+Assignment edits persist with the save and never rewrite the global profile JSON;
+deleting a local set clears matching map links and pawn role-list ids. Unknown or
+missing set ids stay as text and resolve as no set without throwing. Outside a
+loaded game the existing global profile/library behavior remains for menu/tests.
 
 ## Pawn sets
 
 - Mandatory, Emergency and Principal are ordered lists of set ids.
 - Duplicate and empty ids are removed during normalization.
-- WorkType owns one `EquipmentSetId` globally.
+- WorkType owns one `EquipmentSetId` in the save-local WorkType→set map during play (migrated once from the global profile).
 - Pawn assignment does not edit the saved set.
 - The **assignment role is authoritative** when the plan is built. A set saved
   as Default but assigned to Mandatory resolves as Mandatory; a set assigned to
@@ -282,7 +296,7 @@ Verified success behavior and its implementation mapping:
   empty pending-restore record (no legacy migration).
 - Equipment sets accept only the current schema (3); older set files are rejected and
   legacy `ClothingPresets` are not read.
-- The pawn Equipment tab manages Mandatory/Emergency/Principal and overrides. The WorkType palette manages the global `EquipmentSetId`.
+- The pawn Equipment tab manages Mandatory/Emergency/Principal and overrides. The WorkType palette manages the save-local WorkType→set map during play (global `WorkTypeConfig.EquipmentSetId` only outside a loaded game).
 
 ## WorkType palette
 
@@ -296,7 +310,7 @@ Right-click a drawn WorkType chip in the palette:
 - `Open editor` is always available; it opens the assigned set, or the general editor when there is none.
 - A WorkType with an assigned set shows a clothing icon on its palette chip and drag card; the palette tooltip adds `Equipment: <set name>`. The icon is read-only (`Apparel_Duster` icon, with Tribal/Pants fallback).
 
-A WorkType owns one set. Deleting an equipment set clears every `WorkTypeConfig.EquipmentSetId` that points to it.
+A WorkType owns one set in the save-local map during play. Deleting a save-local equipment set clears its WorkType map links and pawn role-list references; outside a loaded game the global delete still clears matching `WorkTypeConfig.EquipmentSetId` links.
 
 Related: `../explanation/clothing-equipment-design.md`, `../how-to/edit-equipment-sets.md`, `../how-to/use-work-control.md`.
 

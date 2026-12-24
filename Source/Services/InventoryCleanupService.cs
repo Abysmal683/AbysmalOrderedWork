@@ -265,16 +265,13 @@ namespace OrderedWork.Services
             {
                 return defs;
             }
-            WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive().Profile;
-            if (profile == null
-                || !profile.WorkTypes.TryGetValue(workTypeDefName, out WorkTypeConfig? config)
-                || config == null
-                || string.IsNullOrWhiteSpace(config.EquipmentSetId))
+            string? setId = EquipmentSetStore.ResolveWorkTypeSetId(workTypeDefName);
+            if (string.IsNullOrWhiteSpace(setId))
             {
                 return defs;
             }
             EquipmentSet? set = sets.FirstOrDefault(value => value != null
-                && string.Equals(value.Id, config.EquipmentSetId, StringComparison.Ordinal));
+                && string.Equals(value.Id, setId, StringComparison.Ordinal));
             if (set == null)
             {
                 return defs;

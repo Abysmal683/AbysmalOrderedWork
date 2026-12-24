@@ -2,15 +2,16 @@
 
 Last updated: **2026-12-24**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **397/397**, localization **0/0**.
+Automated state: build **0/0**, tests **405/405**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 397 tests pass.
-- [x] Per-save equipment config container + one-time copy migration/seeding (T4, suite 397; runtime resolution pending T5).
+- [x] 405 tests pass.
+- [x] Per-save equipment config container + one-time copy migration/seeding (T4, suite 397).
+- [x] Per-save equipment store routing + explicit library methods + save-local WorkType→set runtime/UI resolution, delete reference cleanup and lifecycle/cache invalidation (T5, suite 405).
 - [x] EN/ES/ES-LatAm key parity.
 - [x] No live clothing code, fields or tests.
 - [x] Equipment plan, coverage repair and pre-work rules covered by Core tests.

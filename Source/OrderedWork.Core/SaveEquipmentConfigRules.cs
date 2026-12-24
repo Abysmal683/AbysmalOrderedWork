@@ -55,6 +55,149 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// Returns independent clones of the save-local sets. Edits to a loaded
+        /// set never mutate the stored save container until saved explicitly.
+        /// </summary>
+        public static List<EquipmentSet> LoadSetCopies(SaveEquipmentConfig? config)
+        {
+            List<EquipmentSet> result = new List<EquipmentSet>();
+            if (config?.EquipmentSets == null)
+            {
+                return result;
+            }
+            HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (EquipmentSet? set in config.EquipmentSets)
+            {
+                if (set == null)
+                {
+                    continue;
+                }
+                EquipmentSet copy = set.Clone();
+                copy.Normalize();
+                if (!seenIds.Add(copy.Id))
+                {
+                    continue;
+                }
+                result.Add(copy);
+            }
+            return result
+                .OrderBy(set => set.Name ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(set => set.Id ?? "", StringComparer.Ordinal)
+                .ToList();
+        }
+
+        /// <summary>Returns a cloned save-local set by id, or null when absent.</summary>
+        public static EquipmentSet? FindSetCopy(SaveEquipmentConfig? config, string? id)
+        {
+            string target = (id ?? "").Trim();
+            if (config?.EquipmentSets == null || target.Length == 0)
+            {
+                return null;
+            }
+            foreach (EquipmentSet? set in config.EquipmentSets)
+            {
+                if (set != null && string.Equals(set.Id, target, StringComparison.Ordinal))
+                {
+                    EquipmentSet copy = set.Clone();
+                    copy.Normalize();
+                    return copy;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Saves a set into the save-local container: normalizes and stamps the
+        /// caller object like the JSON store did, then stores an independent copy
+        /// by id (replace or append). Bumps the local revision on every save.
+        /// </summary>
+        public static bool UpsertSet(SaveEquipmentConfig? config, EquipmentSet? set)
+        {
+            if (config == null || set == null)
+            {
+                return false;
+            }
+            set.Normalize();
+            set.SchemaVersion = EquipmentSet.CurrentSchemaVersion;
+            set.ModifiedUtc = DateTime.UtcNow.ToString("o");
+            EquipmentSet copy = set.Clone();
+            copy.Normalize();
+            config.EquipmentSets ??= new List<EquipmentSet>();
+            for (int index = 0; index < config.EquipmentSets.Count; index++)
+            {
+                EquipmentSet? existing = config.EquipmentSets[index];
+                if (existing != null
+                    && string.Equals(existing.Id, copy.Id, StringComparison.Ordinal))
+                {
+                    config.EquipmentSets[index] = copy;
+                    MarkChanged(config);
+                    return true;
+                }
+            }
+            config.EquipmentSets.Add(copy);
+            MarkChanged(config);
+            return true;
+        }
+
+        /// <summary>
+        /// Deletes a save-local set and clears every WorkType map link that points
+        /// to it. Missing ids and absent maps are a safe no-op.
+        /// </summary>
+        public static bool DeleteSet(SaveEquipmentConfig? config, string? id)
+        {
+            string target = (id ?? "").Trim();
+            if (config == null || target.Length == 0)
+            {
+                return false;
+            }
+            int removed = 0;
+            if (config.EquipmentSets != null)
+            {
+                for (int index = config.EquipmentSets.Count - 1; index >= 0; index--)
+                {
+                    EquipmentSet? set = config.EquipmentSets[index];
+                    if (set != null
+                        && string.Equals(set.Id, target, StringComparison.Ordinal))
+                    {
+                        config.EquipmentSets.RemoveAt(index);
+                        removed++;
+                    }
+                }
+            }
+            if (removed == 0)
+            {
+                return false;
+            }
+            ClearWorkTypeAssignmentsForSet(config, target);
+            MarkChanged(config);
+            return true;
+        }
+
+        /// <summary>
+        /// Clears WorkType map entries whose value equals the given set id.
+        /// Returns how many entries were removed (does not bump on its own).
+        /// </summary>
+        public static int ClearWorkTypeAssignmentsForSet(SaveEquipmentConfig? config,
+            string? setId)
+        {
+            string target = (setId ?? "").Trim();
+            if (config?.WorkTypeEquipmentSetMap == null || target.Length == 0)
+            {
+                return 0;
+            }
+            List<string> keys = config.WorkTypeEquipmentSetMap
+                .Where(entry => string.Equals((entry.Value ?? "").Trim(), target,
+                    StringComparison.Ordinal))
+                .Select(entry => entry.Key)
+                .ToList();
+            foreach (string key in keys)
+            {
+                config.WorkTypeEquipmentSetMap.Remove(key);
+            }
+            return keys.Count;
+        }
+
+        /// <summary>
         /// Copies non-empty WorkType assignment links (raw WorkType defName ->
         /// EquipmentSetId, projected from the active global profile).
         /// Only non-blank links are copied; unknown set ids are preserved as text
@@ -178,7 +321,7 @@ namespace OrderedWork.Core
                 return null;
             }
             string workType = (workTypeDefName ?? "").Trim();
-            IReadOnlyDictionary<string, string>? map = config.WorkTypeEquipmentSetMap;
+            Dictionary<string, string>? map = config.WorkTypeEquipmentSetMap;
             if (map == null || workType.Length == 0)
             {
                 return null;
@@ -219,6 +362,7 @@ namespace OrderedWork.Core
                 return false;
             }
             config.WorkTypeEquipmentSetMap[workType] = setId;
+            MarkChanged(config);
             return true;
         }
 
@@ -233,7 +377,17 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            return config.WorkTypeEquipmentSetMap.Remove(workType);
+            bool removed = config.WorkTypeEquipmentSetMap.Remove(workType);
+            if (removed)
+            {
+                MarkChanged(config);
+            }
+            return removed;
+        }
+
+        internal static void MarkChanged(SaveEquipmentConfig config)
+        {
+            config.BumpRevision();
         }
     }
 }

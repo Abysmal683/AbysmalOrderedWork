@@ -20,6 +20,18 @@ namespace OrderedWork.Core
         /// </summary>
         public bool Initialized { get; set; }
 
+        /// <summary>
+        /// In-memory revision bumped on every local save, delete, import or
+        /// WorkType map change. Not scribed: caches use it for invalidation
+        /// during the loaded game and reset with the game context.
+        /// </summary>
+        public int Revision { get; private set; }
+
+        internal void BumpRevision()
+        {
+            Revision++;
+        }
+
         public List<EquipmentSet> EquipmentSets { get; set; } = new List<EquipmentSet>();
 
         public Dictionary<string, string> WorkTypeEquipmentSetMap { get; set; } =
