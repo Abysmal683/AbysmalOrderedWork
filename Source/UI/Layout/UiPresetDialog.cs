@@ -813,24 +813,16 @@ namespace OrderedWork.UI.Layout
             DrawMessage(row, message, true);
         }
 
-        /// <summary>Draws an optional label + text field row (no button).</summary>
+        /// <summary>Draws an optional label + shared validated name field row (no button).</summary>
         public static void DrawNameField(Rect row, ref string name, string? label, float labelWidth,
-            string? tooltip = null)
+            string? tooltip = null, bool invalid = false)
         {
-            Rect field = row;
-            if (!string.IsNullOrEmpty(label) && labelWidth > 0f)
-            {
-                Rect labelRect = new Rect(row.x, row.y, labelWidth, row.height);
-                WorkPanel.DrawRowText(labelRect, label ?? "");
-                field = new Rect(row.x + labelWidth + UiSpacing.Pad, row.y,
-                    Mathf.Max(0f, row.width - labelWidth - UiSpacing.Pad), row.height);
-            }
-            DrawTextField(field, ref name, tooltip);
+            UiNameField.DrawLabeled(row, ref name, label, labelWidth, tooltip, invalid);
         }
 
         /// <summary>Draws the standard name input + right-aligned primary action row.</summary>
         public static bool DrawSaveRow(Rect row, ref string name, string? label, float labelWidth,
-            string? fieldTooltip, PresetDialogButton button)
+            string? fieldTooltip, PresetDialogButton button, bool invalid = false)
         {
             float labelPart = !string.IsNullOrEmpty(label) && labelWidth > 0f
                 ? labelWidth + UiSpacing.Pad
@@ -843,18 +835,9 @@ namespace OrderedWork.UI.Layout
             {
                 WorkPanel.DrawRowText(new Rect(row.x, row.y, labelWidth, row.height), label ?? "");
             }
-            DrawTextField(field, ref name, fieldTooltip);
+            UiNameField.Draw(field, ref name, fieldTooltip, invalid);
             Rect buttonRect = new Rect(row.x + row.width - buttonWidth, row.y, buttonWidth, row.height);
             return UiButtonBar.ButtonEllipsis(buttonRect, button.Label, button.Enabled, button.Tooltip, button.Tint);
-        }
-
-        private static void DrawTextField(Rect rect, ref string name, string? tooltip)
-        {
-            if (!string.IsNullOrEmpty(tooltip))
-            {
-                TooltipHandler.TipRegion(rect, tooltip);
-            }
-            name = Widgets.TextField(rect, name ?? "");
         }
 
         /// <summary>

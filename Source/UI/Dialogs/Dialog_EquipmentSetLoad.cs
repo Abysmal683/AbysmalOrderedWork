@@ -4,6 +4,7 @@ using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Localization;
+using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -13,9 +14,12 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Load/store manager for equipment sets. New and delete live here, not in the editor header.
+    /// T7 adds Import and Import &amp; Replace over the fixed global library backend.
     /// </summary>
     public sealed class Dialog_EquipmentSetLoad : Window
     {
+        private const float ReplaceActionWidth = 156f;
+
         private static readonly PresetRowAction[] RowActions =
         {
             PresetRowAction.Load,
@@ -24,18 +28,22 @@ namespace OrderedWork.UI
 
         private readonly Action<EquipmentSet> onLoad;
         private readonly Action<string>? onDeleted;
+        private readonly Action<EquipmentSet>? onUpdated;
         private List<EquipmentSet> sets;
         private EquipmentSet? pendingDelete;
         private int selectedIndex = -1;
         private string newSetName = "";
+        private string notice = "";
         private Vector2 scroll;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
-        public Dialog_EquipmentSetLoad(Action<EquipmentSet> onLoad, Action<string>? onDeleted = null)
+        public Dialog_EquipmentSetLoad(Action<EquipmentSet> onLoad,
+            Action<string>? onDeleted = null, Action<EquipmentSet>? onUpdated = null)
         {
             this.onLoad = onLoad;
             this.onDeleted = onDeleted;
+            this.onUpdated = onUpdated;
             sets = EquipmentSetStore.LoadAll();
             newSetName = UniqueNewSetName();
             doCloseX = true;
@@ -63,13 +71,19 @@ namespace OrderedWork.UI
                                 sets.Select(set => set.Name)),
                             RowActions),
                         false,
-                        PresetDialogMetrics.SaveRowHeight,
+                        FooterHeight(),
                         StandardMargin,
                         Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
             }
+        }
+
+        private static float FooterHeight()
+        {
+            return PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap
+                + PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap;
         }
 
         public override void DoWindowContents(Rect inRect)
@@ -94,7 +108,7 @@ namespace OrderedWork.UI
 
             float footerHeight = pendingDelete != null
                 ? PresetDialogMetrics.ConfirmBarHeight + PresetDialogMetrics.Gap
-                : PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap;
+                : FooterHeight();
             Rect listRect = new Rect(content.x, content.y, content.width,
                 Mathf.Max(0f, content.height - footerHeight));
 
@@ -194,6 +208,7 @@ namespace OrderedWork.UI
                     }
                     pendingDelete = null;
                     selectedIndex = -1;
+                    notice = "";
                     sets = EquipmentSetStore.LoadAll();
                 }
                 else if (cancelled)
@@ -202,6 +217,42 @@ namespace OrderedWork.UI
                 }
                 return;
             }
+
+            Rect actionRow = new Rect(content.x,
+                content.yMax - PresetDialogMetrics.SaveRowHeight - PresetDialogMetrics.Gap
+                    - PresetDialogMetrics.ActionRowHeight,
+                content.width, PresetDialogMetrics.ActionRowHeight);
+            bool hasTarget = selectedIndex >= 0 && selectedIndex < sets.Count;
+            string targetHint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
+                "Select a local set first to replace its content.");
+            string importLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import");
+            string replaceLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceAction",
+                "Import & Replace");
+            float importWidth = PresetDialogMetrics.FooterButtonWidth;
+            Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
+                ReplaceActionWidth, actionRow.height);
+            Rect importRect = new Rect(replaceRect.x - PresetDialogMetrics.Gap - importWidth,
+                actionRow.y, importWidth, actionRow.height);
+            Rect messageRect = new Rect(actionRow.x, actionRow.y,
+                Mathf.Max(0f, importRect.x - PresetDialogMetrics.Gap - actionRow.x),
+                actionRow.height);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                UiPresetDialog.DrawMessage(messageRect, notice);
+            }
+            else if (!hasTarget)
+            {
+                UiPresetDialog.DrawMessage(messageRect, targetHint, true);
+            }
+            bool clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
+                OrderedWorkText.T("OrderedWork.Equipment.Import.ImportTip",
+                    "Choose a global tag and import it as a new local copy."));
+            bool clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
+                hasTarget,
+                hasTarget
+                    ? OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceTip",
+                        "Choose a global tag whose content will replace the selected local set.")
+                    : targetHint);
 
             Rect saveRect = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
@@ -214,6 +265,16 @@ namespace OrderedWork.UI
                 UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Equipment.Editor.New", "New"),
                     OrderedWorkText.T("OrderedWork.Equipment.NewSetHint",
                         "Create and assign a new set here.")));
+            if (clickedImport)
+            {
+                OpenImportFlow();
+                return;
+            }
+            if (clickedReplace)
+            {
+                OpenReplaceFlow();
+                return;
+            }
             if (clickedNew)
             {
                 OpenNameDialog();
@@ -225,7 +286,7 @@ namespace OrderedWork.UI
             string baseName = OrderedWorkText.T("OrderedWork.Equipment.Editor.NewDefaultName",
                 "New equipment");
             return EquipmentSetNaming.UniqueName(
-                baseName, EquipmentSetStore.LoadAll().Select(item => item.Name));
+                baseName, sets.Select(item => item.Name));
         }
 
         private void OpenNameDialog()
@@ -239,13 +300,121 @@ namespace OrderedWork.UI
                 delegate(string name)
                 {
                     EquipmentSet created = new EquipmentSet { Name = name, Role = EquipmentSetRole.Principal };
-                    if (EquipmentSetStore.Save(created))
+                    if (!EquipmentSetStore.Save(created))
                     {
-                        onLoad(created);
-                        Close();
+                        return null;
                     }
+                    onLoad(created);
+                    Close();
+                    return created;
                 },
-                IsUniqueName));
+                IsUniqueName,
+                delegate(string name)
+                {
+                    return new EquipmentSet { Name = name, Role = EquipmentSetRole.Principal };
+                }));
+        }
+
+        private void OpenImportFlow()
+        {
+            notice = "";
+            OpenSourcePicker(
+                OrderedWorkText.T("OrderedWork.Equipment.Import.SourceTitle", "Global tags"),
+                OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import"),
+                delegate(EquipmentSet source)
+                {
+                    OpenImportNameDialog(source);
+                });
+        }
+
+        private void OpenReplaceFlow()
+        {
+            if (selectedIndex < 0 || selectedIndex >= sets.Count)
+            {
+                string hint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
+                    "Select a local set first to replace its content.");
+                notice = hint;
+                Messages.Message(hint, MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            EquipmentSet target = sets[selectedIndex];
+            OpenSourcePicker(
+                OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceSourceTitle",
+                    "Global tags to replace content"),
+                OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceChoose", "Replace"),
+                delegate(EquipmentSet source)
+                {
+                    Find.WindowStack.Add(new Dialog_EquipmentSetReplaceConfirm(
+                        target.Name ?? "", source.Name ?? "",
+                        delegate { ReplaceContent(target, source); }));
+                });
+        }
+
+        private void OpenSourcePicker(string title, string confirmLabel,
+            Action<EquipmentSet> onPick)
+        {
+            Find.WindowStack.Add(new Dialog_EquipmentGlobalTagPicker(title, confirmLabel,
+                onPick));
+        }
+
+        private void OpenImportNameDialog(EquipmentSet source)
+        {
+            Find.WindowStack.Add(new Dialog_EquipmentSetImportName(source.Name ?? "",
+                delegate(string? requestedName)
+                {
+                    ImportSource(source.Id ?? "", requestedName);
+                }));
+        }
+
+        private void ImportSource(string globalId, string? requestedName)
+        {
+            ImportEquipmentSetResult result =
+                EquipmentConfigSnapshotService.ImportTagFromGlobal(globalId, requestedName);
+            if (!result.Success)
+            {
+                notice = EquipmentTransferUi.ErrorMessage(result);
+                EquipmentTransferUi.ShowFailure("import", result);
+                return;
+            }
+            sets = EquipmentSetStore.LoadAll();
+            selectedIndex = -1;
+            notice = EquipmentTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Equipment.Import.Success", "Imported \"{0}\"."),
+                result.LocalSet != null ? result.LocalSet.Name : result.GlobalName),
+                MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void ReplaceContent(EquipmentSet target, EquipmentSet source)
+        {
+            ReplaceEquipmentSetResult result =
+                EquipmentConfigSnapshotService.ReplaceLocalTagContent(
+                    target.Id, source.Id, confirmReplace: true);
+            if (!result.Success)
+            {
+                notice = EquipmentTransferUi.ErrorMessage(result);
+                EquipmentTransferUi.ShowFailure("replace", result);
+                return;
+            }
+            sets = EquipmentSetStore.LoadAll();
+            selectedIndex = -1;
+            notice = EquipmentTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Equipment.Import.ReplaceSuccess",
+                "Replaced the content of \"{0}\" from \"{1}\"."),
+                result.TargetName, result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
+            if (result.LocalSet != null)
+            {
+                onUpdated?.Invoke(result.LocalSet);
+            }
         }
 
         private void Load(EquipmentSet item)
@@ -256,7 +425,7 @@ namespace OrderedWork.UI
 
         private bool IsUniqueName(string name)
         {
-            return !EquipmentSetStore.LoadAll().Any(item =>
+            return !sets.Any(item =>
                 string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         }
     }

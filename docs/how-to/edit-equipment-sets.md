@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363; measures-aesthetics T4: set dialogs/pickers use shared 10-row large / 5-row compact sizing and clamp to screen; suite 370).
+Last reviewed: **2026-12-24** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363; measures-aesthetics T4: set dialogs/pickers use shared 10-row large / 5-row compact sizing and clamp to screen; suite 370; T7: shared name validation, Save/Export/Save & Export and Load Import/Import & Replace over the fixed global library with conflict/replace modals and missing-def alerts; suite 421).
 
 
 1. Open `Work Control → Equipment`.
@@ -18,7 +18,7 @@ Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Ente
 4. Right-click a candidate under `Available` to add it to every covered cell.
 5. In `Added`, left-click selects metadata; drag the grip `≡` to reorder local priority; double-click or right-click removes the footprint.
 6. Use the top actions:
-   - the set-name button opens the equipment-set list (`Dialog_EquipmentSetLoad`), which loads an existing set with click + `Load` or double-click; its bottom row also accepts a name and `New` creates an empty set from zero;
+   - the set-name button opens the equipment-set list (`Dialog_EquipmentSetLoad`), which loads an existing set with click + `Load` or double-click; its footer offers `Import`, `Import & Replace` and the name + `New` row; `New` creates an empty set from zero, `Import` copies a readable global tag as a new local set with an optional name, and `Import & Replace` requires selecting a local target row first, then picks a global source and asks for destructive confirmation before replacing content only (target name/id preserved);
    - `New set...` creates an empty set from zero;
    - `Save` overwrites the current set by Id;
    - `Save As...` creates a renamed copy with a new Id (the name prompt validates duplicates inline).
@@ -28,11 +28,11 @@ Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Ente
    - `Discard`
    - `Cancel`
 
-Names are edited only in `New` or `Save As...`. The current set name is read-only.
+Names are edited only in `New`, `Save As...` and `Import`. The current set name is read-only. `Dialog_EquipmentSetName` offers `Save`, `Export` and `Save & Export`: `Save` persists locally, `Export` writes the current in-memory normalized set immediately to the fixed global library (`Config/OrderedWork/EquipmentSets`) without touching the local store, and `Save & Export` saves locally first and only then exports. An export name conflict opens a modal confirmation to replace the existing global tag content keeping its global name/id or cancel; invalid/unreadable/failed exports show a temporary alert plus log and abort without local mutation. All save/import name fields share `UiNameField`/`SaveNameFieldRules` validation (`SaveNameRules` plus optional uniqueness): invalid or duplicate names show a red border, disable the action buttons and show a temporary error message. Import/Replace validations abort invalid/unreadable global files with a temporary alert plus log and no state change; missing-def warnings from the backend are shown after import/replace.
 
-The load list, name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: loads the selected set, or opens the bottom name row as `New` when nothing is selected; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages. Both list pickers use the shared picker standard (round 36): draggable, non-resizable, width from the row content, height content-capped to 10 rows large / 5 compact based on usable screen height plus title/search/footer with scroll beyond and screen clamping, no default selection (`selectedIndex = -1`, hover/keyboard only) and `UiPresetDialog.DrawPickerRow` rows.
+The load list, global source picker (`Dialog_EquipmentGlobalTagPicker`, refreshed from the fixed global library on open), name prompt, import name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: loads the selected set, or opens the bottom name row as `New` when nothing is selected; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages. Both list pickers use the shared picker standard (round 36): draggable, non-resizable, width from the row content, height content-capped to 10 rows large / 5 compact based on usable screen height plus title/search/footer with scroll beyond and screen clamping, no default selection (`selectedIndex = -1`, hover/keyboard only) and `UiPresetDialog.DrawPickerRow` rows.
 
-Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Only the current schema version (3) is accepted; older schema files are rejected and legacy `ClothingPresets` are not read.
+Equipment sets are stored save-locally during play; the global library under `Config/OrderedWork/EquipmentSets` is the source/export folder, and pre-import backups go to `Config/OrderedWork/backups/import-<yyyyMMddHHmmss>.owcfg.json`. Only the current schema version (3) is accepted; older schema files are rejected and legacy `ClothingPresets` are not read. Replace and global-replace modals block background input; invalid `Import & Replace` without a selected local target row is disabled with a clear hint.
 
 ## Unsaved prompt
 

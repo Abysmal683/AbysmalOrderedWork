@@ -8,15 +8,15 @@ Clothing and equipment views use a shared quality color system: opaque quality-t
 
 Missing-mod/new-object tolerance keeps stored equipment set/tag defNames as text when a mod is unloaded: unknown defs are not selectable in Addable/Available, remain reorderable in local/global Added and required lists, survive normalization and load/save round-trip, and resolve for planning/execution when the mod returns.
 
-Each save keeps its own equipment configuration: save-local equipment sets (tags) and the WorkType→set assignment map live in an additive `saveEquipmentConfig` Scribe block on `OrderedWorkGameComponent`. Existing saves copy the current global library/profile once, new saves are seeded from it at new-game start, and after the migration marker is set the save never re-syncs from global files. During play the editor, pickers, pawn Equipment tab, WorkType palette, planning/execution/autonomy/pre-work and inventory cleanup all read/write these save-local copies; in-game WorkType assignment edits persist only in the save map, and the global library stays available behind explicit library methods for migration and the T6 export/import backend (UI dialogs remain T7).
+Each save keeps its own equipment configuration: save-local equipment sets (tags) and the WorkType→set assignment map live in an additive `saveEquipmentConfig` Scribe block on `OrderedWorkGameComponent`. Existing saves copy the current global library/profile once, new saves are seeded from it at new-game start, and after the migration marker is set the save never re-syncs from global files. During play the editor, pickers, pawn Equipment tab, WorkType palette, planning/execution/autonomy/pre-work and inventory cleanup all read/write these save-local copies; in-game WorkType assignment edits persist only in the save map, and the global library stays available behind explicit library methods for migration and the T6/T7 export/import dialogs.
 
 Batch 1 foundations for the per-save config/import-export plan are persisted in ModSettings XML without UI yet: per-system new-save auto-import settings for Tags, Scheduler and Focus (`None`/`List`/`All`, default `None`, selected name lists, Tags include-WorkType-tags checkbox) plus the global one-tag-per-WorkType clothing compatibility template, all normalized on load with pure Core rules (`AutoImportRules`, `SaveNameRules`, `WorkTypeClothingTagRules`) and reset by whole-mod reset.
 
-The T6 equipment-tag export/import backend is implemented without UI dialogs yet: exports write immediately to the fixed global library folder (`Config/OrderedWork/EquipmentSets`) with shared name validation and same-id update or explicit replace keeping the global name/id; imports validate files/schema, create fresh save-local copies with readable unique names, preserve unknown defNames, warn on missing defs, and write a pre-import backup under `Config/OrderedWork/backups/`; replace-content requires confirmation and preserves the local target name/id. Invalid or unreadable files abort with structured errors, log diagnostics and no store changes.
+The T6 equipment-tag export/import backend and T7 Save/Load UI are implemented: exports write immediately to the fixed global library folder (`Config/OrderedWork/EquipmentSets`) with shared name validation and same-id update or explicit replace keeping the global name/id; imports validate files/schema, create fresh save-local copies with readable unique names, preserve unknown defNames, warn on missing defs, and write a pre-import backup under `Config/OrderedWork/backups/`; replace-content requires confirmation and preserves the local target name/id. Invalid or unreadable files abort with structured errors, log diagnostics and no store changes. T7 adds the Save/Export/Save & Export dialog actions, shared name validation with red border/disabled actions, global source picker, optional import name, target-first Import & Replace with destructive modal confirmation, missing-def warnings and editor refresh.
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **419/419 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **421/421 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -52,7 +52,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 419 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 421 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

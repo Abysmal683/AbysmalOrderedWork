@@ -509,22 +509,30 @@ namespace OrderedWork.UI
                     metadataState.HoverDefName = null;
                     ResetContextForSetLoad();
                 }
+            }, onUpdated: delegate(EquipmentSet replaced)
+            {
+                if (replaced != null && set != null
+                    && string.Equals(set.Id, replaced.Id, StringComparison.Ordinal))
+                {
+                    LoadSet(replaced.Id);
+                }
             }));
         }
 
-        private static string UniqueSetName(string baseName)
+        private static string UniqueSetName(string baseName, IEnumerable<EquipmentSet> existingSets)
         {
             return EquipmentSetNaming.UniqueName(
                 baseName,
-                EquipmentSetStore.LoadAll().Select(item => item.Name));
+                existingSets.Select(item => item.Name));
         }
 
         private void OpenNewSet()
         {
             string baseName = T("OrderedWork.Equipment.Editor.NewDefaultName", "New equipment");
+            List<EquipmentSet> existingSets = EquipmentSetStore.LoadAll();
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set"),
-                UniqueSetName(baseName),
+                UniqueSetName(baseName, existingSets),
                 delegate(string name)
                 {
                     EquipmentSet created = new EquipmentSet
@@ -536,7 +544,7 @@ namespace OrderedWork.UI
                     {
                         Messages.Message(T("OrderedWork.Equipment.Editor.SaveFailed", "The equipment set could not be saved."),
                             MessageTypeDefOf.RejectInput, false);
-                        return;
+                        return null;
                     }
 
                     set = created;
@@ -555,9 +563,15 @@ namespace OrderedWork.UI
                     addedScroll = Vector2.zero;
                     availableScroll = Vector2.zero;
                     ResetContextForSetLoad();
+                    return created;
                 },
-                name => !EquipmentSetStore.LoadAll().Any(item =>
-                    string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))));
+                name => !existingSets.Any(item =>
+                    string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)),
+                exportSnapshot: name => new EquipmentSet
+                {
+                    Name = name,
+                    Role = EquipmentSetRole.Principal
+                }));
         }
         private void OpenSaveAs()
         {
@@ -565,20 +579,25 @@ namespace OrderedWork.UI
             {
                 return;
             }
+            EquipmentSet source = set;
+            List<EquipmentSet> existingSets = EquipmentSetStore.LoadAll();
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 T("OrderedWork.Equipment.Editor.SaveAsTitle", "Save equipment set as"),
-                UniqueSetName(set.Name + " copy"),
+                UniqueSetName(source.Name + " copy", existingSets),
                 delegate(string name)
                 {
-                    EquipmentSet copy = CopySet(set, name);
+                    EquipmentSet copy = CopySet(source, name);
                     if (EquipmentSetStore.Save(copy))
                     {
                         set = copy;
                         dirty = false;
+                        return copy;
                     }
+                    return null;
                 },
-                name => !EquipmentSetStore.LoadAll().Any(item =>
-                    string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))));
+                name => !existingSets.Any(item =>
+                    string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)),
+                exportSnapshot: name => CopySet(source, name)));
         }
 
         private void SaveSet()

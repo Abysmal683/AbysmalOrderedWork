@@ -867,4 +867,45 @@
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Assigned {0} to {1} pawn(s) on {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No pawns were updated.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>There is nothing to reset.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
+  <OrderedWork.Name.Error.Empty>Enter a name.</OrderedWork.Name.Error.Empty>
+  <OrderedWork.Name.Error.ControlCharacter>Name cannot contain control characters.</OrderedWork.Name.Error.ControlCharacter>
+  <OrderedWork.Name.Error.InvalidCharacter>Name contains symbols that cannot be saved in a file name.</OrderedWork.Name.Error.InvalidCharacter>
+  <OrderedWork.Name.Error.ReservedDeviceName>That name is reserved by the system.</OrderedWork.Name.Error.ReservedDeviceName>
+  <OrderedWork.Name.Error.TrailingDotOrSpace>Name cannot end with a dot or a space.</OrderedWork.Name.Error.TrailingDotOrSpace>
+  <OrderedWork.Equipment.Export.Action>Export</OrderedWork.Equipment.Export.Action>
+  <OrderedWork.Equipment.Export.SaveAndExport>Save &amp; Export</OrderedWork.Equipment.Export.SaveAndExport>
+  <OrderedWork.Equipment.Export.Success>Exported "{0}".</OrderedWork.Equipment.Export.Success>
+  <OrderedWork.Equipment.Export.ConflictTitle>Replace global tag</OrderedWork.Equipment.Export.ConflictTitle>
+  <OrderedWork.Equipment.Export.ConflictMessage>A global tag named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Equipment.Export.ConflictMessage>
+  <OrderedWork.Equipment.Export.ConflictConfirmButton>Replace content</OrderedWork.Equipment.Export.ConflictConfirmButton>
+  <OrderedWork.Equipment.Transfer.Error.InvalidSource>No equipment set was provided to export.</OrderedWork.Equipment.Transfer.Error.InvalidSource>
+  <OrderedWork.Equipment.Transfer.Error.InvalidName>The name is not valid.</OrderedWork.Equipment.Transfer.Error.InvalidName>
+  <OrderedWork.Equipment.Transfer.Error.NameConflict>A global tag with that name already exists.</OrderedWork.Equipment.Transfer.Error.NameConflict>
+  <OrderedWork.Equipment.Transfer.Error.GlobalInvalid>The global tag file is unreadable or invalid.</OrderedWork.Equipment.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Equipment.Transfer.Error.UnsupportedSchema>The global tag file uses an unsupported schema.</OrderedWork.Equipment.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Equipment.Transfer.Error.GlobalNotFound>The global tag was not found.</OrderedWork.Equipment.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Equipment.Transfer.Error.LocalUnavailable>No save-local equipment configuration is available.</OrderedWork.Equipment.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Equipment.Transfer.Error.TargetNotFound>The selected local tag was not found.</OrderedWork.Equipment.Transfer.Error.TargetNotFound>
+  <OrderedWork.Equipment.Transfer.Error.BackupFailed>The pre-import backup could not be written.</OrderedWork.Equipment.Transfer.Error.BackupFailed>
+  <OrderedWork.Equipment.Transfer.Error.Failed>The operation failed.</OrderedWork.Equipment.Transfer.Error.Failed>
+  <OrderedWork.Equipment.Import.Action>Import</OrderedWork.Equipment.Import.Action>
+  <OrderedWork.Equipment.Import.ReplaceAction>Import &amp; Replace</OrderedWork.Equipment.Import.ReplaceAction>
+  <OrderedWork.Equipment.Import.Title>Import equipment set</OrderedWork.Equipment.Import.Title>
+  <OrderedWork.Equipment.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</OrderedWork.Equipment.Import.NameTip>
+  <OrderedWork.Equipment.Import.SourceTitle>Global tags</OrderedWork.Equipment.Import.SourceTitle>
+  <OrderedWork.Equipment.Import.SourceEmpty>No readable global tags.</OrderedWork.Equipment.Import.SourceEmpty>
+  <OrderedWork.Equipment.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</OrderedWork.Equipment.Import.SelectSourceHint>
+  <OrderedWork.Equipment.Import.ReplaceSourceTitle>Global tags to replace content</OrderedWork.Equipment.Import.ReplaceSourceTitle>
+  <OrderedWork.Equipment.Import.ReplaceChoose>Replace</OrderedWork.Equipment.Import.ReplaceChoose>
+  <OrderedWork.Equipment.Import.TargetRequired>Select a local set first to replace its content.</OrderedWork.Equipment.Import.TargetRequired>
+  <OrderedWork.Equipment.Import.ImportTip>Choose a global tag and import it as a new local copy.</OrderedWork.Equipment.Import.ImportTip>
+  <OrderedWork.Equipment.Import.ReplaceTip>Choose a global tag whose content will replace the selected local set.</OrderedWork.Equipment.Import.ReplaceTip>
+  <OrderedWork.Equipment.Import.Success>Imported "{0}".</OrderedWork.Equipment.Import.Success>
+  <OrderedWork.Equipment.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</OrderedWork.Equipment.Import.ReplaceSuccess>
+  <OrderedWork.Equipment.Import.MissingDefs>Missing defs kept as text: {0}</OrderedWork.Equipment.Import.MissingDefs>
+  <OrderedWork.Equipment.Import.GlobalListInvalid>Some global tag files are unreadable or invalid ({0}); they were skipped.</OrderedWork.Equipment.Import.GlobalListInvalid>
+  <OrderedWork.Equipment.Import.GlobalListFailed>The global tag library could not be read.</OrderedWork.Equipment.Import.GlobalListFailed>
+  <OrderedWork.Equipment.Import.ReplaceConfirmTitle>Replace local tag content</OrderedWork.Equipment.Import.ReplaceConfirmTitle>
+  <OrderedWork.Equipment.Import.ReplaceConfirmMessage>Replace the content of local tag "{0}" with the content of global tag "{1}"? The local tag keeps its name and id. Pawns and WorkTypes linked to it will resolve the imported content immediately.</OrderedWork.Equipment.Import.ReplaceConfirmMessage>
+  <OrderedWork.Equipment.Import.ReplaceConfirmButton>Replace content</OrderedWork.Equipment.Import.ReplaceConfirmButton>
 </LanguageData>

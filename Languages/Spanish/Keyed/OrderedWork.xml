@@ -867,4 +867,45 @@
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Asignada {0} a {1} peón(es) en {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No se actualizó ningún peón.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>No hay nada que restablecer.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
+  <OrderedWork.Name.Error.Empty>Escribe un nombre.</OrderedWork.Name.Error.Empty>
+  <OrderedWork.Name.Error.ControlCharacter>El nombre no puede contener caracteres de control.</OrderedWork.Name.Error.ControlCharacter>
+  <OrderedWork.Name.Error.InvalidCharacter>El nombre contiene símbolos que no se pueden guardar en un nombre de archivo.</OrderedWork.Name.Error.InvalidCharacter>
+  <OrderedWork.Name.Error.ReservedDeviceName>Ese nombre está reservado por el sistema.</OrderedWork.Name.Error.ReservedDeviceName>
+  <OrderedWork.Name.Error.TrailingDotOrSpace>El nombre no puede terminar en punto o espacio.</OrderedWork.Name.Error.TrailingDotOrSpace>
+  <OrderedWork.Equipment.Export.Action>Exportar</OrderedWork.Equipment.Export.Action>
+  <OrderedWork.Equipment.Export.SaveAndExport>Guardar y exportar</OrderedWork.Equipment.Export.SaveAndExport>
+  <OrderedWork.Equipment.Export.Success>Se exportó "{0}".</OrderedWork.Equipment.Export.Success>
+  <OrderedWork.Equipment.Export.ConflictTitle>Reemplazar etiqueta global</OrderedWork.Equipment.Export.ConflictTitle>
+  <OrderedWork.Equipment.Export.ConflictMessage>Ya existe una etiqueta global llamada "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Equipment.Export.ConflictMessage>
+  <OrderedWork.Equipment.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Equipment.Export.ConflictConfirmButton>
+  <OrderedWork.Equipment.Transfer.Error.InvalidSource>No se proporcionó un conjunto de equipamiento para exportar.</OrderedWork.Equipment.Transfer.Error.InvalidSource>
+  <OrderedWork.Equipment.Transfer.Error.InvalidName>El nombre no es válido.</OrderedWork.Equipment.Transfer.Error.InvalidName>
+  <OrderedWork.Equipment.Transfer.Error.NameConflict>Ya existe una etiqueta global con ese nombre.</OrderedWork.Equipment.Transfer.Error.NameConflict>
+  <OrderedWork.Equipment.Transfer.Error.GlobalInvalid>El archivo de etiqueta global es ilegible o no es válido.</OrderedWork.Equipment.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Equipment.Transfer.Error.UnsupportedSchema>El archivo de etiqueta global usa un esquema no compatible.</OrderedWork.Equipment.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Equipment.Transfer.Error.GlobalNotFound>No se encontró la etiqueta global.</OrderedWork.Equipment.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Equipment.Transfer.Error.LocalUnavailable>No hay configuración de equipamiento local de la partida disponible.</OrderedWork.Equipment.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Equipment.Transfer.Error.TargetNotFound>No se encontró la etiqueta local seleccionada.</OrderedWork.Equipment.Transfer.Error.TargetNotFound>
+  <OrderedWork.Equipment.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Equipment.Transfer.Error.BackupFailed>
+  <OrderedWork.Equipment.Transfer.Error.Failed>La operación falló.</OrderedWork.Equipment.Transfer.Error.Failed>
+  <OrderedWork.Equipment.Import.Action>Importar</OrderedWork.Equipment.Import.Action>
+  <OrderedWork.Equipment.Import.ReplaceAction>Importar y reemplazar</OrderedWork.Equipment.Import.ReplaceAction>
+  <OrderedWork.Equipment.Import.Title>Importar conjunto de equipamiento</OrderedWork.Equipment.Import.Title>
+  <OrderedWork.Equipment.Import.NameTip>Déjalo vacío para usar el nombre de origen con un sufijo único legible si hay colisión.</OrderedWork.Equipment.Import.NameTip>
+  <OrderedWork.Equipment.Import.SourceTitle>Etiquetas globales</OrderedWork.Equipment.Import.SourceTitle>
+  <OrderedWork.Equipment.Import.SourceEmpty>No hay etiquetas globales legibles.</OrderedWork.Equipment.Import.SourceEmpty>
+  <OrderedWork.Equipment.Import.SelectSourceHint>Haz clic para seleccionar; doble clic o el botón de acción para elegir.</OrderedWork.Equipment.Import.SelectSourceHint>
+  <OrderedWork.Equipment.Import.ReplaceSourceTitle>Etiquetas globales para reemplazar contenido</OrderedWork.Equipment.Import.ReplaceSourceTitle>
+  <OrderedWork.Equipment.Import.ReplaceChoose>Reemplazar</OrderedWork.Equipment.Import.ReplaceChoose>
+  <OrderedWork.Equipment.Import.TargetRequired>Selecciona primero un conjunto local para reemplazar su contenido.</OrderedWork.Equipment.Import.TargetRequired>
+  <OrderedWork.Equipment.Import.ImportTip>Elige una etiqueta global e impórtala como una nueva copia local.</OrderedWork.Equipment.Import.ImportTip>
+  <OrderedWork.Equipment.Import.ReplaceTip>Elige una etiqueta global cuyo contenido reemplazará al conjunto local seleccionado.</OrderedWork.Equipment.Import.ReplaceTip>
+  <OrderedWork.Equipment.Import.Success>Se importó "{0}".</OrderedWork.Equipment.Import.Success>
+  <OrderedWork.Equipment.Import.ReplaceSuccess>Se reemplazó el contenido de "{0}" desde "{1}".</OrderedWork.Equipment.Import.ReplaceSuccess>
+  <OrderedWork.Equipment.Import.MissingDefs>Definiciones faltantes conservadas como texto: {0}</OrderedWork.Equipment.Import.MissingDefs>
+  <OrderedWork.Equipment.Import.GlobalListInvalid>Algunos archivos de etiquetas globales son ilegibles o no válidos ({0}); se omitieron.</OrderedWork.Equipment.Import.GlobalListInvalid>
+  <OrderedWork.Equipment.Import.GlobalListFailed>No se pudo leer la biblioteca global de etiquetas.</OrderedWork.Equipment.Import.GlobalListFailed>
+  <OrderedWork.Equipment.Import.ReplaceConfirmTitle>Reemplazar contenido de etiqueta local</OrderedWork.Equipment.Import.ReplaceConfirmTitle>
+  <OrderedWork.Equipment.Import.ReplaceConfirmMessage>¿Reemplazar el contenido de la etiqueta local "{0}" con el contenido de la etiqueta global "{1}"? La etiqueta local conserva su nombre e id. Los peones y WorkTypes vinculados resolverán el contenido importado de inmediato.</OrderedWork.Equipment.Import.ReplaceConfirmMessage>
+  <OrderedWork.Equipment.Import.ReplaceConfirmButton>Reemplazar contenido</OrderedWork.Equipment.Import.ReplaceConfirmButton>
 </LanguageData>

@@ -158,6 +158,8 @@ namespace OrderedWork.Tests
             Run("Snapshot invalid global files abort with no local mutation", TestSnapshotInvalidGlobalFilesAbortWithoutMutation);
             Run("Snapshot pre-import backup is written and backup failure aborts", TestSnapshotBackupCreatedAndFailureAborts);
             Run("Snapshot transfer service source guards pin fixed paths logging and invalidation", TestSnapshotServiceSourceGuards);
+            Run("Save name field rules validate shared names duplicates and error keys", TestSaveNameFieldRules);
+            Run("Equipment transfer UI wiring and localization stay connected", TestEquipmentTransferUiWiringAndLocalization);
             Run("Per-save equipment config copies source sets without mutating them", TestSaveEquipmentConfigCopyIsolation);
             Run("Per-save equipment config preserves ids names and unknown defs", TestSaveEquipmentConfigPreservesIdentityAndUnknownDefs);
             Run("Per-save equipment config migrates the WorkType assignment map", TestSaveEquipmentConfigMigrationMapCopy);
@@ -15005,6 +15007,236 @@ namespace OrderedWork.Tests
                     && store.IndexOf("NotifyLocalChanged()", StringComparison.Ordinal) >= 0
                     && store.IndexOf("SaveLibrary(", StringComparison.Ordinal) >= 0,
                 "EquipmentSetStore exposes local/library transfer hooks");
+        }
+
+        private static void TestSaveNameFieldRules()
+        {
+            SaveNameFieldState valid = SaveNameFieldRules.Evaluate("  Alpha  ", null, false);
+            Assert(valid.IsValid, "valid name accepted");
+            AssertEqual("Alpha", valid.NormalizedName);
+            AssertEqual((int)SaveNameError.None, (int)valid.Error);
+
+            SaveNameFieldState empty = SaveNameFieldRules.Evaluate("   ", null, false);
+            Assert(!empty.IsValid, "empty name rejected when blank is not allowed");
+            AssertEqual((int)SaveNameError.Empty, (int)empty.Error);
+
+            SaveNameFieldState optional = SaveNameFieldRules.Evaluate("   ", null, true);
+            Assert(optional.IsValid, "optional import name allows blank");
+            AssertEqual("", optional.NormalizedName);
+
+            SaveNameFieldState invalid = SaveNameFieldRules.Evaluate("bad/name", null, false);
+            Assert(!invalid.IsValid, "invalid filename character rejected");
+            AssertEqual((int)SaveNameError.InvalidCharacter, (int)invalid.Error);
+            Assert(valid.NameValid && valid.UniqueValid, "valid state flags name and uniqueness");
+            Assert(!invalid.NameValid, "invalid name reports name failure");
+
+            SaveNameFieldState duplicate = SaveNameFieldRules.Evaluate("Alpha",
+                name => !string.Equals(name, "Alpha", StringComparison.Ordinal), false);
+            Assert(!duplicate.IsValid, "duplicate name blocks submit");
+            Assert(duplicate.NameValid && !duplicate.UniqueValid,
+                "duplicate name is name-valid but not unique");
+            Assert(!SaveNameFieldRules.CanSubmit("Alpha", name => false, false),
+                "CanSubmit mirrors Evaluate");
+            Assert(SaveNameFieldRules.CanSubmit(" Alpha ", name => true, true),
+                "CanSubmit accepts trimmed unique name");
+
+            SaveNameFieldState reserved = SaveNameFieldRules.Evaluate("CON", null, false);
+            Assert(!reserved.IsValid && reserved.Error == SaveNameError.ReservedDeviceName,
+                "reserved device name rejected");
+
+            AssertEqual("OrderedWork.Name.Error.Empty",
+                SaveNameFieldRules.ErrorKey(SaveNameError.Empty));
+            AssertEqual("OrderedWork.Name.Error.ControlCharacter",
+                SaveNameFieldRules.ErrorKey(SaveNameError.ControlCharacter));
+            AssertEqual("OrderedWork.Name.Error.InvalidCharacter",
+                SaveNameFieldRules.ErrorKey(SaveNameError.InvalidCharacter));
+            AssertEqual("OrderedWork.Name.Error.ReservedDeviceName",
+                SaveNameFieldRules.ErrorKey(SaveNameError.ReservedDeviceName));
+            AssertEqual("OrderedWork.Name.Error.TrailingDotOrSpace",
+                SaveNameFieldRules.ErrorKey(SaveNameError.TrailingDotOrSpace));
+            AssertEqual("", SaveNameFieldRules.ErrorKey(SaveNameError.None));
+        }
+
+        private static void TestEquipmentTransferUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string layout = Path.Combine(root, "Source", "UI", "Layout");
+            string nameDialogPath = Path.Combine(dialogs, "Dialog_EquipmentSetName.cs");
+            string loadDialogPath = Path.Combine(dialogs, "Dialog_EquipmentSetLoad.cs");
+            string pickerPath = Path.Combine(dialogs, "Dialog_EquipmentGlobalTagPicker.cs");
+            string importNamePath = Path.Combine(dialogs, "Dialog_EquipmentSetImportName.cs");
+            string replaceConfirmPath = Path.Combine(dialogs, "Dialog_EquipmentSetReplaceConfirm.cs");
+            string exportConflictPath = Path.Combine(dialogs, "Dialog_EquipmentSetExportConflict.cs");
+            string transferPath = Path.Combine(dialogs, "Dialog_EquipmentSetTransfer.cs");
+            string editorPath = Path.Combine(dialogs, "Dialog_EquipmentEditor.cs");
+            string nameFieldPath = Path.Combine(layout, "UiNameField.cs");
+            string validationPath = Path.Combine(layout, "UiValidation.cs");
+            string presetPath = Path.Combine(layout, "UiPresetDialog.cs");
+            foreach (string path in new[]
+            {
+                nameDialogPath, loadDialogPath, pickerPath, importNamePath,
+                replaceConfirmPath, exportConflictPath, transferPath, editorPath,
+                nameFieldPath, validationPath, presetPath
+            })
+            {
+                Assert(File.Exists(path), "transfer UI file exists: " + path);
+            }
+
+            string nameDialog = File.ReadAllText(nameDialogPath);
+            string loadDialog = File.ReadAllText(loadDialogPath);
+            string picker = File.ReadAllText(pickerPath);
+            string importName = File.ReadAllText(importNamePath);
+            string replaceConfirm = File.ReadAllText(replaceConfirmPath);
+            string exportConflict = File.ReadAllText(exportConflictPath);
+            string transfer = File.ReadAllText(transferPath);
+            string editor = File.ReadAllText(editorPath);
+            string nameField = File.ReadAllText(nameFieldPath);
+            string validation = File.ReadAllText(validationPath);
+            string preset = File.ReadAllText(presetPath);
+
+            Assert(nameDialog.IndexOf("OrderedWork.Equipment.Export.Action", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("OrderedWork.Equipment.Export.SaveAndExport", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("OrderedWork.Common.Save", StringComparison.Ordinal) >= 0,
+                "equipment set name dialog wires Save Export and Save & Export buttons");
+            Assert(nameDialog.IndexOf("SaveNameFieldRules.Evaluate", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("state.IsValid", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("UiPresetDialog.DrawNameField", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("invalid:", StringComparison.Ordinal) >= 0,
+                "equipment set name dialog validates names and disables actions until valid");
+            Assert(nameDialog.IndexOf("EquipmentConfigSnapshotService.ExportTagToGlobal", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("replaceGlobalId:", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("Dialog_EquipmentSetExportConflict", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("onSave", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("exportSnapshot", StringComparison.Ordinal) >= 0
+                    && nameDialog.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0,
+                "equipment set name dialog exports through backend with conflict confirmation");
+            Assert(exportConflict.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && exportConflict.IndexOf("OrderedWork.Equipment.Export.ConflictMessage", StringComparison.Ordinal) >= 0,
+                "export conflict modal blocks background input and names the conflict");
+            Assert(validation.IndexOf("SaveNameRules.Validate", StringComparison.Ordinal) >= 0
+                    && validation.IndexOf("SaveNameFieldRules", StringComparison.Ordinal) >= 0,
+                "shared name validation widget rules call SaveNameRules");
+            Assert(nameField.IndexOf("UiColors.SafeZoneInvalid", StringComparison.Ordinal) >= 0
+                    && nameField.IndexOf("UiBorder.Draw", StringComparison.Ordinal) >= 0
+                    && nameField.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0,
+                "shared name field draws a red invalid border and temporary message");
+            Assert(preset.IndexOf("UiNameField.Draw", StringComparison.Ordinal) >= 0
+                    && preset.IndexOf("bool invalid = false", StringComparison.Ordinal) >= 0,
+                "UiPresetDialog reuses the shared name field component");
+            Assert(editor.IndexOf("exportSnapshot:", StringComparison.Ordinal) >= 0
+                    && editor.IndexOf("onUpdated:", StringComparison.Ordinal) >= 0,
+                "equipment editor supplies export snapshots and update callback");
+
+            Assert(loadDialog.IndexOf("OrderedWork.Equipment.Import.Action", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("OrderedWork.Equipment.Import.ReplaceAction", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("OrderedWork.Equipment.Import.TargetRequired", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("hasTarget", StringComparison.Ordinal) >= 0,
+                "load dialog exposes Import and Import & Replace with target requirement");
+            Assert(loadDialog.IndexOf("Dialog_EquipmentGlobalTagPicker", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("EquipmentConfigSnapshotService.ImportTagFromGlobal", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("EquipmentConfigSnapshotService.ReplaceLocalTagContent", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("confirmReplace: true", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("Dialog_EquipmentSetReplaceConfirm", StringComparison.Ordinal) >= 0
+                    && loadDialog.IndexOf("onUpdated", StringComparison.Ordinal) >= 0,
+                "load dialog wires backend import and replace with confirmation and update callback");
+            Assert(replaceConfirm.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && replaceConfirm.IndexOf("OrderedWork.Equipment.Import.ReplaceConfirmMessage", StringComparison.Ordinal) >= 0,
+                "replace confirmation is modal and names the target");
+            Assert(importName.IndexOf("SaveNameFieldRules.Evaluate", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("allowEmpty: true", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("OrderedWork.Equipment.Import.Title", StringComparison.Ordinal) >= 0,
+                "import name prompt uses shared validation with optional blank name");
+            Assert(picker.IndexOf("EquipmentConfigSnapshotService.ListGlobalLibrary", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("RefreshLibrary();", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("UiPresetDialog.DrawPickerRow", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("UiScrollPane.Draw", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("GlobalListInvalid", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("GlobalListFailed", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0,
+                "global picker refreshes via backend lists readable rows and alerts on invalid files");
+            Assert(transfer.IndexOf("MissingDefs", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0,
+                "transfer UI helper shows missing-def warnings and logs failures");
+
+            string importMethod = Between(loadDialog, "private void ImportSource", "private void");
+            Assert(importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < importMethod.IndexOf("sets = EquipmentSetStore.LoadAll();", StringComparison.Ordinal)
+                    && importMethod.IndexOf("onUpdated", StringComparison.Ordinal) < 0,
+                "failed import aborts before local list refresh and does not update editor");
+            string replaceMethod = Between(loadDialog, "private void ReplaceContent", "private void");
+            Assert(replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < replaceMethod.IndexOf("sets = EquipmentSetStore.LoadAll();", StringComparison.Ordinal)
+                    && replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < replaceMethod.IndexOf("onUpdated", StringComparison.Ordinal),
+                "failed replace aborts before local list refresh and update callback");
+
+            string[] keys =
+            {
+                "OrderedWork.Name.Error.Empty",
+                "OrderedWork.Name.Error.ControlCharacter",
+                "OrderedWork.Name.Error.InvalidCharacter",
+                "OrderedWork.Name.Error.ReservedDeviceName",
+                "OrderedWork.Name.Error.TrailingDotOrSpace",
+                "OrderedWork.Equipment.Export.Action",
+                "OrderedWork.Equipment.Export.SaveAndExport",
+                "OrderedWork.Equipment.Export.Success",
+                "OrderedWork.Equipment.Export.ConflictTitle",
+                "OrderedWork.Equipment.Export.ConflictMessage",
+                "OrderedWork.Equipment.Export.ConflictConfirmButton",
+                "OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                "OrderedWork.Equipment.Transfer.Error.InvalidName",
+                "OrderedWork.Equipment.Transfer.Error.NameConflict",
+                "OrderedWork.Equipment.Transfer.Error.GlobalInvalid",
+                "OrderedWork.Equipment.Transfer.Error.UnsupportedSchema",
+                "OrderedWork.Equipment.Transfer.Error.GlobalNotFound",
+                "OrderedWork.Equipment.Transfer.Error.LocalUnavailable",
+                "OrderedWork.Equipment.Transfer.Error.TargetNotFound",
+                "OrderedWork.Equipment.Transfer.Error.BackupFailed",
+                "OrderedWork.Equipment.Transfer.Error.Failed",
+                "OrderedWork.Equipment.Import.Action",
+                "OrderedWork.Equipment.Import.ReplaceAction",
+                "OrderedWork.Equipment.Import.Title",
+                "OrderedWork.Equipment.Import.NameTip",
+                "OrderedWork.Equipment.Import.SourceTitle",
+                "OrderedWork.Equipment.Import.SourceEmpty",
+                "OrderedWork.Equipment.Import.SelectSourceHint",
+                "OrderedWork.Equipment.Import.ReplaceSourceTitle",
+                "OrderedWork.Equipment.Import.ReplaceChoose",
+                "OrderedWork.Equipment.Import.TargetRequired",
+                "OrderedWork.Equipment.Import.ImportTip",
+                "OrderedWork.Equipment.Import.ReplaceTip",
+                "OrderedWork.Equipment.Import.Success",
+                "OrderedWork.Equipment.Import.ReplaceSuccess",
+                "OrderedWork.Equipment.Import.MissingDefs",
+                "OrderedWork.Equipment.Import.GlobalListInvalid",
+                "OrderedWork.Equipment.Import.GlobalListFailed",
+                "OrderedWork.Equipment.Import.ReplaceConfirmTitle",
+                "OrderedWork.Equipment.Import.ReplaceConfirmMessage",
+                "OrderedWork.Equipment.Import.ReplaceConfirmButton"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static string Between(string text, string startMarker, string endMarker)
+        {
+            int start = text.IndexOf(startMarker, StringComparison.Ordinal);
+            Assert(start >= 0, "source marker exists: " + startMarker);
+            int end = text.IndexOf(endMarker, start + startMarker.Length, StringComparison.Ordinal);
+            return end < 0 ? text.Substring(start) : text.Substring(start, end - start);
         }
 
         private static string FindRepoRoot()
