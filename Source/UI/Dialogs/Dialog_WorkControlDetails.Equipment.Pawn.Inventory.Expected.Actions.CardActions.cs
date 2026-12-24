@@ -67,8 +67,8 @@ namespace OrderedWork.UI
                 return FindPawnInventoryGroup(entry, item.GroupId) != null
                     || HasInventoryGroupOverride(entry, item.GroupId);
             }
-            return item.IsPrimary && item.Def != null
-                && PrimaryEquipmentPolicy.IsLocked(entry, item.Def.defName);
+            return item.IsPrimary && !string.IsNullOrWhiteSpace(item.DefName)
+                && PrimaryEquipmentPolicy.IsLocked(entry, item.DefName);
         }
 
         private void DeleteRequiredCard(PawnWorkOrder? entry, ExpectedInventoryEntry item)
@@ -91,8 +91,8 @@ namespace OrderedWork.UI
                 RemoveInventoryGroupOverride(entry, item.GroupId);
                 return;
             }
-            if (item.IsPrimary && item.Def != null
-                && PrimaryEquipmentPolicy.IsLocked(entry, item.Def.defName))
+            if (item.IsPrimary && !string.IsNullOrWhiteSpace(item.DefName)
+                && PrimaryEquipmentPolicy.IsLocked(entry, item.DefName))
             {
                 PrimaryEquipmentPolicy.SetLocked(entry, null);
                 InventoriesChanged();

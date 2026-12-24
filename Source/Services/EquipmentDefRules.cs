@@ -14,11 +14,22 @@ namespace OrderedWork.Services
         static EquipmentDefRules()
         {
             EquipmentInventoryRules.IsHandEquippable = IsHandEquippable;
+            EquipmentInventoryRules.IsDefResolved = HasThingDef;
         }
 
         /// <summary>Forces the static hook registration without calling RimWorld defs.</summary>
         internal static void EnsureRegistered()
         {
+        }
+
+        /// <summary>True when the ThingDef currently exists in the DefDatabase.</summary>
+        internal static bool HasThingDef(string? defName)
+        {
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            return DefDatabase<ThingDef>.GetNamedSilentFail(defName) != null;
         }
 
         /// <summary>Primary = weapon / primary-equippable item.</summary>

@@ -45,8 +45,9 @@ namespace OrderedWork.UI
         private bool IsEquippedPrimary(ExpectedInventoryEntry item)
         {
             string? equippedDef = pawn?.equipment?.Primary?.def?.defName;
-            return !string.IsNullOrWhiteSpace(equippedDef) && item.Def != null
-                && string.Equals(item.Def.defName, equippedDef, StringComparison.Ordinal);
+            return !string.IsNullOrWhiteSpace(equippedDef)
+                && !string.IsNullOrWhiteSpace(item.DefName)
+                && string.Equals(item.DefName, equippedDef, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -57,11 +58,11 @@ namespace OrderedWork.UI
             PawnWorkOrder? entry)
         {
             List<string> reasons = new List<string>();
-            if (item.IsDraft || item.Def == null)
+            if (item.IsDraft || string.IsNullOrWhiteSpace(item.DefName))
             {
                 return reasons;
             }
-            string defName = item.Def.defName;
+            string defName = item.DefName;
             bool hasCustomPawnGroup = false;
             int groupCountOverride = 0;
             InventoryGroup? setGroup = null;
@@ -88,7 +89,7 @@ namespace OrderedWork.UI
                     new InventoryOverrideReasonInput
                     {
                         IsDraft = item.IsDraft,
-                        HasDef = item.Def != null,
+                        HasDef = !string.IsNullOrWhiteSpace(item.DefName),
                         ItemOverride = item.Override,
                         GroupId = item.GroupId,
                         HasCustomPawnGroup = hasCustomPawnGroup,

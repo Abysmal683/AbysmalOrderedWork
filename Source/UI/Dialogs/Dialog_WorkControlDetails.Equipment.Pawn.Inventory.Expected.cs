@@ -30,6 +30,7 @@ namespace OrderedWork.UI
         private sealed class ExpectedInventoryEntry
         {
             public ThingDef? Def;
+            public string DefName = "";
             public string GroupId = "";
             public string Label = "";
             public bool IsDraft;
@@ -49,8 +50,8 @@ namespace OrderedWork.UI
 
             public string SelectionKey => !string.IsNullOrWhiteSpace(GroupId)
                 ? GroupId
-                : (IsPrimary && Def != null
-                    ? RequiredGhostSelectionPrefix + Def.defName
+                : (IsPrimary && !string.IsNullOrWhiteSpace(DefName)
+                    ? RequiredGhostSelectionPrefix + DefName
                     : "");
         }
 
@@ -203,10 +204,9 @@ namespace OrderedWork.UI
                 : entries.FirstOrDefault(value =>
                     string.Equals(value.GroupId, cardSourceKey, StringComparison.Ordinal));
             ThingDef? dragDef = dragEntry?.Def;
-            string dragLabel = dragDef != null
-                ? (dragEntry != null && !string.IsNullOrWhiteSpace(dragEntry.Label)
-                    ? dragEntry.Label : dragDef.LabelCap.ToString())
-                : "";
+            string dragLabel = dragEntry != null && !string.IsNullOrWhiteSpace(dragEntry.Label)
+                ? dragEntry.Label
+                : (dragDef != null ? dragDef.LabelCap.ToString() : "");
             int slots = UiDragGap.SlotCount(entries.Count + 1, gapIndex, sourceFlowIndex);
             float contentHeight = UiFlowGrid.ContentHeight(slots, columns, size);
             UiScrollPane.Draw(gridRect, ref equipmentInventoryExpectedScroll, contentHeight,

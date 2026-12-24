@@ -380,7 +380,7 @@ namespace OrderedWork.UI
                 AdjustInventoryGroup(entry, item.GroupId, delta);
                 return;
             }
-            if (!item.IsPrimary || item.Def == null || delta <= 0)
+            if (!item.IsPrimary || string.IsNullOrWhiteSpace(item.DefName) || delta <= 0)
             {
                 return;
             }
@@ -395,7 +395,7 @@ namespace OrderedWork.UI
                 {
                     new PawnInventoryAlternative
                     {
-                        defName = item.Def.defName,
+                        defName = item.DefName,
                         priority = 0
                     }
                 }

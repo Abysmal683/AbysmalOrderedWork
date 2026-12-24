@@ -45,13 +45,23 @@ namespace OrderedWork.UI
                 }
                 // N14: empty and deactivated groups stay visible and selectable so
                 // the player can always adjust them instead of losing access.
-                if (def == null && !isPrimary)
+                if (def == null && !isPrimary && alternatives.Count == 0)
                 {
                     continue;
                 }
+                string textDefName = !string.IsNullOrWhiteSpace(item.DefName)
+                    ? item.DefName
+                    : alternatives
+                        .Where(alternative => alternative != null
+                            && !string.IsNullOrWhiteSpace(alternative.DefName))
+                        .Select(alternative => alternative.DefName)
+                        .FirstOrDefault()
+                        ?? StoredGroupDefName(item.GroupId)
+                        ?? "";
                 result.Add(new ExpectedInventoryEntry
                 {
                     Def = def,
+                    DefName = textDefName,
                     GroupId = item.GroupId,
                     Label = ExpectedGroupLabel(item, def, order),
                     Alternatives = alternatives,
@@ -113,22 +123,21 @@ namespace OrderedWork.UI
         private void AddPrimaryPhantom(List<ExpectedInventoryEntry> result, string? defName)
         {
             if (string.IsNullOrWhiteSpace(defName)
-                || result.Any(value => string.Equals(value.Def?.defName, defName,
-                    StringComparison.Ordinal)))
+                || result.Any(value => string.Equals(value.DefName, defName,
+                        StringComparison.Ordinal)
+                    || string.Equals(value.Def?.defName, defName,
+                        StringComparison.Ordinal)))
             {
                 return;
             }
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName!);
-            if (def == null)
-            {
-                return;
-            }
             bool equipped = string.Equals(pawn?.equipment?.Primary?.def?.defName, defName,
                 StringComparison.Ordinal);
             result.Add(new ExpectedInventoryEntry
             {
                 Def = def,
-                Label = def.LabelCap.ToString(),
+                DefName = defName!,
+                Label = DefLabelOf(defName!),
                 Sets = 0,
                 Target = 0,
                 Actual = equipped ? 1 : 0,
@@ -187,6 +196,17 @@ namespace OrderedWork.UI
                     return fromPlan;
                 }
             }
+            string? defName = StoredGroupDefName(groupId);
+            return string.IsNullOrWhiteSpace(defName)
+                ? null : DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+        }
+
+        private string? StoredGroupDefName(string groupId)
+        {
+            if (string.IsNullOrWhiteSpace(groupId))
+            {
+                return null;
+            }
             PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             PawnInventoryGroup? custom = entry == null
                 ? null : FindPawnInventoryGroup(entry, groupId);
@@ -204,8 +224,7 @@ namespace OrderedWork.UI
                     .Select(value => value.DefName)
                     .FirstOrDefault();
             }
-            return string.IsNullOrWhiteSpace(defName)
-                ? null : DefDatabase<ThingDef>.GetNamedSilentFail(defName);
+            return string.IsNullOrWhiteSpace(defName) ? null : defName.Trim();
         }
 
         /// <summary>

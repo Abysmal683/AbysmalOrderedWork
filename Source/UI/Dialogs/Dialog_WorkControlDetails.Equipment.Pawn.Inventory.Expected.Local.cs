@@ -341,12 +341,12 @@ namespace OrderedWork.UI
                         .Select(value => value.defName)
                         .ToList();
                 }
-                else if (selected.Def != null)
+                else if (!string.IsNullOrWhiteSpace(selected.DefName))
                 {
                     // Phantom/ghost primary: show its single def so it can be
                     // selected and adjusted; + / - create the real pawn-owned
                     // hand group.
-                    baseDefs.Add(selected.Def.defName);
+                    baseDefs.Add(selected.DefName);
                 }
                 Dictionary<string, int> currentCounts =
                     new Dictionary<string, int>(StringComparer.Ordinal);

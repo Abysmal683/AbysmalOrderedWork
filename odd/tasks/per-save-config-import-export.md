@@ -7,6 +7,7 @@ Evaluation / design proposal — pending user decision; not implemented.
 Deferred — requested by the user for when the current feature rounds are finished.
 Audited 2026-12-24 (current suite 372, build/localization clean): deferred until feature rounds finish; not planned now.
 Evaluated 2026-12-24 (design-only, docs-only change; suite 372, build/localization clean): full store/scope inventory, classification, copy-on-import/export model, contract and phased plan T3..T10 below. No runtime code, schema or store was changed.
+T2b implemented 2026-12-24 (suite 380, build/localization clean): missing-mod/new-object tolerance for stored equipment sets/tags complete (S3); see §4.1 T2b and L5.
 
 ## Specs
 S1. Evaluate per-save local persistence of configuration (separate configuration per save/game so different colonies can vary) instead of only shared/mod-level config.
@@ -19,7 +20,7 @@ S3. Missing-mod/new-object tolerance for stored equipment config (cross-cutting 
 - T2 | S2 | design/implement import/export between saves with clear conflict handling.
   - Evaluated: see §3 (import/export contract) and §4 (phased T3..T10). Design only; no implementation. Refined by L3: first scope is equipment sets (UI "tags"/layers) with Export / Import / Replace-content actions; entry points anchored in the equipment Save/Load dialogs (§5).
 - T2b | S3 | audit and implement missing-mod/new-object tolerance for stored equipment defs (text placeholder, not selectable in Addable, still reorderable in local/global Added lists, resolves when the mod returns); prerequisite to tag import/export.
-  - Design and planned audit: see §5.1 and §4 T2b. Not implemented.
+  - Done 2026-12-24 (suite 380): see L5. Core seams `EquipmentInventoryRules.IsDefResolved`/`EquipmentDefRules.HasThingDef`; unknown defNames preserved through normalization and JSON round-trip (including hand-group mark); unresolved defs excluded from Addable/Available; Added/Required text rows remain reorderable; planning/execution skip unresolved and resolve when the def returns. Seven focused tests added; build/localization clean.
 
 ## Log
 L1. User: "task futuro cuando todo esté ya listo, evaluación de guardado locales por partidas e importación y exportación entre partidas, con fines de separar las configuraciones entre partidas y permitir más variación entre estas."
@@ -44,6 +45,8 @@ L4. User (verbatim):
 > 7. carpeta fija, para evitar problema. si alguien comparte su carpeta, se debe subir en dicho lugar, tambien sugiero seguridad si no es leible o no cumple. se alerta con mensaje temporal y log y se cancela el proceso de importar.
 > 8. si es beneficioso si. aunque no capte que tereferias con el perfil estructural global.
 > 9. se puede integrar ya, solo es evaluar el actual sistema de guardado de config mod y estandarizar todo el tema de importar y exportar.
+
+L5. T2b complete (2026-12-24; suite 380, build 0 warnings/0 errors, localization 0/0). Audit found two real gaps beyond already-tolerant paths: (1) `EquipmentSet.Normalize` cleared `EquipInHand` for hand groups whose only defs came from an absent mod because `IsHandHomogeneous` conflated missing defs with known non-equippable defs; added the pure `EquipmentInventoryRules.IsDefResolved` seam (default true) and registered `EquipmentDefRules.HasThingDef` in the RimWorld adapter so unresolved defs are tolerated, existing known-non-equippable validation unchanged. (2) Pawn Required inventory cards dropped unknown-only groups when the display helper could not resolve a ThingDef and override reasons bailed on `item.Def == null`; `ExpectedInventoryEntry` now carries a text `DefName`, unresolved groups stay visible with fallback labels/no icon, override reasons and primary-ghost paths use the text name, and drag labels update live. Already-present tolerance was pinned by tests/source guards: cells/alternatives/inventory defNames survive normalize/JSON round-trip/execution order; Available (and editor inventory/weapon + pawn required-group Addable) enumerate resolved `DefDatabase` defs/catalog footprints only; Added Local/Global reorder through pure def-name rules and label/icon fallbacks; resolver skips unknown alternatives while keeping known fallbacks, reports conflicts without throwing, and selects the returning def; stock/inventory/primary execution paths use `GetNamedSilentFail` and skip unresolved defs. Tests: `TestEquipmentSetNormalizePreservesUnknownDefs`, `TestMissingDefHandGroupRoundtrip` (RED normalize/round-trip hand mark), `TestUnknownDefsRemainReorderable`, `TestEquipmentResolverMissingDefTolerance`, `TestMissingDefRequiredGroupSourceGuard` (RED hidden required card guard), `TestMissingDefToleranceSourceGuards`, `TestMissingDefExecutionSourceGuards` (RED def presence registration), 373→380 suite. No new localization keys (parity 0/0).
 
 ---
 
@@ -312,7 +315,7 @@ Gate order per L4 #4: **Tags first → Scheduler second → Focus third; Work ha
 
 | Task | Scope (L4-locked) |
 |---|---|
-| **T2b** | Missing-mod/new-object tolerance (S3) — unchanged, prerequisite for tag import/export and later kinds. |
+| **T2b** | Missing-mod/new-object tolerance (S3) — **Done 2026-12-24 (suite 380)**: unresolved defNames stay as text and survive load/save round-trip (cells, alternatives, inventory, hand mark), are never offered by Addable/Available, remain reorderable in local/global Added and required lists, and are skipped by planning/execution until the def resolves. Prerequisite for tag import/export and later kinds. |
 | **T3** | Core snapshot payload models + pure validation/planning; first kind `equipmentSet` (schema 3), envelope extensible for later kinds. |
 | **T4** | Per-save container + copy migration/seeding: per-save scope = Equipment Sets (tags) + per-save `workTypeDefName → setId` assignments (L4 #1); safe zones/zone creation already per-save vanilla-like (L4 #1); no per-save rule block (O1 resolved, tuning stays global); existing saves get a local copy of the global library (ids preserved); new saves seeded at `StartedNewGame` per auto-import mode (T10), manual until T10. |
 | **T5** | Per-save store resolution + runtime switch: local copies authoritative, WorkType→set resolution via per-save map (changes during play persist per save, L4 #1); save/load lifecycle cache invalidation; global library folders remain the fixed shared library. |

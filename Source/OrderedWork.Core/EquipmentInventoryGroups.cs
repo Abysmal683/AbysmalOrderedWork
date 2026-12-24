@@ -198,14 +198,29 @@ namespace OrderedWork.Core
         /// </summary>
         public static Func<string, bool> IsHandEquippable { get; set; } = _ => true;
 
+        /// <summary>
+        /// Def presence hook. Unknown def names (missing mod) stay tolerated
+        /// instead of being treated as definitively non-equippable.
+        /// </summary>
+        public static Func<string, bool> IsDefResolved { get; set; } = _ => true;
+
         public static bool IsHandHomogeneous(InventoryGroup? group)
         {
             return group != null
                 && group.Alternatives != null
                 && group.Alternatives.Count > 0
                 && group.Alternatives.All(alternative => alternative != null
-                    && !string.IsNullOrWhiteSpace(alternative.DefName)
-                    && IsHandEquippable(alternative.DefName.Trim()));
+                    && IsHandEligibleOrUnresolved(alternative.DefName));
+        }
+
+        private static bool IsHandEligibleOrUnresolved(string? defName)
+        {
+            if (string.IsNullOrWhiteSpace(defName))
+            {
+                return false;
+            }
+            string trimmed = defName.Trim();
+            return IsHandEquippable(trimmed) || !IsDefResolved(trimmed);
         }
 
         public static bool CanEquipInHand(EquipmentSet? set, InventoryGroup? group)

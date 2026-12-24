@@ -57,6 +57,7 @@ namespace OrderedWork.Tests
             Run("Apparel footprint normalizes and deduplicates cells", TestApparelFootprintNormalize);
             Run("Cell rule normalizes alternatives by local priority", TestCellRuleNormalize);
             Run("Equipment set normalizes cells and inventory", TestEquipmentSetNormalize);
+            Run("Equipment set normalization preserves unknown cell and inventory defs", TestEquipmentSetNormalizePreservesUnknownDefs);
             Run("Equipment set builds one execution order", TestEquipmentSetExecutionOrder);
             Run("Equipment set moves execution entries", TestEquipmentSetMovesExecutionEntry);
             Run("Equipment set moves inventory execution entries", TestEquipmentSetMovesInventoryEntry);
@@ -97,6 +98,8 @@ namespace OrderedWork.Tests
             Run("Equipment inventory order preserves saved positions", TestEquipmentInventoryOrder);
             Run("Inventory groups normalize duplicates and empty groups", TestInventoryGroupNormalize);
             Run("Inventory groups keep one homogeneous hand group", TestInventoryGroupHandMark);
+            Run("Missing def hand group keeps primary mark through JSON roundtrip", TestMissingDefHandGroupRoundtrip);
+            Run("Unknown def entries stay reorderable in cells groups and execution order", TestUnknownDefsRemainReorderable);
             Run("Inventory group OR arithmetic reports demand available missing", TestInventoryGroupOrMath);
             Run("Inventory resolver deactivates duplicate group claims", TestInventoryGroupDuplicateClaim);
             Run("Equipment set schema 2 legacy JSON is rejected", TestEquipmentSetSchemaTwoJsonRejected);
@@ -132,6 +135,7 @@ namespace OrderedWork.Tests
             Run("Equipment resolver repairs unavailable apparel with the next alternative", TestEquipmentResolverCoverageRepair);
             Run("Equipment resolver reports unavailable mandatory coverage", TestEquipmentResolverCoverageUnavailable);
             Run("Equipment resolver falls back to Principal", TestEquipmentResolverPrincipalFallback);
+            Run("Equipment resolver skips missing defs and resolves them when the catalog returns", TestEquipmentResolverMissingDefTolerance);
             Run("Equipment set JSON store roundtrips and deletes", TestEquipmentSetJsonStoreRoundtrip);
             Run("Equipment set JSON store rejects schema 1", TestEquipmentSetJsonStoreRejectsSchemaOne);
             Run("Equipment set JSON store rejects schema 2", TestEquipmentSetJsonStoreRejectsSchemaTwo);
@@ -465,6 +469,9 @@ namespace OrderedWork.Tests
                 TestQualityColorSlotLabelGuard);
             Run("WorkType color reset lives in the rules action row",
                 TestWorkTypeResetActionRowGuard);
+            Run("Missing def required inventory groups stay visible", TestMissingDefRequiredGroupSourceGuard);
+            Run("Missing def addable and reorder source guards", TestMissingDefToleranceSourceGuards);
+            Run("Missing def execution and def rule source guards", TestMissingDefExecutionSourceGuards);
             Run("Color swatches open the picker on both buttons with no right-click reset copy",
                 TestColorSwatchRightClickGuard);
             Run("Pawn Equipment cells tint covered cells by worn quality without green fill",
@@ -12209,6 +12216,335 @@ namespace OrderedWork.Tests
                         "localization " + language + " cell legend describes quality color, yellow and default cells");
                 }
             }
+        }
+
+        private static void TestEquipmentSetNormalizePreservesUnknownDefs()
+        {
+            EquipmentSet set = new EquipmentSet
+            {
+                Cells = new List<CellRule>
+                {
+                    Rule(TorsoShell(), "MissingModCoat", "KnownCoat"),
+                    Rule(LegsShell(), "MissingModPants")
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("potion", 2, false, "MissingModPotion", "KnownPotion")
+                }
+            };
+
+            set.Normalize();
+
+            CellRule torso = set.Cells.First(rule => rule.Cell == TorsoShell());
+            AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                torso.Alternatives.Select(alternative => alternative.DefName));
+            CellRule legs = set.Cells.First(rule => rule.Cell == LegsShell());
+            AssertSequence(new[] { "MissingModPants" },
+                legs.Alternatives.Select(alternative => alternative.DefName));
+            AssertEqual(1, set.Inventory.Count);
+            AssertSequence(new[] { "MissingModPotion", "KnownPotion" },
+                set.Inventory[0].Alternatives.Select(alternative => alternative.DefName));
+            Assert(set.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.ApparelCell
+                && entry.Cell == LegsShell()), "unknown-only cell keeps its execution entry");
+            Assert(set.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.InventoryGroup
+                && entry.GroupId == "potion"), "unknown inventory group keeps its execution entry");
+        }
+
+        private static void TestMissingDefHandGroupRoundtrip()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "OrderedWork-EquipmentSetTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                EquipmentInventoryRules.IsDefResolved = defName => defName == "KnownRifle";
+                EquipmentInventoryRules.IsHandEquippable = defName => defName == "KnownRifle";
+                EquipmentSet set = new EquipmentSet
+                {
+                    Name = "Missing mod",
+                    Role = EquipmentSetRole.Principal,
+                    Cells = new List<CellRule>
+                    {
+                        Rule(TorsoShell(), "MissingModArmor", "KnownArmor"),
+                        Rule(LegsShell(), "MissingModPants")
+                    },
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("hand", 1, true, "MissingModRifle"),
+                        Group("potion", 2, false, "MissingModPotion", "KnownPotion")
+                    }
+                };
+
+                set.Normalize();
+                Assert(set.HandGroup != null && set.HandGroup.Id == "hand",
+                    "missing def hand group keeps EquipInHand on normalize");
+
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(directory);
+                Assert(store.Save(set), "missing-def set saved");
+                EquipmentSet loaded = store.TryLoadById(set.Id);
+                Assert(loaded != null, "missing-def set loaded");
+                CellRule torso = loaded.Cells.First(rule => rule.Cell == TorsoShell());
+                AssertSequence(new[] { "MissingModArmor", "KnownArmor" },
+                    torso.Alternatives.Select(alternative => alternative.DefName));
+                CellRule legs = loaded.Cells.First(rule => rule.Cell == LegsShell());
+                AssertSequence(new[] { "MissingModPants" },
+                    legs.Alternatives.Select(alternative => alternative.DefName));
+                InventoryGroup hand = loaded.HandGroup;
+                Assert(hand != null && hand.Id == "hand",
+                    "missing def hand group keeps EquipInHand through JSON roundtrip");
+                AssertSequence(new[] { "MissingModRifle" },
+                    hand.Alternatives.Select(alternative => alternative.DefName));
+                InventoryGroup potion = loaded.Inventory.First(group => group.Id == "potion");
+                AssertSequence(new[] { "MissingModPotion", "KnownPotion" },
+                    potion.Alternatives.Select(alternative => alternative.DefName));
+                Assert(loaded.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.ApparelCell
+                    && entry.Cell == TorsoShell()), "unknown cell keeps its execution entry on load");
+                Assert(loaded.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.InventoryGroup
+                    && entry.GroupId == "hand"), "unknown hand group keeps its execution entry on load");
+
+                EquipmentInventoryRules.IsDefResolved = _ => true;
+                EquipmentInventoryRules.IsHandEquippable = defName =>
+                    defName == "KnownRifle" || defName == "MissingModRifle";
+                loaded.Normalize();
+                Assert(loaded.HandGroup != null && loaded.HandGroup.Id == "hand",
+                    "hand mark survives normalization when the mod returns");
+                Assert(EquipmentInventoryRules.IsHandHomogeneous(loaded.HandGroup),
+                    "resolved hand group becomes valid when the mod returns");
+            }
+            finally
+            {
+                EquipmentInventoryRules.IsHandEquippable = _ => true;
+                EquipmentInventoryRules.IsDefResolved = _ => true;
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        private static void TestUnknownDefsRemainReorderable()
+        {
+            ApparelSlotKey torso = TorsoShell();
+            ApparelSlotKey legs = LegsShell();
+            EquipmentSet set = new EquipmentSet
+            {
+                Cells = new List<CellRule>
+                {
+                    Rule(torso, "MissingModCoat", "KnownCoat"),
+                    Rule(legs, "MissingModPants")
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("weapon", 1, true, "MissingModRifle", "KnownRifle")
+                }
+            };
+            set.Normalize();
+
+            CellRule torsoRule = set.Cells.First(rule => rule.Cell == torso);
+            Assert(EquipmentSetEditing.MoveAlternative(torsoRule, "KnownCoat", 0),
+                "known alternative moves above the unknown def");
+            AssertSequence(new[] { "KnownCoat", "MissingModCoat" },
+                torsoRule.Alternatives.OrderBy(alternative => alternative.Priority)
+                    .Select(alternative => alternative.DefName));
+            Assert(EquipmentSetEditing.MoveAlternative(torsoRule, "MissingModCoat", 0),
+                "unknown alternative moves back to the top");
+            AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                torsoRule.Alternatives.OrderBy(alternative => alternative.Priority)
+                    .Select(alternative => alternative.DefName));
+
+            InventoryGroup weapon = set.Inventory[0];
+            Assert(EquipmentSetEditing.MoveGroupAlternative(weapon, "KnownRifle", 0),
+                "known group alternative moves above the unknown def");
+            AssertSequence(new[] { "KnownRifle", "MissingModRifle" },
+                weapon.Alternatives.OrderBy(alternative => alternative.Priority)
+                    .Select(alternative => alternative.DefName));
+            List<InventoryLocalRow> rows = EquipmentInventoryViewRules.BuildSetLocalRows(
+                weapon.Alternatives, null, null,
+                new[] { "MissingModRifle", "KnownRifle" }, null, null);
+            AssertSequence(new[] { "MissingModRifle", "KnownRifle" },
+                rows.Select(row => row.DefName));
+
+            EquipmentEntry torsoEntry = set.ExecutionOrder.First(entry =>
+                entry.Kind == EquipmentEntryKind.ApparelCell && entry.Cell == torso);
+            int targetIndex = set.ExecutionOrder.Count - 1;
+            Assert(EquipmentSetEditing.MoveExecutionEntry(set, torsoEntry.Key, targetIndex),
+                "unknown cell execution entry reorders");
+            Assert(set.ExecutionOrder[targetIndex].Key == torsoEntry.Key,
+                "unknown cell execution entry lands at the requested index");
+        }
+
+        private static void TestEquipmentResolverMissingDefTolerance()
+        {
+            ApparelSlotKey torso = TorsoShell();
+            ApparelSlotKey head = new ApparelSlotKey("Human", "Head", "Shell");
+            EquipmentSet set = new EquipmentSet
+            {
+                Id = "missing",
+                Role = EquipmentSetRole.Principal,
+                Cells = new List<CellRule>
+                {
+                    Rule(torso, "MissingModCoat", "KnownCoat"),
+                    Rule(head, "MissingModHelmet")
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("potion", 1, false, "MissingModPotion", "KnownPotion")
+                }
+            };
+
+            EquipmentResolutionContext missingContext = Context(
+                new[] { set },
+                new[] { "KnownCoat", "KnownPotion" },
+                Footprints(Footprint("KnownCoat", torso)),
+                isApparelAvailable: _ => true);
+            EquipmentPlan missingPlan = EquipmentResolver.Resolve(missingContext);
+
+            Assert(missingPlan.Selections.All(selection =>
+                    selection.DefName != "MissingModCoat"
+                    && selection.DefName != "MissingModHelmet"),
+                "unknown defs are never selected without a resolved footprint");
+            Assert(missingPlan.ByCell.TryGetValue(torso, out EquipmentSelection? torsoSelection)
+                && torsoSelection != null
+                && torsoSelection.DefName == "KnownCoat",
+                "known alternative still resolves next to the missing def");
+            Assert(!missingPlan.ByCell.ContainsKey(head),
+                "unknown-only cell does not block other cells");
+            Assert(missingPlan.Conflicts.Any(conflict => conflict.DefName == "MissingModHelmet"),
+                "unknown def is reported instead of throwing");
+            InventoryPlanEntry potion = missingPlan.InventoryEntries.First(entry =>
+                entry.GroupId == "potion");
+            AssertSequence(new[] { "MissingModPotion", "KnownPotion" },
+                potion.OrderedAlternatives.Select(alternative => alternative.DefName));
+
+            EquipmentResolutionContext restoredContext = Context(
+                new[] { set },
+                new[] { "MissingModCoat", "MissingModHelmet", "KnownCoat", "KnownPotion" },
+                Footprints(
+                    Footprint("MissingModCoat", torso),
+                    Footprint("MissingModHelmet", head),
+                    Footprint("KnownCoat", torso)),
+                isApparelAvailable: _ => true);
+            EquipmentPlan restoredPlan = EquipmentResolver.Resolve(restoredContext);
+            Assert(restoredPlan.ByCell.TryGetValue(torso, out EquipmentSelection? restoredTorso)
+                && restoredTorso != null && restoredTorso.DefName == "MissingModCoat",
+                "returning mod def resolves at its priority");
+            Assert(restoredPlan.ByCell.TryGetValue(head, out EquipmentSelection? restoredHead)
+                && restoredHead != null && restoredHead.DefName == "MissingModHelmet",
+                "returning mod def becomes valid for decisions");
+        }
+
+        private static void TestMissingDefRequiredGroupSourceGuard()
+        {
+            string root = FindRepoRoot();
+            string cards = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Cards.cs"));
+            Assert(cards.IndexOf("if (def == null && !isPrimary)", StringComparison.Ordinal) < 0,
+                "required inventory groups must not drop unresolved defs silently");
+            Assert(cards.IndexOf("alternatives.Count == 0", StringComparison.Ordinal) >= 0,
+                "required groups only skip identity-less empty entries");
+            string expected = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.cs"));
+            Assert(expected.IndexOf("public string DefName", StringComparison.Ordinal) >= 0,
+                "expected inventory entries keep a text def name independent of the ThingDef");
+            string colors = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Colors.cs"));
+            Assert(colors.IndexOf("item.Def == null", StringComparison.Ordinal) < 0,
+                "override reasons use the text def name when the ThingDef is missing");
+        }
+
+        private static void TestMissingDefToleranceSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string available = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.Available.cs"));
+            Assert(available.IndexOf("catalog.Footprints.Values", StringComparison.Ordinal) >= 0,
+                "available candidates come from resolved catalog footprints");
+            Assert(available.IndexOf("GetNamedSilentFail(footprint.DefName)", StringComparison.Ordinal) >= 0,
+                "available candidates resolve defs silently");
+            Assert(available.IndexOf(".Where(def => def != null)", StringComparison.Ordinal) >= 0,
+                "unresolved available defs are excluded");
+            Assert(available.IndexOf("if (set == null || !catalog.Footprints.TryGetValue(defName",
+                StringComparison.Ordinal) >= 0,
+                "add-by-footprint rejects unresolved defs");
+            string inventory = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.Inventory.Helpers.cs"));
+            Assert(inventory.IndexOf("DefDatabase<ThingDef>.AllDefsListForReading",
+                StringComparison.Ordinal) >= 0,
+                "inventory addable lists resolved defs only");
+            string weapon = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.Weapon.cs"));
+            Assert(weapon.IndexOf("DefDatabase<ThingDef>.AllDefsListForReading",
+                StringComparison.Ordinal) >= 0,
+                "weapon addable lists resolved defs only");
+            string scanner = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Pawn.Addable.Scanner.cs"));
+            Assert(scanner.IndexOf("DefDatabase<ThingDef>.AllDefsListForReading",
+                StringComparison.Ordinal) >= 0,
+                "required-group addable lists resolved defs only");
+            string catalog = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentCatalogBuilder.cs"));
+            Assert(catalog.IndexOf("DefDatabase<ThingDef>.AllDefsListForReading",
+                StringComparison.Ordinal) >= 0
+                && catalog.IndexOf("def == null || !def.IsApparel", StringComparison.Ordinal) >= 0,
+                "catalog snapshots only resolved apparel defs");
+            string editor = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.cs"));
+            Assert(editor.IndexOf("return def == null ? defName : def.LabelCap.ToString();",
+                StringComparison.Ordinal) >= 0,
+                "editor labels fall back to the stored text def name");
+            string icon = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "ApparelIconResolver.cs"));
+            Assert(icon.IndexOf("GetNamedSilentFail(defName)?.uiIcon", StringComparison.Ordinal) >= 0,
+                "icon lookup tolerates missing defs");
+            string localGroups = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.Added.Local.Groups.cs"));
+            Assert(localGroups.IndexOf("EquipmentSetEditing.MoveAlternative(rule, defName, targetIndex)",
+                StringComparison.Ordinal) >= 0,
+                "local cell reorder uses the pure def-name rule");
+            Assert(localGroups.IndexOf("EquipmentSetEditing.MoveExecutionEntry(set, sourceEntry.Key, index)",
+                StringComparison.Ordinal) >= 0,
+                "local cell header reorder needs no resolved footprint");
+            Assert(localGroups.IndexOf("EquipmentSetEditing.MoveGroupAlternative(HandGroup(),",
+                StringComparison.Ordinal) >= 0,
+                "local weapon reorder needs no resolved footprint");
+            string addedGlobal = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.Added.Global.cs"));
+            Assert(addedGlobal.IndexOf("EquipmentSetEditing.MoveExecutionGroup(set, sourceEntry.Key, index)",
+                StringComparison.Ordinal) >= 0,
+                "global row reorder needs no resolved footprint");
+        }
+
+        private static void TestMissingDefExecutionSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string defRules = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentDefRules.cs"));
+            Assert(defRules.IndexOf("EquipmentInventoryRules.IsDefResolved =",
+                StringComparison.Ordinal) >= 0,
+                "RimWorld def rules register the def presence seam");
+            Assert(defRules.IndexOf("HasThingDef", StringComparison.Ordinal) >= 0,
+                "def presence resolves through GetNamedSilentFail");
+            string planner = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentInventoryPlanner.cs"));
+            Assert(planner.IndexOf("GetNamedSilentFail(alternative.DefName)",
+                StringComparison.Ordinal) >= 0
+                && planner.IndexOf("if (def == null)", StringComparison.Ordinal) >= 0,
+                "inventory execution skips unresolved defs");
+            Assert(planner.IndexOf("GetNamedSilentFail(better.DefName)",
+                StringComparison.Ordinal) >= 0,
+                "inventory upgrade skips unresolved defs");
+            string stock = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentStockService.cs"));
+            Assert(stock.IndexOf("GetNamedSilentFail(defName)", StringComparison.Ordinal) >= 0
+                && stock.IndexOf("if (def == null || pawn.Map == null)", StringComparison.Ordinal) >= 0,
+                "stock searches tolerate missing defs");
+            Assert(stock.IndexOf("if (pawn?.inventory?.innerContainer == null || def == null)",
+                StringComparison.Ordinal) >= 0,
+                "inventory counting tolerates missing defs");
+            string primary = File.ReadAllText(Path.Combine(root, "Source", "Services",
+                "EquipmentPrimaryPlanner.cs"));
+            Assert(primary.IndexOf("FindInventoryEquipment(", StringComparison.Ordinal) >= 0
+                && primary.IndexOf("FindAvailableEquipment(", StringComparison.Ordinal) >= 0,
+                "primary planning relies on silent stock lookups");
         }
 
         private static string FindRepoRoot()
