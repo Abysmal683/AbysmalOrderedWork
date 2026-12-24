@@ -149,6 +149,14 @@ namespace OrderedWork.Tests
             Run("Snapshot replace content keeps target identity only with confirmation", TestSnapshotReplaceContentRequiresConfirmation);
             Run("Snapshot skip and invalid payloads plan zero mutations", TestSnapshotSkipAndInvalidPayloadNoMutation);
             Run("Snapshot missing or empty names stay safe", TestSnapshotMissingOrEmptyNamesSafe);
+            Run("Per-save equipment config copies source sets without mutating them", TestSaveEquipmentConfigCopyIsolation);
+            Run("Per-save equipment config preserves ids names and unknown defs", TestSaveEquipmentConfigPreservesIdentityAndUnknownDefs);
+            Run("Per-save equipment config migrates the WorkType assignment map", TestSaveEquipmentConfigMigrationMapCopy);
+            Run("Per-save equipment config never re-syncs after the migration marker", TestSaveEquipmentConfigNoResyncAfterMarker);
+            Run("Per-save equipment config seeds new saves from the global library", TestSaveEquipmentConfigNewSaveSeeding);
+            Run("Per-save equipment config normalizes null and legacy payloads", TestSaveEquipmentConfigNormalizeLegacyAndNull);
+            Run("Per-save WorkType to set map lookup set remove and normalize", TestSaveWorkTypeEquipmentSetMapRules);
+            Run("Per-save equipment config source guards pin Scribe fields and lifecycle", TestSaveEquipmentConfigSourceGuards);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -12768,6 +12776,459 @@ namespace OrderedWork.Tests
                 "replace with blank target name stays safe");
             AssertEqual("blank-target", replaceBlank.Operations[0].Set.Id);
             AssertEqual("", replaceBlank.Operations[0].Set.Name);
+        }
+
+        private static void TestSaveEquipmentConfigCopyIsolation()
+        {
+            EquipmentSet source = new EquipmentSet
+            {
+                Id = "set-farm",
+                Name = "  Farm  ",
+                WorkTypeDefName = "  Farming  ",
+                Role = EquipmentSetRole.WorkType,
+                Order = 3,
+                Cells = new List<CellRule>
+                {
+                    Rule(TorsoShell(), "Coat", " Coat "),
+                    new CellRule
+                    {
+                        Cell = default,
+                        Alternatives = new List<CellAlternative>
+                        {
+                            new CellAlternative { DefName = "Ignored" }
+                        }
+                    }
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("potion", 2, false, "Potion", " Potion "),
+                    Group("", 0, false)
+                }
+            };
+            List<EquipmentSet> sourceSets = new List<EquipmentSet> { source, null };
+
+            List<EquipmentSet> copies = SaveEquipmentConfigRules.CopySets(sourceSets);
+            AssertEqual(1, copies.Count);
+            EquipmentSet copy = copies[0];
+            Assert(!ReferenceEquals(source, copy), "copy is a distinct set instance");
+            AssertEqual("Farm", copy.Name);
+            AssertEqual("set-farm", copy.Id);
+            AssertEqual("Farming", copy.WorkTypeDefName);
+            AssertEqual("  Farm  ", source.Name);
+            AssertEqual(2, source.Cells.Count);
+            AssertEqual(0, source.ExecutionOrder.Count);
+            AssertEqual(2, source.Inventory.Count);
+            Assert(copy.ExecutionOrder.Any(entry => entry.Kind == EquipmentEntryKind.ApparelCell
+                    && entry.Cell == TorsoShell()),
+                "normalized copy builds its execution order");
+            Assert(!ReferenceEquals(source.Cells[0], copy.Cells[0]), "cells are deep copied");
+            Assert(!ReferenceEquals(source.Inventory[0], copy.Inventory[0]),
+                "inventory groups are deep copied");
+            Assert(!ReferenceEquals(source.Inventory[0].Alternatives[0], copy.Inventory[0].Alternatives[0]),
+                "inventory alternatives are deep copied");
+
+            copy.Name = "Changed";
+            copy.Cells[0].Alternatives[0].DefName = "ChangedDef";
+            copy.Inventory[0].Id = "changed-group";
+            copy.Inventory[0].Alternatives[0].DefName = "ChangedPotion";
+            copy.ExecutionOrder.Clear();
+            AssertEqual("  Farm  ", source.Name);
+            AssertEqual("Coat", source.Cells[0].Alternatives[0].DefName);
+            AssertEqual("potion", source.Inventory[0].Id);
+            AssertEqual("Potion", source.Inventory[0].Alternatives[0].DefName);
+        }
+
+        private static void TestSaveEquipmentConfigPreservesIdentityAndUnknownDefs()
+        {
+            EquipmentSet source = new EquipmentSet
+            {
+                Id = "set-unknown",
+                Name = "Missing mod kit",
+                WorkTypeDefName = "MissingModWork",
+                Role = EquipmentSetRole.Emergency,
+                Order = 5,
+                Cells = new List<CellRule>
+                {
+                    Rule(LegsShell(), "MissingModPants"),
+                    Rule(TorsoShell(), "MissingModCoat", "KnownCoat")
+                },
+                Inventory = new List<InventoryGroup>
+                {
+                    Group("potion", 2, false, "MissingModPotion", "KnownPotion"),
+                    Group("hand", 1, true, "MissingModRifle")
+                },
+                ExecutionOrder = new List<EquipmentEntry>
+                {
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "potion" },
+                    new EquipmentEntry { Kind = EquipmentEntryKind.ApparelCell, Cell = TorsoShell() },
+                    new EquipmentEntry { Kind = EquipmentEntryKind.InventoryGroup, GroupId = "hand" }
+                }
+            };
+
+            SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { source }, null, true);
+            AssertEqual(1, config.EquipmentSets.Count);
+            EquipmentSet local = config.EquipmentSets[0];
+            AssertEqual("set-unknown", local.Id);
+            AssertEqual("Missing mod kit", local.Name);
+            AssertEqual("MissingModWork", local.WorkTypeDefName);
+            Assert(local.Role == EquipmentSetRole.Emergency,
+                "role is preserved");
+            AssertEqual(5, local.Order);
+            CellRule torso = local.Cells.First(rule => rule.Cell == TorsoShell());
+            AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                torso.Alternatives.Select(alternative => alternative.DefName));
+            CellRule legs = local.Cells.First(rule => rule.Cell == LegsShell());
+            AssertSequence(new[] { "MissingModPants" },
+                legs.Alternatives.Select(alternative => alternative.DefName));
+            InventoryGroup potion = local.Inventory.First(group => group.Id == "potion");
+            AssertSequence(new[] { "MissingModPotion", "KnownPotion" },
+                potion.Alternatives.Select(alternative => alternative.DefName));
+            Assert(local.HandGroup != null && local.HandGroup.Id == "hand",
+                "hand mark and unknown def are preserved");
+            AssertSequence(new[] { "MissingModRifle" },
+                local.HandGroup.Alternatives.Select(alternative => alternative.DefName));
+            AssertSequence(
+                new[]
+                {
+                    "group:potion",
+                    "cell:Human|Torso|Shell",
+                    "group:hand"
+                },
+                local.ExecutionOrder.Take(3).Select(entry => entry.Key));
+            AssertEqual("MissingModPotion", source.Inventory[0].Alternatives[0].DefName);
+        }
+
+        private static void TestSaveEquipmentConfigMigrationMapCopy()
+        {
+            WorkConfigProfile profile = new WorkConfigProfile();
+            profile.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "set-doc" };
+            profile.WorkTypes["Cook"] = new WorkTypeConfig { EquipmentSetId = "" };
+            profile.WorkTypes["Blank"] = new WorkTypeConfig { EquipmentSetId = "   " };
+            profile.WorkTypes["MissingSet"] = new WorkTypeConfig { EquipmentSetId = "unknown-set" };
+            profile.WorkTypes["Trimmed"] = new WorkTypeConfig { EquipmentSetId = " set-doc " };
+            profile.WorkTypes["NullConfig"] = null;
+
+            Dictionary<string, string> assignments = profile.EquipmentSetAssignments();
+            AssertEqual("set-doc", assignments["Doctor"]);
+            AssertEqual("unknown-set", assignments["MissingSet"]);
+            AssertEqual("set-doc", assignments["Trimmed"]);
+            Assert(!assignments.ContainsKey("Cook") && !assignments.ContainsKey("Blank")
+                    && !assignments.ContainsKey("NullConfig"),
+                "empty or null WorkType links are skipped");
+            AssertEqual(3, assignments.Count);
+
+            Dictionary<string, string> map = SaveEquipmentConfigRules.CopyWorkTypeMap(assignments);
+            AssertEqual("set-doc", map["Doctor"]);
+            AssertEqual("unknown-set", map["MissingSet"]);
+            AssertEqual("set-doc", map["Trimmed"]);
+            AssertEqual(3, map.Count);
+
+            EquipmentSet sourceSet = new EquipmentSet { Id = "set-doc", Name = "Doctor kit" };
+            SaveEquipmentConfig migrated = SaveEquipmentConfigRules.MigrateIfNeeded(
+                null, new[] { sourceSet }, assignments);
+            Assert(migrated.Initialized, "first migration marks the local config initialized");
+            AssertEqual(1, migrated.EquipmentSets.Count);
+            AssertEqual("set-doc", migrated.EquipmentSets[0].Id);
+            AssertEqual("set-doc", SaveEquipmentConfigRules.LookupWorkTypeSetId(migrated, "Doctor"));
+            AssertEqual("unknown-set", SaveEquipmentConfigRules.LookupWorkTypeSetId(migrated, "MissingSet"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(migrated, "Cook") == null,
+                "empty links resolve as unassigned");
+
+            Dictionary<string, string> nullMap = SaveEquipmentConfigRules.CopyWorkTypeMap(null);
+            AssertEqual(0, nullMap.Count);
+            SaveEquipmentConfig empty = SaveEquipmentConfigRules.MigrateIfNeeded(null, null, null);
+            Assert(empty.Initialized && empty.EquipmentSets.Count == 0
+                    && empty.WorkTypeEquipmentSetMap.Count == 0,
+                "null sources migrate to an initialized empty local config");
+        }
+
+        private static void TestSaveEquipmentConfigNoResyncAfterMarker()
+        {
+            EquipmentSet sourceA = new EquipmentSet { Id = "set-a", Name = "Source A" };
+            WorkConfigProfile profileA = new WorkConfigProfile();
+            profileA.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "set-a" };
+            SaveEquipmentConfig local = SaveEquipmentConfigRules.MigrateIfNeeded(
+                null, new[] { sourceA }, profileA.EquipmentSetAssignments());
+            Assert(local.Initialized, "migration initializes local config");
+
+            local.EquipmentSets[0].Name = "Edited locally";
+            SaveEquipmentConfigRules.SetWorkTypeSetId(local, "Doctor", "local-set");
+            SaveEquipmentConfigRules.SetWorkTypeSetId(local, "Cook", "local-set");
+
+            EquipmentSet sourceB = new EquipmentSet { Id = "set-b", Name = "Source B" };
+            WorkConfigProfile profileB = new WorkConfigProfile();
+            profileB.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "set-b" };
+            profileB.WorkTypes["Haul"] = new WorkTypeConfig { EquipmentSetId = "set-b" };
+
+            SaveEquipmentConfig kept = SaveEquipmentConfigRules.MigrateIfNeeded(
+                local, new[] { sourceB }, profileB.EquipmentSetAssignments());
+            Assert(ReferenceEquals(local, kept), "initialized local config is preserved in place");
+            AssertEqual(1, kept.EquipmentSets.Count);
+            AssertEqual("set-a", kept.EquipmentSets[0].Id);
+            AssertEqual("Edited locally", kept.EquipmentSets[0].Name);
+            AssertEqual("local-set", SaveEquipmentConfigRules.LookupWorkTypeSetId(kept, "Doctor"));
+            AssertEqual("local-set", SaveEquipmentConfigRules.LookupWorkTypeSetId(kept, "Cook"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(kept, "Haul") == null,
+                "changed global profile never re-syncs after marker");
+            AssertEqual("Source A", sourceA.Name);
+            AssertEqual("Source B", sourceB.Name);
+            Assert(!SaveEquipmentConfigRules.ShouldSeedFromSource(kept),
+                "initialized marker suppresses later migration");
+            Assert(SaveEquipmentConfigRules.ShouldSeedFromSource(new SaveEquipmentConfig()),
+                "unmarked config still needs migration");
+
+            SaveEquipmentConfig unmarked = new SaveEquipmentConfig();
+            SaveEquipmentConfig replaced = SaveEquipmentConfigRules.MigrateIfNeeded(
+                unmarked, new[] { sourceB }, profileB.EquipmentSetAssignments());
+            AssertEqual("set-b", replaced.EquipmentSets[0].Id);
+            AssertEqual("Source B", replaced.EquipmentSets[0].Name);
+        }
+
+        private static void TestSaveEquipmentConfigNewSaveSeeding()
+        {
+            EquipmentSet first = new EquipmentSet { Id = "set-1", Name = "Set one" };
+            EquipmentSet second = new EquipmentSet { Id = "set-2", Name = "Set two" };
+            WorkConfigProfile profile = new WorkConfigProfile();
+            profile.WorkTypes["Doctor"] = new WorkTypeConfig { EquipmentSetId = "set-1" };
+            profile.WorkTypes["Cook"] = new WorkTypeConfig { EquipmentSetId = "set-2" };
+
+            SaveEquipmentConfig seeded = SaveEquipmentConfigRules.CreateFromSource(
+                new[] { first, second }, profile.EquipmentSetAssignments(), true);
+            Assert(seeded.Initialized, "new-save seeding marks the local config initialized");
+            AssertEqual(2, seeded.EquipmentSets.Count);
+            AssertSequence(new[] { "set-1", "set-2" },
+                seeded.EquipmentSets.Select(set => set.Id));
+            AssertEqual("set-1", SaveEquipmentConfigRules.LookupWorkTypeSetId(seeded, "Doctor"));
+            AssertEqual("set-2", SaveEquipmentConfigRules.LookupWorkTypeSetId(seeded, "Cook"));
+            Assert(!ReferenceEquals(first, seeded.EquipmentSets[0]),
+                "seeding copies rather than sharing the global library object");
+            seeded.EquipmentSets[0].Name = "Local edit";
+            AssertEqual("Set one", first.Name);
+
+            SaveEquipmentConfig defaulted = new SaveEquipmentConfig();
+            Assert(!defaulted.Initialized, "new config starts unmarked before seeding");
+            Assert(SaveEquipmentConfigRules.ShouldSeedFromSource(defaulted),
+                "new config needs seeding");
+            SaveEquipmentConfig migrated = SaveEquipmentConfigRules.MigrateIfNeeded(
+                defaulted, new[] { first }, profile.EquipmentSetAssignments());
+            Assert(migrated.Initialized && migrated.EquipmentSets.Count == 1,
+                "seeding through migration copies all sets");
+        }
+
+        private static void TestSaveEquipmentConfigNormalizeLegacyAndNull()
+        {
+            SaveEquipmentConfigRules.Normalize(null);
+
+            SaveEquipmentConfig legacy = new SaveEquipmentConfig
+            {
+                SchemaVersion = 0,
+                Initialized = false,
+                EquipmentSets = null,
+                WorkTypeEquipmentSetMap = null
+            };
+            SaveEquipmentConfigRules.Normalize(legacy);
+            AssertEqual(SaveEquipmentConfig.CurrentSchemaVersion, legacy.SchemaVersion);
+            Assert(legacy.EquipmentSets != null && legacy.WorkTypeEquipmentSetMap != null,
+                "null collections normalize to empty lists and maps");
+            AssertEqual(0, legacy.EquipmentSets.Count);
+            AssertEqual(0, legacy.WorkTypeEquipmentSetMap.Count);
+
+            EquipmentSet duplicate = new EquipmentSet
+            {
+                Id = "set-dup",
+                Name = "  First  ",
+                Cells = new List<CellRule> { Rule(TorsoShell(), "Coat") }
+            };
+            EquipmentSet duplicateAgain = new EquipmentSet
+            {
+                Id = "set-dup",
+                Name = "Second",
+                Cells = new List<CellRule> { Rule(LegsShell(), "Pants") }
+            };
+            EquipmentSet other = new EquipmentSet { Id = "", Name = "  " };
+            SaveEquipmentConfig messy = new SaveEquipmentConfig
+            {
+                SchemaVersion = 0,
+                EquipmentSets = new List<EquipmentSet> { null, duplicate, duplicateAgain, other },
+                WorkTypeEquipmentSetMap = new Dictionary<string, string>
+                {
+                    { "  Doctor  ", "  set-dup  " },
+                    { "Cook", "" },
+                    { " ", "ignored" },
+                    { "Haul", "   " },
+                    { "Doctor", "set-second" }
+                }
+            };
+            SaveEquipmentConfigRules.Normalize(messy);
+            AssertEqual(SaveEquipmentConfig.CurrentSchemaVersion, messy.SchemaVersion);
+            AssertEqual(2, messy.EquipmentSets.Count);
+            AssertEqual("set-dup", messy.EquipmentSets[0].Id);
+            AssertEqual("First", messy.EquipmentSets[0].Name);
+            AssertEqual(0, messy.EquipmentSets[0].Cells.Count(rule => rule.Cell == LegsShell()));
+            Assert(!string.IsNullOrWhiteSpace(messy.EquipmentSets[1].Id),
+                "missing id is regenerated by EquipmentSet.Normalize");
+            AssertEqual("new set", messy.EquipmentSets[1].Name);
+            AssertEqual(1, messy.WorkTypeEquipmentSetMap.Count);
+            AssertEqual("set-second", messy.WorkTypeEquipmentSetMap["Doctor"]);
+            AssertEqual("Doctor", messy.WorkTypeEquipmentSetMap.Keys.First());
+        }
+
+        private static void TestSaveWorkTypeEquipmentSetMapRules()
+        {
+            SaveEquipmentConfig config = new SaveEquipmentConfig();
+            AssertEqual(0, config.WorkTypeEquipmentSetMap.Count);
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(null, "Doctor") == null,
+                "null config lookup is safe");
+            Assert(!SaveEquipmentConfigRules.SetWorkTypeSetId(null, "Doctor", "set-a"),
+                "null config set is a no-op");
+            Assert(!SaveEquipmentConfigRules.RemoveWorkTypeSetId(null, "Doctor"),
+                "null config remove is a no-op");
+            Assert(!SaveEquipmentConfigRules.SetWorkTypeSetId(config, " ", "set-a"),
+                "blank WorkType name set is a no-op");
+            Assert(!SaveEquipmentConfigRules.RemoveWorkTypeSetId(config, null),
+                "null WorkType remove is a no-op");
+
+            Assert(SaveEquipmentConfigRules.SetWorkTypeSetId(config, " Doctor ", " set-a "),
+                "new assignment is reported as a change");
+            Assert(config.WorkTypeEquipmentSetMap.ContainsKey("Doctor")
+                    && !config.WorkTypeEquipmentSetMap.ContainsKey(" Doctor "),
+                "assignment key is trimmed");
+            AssertEqual("set-a", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor"));
+            AssertEqual("set-a", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, " Doctor "));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "doctor") == null,
+                "defName lookup follows the exact WorkType defName convention");
+            Assert(!SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Doctor", "set-a"),
+                "identical assignment is not reported as a change");
+            Assert(SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Doctor", "set-b"),
+                "changed assignment is reported");
+            AssertEqual("set-b", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor"));
+            Assert(SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Doctor", "  "),
+                "blank set id removes the assignment");
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor") == null,
+                "removed assignment is absent");
+            Assert(!SaveEquipmentConfigRules.RemoveWorkTypeSetId(config, "Doctor"),
+                "removing a missing assignment is a no-op");
+
+            Dictionary<string, string> normalized = SaveEquipmentConfigRules.NormalizeWorkTypeMap(
+                new Dictionary<string, string>
+                {
+                    { "Haul", "set-2" },
+                    { "  Doctor  ", " set-1 " },
+                    { "Blank", " " },
+                    { "Doctor", "set-1b" }
+                });
+            AssertSequence(new[] { "Doctor", "Haul" }, normalized.Keys);
+            AssertEqual("set-1b", normalized["Doctor"]);
+            AssertEqual("set-2", normalized["Haul"]);
+            Assert(SaveEquipmentConfigRules.NormalizeWorkTypeMap(null).Count == 0,
+                "null map normalizes to empty");
+        }
+
+        private static void TestSaveEquipmentConfigSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string componentPath = Path.Combine(root, "Source", "Game", "OrderedWorkGameComponent.cs");
+            string adapterPath = Path.Combine(root, "Source", "Game", "SaveEquipmentConfig.cs");
+            string corePath = Path.Combine(root, "Source", "OrderedWork.Core", "SaveEquipmentConfig.cs");
+            string rulesPath = Path.Combine(root, "Source", "OrderedWork.Core", "SaveEquipmentConfigRules.cs");
+            Assert(File.Exists(componentPath) && File.Exists(adapterPath)
+                    && File.Exists(corePath) && File.Exists(rulesPath),
+                "per-save equipment config files exist");
+            string component = File.ReadAllText(componentPath);
+            string adapter = File.ReadAllText(adapterPath);
+            string core = File.ReadAllText(corePath);
+            string rules = File.ReadAllText(rulesPath);
+
+            Assert(core.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                "per-save equipment config models and rules stay in pure Core");
+            Assert(core.IndexOf("EquipmentSets", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("WorkTypeEquipmentSetMap", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("Initialized", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("SchemaVersion", StringComparison.Ordinal) >= 0,
+                "Core model exposes sets, WorkType map, marker and version");
+            Assert(rules.IndexOf("ShouldSeedFromSource", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("MigrateIfNeeded", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("CopySets", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("CopyWorkTypeMap", StringComparison.Ordinal) >= 0,
+                "Core rules own the migration decision, copy and seeding");
+            string models = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "WorkConfigModels.cs"));
+            Assert(models.IndexOf("EquipmentSetAssignments()", StringComparison.Ordinal) >= 0,
+                "global profile projects WorkType EquipmentSetId assignments");
+
+            Assert(adapter.IndexOf("Scribe_Values.Look(ref schemaVersion, \"schemaVersion\"",
+                        StringComparison.Ordinal) >= 0
+                    && adapter.IndexOf("Scribe_Values.Look(ref initialized, \"initialized\"",
+                        StringComparison.Ordinal) >= 0
+                    && adapter.IndexOf("Scribe_Collections.Look(ref equipmentSets, \"equipmentSets\"",
+                        StringComparison.Ordinal) >= 0
+                    && adapter.IndexOf("Scribe_Collections.Look(ref workTypeEquipmentSetMap, \"workTypeEquipmentSetMap\"",
+                        StringComparison.Ordinal) >= 0,
+                "adapter scribes local sets, WorkType map, marker and version");
+
+            Assert(component.IndexOf("Scribe_Deep.Look(ref scribedEquipmentConfig, \"saveEquipmentConfig\"",
+                        StringComparison.Ordinal) >= 0,
+                "component scribes the additive per-save equipment config block");
+            foreach (string key in new[]
+            {
+                "\"entries\"", "\"dressingAnchors\"", "\"safeZoneNames\"",
+                "\"safeZoneDefaultEnabled\"", "\"safeZoneMapOverrides\"", "\"initialized\""
+            })
+            {
+                Assert(component.IndexOf(key, StringComparison.Ordinal) >= 0,
+                    "existing Scribe key is preserved: " + key);
+            }
+            string orders = File.ReadAllText(Path.Combine(root, "Source", "Game", "PawnWorkOrder.cs"));
+            Assert(orders.IndexOf("CurrentPolicySchemaVersion = 10", StringComparison.Ordinal) >= 0,
+                "save policy schema stays at 10");
+
+            int loadedStart = component.IndexOf("public override void LoadedGame()", StringComparison.Ordinal);
+            int startedStart = component.IndexOf("public override void StartedNewGame()", StringComparison.Ordinal);
+            int exposeStart = component.IndexOf("public override void ExposeData()", StringComparison.Ordinal);
+            int tickStart = component.IndexOf("public override void GameComponentTick()", StringComparison.Ordinal);
+            int getEntryStart = component.IndexOf("public PawnWorkOrder? GetEntry(Pawn? pawn)", StringComparison.Ordinal);
+            Assert(loadedStart >= 0 && startedStart > loadedStart && exposeStart > startedStart
+                    && tickStart > exposeStart && getEntryStart > tickStart,
+                "component lifecycle hooks stay present");
+            string loadedBody = component.Substring(loadedStart, startedStart - loadedStart);
+            string startedBody = component.Substring(startedStart, exposeStart - startedStart);
+            string exposeBody = component.Substring(exposeStart, tickStart - exposeStart);
+            string tickBody = component.Substring(tickStart, getEntryStart - tickStart);
+            Assert(loadedBody.IndexOf("EnsureEquipmentConfigInitialized()", StringComparison.Ordinal) >= 0,
+                "LoadedGame migrates existing saves once");
+            Assert(startedBody.IndexOf("EnsureEquipmentConfigInitialized()", StringComparison.Ordinal) >= 0,
+                "StartedNewGame seeds new saves");
+            Assert(exposeBody.IndexOf("LoadSaveMode.Saving", StringComparison.Ordinal) >= 0
+                    && exposeBody.IndexOf("LoadSaveMode.LoadingVars", StringComparison.Ordinal) >= 0
+                    && exposeBody.IndexOf("LoadSaveMode.PostLoadInit", StringComparison.Ordinal) >= 0,
+                "ExposeData handles save sync, loading normalization and post-load normalization");
+            Assert(tickBody.IndexOf("EquipmentSetStore", StringComparison.Ordinal) < 0
+                    && tickBody.IndexOf("LoadCachedActive", StringComparison.Ordinal) < 0
+                    && tickBody.IndexOf("File.", StringComparison.Ordinal) < 0,
+                "tick path never reads the global library or disk");
+
+            int ensureStart = component.IndexOf("private void EnsureEquipmentConfigInitialized()",
+                StringComparison.Ordinal);
+            int gameTickStart = component.IndexOf("public override void GameComponentTick()",
+                StringComparison.Ordinal);
+            Assert(ensureStart >= 0 && gameTickStart > ensureStart,
+                "migration helper exists");
+            string ensureBody = component.Substring(ensureStart, gameTickStart - ensureStart);
+            Assert(ensureBody.IndexOf("ShouldSeedFromSource", StringComparison.Ordinal) >= 0
+                    && ensureBody.IndexOf("EquipmentSetStore.LoadAll()", StringComparison.Ordinal) >= 0
+                    && ensureBody.IndexOf("WorkConfigStore.LoadCachedActive()", StringComparison.Ordinal) >= 0
+                    && ensureBody.IndexOf("EquipmentSetAssignments()", StringComparison.Ordinal) >= 0,
+                "migration reads the global library only when the marker is absent");
+            Assert(component.IndexOf("public List<EquipmentSet> LocalEquipmentSets",
+                        StringComparison.Ordinal) >= 0
+                    && component.IndexOf("public Dictionary<string, string> WorkTypeEquipmentSetMap",
+                        StringComparison.Ordinal) >= 0,
+                "component exposes T5 accessors for local sets and WorkType map");
         }
 
         private static void TestEquipmentSetNormalizePreservesUnknownDefs()

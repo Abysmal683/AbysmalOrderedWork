@@ -24,6 +24,30 @@ namespace OrderedWork.Data
         // R39: optional per-map override blocks; absence inherits the shared default.
         public List<SafeZoneMapOverride> safeZoneMapOverrides = new List<SafeZoneMapOverride>();
         public bool initialized;
+        // T4: per-save equipment configuration (local sets + WorkType -> set map).
+        private SaveEquipmentConfig localEquipmentConfig = new SaveEquipmentConfig();
+        private SaveEquipmentConfigScribe scribedEquipmentConfig = new SaveEquipmentConfigScribe();
+
+        /// <summary>T5 accessor: save-local equipment sets.</summary>
+        public List<EquipmentSet> LocalEquipmentSets => LocalEquipmentConfig.EquipmentSets;
+
+        /// <summary>T5 accessor: save-local WorkType defName -> equipment set id map.</summary>
+        public Dictionary<string, string> WorkTypeEquipmentSetMap =>
+            LocalEquipmentConfig.WorkTypeEquipmentSetMap;
+
+        public SaveEquipmentConfig LocalEquipmentConfig
+        {
+            get
+            {
+                if (localEquipmentConfig == null)
+                {
+                    localEquipmentConfig = new SaveEquipmentConfig();
+                }
+                return localEquipmentConfig;
+            }
+        }
+
+        public bool EquipmentConfigInitialized => LocalEquipmentConfig.Initialized;
 
         // RimWorld instantiates GameComponents with Activator.CreateInstance(type, game),
         // so the subclass must expose a (Game) constructor. Verse.GameComponent itself only
@@ -42,6 +66,7 @@ namespace OrderedWork.Data
             base.LoadedGame();
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
+            EnsureEquipmentConfigInitialized();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
@@ -55,6 +80,7 @@ namespace OrderedWork.Data
             base.StartedNewGame();
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
+            EnsureEquipmentConfigInitialized();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
             SafeZoneStore.NotifyGameContextChanged();
@@ -85,6 +111,10 @@ namespace OrderedWork.Data
 
         public override void ExposeData()
         {
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                SyncEquipmentConfigToScribe();
+            }
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
             Scribe_Collections.Look(ref safeZoneNames, "safeZoneNames", LookMode.Value);
@@ -92,6 +122,7 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref safeZoneMapOverrides, "safeZoneMapOverrides",
                 LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
+            Scribe_Deep.Look(ref scribedEquipmentConfig, "saveEquipmentConfig");
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
             {
@@ -107,6 +138,11 @@ namespace OrderedWork.Data
             }
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
+                if (scribedEquipmentConfig == null)
+                {
+                    scribedEquipmentConfig = new SaveEquipmentConfigScribe();
+                }
+                scribedEquipmentConfig.EnsureCollections();
                 // R48 S77: a missing shared list resolves to the default [Home]; a
                 // stored explicit empty list stays empty.
                 safeZoneNames = safeZoneNames == null
@@ -116,8 +152,59 @@ namespace OrderedWork.Data
             }
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                LoadEquipmentConfigFromScribe();
                 Cleanup();
             }
+        }
+
+        private void LoadEquipmentConfigFromScribe()
+        {
+            if (scribedEquipmentConfig == null)
+            {
+                scribedEquipmentConfig = new SaveEquipmentConfigScribe();
+            }
+            localEquipmentConfig = scribedEquipmentConfig.ToConfig();
+            scribedEquipmentConfig.Apply(localEquipmentConfig);
+        }
+
+        private void SyncEquipmentConfigToScribe()
+        {
+            if (localEquipmentConfig == null)
+            {
+                localEquipmentConfig = new SaveEquipmentConfig();
+            }
+            if (scribedEquipmentConfig == null)
+            {
+                scribedEquipmentConfig = new SaveEquipmentConfigScribe();
+            }
+            scribedEquipmentConfig.Apply(localEquipmentConfig);
+        }
+
+        /// <summary>
+        /// One-time copy migration/seeding for the save-local equipment config.
+        /// Only reads the global library/active profile while the marker is absent;
+        /// initialized saves never re-sync. Called from game lifecycle hooks only.
+        /// </summary>
+        private void EnsureEquipmentConfigInitialized()
+        {
+            if (localEquipmentConfig == null)
+            {
+                localEquipmentConfig = new SaveEquipmentConfig();
+            }
+            if (!SaveEquipmentConfigRules.ShouldSeedFromSource(localEquipmentConfig))
+            {
+                return;
+            }
+            List<EquipmentSet> sourceSets = EquipmentSetStore.LoadAll();
+            WorkConfigLoadResult activeProfile = WorkConfigStore.LoadCachedActive();
+            Dictionary<string, string> assignments =
+                activeProfile?.Profile?.EquipmentSetAssignments()
+                ?? new Dictionary<string, string>();
+            localEquipmentConfig = SaveEquipmentConfigRules.CreateFromSource(
+                sourceSets,
+                assignments,
+                initialized: true);
+            SyncEquipmentConfigToScribe();
         }
 
         /// <summary>

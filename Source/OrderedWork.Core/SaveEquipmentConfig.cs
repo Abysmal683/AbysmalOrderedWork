@@ -1,0 +1,28 @@
+using System;
+using System.Collections.Generic;
+
+namespace OrderedWork.Core
+{
+    /// <summary>
+    /// Per-save equipment configuration: save-local equipment sets plus the
+    /// WorkType defName -> equipment set id assignment map. Pure data; no IO,
+    /// no static caches and no references to the global library.
+    /// </summary>
+    public sealed class SaveEquipmentConfig
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+
+        /// <summary>
+        /// One-time migration/seeding marker. Once true the save-local copy is
+        /// authoritative and is never re-synced from the global library.
+        /// </summary>
+        public bool Initialized { get; set; }
+
+        public List<EquipmentSet> EquipmentSets { get; set; } = new List<EquipmentSet>();
+
+        public Dictionary<string, string> WorkTypeEquipmentSetMap { get; set; } =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+    }
+}

@@ -8,9 +8,11 @@ Clothing and equipment views use a shared quality color system: opaque quality-t
 
 Missing-mod/new-object tolerance keeps stored equipment set/tag defNames as text when a mod is unloaded: unknown defs are not selectable in Addable/Available, remain reorderable in local/global Added and required lists, survive normalization and load/save round-trip, and resolve for planning/execution when the mod returns.
 
+Each save now keeps its own equipment configuration: save-local equipment sets (tags) and the WorkType→set assignment map live in an additive `saveEquipmentConfig` Scribe block on `OrderedWorkGameComponent`. Existing saves copy the current global library/profile once, new saves are seeded from it at new-game start, and after the migration marker is set the save never re-syncs from global files. Runtime resolution, UI and export/import remain in the next tasks (T5+).
+
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **389/389 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **397/397 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
