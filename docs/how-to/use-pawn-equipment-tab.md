@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363).
+Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367).
 
 ## Open it
 
@@ -28,8 +28,8 @@ Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrou
 [ Inventory    ] [         ] [         ]
 ```
 
-- **Cells**: worn icon plus planned color/blocker. `P` marks a planned item that
-  is not worn; `L` marks a forced/locked item.
+- **Cells**: worn icon plus quality-tinted background for covered cells (worn piece quality; default card when no quality, no green fill); reserved/blocked cells without a worn piece stay yellow and empty cells use the default card background. `P` marks a planned item that
+  is not worn; `L` marks a forced/locked item. The Cells legend describes quality color = covered, yellow = reserved/blocked, gray/default = empty and `L` = forced.
 - **Addable**: candidates for the current context. Category filter chips use
   expressive context-aware text ("Hand weapons", "Apparel", "Other items").
   With no cell selected it lists map apparel/weapons; selecting cells filters
@@ -44,6 +44,7 @@ Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrou
 
 Quality is recognizable at a glance through opaque quality-tinted card backgrounds and colored quality text. The palette has seven built-in readable slots (Awful muted gray, Poor brown, Normal light, Good green, Excellent blue, Masterwork purple, Legendary gold) and deterministic golden-angle HSV defaults for extra slots >= 7, all lightened for dark-panel readability:
 
+- **Cells (Equipment workspace)**: covered cells tint the background with the worn piece's quality color (default `UiColors.Card` when the piece has no quality; no green fill); reserved/blocked cells without a worn piece stay yellow and empty cells stay default; selection/hover/forced borders are unchanged.
 - **Worn apparel rows**: the row background is tinted by the item's quality and the quality line stays colored.
 - **Weapons**: the primary weapon card background is tinted by the primary/pending item's quality and the quality text stays colored.
 - **Addable**: candidate rows with an actual Thing quality tint the row background and color the quality details line; no-quality items and non-quality details such as Required group category labels stay on the default card background.

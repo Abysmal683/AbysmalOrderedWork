@@ -4,11 +4,11 @@ Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and Work
 
 Mod Settings is organized into six module-centered tabs: **General**, **Equipment**, **WorkType**, **Focus**, **Zones** and **Advanced**. Tab selection and per-tab scroll state are session-only.
 
-Clothing and equipment views use a shared quality color system: opaque quality-tinted card/cell backgrounds plus colored quality labels, with seven readable palette slots, deterministic extras for higher slots and optional Mod Settings overrides. Config Mod → Equipment → `Quality colors` lets you customize any quality slot (either mouse button on a swatch opens the shared color wheel, reset-all when overrides exist); Config Mod → WorkType lets you customize WorkType colors (row swatches; `Reset WorkType colors` sits in the work-order action row) and the five skill capacity border colors (Lowest, Low, Mid, High, Above cap).
+Clothing and equipment views use a shared quality color system: opaque quality-tinted card/cell backgrounds plus colored quality labels, with seven readable palette slots, deterministic extras for higher slots and optional Mod Settings overrides. Covered pawn Equipment cells use the worn piece's quality-tinted background (no green fill; reserved cells stay yellow and empty cells default), and the legend describes quality color instead of green. Config Mod → Equipment → `Quality colors` lets you customize any quality slot (either mouse button on a swatch opens the shared color wheel, reset-all when overrides exist); Config Mod → WorkType lets you customize WorkType colors (row swatches; `Reset WorkType colors` sits in the work-order action row) and the five skill capacity border colors (Lowest, Low, Mid, High, Above cap).
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **363/363 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **367/367 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-23.
 
@@ -44,7 +44,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 363 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 367 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

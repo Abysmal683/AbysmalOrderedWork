@@ -446,7 +446,7 @@
   <OrderedWork.Equipment.LockEquipment>Lock {0}</OrderedWork.Equipment.LockEquipment>
   <OrderedWork.Equipment.UnlockEquipment>Unlock {0}</OrderedWork.Equipment.UnlockEquipment>
   <OrderedWork.Equipment.Equipment>equipment</OrderedWork.Equipment.Equipment>
-  <OrderedWork.Equipment.CellsLegendWorn>Green: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.</OrderedWork.Equipment.CellsLegendWorn>
+  <OrderedWork.Equipment.CellsLegendWorn>Quality color: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray/default: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.</OrderedWork.Equipment.CellsLegendWorn>
   <OrderedWork.Equipment.ReservedByWorn>Reserved by a worn footprint.</OrderedWork.Equipment.ReservedByWorn>
   <OrderedWork.Equipment.Role.Job>Job</OrderedWork.Equipment.Role.Job>
   <OrderedWork.Equipment.OpenEditor>Open editor</OrderedWork.Equipment.OpenEditor>

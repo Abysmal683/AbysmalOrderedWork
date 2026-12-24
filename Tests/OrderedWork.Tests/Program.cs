@@ -467,6 +467,8 @@ namespace OrderedWork.Tests
                 TestWorkTypeResetActionRowGuard);
             Run("Color swatches open the picker on both buttons with no right-click reset copy",
                 TestColorSwatchRightClickGuard);
+            Run("Pawn Equipment cells tint covered cells by worn quality without green fill",
+                TestPawnCellQualityBackground);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -11740,6 +11742,52 @@ namespace OrderedWork.Tests
                     Assert(value.IndexOf("right-click", StringComparison.OrdinalIgnoreCase) < 0
                             && value.IndexOf("clic derecho", StringComparison.OrdinalIgnoreCase) < 0,
                         "localization " + language + " " + key + " no longer mentions right-click reset");
+                }
+            }
+        }
+
+        private static void TestPawnCellQualityBackground()
+        {
+            string root = FindRepoRoot();
+            string cells = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Pawn.Cells.cs"));
+            Assert(cells.IndexOf("QualityUi.CardBackground(UiColors.Card, shown)",
+                    StringComparison.Ordinal) >= 0,
+                "covered pawn cells use the worn piece quality-tinted card background");
+            Assert(cells.IndexOf("UiColors.PreviewFill", StringComparison.Ordinal) < 0,
+                "covered pawn cells no longer use the green preview fill");
+            Assert(cells.IndexOf("UiColors.PreviewWarningFill", StringComparison.Ordinal) >= 0,
+                "reserved pawn cells keep the yellow warning fill");
+            Assert(cells.IndexOf(": UiColors.Card;", StringComparison.Ordinal) >= 0,
+                "empty pawn cells keep the default card fill");
+            Assert(cells.IndexOf("Green: covered", StringComparison.Ordinal) < 0,
+                "cell legend fallback no longer describes a green covered cell");
+
+            string[] keys = { "OrderedWork.Equipment.CellsLegendWorn" };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    int start = loc.IndexOf("<" + key + ">", StringComparison.Ordinal);
+                    Assert(start >= 0, "localization " + language + " defines " + key);
+                    int end = loc.IndexOf("</" + key + ">", start, StringComparison.Ordinal);
+                    Assert(end > start, "localization " + language + " closes " + key);
+                    string value = loc.Substring(start, end - start);
+                    Assert(value.IndexOf("Green:", StringComparison.OrdinalIgnoreCase) < 0
+                            && value.IndexOf("Verde:", StringComparison.OrdinalIgnoreCase) < 0,
+                        "localization " + language + " cell legend no longer says green covered");
+                    Assert(value.IndexOf("L:", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " cell legend keeps the L forced marker");
+                    Assert(language == "English"
+                            ? value.IndexOf("Quality color:", StringComparison.Ordinal) >= 0
+                                && value.IndexOf("Yellow:", StringComparison.Ordinal) >= 0
+                                && value.IndexOf("Gray/default:", StringComparison.Ordinal) >= 0
+                            : value.IndexOf("Color de calidad:", StringComparison.Ordinal) >= 0
+                                && value.IndexOf("Amarillo:", StringComparison.Ordinal) >= 0
+                                && value.IndexOf("Gris/default:", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " cell legend describes quality color, yellow and default cells");
                 }
             }
         }

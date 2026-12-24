@@ -19,7 +19,7 @@ namespace OrderedWork.UI
         {
             Rect header = new Rect(area.x, area.y, area.width, 22f);
             string cellsTip = T("OrderedWork.Equipment.CellsLegendWorn",
-                "Green: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.");
+                "Quality color: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray/default: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.");
             string wornTip = T("OrderedWork.Equipment.WornLegend",
                 "Simple list of equipped apparel. Click a row to filter Addable by the cells it occupies; right-click for actions.");
             string modeTip = (showWornView ? wornTip : cellsTip)
@@ -364,7 +364,7 @@ namespace OrderedWork.UI
             bool hasPending = pendingPiece != null;
 
             Color fill = covered
-                ? UiColors.PreviewFill
+                ? QualityUi.CardBackground(UiColors.Card, shown)
                 : reserved ? UiColors.PreviewWarningFill : UiColors.Card;
             Widgets.DrawBoxSolid(rect, fill);
             bool hovered = Mouse.IsOver(rect) || rect.Contains(Event.current.mousePosition);
