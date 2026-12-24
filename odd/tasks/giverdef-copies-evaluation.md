@@ -611,6 +611,94 @@ static Pawn/Thing caches, no per-frame work/logs/disk reads.
 
 ---
 
+## Cost/benefit: is a copy layer worth it?
+
+### 1. What the current system already covers (exact)
+
+- **Split:** creates a new synthetic `OrderedWork_*` WorkType from selected origin givers;
+  selected defs move (`giver.workType` changed) and the origin loses them (it may be
+  allowed empty/hidden); deleting the split returns the givers to the base WorkType.
+- **Merge:** moves selected/all origin giver defNames into the target profile WorkType and
+  removes them from every profile WorkType list
+  (`SplitMergePanel.Merge.SaveMerge`); the original def is not duplicated.
+- **Order:** stores global per-WorkType giver order in the profile (`GiverConfig.Order`),
+  applied via `WorkGiverDef.priorityInType` at startup; per-pawn
+  `PawnWorkGiverOrder` only reorders givers within an enabled WorkType; per-pawn
+  WorkType priority enables/disables entire WorkTypes. There is no per-pawn giver
+  enable/disable and no per-pawn transfer between WorkTypes.
+- **Conclusion:** current tools cover global regroup/reorder (Split/Merge/Order) and
+  per-pawn order within a WorkType, but they cannot keep the same giver def active under
+  two WorkTypes simultaneously. Copies are the only way to have the same class/behavior in
+  two WorkTypes without sacrificing one side.
+
+### 2. Vanilla scan facts
+
+- Core + 5 DLC contain **153 `WorkGiverDef`s**: 151 have a direct `giverClass` and 2
+  inherit via `ParentName` (`BasicReleasePrisoner` from `ReleasePrisoner`;
+  `HandlingFeedPatientAnimals` from `FeedAnimals`/`DoctorFeedAnimals`), with **126 distinct
+  direct classes**.
+- Cross-WorkType shared classes (including XML inheritance) are only **5**:
+  - `WorkGiver_DoBill` (22 defs across 6 WorkTypes; generic configurable bill class with
+    per-def `fixedBillGiverDefs`/bill/feed flags),
+  - `WorkGiver_ConstructDeliverResourcesToFrames` (2),
+  - `WorkGiver_ConstructDeliverResourcesToBlueprints` (2),
+  - `WorkGiver_FeedPatient` (3),
+  - `WorkGiver_Warden_ReleasePrisoner` (2).
+- Excluding generic `DoBill`, only **4 classes / 9 defs (~5.9% of 153)** are intentionally
+  duplicated across WorkTypes.
+- Same-WorkType repeats (`DoBill` in Cooking/Crafting/Doctor/Hauling/Smithing;
+  `OperateScanner` LongRangeScan/GroundPenetratingScan with distinct `scannerDef`) are
+  field-specialized variants, not arbitrary duplicates.
+
+### 3. Cases where a copy helps (concrete)
+
+- **Vanilla proof:** Construction/Hauling delivery needs the same behavior under both
+  because a colonist can have Construction enabled and Hauling disabled (the builder still
+  delivers) or vice versa; each def gets independent WorkType priority/verb/gerund/defName,
+  and `AssistInConstruction` equivalence coordinates them.
+- **Custom/modded WorkType** needs a shared behavior without mutating the original: e.g., a
+  custom split of Hauling or a mod WorkType wanting `CleanFilth` or `DoBillsCook` while the
+  original Cleaning/Cooking stays intact for other pawns (current Merge would remove it
+  from the original; current Split only uses origin givers and removes them).
+- **Different pawns need different subsets/groupings** of the same giver: the profile is
+  globally shared; e.g., some pawns clean as Cleaning priority while others clean inside a
+  Hauling/custom lane. Current per-pawn behavior only reorders givers inside each enabled
+  WorkType and can disable whole WorkTypes, not move a giver to another WorkType.
+- **Splitting one WorkType into two roles** that both need the same shared giver (e.g., two
+  construction/repair roles both needing deliver resources or repair scanner); without a
+  copy one side loses the giver globally.
+
+### 4. Cases where a copy is redundant or harmful
+
+- **Only different order per pawn:** existing `PawnWorkGiverOrder` already does it; a copy
+  adds scan cost.
+- **Only global regroup:** Split/Merge/Order move/reorder existing defs; a copy is
+  unnecessary and duplicates scanners.
+- **Need new behavior/logic:** a copy only clones existing class/def fields; it creates no
+  new scanner behavior.
+- **Both WorkTypes enabled on the same pawn:** both defs scan; without `equivalenceGroup`
+  or field differentiation this can duplicate job consideration/performance and create
+  ambiguous priority; vanilla uses `equivalenceGroup` for delivery duplicates. Players must
+  enable only one overlapping WorkType per pawn, and there is no per-pawn giver disable.
+- **High cost/risk:** schema bump/copy metadata, deterministic defNames, startup
+  regeneration before saves, `workerInt`/cache reset, `Pawn_WorkSettings` cache rebuild,
+  prune/fallback for dangling `Job`/`PawnWorkGiverOrder` defs, WorkTab/mod interactions,
+  UI create/delete/badges; copy scanner cost per pawn/per active WorkType; only global
+  profile scope (not a per-pawn copy choice).
+
+### 5. ROI verdict
+
+Technically feasible and a proven pattern, but practical benefit is niche; with current
+Split/Merge/Order plus per-pawn order, the layer is likely unnecessary for most players.
+Evidence: vanilla duplicates only ~9/153 defs cross-WorkType outside generic `DoBill` and
+has built-in equivalence groups. **Recommend DO NOT implement now**; revisit only if a
+concrete modded/custom use case demands the same giver in two independently enabled
+WorkTypes without sacrificing the original. If later approved: keep it opt-in advanced,
+cap copies, use deterministic names, add equivalence/edge warnings, and prototype a phased
+runtime slice first; do not build the full schema/UI preemptively.
+
+---
+
 ## Log
 
 - 2026-12-24 — Evidence audit ("curado y desenglose", documentation only; no source,
@@ -627,3 +715,10 @@ static Pawn/Thing caches, no per-frame work/logs/disk reads.
   decision options. Status updated to "evaluated with real evidence; not implemented";
   original question preserved. Cross-linked and updated `docs/reference/save-and-config.md`
   §4.1 with the 153-def scan/shared-class evidence.
+- L2: Cost/benefit and overlap-with-current-systems evaluation (documentation only; no
+  code changes). Recorded current Split/Merge/Order and per-pawn ordering coverage, the
+  153-def/126-class vanilla scan (only 5 cross-WorkType shared classes, ~9/153 defs outside
+  generic DoBill), concrete copy-benefit and redundancy/harm cases, cost/risk inventory, and
+  the ROI verdict: do not implement now; revisit only for a concrete custom/modded need
+  keeping the same giver in two independently enabled WorkTypes without sacrificing the
+  original.
