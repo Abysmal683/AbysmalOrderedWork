@@ -475,6 +475,8 @@ namespace OrderedWork.Tests
                 TestPickerWindowScreenHeightMetrics);
             Run("Panel sizing migration clamps windows and removes private caps",
                 TestPanelSizeMigrationGuards);
+            Run("Detail panel selection follows only a single eligible different colonist",
+                TestDetailSelectionSyncRules);
             Run("Ui spacing standard keeps constants, shared defaults and audit markers",
                 TestUiSpacingContractGuard);
 
@@ -11376,6 +11378,33 @@ namespace OrderedWork.Tests
                 "zone manager clamps its window size to the screen");
             Assert(zone.IndexOf("EffectiveMinSize", StringComparison.Ordinal) >= 0,
                 "zone manager clamps its effective minimum size");
+        }
+
+        private static void TestDetailSelectionSyncRules()
+        {
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(false, 0, false, false, false),
+                "no selection does not follow");
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(false, 1, false, false, false),
+                "null or non-pawn selection does not follow");
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(false, 2, true, true, false),
+                "multiple selected objects do not follow");
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(false, 1, true, false, false),
+                "ineligible colonist does not follow");
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(false, 1, true, true, true),
+                "current pawn does not follow itself");
+            Assert(!DetailSelectionSyncRules.ShouldFollowSelection(true, 1, true, true, false),
+                "sync guard suppresses loop follow");
+            Assert(DetailSelectionSyncRules.ShouldFollowSelection(false, 1, true, true, false),
+                "single eligible different colonist follows");
+
+            string details = File.ReadAllText(Path.Combine(FindRepoRoot(), "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.cs"));
+            Assert(details.IndexOf("DetailSelectionSyncRules.ShouldFollowSelection", StringComparison.Ordinal) >= 0,
+                "details window decides world-selection sync through the pure rule");
+            Assert(details.IndexOf("Find.Selector.SingleSelectedThing as Pawn", StringComparison.Ordinal) >= 0,
+                "details window reads the single selected pawn from the selector");
+            Assert(details.IndexOf("selectWorld: false", StringComparison.Ordinal) >= 0,
+                "world-selection follow applies the pawn without reselecting the world");
         }
 
         private static void TestUiSpacingContractGuard()

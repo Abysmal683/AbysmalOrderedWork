@@ -24,6 +24,7 @@ namespace OrderedWork.UI
         }
 
         private Pawn pawn;
+        private bool syncingDetailSelection;
         private List<Pawn> detailPawns = new List<Pawn>();
         private int detailPawnIndex;
         private DetailTab detailTab;
@@ -135,6 +136,7 @@ namespace OrderedWork.UI
             EnforceMinimumWindowSize();
             windowDragPriority.Begin();
             draggable = false;
+            SyncDetailPawnToWorldSelection();
             if (workPanel == null && pawn != null)
             {
                 workPanel = new WorkPanel(pawn);
@@ -222,7 +224,7 @@ namespace OrderedWork.UI
                 {
                     foreach (Pawn pawn in Find.ColonistBar.GetColonistsInOrder())
                     {
-                        if (pawn != null && !pawn.Dead && pawn.IsFreeColonist && pawn.Spawned)
+                        if (IsDetailColonist(pawn))
                         {
                             result.Add(pawn);
                         }
@@ -242,6 +244,32 @@ namespace OrderedWork.UI
                 result.Add(current);
             }
             return result;
+        }
+
+        private static bool IsDetailColonist(Pawn? candidate)
+        {
+            return candidate != null && !candidate.Dead && candidate.IsFreeColonist && candidate.Spawned;
+        }
+
+        private void SyncDetailPawnToWorldSelection()
+        {
+            if (syncingDetailSelection)
+            {
+                return;
+            }
+            List<object>? selectedObjects = Find.Selector.SelectedObjects;
+            int selectedCount = selectedObjects != null ? selectedObjects.Count : 0;
+            Pawn? selectedPawn = Find.Selector.SingleSelectedThing as Pawn;
+            if (!DetailSelectionSyncRules.ShouldFollowSelection(
+                    syncingDetailSelection,
+                    selectedCount,
+                    selectedPawn != null,
+                    IsDetailColonist(selectedPawn),
+                    ReferenceEquals(selectedPawn, pawn)))
+            {
+                return;
+            }
+            ApplyPawn(selectedPawn!, selectWorld: false);
         }
 
         private void DrawPawnNavigation(Rect inRect)
@@ -298,6 +326,11 @@ namespace OrderedWork.UI
 
         private void SetPawn(Pawn selected)
         {
+            ApplyPawn(selected, selectWorld: true);
+        }
+
+        private void ApplyPawn(Pawn selected, bool selectWorld)
+        {
             if (selected == null || selected == pawn || selected.Dead)
             {
                 return;
@@ -315,8 +348,20 @@ namespace OrderedWork.UI
             detailZoneResetArmed = false;
             detailZoneResetUntil = 0f;
             detailTabScroll = Vector2.zero;
-            Find.Selector.ClearSelection();
-            Find.Selector.Select(pawn, true, false);
+            if (!selectWorld)
+            {
+                return;
+            }
+            syncingDetailSelection = true;
+            try
+            {
+                Find.Selector.ClearSelection();
+                Find.Selector.Select(pawn, true, false);
+            }
+            finally
+            {
+                syncingDetailSelection = false;
+            }
         }
         private void DrawScrollableTab(Rect content, System.Action<Rect> draw, float minWidth, float minHeight)
         {
