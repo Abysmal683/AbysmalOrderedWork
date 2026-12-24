@@ -50,8 +50,10 @@ namespace OrderedWork
                 return;
             }
             presetNamesLoadedAt = now;
+            // Explicit global library list: in-game SchedulePresetStore.LoadAll returns
+            // the save-local presets, while auto-import reads the fixed global library.
             cachedSchedulerPresetNames = DistinctExactNames(
-                SchedulePresetStore.LoadAll().Select(preset => preset?.Name));
+                SchedulePresetStore.LoadLibraryAll().Select(preset => preset?.Name));
             cachedFocusPresetNames = DistinctExactNames(
                 WorkFocusPresetStore.LoadAll().Select(preset => preset?.Name));
         }

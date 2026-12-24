@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Services;
@@ -28,6 +29,10 @@ namespace OrderedWork.Data
         private SaveEquipmentConfig localEquipmentConfig = new SaveEquipmentConfig();
         private SaveEquipmentConfigScribe scribedEquipmentConfig = new SaveEquipmentConfigScribe();
         private bool seedNewGameEquipmentConfig;
+        // T8: per-save scheduler configuration (local schedule presets).
+        private SaveScheduleConfig localScheduleConfig = new SaveScheduleConfig();
+        private SaveScheduleConfigScribe scribedScheduleConfig = new SaveScheduleConfigScribe();
+        private bool seedNewGameScheduleConfig;
 
         /// <summary>T5 accessor: save-local equipment sets.</summary>
         public List<EquipmentSet> LocalEquipmentSets => LocalEquipmentConfig.EquipmentSets;
@@ -49,6 +54,33 @@ namespace OrderedWork.Data
         }
 
         public bool EquipmentConfigInitialized => LocalEquipmentConfig.Initialized;
+
+        /// <summary>T8 accessor: save-local scheduler presets.</summary>
+        public List<SchedulePresetData> LocalSchedulePresets => LocalScheduleConfig.Presets;
+
+        public SaveScheduleConfig LocalScheduleConfig
+        {
+            get
+            {
+                if (localScheduleConfig == null)
+                {
+                    localScheduleConfig = new SaveScheduleConfig();
+                }
+                return localScheduleConfig;
+            }
+        }
+
+        public bool ScheduleConfigInitialized => LocalScheduleConfig.Initialized;
+
+        /// <summary>
+        /// T8: deletes a save-local schedule preset. Pawn schedulePresetId links
+        /// are left untouched; a dangling link resolves as unlinked at read time
+        /// without crashing or deleting pawn data. Never touches the global library.
+        /// </summary>
+        public bool DeleteLocalSchedulePreset(string? id)
+        {
+            return SaveScheduleConfigRules.DeletePreset(LocalScheduleConfig, id);
+        }
 
         /// <summary>
         /// T5: deletes a save-local set and clears its WorkType map and pawn role
@@ -95,6 +127,7 @@ namespace OrderedWork.Data
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
+            SchedulePresetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
         }
 
@@ -104,7 +137,9 @@ namespace OrderedWork.Data
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             EnsureEquipmentConfigInitialized();
+            EnsureScheduleConfigInitialized();
             EquipmentSetStore.NotifyGameContextChanged();
+            SchedulePresetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
@@ -119,15 +154,19 @@ namespace OrderedWork.Data
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
             seedNewGameEquipmentConfig = true;
+            seedNewGameScheduleConfig = true;
             try
             {
                 EnsureEquipmentConfigInitialized();
+                EnsureScheduleConfigInitialized();
             }
             finally
             {
                 seedNewGameEquipmentConfig = false;
+                seedNewGameScheduleConfig = false;
             }
             EquipmentSetStore.NotifyGameContextChanged();
+            SchedulePresetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
             SafeZoneStore.NotifyGameContextChanged();
@@ -161,6 +200,7 @@ namespace OrderedWork.Data
             if (Scribe.mode == LoadSaveMode.Saving)
             {
                 SyncEquipmentConfigToScribe();
+                SyncScheduleConfigToScribe();
             }
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
@@ -170,6 +210,7 @@ namespace OrderedWork.Data
                 LookMode.Deep);
             Scribe_Values.Look(ref initialized, "initialized", false);
             Scribe_Deep.Look(ref scribedEquipmentConfig, "saveEquipmentConfig");
+            Scribe_Deep.Look(ref scribedScheduleConfig, "saveScheduleConfig");
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
             {
@@ -190,6 +231,11 @@ namespace OrderedWork.Data
                     scribedEquipmentConfig = new SaveEquipmentConfigScribe();
                 }
                 scribedEquipmentConfig.EnsureCollections();
+                if (scribedScheduleConfig == null)
+                {
+                    scribedScheduleConfig = new SaveScheduleConfigScribe();
+                }
+                scribedScheduleConfig.EnsureCollections();
                 // R48 S77: a missing shared list resolves to the default [Home]; a
                 // stored explicit empty list stays empty.
                 safeZoneNames = safeZoneNames == null
@@ -200,6 +246,7 @@ namespace OrderedWork.Data
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 LoadEquipmentConfigFromScribe();
+                LoadScheduleConfigFromScribe();
                 Cleanup();
             }
         }
@@ -225,6 +272,100 @@ namespace OrderedWork.Data
                 scribedEquipmentConfig = new SaveEquipmentConfigScribe();
             }
             scribedEquipmentConfig.Apply(localEquipmentConfig);
+        }
+
+        private void LoadScheduleConfigFromScribe()
+        {
+            if (scribedScheduleConfig == null)
+            {
+                scribedScheduleConfig = new SaveScheduleConfigScribe();
+            }
+            localScheduleConfig = scribedScheduleConfig.ToConfig();
+            scribedScheduleConfig.Apply(localScheduleConfig);
+        }
+
+        private void SyncScheduleConfigToScribe()
+        {
+            if (localScheduleConfig == null)
+            {
+                localScheduleConfig = new SaveScheduleConfig();
+            }
+            if (scribedScheduleConfig == null)
+            {
+                scribedScheduleConfig = new SaveScheduleConfigScribe();
+            }
+            scribedScheduleConfig.Apply(localScheduleConfig);
+        }
+
+        /// <summary>
+        /// T8 one-time copy migration/seeding for the save-local scheduler
+        /// config. Only reads the fixed global scheduler library while the
+        /// marker is absent; initialized saves never re-sync. Called from game
+        /// lifecycle hooks only.
+        /// </summary>
+        private void EnsureScheduleConfigInitialized()
+        {
+            if (localScheduleConfig == null)
+            {
+                localScheduleConfig = new SaveScheduleConfig();
+            }
+            if (!SaveScheduleConfigRules.ShouldSeedFromSource(localScheduleConfig))
+            {
+                return;
+            }
+            if (seedNewGameScheduleConfig)
+            {
+                SeedNewSaveScheduleConfig();
+                return;
+            }
+            List<SchedulePresetData> source = LoadGlobalSchedulePresets();
+            localScheduleConfig = SaveScheduleConfigRules.CreateFromSource(
+                source,
+                initialized: true);
+            SyncScheduleConfigToScribe();
+        }
+
+        /// <summary>
+        /// T8 new-save seeding: honors the Scheduler auto-import settings
+        /// (None/List/All + selected list) once on StartedNewGame; existing
+        /// saves keep the one-time copy-all migration above.
+        /// </summary>
+        private void SeedNewSaveScheduleConfig()
+        {
+            OrderedWorkSettings settings = OrderedWorkMod.Settings ?? new OrderedWorkSettings();
+            List<SchedulePresetData> source = LoadGlobalSchedulePresets();
+            SaveScheduleConfig seeded = new SaveScheduleConfig
+            {
+                SchemaVersion = SaveScheduleConfig.CurrentSchemaVersion,
+                Initialized = true
+            };
+            ScheduleNewSaveAutoImportResult result =
+                SaveScheduleConfigRules.SeedNewSaveFromAutoImport(
+                    seeded,
+                    source,
+                    AutoImportRules.NormalizeMode(settings.autoImportSchedulerMode),
+                    settings.autoImportSchedulerList);
+            if (result.MissingSelectedNames.Count > 0)
+            {
+                Log.Warning("[Ordered Work] New-save schedule auto-import skipped missing global schedule presets: "
+                    + string.Join(", ", result.MissingSelectedNames));
+            }
+            localScheduleConfig = seeded;
+            SyncScheduleConfigToScribe();
+        }
+
+        private static List<SchedulePresetData> LoadGlobalSchedulePresets()
+        {
+            List<SchedulePresetData> result = new List<SchedulePresetData>();
+            foreach (SchedulePreset preset in SchedulePresetStore.LoadLibraryAll())
+            {
+                SchedulePresetData? data = SchedulePresetStore.ToData(preset);
+                if (data != null)
+                {
+                    result.Add(data);
+                }
+            }
+            return result;
         }
 
         /// <summary>
@@ -401,6 +542,7 @@ namespace OrderedWork.Data
             ActiveWorkService.Reset();
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
+            SchedulePresetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             if (entries == null)

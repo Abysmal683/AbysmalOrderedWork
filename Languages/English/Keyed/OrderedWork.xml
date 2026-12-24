@@ -927,7 +927,7 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; checked marks are kept.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No items in the global library.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Items imported in Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>Scheduler and Focus selections are saved now and will be used when their per-save libraries are available; only Tags auto-import is applied on new saves today.</OrderedWork.Config.AutoImport.PendingSystemsNote>
+  <OrderedWork.Config.AutoImport.PendingSystemsNote>Scheduler auto-import now applies on new saves; Focus selections are saved now and will be used when their per-save libraries are available.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>None</OrderedWork.Config.Rules.WorkTypeClothing.None>
@@ -977,4 +977,41 @@
   <OrderedWork.GlobalTag.LoadInfo>Global library only: Load opens a global tag and Delete removes it from the global library. Current save copies are untouched.</OrderedWork.GlobalTag.LoadInfo>
   <OrderedWork.GlobalTag.Load.DeleteConfirm>Delete global tag "{0}"? Current save copies are untouched.</OrderedWork.GlobalTag.Load.DeleteConfirm>
   <OrderedWork.Equipment.Transfer.Error.DeleteFailed>The global tag could not be deleted.</OrderedWork.Equipment.Transfer.Error.DeleteFailed>
+  <OrderedWork.Schedule.NameLabel>Name</OrderedWork.Schedule.NameLabel>
+  <OrderedWork.Schedule.Export.Action>Export</OrderedWork.Schedule.Export.Action>
+  <OrderedWork.Schedule.Export.SaveAndExport>Save &amp; Export</OrderedWork.Schedule.Export.SaveAndExport>
+  <OrderedWork.Schedule.Export.Success>Exported "{0}".</OrderedWork.Schedule.Export.Success>
+  <OrderedWork.Schedule.Export.ConflictTitle>Replace global schedule preset</OrderedWork.Schedule.Export.ConflictTitle>
+  <OrderedWork.Schedule.Export.ConflictMessage>A global schedule preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Schedule.Export.ConflictMessage>
+  <OrderedWork.Schedule.Export.ConflictConfirmButton>Replace content</OrderedWork.Schedule.Export.ConflictConfirmButton>
+  <OrderedWork.Schedule.Import.Action>Import</OrderedWork.Schedule.Import.Action>
+  <OrderedWork.Schedule.Import.ReplaceAction>Import &amp; Replace</OrderedWork.Schedule.Import.ReplaceAction>
+  <OrderedWork.Schedule.Import.Title>Import schedule preset</OrderedWork.Schedule.Import.Title>
+  <OrderedWork.Schedule.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</OrderedWork.Schedule.Import.NameTip>
+  <OrderedWork.Schedule.Import.SourceTitle>Global schedule presets</OrderedWork.Schedule.Import.SourceTitle>
+  <OrderedWork.Schedule.Import.SourceEmpty>No readable global schedule presets.</OrderedWork.Schedule.Import.SourceEmpty>
+  <OrderedWork.Schedule.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</OrderedWork.Schedule.Import.SelectSourceHint>
+  <OrderedWork.Schedule.Import.ReplaceSourceTitle>Global schedule presets to replace content</OrderedWork.Schedule.Import.ReplaceSourceTitle>
+  <OrderedWork.Schedule.Import.ReplaceChoose>Replace</OrderedWork.Schedule.Import.ReplaceChoose>
+  <OrderedWork.Schedule.Import.TargetRequired>Select a local schedule preset first to replace its content.</OrderedWork.Schedule.Import.TargetRequired>
+  <OrderedWork.Schedule.Import.ImportTip>Choose a global schedule preset and import it as a new local copy.</OrderedWork.Schedule.Import.ImportTip>
+  <OrderedWork.Schedule.Import.ReplaceTip>Choose a global schedule preset whose content will replace the selected local preset.</OrderedWork.Schedule.Import.ReplaceTip>
+  <OrderedWork.Schedule.Import.Success>Imported "{0}".</OrderedWork.Schedule.Import.Success>
+  <OrderedWork.Schedule.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</OrderedWork.Schedule.Import.ReplaceSuccess>
+  <OrderedWork.Schedule.Import.MissingDefs>Missing defs kept as text: {0}</OrderedWork.Schedule.Import.MissingDefs>
+  <OrderedWork.Schedule.Import.GlobalListInvalid>Some global schedule preset files are unreadable or invalid ({0}); they were skipped.</OrderedWork.Schedule.Import.GlobalListInvalid>
+  <OrderedWork.Schedule.Import.GlobalListFailed>The global schedule preset library could not be read.</OrderedWork.Schedule.Import.GlobalListFailed>
+  <OrderedWork.Schedule.Import.ReplaceConfirmTitle>Replace local schedule preset content</OrderedWork.Schedule.Import.ReplaceConfirmTitle>
+  <OrderedWork.Schedule.Import.ReplaceConfirmMessage>Replace the content of local schedule preset "{0}" with the content of global schedule preset "{1}"? The local preset keeps its name and id. Pawns linked to it will resolve the imported content immediately.</OrderedWork.Schedule.Import.ReplaceConfirmMessage>
+  <OrderedWork.Schedule.Import.ReplaceConfirmButton>Replace content</OrderedWork.Schedule.Import.ReplaceConfirmButton>
+  <OrderedWork.Schedule.Transfer.Error.InvalidSource>No schedule preset was provided to export.</OrderedWork.Schedule.Transfer.Error.InvalidSource>
+  <OrderedWork.Schedule.Transfer.Error.InvalidName>The name is not valid.</OrderedWork.Schedule.Transfer.Error.InvalidName>
+  <OrderedWork.Schedule.Transfer.Error.NameConflict>A global schedule preset with that name already exists.</OrderedWork.Schedule.Transfer.Error.NameConflict>
+  <OrderedWork.Schedule.Transfer.Error.GlobalInvalid>The global schedule preset file is unreadable or invalid.</OrderedWork.Schedule.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Schedule.Transfer.Error.UnsupportedSchema>The global schedule preset file uses an unsupported schema.</OrderedWork.Schedule.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Schedule.Transfer.Error.GlobalNotFound>The global schedule preset was not found.</OrderedWork.Schedule.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Schedule.Transfer.Error.LocalUnavailable>No save-local schedule configuration is available.</OrderedWork.Schedule.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Schedule.Transfer.Error.TargetNotFound>The selected local schedule preset was not found.</OrderedWork.Schedule.Transfer.Error.TargetNotFound>
+  <OrderedWork.Schedule.Transfer.Error.BackupFailed>The pre-import backup could not be written.</OrderedWork.Schedule.Transfer.Error.BackupFailed>
+  <OrderedWork.Schedule.Transfer.Error.Failed>The operation failed.</OrderedWork.Schedule.Transfer.Error.Failed>
 </LanguageData>

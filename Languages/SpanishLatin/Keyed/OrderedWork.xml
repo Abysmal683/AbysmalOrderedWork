@@ -927,7 +927,7 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Cambia este sistema a Lista para editar los elementos seleccionados; las marcas se conservan.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No hay elementos en la biblioteca global.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Elementos importados en Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>Las selecciones de Scheduler y Focus se guardan ahora y se usarán cuando sus bibliotecas por partida estén disponibles; hoy solo la importación automática de Tags se aplica en partidas nuevas.</OrderedWork.Config.AutoImport.PendingSystemsNote>
+  <OrderedWork.Config.AutoImport.PendingSystemsNote>La importación automática del horario ya se aplica en partidas nuevas; las selecciones de Focus se guardan ahora y se usarán cuando sus bibliotecas por partida estén disponibles.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>
@@ -977,4 +977,41 @@
   <OrderedWork.GlobalTag.LoadInfo>Solo biblioteca global: Cargar abre una etiqueta global y Eliminar la quita de la biblioteca global. Las copias de la partida actual no se tocan.</OrderedWork.GlobalTag.LoadInfo>
   <OrderedWork.GlobalTag.Load.DeleteConfirm>¿Eliminar la etiqueta global "{0}"? Las copias de la partida actual no se tocan.</OrderedWork.GlobalTag.Load.DeleteConfirm>
   <OrderedWork.Equipment.Transfer.Error.DeleteFailed>No se pudo eliminar la etiqueta global.</OrderedWork.Equipment.Transfer.Error.DeleteFailed>
+  <OrderedWork.Schedule.NameLabel>Nombre</OrderedWork.Schedule.NameLabel>
+  <OrderedWork.Schedule.Export.Action>Exportar</OrderedWork.Schedule.Export.Action>
+  <OrderedWork.Schedule.Export.SaveAndExport>Guardar y exportar</OrderedWork.Schedule.Export.SaveAndExport>
+  <OrderedWork.Schedule.Export.Success>Se exportó "{0}".</OrderedWork.Schedule.Export.Success>
+  <OrderedWork.Schedule.Export.ConflictTitle>Reemplazar preset de horario global</OrderedWork.Schedule.Export.ConflictTitle>
+  <OrderedWork.Schedule.Export.ConflictMessage>Ya existe un preset de horario global llamado "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Schedule.Export.ConflictMessage>
+  <OrderedWork.Schedule.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Schedule.Export.ConflictConfirmButton>
+  <OrderedWork.Schedule.Import.Action>Importar</OrderedWork.Schedule.Import.Action>
+  <OrderedWork.Schedule.Import.ReplaceAction>Importar y reemplazar</OrderedWork.Schedule.Import.ReplaceAction>
+  <OrderedWork.Schedule.Import.Title>Importar preset de horario</OrderedWork.Schedule.Import.Title>
+  <OrderedWork.Schedule.Import.NameTip>Déjalo vacío para usar el nombre de origen con un sufijo único legible si hay colisión.</OrderedWork.Schedule.Import.NameTip>
+  <OrderedWork.Schedule.Import.SourceTitle>Presets de horario globales</OrderedWork.Schedule.Import.SourceTitle>
+  <OrderedWork.Schedule.Import.SourceEmpty>No hay presets de horario globales legibles.</OrderedWork.Schedule.Import.SourceEmpty>
+  <OrderedWork.Schedule.Import.SelectSourceHint>Clic para seleccionar; doble clic o el botón de acción para elegir.</OrderedWork.Schedule.Import.SelectSourceHint>
+  <OrderedWork.Schedule.Import.ReplaceSourceTitle>Presets de horario globales para reemplazar contenido</OrderedWork.Schedule.Import.ReplaceSourceTitle>
+  <OrderedWork.Schedule.Import.ReplaceChoose>Reemplazar</OrderedWork.Schedule.Import.ReplaceChoose>
+  <OrderedWork.Schedule.Import.TargetRequired>Selecciona primero un preset de horario local para reemplazar su contenido.</OrderedWork.Schedule.Import.TargetRequired>
+  <OrderedWork.Schedule.Import.ImportTip>Elige un preset de horario global e impórtalo como nueva copia local.</OrderedWork.Schedule.Import.ImportTip>
+  <OrderedWork.Schedule.Import.ReplaceTip>Elige un preset de horario global cuyo contenido reemplazará al preset local seleccionado.</OrderedWork.Schedule.Import.ReplaceTip>
+  <OrderedWork.Schedule.Import.Success>Se importó "{0}".</OrderedWork.Schedule.Import.Success>
+  <OrderedWork.Schedule.Import.ReplaceSuccess>Se reemplazó el contenido de "{0}" desde "{1}".</OrderedWork.Schedule.Import.ReplaceSuccess>
+  <OrderedWork.Schedule.Import.MissingDefs>Defs faltantes conservadas como texto: {0}</OrderedWork.Schedule.Import.MissingDefs>
+  <OrderedWork.Schedule.Import.GlobalListInvalid>Algunos archivos de presets de horario globales no se pueden leer o son inválidos ({0}); se omitieron.</OrderedWork.Schedule.Import.GlobalListInvalid>
+  <OrderedWork.Schedule.Import.GlobalListFailed>No se pudo leer la biblioteca global de presets de horario.</OrderedWork.Schedule.Import.GlobalListFailed>
+  <OrderedWork.Schedule.Import.ReplaceConfirmTitle>Reemplazar contenido del preset de horario local</OrderedWork.Schedule.Import.ReplaceConfirmTitle>
+  <OrderedWork.Schedule.Import.ReplaceConfirmMessage>¿Reemplazar el contenido del preset de horario local "{0}" con el contenido del preset de horario global "{1}"? El preset local conserva su nombre e id. Los peones vinculados resolverán el contenido importado de inmediato.</OrderedWork.Schedule.Import.ReplaceConfirmMessage>
+  <OrderedWork.Schedule.Import.ReplaceConfirmButton>Reemplazar contenido</OrderedWork.Schedule.Import.ReplaceConfirmButton>
+  <OrderedWork.Schedule.Transfer.Error.InvalidSource>No se proporcionó ningún preset de horario para exportar.</OrderedWork.Schedule.Transfer.Error.InvalidSource>
+  <OrderedWork.Schedule.Transfer.Error.InvalidName>El nombre no es válido.</OrderedWork.Schedule.Transfer.Error.InvalidName>
+  <OrderedWork.Schedule.Transfer.Error.NameConflict>Ya existe un preset de horario global con ese nombre.</OrderedWork.Schedule.Transfer.Error.NameConflict>
+  <OrderedWork.Schedule.Transfer.Error.GlobalInvalid>El archivo de preset de horario global no se puede leer o es inválido.</OrderedWork.Schedule.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Schedule.Transfer.Error.UnsupportedSchema>El archivo de preset de horario global usa un esquema no compatible.</OrderedWork.Schedule.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Schedule.Transfer.Error.GlobalNotFound>No se encontró el preset de horario global.</OrderedWork.Schedule.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Schedule.Transfer.Error.LocalUnavailable>No hay configuración de horario local de la partida disponible.</OrderedWork.Schedule.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Schedule.Transfer.Error.TargetNotFound>No se encontró el preset de horario local seleccionado.</OrderedWork.Schedule.Transfer.Error.TargetNotFound>
+  <OrderedWork.Schedule.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Schedule.Transfer.Error.BackupFailed>
+  <OrderedWork.Schedule.Transfer.Error.Failed>La operación falló.</OrderedWork.Schedule.Transfer.Error.Failed>
 </LanguageData>

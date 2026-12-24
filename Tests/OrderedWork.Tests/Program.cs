@@ -179,6 +179,17 @@ namespace OrderedWork.Tests
             Run("WorkType assignment changes stay in the save and never touch the profile", TestLocalWorkTypeAssignmentStaysLocal);
             Run("Local equipment store runtime source guards pin save-local resolution", TestLocalEquipmentStoreRuntimeSourceGuards);
             Run("Local equipment store lifecycle source guards pin context and cache invalidation", TestLocalEquipmentStoreLifecycleSourceGuards);
+            Run("Per-save schedule config copies presets preserving unknown assignment defs", TestSaveScheduleConfigCopyIsolationAndUnknownDefs);
+            Run("Per-save schedule config migrates once and never re-syncs after the marker", TestSaveScheduleConfigMigrationAndNoResync);
+            Run("Per-save schedule config new-save seeding honors None List and All", TestSaveScheduleConfigNewSaveSeedingModes);
+            Run("Per-save schedule local store bumps revision and resolves dangling ids safely", TestSaveScheduleConfigLocalStoreAndDanglingReferences);
+            Run("Schedule snapshot export creates updates and replaces global library records", TestScheduleSnapshotExportConflictAndReplaceGlobal);
+            Run("Schedule snapshot import creates fresh local copies with readable unique names", TestScheduleSnapshotImportFreshCopyAndNames);
+            Run("Schedule snapshot replace local content requires confirmation and keeps target identity", TestScheduleSnapshotReplaceLocalContentRequiresConfirm);
+            Run("Schedule snapshot invalid library files abort with no local mutation", TestScheduleSnapshotInvalidFilesAbortWithoutMutation);
+            Run("Schedule snapshot pre-import backup is written and backup failure aborts", TestScheduleSnapshotBackupCreatedAndFailureAborts);
+            Run("Schedule transfer UI wiring and localization stay connected", TestScheduleTransferUiWiringAndLocalization);
+            Run("Schedule per-save lifecycle source guards pin Scribe store and cache invalidation", TestSchedulePerSaveLifecycleSourceGuards);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -16097,6 +16108,953 @@ namespace OrderedWork.Tests
                     Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
                         "localization " + language + " defines " + key);
                 }
+            }
+        }
+
+        private static SchedulePresetData ScheduleTestPreset(string id, string name,
+            params string[] firstSlots)
+        {
+            SchedulePresetData preset = new SchedulePresetData { Id = id, Name = name };
+            for (int hour = 0; hour < SchedulePresetData.SlotCount; hour++)
+            {
+                preset.Slots[hour] = firstSlots != null && hour < firstSlots.Length
+                    ? firstSlots[hour]
+                    : "Anything";
+            }
+            return preset;
+        }
+
+        private static void TestSaveScheduleConfigCopyIsolationAndUnknownDefs()
+        {
+            SchedulePresetData source = ScheduleTestPreset("p1", "  Day  ",
+                "Anything", "MissingModAssign");
+            source.SchemaVersion = 1;
+            source.Mods = new List<string> { "Ludeon.RimWorld" };
+            source.SlotMods[1] = 0;
+            source.Slots[23] = "Sleep";
+            List<SchedulePresetData> sources = new List<SchedulePresetData>
+            {
+                source,
+                null,
+                new SchedulePresetData { Id = "p1", Name = "Duplicate" },
+                new SchedulePresetData
+                {
+                    Id = "p2",
+                    Name = "Night",
+                    Slots = null,
+                    Mods = null,
+                    SlotMods = null
+                }
+            };
+
+            List<SchedulePresetData> copies = SaveScheduleConfigRules.CopyPresets(sources);
+
+            AssertEqual(2, copies.Count);
+            SchedulePresetData copy = copies[0];
+            Assert(!ReferenceEquals(source, copy), "schedule copy is a distinct instance");
+            AssertEqual("p1", copy.Id);
+            AssertEqual("  Day  ", copy.Name);
+            AssertEqual(SchedulePresetData.SlotCount, copy.Slots.Count);
+            AssertEqual("MissingModAssign", copy.Slots[1]);
+            AssertEqual("Sleep", copy.Slots[23]);
+            AssertEqual(1, copy.Mods.Count);
+            AssertEqual(0, copy.SlotMods[1]);
+            AssertEqual(SchedulePresetData.SlotCount, copies[1].Slots.Count);
+            AssertEqual(SchedulePresetData.SlotCount, copies[1].SlotMods.Count);
+            AssertEqual(0, copies[1].Mods.Count);
+            copy.Slots[1] = "Changed";
+            copy.Mods.Add("Other");
+            copy.Name = "Changed";
+            AssertEqual("MissingModAssign", source.Slots[1]);
+            AssertEqual(1, source.Mods.Count);
+            AssertEqual("  Day  ", source.Name);
+
+            SaveScheduleConfig empty = new SaveScheduleConfig
+            {
+                SchemaVersion = 0,
+                Presets = null
+            };
+            SaveScheduleConfigRules.Normalize(empty);
+            AssertEqual(SaveScheduleConfig.CurrentSchemaVersion, empty.SchemaVersion);
+            AssertEqual(0, empty.Presets.Count);
+
+            SaveScheduleConfig duplicated = new SaveScheduleConfig
+            {
+                Presets = new List<SchedulePresetData>
+                {
+                    source,
+                    null,
+                    new SchedulePresetData { Id = "p1", Name = "Duplicate" }
+                }
+            };
+            SaveScheduleConfigRules.Normalize(duplicated);
+            AssertEqual(1, duplicated.Presets.Count);
+            AssertEqual("p1", duplicated.Presets[0].Id);
+            AssertEqual("  Day  ", duplicated.Presets[0].Name);
+            Assert(duplicated.Presets[0].Slots != null
+                    && duplicated.Presets[0].SlotMods.Count == SchedulePresetData.SlotCount,
+                "normalize fills slots and slot mods");
+        }
+
+        private static void TestSaveScheduleConfigMigrationAndNoResync()
+        {
+            SchedulePresetData unknown = ScheduleTestPreset("p-unknown", "Modded",
+                "Anything", "UnknownAssign");
+            List<SchedulePresetData> library = new List<SchedulePresetData>
+            {
+                ScheduleTestPreset("p-day", "Day"),
+                unknown,
+                null
+            };
+
+            SaveScheduleConfig migrated = SaveScheduleConfigRules.MigrateIfNeeded(null, library);
+
+            Assert(migrated.Initialized, "missing save config migrates with the marker set");
+            AssertEqual(2, migrated.Presets.Count);
+            AssertEqual("p-day", migrated.Presets[0].Id);
+            AssertEqual("p-unknown", migrated.Presets[1].Id);
+            AssertEqual("UnknownAssign", migrated.Presets[1].Slots[1]);
+            Assert(!ReferenceEquals(unknown, migrated.Presets[1]),
+                "migration copies global presets");
+
+            SaveScheduleConfig unmarked = new SaveScheduleConfig
+            {
+                Initialized = false,
+                Presets = new List<SchedulePresetData>()
+            };
+            SaveScheduleConfig copied = SaveScheduleConfigRules.MigrateIfNeeded(unmarked, library);
+            Assert(copied.Initialized, "unmarked save config migrates once");
+            AssertEqual(2, copied.Presets.Count);
+
+            SaveScheduleConfig initialized = new SaveScheduleConfig
+            {
+                Initialized = true,
+                Presets = SaveScheduleConfigRules.CopyPresets(library)
+            };
+            initialized.Presets[0].Name = "Local Edit";
+            List<SchedulePresetData> changedLibrary = new List<SchedulePresetData>
+            {
+                ScheduleTestPreset("p-day", "Global Renamed"),
+                ScheduleTestPreset("p-new", "New Global")
+            };
+            SaveScheduleConfig kept = SaveScheduleConfigRules.MigrateIfNeeded(
+                initialized, changedLibrary);
+            Assert(ReferenceEquals(initialized, kept), "initialized config is kept");
+            AssertEqual(2, kept.Presets.Count);
+            AssertEqual("Local Edit", kept.Presets[0].Name);
+            Assert(!kept.Presets.Any(preset => preset.Id == "p-new"),
+                "initialized save config never re-syncs from the library");
+        }
+
+        private static void TestSaveScheduleConfigNewSaveSeedingModes()
+        {
+            SchedulePresetData day = ScheduleTestPreset("p-day", "Day",
+                "Anything", "MissingAssign");
+            SchedulePresetData night = ScheduleTestPreset("p-night", "Night", "Sleep");
+            List<SchedulePresetData> library = new List<SchedulePresetData> { day, night, null };
+
+            SaveScheduleConfig none = new SaveScheduleConfig();
+            ScheduleNewSaveAutoImportResult noneResult =
+                SaveScheduleConfigRules.SeedNewSaveFromAutoImport(none, library,
+                    AutoImportMode.None, new[] { "Day" });
+            Assert(none.Initialized, "None mode marks the schedule config initialized");
+            AssertEqual(0, none.Presets.Count);
+            AssertEqual(0, noneResult.ImportedNames.Count);
+            AssertEqual(0, noneResult.MissingSelectedNames.Count);
+
+            SaveScheduleConfig list = new SaveScheduleConfig();
+            ScheduleNewSaveAutoImportResult listResult =
+                SaveScheduleConfigRules.SeedNewSaveFromAutoImport(list, library,
+                    AutoImportMode.List, new[] { "Day", "Ghost" });
+            Assert(list.Initialized, "List mode marks the schedule config initialized");
+            AssertEqual(1, list.Presets.Count);
+            AssertEqual("p-day", list.Presets[0].Id);
+            AssertEqual("Day", list.Presets[0].Name);
+            AssertEqual("MissingAssign", list.Presets[0].Slots[1]);
+            AssertSequence(new[] { "Day" }, listResult.ImportedNames);
+            AssertSequence(new[] { "Ghost" }, listResult.MissingSelectedNames);
+
+            SaveScheduleConfig caseList = new SaveScheduleConfig();
+            ScheduleNewSaveAutoImportResult caseResult =
+                SaveScheduleConfigRules.SeedNewSaveFromAutoImport(caseList, library,
+                    AutoImportMode.List, new[] { "day" });
+            AssertEqual(0, caseList.Presets.Count);
+            AssertSequence(new[] { "day" }, caseResult.MissingSelectedNames);
+
+            SaveScheduleConfig all = new SaveScheduleConfig();
+            ScheduleNewSaveAutoImportResult allResult =
+                SaveScheduleConfigRules.SeedNewSaveFromAutoImport(all, library,
+                    AutoImportMode.All, null);
+            Assert(all.Initialized, "All mode marks the schedule config initialized");
+            AssertEqual(2, all.Presets.Count);
+            AssertEqual("p-day", all.Presets[0].Id);
+            AssertEqual("p-night", all.Presets[1].Id);
+            AssertEqual("Sleep", all.Presets[1].Slots[0]);
+            AssertEqual(2, allResult.ImportedNames.Count);
+            AssertEqual(SchedulePresetData.CurrentSchemaVersion, all.Presets[0].SchemaVersion);
+
+            SaveScheduleConfig duplicateLibrary = new SaveScheduleConfig();
+            SaveScheduleConfigRules.SeedNewSaveFromAutoImport(duplicateLibrary,
+                new[] { day, day, night }, AutoImportMode.All, null);
+            AssertEqual(2, duplicateLibrary.Presets.Count);
+            Assert(!ReferenceEquals(day, duplicateLibrary.Presets[0]),
+                "seeded schedule presets are independent copies");
+        }
+
+        private static void TestSaveScheduleConfigLocalStoreAndDanglingReferences()
+        {
+            SaveScheduleConfig config = new SaveScheduleConfig();
+            SaveScheduleConfigLocalStore store = new SaveScheduleConfigLocalStore(config);
+            Assert(store.TryLoadById("missing") == null,
+                "unknown preset id resolves to null without throwing");
+            SchedulePresetData preset = ScheduleTestPreset("local-1", "Local Day",
+                "Anything", "MissingAssign");
+            int revision = config.Revision;
+            Assert(store.Save(preset), "local schedule preset saves");
+            Assert(config.Revision > revision, "local save bumps revision");
+            int savedRevision = config.Revision;
+            SchedulePresetData? loaded = store.TryLoadById("local-1");
+            Assert(loaded != null, "local schedule preset loads by id");
+            AssertEqual("Local Day", loaded.Name);
+            AssertEqual("MissingAssign", loaded.Slots[1]);
+            Assert(!ReferenceEquals(preset, loaded), "loaded preset is an independent copy");
+            loaded.Slots[0] = "Changed";
+            AssertEqual("Anything", store.TryLoadById("local-1").Slots[0]);
+            Assert(store.Save(ScheduleTestPreset("local-1", "Local Day Updated")),
+                "update same id saves");
+            AssertEqual(1, store.LoadAll().Count);
+            AssertEqual(savedRevision + 1, config.Revision);
+            Assert(store.Delete("local-1"), "local preset delete succeeds");
+            Assert(store.TryLoadById("local-1") == null,
+                "deleted preset id resolves to null (dangling pawn link safe)");
+            AssertEqual(0, store.LoadAll().Count);
+            int afterDelete = config.Revision;
+            Assert(!store.Delete("local-1"), "missing local delete is a no-op");
+            AssertEqual(afterDelete, config.Revision);
+        }
+
+        private static void TestScheduleSnapshotExportConflictAndReplaceGlobal()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "schedules");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                SchedulePresetJsonStore store = new SchedulePresetJsonStore(library);
+                Assert(store.Save(ScheduleTestPreset("other-global", "Other", "Sleep")),
+                    "unrelated global schedule saves");
+                string otherPath = store.PathFor("other-global");
+                string otherBefore = File.ReadAllText(otherPath);
+                SchedulePresetSnapshotService service = new SchedulePresetSnapshotService(
+                    library, backups);
+                SchedulePresetData source = ScheduleTestPreset("local-sched", "  Day Plan  ",
+                    "Anything", "MissingModAssign");
+                source.Mods = new List<string> { "Ludeon.RimWorld" };
+                Func<string, bool> known = name => name == "Anything";
+
+                ExportSchedulePresetResult exported = service.ExportPresetToGlobal(
+                    source, isDefKnown: known);
+
+                Assert(exported.Success, "schedule export succeeds: " + exported.Message);
+                AssertEqual(SnapshotTransferCode.None, exported.ErrorCode);
+                AssertEqual("local-sched", exported.GlobalId);
+                AssertEqual("Day Plan", exported.GlobalName);
+                Assert(exported.Path.Length > 0 && File.Exists(exported.Path),
+                    "export writes the global schedule record immediately");
+                Assert(!File.Exists(exported.Path + ".tmp"), "atomic save leaves no temp file");
+                SchedulePresetData? global = store.TryLoadById("local-sched");
+                Assert(global != null, "exported global schedule loads");
+                AssertEqual("Day Plan", global.Name);
+                AssertEqual("MissingModAssign", global.Slots[1]);
+                AssertEqual("Ludeon.RimWorld", global.Mods[0]);
+                Assert(exported.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModAssign"),
+                    "export reports missing assignment def warnings");
+                AssertEqual("  Day Plan  ", source.Name);
+                AssertEqual("", source.ModifiedUtc);
+                Assert(otherBefore == File.ReadAllText(otherPath),
+                    "unrelated global schedule file is untouched");
+
+                ExportSchedulePresetResult updated = service.ExportPresetToGlobal(
+                    ScheduleTestPreset("local-sched", "Day Plan", "Sleep"), isDefKnown: known);
+                Assert(updated.Success && updated.ReplacedExisting,
+                    "same id export updates the existing global record");
+                AssertEqual("local-sched", updated.GlobalId);
+                Assert(File.Exists(store.PathFor("local-sched") + ".bak"),
+                    "same id update keeps the existing .bak mechanism");
+                SchedulePresetData? afterUpdate = store.TryLoadById("local-sched");
+                Assert(afterUpdate != null && afterUpdate.Slots[0] == "Sleep",
+                    "same id update replaces content");
+
+                SchedulePresetData conflictSource = ScheduleTestPreset("new-id", "Other", "Anything");
+                ExportSchedulePresetResult conflict = service.ExportPresetToGlobal(conflictSource);
+                Assert(!conflict.Success, "same name with different id is a conflict");
+                AssertEqual(SnapshotTransferCode.NameConflict, conflict.ErrorCode);
+                AssertEqual("other-global", conflict.ConflictId);
+                AssertEqual("Other", conflict.ConflictName);
+                Assert(!File.Exists(store.PathFor("new-id")), "conflict writes no new global file");
+
+                SchedulePresetData incoming = ScheduleTestPreset("new-id2", "Other", "Anything");
+                ExportSchedulePresetResult missingReplace = service.ExportPresetToGlobal(
+                    incoming, replaceGlobalId: "missing-target");
+                Assert(!missingReplace.Success, "explicit replace target must exist");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingReplace.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-id2")),
+                    "missing replace target writes nothing");
+
+                ExportSchedulePresetResult replaced = service.ExportPresetToGlobal(
+                    incoming, replaceGlobalId: "other-global");
+                Assert(replaced.Success, "explicit global replace succeeds: " + replaced.Message);
+                Assert(replaced.ReplacedExisting, "explicit global replace reports replacement");
+                AssertEqual("other-global", replaced.GlobalId);
+                AssertEqual("Other", replaced.GlobalName);
+                SchedulePresetData? after = store.TryLoadById("other-global");
+                Assert(after != null && after.Id == "other-global" && after.Name == "Other",
+                    "global replace preserves the existing global name and id");
+                AssertEqual("Anything", after.Slots[0]);
+                Assert(!File.Exists(store.PathFor("new-id2")),
+                    "global replace never writes under the incoming id");
+                AssertEqual(2, store.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestScheduleSnapshotImportFreshCopyAndNames()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "schedules");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                SchedulePresetJsonStore store = new SchedulePresetJsonStore(library);
+                SchedulePresetData global = ScheduleTestPreset("global-day", "Day Plan",
+                    "Anything", "MissingModAssign");
+                global.Mods = new List<string> { "Ludeon.RimWorld" };
+                Assert(store.Save(global), "global schedule source saves");
+                string globalPath = store.PathFor("global-day");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveScheduleConfig config = SaveScheduleConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        ScheduleTestPreset("local-day", "Day Plan", "Sleep"),
+                        ScheduleTestPreset("local-other", "Other", "Sleep")
+                    },
+                    initialized: true);
+                int revision = config.Revision;
+                SchedulePresetSnapshotService service = new SchedulePresetSnapshotService(
+                    library, backups);
+                Func<string, bool> known = name => name == "Anything";
+
+                ImportSchedulePresetResult first = service.ImportPresetFromGlobal(
+                    config, "global-day", null, known);
+
+                Assert(first.Success, "schedule import succeeds: " + first.Message);
+                Assert(first.LocalPreset != null, "import returns the fresh local preset");
+                Assert(first.LocalPreset.Id != "global-day", "import creates a fresh id");
+                Assert(!string.IsNullOrWhiteSpace(first.LocalPreset.Id), "fresh id is non-empty");
+                AssertEqual("Day Plan (Imported)", first.LocalPreset.Name);
+                AssertEqual("MissingModAssign", first.LocalPreset.Slots[1]);
+                AssertEqual("Ludeon.RimWorld", first.LocalPreset.Mods[0]);
+                Assert(first.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModAssign"),
+                    "import reports missing assignment def warnings while keeping the name");
+                Assert(config.Revision > revision, "import bumps the local revision");
+                SaveScheduleConfigLocalStore local = new SaveScheduleConfigLocalStore(config);
+                Assert(local.TryLoadById(first.LocalPreset.Id) != null,
+                    "imported preset persists in the save container");
+                Assert(local.TryLoadById("local-other") != null,
+                    "unrelated local preset is unchanged");
+
+                ImportSchedulePresetResult second = service.ImportPresetFromGlobal(
+                    config, "global-day", null, known);
+                Assert(second.Success, "second import succeeds");
+                AssertEqual("Day Plan (Imported 2)", second.LocalPreset.Name);
+                Assert(second.LocalPreset.Id != first.LocalPreset.Id,
+                    "each import gets its own id");
+
+                ImportSchedulePresetResult custom = service.ImportPresetFromGlobal(
+                    config, "global-day", "  Custom Plan  ", known);
+                Assert(custom.Success, "custom local name import succeeds: " + custom.Message);
+                AssertEqual("Custom Plan", custom.LocalPreset.Name);
+
+                ImportSchedulePresetResult colliding = service.ImportPresetFromGlobal(
+                    config, "global-day", "Day Plan", known);
+                Assert(colliding.Success, "explicit colliding name resolves with a readable suffix");
+                AssertEqual("Day Plan (Imported 3)", colliding.LocalPreset.Name);
+
+                int revisionBeforeInvalid = config.Revision;
+                int countBeforeInvalid = local.LoadAll().Count;
+                ImportSchedulePresetResult invalidName = service.ImportPresetFromGlobal(
+                    config, "global-day", "bad/name", known);
+                Assert(!invalidName.Success, "unsafe explicit name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, invalidName.ErrorCode);
+                Assert(invalidName.NameError != SaveNameError.None, "name error is reported");
+                AssertEqual(revisionBeforeInvalid, config.Revision);
+                AssertEqual(countBeforeInvalid, local.LoadAll().Count);
+
+                ImportSchedulePresetResult missing = service.ImportPresetFromGlobal(
+                    config, "missing", null, known);
+                Assert(!missing.Success, "missing global source aborts import");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missing.ErrorCode);
+                ImportSchedulePresetResult noLocal = service.ImportPresetFromGlobal(
+                    null, "global-day", null, known);
+                Assert(!noLocal.Success, "missing local container aborts import");
+                AssertEqual(SnapshotTransferCode.LocalUnavailable, noLocal.ErrorCode);
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "import never modifies the global schedule file");
+                AssertEqual(6, local.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestScheduleSnapshotReplaceLocalContentRequiresConfirm()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "schedules");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                SchedulePresetJsonStore store = new SchedulePresetJsonStore(library);
+                SchedulePresetData global = ScheduleTestPreset("global-source", "Global Source",
+                    "Sleep", "MissingModAssign");
+                Assert(store.Save(global), "global schedule source saves");
+                string globalPath = store.PathFor("global-source");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveScheduleConfig config = SaveScheduleConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        ScheduleTestPreset("target", "Local Plan", "Anything"),
+                        ScheduleTestPreset("other", "Other", "Sleep")
+                    },
+                    initialized: true);
+                int revision = config.Revision;
+                SchedulePresetSnapshotService service = new SchedulePresetSnapshotService(
+                    library, backups);
+                Func<string, bool> known = name => name == "Anything";
+
+                ReplaceSchedulePresetResult unconfirmed = service.ReplaceLocalPresetContent(
+                    config, "target", "global-source", confirmReplace: false, known);
+                Assert(!unconfirmed.Success, "replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, unconfirmed.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                SaveScheduleConfigLocalStore local = new SaveScheduleConfigLocalStore(config);
+                AssertEqual("Anything", local.TryLoadById("target").Slots[0]);
+
+                ReplaceSchedulePresetResult missingTarget = service.ReplaceLocalPresetContent(
+                    config, "missing-target", "global-source", confirmReplace: true, known);
+                Assert(!missingTarget.Success, "replace requires an existing local target");
+                AssertEqual(SnapshotTransferCode.TargetNotFound, missingTarget.ErrorCode);
+                AssertEqual(revision, config.Revision);
+
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+                ReplaceSchedulePresetResult replaced = service.ReplaceLocalPresetContent(
+                    config, "target", "global-source", confirmReplace: true, known,
+                    () => fixedTime);
+
+                Assert(replaced.Success, "confirmed replace succeeds: " + replaced.Message);
+                AssertEqual("target", replaced.TargetId);
+                AssertEqual("Local Plan", replaced.TargetName);
+                Assert(replaced.LocalPreset != null && replaced.LocalPreset.Id == "target",
+                    "replace preserves the target local id");
+                AssertEqual("Local Plan", replaced.LocalPreset.Name);
+                AssertEqual("Sleep", replaced.LocalPreset.Slots[0]);
+                AssertEqual("MissingModAssign", replaced.LocalPreset.Slots[1]);
+                Assert(replaced.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModAssign"),
+                    "replace reports missing assignment def warnings");
+                Assert(config.Revision > revision, "replace bumps the local revision");
+                AssertEqual("Local Plan", local.TryLoadById("target").Name);
+                AssertEqual("Other", local.TryLoadById("other").Name);
+                AssertEqual("Sleep", local.TryLoadById("other").Slots[0]);
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "replace never modifies the global source file");
+
+                string expectedBackup = Path.Combine(backups, "import-20261224123456.owcfg.json");
+                AssertEqual(expectedBackup, replaced.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup file exists at the fixed path");
+                ScheduleSnapshotEnvelope backup =
+                    System.Text.Json.JsonSerializer.Deserialize<ScheduleSnapshotEnvelope>(
+                        File.ReadAllText(expectedBackup));
+                Assert(backup != null && backup.Format == SnapshotEnvelope.CurrentFormat,
+                    "backup uses the snapshot envelope format");
+                AssertEqual(2, backup.Objects.Count);
+                ScheduleSnapshotObject backupTarget = backup.Objects.First(o =>
+                    o.Data != null && o.Data.Id == "target");
+                AssertEqual("schedulePreset", backupTarget.Kind);
+                AssertEqual("Local Plan", backupTarget.Data.Name);
+                AssertEqual("Anything", backupTarget.Data.Slots[0]);
+                Assert(!backupTarget.Data.Name.Contains("Global Source"),
+                    "backup records the pre-import state only");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestScheduleSnapshotInvalidFilesAbortWithoutMutation()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "schedules");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                SchedulePresetJsonStore store = new SchedulePresetJsonStore(library);
+                Assert(store.Save(ScheduleTestPreset("good", "Good")), "valid global schedule saves");
+                Directory.CreateDirectory(library);
+                File.WriteAllText(store.PathFor("broken"), "{ not json");
+                File.WriteAllText(store.PathFor("future"),
+                    "{\n  \"SchemaVersion\": 3,\n  \"Id\": \"future\",\n  \"Name\": \"Future\"\n}");
+                File.WriteAllText(store.PathFor("missing-fields"),
+                    "{\n  \"SchemaVersion\": 2\n}");
+                string brokenBefore = File.ReadAllText(store.PathFor("broken"));
+                int warnings = 0;
+                SchedulePresetSnapshotService service = new SchedulePresetSnapshotService(
+                    library, backups, message => warnings++);
+
+                Assert(service.TryLoadGlobalPreset("good", out SchedulePresetData? good,
+                        out _, out _) && good != null && good.Name == "Good",
+                    "strict global load reads a valid schedule preset");
+                Assert(!service.TryLoadGlobalPreset("broken", out _, out string brokenCode, out _),
+                    "strict global load rejects a malformed schedule file without repair");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenCode);
+                Assert(!service.TryLoadGlobalPreset("future", out _, out string futureCode, out _),
+                    "strict global load rejects an unsupported schema");
+                AssertEqual(SnapshotTransferCode.UnsupportedSchema, futureCode);
+                Assert(!service.TryLoadGlobalPreset("missing-fields", out _, out string fieldsCode, out _),
+                    "strict global load rejects a file missing required fields");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, fieldsCode);
+                Assert(!service.TryLoadGlobalPreset("missing", out _, out string missingCode, out _),
+                    "strict global load reports a missing schedule file");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingCode);
+
+                warnings = 0;
+                ScheduleGlobalLibraryListResult list = service.ListGlobalLibrary();
+                Assert(list.Success, "global library list reports success with diagnostics");
+                Assert(list.Presets.Any(preset => preset.Id == "good"),
+                    "global library list includes readable presets");
+                Assert(list.Diagnostics.Count >= 3, "global library list reports invalid files");
+                Assert(warnings >= 3, "invalid global files are logged while listing");
+
+                ExportSchedulePresetResult blocked = service.ExportPresetToGlobal(
+                    ScheduleTestPreset("new-id", "New Plan"));
+                Assert(!blocked.Success, "export aborts while the library has invalid files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, blocked.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-id")), "blocked export writes nothing");
+
+                ExportSchedulePresetResult badName = service.ExportPresetToGlobal(
+                    ScheduleTestPreset("new-id2", "Bad/Name"));
+                Assert(!badName.Success, "invalid export name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, badName.ErrorCode);
+                Assert(badName.NameError != SaveNameError.None, "export name error is reported");
+                Assert(!File.Exists(store.PathFor("new-id2")), "invalid name writes nothing");
+
+                SaveScheduleConfig config = SaveScheduleConfigRules.CreateFromSource(
+                    new[] { ScheduleTestPreset("local", "Local", "Sleep") },
+                    initialized: true);
+                int revision = config.Revision;
+                ImportSchedulePresetResult brokenImport = service.ImportPresetFromGlobal(
+                    config, "broken", null);
+                Assert(!brokenImport.Success, "import aborts on a malformed global file");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenImport.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                SaveScheduleConfigLocalStore local = new SaveScheduleConfigLocalStore(config);
+                AssertEqual(1, local.LoadAll().Count);
+                AssertEqual("Sleep", local.TryLoadById("local").Slots[0]);
+                Assert(File.Exists(store.PathFor("broken"))
+                        && brokenBefore == File.ReadAllText(store.PathFor("broken")),
+                    "aborted operations leave malformed files untouched");
+                Assert(File.Exists(store.PathFor("future")),
+                    "aborted operations leave unsupported files untouched");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestScheduleSnapshotBackupCreatedAndFailureAborts()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "schedules");
+            string backups = Path.Combine(root, "backups");
+            string failedRoot = Path.Combine(Path.GetTempPath(), "OrderedWork-ScheduleSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                SchedulePresetJsonStore store = new SchedulePresetJsonStore(library);
+                Assert(store.Save(ScheduleTestPreset("global-1", "Global", "Sleep")),
+                    "global source saves");
+                SaveScheduleConfig config = SaveScheduleConfigRules.CreateFromSource(
+                    new[] { ScheduleTestPreset("local-existing", "Existing Local", "Anything") },
+                    initialized: true);
+                SchedulePresetSnapshotService service = new SchedulePresetSnapshotService(
+                    library, backups);
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+
+                ImportSchedulePresetResult imported = service.ImportPresetFromGlobal(
+                    config, "global-1", requestedName: "Imported Name", utcNow: () => fixedTime);
+
+                Assert(imported.Success, "import with backup succeeds: " + imported.Message);
+                string expectedBackup = Path.Combine(backups, "import-20261224123456.owcfg.json");
+                AssertEqual(expectedBackup, imported.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup file exists at the fixed path");
+                ScheduleSnapshotEnvelope backup =
+                    System.Text.Json.JsonSerializer.Deserialize<ScheduleSnapshotEnvelope>(
+                        File.ReadAllText(expectedBackup));
+                Assert(backup != null && backup.Format == SnapshotEnvelope.CurrentFormat,
+                    "backup uses the snapshot envelope format");
+                AssertEqual(1, backup.Objects.Count);
+                AssertEqual("schedulePreset", backup.Objects[0].Kind);
+                AssertEqual("local-existing", backup.Objects[0].Data.Id);
+                AssertEqual("Existing Local", backup.Objects[0].Data.Name);
+                AssertEqual("Anything", backup.Objects[0].Data.Slots[0]);
+
+                string failedLibrary = Path.Combine(failedRoot, "schedules");
+                string failedBackups = Path.Combine(failedRoot, "backups");
+                SchedulePresetJsonStore failedStore = new SchedulePresetJsonStore(failedLibrary);
+                Assert(failedStore.Save(ScheduleTestPreset("global-2", "Global Two", "Sleep")),
+                    "failed-backup global source saves");
+                Directory.CreateDirectory(failedRoot);
+                File.WriteAllText(failedBackups, "backup path is a file");
+                SaveScheduleConfig local = SaveScheduleConfigRules.CreateFromSource(
+                    new[] { ScheduleTestPreset("target", "Target", "Anything") },
+                    initialized: true);
+                int revision = local.Revision;
+                SchedulePresetSnapshotService failing = new SchedulePresetSnapshotService(
+                    failedLibrary, failedBackups);
+
+                ImportSchedulePresetResult backupFailed = failing.ImportPresetFromGlobal(
+                    local, "global-2", requestedName: "Blocked");
+                Assert(!backupFailed.Success, "backup failure aborts the import");
+                AssertEqual(SnapshotTransferCode.BackupFailed, backupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                SaveScheduleConfigLocalStore localStore = new SaveScheduleConfigLocalStore(local);
+                AssertEqual(1, localStore.LoadAll().Count);
+
+                ReplaceSchedulePresetResult replaceBackupFailed = failing.ReplaceLocalPresetContent(
+                    local, "target", "global-2", confirmReplace: true);
+                Assert(!replaceBackupFailed.Success, "backup failure aborts replace");
+                AssertEqual(SnapshotTransferCode.BackupFailed, replaceBackupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                SchedulePresetData? target = localStore.TryLoadById("target");
+                Assert(target != null && target.Name == "Target" && target.Slots[0] == "Anything",
+                    "backup failure leaves the local target unchanged");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+                if (Directory.Exists(failedRoot))
+                {
+                    Directory.Delete(failedRoot, true);
+                }
+            }
+        }
+
+        private static void TestScheduleTransferUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string dialogPath = Path.Combine(dialogs, "Dialog_SchedulePreset.cs");
+            string pickerPath = Path.Combine(dialogs, "Dialog_ScheduleGlobalPresetPicker.cs");
+            string importNamePath = Path.Combine(dialogs, "Dialog_ScheduleImportName.cs");
+            string replaceConfirmPath = Path.Combine(dialogs, "Dialog_ScheduleReplaceConfirm.cs");
+            string exportConflictPath = Path.Combine(dialogs, "Dialog_ScheduleExportConflict.cs");
+            string transferPath = Path.Combine(dialogs, "Dialog_ScheduleTransfer.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services",
+                "ScheduleConfigSnapshotService.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SchedulePresetSnapshotService.cs");
+            foreach (string path in new[]
+            {
+                dialogPath, pickerPath, importNamePath, replaceConfirmPath,
+                exportConflictPath, transferPath, adapterPath, coreServicePath
+            })
+            {
+                Assert(File.Exists(path), "schedule transfer source file exists: " + path);
+            }
+
+            string dialog = File.ReadAllText(dialogPath);
+            foreach (string marker in new[]
+            {
+                "OrderedWork.Common.Save",
+                "OrderedWork.Schedule.Export.Action",
+                "OrderedWork.Schedule.Export.SaveAndExport",
+                "SaveNameFieldRules.Evaluate",
+                "UiPresetDialog.DrawNameField",
+                "invalid: !state.IsValid",
+                "UiNameField.ShowTemporaryNameError",
+                "ScheduleConfigSnapshotService.ExportPresetToGlobal",
+                "replaceGlobalId:",
+                "Dialog_ScheduleExportConflict",
+                "ScheduleConfigSnapshotService.ImportPresetFromGlobal",
+                "ScheduleConfigSnapshotService.ReplaceLocalPresetContent",
+                "confirmReplace: true",
+                "Dialog_ScheduleReplaceConfirm",
+                "Dialog_ScheduleGlobalPresetPicker",
+                "Dialog_ScheduleImportName",
+                "OrderedWork.Schedule.Import.Action",
+                "OrderedWork.Schedule.Import.ReplaceAction",
+                "OrderedWork.Schedule.Import.TargetRequired",
+                "hasTarget",
+                "Messages.Message"
+            })
+            {
+                Assert(dialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule preset dialog wiring marker exists: " + marker);
+            }
+            string exportMethod = Between(dialog, "private void ExportPreset", "private void HandleExport");
+            Assert(exportMethod.IndexOf("ScheduleConfigSnapshotService.ExportPresetToGlobal",
+                        StringComparison.Ordinal) >= 0,
+                "schedule export action calls the global library backend");
+            string importMethod = Between(dialog, "private void ImportPreset", "private void ReplacePresetContent");
+            Assert(importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < importMethod.IndexOf("presets = SchedulePresetStore.LoadCached();",
+                            StringComparison.Ordinal),
+                "failed schedule import aborts before local list refresh");
+            string replaceMethod = Between(dialog, "private void ReplacePresetContent", "private void Load(");
+            Assert(replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < replaceMethod.IndexOf("presets = SchedulePresetStore.LoadCached();",
+                            StringComparison.Ordinal),
+                "failed schedule replace aborts before local list refresh");
+
+            string picker = File.ReadAllText(pickerPath);
+            foreach (string marker in new[]
+            {
+                "ScheduleConfigSnapshotService.ListGlobalLibrary",
+                "RefreshLibrary();",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "GlobalListInvalid",
+                "GlobalListFailed",
+                "Log.Warning",
+                "Messages.Message"
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule global picker marker exists: " + marker);
+            }
+            string importName = File.ReadAllText(importNamePath);
+            Assert(importName.IndexOf("SaveNameFieldRules.Evaluate", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("allowEmpty: true", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("OrderedWork.Schedule.Import.Title", StringComparison.Ordinal) >= 0,
+                "schedule import name prompt uses shared optional-name validation");
+            string replaceConfirm = File.ReadAllText(replaceConfirmPath);
+            Assert(replaceConfirm.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && replaceConfirm.IndexOf("OrderedWork.Schedule.Import.ReplaceConfirmMessage",
+                        StringComparison.Ordinal) >= 0,
+                "schedule replace confirmation is modal and names the target");
+            string exportConflict = File.ReadAllText(exportConflictPath);
+            Assert(exportConflict.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && exportConflict.IndexOf("OrderedWork.Schedule.Export.ConflictMessage",
+                        StringComparison.Ordinal) >= 0,
+                "schedule export conflict modal blocks background input and names the conflict");
+            string transfer = File.ReadAllText(transferPath);
+            Assert(transfer.IndexOf("MissingDefs", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0,
+                "schedule transfer UI helper shows missing-def warnings and logs failures");
+
+            string service = File.ReadAllText(adapterPath);
+            foreach (string marker in new[]
+            {
+                "SchedulePresetStore.LibraryDirectoryPath",
+                "WorkConfigPaths.BackupsDirectory",
+                "SchedulePresetStore.SaveLibrary",
+                "SchedulePresetStore.NotifyLocalChanged",
+                "SchedulePolicyResolver.ResolveDef",
+                "Log.Warning",
+                "Log.ErrorOnce"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule snapshot adapter marker exists: " + marker);
+            }
+
+            string[] keys =
+            {
+                "OrderedWork.Schedule.NameLabel",
+                "OrderedWork.Schedule.Export.Action",
+                "OrderedWork.Schedule.Export.SaveAndExport",
+                "OrderedWork.Schedule.Export.Success",
+                "OrderedWork.Schedule.Export.ConflictTitle",
+                "OrderedWork.Schedule.Export.ConflictMessage",
+                "OrderedWork.Schedule.Export.ConflictConfirmButton",
+                "OrderedWork.Schedule.Import.Action",
+                "OrderedWork.Schedule.Import.ReplaceAction",
+                "OrderedWork.Schedule.Import.Title",
+                "OrderedWork.Schedule.Import.NameTip",
+                "OrderedWork.Schedule.Import.SourceTitle",
+                "OrderedWork.Schedule.Import.SourceEmpty",
+                "OrderedWork.Schedule.Import.SelectSourceHint",
+                "OrderedWork.Schedule.Import.ReplaceSourceTitle",
+                "OrderedWork.Schedule.Import.ReplaceChoose",
+                "OrderedWork.Schedule.Import.TargetRequired",
+                "OrderedWork.Schedule.Import.ImportTip",
+                "OrderedWork.Schedule.Import.ReplaceTip",
+                "OrderedWork.Schedule.Import.Success",
+                "OrderedWork.Schedule.Import.ReplaceSuccess",
+                "OrderedWork.Schedule.Import.MissingDefs",
+                "OrderedWork.Schedule.Import.GlobalListInvalid",
+                "OrderedWork.Schedule.Import.GlobalListFailed",
+                "OrderedWork.Schedule.Import.ReplaceConfirmTitle",
+                "OrderedWork.Schedule.Import.ReplaceConfirmMessage",
+                "OrderedWork.Schedule.Import.ReplaceConfirmButton",
+                "OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                "OrderedWork.Schedule.Transfer.Error.InvalidName",
+                "OrderedWork.Schedule.Transfer.Error.NameConflict",
+                "OrderedWork.Schedule.Transfer.Error.GlobalInvalid",
+                "OrderedWork.Schedule.Transfer.Error.UnsupportedSchema",
+                "OrderedWork.Schedule.Transfer.Error.GlobalNotFound",
+                "OrderedWork.Schedule.Transfer.Error.LocalUnavailable",
+                "OrderedWork.Schedule.Transfer.Error.TargetNotFound",
+                "OrderedWork.Schedule.Transfer.Error.BackupFailed",
+                "OrderedWork.Schedule.Transfer.Error.Failed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static void TestSchedulePerSaveLifecycleSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string componentPath = Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs");
+            string scribePath = Path.Combine(root, "Source", "Game", "SaveScheduleConfig.cs");
+            string storePath = Path.Combine(root, "Source", "Config", "SchedulePresetStore.cs");
+            string resolverPath = Path.Combine(root, "Source", "Services",
+                "SchedulePolicyResolver.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services", "ScheduleAdapter.cs");
+            string coreConfigPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveScheduleConfig.cs");
+            string coreRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveScheduleConfigRules.cs");
+            string autoImportPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.AutoImport.cs");
+            foreach (string path in new[]
+            {
+                componentPath, scribePath, storePath, resolverPath, adapterPath,
+                coreConfigPath, coreRulesPath, autoImportPath
+            })
+            {
+                Assert(File.Exists(path), "schedule per-save source file exists: " + path);
+            }
+
+            string component = File.ReadAllText(componentPath);
+            foreach (string marker in new[]
+            {
+                "saveScheduleConfig",
+                "SaveScheduleConfigScribe",
+                "LocalScheduleConfig",
+                "EnsureScheduleConfigInitialized",
+                "SeedNewSaveScheduleConfig",
+                "SchedulePresetStore.NotifyGameContextChanged",
+                "SaveScheduleConfigRules.CreateFromSource",
+                "SaveScheduleConfigRules.SeedNewSaveFromAutoImport",
+                "autoImportSchedulerMode",
+                "autoImportSchedulerList",
+                "DeleteLocalSchedulePreset"
+            })
+            {
+                Assert(component.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "game component schedule marker exists: " + marker);
+            }
+            string scribe = File.ReadAllText(scribePath);
+            Assert(scribe.IndexOf("class SaveScheduleConfigScribe", StringComparison.Ordinal) >= 0
+                    && scribe.IndexOf("ExposeData()", StringComparison.Ordinal) >= 0
+                    && scribe.IndexOf("schedulePresets", StringComparison.Ordinal) >= 0,
+                "Scribe adapter persists the additive schedule config block");
+            string store = File.ReadAllText(storePath);
+            foreach (string marker in new[]
+            {
+                "LoadLibraryAll",
+                "SaveLibrary",
+                "DeleteLibrary",
+                "LibraryDirectoryPath",
+                "UsingLocalScheduleConfig",
+                "NotifyGameContextChanged",
+                "NotifyLocalChanged",
+                "LoadCached",
+                "SaveScheduleConfigLocalStore"
+            })
+            {
+                Assert(store.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule preset store marker exists: " + marker);
+            }
+            string resolver = File.ReadAllText(resolverPath);
+            Assert(resolver.IndexOf("SchedulePresetStore.TryLoadById(entry.schedulePresetId)",
+                        StringComparison.Ordinal) >= 0,
+                "pawn schedulePresetId resolves through the schedule store (local in game)");
+            Assert(resolver.IndexOf("if (preset != null", StringComparison.Ordinal) >= 0
+                    && resolver.IndexOf("pawn != null && pawn.timetable != null",
+                        StringComparison.Ordinal) >= 0,
+                "dangling schedulePresetId falls back to the current timetable without crashing");
+            string deleteLocal = Between(component, "public bool DeleteLocalSchedulePreset",
+                "public bool DeleteLocalEquipmentSet");
+            Assert(deleteLocal.IndexOf("SaveScheduleConfigRules.DeletePreset",
+                        StringComparison.Ordinal) >= 0
+                    && deleteLocal.IndexOf("entries", StringComparison.Ordinal) < 0
+                    && deleteLocal.IndexOf("schedulePresetId", StringComparison.Ordinal) < 0,
+                "deleting a local schedule preset never corrupts or deletes pawn references");
+            string adapter = File.ReadAllText(adapterPath);
+            Assert(adapter.IndexOf("entry.schedulePresetId = preset.Id", StringComparison.Ordinal) >= 0
+                    && adapter.IndexOf("entry.schedulePresetId = \"\"", StringComparison.Ordinal) >= 0,
+                "schedulePresetId semantics stay intact for apply and manual edits");
+            string autoImport = File.ReadAllText(autoImportPath);
+            Assert(autoImport.IndexOf("SchedulePresetStore.LoadLibraryAll", StringComparison.Ordinal) >= 0,
+                "auto-import UI lists the explicit global schedule library");
+            string[] newFiles =
+            {
+                coreConfigPath, coreRulesPath, storePath, scribePath,
+                Path.Combine(root, "Source", "OrderedWork.Core", "SchedulePresetData.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "SchedulePresetJsonStore.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "SchedulePresetSnapshotService.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "SchedulePresetCache.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "SaveScheduleConfigLocalStore.cs")
+            };
+            foreach (string path in newFiles)
+            {
+                string text = File.ReadAllText(path);
+                Assert(text.IndexOf("static Pawn", StringComparison.Ordinal) < 0
+                        && text.IndexOf("static Thing", StringComparison.Ordinal) < 0
+                        && text.IndexOf("static Game ", StringComparison.Ordinal) < 0,
+                    "schedule per-save code keeps no static Pawn/Thing/Game caches: " + path);
             }
         }
 
