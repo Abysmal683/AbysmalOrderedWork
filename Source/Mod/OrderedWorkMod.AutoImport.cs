@@ -79,20 +79,28 @@ namespace OrderedWork
             return result;
         }
 
-        internal void DrawAutoImportSection(Listing_Standard list)
+        private static void DrawAutoImportInfo(Listing_Standard list)
         {
             list.Label(ConfigText("OrderedWork.Config.AutoImport.Info",
                 "Global settings for the whole installation; applies to new saves only. Choose what each system imports automatically from the global libraries. Manual import and Apply to current save stay available."));
-            EnsureGlobalTagNamesLoaded();
-            EnsureAutoImportPresetNamesLoaded();
+        }
 
+        internal void DrawTagsAutoImportSection(Listing_Standard list)
+        {
+            DrawAutoImportInfo(list);
+            EnsureGlobalTagNamesLoaded();
             AutoImportMode tagsMode = AutoImportRules.NormalizeMode(Settings.autoImportTagsMode);
             DrawAutoImportSystem(list,
                 ConfigText("OrderedWork.Config.AutoImport.TagsTitle", "Tags (clothes)"),
                 ref tagsMode, Settings.autoImportTagsList, cachedGlobalTagNames, true);
             Settings.autoImportTagsMode = AutoImportRules.NormalizeMode(tagsMode);
             list.Gap(UiSpacing.RowPadding);
+        }
 
+        internal void DrawSchedulerAutoImportSection(Listing_Standard list)
+        {
+            DrawAutoImportInfo(list);
+            EnsureAutoImportPresetNamesLoaded();
             AutoImportMode schedulerMode =
                 AutoImportRules.NormalizeMode(Settings.autoImportSchedulerMode);
             DrawAutoImportSystem(list,
@@ -101,7 +109,12 @@ namespace OrderedWork
                 cachedSchedulerPresetNames, false);
             Settings.autoImportSchedulerMode = AutoImportRules.NormalizeMode(schedulerMode);
             list.Gap(UiSpacing.RowPadding);
+        }
 
+        internal void DrawFocusAutoImportSection(Listing_Standard list)
+        {
+            DrawAutoImportInfo(list);
+            EnsureAutoImportPresetNamesLoaded();
             AutoImportMode focusMode =
                 AutoImportRules.NormalizeMode(Settings.autoImportFocusMode);
             DrawAutoImportSystem(list,
@@ -109,9 +122,6 @@ namespace OrderedWork
                 ref focusMode, Settings.autoImportFocusList, cachedFocusPresetNames, false);
             Settings.autoImportFocusMode = AutoImportRules.NormalizeMode(focusMode);
             list.Gap(UiSpacing.RowPadding);
-
-            list.Label(ConfigText("OrderedWork.Config.AutoImport.PendingSystemsNote",
-                "Scheduler and Focus auto-import now apply on new saves along with Tags; manual import stays available."));
         }
 
         private void DrawAutoImportSystem(Listing_Standard list, string title,
@@ -145,15 +155,13 @@ namespace OrderedWork
             {
                 if (mode == AutoImportMode.List)
                 {
-                    Rect includeRow = list.GetRect(UiSpacing.ControlHeight);
-                    TooltipHandler.TipRegion(includeRow,
-                        ConfigText("OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
-                            "Under Lista, also import the exact global tags referenced by the WorkType clothing template and seed their assignments on a new save."));
                     bool include = Settings.autoImportTagsIncludeWorkTypes;
-                    Widgets.CheckboxLabeled(includeRow,
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.AutoImport.IncludeWorkTypeTags",
                             "Include tags assigned to WorkTypes"),
-                        ref include);
+                        ref include, false,
+                        ConfigText("OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
+                            "Under Lista, also import the exact global tags referenced by the WorkType clothing template and seed their assignments on a new save."));
                     Settings.autoImportTagsIncludeWorkTypes = include;
                 }
                 if (mode == AutoImportMode.None)
@@ -198,14 +206,9 @@ namespace OrderedWork
         private static bool DrawAutoImportCheckbox(Listing_Standard list, string label,
             bool value, bool editable, string? tooltip)
         {
-            Rect row = list.GetRect(UiSpacing.ControlHeight);
-            if (!string.IsNullOrEmpty(tooltip))
-            {
-                TooltipHandler.TipRegion(row, tooltip);
-            }
             bool disabled = !editable;
             bool displayed = value;
-            Widgets.CheckboxLabeled(row, label, ref displayed, disabled);
+            UiCheckboxRow.Draw(list, label, ref displayed, disabled, tooltip);
             return editable && displayed != value ? displayed : value;
         }
 

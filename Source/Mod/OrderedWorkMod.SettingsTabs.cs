@@ -32,12 +32,12 @@ namespace OrderedWork
         public const float ContentBottomPadding = 96f;
 
         public const string GeneralCoreSection = "general-core";
-        public const string AutoImportSection = "general-auto-import";
         public const string GeneralWorkControlSection = "general-work-control";
         public const string GeneralProfilesSection = "general-profiles";
         public const string GeneralDangerSection = "general-danger";
         public const string EquipmentSection = "general-equipment";
         public const string EquipmentQualityColorsSection = "equipment-quality-colors";
+        public const string TagsAutoImportSection = "equipment-auto-import-tags";
         public const string GlobalTagManagerSection = "equipment-global-tags";
         public const string WorkOrderSection = "work-order";
         public const string WorkTypeClothingSection = "work-type-clothing-tags";
@@ -46,6 +46,8 @@ namespace OrderedWork
         public const string SplitMergeOrderSection = "split-merge-order";
         public const string SkillTintColorsSection = "skill-capacity-colors";
         public const string SchedulerFocusSection = "scheduler-focus";
+        public const string SchedulerAutoImportSection = "scheduler-auto-import";
+        public const string FocusAutoImportSection = "focus-auto-import";
         public const string SafeZonesSection = "general-safezones";
         public const string DiagnosticsSection = "general-diagnostics";
         public const string GlobalConfigSection = "general-global-config";
@@ -55,7 +57,7 @@ namespace OrderedWork
             "OrderedWork.Config.SettingsTab.General",
             "OrderedWork.Config.SettingsTab.ClothingEquipment",
             "OrderedWork.Config.SettingsTab.WorkType",
-            "OrderedWork.Config.SettingsTab.SchedulerFocus",
+            "OrderedWork.Config.SettingsTab.Scheduler",
             "OrderedWork.Config.SettingsTab.ZonesSafeZones",
             "OrderedWork.Config.SettingsTab.AdvancedDiagnostics"
         };
@@ -65,7 +67,7 @@ namespace OrderedWork
             "General",
             "Equipment",
             "WorkType",
-            "Focus",
+            "Scheduler",
             "Zones",
             "Advanced"
         };
@@ -75,12 +77,17 @@ namespace OrderedWork
             new[]
             {
                 GeneralCoreSection,
-                AutoImportSection,
                 GeneralWorkControlSection,
                 GeneralProfilesSection,
                 GeneralDangerSection
             },
-            new[] { EquipmentSection, EquipmentQualityColorsSection, GlobalTagManagerSection },
+            new[]
+            {
+                EquipmentSection,
+                EquipmentQualityColorsSection,
+                TagsAutoImportSection,
+                GlobalTagManagerSection
+            },
             new[]
             {
                 WorkOrderSection,
@@ -90,7 +97,12 @@ namespace OrderedWork
                 SplitMergeOrderSection,
                 SkillTintColorsSection
             },
-            new[] { SchedulerFocusSection },
+            new[]
+            {
+                SchedulerFocusSection,
+                SchedulerAutoImportSection,
+                FocusAutoImportSection
+            },
             new[] { SafeZonesSection },
             new[] { DiagnosticsSection, GlobalConfigSection }
         };
@@ -182,9 +194,9 @@ namespace OrderedWork
     {
         private void DrawEquipmentTab(Listing_Standard list)
         {
-            list.CheckboxLabeled(
+            UiCheckboxRow.Draw(list,
                 ConfigText("OrderedWork.Config.General.EquipmentEnabled", "Enable equipment system"),
-                ref Settings.equipmentEnabled,
+                ref Settings.equipmentEnabled, false,
                 ConfigText("OrderedWork.Config.General.EquipmentEnabledTip",
                     "Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods."));
             list.Gap(UiSpacing.RowPadding);
@@ -194,10 +206,10 @@ namespace OrderedWork
             {
                 if (Settings.equipmentEnabled)
                 {
-                    list.CheckboxLabeled(
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMap",
                             "Search whole map outside work"),
-                        ref Settings.equipmentIdleWholeMap,
+                        ref Settings.equipmentIdleWholeMap, false,
                         ConfigText("OrderedWork.Config.General.EquipmentIdleWholeMapTip",
                             "On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas."));
                     DrawSettingsSlider(list, ref Settings.equipmentSearchRadius, 5f, 80f,
@@ -218,10 +230,10 @@ namespace OrderedWork
                                 "OrderedWork.Config.General.EquipmentAnchorSearchCount",
                                 "Anchors explored: {0}"),
                             Settings.equipmentAnchorSearchCount));
-                    list.CheckboxLabeled(
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarning",
                             "Warn about overlapping dressing anchors"),
-                        ref Settings.equipmentAnchorOverlapWarning,
+                        ref Settings.equipmentAnchorOverlapWarning, false,
                         ConfigText("OrderedWork.Config.General.EquipmentAnchorOverlapWarningTip",
                             "Shows a persistent alert when two anchors share a WorkType and are close enough to compete. Turn off to hide the alert."));
                     DrawHuntingWeaponMode(list, ref Settings.huntingWeaponMode);
@@ -231,16 +243,16 @@ namespace OrderedWork
                     {
                         list.Label(primaryControlStatus);
                     }
-                    list.CheckboxLabeled(
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.General.LockManualPrimary",
                             "Lock manually equipped primary"),
-                        ref Settings.lockManualPrimary,
+                        ref Settings.lockManualPrimary, false,
                         ConfigText("OrderedWork.Config.General.LockManualPrimaryTip",
                             "On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged."));
-                    list.CheckboxLabeled(
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.General.EquipmentDragGap",
                             "Show apparel drag slot body"),
-                        ref Settings.equipmentApparelDragGap,
+                        ref Settings.equipmentApparelDragGap, false,
                         ConfigText("OrderedWork.Config.General.EquipmentDragGapTip",
                             "On: show a phantom slot body at the drag destination. Off: show an insertion line only."));
                 }
@@ -266,6 +278,14 @@ namespace OrderedWork
                         "OrderedWork.Config.General.EquipmentQualityColorsDisabled",
                         "Quality colors are inactive while the equipment system is disabled."));
                 }
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.TagsAutoImportSection,
+                ConfigText("OrderedWork.Config.AutoImport.TagsSection",
+                    "Tags auto-import on new save")))
+            {
+                DrawTagsAutoImportSection(list);
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -379,10 +399,10 @@ namespace OrderedWork
         private void DrawSchedulerFocusTab(Listing_Standard list)
         {
             bool previousFocusPlanning = Settings.focusPlanningEnabled;
-            list.CheckboxLabeled(
+            UiCheckboxRow.Draw(list,
                 ConfigText("OrderedWork.Config.General.FocusPlanningEnabled",
                     "Enable focus planning"),
-                ref Settings.focusPlanningEnabled,
+                ref Settings.focusPlanningEnabled, false,
                 ConfigText("OrderedWork.Config.General.FocusPlanningEnabledTip",
                     "Off: hides the Focus hour row and Focus Priorities/Remaining modules in the Schedule tab, stops hourly focus from being applied and restores active focus overlays to the base work order. Stored focus plans and presets stay saved."));
             ScheduleTabMetrics.SetFocusPlanningVisible(Settings.focusPlanningEnabled);
@@ -413,16 +433,32 @@ namespace OrderedWork
                 }
             }
             list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.SchedulerAutoImportSection,
+                ConfigText("OrderedWork.Config.AutoImport.SchedulerSection",
+                    "Scheduler auto-import on new save")))
+            {
+                DrawSchedulerAutoImportSection(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.FocusAutoImportSection,
+                ConfigText("OrderedWork.Config.AutoImport.FocusSection",
+                    "Focus auto-import on new save")))
+            {
+                DrawFocusAutoImportSection(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
         }
 
         private void DrawZonesSafeZonesTab(Listing_Standard list)
         {
             bool previousZoneSystem = Settings.zoneSystemEnabled;
             bool previousSafeZoneModule = Settings.safeZoneModuleEnabled;
-            list.CheckboxLabeled(
+            UiCheckboxRow.Draw(list,
                 ConfigText("OrderedWork.Config.General.ZoneSystemEnabled",
                     "Enable zones system"),
-                ref Settings.zoneSystemEnabled,
+                ref Settings.zoneSystemEnabled, false,
                 ConfigText("OrderedWork.Config.General.ZoneSystemEnabledTip",
                     "Off: suspends normal and safe zones, hides zone UI entry points, columns and modules and releases managed restrictions without deleting stored zones, bindings or safe-zone config."));
             if (Settings.zoneSystemEnabled != previousZoneSystem)
@@ -440,10 +476,10 @@ namespace OrderedWork
                 return;
             }
 
-            list.CheckboxLabeled(
+            UiCheckboxRow.Draw(list,
                 ConfigText("OrderedWork.Config.General.SafeZoneModuleEnabled",
                     "Enable safe zones"),
-                ref Settings.safeZoneModuleEnabled,
+                ref Settings.safeZoneModuleEnabled, false,
                 ConfigText("OrderedWork.Config.General.SafeZoneModuleEnabledTip",
                     "Off: normal zones stay active; safe-zone UI, evaluation, triggers and application are suspended and active safe assignments return to their remembered area or normal zone. Stored safe-zone config and lists stay saved."));
             if (Settings.safeZoneModuleEnabled != previousSafeZoneModule)
@@ -465,10 +501,10 @@ namespace OrderedWork
                 {
                     bool safeZonesEnabled = SafeZoneStore.CopyDefaultEnabled();
                     bool previousSafeZonesEnabled = safeZonesEnabled;
-                    list.CheckboxLabeled(
+                    UiCheckboxRow.Draw(list,
                         ConfigText("OrderedWork.Config.General.SafeZonesEnabled",
                             "Enable safe zones (inheriting default)"),
-                        ref safeZonesEnabled,
+                        ref safeZonesEnabled, false,
                         ConfigText("OrderedWork.Config.General.SafeZonesEnabledTip",
                             "Inheriting default for new and current pawns without an explicit per-map or per-pawn override. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice."));
                     if (safeZonesEnabled != previousSafeZonesEnabled)
@@ -556,10 +592,10 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.Diagnostics.VerboseHint",
                     "Verbose diagnostics adds detailed equipment and per-pawn safe-zone output to Player.log; enable only while diagnosing."));
                 list.Gap(UiSpacing.Pad);
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreas",
                         "Show dressing search areas"),
-                    ref Settings.equipmentDebugSearchAreas,
+                    ref Settings.equipmentDebugSearchAreas, false,
                     ConfigText("OrderedWork.Config.General.EquipmentDebugSearchAreasTip",
                         "Draw the work and dressing search radii for debugging."));
                 list.Gap(UiSpacing.Pad);

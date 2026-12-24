@@ -908,7 +908,10 @@
   <OrderedWork.Equipment.Import.ReplaceConfirmTitle>Replace local tag content</OrderedWork.Equipment.Import.ReplaceConfirmTitle>
   <OrderedWork.Equipment.Import.ReplaceConfirmMessage>Replace the content of local tag "{0}" with the content of global tag "{1}"? The local tag keeps its name and id. Pawns and WorkTypes linked to it will resolve the imported content immediately.</OrderedWork.Equipment.Import.ReplaceConfirmMessage>
   <OrderedWork.Equipment.Import.ReplaceConfirmButton>Replace content</OrderedWork.Equipment.Import.ReplaceConfirmButton>
-  <OrderedWork.Config.General.AutoImportSection>Auto-import on new save</OrderedWork.Config.General.AutoImportSection>
+  <OrderedWork.Config.SettingsTab.Scheduler>Scheduler</OrderedWork.Config.SettingsTab.Scheduler>
+  <OrderedWork.Config.AutoImport.TagsSection>Tags auto-import on new save</OrderedWork.Config.AutoImport.TagsSection>
+  <OrderedWork.Config.AutoImport.SchedulerSection>Scheduler auto-import on new save</OrderedWork.Config.AutoImport.SchedulerSection>
+  <OrderedWork.Config.AutoImport.FocusSection>Focus auto-import on new save</OrderedWork.Config.AutoImport.FocusSection>
   <OrderedWork.Config.Rules.WorkTypeClothingSection>WorkType clothing compatibility</OrderedWork.Config.Rules.WorkTypeClothingSection>
   <OrderedWork.Config.AutoImport.Info>Global settings for the whole installation; applies to new saves only. Choose what each system imports automatically from the global libraries. Manual import and Apply to current save stay available.</OrderedWork.Config.AutoImport.Info>
   <OrderedWork.Config.AutoImport.TagsTitle>Tags (clothes)</OrderedWork.Config.AutoImport.TagsTitle>
@@ -927,7 +930,6 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; checked marks are kept.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No items in the global library.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Items imported in Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>Scheduler and Focus auto-import now apply on new saves along with Tags; manual import stays available.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>None</OrderedWork.Config.Rules.WorkTypeClothing.None>

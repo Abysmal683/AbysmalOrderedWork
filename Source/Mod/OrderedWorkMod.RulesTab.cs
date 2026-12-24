@@ -19,9 +19,9 @@ namespace OrderedWork
         {
             bool enabled = Settings.allowEmptyOrigin;
             bool previous = enabled;
-            list.CheckboxLabeled(
+            UiCheckboxRow.Draw(list,
                 ConfigText("OrderedWork.Config.Rules.AllowEmpty", "Allow empty origin (Rules-wide)"),
-                ref enabled,
+                ref enabled, false,
                 ConfigText("OrderedWork.Config.Rules.AllowEmptyTip", "Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin."));
             if (enabled == previous)
             {
@@ -72,9 +72,9 @@ namespace OrderedWork
             if (DrawSettingsSection(list, SettingsTabs.RecommendationPinsSection,
                 ConfigText("OrderedWork.Config.Rules.PinsSection", "Recommendation pins")))
             {
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.Rules.PrioritizePassion", "Prioritize low-level passion over work without skill"),
-                    ref Settings.prioritizeLowSkillPassion,
+                    ref Settings.prioritizeLowSkillPassion, false,
                     ConfigText("OrderedWork.Config.Rules.PrioritizePassionTip", "When on, a low skill with Minor/Major passion can rank above a WorkType without a relevant skill. When off, only level and naturalPriority decide."));
                 list.Label(ConfigText("OrderedWork.Config.Rules.PinsInfo",
                     "Automatic recommendation pins (top = first). Drag to reorder:"));

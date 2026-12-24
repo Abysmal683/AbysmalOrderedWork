@@ -21,17 +21,10 @@ namespace OrderedWork
         {
             bool enabled = OrderedWorkLogRouting.IsEnabled(Settings.logCategories, category);
             bool previous = enabled;
-            if (string.IsNullOrEmpty(tooltipKey))
-            {
-                list.CheckboxLabeled(ConfigText(key, fallback), ref enabled);
-            }
-            else
-            {
-                Rect row = list.GetRect(UiSpacing.ControlHeight);
-                Widgets.CheckboxLabeled(row, ConfigText(key, fallback), ref enabled);
-                TooltipHandler.TipRegion(row,
-                    ConfigText(tooltipKey!, tooltipFallback ?? ""));
-            }
+            string? tooltip = string.IsNullOrEmpty(tooltipKey)
+                ? null
+                : ConfigText(tooltipKey!, tooltipFallback ?? "");
+            UiCheckboxRow.Draw(list, ConfigText(key, fallback), ref enabled, false, tooltip);
             if (enabled != previous)
             {
                 Settings.logCategories = enabled
@@ -226,37 +219,30 @@ namespace OrderedWork
                     : ConfigText("OrderedWork.Config.General.Unknown", "unknown");
                 list.Label(string.Format(ConfigText("OrderedWork.Config.General.Version", "Mod version: {0}"), version));
                 list.Gap(UiSpacing.RowPadding);
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.General.AutoRecommend", "Auto recommend new colony"),
-                    ref Settings.autoRecommendNewColony,
+                    ref Settings.autoRecommendNewColony, false,
                     ConfigText("OrderedWork.Config.General.AutoRecommendTip", "On: new/default colonies and new pawns get a skill recommendation applied. Off: copy the current vanilla order instead; the top Recommend button still works."));
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.General.KeepDestroyed", "Keep orders for destroyed pawns"),
-                    ref Settings.keepDestroyedPawnOrders,
+                    ref Settings.keepDestroyedPawnOrders, false,
                     ConfigText("OrderedWork.Config.General.KeepDestroyedTip", "Off: remove the pawn entry when the game no longer remembers it. On: keep it for mods that can return fully deleted pawns."));
-            }
-            list.Gap(UiSpacing.MediumLarge);
-
-            if (DrawSettingsSection(list, SettingsTabs.AutoImportSection,
-                ConfigText("OrderedWork.Config.General.AutoImportSection", "Auto-import on new save")))
-            {
-                DrawAutoImportSection(list);
             }
             list.Gap(UiSpacing.MediumLarge);
 
             if (DrawSettingsSection(list, SettingsTabs.GeneralWorkControlSection,
                 ConfigText("OrderedWork.Config.General.WorkControlSection", "Work Control")))
             {
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.General.WorkControlDragGap",
                         "Show Work Control drag slot body"),
-                    ref Settings.workControlDragSlotBody,
+                    ref Settings.workControlDragSlotBody, false,
                     ConfigText("OrderedWork.Config.General.WorkControlDragGapTip",
                         "On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting."));
-                list.CheckboxLabeled(
+                UiCheckboxRow.Draw(list,
                     ConfigText("OrderedWork.Config.General.WorkControlZoneColumn",
                         "Show Work Control zone column"),
-                    ref Settings.workControlZoneColumn,
+                    ref Settings.workControlZoneColumn, false,
                     ConfigText("OrderedWork.Config.General.WorkControlZoneColumnTip",
                         "On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column."));
                 Settings.uiRefreshIntervalTicks = UiRefreshRules.ResolveInterval(Settings.uiRefreshIntervalTicks);

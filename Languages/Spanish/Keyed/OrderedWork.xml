@@ -908,7 +908,10 @@
   <OrderedWork.Equipment.Import.ReplaceConfirmTitle>Reemplazar contenido de etiqueta local</OrderedWork.Equipment.Import.ReplaceConfirmTitle>
   <OrderedWork.Equipment.Import.ReplaceConfirmMessage>¿Reemplazar el contenido de la etiqueta local "{0}" con el contenido de la etiqueta global "{1}"? La etiqueta local conserva su nombre e id. Los peones y WorkTypes vinculados resolverán el contenido importado de inmediato.</OrderedWork.Equipment.Import.ReplaceConfirmMessage>
   <OrderedWork.Equipment.Import.ReplaceConfirmButton>Reemplazar contenido</OrderedWork.Equipment.Import.ReplaceConfirmButton>
-  <OrderedWork.Config.General.AutoImportSection>Importación automática en partida nueva</OrderedWork.Config.General.AutoImportSection>
+  <OrderedWork.Config.SettingsTab.Scheduler>Planificador</OrderedWork.Config.SettingsTab.Scheduler>
+  <OrderedWork.Config.AutoImport.TagsSection>Importación automática de tags en partida nueva</OrderedWork.Config.AutoImport.TagsSection>
+  <OrderedWork.Config.AutoImport.SchedulerSection>Importación automática del horario en partida nueva</OrderedWork.Config.AutoImport.SchedulerSection>
+  <OrderedWork.Config.AutoImport.FocusSection>Importación automática del foco en partida nueva</OrderedWork.Config.AutoImport.FocusSection>
   <OrderedWork.Config.Rules.WorkTypeClothingSection>Compatibilidad de ropa por WorkType</OrderedWork.Config.Rules.WorkTypeClothingSection>
   <OrderedWork.Config.AutoImport.Info>Configuración global para toda la instalación; aplica solo a partidas nuevas. Elige qué importa automáticamente cada sistema desde las bibliotecas globales. La importación manual y Aplicar a la partida actual siguen disponibles.</OrderedWork.Config.AutoImport.Info>
   <OrderedWork.Config.AutoImport.TagsTitle>Tags (ropa)</OrderedWork.Config.AutoImport.TagsTitle>
@@ -927,7 +930,6 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Cambia este sistema a Lista para editar los elementos seleccionados; las marcas se conservan.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No hay elementos en la biblioteca global.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Elementos importados en Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>La importación automática del horario y del foco ya se aplica en partidas nuevas junto con las etiquetas; la importación manual sigue disponible.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>

@@ -504,6 +504,10 @@ namespace OrderedWork.Tests
                 TestWorkTypeClothingPickerRules);
             Run("WorkType clothing picker uses standard compact rows, no footer and localized copy",
                 TestWorkTypeClothingPickerRefinementWiring);
+            Run("Config Mod R2 renames the Scheduler tab and colocates unique auto-import sections",
+                TestConfigModR2TabsAndPlacement);
+            Run("Config Mod checkbox row geometry, hover, leader line and source guard",
+                TestUiCheckboxRowGeometryAndSourceGuard);
             Run("Ui refresh rules default, clamp and resolve missing or invalid intervals",
                 TestUiRefreshRulesDefaultsAndClamp);
             Run("Ui refresh rules freshness handles interval boundaries and clock reset",
@@ -1187,7 +1191,10 @@ namespace OrderedWork.Tests
                 "UiColors.SelectionGreen",
                 "AutoImportRules.ToggleSelectedName",
                 "AutoImportRules.ContainsExact",
-                "Widgets.CheckboxLabeled",
+                "UiCheckboxRow.Draw",
+                "DrawTagsAutoImportSection",
+                "DrawSchedulerAutoImportSection",
+                "DrawFocusAutoImportSection",
                 "if (mode == AutoImportMode.List)",
                 "bool editable = mode == AutoImportMode.List",
                 "bool disabled = !editable",
@@ -1202,8 +1209,7 @@ namespace OrderedWork.Tests
                 "EquipmentSetStore.LoadLibraryAll",
                 "SchedulePresetStore.LoadAll",
                 "WorkFocusPresetStore.LoadAll",
-                "WorkTypeNotice",
-                "PendingSystemsNote"
+                "WorkTypeNotice"
             })
             {
                 Assert(autoImport.IndexOf(marker, StringComparison.Ordinal) >= 0,
@@ -1211,16 +1217,22 @@ namespace OrderedWork.Tests
             }
 
             string generalTab = File.ReadAllText(generalTabPath);
-            Assert(generalTab.IndexOf("SettingsTabs.AutoImportSection", StringComparison.Ordinal) >= 0
-                    && generalTab.IndexOf("DrawAutoImportSection(list)", StringComparison.Ordinal) >= 0,
-                "General tab embeds the dedicated auto-import section");
+            Assert(generalTab.IndexOf("SettingsTabs.AutoImportSection", StringComparison.Ordinal) < 0
+                    && generalTab.IndexOf("DrawAutoImportSection(list)", StringComparison.Ordinal) < 0,
+                "General tab no longer embeds the combined auto-import section");
 
             string settingsTabs = File.ReadAllText(settingsTabsPath);
             Assert(settingsTabs.IndexOf("WorkTypeClothingSection = \"work-type-clothing-tags\"",
                         StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("TagsAutoImportSection = \"equipment-auto-import-tags\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("SchedulerAutoImportSection = \"scheduler-auto-import\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("FocusAutoImportSection = \"focus-auto-import\"",
+                        StringComparison.Ordinal) >= 0
                     && settingsTabs.IndexOf("AutoImportSection = \"general-auto-import\"",
-                        StringComparison.Ordinal) >= 0,
-                "settings tab section keys expose WorkType clothing and auto-import sections");
+                        StringComparison.Ordinal) < 0,
+                "settings tab section keys expose WorkType clothing and per-tab auto-import sections");
 
             string rulesTab = File.ReadAllText(rulesTabPath);
             Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection", StringComparison.Ordinal) >= 0
@@ -1276,7 +1288,10 @@ namespace OrderedWork.Tests
 
             string[] keys =
             {
-                "OrderedWork.Config.General.AutoImportSection",
+                "OrderedWork.Config.AutoImport.TagsSection",
+                "OrderedWork.Config.AutoImport.SchedulerSection",
+                "OrderedWork.Config.AutoImport.FocusSection",
+                "OrderedWork.Config.SettingsTab.Scheduler",
                 "OrderedWork.Config.Rules.WorkTypeClothingSection",
                 "OrderedWork.Config.AutoImport.Info",
                 "OrderedWork.Config.AutoImport.TagsTitle",
@@ -1295,7 +1310,6 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.AutoImport.ListDisabledTip",
                 "OrderedWork.Config.AutoImport.EmptyList",
                 "OrderedWork.Config.AutoImport.ListLabel",
-                "OrderedWork.Config.AutoImport.PendingSystemsNote",
                 "OrderedWork.Config.Rules.WorkTypeClothing.Info",
                 "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "OrderedWork.Config.Rules.WorkTypeClothing.None",
@@ -1330,6 +1344,240 @@ namespace OrderedWork.Tests
                 Assert(loc.IndexOf("<OrderedWork.Config.AutoImport.IncludeWorkTypeTags>Incluir tags asignados a WorkTypes</OrderedWork.Config.AutoImport.IncludeWorkTypeTags>",
                         StringComparison.Ordinal) >= 0,
                     "include WorkType checkbox label is exact in " + language);
+            }
+        }
+
+        private static void TestConfigModR2TabsAndPlacement()
+        {
+            string root = FindRepoRoot();
+            AssertEqual("Scheduler",
+                SettingsTabs.LabelFallback((int)SettingsModuleTab.SchedulerFocus));
+            AssertEqual("OrderedWork.Config.SettingsTab.Scheduler",
+                SettingsTabs.LabelKey((int)SettingsModuleTab.SchedulerFocus));
+            string[] allSections = SettingsTabs.AllSectionKeys();
+            AssertEqual(20, allSections.Length);
+            AssertEqual(allSections.Length,
+                allSections.Distinct(StringComparer.Ordinal).Count());
+            Assert(allSections.Contains("equipment-auto-import-tags"),
+                "Tags auto-import is mapped to the Equipment tab");
+            Assert(allSections.Contains("scheduler-auto-import"),
+                "Scheduler auto-import is mapped to the Scheduler tab");
+            Assert(allSections.Contains("focus-auto-import"),
+                "Focus auto-import is mapped to the Scheduler tab");
+            Assert(!allSections.Contains("general-auto-import"),
+                "The old combined General auto-import section is gone");
+            AssertEqual(1, allSections.Count(key => key == "equipment-auto-import-tags"));
+            AssertEqual(1, allSections.Count(key => key == "scheduler-auto-import"));
+            AssertEqual(1, allSections.Count(key => key == "focus-auto-import"));
+            AssertEqual(1, allSections.Count(key => key == "equipment-global-tags"));
+            AssertEqual(1, allSections.Count(key => key == "work-type-clothing-tags"));
+            AssertEqual(1, allSections.Count(key => key == "general-global-config"));
+
+            string settingsTabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            string autoImportPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.AutoImport.cs");
+            string generalTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GeneralTab.cs");
+            string rulesTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs");
+            string settingsTabs = File.ReadAllText(settingsTabsPath);
+            string autoImport = File.ReadAllText(autoImportPath);
+            string generalTab = File.ReadAllText(generalTabPath);
+            string rulesTab = File.ReadAllText(rulesTabPath);
+
+            Assert(settingsTabs.IndexOf("TagsAutoImportSection = \"equipment-auto-import-tags\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("SchedulerAutoImportSection = \"scheduler-auto-import\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("FocusAutoImportSection = \"focus-auto-import\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("AutoImportSection = \"general-auto-import\"",
+                        StringComparison.Ordinal) < 0,
+                "section keys use per-system auto-import names without the General combined key");
+
+            string equipmentTab = Between(settingsTabs, "private void DrawEquipmentTab",
+                "private static readonly List<int> KnownQualitySlots");
+            Assert(equipmentTab.IndexOf("SettingsTabs.EquipmentSection", StringComparison.Ordinal) >= 0
+                    && equipmentTab.IndexOf("SettingsTabs.EquipmentQualityColorsSection",
+                        StringComparison.Ordinal) >= 0
+                    && equipmentTab.IndexOf("SettingsTabs.TagsAutoImportSection",
+                        StringComparison.Ordinal) >= 0
+                    && equipmentTab.IndexOf("DrawTagsAutoImportSection(list)",
+                        StringComparison.Ordinal) >= 0
+                    && equipmentTab.IndexOf("SettingsTabs.GlobalTagManagerSection",
+                        StringComparison.Ordinal) >= 0,
+                "Equipment tab places the Tags auto-import section next to the global tag library");
+            Assert(equipmentTab.IndexOf("SettingsTabs.TagsAutoImportSection",
+                        StringComparison.Ordinal)
+                    < equipmentTab.IndexOf("SettingsTabs.GlobalTagManagerSection",
+                        StringComparison.Ordinal),
+                "Tags auto-import section is placed before the global tag library in Equipment");
+
+            string schedulerTab = Between(settingsTabs, "private void DrawSchedulerFocusTab",
+                "private void DrawZonesSafeZonesTab");
+            Assert(schedulerTab.IndexOf("SettingsTabs.SchedulerFocusSection",
+                        StringComparison.Ordinal) >= 0
+                    && schedulerTab.IndexOf("SettingsTabs.SchedulerAutoImportSection",
+                        StringComparison.Ordinal) >= 0
+                    && schedulerTab.IndexOf("DrawSchedulerAutoImportSection(list)",
+                        StringComparison.Ordinal) >= 0
+                    && schedulerTab.IndexOf("SettingsTabs.FocusAutoImportSection",
+                        StringComparison.Ordinal) >= 0
+                    && schedulerTab.IndexOf("DrawFocusAutoImportSection(list)",
+                        StringComparison.Ordinal) >= 0,
+                "Scheduler tab hosts Scheduler/Focus settings plus separate Scheduler and Focus auto-import sections");
+            Assert(schedulerTab.IndexOf("SettingsTabs.SchedulerAutoImportSection",
+                        StringComparison.Ordinal)
+                    < schedulerTab.IndexOf("SettingsTabs.FocusAutoImportSection",
+                        StringComparison.Ordinal),
+                "Scheduler auto-import precedes the separate Focus auto-import section");
+
+            string advancedTab = Between(settingsTabs, "private void DrawAdvancedDiagnosticsTab",
+                "        }\n    }\n}");
+            Assert(advancedTab.IndexOf("SettingsTabs.DiagnosticsSection", StringComparison.Ordinal) >= 0
+                    && advancedTab.IndexOf("SettingsTabs.GlobalConfigSection",
+                        StringComparison.Ordinal) >= 0
+                    && advancedTab.IndexOf("DrawGlobalConfigSection(list)",
+                        StringComparison.Ordinal) >= 0,
+                "Advanced tab keeps diagnostics plus full global configuration");
+
+            Assert(generalTab.IndexOf("SettingsTabs.AutoImportSection", StringComparison.Ordinal) < 0
+                    && generalTab.IndexOf("DrawAutoImportSection", StringComparison.Ordinal) < 0,
+                "General tab has no combined auto-import section");
+            Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection",
+                        StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType clothing template stays in the WorkType tab");
+
+            Assert(autoImport.IndexOf("DrawAutoImportSection(", StringComparison.Ordinal) < 0
+                    && autoImport.IndexOf("DrawTagsAutoImportSection", StringComparison.Ordinal) >= 0
+                    && autoImport.IndexOf("DrawSchedulerAutoImportSection", StringComparison.Ordinal) >= 0
+                    && autoImport.IndexOf("DrawFocusAutoImportSection", StringComparison.Ordinal) >= 0
+                    && autoImport.IndexOf("PendingSystemsNote", StringComparison.Ordinal) < 0,
+                "auto-import exposes separate per-system draw methods and no obsolete combined note");
+
+            string[] sectionTitleKeys =
+            {
+                "OrderedWork.Config.AutoImport.TagsSection",
+                "OrderedWork.Config.AutoImport.SchedulerSection",
+                "OrderedWork.Config.AutoImport.FocusSection"
+            };
+            string[] allLanguageFiles = { "English", "Spanish", "SpanishLatin" };
+            foreach (string language in allLanguageFiles)
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in sectionTitleKeys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "R2 localization " + language + " defines " + key);
+                }
+                Assert(loc.IndexOf("<OrderedWork.Config.SettingsTab.Scheduler>",
+                            StringComparison.Ordinal) >= 0,
+                    "R2 localization " + language + " defines the Scheduler tab label");
+                Assert(loc.IndexOf("OrderedWork.Config.General.AutoImportSection",
+                            StringComparison.Ordinal) < 0
+                        && loc.IndexOf("OrderedWork.Config.AutoImport.PendingSystemsNote",
+                            StringComparison.Ordinal) < 0,
+                    "R2 localization " + language + " drops obsolete auto-import keys");
+            }
+            string englishLoc = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            Assert(englishLoc.IndexOf(
+                        "<OrderedWork.Config.SettingsTab.Scheduler>Scheduler</OrderedWork.Config.SettingsTab.Scheduler>",
+                        StringComparison.Ordinal) >= 0,
+                "English Scheduler tab label is one word");
+            foreach (string language in new[] { "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf(
+                            "<OrderedWork.Config.SettingsTab.Scheduler>Planificador</OrderedWork.Config.SettingsTab.Scheduler>",
+                            StringComparison.Ordinal) >= 0,
+                    "Spanish Scheduler tab label uses one word in " + language);
+            }
+        }
+
+        private static void TestUiCheckboxRowGeometryAndSourceGuard()
+        {
+            AssertEqualFloat(UiSpacing.ControlHeight, UiCheckboxRowMetrics.RowHeight);
+            AssertEqualFloat(UiSpacing.IconMedium, UiCheckboxRowMetrics.IconSize);
+            CheckboxRowLayout layout = UiCheckboxRowMetrics.Layout(300f,
+                UiCheckboxRowMetrics.RowHeight);
+            Assert(layout.IconX >= 0f && layout.IconX < layout.LabelX,
+                "checkbox icon is left of the label");
+            Assert(layout.IconX + layout.IconSize <= layout.LabelX + 0.001f,
+                "checkbox icon ends before the label starts");
+            Assert(layout.LeaderWidth > 0f
+                    && layout.LeaderX >= layout.IconX + layout.IconSize
+                    && layout.LeaderX + layout.LeaderWidth <= layout.LabelX + 0.001f,
+                "leader line bridges the checkbox and the label");
+            Assert(layout.LabelWidth > 0f
+                    && layout.LabelX + layout.LabelWidth <= 300f + 0.001f,
+                "label width stays inside the row");
+            Assert(layout.SeparatorWidth == 300f && layout.SeparatorHeight > 0f,
+                "subtle separator spans the row width");
+            CheckboxRowLayout narrow = UiCheckboxRowMetrics.Layout(20f,
+                UiCheckboxRowMetrics.RowHeight);
+            Assert(narrow.IconX >= 0f && narrow.LabelWidth >= 0f
+                    && narrow.LeaderWidth >= 0f,
+                "narrow rows clamp geometry without negative extents");
+            Assert(narrow.IconX + narrow.IconSize <= 20f + 0.001f,
+                "narrow row keeps the checkbox inside its width");
+
+            string root = FindRepoRoot();
+            string helperPath = Path.Combine(root, "Source", "UI", "Layout",
+                "UiCheckboxRow.cs");
+            Assert(File.Exists(helperPath), "shared checkbox row helper exists");
+            string helper = File.ReadAllText(helperPath);
+            foreach (string marker in new[]
+            {
+                "Mouse.IsOver(row)",
+                "Widgets.DrawHighlight(row)",
+                "UiColors.BorderDefault",
+                "Widgets.DrawBoxSolid",
+                "Widgets.Checkbox(",
+                "Widgets.LabelEllipses",
+                "TooltipHandler.TipRegion(row, tooltip)",
+                "Widgets.ButtonInvisible(row)",
+                "value = !value",
+                "disabled",
+                "Listing_Standard",
+                "UiSpacing.ControlHeight",
+                "UiSpacing.IconMedium",
+                "UiSpacing.Pad",
+                "UiSpacing.Small"
+            })
+            {
+                Assert(helper.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "checkbox row helper marker exists: " + marker);
+            }
+            Assert(helper.IndexOf("CheckboxLabeled", StringComparison.Ordinal) < 0,
+                "shared checkbox row helper never falls back to vanilla CheckboxLabeled");
+
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Source", "Mod"),
+                "*.cs", SearchOption.AllDirectories))
+            {
+                string source = File.ReadAllText(file);
+                Assert(source.IndexOf("CheckboxLabeled", StringComparison.Ordinal) < 0,
+                    "Config Mod source has no direct CheckboxLabeled: " + file);
+                Assert(source.IndexOf("Widgets.Checkbox", StringComparison.Ordinal) < 0,
+                    "Config Mod source has no direct Widgets.Checkbox: " + file);
+            }
+            string[] configModFiles =
+            {
+                "OrderedWorkMod.GeneralTab.cs",
+                "OrderedWorkMod.RulesTab.cs",
+                "OrderedWorkMod.SettingsTabs.cs",
+                "OrderedWorkMod.AutoImport.cs"
+            };
+            foreach (string name in configModFiles)
+            {
+                string source = File.ReadAllText(Path.Combine(root, "Source", "Mod", name));
+                Assert(source.IndexOf("UiCheckboxRow.Draw", StringComparison.Ordinal) >= 0,
+                    "Config Mod checkbox usage migrates to UiCheckboxRow.Draw: " + name);
             }
         }
 
@@ -11430,7 +11678,7 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.SettingsTab.General",
                 "OrderedWork.Config.SettingsTab.ClothingEquipment",
                 "OrderedWork.Config.SettingsTab.WorkType",
-                "OrderedWork.Config.SettingsTab.SchedulerFocus",
+                "OrderedWork.Config.SettingsTab.Scheduler",
                 "OrderedWork.Config.SettingsTab.ZonesSafeZones",
                 "OrderedWork.Config.SettingsTab.AdvancedDiagnostics"
             }, SettingsTabs.LabelKeys);
@@ -11439,7 +11687,7 @@ namespace OrderedWork.Tests
                 "General",
                 "Equipment",
                 "WorkType",
-                "Focus",
+                "Scheduler",
                 "Zones",
                 "Advanced"
             }, SettingsTabs.LabelFallbacks);
@@ -11447,7 +11695,6 @@ namespace OrderedWork.Tests
             AssertSequence(new[]
             {
                 "general-core",
-                "general-auto-import",
                 "general-work-control",
                 "general-profiles",
                 "general-danger"
@@ -11456,6 +11703,7 @@ namespace OrderedWork.Tests
             {
                 "general-equipment",
                 "equipment-quality-colors",
+                "equipment-auto-import-tags",
                 "equipment-global-tags"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.ClothingEquipment));
             AssertSequence(new[]
@@ -11467,14 +11715,18 @@ namespace OrderedWork.Tests
                 "split-merge-order",
                 "skill-capacity-colors"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.WorkType));
-            AssertSequence(new[] { "scheduler-focus" },
-                SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
+            AssertSequence(new[]
+            {
+                "scheduler-focus",
+                "scheduler-auto-import",
+                "focus-auto-import"
+            }, SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
             AssertSequence(new[] { "general-safezones" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.ZonesSafeZones));
             AssertSequence(new[] { "general-diagnostics", "general-global-config" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(18, allSections.Length);
+            AssertEqual(20, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
