@@ -2,15 +2,16 @@
 
 Last updated: **2026-12-24**
 Version: `0.3.0-alpha.339`
-Automated state: build **0/0**, tests **439/439**, localization **0/0**.
+Automated state: build **0/0**, tests **450/450**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
 - [x] Core/profile build clean.
-- [x] 439 tests pass.
+- [x] 450 tests pass.
 - [x] Per-save config/import-export Batch 4 (T8 Scheduler): pure Core `SchedulePresetData`/`SchedulePresetJsonStore`/`SaveScheduleConfig`/rules/local store/cache and `SchedulePresetSnapshotService` (fixed global `schedules` export/import/replace with strict reads, conflict/explicit global replace, fresh-Guid local copies with readable unique names, target/confirm replace, pre-import backups and missing-def warnings), additive `saveScheduleConfig` Scribe block with one-time copy migration and new-save Scheduler auto-import seeding (None/List/All), save-local `SchedulePresetStore` routing with explicit `*Library` methods and lifecycle/cache invalidation, dangling-safe local delete, `Dialog_SchedulePreset` Save/Export/Save & Export + Import/Import & Replace UI with shared validation and blocking conflict/replace modals, EN/ES/ES-LatAm keys and 11 focused tests (suite 439).
+- [x] Per-save config/import-export Batch 5 (T9 Focus): pure Core `FocusPresetData`/`FocusPresetJsonStore`/`SaveFocusConfig`/rules/local store/cache and `FocusPresetSnapshotService` (fixed global `focus` export/import/replace with strict reads, conflict/explicit global replace, fresh-Guid local copies with readable unique names, target/confirm replace, pre-import backups and missing-def warnings), additive `saveFocusConfig` Scribe block with one-time copy migration and new-save Focus auto-import seeding (None/List/All), save-local `WorkFocusPresetStore` routing with explicit `*Library` methods and lifecycle/cache invalidation, preset-only local delete, `Dialog_FocusPreset` Save/Export/Save & Export + Import/Import & Replace UI with shared validation and blocking conflict/replace modals, EN/ES/ES-LatAm keys and 11 focused tests (suite 450).
 - [x] Per-save config/import-export Batch 3b: Config Mod Equipment tab global tag library section + `Dialog_GlobalEquipmentTagManager` (strict list refresh, invalid-file alert/log, New/Edit via library-mode editor, Delete and Replace content with blocking confirm modals naming the target, global-only delete/replace preserving target name/id and local save isolation), library-mode `Dialog_EquipmentEditor`/`Dialog_EquipmentSetLoad`/`Dialog_EquipmentSetName` over the fixed global library with shared validation, strict reads and invalid-abort behavior, core `TryLoadGlobalTag`/`DeleteGlobalTag`/`ReplaceGlobalTagContent`, host cache invalidation and EN/ES/ES-LatAm keys/source tests (suite 428).
 - [x] Per-save equipment config container + one-time copy migration/seeding (T4, suite 397).
 - [x] Per-save equipment store routing + explicit library methods + save-local WorkType→set runtime/UI resolution, delete reference cleanup and lifecycle/cache invalidation (T5, suite 405).

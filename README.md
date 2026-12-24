@@ -16,9 +16,11 @@ New-save equipment seeding now follows the Config Mod → General auto-import se
 
 Scheduler presets now follow the same per-save model (Batch 4): an additive `saveScheduleConfig` block stores save-local schedule presets (unknown `TimeAssignmentDef` defNames preserved); existing saves copy the global `schedules` library once and new saves seed from Config Mod → General → Scheduler auto-import (`Ninguno/Lista/Todo` + selected list) at `StartedNewGame`, with no re-sync after the marker. In-game `SchedulePresetStore` routes reads/writes to the save-local container while explicit `LoadLibraryAll`/`SaveLibrary`/`DeleteLibrary` use the fixed global folder; deleting a local preset leaves pawn `schedulePresetId` links dangling-safe. `Dialog_SchedulePreset` adds Save/Export/Save & Export over the fixed global library (shared name validation, blocking replace-or-cancel conflict modal) and Load Import/Import & Replace (refreshed global picker, optional validated name/readable suffix, target-first destructive confirmation, pre-import backups and missing-def warnings); invalid or unreadable files alert/log and abort with no mutation. Work preset import remains absent.
 
+Focus presets now follow the same per-save model (Batch 5): an additive `saveFocusConfig` block stores save-local focus presets (unknown `WorkTypeDef` defNames preserved); existing saves copy the global `focus` library once and new saves seed from Config Mod → General → Focus auto-import (`Ninguno/Lista/Todo` + selected list) at `StartedNewGame`, with no re-sync after the marker. In-game `WorkFocusPresetStore` routes reads/writes to the save-local container while explicit `LoadLibraryAll`/`SaveLibrary`/`DeleteLibrary` use the fixed global folder; local deletion only removes the preset and never touches pawn data. `Dialog_FocusPreset` adds Save/Export/Save & Export over the fixed global library (shared name validation, blocking replace-or-cancel conflict modal) and Load Import/Import & Replace (refreshed global picker, optional validated name/readable suffix, target-first destructive confirmation, pre-import backups and missing-def warnings); invalid or unreadable files alert/log and abort with no mutation. Work preset import remains absent.
+
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **439/439 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **450/450 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -54,7 +56,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 439 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 450 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 
@@ -66,3 +68,7 @@ Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 - [Credits](docs/reference/credits.md) — compatibility references and licensing posture.
 
 Historical material lives under [docs/explanation/archive](docs/explanation/archive/).
+
+## License and contributing
+
+Ordered Work is released under the [MIT License](LICENSE) (code and assets), copyright 2026 nightmare123487. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). The public repository is [Abysmal683/OrderedWork](https://github.com/Abysmal683/OrderedWork).

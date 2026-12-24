@@ -33,6 +33,10 @@ namespace OrderedWork.Data
         private SaveScheduleConfig localScheduleConfig = new SaveScheduleConfig();
         private SaveScheduleConfigScribe scribedScheduleConfig = new SaveScheduleConfigScribe();
         private bool seedNewGameScheduleConfig;
+        // T9: per-save focus configuration (local focus presets).
+        private SaveFocusConfig localFocusConfig = new SaveFocusConfig();
+        private SaveFocusConfigScribe scribedFocusConfig = new SaveFocusConfigScribe();
+        private bool seedNewGameFocusConfig;
 
         /// <summary>T5 accessor: save-local equipment sets.</summary>
         public List<EquipmentSet> LocalEquipmentSets => LocalEquipmentConfig.EquipmentSets;
@@ -71,6 +75,33 @@ namespace OrderedWork.Data
         }
 
         public bool ScheduleConfigInitialized => LocalScheduleConfig.Initialized;
+
+        /// <summary>T9 accessor: save-local focus presets.</summary>
+        public List<FocusPresetData> LocalFocusPresets => LocalFocusConfig.Presets;
+
+        public SaveFocusConfig LocalFocusConfig
+        {
+            get
+            {
+                if (localFocusConfig == null)
+                {
+                    localFocusConfig = new SaveFocusConfig();
+                }
+                return localFocusConfig;
+            }
+        }
+
+        public bool FocusConfigInitialized => LocalFocusConfig.Initialized;
+
+        /// <summary>
+        /// T9: deletes a save-local focus preset. Focus presets are referenced
+        /// only by their preset dialog, so deletion never touches pawn data or
+        /// the global library.
+        /// </summary>
+        public bool DeleteLocalFocusPreset(string? id)
+        {
+            return SaveFocusConfigRules.DeletePreset(LocalFocusConfig, id);
+        }
 
         /// <summary>
         /// T8: deletes a save-local schedule preset. Pawn schedulePresetId links
@@ -128,6 +159,7 @@ namespace OrderedWork.Data
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();
+            WorkFocusPresetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
         }
 
@@ -138,8 +170,10 @@ namespace OrderedWork.Data
             EquipmentCatalogBuilder.Invalidate();
             EnsureEquipmentConfigInitialized();
             EnsureScheduleConfigInitialized();
+            EnsureFocusConfigInitialized();
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();
+            WorkFocusPresetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
@@ -155,18 +189,22 @@ namespace OrderedWork.Data
             EquipmentCatalogBuilder.Invalidate();
             seedNewGameEquipmentConfig = true;
             seedNewGameScheduleConfig = true;
+            seedNewGameFocusConfig = true;
             try
             {
                 EnsureEquipmentConfigInitialized();
                 EnsureScheduleConfigInitialized();
+                EnsureFocusConfigInitialized();
             }
             finally
             {
                 seedNewGameEquipmentConfig = false;
                 seedNewGameScheduleConfig = false;
+                seedNewGameFocusConfig = false;
             }
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();
+            WorkFocusPresetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
             SafeZoneStore.NotifyGameContextChanged();
@@ -201,6 +239,7 @@ namespace OrderedWork.Data
             {
                 SyncEquipmentConfigToScribe();
                 SyncScheduleConfigToScribe();
+                SyncFocusConfigToScribe();
             }
             Scribe_Collections.Look(ref entries, "entries", LookMode.Deep);
             Scribe_Collections.Look(ref dressingAnchors, "dressingAnchors", LookMode.Deep);
@@ -211,6 +250,7 @@ namespace OrderedWork.Data
             Scribe_Values.Look(ref initialized, "initialized", false);
             Scribe_Deep.Look(ref scribedEquipmentConfig, "saveEquipmentConfig");
             Scribe_Deep.Look(ref scribedScheduleConfig, "saveScheduleConfig");
+            Scribe_Deep.Look(ref scribedFocusConfig, "saveFocusConfig");
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && entries == null)
             {
@@ -236,6 +276,11 @@ namespace OrderedWork.Data
                     scribedScheduleConfig = new SaveScheduleConfigScribe();
                 }
                 scribedScheduleConfig.EnsureCollections();
+                if (scribedFocusConfig == null)
+                {
+                    scribedFocusConfig = new SaveFocusConfigScribe();
+                }
+                scribedFocusConfig.EnsureCollections();
                 // R48 S77: a missing shared list resolves to the default [Home]; a
                 // stored explicit empty list stays empty.
                 safeZoneNames = safeZoneNames == null
@@ -247,6 +292,7 @@ namespace OrderedWork.Data
             {
                 LoadEquipmentConfigFromScribe();
                 LoadScheduleConfigFromScribe();
+                LoadFocusConfigFromScribe();
                 Cleanup();
             }
         }
@@ -295,6 +341,29 @@ namespace OrderedWork.Data
                 scribedScheduleConfig = new SaveScheduleConfigScribe();
             }
             scribedScheduleConfig.Apply(localScheduleConfig);
+        }
+
+        private void LoadFocusConfigFromScribe()
+        {
+            if (scribedFocusConfig == null)
+            {
+                scribedFocusConfig = new SaveFocusConfigScribe();
+            }
+            localFocusConfig = scribedFocusConfig.ToConfig();
+            scribedFocusConfig.Apply(localFocusConfig);
+        }
+
+        private void SyncFocusConfigToScribe()
+        {
+            if (localFocusConfig == null)
+            {
+                localFocusConfig = new SaveFocusConfig();
+            }
+            if (scribedFocusConfig == null)
+            {
+                scribedFocusConfig = new SaveFocusConfigScribe();
+            }
+            scribedFocusConfig.Apply(localFocusConfig);
         }
 
         /// <summary>
@@ -360,6 +429,76 @@ namespace OrderedWork.Data
             foreach (SchedulePreset preset in SchedulePresetStore.LoadLibraryAll())
             {
                 SchedulePresetData? data = SchedulePresetStore.ToData(preset);
+                if (data != null)
+                {
+                    result.Add(data);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// T9 one-time copy migration/seeding for the save-local focus config.
+        /// Only reads the fixed global focus library while the marker is absent;
+        /// initialized saves never re-sync. Called from lifecycle hooks only.
+        /// </summary>
+        private void EnsureFocusConfigInitialized()
+        {
+            if (localFocusConfig == null)
+            {
+                localFocusConfig = new SaveFocusConfig();
+            }
+            if (!SaveFocusConfigRules.ShouldSeedFromSource(localFocusConfig))
+            {
+                return;
+            }
+            if (seedNewGameFocusConfig)
+            {
+                SeedNewSaveFocusConfig();
+                return;
+            }
+            List<FocusPresetData> source = LoadGlobalFocusPresets();
+            localFocusConfig = SaveFocusConfigRules.CreateFromSource(
+                source,
+                initialized: true);
+            SyncFocusConfigToScribe();
+        }
+
+        /// <summary>
+        /// T9 new-save seeding: honors the Focus auto-import settings
+        /// (None/List/All + selected list) once on StartedNewGame; existing
+        /// saves keep the one-time copy-all migration above.
+        /// </summary>
+        private void SeedNewSaveFocusConfig()
+        {
+            OrderedWorkSettings settings = OrderedWorkMod.Settings ?? new OrderedWorkSettings();
+            List<FocusPresetData> source = LoadGlobalFocusPresets();
+            SaveFocusConfig seeded = new SaveFocusConfig
+            {
+                SchemaVersion = SaveFocusConfig.CurrentSchemaVersion,
+                Initialized = true
+            };
+            FocusNewSaveAutoImportResult result =
+                SaveFocusConfigRules.SeedNewSaveFromAutoImport(
+                    seeded,
+                    source,
+                    AutoImportRules.NormalizeMode(settings.autoImportFocusMode),
+                    settings.autoImportFocusList);
+            if (result.MissingSelectedNames.Count > 0)
+            {
+                Log.Warning("[Ordered Work] New-save focus auto-import skipped missing global focus presets: "
+                    + string.Join(", ", result.MissingSelectedNames));
+            }
+            localFocusConfig = seeded;
+            SyncFocusConfigToScribe();
+        }
+
+        private static List<FocusPresetData> LoadGlobalFocusPresets()
+        {
+            List<FocusPresetData> result = new List<FocusPresetData>();
+            foreach (WorkFocusPreset preset in WorkFocusPresetStore.LoadLibraryAll())
+            {
+                FocusPresetData? data = WorkFocusPresetStore.ToData(preset);
                 if (data != null)
                 {
                     result.Add(data);
@@ -543,6 +682,7 @@ namespace OrderedWork.Data
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();
+            WorkFocusPresetStore.NotifyGameContextChanged();
             DressingAnchorService.Reconcile(this);
             PolicyValidation.NormalizeSafeZoneMapOverrides(safeZoneMapOverrides);
             if (entries == null)

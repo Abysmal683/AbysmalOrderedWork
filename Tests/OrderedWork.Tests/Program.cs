@@ -190,6 +190,17 @@ namespace OrderedWork.Tests
             Run("Schedule snapshot pre-import backup is written and backup failure aborts", TestScheduleSnapshotBackupCreatedAndFailureAborts);
             Run("Schedule transfer UI wiring and localization stay connected", TestScheduleTransferUiWiringAndLocalization);
             Run("Schedule per-save lifecycle source guards pin Scribe store and cache invalidation", TestSchedulePerSaveLifecycleSourceGuards);
+            Run("Per-save focus config copies presets preserving unknown WorkType defs", TestSaveFocusConfigCopyIsolationAndUnknownDefs);
+            Run("Per-save focus config migrates once and never re-syncs after the marker", TestSaveFocusConfigMigrationAndNoResync);
+            Run("Per-save focus config new-save seeding honors None List and All", TestSaveFocusConfigNewSaveSeedingModes);
+            Run("Per-save focus local store bumps revision and resolves dangling ids safely", TestSaveFocusConfigLocalStoreAndDanglingReferences);
+            Run("Focus snapshot export creates updates and replaces global library records", TestFocusSnapshotExportConflictAndReplaceGlobal);
+            Run("Focus snapshot import creates fresh local copies with readable unique names", TestFocusSnapshotImportFreshCopyAndNames);
+            Run("Focus snapshot replace local content requires confirmation and keeps target identity", TestFocusSnapshotReplaceLocalContentRequiresConfirm);
+            Run("Focus snapshot invalid library files abort with no local mutation", TestFocusSnapshotInvalidFilesAbortWithoutMutation);
+            Run("Focus snapshot pre-import backup is written and backup failure aborts", TestFocusSnapshotBackupCreatedAndFailureAborts);
+            Run("Focus transfer UI wiring and localization stay connected", TestFocusTransferUiWiringAndLocalization);
+            Run("Focus per-save lifecycle source guards pin Scribe store and cache invalidation", TestFocusPerSaveLifecycleSourceGuards);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -17055,6 +17066,965 @@ namespace OrderedWork.Tests
                         && text.IndexOf("static Thing", StringComparison.Ordinal) < 0
                         && text.IndexOf("static Game ", StringComparison.Ordinal) < 0,
                     "schedule per-save code keeps no static Pawn/Thing/Game caches: " + path);
+            }
+        }
+
+        private static FocusPresetData FocusTestPreset(string id, string name,
+            params string[] firstHourFocus)
+        {
+            FocusPresetData preset = new FocusPresetData { Id = id, Name = name };
+            for (int hour = 0; hour < FocusPresetData.SlotCount; hour++)
+            {
+                preset.Slots[hour] = new List<string>();
+            }
+            if (firstHourFocus != null)
+            {
+                preset.Slots[0] = new List<string>(firstHourFocus);
+            }
+            return preset;
+        }
+
+        private static void TestSaveFocusConfigCopyIsolationAndUnknownDefs()
+        {
+            FocusPresetData source = FocusTestPreset("f1", "  Day  ",
+                "Cook", "MissingModWork", "Cook");
+            source.SchemaVersion = 1;
+            source.Slots[23] = new List<string> { "Sleep", "GhostWork" };
+            List<FocusPresetData> sources = new List<FocusPresetData>
+            {
+                source,
+                null,
+                new FocusPresetData { Id = "f1", Name = "Duplicate" },
+                new FocusPresetData
+                {
+                    Id = "f2",
+                    Name = "Night",
+                    Slots = null
+                }
+            };
+
+            List<FocusPresetData> copies = SaveFocusConfigRules.CopyPresets(sources);
+
+            AssertEqual(2, copies.Count);
+            FocusPresetData copy = copies[0];
+            Assert(!ReferenceEquals(source, copy), "focus copy is a distinct instance");
+            AssertEqual("f1", copy.Id);
+            AssertEqual("  Day  ", copy.Name);
+            AssertEqual(FocusPresetData.SlotCount, copy.Slots.Count);
+            AssertSequence(new[] { "Cook", "MissingModWork" }, copy.Slots[0]);
+            AssertSequence(new[] { "Sleep", "GhostWork" }, copy.Slots[23]);
+            AssertEqual(FocusPresetData.SlotCount, copies[1].Slots.Count);
+            copy.Slots[0][0] = "Changed";
+            copy.Slots[23].Add("Other");
+            copy.Name = "Changed";
+            AssertSequence(new[] { "Cook", "MissingModWork", "Cook" }, source.Slots[0]);
+            AssertSequence(new[] { "Sleep", "GhostWork" }, source.Slots[23]);
+            AssertEqual("  Day  ", source.Name);
+
+            SaveFocusConfig empty = new SaveFocusConfig
+            {
+                SchemaVersion = 0,
+                Presets = null
+            };
+            SaveFocusConfigRules.Normalize(empty);
+            AssertEqual(SaveFocusConfig.CurrentSchemaVersion, empty.SchemaVersion);
+            AssertEqual(0, empty.Presets.Count);
+
+            SaveFocusConfig duplicated = new SaveFocusConfig
+            {
+                Presets = new List<FocusPresetData>
+                {
+                    source,
+                    null,
+                    new FocusPresetData { Id = "f1", Name = "Duplicate" }
+                }
+            };
+            SaveFocusConfigRules.Normalize(duplicated);
+            AssertEqual(1, duplicated.Presets.Count);
+            AssertEqual("f1", duplicated.Presets[0].Id);
+            AssertEqual("  Day  ", duplicated.Presets[0].Name);
+            Assert(duplicated.Presets[0].Slots != null
+                    && duplicated.Presets[0].Slots.Count == FocusPresetData.SlotCount,
+                "normalize fills focus slots");
+        }
+
+        private static void TestSaveFocusConfigMigrationAndNoResync()
+        {
+            FocusPresetData unknown = FocusTestPreset("f-unknown", "Modded",
+                "Cook", "UnknownWorkType");
+            List<FocusPresetData> library = new List<FocusPresetData>
+            {
+                FocusTestPreset("f-day", "Day", "Doctor"),
+                unknown,
+                null
+            };
+
+            SaveFocusConfig migrated = SaveFocusConfigRules.MigrateIfNeeded(null, library);
+
+            Assert(migrated.Initialized, "missing save config migrates with the marker set");
+            AssertEqual(2, migrated.Presets.Count);
+            AssertEqual("f-day", migrated.Presets[0].Id);
+            AssertEqual("f-unknown", migrated.Presets[1].Id);
+            AssertSequence(new[] { "Cook", "UnknownWorkType" },
+                migrated.Presets[1].Slots[0]);
+            Assert(!ReferenceEquals(unknown, migrated.Presets[1]),
+                "migration copies global focus presets");
+
+            SaveFocusConfig unmarked = new SaveFocusConfig
+            {
+                Initialized = false,
+                Presets = new List<FocusPresetData>()
+            };
+            SaveFocusConfig copied = SaveFocusConfigRules.MigrateIfNeeded(unmarked, library);
+            Assert(copied.Initialized, "unmarked save config migrates once");
+            AssertEqual(2, copied.Presets.Count);
+
+            SaveFocusConfig initialized = new SaveFocusConfig
+            {
+                Initialized = true,
+                Presets = SaveFocusConfigRules.CopyPresets(library)
+            };
+            initialized.Presets[0].Name = "Local Edit";
+            List<FocusPresetData> changedLibrary = new List<FocusPresetData>
+            {
+                FocusTestPreset("f-day", "Global Renamed", "Doctor"),
+                FocusTestPreset("f-new", "New Global", "Cook")
+            };
+            SaveFocusConfig kept = SaveFocusConfigRules.MigrateIfNeeded(
+                initialized, changedLibrary);
+            Assert(ReferenceEquals(initialized, kept), "initialized config is kept");
+            AssertEqual(2, kept.Presets.Count);
+            AssertEqual("Local Edit", kept.Presets[0].Name);
+            Assert(!kept.Presets.Any(preset => preset.Id == "f-new"),
+                "initialized save config never re-syncs from the library");
+        }
+
+        private static void TestSaveFocusConfigNewSaveSeedingModes()
+        {
+            FocusPresetData day = FocusTestPreset("f-day", "Day",
+                "Cook", "MissingModWork");
+            FocusPresetData night = FocusTestPreset("f-night", "Night", "Sleep");
+            List<FocusPresetData> library = new List<FocusPresetData> { day, night, null };
+
+            SaveFocusConfig none = new SaveFocusConfig();
+            FocusNewSaveAutoImportResult noneResult =
+                SaveFocusConfigRules.SeedNewSaveFromAutoImport(none, library,
+                    AutoImportMode.None, new[] { "Day" });
+            Assert(none.Initialized, "None mode marks the focus config initialized");
+            AssertEqual(0, none.Presets.Count);
+            AssertEqual(0, noneResult.ImportedNames.Count);
+            AssertEqual(0, noneResult.MissingSelectedNames.Count);
+
+            SaveFocusConfig list = new SaveFocusConfig();
+            FocusNewSaveAutoImportResult listResult =
+                SaveFocusConfigRules.SeedNewSaveFromAutoImport(list, library,
+                    AutoImportMode.List, new[] { "Day", "Ghost" });
+            Assert(list.Initialized, "List mode marks the focus config initialized");
+            AssertEqual(1, list.Presets.Count);
+            AssertEqual("f-day", list.Presets[0].Id);
+            AssertEqual("Day", list.Presets[0].Name);
+            AssertSequence(new[] { "Cook", "MissingModWork" }, list.Presets[0].Slots[0]);
+            AssertSequence(new[] { "Day" }, listResult.ImportedNames);
+            AssertSequence(new[] { "Ghost" }, listResult.MissingSelectedNames);
+
+            SaveFocusConfig caseList = new SaveFocusConfig();
+            FocusNewSaveAutoImportResult caseResult =
+                SaveFocusConfigRules.SeedNewSaveFromAutoImport(caseList, library,
+                    AutoImportMode.List, new[] { "day" });
+            AssertEqual(0, caseList.Presets.Count);
+            AssertSequence(new[] { "day" }, caseResult.MissingSelectedNames);
+
+            SaveFocusConfig all = new SaveFocusConfig();
+            FocusNewSaveAutoImportResult allResult =
+                SaveFocusConfigRules.SeedNewSaveFromAutoImport(all, library,
+                    AutoImportMode.All, null);
+            Assert(all.Initialized, "All mode marks the focus config initialized");
+            AssertEqual(2, all.Presets.Count);
+            AssertEqual("f-day", all.Presets[0].Id);
+            AssertEqual("f-night", all.Presets[1].Id);
+            AssertSequence(new[] { "Sleep" }, all.Presets[1].Slots[0]);
+            AssertEqual(2, allResult.ImportedNames.Count);
+            AssertEqual(FocusPresetData.CurrentSchemaVersion, all.Presets[0].SchemaVersion);
+
+            SaveFocusConfig duplicateLibrary = new SaveFocusConfig();
+            SaveFocusConfigRules.SeedNewSaveFromAutoImport(duplicateLibrary,
+                new[] { day, day, night }, AutoImportMode.All, null);
+            AssertEqual(2, duplicateLibrary.Presets.Count);
+            Assert(!ReferenceEquals(day, duplicateLibrary.Presets[0]),
+                "seeded focus presets are independent copies");
+        }
+
+        private static void TestSaveFocusConfigLocalStoreAndDanglingReferences()
+        {
+            SaveFocusConfig config = new SaveFocusConfig();
+            SaveFocusConfigLocalStore store = new SaveFocusConfigLocalStore(config);
+            Assert(store.TryLoadById("missing") == null,
+                "unknown focus preset id resolves to null without throwing");
+            FocusPresetData preset = FocusTestPreset("local-1", "Local Day",
+                "Cook", "MissingModWork");
+            int revision = config.Revision;
+            Assert(store.Save(preset), "local focus preset saves");
+            Assert(config.Revision > revision, "local save bumps revision");
+            int savedRevision = config.Revision;
+            FocusPresetData? loaded = store.TryLoadById("local-1");
+            Assert(loaded != null, "local focus preset loads by id");
+            AssertEqual("Local Day", loaded.Name);
+            AssertSequence(new[] { "Cook", "MissingModWork" }, loaded.Slots[0]);
+            Assert(!ReferenceEquals(preset, loaded), "loaded preset is an independent copy");
+            loaded.Slots[0][0] = "Changed";
+            AssertSequence(new[] { "Cook", "MissingModWork" },
+                store.TryLoadById("local-1").Slots[0]);
+            Assert(store.Save(FocusTestPreset("local-1", "Local Day Updated")),
+                "update same id saves");
+            AssertEqual(1, store.LoadAll().Count);
+            AssertEqual(savedRevision + 1, config.Revision);
+            Assert(store.Delete("local-1"), "local preset delete succeeds");
+            Assert(store.TryLoadById("local-1") == null,
+                "deleted preset id resolves to null safely");
+            AssertEqual(0, store.LoadAll().Count);
+            int afterDelete = config.Revision;
+            Assert(!store.Delete("local-1"), "missing local delete is a no-op");
+            AssertEqual(afterDelete, config.Revision);
+        }
+
+        private static void TestFocusSnapshotExportConflictAndReplaceGlobal()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                FocusPresetJsonStore store = new FocusPresetJsonStore(library);
+                Assert(store.Save(FocusTestPreset("other-global", "Other", "Sleep")),
+                    "unrelated global focus saves");
+                string otherPath = store.PathFor("other-global");
+                string otherBefore = File.ReadAllText(otherPath);
+                FocusPresetSnapshotService service = new FocusPresetSnapshotService(
+                    library, backups);
+                FocusPresetData source = FocusTestPreset("local-focus", "  Day Plan  ",
+                    "Cook", "MissingModWork");
+                source.Slots[23] = new List<string> { "Doctor" };
+                Func<string, bool> known = name => name == "Cook";
+
+                ExportFocusPresetResult exported = service.ExportPresetToGlobal(
+                    source, isDefKnown: known);
+
+                Assert(exported.Success, "focus export succeeds: " + exported.Message);
+                AssertEqual(SnapshotTransferCode.None, exported.ErrorCode);
+                AssertEqual("local-focus", exported.GlobalId);
+                AssertEqual("Day Plan", exported.GlobalName);
+                Assert(exported.Path.Length > 0 && File.Exists(exported.Path),
+                    "export writes the global focus record immediately");
+                Assert(!File.Exists(exported.Path + ".tmp"), "atomic save leaves no temp file");
+                FocusPresetData? global = store.TryLoadById("local-focus");
+                Assert(global != null, "exported global focus loads");
+                AssertEqual("Day Plan", global.Name);
+                AssertSequence(new[] { "Cook", "MissingModWork" }, global.Slots[0]);
+                AssertSequence(new[] { "Doctor" }, global.Slots[23]);
+                Assert(exported.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModWork"),
+                    "export reports missing WorkType def warnings");
+                AssertEqual("  Day Plan  ", source.Name);
+                AssertEqual("", source.ModifiedUtc);
+                Assert(otherBefore == File.ReadAllText(otherPath),
+                    "unrelated global focus file is untouched");
+
+                ExportFocusPresetResult updated = service.ExportPresetToGlobal(
+                    FocusTestPreset("local-focus", "Day Plan", "Sleep"), isDefKnown: known);
+                Assert(updated.Success && updated.ReplacedExisting,
+                    "same id export updates the existing global record");
+                AssertEqual("local-focus", updated.GlobalId);
+                Assert(File.Exists(store.PathFor("local-focus") + ".bak"),
+                    "same id update keeps the existing .bak mechanism");
+                FocusPresetData? afterUpdate = store.TryLoadById("local-focus");
+                Assert(afterUpdate != null && afterUpdate.Slots[0].SequenceEqual(new[] { "Sleep" }),
+                    "same id update replaces content");
+
+                FocusPresetData conflictSource = FocusTestPreset("new-id", "Other", "Cook");
+                ExportFocusPresetResult conflict = service.ExportPresetToGlobal(conflictSource);
+                Assert(!conflict.Success, "same name with different id is a conflict");
+                AssertEqual(SnapshotTransferCode.NameConflict, conflict.ErrorCode);
+                AssertEqual("other-global", conflict.ConflictId);
+                AssertEqual("Other", conflict.ConflictName);
+                Assert(!File.Exists(store.PathFor("new-id")), "conflict writes no new global file");
+
+                FocusPresetData incoming = FocusTestPreset("new-id2", "Other", "Cook");
+                ExportFocusPresetResult missingReplace = service.ExportPresetToGlobal(
+                    incoming, replaceGlobalId: "missing-target");
+                Assert(!missingReplace.Success, "explicit replace target must exist");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingReplace.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-id2")),
+                    "missing replace target writes nothing");
+
+                ExportFocusPresetResult replaced = service.ExportPresetToGlobal(
+                    incoming, replaceGlobalId: "other-global");
+                Assert(replaced.Success, "explicit global replace succeeds: " + replaced.Message);
+                Assert(replaced.ReplacedExisting, "explicit global replace reports replacement");
+                AssertEqual("other-global", replaced.GlobalId);
+                AssertEqual("Other", replaced.GlobalName);
+                FocusPresetData? after = store.TryLoadById("other-global");
+                Assert(after != null && after.Id == "other-global" && after.Name == "Other",
+                    "global replace preserves the existing global name and id");
+                AssertSequence(new[] { "Cook" }, after.Slots[0]);
+                Assert(!File.Exists(store.PathFor("new-id2")),
+                    "global replace never writes under the incoming id");
+                AssertEqual(2, store.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestFocusSnapshotImportFreshCopyAndNames()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                FocusPresetJsonStore store = new FocusPresetJsonStore(library);
+                FocusPresetData global = FocusTestPreset("global-day", "Day Plan",
+                    "Cook", "MissingModWork");
+                global.Slots[23] = new List<string> { "Doctor" };
+                Assert(store.Save(global), "global focus source saves");
+                string globalPath = store.PathFor("global-day");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveFocusConfig config = SaveFocusConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        FocusTestPreset("local-day", "Day Plan", "Sleep"),
+                        FocusTestPreset("local-other", "Other", "Sleep")
+                    },
+                    initialized: true);
+                int revision = config.Revision;
+                FocusPresetSnapshotService service = new FocusPresetSnapshotService(
+                    library, backups);
+                Func<string, bool> known = name => name == "Cook";
+
+                ImportFocusPresetResult first = service.ImportPresetFromGlobal(
+                    config, "global-day", null, known);
+
+                Assert(first.Success, "focus import succeeds: " + first.Message);
+                Assert(first.LocalPreset != null, "import returns the fresh local preset");
+                Assert(first.LocalPreset.Id != "global-day", "import creates a fresh id");
+                Assert(!string.IsNullOrWhiteSpace(first.LocalPreset.Id), "fresh id is non-empty");
+                AssertEqual("Day Plan (Imported)", first.LocalPreset.Name);
+                AssertSequence(new[] { "Cook", "MissingModWork" }, first.LocalPreset.Slots[0]);
+                AssertSequence(new[] { "Doctor" }, first.LocalPreset.Slots[23]);
+                Assert(first.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModWork"),
+                    "import reports missing WorkType def warnings while keeping the name");
+                Assert(config.Revision > revision, "import bumps the local revision");
+                SaveFocusConfigLocalStore local = new SaveFocusConfigLocalStore(config);
+                Assert(local.TryLoadById(first.LocalPreset.Id) != null,
+                    "imported preset persists in the save container");
+                Assert(local.TryLoadById("local-other") != null,
+                    "unrelated local preset is unchanged");
+
+                ImportFocusPresetResult second = service.ImportPresetFromGlobal(
+                    config, "global-day", null, known);
+                Assert(second.Success, "second import succeeds");
+                AssertEqual("Day Plan (Imported 2)", second.LocalPreset.Name);
+                Assert(second.LocalPreset.Id != first.LocalPreset.Id,
+                    "each import gets its own id");
+
+                ImportFocusPresetResult custom = service.ImportPresetFromGlobal(
+                    config, "global-day", "  Custom Plan  ", known);
+                Assert(custom.Success, "custom local name import succeeds: " + custom.Message);
+                AssertEqual("Custom Plan", custom.LocalPreset.Name);
+
+                ImportFocusPresetResult colliding = service.ImportPresetFromGlobal(
+                    config, "global-day", "Day Plan", known);
+                Assert(colliding.Success, "explicit colliding name resolves with a readable suffix");
+                AssertEqual("Day Plan (Imported 3)", colliding.LocalPreset.Name);
+
+                int revisionBeforeInvalid = config.Revision;
+                int countBeforeInvalid = local.LoadAll().Count;
+                ImportFocusPresetResult invalidName = service.ImportPresetFromGlobal(
+                    config, "global-day", "bad/name", known);
+                Assert(!invalidName.Success, "unsafe explicit name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, invalidName.ErrorCode);
+                Assert(invalidName.NameError != SaveNameError.None, "name error is reported");
+                AssertEqual(revisionBeforeInvalid, config.Revision);
+                AssertEqual(countBeforeInvalid, local.LoadAll().Count);
+
+                ImportFocusPresetResult missing = service.ImportPresetFromGlobal(
+                    config, "missing", null, known);
+                Assert(!missing.Success, "missing global source aborts import");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missing.ErrorCode);
+                ImportFocusPresetResult noLocal = service.ImportPresetFromGlobal(
+                    null, "global-day", null, known);
+                Assert(!noLocal.Success, "missing local container aborts import");
+                AssertEqual(SnapshotTransferCode.LocalUnavailable, noLocal.ErrorCode);
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "import never modifies the global focus file");
+                AssertEqual(6, local.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestFocusSnapshotReplaceLocalContentRequiresConfirm()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                FocusPresetJsonStore store = new FocusPresetJsonStore(library);
+                FocusPresetData global = FocusTestPreset("global-source", "Global Source",
+                    "Sleep", "MissingModWork");
+                Assert(store.Save(global), "global focus source saves");
+                string globalPath = store.PathFor("global-source");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveFocusConfig config = SaveFocusConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        FocusTestPreset("target", "Local Focus", "Cook"),
+                        FocusTestPreset("other", "Other", "Sleep")
+                    },
+                    initialized: true);
+                int revision = config.Revision;
+                FocusPresetSnapshotService service = new FocusPresetSnapshotService(
+                    library, backups);
+                Func<string, bool> known = name => name == "Cook";
+
+                ReplaceFocusPresetResult unconfirmed = service.ReplaceLocalPresetContent(
+                    config, "target", "global-source", confirmReplace: false, known);
+                Assert(!unconfirmed.Success, "replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, unconfirmed.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                SaveFocusConfigLocalStore local = new SaveFocusConfigLocalStore(config);
+                AssertSequence(new[] { "Cook" }, local.TryLoadById("target").Slots[0]);
+
+                ReplaceFocusPresetResult missingTarget = service.ReplaceLocalPresetContent(
+                    config, "missing-target", "global-source", confirmReplace: true, known);
+                Assert(!missingTarget.Success, "replace requires an existing local target");
+                AssertEqual(SnapshotTransferCode.TargetNotFound, missingTarget.ErrorCode);
+                AssertEqual(revision, config.Revision);
+
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+                ReplaceFocusPresetResult replaced = service.ReplaceLocalPresetContent(
+                    config, "target", "global-source", confirmReplace: true, known,
+                    () => fixedTime);
+
+                Assert(replaced.Success, "confirmed replace succeeds: " + replaced.Message);
+                AssertEqual("target", replaced.TargetId);
+                AssertEqual("Local Focus", replaced.TargetName);
+                Assert(replaced.LocalPreset != null && replaced.LocalPreset.Id == "target",
+                    "replace preserves the target local id");
+                AssertEqual("Local Focus", replaced.LocalPreset.Name);
+                AssertSequence(new[] { "Sleep", "MissingModWork" }, replaced.LocalPreset.Slots[0]);
+                Assert(replaced.Warnings.Any(w => w.Code == SnapshotCode.MissingDef
+                        && w.DefName == "MissingModWork"),
+                    "replace reports missing WorkType def warnings");
+                Assert(config.Revision > revision, "replace bumps the local revision");
+                AssertEqual("Local Focus", local.TryLoadById("target").Name);
+                AssertEqual("Other", local.TryLoadById("other").Name);
+                AssertSequence(new[] { "Sleep" }, local.TryLoadById("other").Slots[0]);
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "replace never modifies the global source file");
+
+                string expectedBackup = Path.Combine(backups, "import-20261224123456.owcfg.json");
+                AssertEqual(expectedBackup, replaced.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup file exists at the fixed path");
+                FocusSnapshotEnvelope backup =
+                    System.Text.Json.JsonSerializer.Deserialize<FocusSnapshotEnvelope>(
+                        File.ReadAllText(expectedBackup));
+                Assert(backup != null && backup.Format == SnapshotEnvelope.CurrentFormat,
+                    "backup uses the snapshot envelope format");
+                AssertEqual(2, backup.Objects.Count);
+                FocusSnapshotObject backupTarget = backup.Objects.First(o =>
+                    o.Data != null && o.Data.Id == "target");
+                AssertEqual("focusPreset", backupTarget.Kind);
+                AssertEqual("Local Focus", backupTarget.Data.Name);
+                AssertSequence(new[] { "Cook" }, backupTarget.Data.Slots[0]);
+                Assert(!backupTarget.Data.Name.Contains("Global Source"),
+                    "backup records the pre-import state only");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestFocusSnapshotInvalidFilesAbortWithoutMutation()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                FocusPresetJsonStore store = new FocusPresetJsonStore(library);
+                Assert(store.Save(FocusTestPreset("good", "Good", "Cook")),
+                    "valid global focus saves");
+                Directory.CreateDirectory(library);
+                File.WriteAllText(store.PathFor("broken"), "{ not json");
+                File.WriteAllText(store.PathFor("future"),
+                    "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"future\",\n  \"Name\": \"Future\"\n}");
+                File.WriteAllText(store.PathFor("missing-fields"),
+                    "{\n  \"SchemaVersion\": 1\n}");
+                string brokenBefore = File.ReadAllText(store.PathFor("broken"));
+                int warnings = 0;
+                FocusPresetSnapshotService service = new FocusPresetSnapshotService(
+                    library, backups, message => warnings++);
+
+                Assert(service.TryLoadGlobalPreset("good", out FocusPresetData? good,
+                        out _, out _) && good != null && good.Name == "Good",
+                    "strict global load reads a valid focus preset");
+                Assert(!service.TryLoadGlobalPreset("broken", out _, out string brokenCode, out _),
+                    "strict global load rejects a malformed focus file without repair");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenCode);
+                Assert(!service.TryLoadGlobalPreset("future", out _, out string futureCode, out _),
+                    "strict global load rejects an unsupported schema");
+                AssertEqual(SnapshotTransferCode.UnsupportedSchema, futureCode);
+                Assert(!service.TryLoadGlobalPreset("missing-fields", out _, out string fieldsCode, out _),
+                    "strict global load rejects a file missing required fields");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, fieldsCode);
+                Assert(!service.TryLoadGlobalPreset("missing", out _, out string missingCode, out _),
+                    "strict global load reports a missing focus file");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingCode);
+
+                warnings = 0;
+                FocusGlobalLibraryListResult list = service.ListGlobalLibrary();
+                Assert(list.Success, "global library list reports success with diagnostics");
+                Assert(list.Presets.Any(preset => preset.Id == "good"),
+                    "global library list includes readable presets");
+                Assert(list.Diagnostics.Count >= 3, "global library list reports invalid files");
+                Assert(warnings >= 3, "invalid global files are logged while listing");
+
+                ExportFocusPresetResult blocked = service.ExportPresetToGlobal(
+                    FocusTestPreset("new-id", "New Plan"));
+                Assert(!blocked.Success, "export aborts while the library has invalid files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, blocked.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-id")), "blocked export writes nothing");
+
+                ExportFocusPresetResult badName = service.ExportPresetToGlobal(
+                    FocusTestPreset("new-id2", "Bad/Name"));
+                Assert(!badName.Success, "invalid export name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, badName.ErrorCode);
+                Assert(badName.NameError != SaveNameError.None, "export name error is reported");
+                Assert(!File.Exists(store.PathFor("new-id2")), "invalid name writes nothing");
+
+                SaveFocusConfig config = SaveFocusConfigRules.CreateFromSource(
+                    new[] { FocusTestPreset("local", "Local", "Sleep") },
+                    initialized: true);
+                int revision = config.Revision;
+                ImportFocusPresetResult brokenImport = service.ImportPresetFromGlobal(
+                    config, "broken", null);
+                Assert(!brokenImport.Success, "import aborts on a malformed global file");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenImport.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                SaveFocusConfigLocalStore local = new SaveFocusConfigLocalStore(config);
+                AssertEqual(1, local.LoadAll().Count);
+                AssertSequence(new[] { "Sleep" }, local.TryLoadById("local").Slots[0]);
+                Assert(File.Exists(store.PathFor("broken"))
+                        && brokenBefore == File.ReadAllText(store.PathFor("broken")),
+                    "aborted operations leave malformed files untouched");
+                Assert(File.Exists(store.PathFor("future")),
+                    "aborted operations leave unsupported files untouched");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestFocusSnapshotBackupCreatedAndFailureAborts()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            string failedRoot = Path.Combine(Path.GetTempPath(), "OrderedWork-FocusSnapshotTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                FocusPresetJsonStore store = new FocusPresetJsonStore(library);
+                Assert(store.Save(FocusTestPreset("global-1", "Global", "Sleep")),
+                    "global focus source saves");
+                SaveFocusConfig config = SaveFocusConfigRules.CreateFromSource(
+                    new[] { FocusTestPreset("local-existing", "Existing Local", "Cook") },
+                    initialized: true);
+                FocusPresetSnapshotService service = new FocusPresetSnapshotService(
+                    library, backups);
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+
+                ImportFocusPresetResult imported = service.ImportPresetFromGlobal(
+                    config, "global-1", requestedName: "Imported Name", utcNow: () => fixedTime);
+
+                Assert(imported.Success, "import with backup succeeds: " + imported.Message);
+                string expectedBackup = Path.Combine(backups, "import-20261224123456.owcfg.json");
+                AssertEqual(expectedBackup, imported.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup file exists at the fixed path");
+                FocusSnapshotEnvelope backup =
+                    System.Text.Json.JsonSerializer.Deserialize<FocusSnapshotEnvelope>(
+                        File.ReadAllText(expectedBackup));
+                Assert(backup != null && backup.Format == SnapshotEnvelope.CurrentFormat,
+                    "backup uses the snapshot envelope format");
+                AssertEqual(1, backup.Objects.Count);
+                AssertEqual("focusPreset", backup.Objects[0].Kind);
+                AssertEqual("local-existing", backup.Objects[0].Data.Id);
+                AssertEqual("Existing Local", backup.Objects[0].Data.Name);
+                AssertSequence(new[] { "Cook" }, backup.Objects[0].Data.Slots[0]);
+
+                string failedLibrary = Path.Combine(failedRoot, "focus");
+                string failedBackups = Path.Combine(failedRoot, "backups");
+                FocusPresetJsonStore failedStore = new FocusPresetJsonStore(failedLibrary);
+                Assert(failedStore.Save(FocusTestPreset("global-2", "Global Two", "Sleep")),
+                    "failed-backup global source saves");
+                Directory.CreateDirectory(failedRoot);
+                File.WriteAllText(failedBackups, "backup path is a file");
+                SaveFocusConfig local = SaveFocusConfigRules.CreateFromSource(
+                    new[] { FocusTestPreset("target", "Target", "Cook") },
+                    initialized: true);
+                int revision = local.Revision;
+                FocusPresetSnapshotService failing = new FocusPresetSnapshotService(
+                    failedLibrary, failedBackups);
+
+                ImportFocusPresetResult backupFailed = failing.ImportPresetFromGlobal(
+                    local, "global-2", requestedName: "Blocked");
+                Assert(!backupFailed.Success, "backup failure aborts the import");
+                AssertEqual(SnapshotTransferCode.BackupFailed, backupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                SaveFocusConfigLocalStore localStore = new SaveFocusConfigLocalStore(local);
+                AssertEqual(1, localStore.LoadAll().Count);
+
+                ReplaceFocusPresetResult replaceBackupFailed = failing.ReplaceLocalPresetContent(
+                    local, "target", "global-2", confirmReplace: true);
+                Assert(!replaceBackupFailed.Success, "backup failure aborts replace");
+                AssertEqual(SnapshotTransferCode.BackupFailed, replaceBackupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                FocusPresetData? target = localStore.TryLoadById("target");
+                Assert(target != null && target.Name == "Target"
+                        && target.Slots[0].SequenceEqual(new[] { "Cook" }),
+                    "backup failure leaves the local target unchanged");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+                if (Directory.Exists(failedRoot))
+                {
+                    Directory.Delete(failedRoot, true);
+                }
+            }
+        }
+
+        private static void TestFocusTransferUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string dialogPath = Path.Combine(dialogs, "Dialog_FocusPreset.cs");
+            string pickerPath = Path.Combine(dialogs, "Dialog_FocusGlobalPresetPicker.cs");
+            string importNamePath = Path.Combine(dialogs, "Dialog_FocusImportName.cs");
+            string replaceConfirmPath = Path.Combine(dialogs, "Dialog_FocusReplaceConfirm.cs");
+            string exportConflictPath = Path.Combine(dialogs, "Dialog_FocusExportConflict.cs");
+            string transferPath = Path.Combine(dialogs, "Dialog_FocusTransfer.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services",
+                "FocusConfigSnapshotService.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "FocusPresetSnapshotService.cs");
+            string autoImportPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.AutoImport.cs");
+            foreach (string path in new[]
+            {
+                dialogPath, pickerPath, importNamePath, replaceConfirmPath,
+                exportConflictPath, transferPath, adapterPath, coreServicePath, autoImportPath
+            })
+            {
+                Assert(File.Exists(path), "focus transfer source file exists: " + path);
+            }
+
+            string dialog = File.ReadAllText(dialogPath);
+            foreach (string marker in new[]
+            {
+                "OrderedWork.Common.Save",
+                "OrderedWork.Focus.Export.Action",
+                "OrderedWork.Focus.Export.SaveAndExport",
+                "SaveNameFieldRules.Evaluate",
+                "UiPresetDialog.DrawNameField",
+                "invalid: !state.IsValid",
+                "UiNameField.ShowTemporaryNameError",
+                "FocusConfigSnapshotService.ExportPresetToGlobal",
+                "replaceGlobalId:",
+                "Dialog_FocusExportConflict",
+                "FocusConfigSnapshotService.ImportPresetFromGlobal",
+                "FocusConfigSnapshotService.ReplaceLocalPresetContent",
+                "confirmReplace: true",
+                "Dialog_FocusReplaceConfirm",
+                "Dialog_FocusGlobalPresetPicker",
+                "Dialog_FocusImportName",
+                "OrderedWork.Focus.Import.Action",
+                "OrderedWork.Focus.Import.ReplaceAction",
+                "OrderedWork.Focus.Import.TargetRequired",
+                "hasTarget",
+                "Messages.Message",
+                "OrderedWork.ScheduleFocus.SavePreset",
+                "OrderedWork.ScheduleFocus.LoadPreset",
+                "PresetRowAction.Overwrite",
+                "PresetRowAction.Delete",
+                "WorkFocusPresetStore.Delete",
+                "WorkFocusPresetStore.Save"
+            })
+            {
+                Assert(dialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus preset dialog wiring marker exists: " + marker);
+            }
+            string exportMethod = Between(dialog, "private void ExportPreset",
+                "private void HandleExport");
+            Assert(exportMethod.IndexOf("FocusConfigSnapshotService.ExportPresetToGlobal",
+                        StringComparison.Ordinal) >= 0,
+                "focus export action calls the global library backend");
+            string importMethod = Between(dialog, "private void ImportPreset",
+                "private void ReplacePresetContent");
+            Assert(importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && importMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < importMethod.IndexOf("presets = WorkFocusPresetStore.LoadCached();",
+                            StringComparison.Ordinal),
+                "failed focus import aborts before local list refresh");
+            string replaceMethod = Between(dialog, "private void ReplacePresetContent", "private void Load(");
+            Assert(replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && replaceMethod.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < replaceMethod.IndexOf("presets = WorkFocusPresetStore.LoadCached();",
+                            StringComparison.Ordinal),
+                "failed focus replace aborts before local list refresh");
+
+            string picker = File.ReadAllText(pickerPath);
+            foreach (string marker in new[]
+            {
+                "FocusConfigSnapshotService.ListGlobalLibrary",
+                "RefreshLibrary();",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "GlobalListInvalid",
+                "GlobalListFailed",
+                "Log.Warning",
+                "Messages.Message"
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus global picker marker exists: " + marker);
+            }
+            string importName = File.ReadAllText(importNamePath);
+            Assert(importName.IndexOf("SaveNameFieldRules.Evaluate", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("allowEmpty: true", StringComparison.Ordinal) >= 0
+                    && importName.IndexOf("OrderedWork.Focus.Import.Title", StringComparison.Ordinal) >= 0,
+                "focus import name prompt uses shared optional-name validation");
+            string replaceConfirm = File.ReadAllText(replaceConfirmPath);
+            Assert(replaceConfirm.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && replaceConfirm.IndexOf("OrderedWork.Focus.Import.ReplaceConfirmMessage",
+                        StringComparison.Ordinal) >= 0,
+                "focus replace confirmation is modal and names the target");
+            string exportConflict = File.ReadAllText(exportConflictPath);
+            Assert(exportConflict.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && exportConflict.IndexOf("OrderedWork.Focus.Export.ConflictMessage",
+                        StringComparison.Ordinal) >= 0,
+                "focus export conflict modal blocks background input and names the conflict");
+            string transfer = File.ReadAllText(transferPath);
+            Assert(transfer.IndexOf("MissingDefs", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0
+                    && transfer.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0,
+                "focus transfer UI helper shows missing-def warnings and logs failures");
+
+            string service = File.ReadAllText(adapterPath);
+            foreach (string marker in new[]
+            {
+                "WorkFocusPresetStore.LibraryDirectoryPath",
+                "WorkConfigPaths.BackupsDirectory",
+                "WorkFocusPresetStore.SaveLibrary",
+                "WorkFocusPresetStore.NotifyLocalChanged",
+                "DefDatabase<WorkTypeDef>.GetNamedSilentFail",
+                "Log.Warning",
+                "Log.ErrorOnce"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus snapshot adapter marker exists: " + marker);
+            }
+            string autoImport = File.ReadAllText(autoImportPath);
+            Assert(autoImport.IndexOf("WorkFocusPresetStore.LoadLibraryAll", StringComparison.Ordinal) >= 0,
+                "auto-import UI lists the explicit global focus library");
+
+            string[] keys =
+            {
+                "OrderedWork.Focus.NameLabel",
+                "OrderedWork.Focus.Export.Action",
+                "OrderedWork.Focus.Export.SaveAndExport",
+                "OrderedWork.Focus.Export.Success",
+                "OrderedWork.Focus.Export.ConflictTitle",
+                "OrderedWork.Focus.Export.ConflictMessage",
+                "OrderedWork.Focus.Export.ConflictConfirmButton",
+                "OrderedWork.Focus.Import.Action",
+                "OrderedWork.Focus.Import.ReplaceAction",
+                "OrderedWork.Focus.Import.Title",
+                "OrderedWork.Focus.Import.NameTip",
+                "OrderedWork.Focus.Import.SourceTitle",
+                "OrderedWork.Focus.Import.SourceEmpty",
+                "OrderedWork.Focus.Import.SelectSourceHint",
+                "OrderedWork.Focus.Import.ReplaceSourceTitle",
+                "OrderedWork.Focus.Import.ReplaceChoose",
+                "OrderedWork.Focus.Import.TargetRequired",
+                "OrderedWork.Focus.Import.ImportTip",
+                "OrderedWork.Focus.Import.ReplaceTip",
+                "OrderedWork.Focus.Import.Success",
+                "OrderedWork.Focus.Import.ReplaceSuccess",
+                "OrderedWork.Focus.Import.MissingDefs",
+                "OrderedWork.Focus.Import.GlobalListInvalid",
+                "OrderedWork.Focus.Import.GlobalListFailed",
+                "OrderedWork.Focus.Import.ReplaceConfirmTitle",
+                "OrderedWork.Focus.Import.ReplaceConfirmMessage",
+                "OrderedWork.Focus.Import.ReplaceConfirmButton",
+                "OrderedWork.Focus.Transfer.Error.InvalidSource",
+                "OrderedWork.Focus.Transfer.Error.InvalidName",
+                "OrderedWork.Focus.Transfer.Error.NameConflict",
+                "OrderedWork.Focus.Transfer.Error.GlobalInvalid",
+                "OrderedWork.Focus.Transfer.Error.UnsupportedSchema",
+                "OrderedWork.Focus.Transfer.Error.GlobalNotFound",
+                "OrderedWork.Focus.Transfer.Error.LocalUnavailable",
+                "OrderedWork.Focus.Transfer.Error.TargetNotFound",
+                "OrderedWork.Focus.Transfer.Error.BackupFailed",
+                "OrderedWork.Focus.Transfer.Error.Failed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static void TestFocusPerSaveLifecycleSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string componentPath = Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs");
+            string scribePath = Path.Combine(root, "Source", "Game", "SaveFocusConfig.cs");
+            string storePath = Path.Combine(root, "Source", "Config", "WorkFocusPresetStore.cs");
+            string modelPath = Path.Combine(root, "Source", "Config", "WorkFocusPreset.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services", "FocusConfigSnapshotService.cs");
+            string autoImportPath = Path.Combine(root, "Source", "Mod", "OrderedWorkMod.AutoImport.cs");
+            string coreConfigPath = Path.Combine(root, "Source", "OrderedWork.Core", "SaveFocusConfig.cs");
+            string coreRulesPath = Path.Combine(root, "Source", "OrderedWork.Core", "SaveFocusConfigRules.cs");
+            string coreDataPath = Path.Combine(root, "Source", "OrderedWork.Core", "FocusPresetData.cs");
+            string coreJsonPath = Path.Combine(root, "Source", "OrderedWork.Core", "FocusPresetJsonStore.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "FocusPresetSnapshotService.cs");
+            string coreCachePath = Path.Combine(root, "Source", "OrderedWork.Core", "FocusPresetCache.cs");
+            string coreLocalPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveFocusConfigLocalStore.cs");
+            foreach (string path in new[]
+            {
+                componentPath, scribePath, storePath, modelPath, adapterPath, autoImportPath,
+                coreConfigPath, coreRulesPath, coreDataPath, coreJsonPath, coreServicePath,
+                coreCachePath, coreLocalPath
+            })
+            {
+                Assert(File.Exists(path), "focus per-save source file exists: " + path);
+            }
+
+            string component = File.ReadAllText(componentPath);
+            foreach (string marker in new[]
+            {
+                "saveFocusConfig",
+                "SaveFocusConfigScribe",
+                "LocalFocusConfig",
+                "LocalFocusPresets",
+                "FocusConfigInitialized",
+                "EnsureFocusConfigInitialized",
+                "SeedNewSaveFocusConfig",
+                "WorkFocusPresetStore.NotifyGameContextChanged",
+                "SaveFocusConfigRules.CreateFromSource",
+                "SaveFocusConfigRules.SeedNewSaveFromAutoImport",
+                "WorkFocusPresetStore.LoadLibraryAll",
+                "autoImportFocusMode",
+                "autoImportFocusList",
+                "DeleteLocalFocusPreset"
+            })
+            {
+                Assert(component.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "game component focus marker exists: " + marker);
+            }
+            string tickMethod = Between(component, "public override void GameComponentTick()",
+                "public PawnWorkOrder? GetEntry");
+            Assert(tickMethod.IndexOf("WorkFocusPresetStore", StringComparison.Ordinal) < 0
+                    && tickMethod.IndexOf("LocalFocusConfig", StringComparison.Ordinal) < 0,
+                "focus config does no disk/store work on tick paths");
+            string scribe = File.ReadAllText(scribePath);
+            Assert(scribe.IndexOf("class SaveFocusConfigScribe", StringComparison.Ordinal) >= 0
+                    && scribe.IndexOf("ExposeData()", StringComparison.Ordinal) >= 0
+                    && scribe.IndexOf("focusPresets", StringComparison.Ordinal) >= 0
+                    && scribe.IndexOf("workTypeDefNames", StringComparison.Ordinal) >= 0,
+                "Scribe adapter persists the additive focus config block");
+            string store = File.ReadAllText(storePath);
+            foreach (string marker in new[]
+            {
+                "LoadLibraryAll",
+                "TryLoadLibraryById",
+                "SaveLibrary",
+                "DeleteLibrary",
+                "LibraryDirectoryPath",
+                "UsingLocalFocusConfig",
+                "NotifyGameContextChanged",
+                "NotifyLocalChanged",
+                "LoadCached",
+                "SaveFocusConfigLocalStore"
+            })
+            {
+                Assert(store.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus preset store marker exists: " + marker);
+            }
+            string deleteLocal = Between(component, "public bool DeleteLocalFocusPreset",
+                "public bool DeleteLocalEquipmentSet");
+            Assert(deleteLocal.IndexOf("SaveFocusConfigRules.DeletePreset",
+                        StringComparison.Ordinal) >= 0
+                    && deleteLocal.IndexOf("entries", StringComparison.Ordinal) < 0
+                    && deleteLocal.IndexOf("GetEntry", StringComparison.Ordinal) < 0
+                    && deleteLocal.IndexOf("PawnWorkOrder", StringComparison.Ordinal) < 0,
+                "deleting a local focus preset only removes the preset and never touches pawn data");
+            string autoImport = File.ReadAllText(autoImportPath);
+            Assert(autoImport.IndexOf("WorkFocusPresetStore.LoadLibraryAll", StringComparison.Ordinal) >= 0,
+                "auto-import UI lists the explicit global focus library");
+            string model = File.ReadAllText(modelPath);
+            Assert(model.IndexOf("WorkFocusPresetStore", StringComparison.Ordinal) < 0,
+                "focus preset model stays pure data");
+            string[] newFiles =
+            {
+                coreConfigPath, coreRulesPath, coreDataPath, coreJsonPath, coreServicePath,
+                coreCachePath, coreLocalPath, storePath, scribePath
+            };
+            foreach (string path in newFiles)
+            {
+                string text = File.ReadAllText(path);
+                Assert(text.IndexOf("static Pawn", StringComparison.Ordinal) < 0
+                        && text.IndexOf("static Thing", StringComparison.Ordinal) < 0
+                        && text.IndexOf("static Game ", StringComparison.Ordinal) < 0,
+                    "focus per-save code keeps no static Pawn/Thing/Game caches: " + path);
             }
         }
 

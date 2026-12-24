@@ -927,7 +927,7 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Cambia este sistema a Lista para editar los elementos seleccionados; las marcas se conservan.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No hay elementos en la biblioteca global.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Elementos importados en Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>La importación automática del horario ya se aplica en partidas nuevas; las selecciones de Focus se guardan ahora y se usarán cuando sus bibliotecas por partida estén disponibles.</OrderedWork.Config.AutoImport.PendingSystemsNote>
+  <OrderedWork.Config.AutoImport.PendingSystemsNote>La importación automática del horario y del foco ya se aplica en partidas nuevas junto con las etiquetas; la importación manual sigue disponible.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>
@@ -1014,4 +1014,41 @@
   <OrderedWork.Schedule.Transfer.Error.TargetNotFound>No se encontró el preset de horario local seleccionado.</OrderedWork.Schedule.Transfer.Error.TargetNotFound>
   <OrderedWork.Schedule.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Schedule.Transfer.Error.BackupFailed>
   <OrderedWork.Schedule.Transfer.Error.Failed>La operación falló.</OrderedWork.Schedule.Transfer.Error.Failed>
+  <OrderedWork.Focus.NameLabel>Nombre</OrderedWork.Focus.NameLabel>
+  <OrderedWork.Focus.Export.Action>Exportar</OrderedWork.Focus.Export.Action>
+  <OrderedWork.Focus.Export.SaveAndExport>Guardar y exportar</OrderedWork.Focus.Export.SaveAndExport>
+  <OrderedWork.Focus.Export.Success>Se exportó "{0}".</OrderedWork.Focus.Export.Success>
+  <OrderedWork.Focus.Export.ConflictTitle>Reemplazar preset de foco global</OrderedWork.Focus.Export.ConflictTitle>
+  <OrderedWork.Focus.Export.ConflictMessage>Ya existe un preset de foco global llamado "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Focus.Export.ConflictMessage>
+  <OrderedWork.Focus.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Focus.Export.ConflictConfirmButton>
+  <OrderedWork.Focus.Import.Action>Importar</OrderedWork.Focus.Import.Action>
+  <OrderedWork.Focus.Import.ReplaceAction>Importar y reemplazar</OrderedWork.Focus.Import.ReplaceAction>
+  <OrderedWork.Focus.Import.Title>Importar preset de foco</OrderedWork.Focus.Import.Title>
+  <OrderedWork.Focus.Import.NameTip>Déjalo vacío para usar el nombre de origen con un sufijo único legible si hay colisión.</OrderedWork.Focus.Import.NameTip>
+  <OrderedWork.Focus.Import.SourceTitle>Presets de foco globales</OrderedWork.Focus.Import.SourceTitle>
+  <OrderedWork.Focus.Import.SourceEmpty>No hay presets de foco globales legibles.</OrderedWork.Focus.Import.SourceEmpty>
+  <OrderedWork.Focus.Import.SelectSourceHint>Clic para seleccionar; doble clic o el botón de acción para elegir.</OrderedWork.Focus.Import.SelectSourceHint>
+  <OrderedWork.Focus.Import.ReplaceSourceTitle>Presets de foco globales para reemplazar contenido</OrderedWork.Focus.Import.ReplaceSourceTitle>
+  <OrderedWork.Focus.Import.ReplaceChoose>Reemplazar</OrderedWork.Focus.Import.ReplaceChoose>
+  <OrderedWork.Focus.Import.TargetRequired>Selecciona primero un preset de foco local para reemplazar su contenido.</OrderedWork.Focus.Import.TargetRequired>
+  <OrderedWork.Focus.Import.ImportTip>Elige un preset de foco global e impórtalo como nueva copia local.</OrderedWork.Focus.Import.ImportTip>
+  <OrderedWork.Focus.Import.ReplaceTip>Elige un preset de foco global cuyo contenido reemplazará al preset local seleccionado.</OrderedWork.Focus.Import.ReplaceTip>
+  <OrderedWork.Focus.Import.Success>Se importó "{0}".</OrderedWork.Focus.Import.Success>
+  <OrderedWork.Focus.Import.ReplaceSuccess>Se reemplazó el contenido de "{0}" desde "{1}".</OrderedWork.Focus.Import.ReplaceSuccess>
+  <OrderedWork.Focus.Import.MissingDefs>Defs faltantes conservadas como texto: {0}</OrderedWork.Focus.Import.MissingDefs>
+  <OrderedWork.Focus.Import.GlobalListInvalid>Algunos archivos de presets de foco globales no se pueden leer o son inválidos ({0}); se omitieron.</OrderedWork.Focus.Import.GlobalListInvalid>
+  <OrderedWork.Focus.Import.GlobalListFailed>No se pudo leer la biblioteca global de presets de foco.</OrderedWork.Focus.Import.GlobalListFailed>
+  <OrderedWork.Focus.Import.ReplaceConfirmTitle>Reemplazar contenido del preset de foco local</OrderedWork.Focus.Import.ReplaceConfirmTitle>
+  <OrderedWork.Focus.Import.ReplaceConfirmMessage>¿Reemplazar el contenido del preset de foco local "{0}" con el contenido del preset de foco global "{1}"? El preset local conserva su nombre e id.</OrderedWork.Focus.Import.ReplaceConfirmMessage>
+  <OrderedWork.Focus.Import.ReplaceConfirmButton>Reemplazar contenido</OrderedWork.Focus.Import.ReplaceConfirmButton>
+  <OrderedWork.Focus.Transfer.Error.InvalidSource>No se proporcionó ningún preset de foco para exportar.</OrderedWork.Focus.Transfer.Error.InvalidSource>
+  <OrderedWork.Focus.Transfer.Error.InvalidName>El nombre no es válido.</OrderedWork.Focus.Transfer.Error.InvalidName>
+  <OrderedWork.Focus.Transfer.Error.NameConflict>Ya existe un preset de foco global con ese nombre.</OrderedWork.Focus.Transfer.Error.NameConflict>
+  <OrderedWork.Focus.Transfer.Error.GlobalInvalid>El archivo de preset de foco global no se puede leer o es inválido.</OrderedWork.Focus.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Focus.Transfer.Error.UnsupportedSchema>El archivo de preset de foco global usa un esquema no compatible.</OrderedWork.Focus.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Focus.Transfer.Error.GlobalNotFound>No se encontró el preset de foco global.</OrderedWork.Focus.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Focus.Transfer.Error.LocalUnavailable>No hay configuración de foco local de la partida disponible.</OrderedWork.Focus.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Focus.Transfer.Error.TargetNotFound>No se encontró el preset de foco local seleccionado.</OrderedWork.Focus.Transfer.Error.TargetNotFound>
+  <OrderedWork.Focus.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Focus.Transfer.Error.BackupFailed>
+  <OrderedWork.Focus.Transfer.Error.Failed>La operación falló.</OrderedWork.Focus.Transfer.Error.Failed>
 </LanguageData>

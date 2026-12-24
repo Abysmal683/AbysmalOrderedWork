@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Localization;
+using OrderedWork.Services;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -11,11 +13,16 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Named 24-hour focus preset list. Focus presets are independent from schedule
-    /// presets and contain only ordered WorkType defNames.
+    /// Named 24-hour focus preset list. Focus presets are independent from
+    /// schedule presets and contain only ordered WorkType defNames. T9 adds
+    /// Save / Export / Save &amp; Export over the fixed global focus library plus
+    /// Load Import / Import &amp; Replace.
     /// </summary>
     public sealed class Dialog_FocusPreset : Window
     {
+        private const float SaveAndExportWidth = 136f;
+        private const float ReplaceActionWidth = 156f;
+
         private static readonly PresetRowAction[] LoadActions =
         {
             PresetRowAction.Load,
@@ -39,6 +46,11 @@ namespace OrderedWork.UI
         private Vector2 scroll;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
+        private string notice = "";
+        private string error = "";
+        private SaveNameFieldState state;
+        private string validationName = "";
+        private bool stateInitialized;
 
         public Dialog_FocusPreset(bool loadMode, Func<WorkFocusPreset>? capture,
             Func<WorkFocusPreset, bool>? onLoad, string? initialName = null)
@@ -47,7 +59,7 @@ namespace OrderedWork.UI
             this.capture = capture;
             this.onLoad = onLoad;
             presetName = initialName ?? "";
-            presets = WorkFocusPresetStore.LoadAll();
+            presets = WorkFocusPresetStore.LoadCached();
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -73,13 +85,28 @@ namespace OrderedWork.UI
                                 presets.Select(preset => preset.Name)),
                             loadMode ? LoadActions : SaveActions),
                         false,
-                        loadMode ? 0f : PresetDialogMetrics.SaveRowHeight,
+                        FooterHeight(),
                         StandardMargin,
                         Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
             }
+        }
+
+        private float FooterHeight()
+        {
+            if (pendingDelete != null)
+            {
+                return PresetDialogMetrics.ConfirmBarHeight + PresetDialogMetrics.Gap;
+            }
+            if (loadMode)
+            {
+                return PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap;
+            }
+            return PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap
+                + PresetDialogMetrics.ErrorRowHeight + PresetDialogMetrics.Gap
+                + PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap;
         }
 
         public override void DoWindowContents(Rect inRect)
@@ -112,9 +139,7 @@ namespace OrderedWork.UI
                 UiPresetDialog.HandleListKeys(presets.Count, ref selectedIndex);
             }
 
-            float footerHeight = pendingDelete != null
-                ? PresetDialogMetrics.ConfirmBarHeight + PresetDialogMetrics.Gap
-                : (!loadMode ? PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap : 0f);
+            float footerHeight = FooterHeight();
             Rect listRect = new Rect(content.x, content.y, content.width,
                 Mathf.Max(0f, content.height - footerHeight));
 
@@ -245,7 +270,8 @@ namespace OrderedWork.UI
                     {
                         pendingDelete = null;
                         selectedIndex = -1;
-                        presets = WorkFocusPresetStore.LoadAll();
+                        notice = "";
+                        presets = WorkFocusPresetStore.LoadCached();
                     }
                 }
                 else if (cancelled)
@@ -255,20 +281,425 @@ namespace OrderedWork.UI
                 return;
             }
 
-            if (!loadMode)
+            if (loadMode)
             {
-                Rect saveRect = new Rect(content.x,
-                    content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
-                    PresetDialogMetrics.SaveRowHeight);
-                bool canSave = !string.IsNullOrWhiteSpace(presetName);
-                bool clicked = UiPresetDialog.DrawSaveRow(saveRect, ref presetName, null, 0f, null,
-                    UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                        null, canSave));
-                if (clicked)
-                {
-                    SaveAs(presetName);
-                }
+                DrawLoadFooter(content);
             }
+            else
+            {
+                DrawSaveFooter(content);
+            }
+        }
+
+        private void DrawSaveFooter(Rect content)
+        {
+            RefreshValidation();
+            Rect actionRect = new Rect(content.x,
+                content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
+                PresetDialogMetrics.ActionRowHeight);
+            float errorY = actionRect.y - PresetDialogMetrics.Gap
+                - PresetDialogMetrics.ErrorRowHeight;
+            Rect errorRect = new Rect(content.x, errorY, content.width,
+                PresetDialogMetrics.ErrorRowHeight);
+            float nameY = errorY - PresetDialogMetrics.Gap
+                - PresetDialogMetrics.SaveRowHeight;
+            Rect nameRect = new Rect(content.x, nameY, content.width,
+                PresetDialogMetrics.SaveRowHeight);
+
+            string previousName = presetName;
+            UiPresetDialog.DrawNameField(nameRect, ref presetName,
+                OrderedWorkText.T("OrderedWork.Focus.NameLabel", "Name"),
+                PresetDialogMetrics.LabelColumnWidth, null, invalid: !state.IsValid);
+            if (!string.Equals(previousName, presetName, StringComparison.Ordinal))
+            {
+                error = "";
+            }
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                error = UiNameField.ErrorMessage(state, null);
+            }
+            if (!string.IsNullOrEmpty(error))
+            {
+                Color previousColor = GUI.color;
+                GUI.color = UiColors.WarningText;
+                WorkPanel.DrawRowText(errorRect, error);
+                TooltipHandler.TipRegion(errorRect, error);
+                GUI.color = previousColor;
+            }
+
+            bool canExport = state.IsValid && capture != null;
+            int clicked = UiPresetDialog.DrawActionRow(actionRect, new[]
+            {
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.Action", "Export"),
+                    null, canExport, null, PresetDialogMetrics.FooterButtonWidth),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.SaveAndExport",
+                        "Save & Export"),
+                    null, canExport, null, SaveAndExportWidth)
+            });
+            if (clicked == 0)
+            {
+                SaveOnly();
+            }
+            else if (clicked == 1)
+            {
+                ExportOnly();
+            }
+            else if (clicked == 2)
+            {
+                SaveAndExport();
+            }
+        }
+
+        private void DrawLoadFooter(Rect content)
+        {
+            Rect actionRow = new Rect(content.x,
+                content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
+                PresetDialogMetrics.ActionRowHeight);
+            bool hasTarget = selectedIndex >= 0 && selectedIndex < presets.Count;
+            string targetHint = OrderedWorkText.T(
+                "OrderedWork.Focus.Import.TargetRequired",
+                "Select a local focus preset first to replace its content.");
+            string importLabel = OrderedWorkText.T(
+                "OrderedWork.Focus.Import.Action", "Import");
+            string replaceLabel = OrderedWorkText.T(
+                "OrderedWork.Focus.Import.ReplaceAction", "Import & Replace");
+            float importWidth = PresetDialogMetrics.FooterButtonWidth;
+            Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
+                ReplaceActionWidth, actionRow.height);
+            Rect importRect = new Rect(replaceRect.x - PresetDialogMetrics.Gap - importWidth,
+                actionRow.y, importWidth, actionRow.height);
+            Rect messageRect = new Rect(actionRow.x, actionRow.y,
+                Mathf.Max(0f, importRect.x - PresetDialogMetrics.Gap - actionRow.x),
+                actionRow.height);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                UiPresetDialog.DrawMessage(messageRect, notice);
+            }
+            else if (!hasTarget)
+            {
+                UiPresetDialog.DrawMessage(messageRect, targetHint, true);
+            }
+            bool clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
+                OrderedWorkText.T("OrderedWork.Focus.Import.ImportTip",
+                    "Choose a global focus preset and import it as a new local copy."));
+            bool clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
+                hasTarget,
+                hasTarget
+                    ? OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceTip",
+                        "Choose a global focus preset whose content will replace the selected local preset.")
+                    : targetHint);
+            if (clickedImport)
+            {
+                OpenImportFlow();
+            }
+            else if (clickedReplace)
+            {
+                OpenReplaceFlow();
+            }
+        }
+
+        private void RefreshValidation()
+        {
+            if (stateInitialized
+                && string.Equals(validationName, presetName, StringComparison.Ordinal))
+            {
+                return;
+            }
+            validationName = presetName;
+            stateInitialized = true;
+            state = SaveNameFieldRules.Evaluate(presetName, null, allowEmpty: false);
+        }
+
+        private void ShowInvalidNameAlert()
+        {
+            RefreshValidation();
+            string message = UiNameField.ErrorMessage(state, null);
+            error = message;
+            UiNameField.ShowTemporaryNameError(message);
+        }
+
+        private void SaveOnly()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (SaveCurrent(state.NormalizedName) != null)
+            {
+                closeAfterSave = true;
+            }
+        }
+
+        private void ExportOnly()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            WorkFocusPreset? snapshot = BuildExportSnapshot(state.NormalizedName);
+            if (snapshot == null)
+            {
+                string message = OrderedWorkText.T(
+                    "OrderedWork.Focus.Transfer.Error.InvalidSource",
+                    "No focus preset was provided to export.");
+                error = message;
+                UiNameField.ShowTemporaryNameError(message);
+                return;
+            }
+            ExportPreset(snapshot, state.NormalizedName, closeOnSuccess: true);
+        }
+
+        private void SaveAndExport()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            WorkFocusPreset? saved = SaveCurrent(state.NormalizedName);
+            if (saved == null)
+            {
+                return;
+            }
+            WorkFocusPreset? snapshot = WorkFocusPresetStore.ToPreset(
+                WorkFocusPresetStore.ToData(saved));
+            if (snapshot == null)
+            {
+                return;
+            }
+            snapshot.Name = state.NormalizedName;
+            snapshot.Normalize();
+            Close();
+            ExportPreset(snapshot, state.NormalizedName, closeOnSuccess: false);
+        }
+
+        private WorkFocusPreset? BuildExportSnapshot(string normalizedName)
+        {
+            if (capture == null)
+            {
+                return null;
+            }
+            WorkFocusPreset? source = capture();
+            if (source == null)
+            {
+                return null;
+            }
+            WorkFocusPreset? snapshot = WorkFocusPresetStore.ToPreset(
+                WorkFocusPresetStore.ToData(source));
+            if (snapshot == null)
+            {
+                return null;
+            }
+            snapshot.Name = normalizedName;
+            snapshot.Normalize();
+            return snapshot;
+        }
+
+        private WorkFocusPreset? SaveCurrent(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || capture == null)
+            {
+                return null;
+            }
+            SaveNameValidation validation = SaveNameRules.Validate(name);
+            if (!validation.IsValid)
+            {
+                error = UiNameField.ErrorMessage(
+                    SaveNameFieldRules.Evaluate(name, null, allowEmpty: false), null);
+                UiNameField.ShowTemporaryNameError(error);
+                return null;
+            }
+            WorkFocusPreset? preset = capture();
+            if (preset == null)
+            {
+                return null;
+            }
+            WorkFocusPreset? existing = presets
+                .FirstOrDefault(value => value != null
+                    && string.Equals(value.Name, validation.NormalizedName,
+                        StringComparison.OrdinalIgnoreCase));
+            preset.Id = existing != null ? existing.Id : Guid.NewGuid().ToString("N");
+            preset.Name = validation.NormalizedName;
+            preset.Normalize();
+            if (WorkFocusPresetStore.Save(preset))
+            {
+                Messages.Message(
+                    OrderedWorkText.T("OrderedWork.ScheduleFocus.PresetSaved",
+                        "Focus preset saved: ") + preset.Name,
+                    MessageTypeDefOf.TaskCompletion, false);
+                presets = WorkFocusPresetStore.LoadCached();
+                notice = "";
+                return preset;
+            }
+            return null;
+        }
+
+        private void ExportPreset(WorkFocusPreset snapshot, string normalizedName,
+            bool closeOnSuccess)
+        {
+            ExportFocusPresetResult result =
+                FocusConfigSnapshotService.ExportPresetToGlobal(snapshot,
+                    normalizedName);
+            HandleExportResult(result, snapshot, normalizedName, closeOnSuccess);
+        }
+
+        private void HandleExportResult(ExportFocusPresetResult result,
+            WorkFocusPreset snapshot, string normalizedName, bool closeOnSuccess)
+        {
+            if (result.Success)
+            {
+                LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+                Messages.Message(string.Format(OrderedWorkText.T(
+                    "OrderedWork.Focus.Export.Success", "Exported \"{0}\"."),
+                    result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
+                if (closeOnSuccess)
+                {
+                    Close();
+                }
+                return;
+            }
+            if (string.Equals(result.ErrorCode, SnapshotTransferCode.NameConflict,
+                StringComparison.Ordinal))
+            {
+                string conflictName = string.IsNullOrWhiteSpace(result.ConflictName)
+                    ? normalizedName
+                    : result.ConflictName;
+                string conflictId = result.ConflictId;
+                Find.WindowStack.Add(new Dialog_FocusExportConflict(conflictName,
+                    delegate
+                    {
+                        ExportFocusPresetResult retried =
+                            FocusConfigSnapshotService.ExportPresetToGlobal(
+                                snapshot, normalizedName, replaceGlobalId: conflictId);
+                        if (retried.Success)
+                        {
+                            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+                            Messages.Message(string.Format(OrderedWorkText.T(
+                                "OrderedWork.Focus.Export.Success",
+                                "Exported \"{0}\"."),
+                                retried.GlobalName), MessageTypeDefOf.TaskCompletion, false);
+                            if (closeOnSuccess)
+                            {
+                                Close();
+                            }
+                        }
+                        else
+                        {
+                            FocusTransferUi.ShowFailure("export", retried);
+                            error = FocusTransferUi.ErrorMessage(retried);
+                        }
+                    }));
+                return;
+            }
+            FocusTransferUi.ShowFailure("export", result);
+            error = FocusTransferUi.ErrorMessage(result);
+        }
+
+        private void OpenImportFlow()
+        {
+            notice = "";
+            Find.WindowStack.Add(new Dialog_FocusGlobalPresetPicker(
+                OrderedWorkText.T("OrderedWork.Focus.Import.SourceTitle",
+                    "Global focus presets"),
+                OrderedWorkText.T("OrderedWork.Focus.Import.Action", "Import"),
+                delegate(FocusPresetData source)
+                {
+                    OpenImportNameDialog(source);
+                }));
+        }
+
+        private void OpenImportNameDialog(FocusPresetData source)
+        {
+            Find.WindowStack.Add(new Dialog_FocusImportName(source.Name ?? "",
+                delegate(string? requestedName)
+                {
+                    ImportPreset(source.Id ?? "", requestedName);
+                }));
+        }
+
+        private void ImportPreset(string globalId, string? requestedName)
+        {
+            ImportFocusPresetResult result =
+                FocusConfigSnapshotService.ImportPresetFromGlobal(globalId,
+                    requestedName);
+            if (!result.Success)
+            {
+                notice = FocusTransferUi.ErrorMessage(result);
+                FocusTransferUi.ShowFailure("import", result);
+                return;
+            }
+            presets = WorkFocusPresetStore.LoadCached();
+            selectedIndex = -1;
+            notice = FocusTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Focus.Import.Success", "Imported \"{0}\"."),
+                result.LocalPreset != null ? result.LocalPreset.Name : result.GlobalName),
+                MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void OpenReplaceFlow()
+        {
+            if (selectedIndex < 0 || selectedIndex >= presets.Count)
+            {
+                string hint = OrderedWorkText.T(
+                    "OrderedWork.Focus.Import.TargetRequired",
+                    "Select a local focus preset first to replace its content.");
+                notice = hint;
+                Messages.Message(hint, MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            WorkFocusPreset target = presets[selectedIndex];
+            Find.WindowStack.Add(new Dialog_FocusGlobalPresetPicker(
+                OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceSourceTitle",
+                    "Global focus presets to replace content"),
+                OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceChoose", "Replace"),
+                delegate(FocusPresetData source)
+                {
+                    Find.WindowStack.Add(new Dialog_FocusReplaceConfirm(
+                        target.Name ?? "", source.Name ?? "",
+                        delegate { ReplacePresetContent(target, source); }));
+                }));
+        }
+
+        private void ReplacePresetContent(WorkFocusPreset target,
+            FocusPresetData source)
+        {
+            ReplaceFocusPresetResult result =
+                FocusConfigSnapshotService.ReplaceLocalPresetContent(target.Id,
+                    source.Id, confirmReplace: true);
+            if (!result.Success)
+            {
+                notice = FocusTransferUi.ErrorMessage(result);
+                FocusTransferUi.ShowFailure("replace", result);
+                return;
+            }
+            presets = WorkFocusPresetStore.LoadCached();
+            selectedIndex = -1;
+            notice = FocusTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(notice))
+            {
+                Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Focus.Import.ReplaceSuccess",
+                "Replaced the content of \"{0}\" from \"{1}\"."),
+                result.TargetName, result.GlobalName), MessageTypeDefOf.TaskCompletion,
+                false);
         }
 
         private void LoadSelected()
@@ -287,26 +718,16 @@ namespace OrderedWork.UI
 
         private void SaveAs(string name)
         {
-            if (string.IsNullOrWhiteSpace(name) || capture == null)
+            SaveNameValidation validation = SaveNameRules.Validate(name);
+            if (!validation.IsValid)
             {
+                error = UiNameField.ErrorMessage(
+                    SaveNameFieldRules.Evaluate(name, null, allowEmpty: false), null);
+                UiNameField.ShowTemporaryNameError(error);
                 return;
             }
-            WorkFocusPreset preset = capture();
-            if (preset == null)
+            if (SaveCurrent(validation.NormalizedName) != null)
             {
-                return;
-            }
-            WorkFocusPreset? existing = presets
-                .FirstOrDefault(value => value != null
-                    && string.Equals(value.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
-            preset.Id = existing != null ? existing.Id : Guid.NewGuid().ToString("N");
-            preset.Name = name.Trim();
-            if (WorkFocusPresetStore.Save(preset))
-            {
-                Messages.Message(
-                    OrderedWorkText.T("OrderedWork.ScheduleFocus.PresetSaved", "Focus preset saved: ")
-                        + preset.Name, MessageTypeDefOf.TaskCompletion, false);
-                presets = WorkFocusPresetStore.LoadAll();
                 closeAfterSave = true;
             }
         }

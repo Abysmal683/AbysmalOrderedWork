@@ -54,8 +54,10 @@ namespace OrderedWork
             // the save-local presets, while auto-import reads the fixed global library.
             cachedSchedulerPresetNames = DistinctExactNames(
                 SchedulePresetStore.LoadLibraryAll().Select(preset => preset?.Name));
+            // Explicit global library list: in-game WorkFocusPresetStore.LoadAll returns
+            // the save-local presets, while auto-import reads the fixed global library.
             cachedFocusPresetNames = DistinctExactNames(
-                WorkFocusPresetStore.LoadAll().Select(preset => preset?.Name));
+                WorkFocusPresetStore.LoadLibraryAll().Select(preset => preset?.Name));
         }
 
         private static List<string> DistinctExactNames(IEnumerable<string?>? names)
@@ -109,7 +111,7 @@ namespace OrderedWork
             list.Gap(UiSpacing.RowPadding);
 
             list.Label(ConfigText("OrderedWork.Config.AutoImport.PendingSystemsNote",
-                "Scheduler and Focus selections are saved now and will be used when their per-save libraries are available; only Tags auto-import is applied on new saves today."));
+                "Scheduler and Focus auto-import now apply on new saves along with Tags; manual import stays available."));
         }
 
         private void DrawAutoImportSystem(Listing_Standard list, string title,

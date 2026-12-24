@@ -927,7 +927,7 @@
   <OrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; checked marks are kept.</OrderedWork.Config.AutoImport.ListDisabledTip>
   <OrderedWork.Config.AutoImport.EmptyList>No items in the global library.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Items imported in Lista:</OrderedWork.Config.AutoImport.ListLabel>
-  <OrderedWork.Config.AutoImport.PendingSystemsNote>Scheduler auto-import now applies on new saves; Focus selections are saved now and will be used when their per-save libraries are available.</OrderedWork.Config.AutoImport.PendingSystemsNote>
+  <OrderedWork.Config.AutoImport.PendingSystemsNote>Scheduler and Focus auto-import now apply on new saves along with Tags; manual import stays available.</OrderedWork.Config.AutoImport.PendingSystemsNote>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>None</OrderedWork.Config.Rules.WorkTypeClothing.None>
@@ -1014,4 +1014,41 @@
   <OrderedWork.Schedule.Transfer.Error.TargetNotFound>The selected local schedule preset was not found.</OrderedWork.Schedule.Transfer.Error.TargetNotFound>
   <OrderedWork.Schedule.Transfer.Error.BackupFailed>The pre-import backup could not be written.</OrderedWork.Schedule.Transfer.Error.BackupFailed>
   <OrderedWork.Schedule.Transfer.Error.Failed>The operation failed.</OrderedWork.Schedule.Transfer.Error.Failed>
+  <OrderedWork.Focus.NameLabel>Name</OrderedWork.Focus.NameLabel>
+  <OrderedWork.Focus.Export.Action>Export</OrderedWork.Focus.Export.Action>
+  <OrderedWork.Focus.Export.SaveAndExport>Save &amp; Export</OrderedWork.Focus.Export.SaveAndExport>
+  <OrderedWork.Focus.Export.Success>Exported "{0}".</OrderedWork.Focus.Export.Success>
+  <OrderedWork.Focus.Export.ConflictTitle>Replace global focus preset</OrderedWork.Focus.Export.ConflictTitle>
+  <OrderedWork.Focus.Export.ConflictMessage>A global focus preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Focus.Export.ConflictMessage>
+  <OrderedWork.Focus.Export.ConflictConfirmButton>Replace content</OrderedWork.Focus.Export.ConflictConfirmButton>
+  <OrderedWork.Focus.Import.Action>Import</OrderedWork.Focus.Import.Action>
+  <OrderedWork.Focus.Import.ReplaceAction>Import &amp; Replace</OrderedWork.Focus.Import.ReplaceAction>
+  <OrderedWork.Focus.Import.Title>Import focus preset</OrderedWork.Focus.Import.Title>
+  <OrderedWork.Focus.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</OrderedWork.Focus.Import.NameTip>
+  <OrderedWork.Focus.Import.SourceTitle>Global focus presets</OrderedWork.Focus.Import.SourceTitle>
+  <OrderedWork.Focus.Import.SourceEmpty>No readable global focus presets.</OrderedWork.Focus.Import.SourceEmpty>
+  <OrderedWork.Focus.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</OrderedWork.Focus.Import.SelectSourceHint>
+  <OrderedWork.Focus.Import.ReplaceSourceTitle>Global focus presets to replace content</OrderedWork.Focus.Import.ReplaceSourceTitle>
+  <OrderedWork.Focus.Import.ReplaceChoose>Replace</OrderedWork.Focus.Import.ReplaceChoose>
+  <OrderedWork.Focus.Import.TargetRequired>Select a local focus preset first to replace its content.</OrderedWork.Focus.Import.TargetRequired>
+  <OrderedWork.Focus.Import.ImportTip>Choose a global focus preset and import it as a new local copy.</OrderedWork.Focus.Import.ImportTip>
+  <OrderedWork.Focus.Import.ReplaceTip>Choose a global focus preset whose content will replace the selected local preset.</OrderedWork.Focus.Import.ReplaceTip>
+  <OrderedWork.Focus.Import.Success>Imported "{0}".</OrderedWork.Focus.Import.Success>
+  <OrderedWork.Focus.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</OrderedWork.Focus.Import.ReplaceSuccess>
+  <OrderedWork.Focus.Import.MissingDefs>Missing defs kept as text: {0}</OrderedWork.Focus.Import.MissingDefs>
+  <OrderedWork.Focus.Import.GlobalListInvalid>Some global focus preset files are unreadable or invalid ({0}); they were skipped.</OrderedWork.Focus.Import.GlobalListInvalid>
+  <OrderedWork.Focus.Import.GlobalListFailed>The global focus preset library could not be read.</OrderedWork.Focus.Import.GlobalListFailed>
+  <OrderedWork.Focus.Import.ReplaceConfirmTitle>Replace local focus preset content</OrderedWork.Focus.Import.ReplaceConfirmTitle>
+  <OrderedWork.Focus.Import.ReplaceConfirmMessage>Replace the content of local focus preset "{0}" with the content of global focus preset "{1}"? The local preset keeps its name and id.</OrderedWork.Focus.Import.ReplaceConfirmMessage>
+  <OrderedWork.Focus.Import.ReplaceConfirmButton>Replace content</OrderedWork.Focus.Import.ReplaceConfirmButton>
+  <OrderedWork.Focus.Transfer.Error.InvalidSource>No focus preset was provided to export.</OrderedWork.Focus.Transfer.Error.InvalidSource>
+  <OrderedWork.Focus.Transfer.Error.InvalidName>The name is not valid.</OrderedWork.Focus.Transfer.Error.InvalidName>
+  <OrderedWork.Focus.Transfer.Error.NameConflict>A global focus preset with that name already exists.</OrderedWork.Focus.Transfer.Error.NameConflict>
+  <OrderedWork.Focus.Transfer.Error.GlobalInvalid>The global focus preset file is unreadable or invalid.</OrderedWork.Focus.Transfer.Error.GlobalInvalid>
+  <OrderedWork.Focus.Transfer.Error.UnsupportedSchema>The global focus preset file uses an unsupported schema.</OrderedWork.Focus.Transfer.Error.UnsupportedSchema>
+  <OrderedWork.Focus.Transfer.Error.GlobalNotFound>The global focus preset was not found.</OrderedWork.Focus.Transfer.Error.GlobalNotFound>
+  <OrderedWork.Focus.Transfer.Error.LocalUnavailable>No save-local focus configuration is available.</OrderedWork.Focus.Transfer.Error.LocalUnavailable>
+  <OrderedWork.Focus.Transfer.Error.TargetNotFound>The selected local focus preset was not found.</OrderedWork.Focus.Transfer.Error.TargetNotFound>
+  <OrderedWork.Focus.Transfer.Error.BackupFailed>The pre-import backup could not be written.</OrderedWork.Focus.Transfer.Error.BackupFailed>
+  <OrderedWork.Focus.Transfer.Error.Failed>The operation failed.</OrderedWork.Focus.Transfer.Error.Failed>
 </LanguageData>
