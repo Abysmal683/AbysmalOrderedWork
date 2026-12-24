@@ -38,7 +38,7 @@ namespace OrderedWork.UI
                     }
                     DrawRowState(rowRect, pawn);
 
-                    float portraitSize = Mathf.Min(32f, WorkControlMetrics.RowHeight - 6f);
+                    float portraitSize = Mathf.Min(32f, WorkControlMetrics.RowHeight - UiSpacing.RowPadding);
                     Rect portraitRect = new Rect(UiSpacing.Pad, y + (WorkControlMetrics.RowHeight - portraitSize) / UiSpacing.Micro, portraitSize, portraitSize);
                     RenderTexture portrait = PortraitsCache.Get(pawn, new Vector2(portraitSize, portraitSize), Rot4.South);
                     if (portrait != null)
@@ -374,7 +374,7 @@ namespace OrderedWork.UI
             UiBorder.Draw(cardRect, style, false, hovered);
             if (active)
             {
-                Widgets.DrawBoxSolid(new Rect(cardRect.x + 4f, cardRect.y + 4f, 4f, 4f),
+                Widgets.DrawBoxSolid(new Rect(cardRect.x + UiSpacing.Pad, cardRect.y + UiSpacing.Pad, 4f, 4f),
                     new Color(0.55f, 0.88f, 0.42f, 1f));
             }
 

@@ -165,7 +165,7 @@ namespace OrderedWork.UI
             {
                 if (remaining.Count == 0)
                 {
-                    WorkPanel.DrawRowText(new Rect(listRect.x, listRect.y, listRect.width, 20f), "—");
+                    WorkPanel.DrawRowText(new Rect(listRect.x, listRect.y, listRect.width, UiSpacing.CompactRowHeight), "—");
                 }
                 else
                 {

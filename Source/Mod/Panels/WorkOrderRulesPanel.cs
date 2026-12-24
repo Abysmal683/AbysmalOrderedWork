@@ -88,7 +88,7 @@ namespace OrderedWork
                 int visibleIndex = UiDragGap.VisibleIndex(v, visualSource, gapIndex);
                 if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
                 {
-                    UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                    UiDragGhost.DrawDestination(list.GetRect(UiSpacing.ControlHeight), UiDragAxis.Horizontal,
                         true, true, null, gapLabel);
                 }
                 int i = existing[v];
@@ -136,7 +136,7 @@ namespace OrderedWork
                 if (changed)
                 {
                     Widgets.Label(new Rect(swatch.x - RowActionGap - ChangedLabelWidth,
-                            row.y, ChangedLabelWidth, 20f),
+                            row.y, ChangedLabelWidth, UiSpacing.CompactRowHeight),
                         OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.Changed", "Changed"));
                 }
                 if (!swatchHandled && Mouse.IsOver(row)
@@ -162,7 +162,7 @@ namespace OrderedWork
             }
             if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
             {
-                UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                UiDragGhost.DrawDestination(list.GetRect(UiSpacing.ControlHeight), UiDragAxis.Horizontal,
                     true, true, null, gapLabel);
             }
             host.EndReorderRows(1, draft.Count, Move);
@@ -173,13 +173,13 @@ namespace OrderedWork
                 string previewLabel = RowLabel(draft, profile, sourceDraft);
                 bool previewChanged = sourceDraft >= baseline.Count || draft[sourceDraft] != baseline[sourceDraft];
                 UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
-                    new Vector2(0f, 24f),
+                    new Vector2(0f, UiSpacing.ControlHeight),
                     delegate(Rect card)
                     {
                         OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
                         if (previewChanged)
                         {
-                            Widgets.Label(new Rect(card.xMax - 86f, card.y, 60f, 20f),
+                            Widgets.Label(new Rect(card.xMax - 86f, card.y, 60f, UiSpacing.CompactRowHeight),
                                 OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.Changed", "Changed"));
                         }
                     });

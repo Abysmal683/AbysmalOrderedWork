@@ -2,8 +2,7 @@
 
 ## Status
 
-Partially implemented — `UiSpacing` constants and docs exist and are used; migration audit/batches T2–T6 remain partial/backlog (some literals remain, e.g. `ProfileSummaryPanel`/`WorkControlRows`); measures-aesthetics T4 covers panel sizing separately. Open backlog, not blocking current rounds.
-Audited 2026-12-24 (current suite 370, build/localization clean): partial/backlog remains open; not complete and not discarded.
+Complete — T1–T6 done (2026-12-24). `UiSpacing` is the shared spacing source of truth, the full `Source/UI/**` + `Source/Mod/**` literal audit is classified, true spacing literals were migrated with pixel-identical values, docs are reconciled with the actual constants, and `TestUiSpacingContractGuard` pins the contract and audit markers (suite 371). Measures-aesthetics T4 still owns panel/picker sizing separately.
 
 ## Specs
 
@@ -19,16 +18,17 @@ S5. Document the new constants in `docs/reference/ui-layout-rules.md`.
 
 ## Tasks (batches)
 
-T1. Design UiSpacing.cs with full set of constants (Pad, Gap, RowPadding, RowHeight, RowGap, CardPadding, SectionGap, IconSize, etc.) — DONE (initial).
-T2. Audit hardcoded literals; produce a checklist of files to migrate.
-T3. Batch 1: migrate MainTab/WorkControl*.cs.
-T4. Batch 2: migrate Dialogs/Equipment*.cs.
-T5. Batch 3: migrate remaining UI (Panels, Layout, Palette, WorkPanel).
-T6. Verify parity + commit each batch; update docs.
+T1. Design UiSpacing.cs with full set of constants (Pad, Gap, RowPadding, RowHeight, RowGap, CardPadding, SectionGap, IconSize, etc.) — DONE (initial; values unchanged in T2–T6).
+T2. Audit hardcoded literals; produce a checklist of files to migrate — DONE (2026-12-24; full audit and classification in `docs/reference/ui-layout-rules.md` → Ui spacing audit).
+T3. Batch 1: migrate MainTab/WorkControl*.cs — DONE (2026-12-24; `MainTabWindow_WorkControl`, `WorkControlRows.Render` padding/row references now use `UiSpacing`; remaining literal is row/dimension geometry).
+T4. Batch 2: migrate Dialogs/Equipment*.cs — DONE (2026-12-24; `Dialog_EquipmentEditor*`, `Dialog_WorkControlDetails.Equipment*`, `EquipmentMetadataPanel`, `Dialog_SearchableStuff`, `EquipmentTagStatusView` migrated).
+T5. Batch 3: migrate remaining UI (Panels, Layout, Palette, WorkPanel) — DONE (2026-12-24; Layout defaults/helpers, Profile panels, Anchor Config, WorkType dropdown, Schedule/Details rows and Mod panels/SplitMerge migrated).
+T6. Verify parity + commit each batch; update docs — DONE for verification/docs (2026-12-24: `pwsh scripts/verify.ps1` build 0/0, tests 371/371, localization 0/0; docs and counts synced; no commits/DLL copies performed in this task).
 
 ## Log
 
 L1. User requested standardization of padding/margin to remove hardcoded values, starting with the constants file.
+L2. 2026-12-24 (suite 371, build/localization clean): completed T2–T6 audit/migration. Scanned `Source/UI/**` + `Source/Mod/**` (412 candidate spacing/layout literal lines at start), classifying true spacing vs component dimensions/ratios/centering. Migrated true spacing with identical numeric values to existing `UiSpacing.*` constants and shared defaults: `UiRows` default `RowGap`, `UiGrid`/`UiTable` default `RowPadding`, `UiCard`/`UiCardPreview` `RowPadding`/`Pad`/`LargeGap`, `UiCollapsibleSection` `ControlHeight`/`RowGap`, `UiFieldRow` `Pad`, `UiDragList` `ControlHeight`/`Micro`, `UiDragGhost` its card/insertion/body paddings, `UiPaintPalette` `IconSmall`/`Pad`, `UiSourceIcons` `IconSmall`/`Micro`, `UiButtonBar` `Medium`, `UiPresetDialog` `XLarge`; `ProfileSummaryPanel` `Pad`/`Gap`/`CompactRowHeight`/`ControlHeight`; `PassionWeightsView` `RowHeight`/`ControlHeight`/`IconSmall`/`Pad`; `EquipmentMetadataPanel` `ControlHeight`/`RowPadding`/`RowGap`/`CompactRowHeight`/`RowHeight`/`Large`; `Dialog_SearchableStuff`/`EquipmentTagStatusView`; `Dialog_EquipmentEditor*` headings/search rows `CompactRowHeight`/`SectionBodyOffset`/`ControlHeight` and gaps `Pad`/`RowGap`; `Dialog_WorkControlDetails.Equipment*` row heights/gaps/icons; Details Focus/Role/Schedule, Work Control header/row, Anchor Config/WorkType dropdown, and Mod General/WorkType/Rules/SplitMerge controls. Candidate literal lines dropped to 196; remaining literals are documented exceptions in `docs/reference/ui-layout-rules.md`: component-specific dimensions/anchors (button/column/portrait/icon-cap sizes, insertion-line 6 px thickness, 28 px icon cap, bespoke 22 px row/header heights), ratios/centering (mannequin ratios, weighted columns, glyph offsets, font line heights 13/16/17/18/19), colors/thresholds/data (RGBA, drag/paint thresholds 4 px, range values) and one-off local offsets. No new constant or `UiRects` abstraction was added because existing constants covered every repeated true spacing literal and repeated 22 px values have different meanings. Added `TestUiSpacingContractGuard` test-first (RED: missing `UiSpacing` defaults/audit markers; GREEN after migration/docs) pinning `UiSpacing` constant values, shared defaults, `ProfileSummaryPanel`/`EquipmentMetadataPanel` migrations and doc/task markers (suite 370 → 371). `pwsh scripts/verify.ps1` passed (build 0 warnings/0 errors, 371/371 tests, localization 0 errors/0 warnings); no commit or DLL copy.
 
 ## Panel sizes (dynamic and fixed)
 

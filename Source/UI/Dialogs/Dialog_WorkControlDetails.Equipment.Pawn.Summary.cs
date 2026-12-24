@@ -18,7 +18,7 @@ namespace OrderedWork.UI
         {
             WorkPanel.DrawBoldRowText(new Rect(area.x, area.y, area.width, 22f),
                 T("OrderedWork.Equipment.CurrentSummary", "Current summary"));
-            Rect list = new Rect(area.x, area.y + 28f, area.width, Mathf.Max(0f, area.height - 28f));
+            Rect list = new Rect(area.x, area.y + UiSpacing.RowHeight, area.width, Mathf.Max(0f, area.height - UiSpacing.RowHeight));
             List<EquipmentSummaryRow> summary = EquipmentSummaryBuilder.BuildActual(pawn);
             if (summary.Count == 0)
             {
@@ -28,18 +28,18 @@ namespace OrderedWork.UI
 
             float rowHeight = UiCard.RowHeight(true);
             int sections = summary.Select(row => row.Section).Distinct(StringComparer.Ordinal).Count();
-            float contentHeight = sections * 20f + summary.Count * (rowHeight + 4f) + 6f;
+            float contentHeight = sections * UiSpacing.CompactRowHeight + summary.Count * (rowHeight + UiSpacing.RowGap) + UiSpacing.RowPadding;
             UiScrollPane.Draw(list, ref equipmentSummaryScroll,
                 Mathf.Max(list.height, contentHeight), summaryScrollOwner, delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, rowHeight, 4f);
+                    UiRows rows = new UiRows(view, rowHeight, UiSpacing.RowGap);
                     string section = "";
                     foreach (EquipmentSummaryRow row in summary)
                     {
                         if (!string.Equals(section, row.Section, StringComparison.Ordinal))
                         {
                             section = row.Section;
-                            Widgets.Label(rows.Next(20f), SummarySectionLabel(section));
+                            Widgets.Label(rows.Next(UiSpacing.CompactRowHeight), SummarySectionLabel(section));
                         }
                         Rect rowRect = rows.Next();
                         UiCard.Draw(rowRect, row.Label, row.SubLabel, false, null, row.Tooltip,

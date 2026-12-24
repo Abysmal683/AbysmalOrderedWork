@@ -97,7 +97,7 @@ namespace OrderedWork.UI
 
             float textX = portrait.xMax + EquipmentUiMetrics.PawnPortraitGap;
             float textWidth = Mathf.Max(0f, area.width - portrait.width - EquipmentUiMetrics.PawnPortraitGap);
-            Rect weightRect = new Rect(textX, area.y, textWidth, 20f);
+            Rect weightRect = new Rect(textX, area.y, textWidth, UiSpacing.CompactRowHeight);
             Widgets.Label(weightRect,
                 OrderedWorkText.T("OrderedWork.Equipment.Weight", "Weight") + ": " + weight);
             TooltipHandler.TipRegion(weightRect, string.Format(
@@ -106,11 +106,11 @@ namespace OrderedWork.UI
                 equipmentMass.ToString("0.#"), apparelMass.ToString("0.#"),
                 inventoryMass.ToString("0.#"), carriedMass.ToString("0.#"),
                 capacity.ToString("0.#")));
-            Widgets.Label(new Rect(textX, area.y + 22f, textWidth, 20f),
+            Widgets.Label(new Rect(textX, area.y + 22f, textWidth, UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.Carrying", "Carrying") + ": " + carrying);
             float cold = pawn.GetStatValue(StatDefOf.ComfyTemperatureMin);
             float heat = pawn.GetStatValue(StatDefOf.ComfyTemperatureMax);
-            Rect comfortRect = new Rect(textX, area.y + 44f, textWidth, 20f);
+            Rect comfortRect = new Rect(textX, area.y + 44f, textWidth, UiSpacing.CompactRowHeight);
             Widgets.Label(comfortRect,
                 OrderedWorkText.T("OrderedWork.Equipment.Metadata.Comfort", "Comfort") + ": "
                 + cold.ToStringTemperature() + " – " + heat.ToStringTemperature());
@@ -123,7 +123,7 @@ namespace OrderedWork.UI
         {
             Job? current = pawn.jobs?.curJob;
             string currentText = current?.GetReport(pawn) ?? "—";
-            Widgets.LabelEllipses(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 92f), 20f),
+            Widgets.LabelEllipses(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 92f), UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.CurrentJob", "Job") + ": " + currentText);
             var queue = pawn.jobs?.jobQueue;
             int queued = queue?.Count ?? 0;
@@ -142,7 +142,7 @@ namespace OrderedWork.UI
             string queueText = queued == 0
                 ? OrderedWorkText.T("OrderedWork.Equipment.NoQueuedJobs", "Queue: —")
                 : OrderedWorkText.T("OrderedWork.Equipment.QueuedJobs", "Queue") + ": " + queued + next;
-            Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, Mathf.Max(0f, area.width - 92f), 20f),
+            Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, Mathf.Max(0f, area.width - 92f), UiSpacing.CompactRowHeight),
                 queueText);
             if (reports.Count > 0)
             {
@@ -150,7 +150,7 @@ namespace OrderedWork.UI
             }
 
             bool canCancel = EquipmentDressTracker.HasCancelable(pawn);
-            if (UiButtonBar.Button(new Rect(area.xMax - 86f, area.y + 22f, 86f, 20f),
+            if (UiButtonBar.Button(new Rect(area.xMax - 86f, area.y + 22f, 86f, UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.CancelShort", "Cancel"),
                 canCancel,
                 OrderedWorkText.T("OrderedWork.Equipment.CancelGizmoTip",
@@ -167,16 +167,16 @@ namespace OrderedWork.UI
                 .FirstOrDefault(binding => binding.Active);
             int forcedCount = pawn.outfits?.forcedHandler?.ForcedApparel?.Count ?? 0;
             int wornCount = pawn.apparel?.WornApparel.Count ?? 0;
-            Widgets.LabelEllipses(new Rect(area.x, area.y, area.width, 20f),
+            Widgets.LabelEllipses(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.ActiveWork", "Active Work") + ": "
                 + (active != null
                     ? DefLabel(active.WorkTypeDefName)
                     : "—"));
-            Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, area.width, 20f),
+            Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, area.width, UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.Worn", "Worn") + ": " + wornCount
                 + "  ·  " + OrderedWorkText.T("OrderedWork.Equipment.ForcedShort", "Forced") + ": "
                 + forcedCount);
-            Widgets.LabelEllipses(new Rect(area.x, area.y + 44f, area.width, 20f),
+            Widgets.LabelEllipses(new Rect(area.x, area.y + 44f, area.width, UiSpacing.CompactRowHeight),
                 OrderedWorkText.T("OrderedWork.Equipment.PlanPieces", "Plan pieces") + ": "
                 + (plan?.ByCell.Count ?? 0));
         }
@@ -203,8 +203,8 @@ namespace OrderedWork.UI
 
             Color old = GUI.color;
             GUI.color = UiColors.SectionSeparator;
-            Widgets.DrawLineVertical(left.xMax + 4f, area.y + 4f, area.height - UiSpacing.Small);
-            Widgets.DrawLineVertical(right.x - 4f, area.y + 4f, area.height - UiSpacing.Small);
+            Widgets.DrawLineVertical(left.xMax + UiSpacing.Pad, area.y + UiSpacing.Pad, area.height - UiSpacing.Small);
+            Widgets.DrawLineVertical(right.x - UiSpacing.Pad, area.y + UiSpacing.Pad, area.height - UiSpacing.Small);
             GUI.color = old;
         }    }
 }

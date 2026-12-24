@@ -31,9 +31,9 @@ namespace OrderedWork
             {
                 Widgets.DrawHighlight(row);
             }
-            float labelWidth = Mathf.Max(0f, row.width - Mathf.Max(24f, rightReserve));
-            Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, labelWidth, row.height), label);
-            Widgets.Label(new Rect(row.xMax - 24f, row.y, 20f, row.height), "≡");
+            float labelWidth = Mathf.Max(0f, row.width - Mathf.Max(UiSpacing.ControlHeight, rightReserve));
+            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, labelWidth, row.height), label);
+            Widgets.Label(new Rect(row.xMax - UiSpacing.ControlHeight, row.y, 20f, row.height), "≡");
         }
 
         internal static string ConfigText(string key, string fallback)

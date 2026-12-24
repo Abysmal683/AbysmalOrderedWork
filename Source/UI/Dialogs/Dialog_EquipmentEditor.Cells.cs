@@ -74,7 +74,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
                     }
-                    Rect labelRect = new Rect(rowRect.x + UiSpacing.RowPadding, rowRect.y + UiSpacing.LargeGap, 96f, 24f);
+                    Rect labelRect = new Rect(rowRect.x + UiSpacing.RowPadding, rowRect.y + UiSpacing.LargeGap, 96f, UiSpacing.ControlHeight);
                     Widgets.Label(labelRect, RowLabel(row.Id));
                     Rect cellsArea = new Rect(rowRect.x + 106f, rowRect.y, Mathf.Max(0f, rowRect.width - 110f), cellSize);
                     for (int i = 0; i < row.Cells.Count; i++)

@@ -131,8 +131,8 @@ namespace OrderedWork.UI
                             // middle counter between - and +.
                             float controlsX = row.xMax - 82f;
                             counterMinus = new Rect(controlsX, row.yMax - 23f, 20f, 18f);
-                            counterValue = new Rect(counterMinus.xMax + 4f, row.yMax - 23f, 30f, 18f);
-                            counterPlus = new Rect(counterValue.xMax + 4f, row.yMax - 23f, 20f, 18f);
+                            counterValue = new Rect(counterMinus.xMax + UiSpacing.Pad, row.yMax - 23f, 30f, 18f);
+                            counterPlus = new Rect(counterValue.xMax + UiSpacing.Pad, row.yMax - 23f, 20f, 18f);
                             overCounter = Mouse.IsOver(counterMinus) || Mouse.IsOver(counterPlus);
                         }
 
@@ -228,7 +228,7 @@ namespace OrderedWork.UI
                             Color old = GUI.color;
                             GUI.color = UiColors.DisabledText;
                             Widgets.Label(new Rect(group != null ? row.xMax - 110f : row.xMax - UiSpacing.XLarge,
-                                row.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
+                                row.y + UiSpacing.Pad, UiSpacing.LargeGap, UiSpacing.CompactRowHeight), "≡");
                             GUI.color = old;
                         }
                     }

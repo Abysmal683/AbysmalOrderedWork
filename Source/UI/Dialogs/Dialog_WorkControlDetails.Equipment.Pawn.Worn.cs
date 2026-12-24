@@ -33,10 +33,10 @@ namespace OrderedWork.UI
 
             float rowHeight = 52f;
             UiScrollPane.Draw(area, ref equipmentWornScroll,
-                Mathf.Max(area.height, worn.Count * (rowHeight + 4f) + 4f), wornScrollOwner,
+                Mathf.Max(area.height, worn.Count * (rowHeight + UiSpacing.RowGap) + UiSpacing.RowGap), wornScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, rowHeight, 4f);
+                    UiRows rows = new UiRows(view, rowHeight, UiSpacing.RowGap);
                     foreach (Apparel apparel in worn)
                     {
                         Rect row = rows.Next();
@@ -50,17 +50,17 @@ namespace OrderedWork.UI
                         Widgets.ThingIcon(icon, apparel, 1f, null, false, 1f, false);
                         float textX = icon.xMax + 7f;
                         float textWidth = Mathf.Max(0f, row.xMax - textX - 7f);
-                        Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
+                        Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, UiSpacing.CompactRowHeight),
                             apparel.LabelCap.ToString());
                         string details = QualityLabel(apparel);
                         if (apparel.TryGetQuality(out QualityCategory wornQuality))
                         {
-                            QualityUi.DrawLabel(new Rect(textX, row.y + 22f, textWidth, 20f),
+                            QualityUi.DrawLabel(new Rect(textX, row.y + 22f, textWidth, UiSpacing.CompactRowHeight),
                                 details, wornQuality, true);
                         }
                         else
                         {
-                            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
+                            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, UiSpacing.CompactRowHeight),
                                 details);
                         }
 

@@ -15,7 +15,7 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     public sealed class UiDragList
     {
-        public const float RowHeight = 24f;
+        public const float RowHeight = UiSpacing.ControlHeight;
 
         private Vector2 scroll;
         private readonly UiDragState drag = new UiDragState("row");
@@ -169,8 +169,8 @@ namespace OrderedWork.UI.Layout
                     ? new Action<Rect>(delegate(Rect card) { drawPreview(card, previewIndex); })
                     : null;
                 Vector2 preferred = drawPreview != null
-                    ? new Vector2(previewWidth, RowHeight - 2f)
-                    : new Vector2(0f, RowHeight - 2f);
+                    ? new Vector2(previewWidth, RowHeight - UiSpacing.Micro)
+                    : new Vector2(0f, RowHeight - UiSpacing.Micro);
                 UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
                     preferred, preview);
             }
@@ -178,7 +178,7 @@ namespace OrderedWork.UI.Layout
 
         private static Rect RowRect(Rect view, int slot)
         {
-            return new Rect(0f, slot * RowHeight, view.width, RowHeight - 2f);
+            return new Rect(0f, slot * RowHeight, view.width, RowHeight - UiSpacing.Micro);
         }
 
         private static string RowKey(int index)

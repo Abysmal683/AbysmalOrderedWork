@@ -36,7 +36,7 @@ namespace OrderedWork.UI
                 Color previous = GUI.color;
                 GUI.color = UiColors.DisabledText;
                 Widgets.Label(new Rect(card.xMax - UiSpacing.XLarge,
-                    card.y + UiSpacing.Pad, UiSpacing.LargeGap, 20f), "≡");
+                    card.y + UiSpacing.Pad, UiSpacing.LargeGap, UiSpacing.CompactRowHeight), "≡");
                 GUI.color = previous;
             }
         }

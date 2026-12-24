@@ -9,7 +9,7 @@ namespace OrderedWork.UI.Layout
         private readonly float gap;
         private Rect remaining;
 
-        public UiRows(Rect rect, float rowHeight, float gap = 4f)
+        public UiRows(Rect rect, float rowHeight, float gap = UiSpacing.RowGap)
         {
             this.rowHeight = rowHeight;
             this.gap = gap;

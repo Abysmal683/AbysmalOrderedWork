@@ -103,7 +103,7 @@ namespace OrderedWork.UI
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
                 delegate(Rect view)
                 {
-                    float width = Mathf.Max(40f, view.width - 4f);
+                    float width = Mathf.Max(40f, view.width - UiSpacing.Pad);
                     float y = view.y;
                     foreach (RequiredOverrideRow row in rows)
                     {
@@ -386,7 +386,7 @@ namespace OrderedWork.UI
             float reserved = adjustable ? (buttonWidth + buttonGap) * 2f : 0f;
             float buttonsX = row.xMax - reserved;
             bool drawButtons = adjustable && row.width > reserved + 60f;
-            Rect minus = new Rect(buttonsX, row.y + Mathf.Max(2f, (row.height - 22f) * 0.5f),
+            Rect minus = new Rect(buttonsX, row.y + Mathf.Max(UiSpacing.Micro, (row.height - 22f) * 0.5f),
                 buttonWidth, 22f);
             Rect plus = new Rect(minus.xMax + buttonGap, minus.y, buttonWidth, 22f);
             bool overButtons = drawButtons
@@ -397,7 +397,7 @@ namespace OrderedWork.UI
                 || row.Contains(Event.current.mousePosition));
             Widgets.DrawBoxSolid(row, UiColors.Card);
             UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered);
-            const float pad = 6f;
+            const float pad = UiSpacing.RowPadding;
             Rect iconRect = new Rect(row.x + pad, row.y + (row.height - 18f) * 0.5f,
                 18f, 18f);
             ThingDef? iconDef = string.IsNullOrWhiteSpace(data.IconDefName)
@@ -407,7 +407,7 @@ namespace OrderedWork.UI
                 GUI.DrawTexture(iconRect, iconDef.uiIcon, ScaleMode.ScaleToFit, true);
             }
             float textX = iconRect.xMax + pad;
-            float textRight = drawButtons ? buttonsX - 4f : row.xMax - pad;
+            float textRight = drawButtons ? buttonsX - UiSpacing.Pad : row.xMax - pad;
             float textWidth = Mathf.Max(0f, textRight - textX);
             Color previous = GUI.color;
             if (data.TextColor.HasValue)
@@ -451,7 +451,7 @@ namespace OrderedWork.UI
                 }
             }
             Rect clickRect = new Rect(row.x, row.y,
-                Mathf.Max(0f, (drawButtons ? buttonsX - 2f : row.xMax) - row.x), row.height);
+                Mathf.Max(0f, (drawButtons ? buttonsX - UiSpacing.Micro : row.xMax) - row.x), row.height);
             bool overClick = clickRect.Contains(Event.current.mousePosition);
             if (overClick && Event.current.type == EventType.MouseDown
                 && Event.current.button == 1)

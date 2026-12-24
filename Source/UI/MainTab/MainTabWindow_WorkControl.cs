@@ -229,7 +229,7 @@ namespace OrderedWork.UI
             interaction.UpdatePaletteDrag(bodyRect, leftWidth, colonists, gridScroll);
 
             // Column header.
-            Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - 6f, HeaderHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
+            Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - UiSpacing.RowPadding, HeaderHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
             float zoneHeaderWidth = Mathf.Min(zoneColumnWidth, Mathf.Max(0f, bodyRect.width - leftWidth));
             if (showZoneColumn && zoneHeaderWidth > 0f)
             {
@@ -317,7 +317,7 @@ namespace OrderedWork.UI
         {
             Rect handle = new Rect(inRect.center.x - UiSpacing.ResizeGripWidth * 0.5f, 0f, UiSpacing.ResizeGripWidth, UiSpacing.ResizeGripHeight);
             Widgets.DrawBoxSolid(handle, new Color(0.32f, 0.36f, 0.40f, 1f));
-            Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + 4f, 120f, UiSpacing.Micro), new Color(0.62f, 0.68f, 0.72f, 1f));
+            Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + UiSpacing.Pad, 120f, UiSpacing.Micro), new Color(0.62f, 0.68f, 0.72f, 1f));
             TooltipHandler.TipRegion(handle, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));
 
             Event current = Event.current;

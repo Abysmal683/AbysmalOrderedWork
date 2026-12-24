@@ -169,7 +169,7 @@ namespace OrderedWork
                     {
                         string previewLabel = RowLabel(sourceIndex);
                         UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
-                            new Vector2(0f, 24f),
+                            new Vector2(0f, UiSpacing.ControlHeight),
                             delegate(Rect card)
                             {
                                 OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);

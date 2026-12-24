@@ -143,7 +143,7 @@ namespace OrderedWork
         {
             EnsureSplitMergeDefaults();
 
-            Rect originRect = list.GetRect(28f);
+            Rect originRect = list.GetRect(UiSpacing.RowHeight);
             DrawWorkTypeSelector(originRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginWorkType", "Origin work type: "), SplitOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
             {
                 SplitOrigin = defName;
@@ -153,17 +153,17 @@ namespace OrderedWork
             });
 
             Rect nameRow = list.GetRect(26f);
-            Widgets.Label(new Rect(nameRow.x, nameRow.y, 110f, 24f), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NewName", "New name"));
+            Widgets.Label(new Rect(nameRow.x, nameRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NewName", "New name"));
             TooltipHandler.TipRegion(nameRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NameTip", "Name shown for the new WorkType and used to build its stable defName."));
-            SplitName = Widgets.TextField(new Rect(nameRow.x + 114f, nameRow.y, Mathf.Max(60f, nameRow.width - 114f), 24f), SplitName ?? "");
+            SplitName = Widgets.TextField(new Rect(nameRow.x + 114f, nameRow.y, Mathf.Max(60f, nameRow.width - 114f), UiSpacing.ControlHeight), SplitName ?? "");
             Rect actionRow = list.GetRect(26f);
-            Widgets.Label(new Rect(actionRow.x, actionRow.y, 110f, 24f), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWord", "Action word"));
+            Widgets.Label(new Rect(actionRow.x, actionRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWord", "Action word"));
             TooltipHandler.TipRegion(actionRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWordTip", "Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name."));
-            SplitActionWord = Widgets.TextField(new Rect(actionRow.x + 114f, actionRow.y, Mathf.Max(60f, actionRow.width - 114f), 24f), SplitActionWord ?? "");
+            SplitActionWord = Widgets.TextField(new Rect(actionRow.x + 114f, actionRow.y, Mathf.Max(60f, actionRow.width - 114f), UiSpacing.ControlHeight), SplitActionWord ?? "");
             Rect descRow = list.GetRect(26f);
-            Widgets.Label(new Rect(descRow.x, descRow.y, 110f, 24f), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Description", "Description"));
+            Widgets.Label(new Rect(descRow.x, descRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Description", "Description"));
             TooltipHandler.TipRegion(descRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
-            SplitDescription = Widgets.TextField(new Rect(descRow.x + 114f, descRow.y, Mathf.Max(60f, descRow.width - 114f), 24f), SplitDescription ?? "");
+            SplitDescription = Widgets.TextField(new Rect(descRow.x + 114f, descRow.y, Mathf.Max(60f, descRow.width - 114f), UiSpacing.ControlHeight), SplitDescription ?? "");
             if (!string.IsNullOrWhiteSpace(SplitName))
             {
                 list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DefName", "defName: {0}"), BuildSplitDefName(SplitName)));
@@ -174,11 +174,11 @@ namespace OrderedWork
             List<string> originNames = originGivers.Select(g => g.defName).ToList();
             HashSet<string> draftSet = new HashSet<string>(SplitDraft);
 
-            Rect headerRect = list.GetRect(20f);
+            Rect headerRect = list.GetRect(UiSpacing.CompactRowHeight);
             float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
-            Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
-            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitDest", "Split destination ({0})"), SplitDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);

@@ -27,7 +27,7 @@ namespace OrderedWork
             }
             else
             {
-                Rect row = list.GetRect(24f);
+                Rect row = list.GetRect(UiSpacing.ControlHeight);
                 Widgets.CheckboxLabeled(row, ConfigText(key, fallback), ref enabled);
                 TooltipHandler.TipRegion(row,
                     ConfigText(tooltipKey!, tooltipFallback ?? ""));
@@ -283,7 +283,7 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.General.ResetInfo", "Reset the whole mod configuration across all tabs without touching pawn 1..N priorities."));
                 if (!confirmResetAll)
                 {
-                    if (UiButtonBar.Button(list.GetRect(28f),
+                    if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight),
                         ConfigText("OrderedWork.Config.General.ResetButton", "Reset config mod all"), true,
                         ConfigText("OrderedWork.Config.General.ResetTip", "Reset all Ordered Work configuration across every settings tab.")))
                     {
@@ -293,14 +293,14 @@ namespace OrderedWork
                 else
                 {
                     list.Label(ConfigText("OrderedWork.Config.General.ResetConfirmInfo", "This resets the whole mod configuration across all tabs: clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched."));
-                    if (UiButtonBar.Button(list.GetRect(28f),
+                    if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight),
                         ConfigText("OrderedWork.Config.General.ResetConfirm", "Confirm reset config mod all"), true,
                         ConfigText("OrderedWork.Config.General.ResetConfirmTip", "Confirm the full mod configuration reset across all tabs."), UiColors.ConfirmDanger))
                     {
                         ResetAllSettings();
                         confirmResetAll = false;
                     }
-                    if (UiButtonBar.Button(list.GetRect(28f),
+                    if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight),
                         ConfigText("OrderedWork.Config.General.CancelReset", "Cancel reset"), true,
                         ConfigText("OrderedWork.Config.General.CancelResetTip", "Cancel the pending configuration reset.")))
                     {

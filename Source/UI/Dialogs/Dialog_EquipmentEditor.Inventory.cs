@@ -86,7 +86,7 @@ namespace OrderedWork.UI
                 ApplyInventoryCardDrop(groups, cardDrop);
             }
             // Reserve the vertical gutter while laying out cards so they never sit under the bar.
-            float gridWidth = Mathf.Max(0f, list.width - 16f);
+            float gridWidth = Mathf.Max(0f, list.width - UiSpacing.Large);
             Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
@@ -173,24 +173,24 @@ namespace OrderedWork.UI
             Color? state = group.EquipInHand ? UiColors.PrimaryState : null;
             UiCardPreview.Draw(card, "", null, ApparelIconResolver.IconOf(topDef),
                 state, IsGroupSelected(group));
-            const float cardInnerPad = 6f;
+            const float cardInnerPad = UiSpacing.RowPadding;
             float innerWidth = Mathf.Max(0f, card.width - cardInnerPad * 2f);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.UpperLeft;
             Color oldColor = GUI.color;
             GUI.color = UiColors.DisabledText;
-            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + 4f,
+            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + UiSpacing.Pad,
                 Mathf.Max(0f, innerWidth - 20f), UiSpacing.LargeGap),
                 AlternativeBadgeText(group));
             Text.Anchor = TextAnchor.UpperRight;
             GUI.color = UiColors.WarningText;
-            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + 4f,
+            Widgets.Label(new Rect(card.x + cardInnerPad, card.y + UiSpacing.Pad,
                 innerWidth, UiSpacing.LargeGap), CounterDisplayText(group.Count));
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.LowerCenter;
             GUI.color = UiColors.DisabledText;
             Widgets.LabelEllipses(new Rect(card.x + 3f, card.yMax - 15f,
-                Mathf.Max(0f, card.width - 6f), 13f),
+                Mathf.Max(0f, card.width - UiSpacing.RowPadding), 13f),
                 string.IsNullOrEmpty(defName) ? DefLabel(topDef) : DefLabel(defName));
             GUI.color = oldColor;
             Text.Anchor = TextAnchor.UpperLeft;

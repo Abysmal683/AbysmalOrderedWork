@@ -127,7 +127,7 @@ namespace OrderedWork.UI
         private static void DrawSummary(Rect area, EquipmentSet? set, EquipmentCatalogSnapshot catalog, Pawn? pawn,
             EquipmentEffectivePlan? plan)
         {
-            UiRows rows = new UiRows(area, 24f, 6f);
+            UiRows rows = new UiRows(area, UiSpacing.ControlHeight, UiSpacing.RowPadding);
             Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Metadata.Summary", "Summary"));
             Rect list = rows.Remaining;
             if (set == null)
@@ -148,20 +148,20 @@ namespace OrderedWork.UI
                 if (!string.Equals(contentSection, item.Section, StringComparison.Ordinal))
                 {
                     contentSection = item.Section;
-                    summaryContentHeight += 20f;
+                    summaryContentHeight += UiSpacing.CompactRowHeight;
                 }
-                summaryContentHeight += SummaryRowHeight(item) + 4f;
+                summaryContentHeight += SummaryRowHeight(item) + UiSpacing.RowGap;
             }
             UiScrollPane.Draw(list, ref summaryScroll, Mathf.Max(list.height, summaryContentHeight), typeof(EquipmentMetadataPanel), delegate(Rect view)
             {
-                UiRows listRows = new UiRows(view, summaryRowHeight, 4f);
+                UiRows listRows = new UiRows(view, summaryRowHeight, UiSpacing.RowGap);
                 string section = "";
                 foreach (EquipmentSummaryRow item in summary)
                 {
                     if (!string.Equals(section, item.Section, StringComparison.Ordinal))
                     {
                         section = item.Section;
-                        Widgets.Label(listRows.Next(20f), SectionLabel(section));
+                        Widgets.Label(listRows.Next(UiSpacing.CompactRowHeight), SectionLabel(section));
                     }
                     Rect row = listRows.Next(SummaryRowHeight(item));
                     string sub = item.SubLabel;
@@ -175,11 +175,11 @@ namespace OrderedWork.UI
         private static void DrawDetail(Rect area, EquipmentMetadataState state, EquipmentCatalogSnapshot catalog, Pawn? pawn,
             EquipmentEffectivePlan? plan, Action<string>? onMannequinSelect = null)
         {
-            UiRows rows = new UiRows(area, 24f, 6f);
-            Rect header = rows.Next(28f);
+            UiRows rows = new UiRows(area, UiSpacing.ControlHeight, UiSpacing.RowPadding);
+            Rect header = rows.Next(UiSpacing.RowHeight);
             Rect[] headerCols = state.Mannequin
-                ? UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f)
-                : UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
+                ? UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Micro, 1.2f)
+                : UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
             bool wasMannequin = state.Mannequin;
             Widgets.Label(headerCols[0], OrderedWorkText.T("OrderedWork.Equipment.Metadata.Detail", "Detail"));
             if (UiButtonBar.Button(headerCols[1],
@@ -198,7 +198,7 @@ namespace OrderedWork.UI
             {
                 // The header was laid out for the two-column Mannequin mode before the
                 // click; relayout before the Detail-only buttons below index it.
-                headerCols = UiFlex.Columns(header, 6f, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
+                headerCols = UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
             }
 
             if (!state.Mannequin)
@@ -342,9 +342,9 @@ namespace OrderedWork.UI
             }
 
             Text.Font = GameFont.Small;
-            UiRows rows = new UiRows(area, 24f, 6f);
-            Rect header = rows.Next(28f);
-            Rect[] headerCols = UiFlex.Columns(header, 6f, UiSpacing.Pad, 1f, 1f, 1f);
+            UiRows rows = new UiRows(area, UiSpacing.ControlHeight, UiSpacing.RowPadding);
+            Rect header = rows.Next(UiSpacing.RowHeight);
+            Rect[] headerCols = UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Pad, 1f, 1f, 1f);
             Color previous = GUI.color;
             if (accent.HasValue)
             {
@@ -378,19 +378,19 @@ namespace OrderedWork.UI
 
             List<EquipmentItemDetails.Section> sections = pane.Sections;
             Rect body = rows.Remaining;
-            float contentHeight = 6f;
+            float contentHeight = UiSpacing.RowPadding;
             float contentWidth = Mathf.Max(body.width, 120f);
             float valueColumn = 0f;
             foreach (EquipmentItemDetails.Section section in sections)
             {
-                contentHeight += 22f + section.Lines.Count * 24f + UiSpacing.Medium;
+                contentHeight += 22f + section.Lines.Count * UiSpacing.ControlHeight + UiSpacing.Medium;
                 contentWidth = Mathf.Max(contentWidth, Text.CalcSize(section.Title).x + UiSpacing.MediumLarge);
                 foreach (EquipmentItemDetails.Line line in section.Lines)
                 {
                     valueColumn = Mathf.Max(valueColumn,
                         Text.CalcSize(line.Label + ":  ").x);
                     contentWidth = Mathf.Max(contentWidth,
-                        Text.CalcSize(line.Label + ":  " + line.Value).x + 16f);
+                        Text.CalcSize(line.Label + ":  " + line.Value).x + UiSpacing.Large);
                 }
             }
 
@@ -401,7 +401,7 @@ namespace OrderedWork.UI
                     UiRows listRows = new UiRows(view, 22f, UiSpacing.Micro);
                     foreach (EquipmentItemDetails.Section section in sections)
                     {
-                        Widgets.Label(listRows.Next(20f), section.Title);
+                        Widgets.Label(listRows.Next(UiSpacing.CompactRowHeight), section.Title);
                         bool zebra = false;
                         foreach (EquipmentItemDetails.Line line in section.Lines)
                         {

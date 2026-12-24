@@ -290,14 +290,14 @@ namespace OrderedWork.UI.Layout
         {
             Widgets.DrawBoxSolid(rect, fill ?? UiColors.Card);
             UiBorder.Draw(rect, UiBorderStyle.Standard, selected, false, state);
-            Rect content = UiInset.All(rect, 6f);
+            Rect content = UiInset.All(rect, UiSpacing.RowPadding);
             float x = content.x;
             if (icon != null)
             {
-                float iconSize = Mathf.Min(content.height - 4f, 28f);
+                float iconSize = Mathf.Min(content.height - UiSpacing.Pad, 28f);
                 GUI.DrawTexture(new Rect(content.x,
                     content.y + (content.height - iconSize) / 2f, iconSize, iconSize), icon);
-                x += iconSize + 6f;
+                x += iconSize + UiSpacing.RowPadding;
             }
             float textWidth = Mathf.Max(0f, content.xMax - x);
             float lineHeight = Text.LineHeight;
@@ -452,7 +452,7 @@ namespace OrderedWork.UI.Layout
             float cardHeight = measureHeight
                 ? UiDragCardLayout.CardHeight(UiDragCardLayout.LineCount(text))
                 : preferredSize.y;
-            Rect card = new Rect(mouse.x + 14f, mouse.y + 14f, cardWidth, cardHeight);
+            Rect card = new Rect(mouse.x + UiSpacing.LargeGap, mouse.y + UiSpacing.LargeGap, cardWidth, cardHeight);
 
             GUI.color = new Color(1f, 1f, 1f, 0.82f);
             Widgets.DrawBoxSolid(card, new Color(0.08f, 0.08f, 0.08f, 0.9f));
@@ -481,7 +481,7 @@ namespace OrderedWork.UI.Layout
             float contentX = card.x + UiDragCardLayout.Padding;
             if (icon != null)
             {
-                float iconSize = Mathf.Min(card.height - 6f, UiDragCardLayout.IconSize);
+                float iconSize = Mathf.Min(card.height - UiSpacing.RowPadding, UiDragCardLayout.IconSize);
                 Rect iconRect = new Rect(contentX,
                     card.y + Mathf.Max(0f, (card.height - iconSize) * 0.5f),
                     Mathf.Max(0f, iconSize), Mathf.Max(0f, iconSize));
@@ -533,10 +533,10 @@ namespace OrderedWork.UI.Layout
         {
             Rect slot = axis == UiDragAxis.Vertical
                 ? new Rect((before ? anchor.x : anchor.xMax) - 3f,
-                    anchor.y + 4f, 6f, Mathf.Max(0f, anchor.height - 8f))
-                : new Rect(anchor.x + 4f,
+                    anchor.y + UiSpacing.Pad, 6f, Mathf.Max(0f, anchor.height - UiSpacing.Small))
+                : new Rect(anchor.x + UiSpacing.Pad,
                     (before ? anchor.y : anchor.yMax) - 3f,
-                    Mathf.Max(0f, anchor.width - 8f), 6f);
+                    Mathf.Max(0f, anchor.width - UiSpacing.Small), 6f);
             Color previous = GUI.color;
             GUI.color = new Color(0.35f, 0.85f, 0.45f, 0.95f);
             Widgets.DrawBoxSolid(slot, GUI.color);
@@ -592,7 +592,7 @@ namespace OrderedWork.UI.Layout
             GUI.color = new Color(1f, 1f, 1f, 0.85f);
             if (slot.width > slot.height * BodyRowRatio)
             {
-                float iconSize = Mathf.Min(slot.height - 6f, UiSpacing.IconLarge);
+                float iconSize = Mathf.Min(slot.height - UiSpacing.RowPadding, UiSpacing.IconLarge);
                 Rect iconRect = new Rect(slot.x + 5f,
                     slot.y + Mathf.Max(0f, (slot.height - iconSize) * 0.5f),
                     iconSize, iconSize);
@@ -604,8 +604,8 @@ namespace OrderedWork.UI.Layout
                 {
                     TextAnchor previousAnchor = Text.Anchor;
                     Text.Anchor = TextAnchor.MiddleLeft;
-                    Widgets.LabelEllipses(new Rect(iconRect.xMax + 6f, slot.y,
-                        Mathf.Max(0f, slot.xMax - iconRect.xMax - 10f), slot.height), label!);
+                    Widgets.LabelEllipses(new Rect(iconRect.xMax + UiSpacing.RowPadding, slot.y,
+                        Mathf.Max(0f, slot.xMax - iconRect.xMax - UiSpacing.Medium), slot.height), label!);
                     Text.Anchor = previousAnchor;
                 }
             }
@@ -613,7 +613,7 @@ namespace OrderedWork.UI.Layout
             {
                 if (icon != null)
                 {
-                    GUI.DrawTexture(slot.ContractedBy(6f), icon, ScaleMode.ScaleToFit, true);
+                    GUI.DrawTexture(slot.ContractedBy(UiSpacing.RowPadding), icon, ScaleMode.ScaleToFit, true);
                 }
                 if (!string.IsNullOrEmpty(label))
                 {
@@ -621,8 +621,8 @@ namespace OrderedWork.UI.Layout
                     TextAnchor previousAnchor = Text.Anchor;
                     Text.Font = GameFont.Tiny;
                     Text.Anchor = TextAnchor.LowerCenter;
-                    Widgets.LabelEllipses(new Rect(slot.x + 2f, slot.yMax - 17f,
-                        Mathf.Max(0f, slot.width - 4f), 16f), label!);
+                    Widgets.LabelEllipses(new Rect(slot.x + UiSpacing.Micro, slot.yMax - 17f,
+                        Mathf.Max(0f, slot.width - UiSpacing.Pad), 16f), label!);
                     Text.Anchor = previousAnchor;
                     Text.Font = previousFont;
                 }

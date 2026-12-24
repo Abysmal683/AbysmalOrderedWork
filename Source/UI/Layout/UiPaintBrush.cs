@@ -166,8 +166,8 @@ namespace OrderedWork.UI.Layout
             float x = rect.x;
             if (swatch.HasValue)
             {
-                Widgets.DrawBoxSolid(new Rect(x, rect.y + 4f, 16f, 16f), swatch.Value);
-                x += 20f;
+                Widgets.DrawBoxSolid(new Rect(x, rect.y + UiSpacing.Pad, UiSpacing.IconSmall, UiSpacing.IconSmall), swatch.Value);
+                x += UiSpacing.IconSmall + UiSpacing.Pad;
             }
             if (UiButtonBar.ButtonEllipsis(new Rect(x, rect.y, Mathf.Max(0f, rect.xMax - x), rect.height), label, true)
                 && options != null && options.Count > 0 && onPick != null)

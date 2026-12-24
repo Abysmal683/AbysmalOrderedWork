@@ -87,7 +87,7 @@ namespace OrderedWork.UI
             int defaultRadius = OrderedWorkMod.Settings?.equipmentSearchRadius
                 ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
             int shownRadius = draftRadius > 0 ? draftRadius : defaultRadius;
-            Rect sliderRect = new Rect(inRect.x, inRect.y + UiSpacing.Micro, inRect.width, 24f);
+            Rect sliderRect = new Rect(inRect.x, inRect.y + UiSpacing.Micro, inRect.width, UiSpacing.ControlHeight);
             int nextRadius = Mathf.RoundToInt(Widgets.HorizontalSlider(
                 sliderRect,
                 shownRadius,
@@ -112,7 +112,7 @@ namespace OrderedWork.UI
                     "Search WorkTypes."));
             List<string> allWorkTypeNames = AllWorkTypeNames();
             bool allSelected = allWorkTypeNames.Count > 0 && allWorkTypeNames.All(n => draftWorkTypes.Contains(n));
-            Rect toggleAllRect = new Rect(searchRect.xMax + 4f, searchRect.y, 86f, 26f);
+            Rect toggleAllRect = new Rect(searchRect.xMax + UiSpacing.Pad, searchRect.y, 86f, 26f);
             if (Widgets.ButtonText(toggleAllRect, allSelected
                 ? T("OrderedWork.Equipment.DressingAnchorToggleNone", "None")
                 : T("OrderedWork.Equipment.DressingAnchorToggleAll", "All")))

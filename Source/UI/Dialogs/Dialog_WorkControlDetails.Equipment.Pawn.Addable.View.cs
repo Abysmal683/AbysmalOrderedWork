@@ -20,8 +20,8 @@ namespace OrderedWork.UI
             WorkPanel.DrawBoldRowText(new Rect(header.x, header.y, titleWidth, header.height),
                 T("OrderedWork.Equipment.Addable", "Addable"));
             string context = AddableContextLabel();
-            Rect contextRect = new Rect(header.x + titleWidth + 4f, header.y,
-                Mathf.Max(0f, header.width - titleWidth - 4f), header.height);
+            Rect contextRect = new Rect(header.x + titleWidth + UiSpacing.Pad, header.y,
+                Mathf.Max(0f, header.width - titleWidth - UiSpacing.Pad), header.height);
             Text.Anchor = TextAnchor.MiddleRight;
             Color contextColor = GUI.color;
             if (addableMode == AddableMode.CellFilter)
@@ -33,7 +33,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             TooltipHandler.TipRegion(contextRect, context);
 
-            Rect searchRect = new Rect(area.x, area.y + 26f, area.width, 24f);
+            Rect searchRect = new Rect(area.x, area.y + 26f, area.width, UiSpacing.ControlHeight);
             equipmentAddSearch = UiSearchField.Draw(searchRect, equipmentAddSearch,
                 T("OrderedWork.Equipment.AddSearchTip", "Search apparel, weapons or materials."));
 
@@ -70,10 +70,10 @@ namespace OrderedWork.UI
 
             float rowHeight = 52f;
             UiScrollPane.Draw(list, ref equipmentAddScroll,
-                Mathf.Max(list.height, candidates.Count * (rowHeight + 4f) + 4f), addScrollOwner,
+                Mathf.Max(list.height, candidates.Count * (rowHeight + UiSpacing.RowGap) + UiSpacing.RowGap), addScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, rowHeight, 4f);
+                    UiRows rows = new UiRows(view, rowHeight, UiSpacing.RowGap);
                     foreach (AddableCandidate candidate in candidates)
                     {
                         if (addableMode == AddableMode.RequiredGroup)
@@ -102,26 +102,26 @@ namespace OrderedWork.UI
                         float textRight = row.xMax - (stored ? 54f : 34f);
                         string details = candidate.Details;
                         Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad,
-                            Mathf.Max(0f, textRight - textX), 20f), candidate.Label);
+                            Mathf.Max(0f, textRight - textX), UiSpacing.CompactRowHeight), candidate.Label);
                         if (copy.TryGetQuality(out QualityCategory copyQuality))
                         {
                             QualityUi.DrawLabel(new Rect(textX, row.y + 22f,
-                                Mathf.Max(0f, textRight - textX), 20f), details, copyQuality, true);
+                                Mathf.Max(0f, textRight - textX), UiSpacing.CompactRowHeight), details, copyQuality, true);
                         }
                         else
                         {
                             Widgets.LabelEllipses(new Rect(textX, row.y + 22f,
-                                Mathf.Max(0f, textRight - textX), 20f), details);
+                                Mathf.Max(0f, textRight - textX), UiSpacing.CompactRowHeight), details);
                         }
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         if (stored)
                         {
-                            Widgets.ThingIcon(new Rect(row.xMax - 50f, row.y + 4f, 16f, 16f),
+                            Widgets.ThingIcon(new Rect(row.xMax - 50f, row.y + UiSpacing.Pad, UiSpacing.IconSmall, UiSpacing.IconSmall),
                                 candidate.Container!, 1f, null, false, 1f, false);
                         }
                         GUI.color = UiColors.WarningText;
-                        Widgets.Label(new Rect(row.xMax - 30f, row.y + 4f, 26f, UiSpacing.MediumLarge),
+                        Widgets.Label(new Rect(row.xMax - 30f, row.y + UiSpacing.Pad, 26f, UiSpacing.MediumLarge),
                             "x" + freeCount);
                         if (candidate.IsForbidden || copy.IsForbidden(pawn))
                         {
@@ -257,10 +257,10 @@ namespace OrderedWork.UI
             }
             float textX = icon.xMax + 7f;
             const float markWidth = 16f;
-            float textWidth = Mathf.Max(0f, row.xMax - textX - 6f - markWidth);
-            Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
+            float textWidth = Mathf.Max(0f, row.xMax - textX - UiSpacing.RowPadding - markWidth);
+            Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, UiSpacing.CompactRowHeight),
                 candidate.Label);
-            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
+            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, UiSpacing.CompactRowHeight),
                 candidate.Details);
             // N24: every candidate shows a dot: yellow = in this group, blue = added
             // extra, red = removed from the original tag list, gray = elsewhere.

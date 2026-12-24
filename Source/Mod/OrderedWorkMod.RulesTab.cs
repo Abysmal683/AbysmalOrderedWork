@@ -88,19 +88,19 @@ namespace OrderedWork
                     int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
                     if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
                     {
-                        UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                        UiDragGhost.DrawDestination(list.GetRect(UiSpacing.ControlHeight), UiDragAxis.Horizontal,
                             true, true, null, gapLabel);
                     }
                     string id = Settings.recommendationPins[i];
                     string label = RecommendationPinLabel(i);
-                    Rect row = list.GetRect(24f);
+                    Rect row = list.GetRect(UiSpacing.ControlHeight);
                     bool dragging = IsReorderDragging(6);
                     DrawReorderRowSurface(row, label, !dragging && Mouse.IsOver(row), false);
                     if (!dragging)
                     {
                         TooltipHandler.TipRegion(row, WorkTypeTooltip(id));
                     }
-                    Rect pinRemove = new Rect(row.xMax - 22f, row.y + 2f, 18f, 20f);
+                    Rect pinRemove = new Rect(row.xMax - 22f, row.y + UiSpacing.Micro, 18f, 20f);
                     if (Widgets.ButtonText(pinRemove, "x"))
                     {
                         removedPin = i;
@@ -114,7 +114,7 @@ namespace OrderedWork
                 }
                 if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
                 {
-                    UiDragGhost.DrawDestination(list.GetRect(24f), UiDragAxis.Horizontal,
+                    UiDragGhost.DrawDestination(list.GetRect(UiSpacing.ControlHeight), UiDragAxis.Horizontal,
                         true, true, null, gapLabel);
                 }
                 if (removedPin >= 0 && removedPin < Settings.recommendationPins.Count)
@@ -128,14 +128,14 @@ namespace OrderedWork
                 {
                     string previewLabel = RecommendationPinLabel(previewSource);
                     UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
-                        new Vector2(0f, 24f),
+                        new Vector2(0f, UiSpacing.ControlHeight),
                         delegate(Rect card)
                         {
                             DrawReorderRowSurface(card, previewLabel, false, true);
-                            Widgets.Label(new Rect(card.xMax - 22f, card.y + 2f, 18f, 20f), "x");
+                            Widgets.Label(new Rect(card.xMax - 22f, card.y + UiSpacing.Micro, 18f, 20f), "x");
                         });
                 }
-                Rect pinButtonRect = list.GetRect(24f);
+                Rect pinButtonRect = list.GetRect(UiSpacing.ControlHeight);
                 if (Widgets.ButtonText(pinButtonRect,
                     ConfigText("OrderedWork.Config.Rules.AddPin", "Add recommendation pin")))
                 {
@@ -263,7 +263,7 @@ namespace OrderedWork
             string label = ConfigText(labelKey, labelFallback);
             Rect row = list.GetRect(ColorRowHeight);
             float width = Mathf.Min(row.width,
-                Mathf.Max(120f, Text.CalcSize(label).x + 24f));
+                Mathf.Max(120f, Text.CalcSize(label).x + UiSpacing.ControlHeight));
             if (UiButtonBar.Button(new Rect(row.x, row.y, width, row.height), label,
                 true, ConfigText(tipKey, tipFallback)))
             {

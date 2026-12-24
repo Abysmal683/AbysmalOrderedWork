@@ -653,7 +653,7 @@ namespace OrderedWork.UI.Layout
         // 18 px margin per side plus the header/tab rows (64 + 28), top gap (8), side
         // insets (12 per side) and bottom inset (12).
         public const float WindowMargin = 18f;
-        public const float HeaderChrome = 64f + 28f;
+        public const float HeaderChrome = 64f + UiSpacing.RowHeight;
         public const float WindowChromeWidth = WindowMargin * 2f + UiSpacing.MediumLarge * 2f;
         public const float WindowChromeHeight = WindowMargin * 2f + HeaderChrome
             + UiSpacing.Small + UiSpacing.MediumLarge;

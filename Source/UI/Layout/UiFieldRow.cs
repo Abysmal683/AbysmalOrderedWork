@@ -14,7 +14,7 @@ namespace OrderedWork.UI.Layout
             }
             Widgets.Label(new Rect(row.x, row.y, labelWidth, row.height), label);
             return Widgets.TextField(
-                new Rect(row.x + labelWidth + 4f, row.y, Mathf.Max(40f, row.width - labelWidth - 4f), row.height),
+                new Rect(row.x + labelWidth + UiSpacing.Pad, row.y, Mathf.Max(40f, row.width - labelWidth - UiSpacing.Pad), row.height),
                 value ?? "");
         }
     }

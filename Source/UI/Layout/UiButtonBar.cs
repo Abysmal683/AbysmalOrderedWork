@@ -13,7 +13,7 @@ namespace OrderedWork.UI.Layout
         public static bool ButtonEllipsis(Rect rect, string label, bool enabled = true,
             string? tooltip = null, Color? tint = null)
         {
-            string shown = Ellipsize(label, Mathf.Max(0f, rect.width - 10f));
+            string shown = Ellipsize(label, Mathf.Max(0f, rect.width - UiSpacing.Medium));
             string? fullTooltip = shown == label
                 ? tooltip
                 : string.IsNullOrEmpty(tooltip) ? label : tooltip + "\n" + label;

@@ -175,7 +175,7 @@ namespace OrderedWork.UI
 
             // N31: keep the top labels and steppers inside the hover/selected
             // border so the 2-3 px border never covers them.
-            const float cardInnerPad = 6f;
+            const float cardInnerPad = UiSpacing.RowPadding;
             const float topLabelHeight = UiSpacing.LargeGap;
             float topLabelY = card.y + 5f;
             float innerWidth = Mathf.Max(0f, card.width - cardInnerPad * 2f);

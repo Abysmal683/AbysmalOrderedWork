@@ -171,13 +171,13 @@ namespace OrderedWork.UI
             }
 
             string topDef = group.PrimaryDefName;
-            Rect header = new Rect(list.x, list.y, list.width, 24f);
+            Rect header = new Rect(list.x, list.y, list.width, UiSpacing.ControlHeight);
             Widgets.LabelEllipses(new Rect(header.x, header.y,
                     Mathf.Max(0f, header.width - 90f), header.height),
                 LocalGroupLabel(group, topDef));
             Rect minus = new Rect(header.xMax - 82f, header.y, 20f, 18f);
-            Rect value = new Rect(minus.xMax + 4f, header.y, 30f, 18f);
-            Rect plus = new Rect(value.xMax + 4f, header.y, 20f, 18f);
+            Rect value = new Rect(minus.xMax + UiSpacing.Pad, header.y, 30f, 18f);
+            Rect plus = new Rect(value.xMax + UiSpacing.Pad, header.y, 20f, 18f);
             if (DrawGlobalGroupCounter(minus, value, plus, group))
             {
                 dirty = true;

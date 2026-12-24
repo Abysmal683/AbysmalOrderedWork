@@ -32,8 +32,8 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Widgets.Label(new Rect(area.x, area.y, area.width, 20f), T("OrderedWork.Equipment.Editor.Available", "Available"));
-            Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight), T("OrderedWork.Equipment.Editor.Available", "Available"));
+            Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             search = UiSearchField.Draw(searchRect, search, T("OrderedWork.Equipment.Editor.SearchTip", "Search apparel."));
             float filterTop = area.y + 50f;
             addableCategory = EquipmentAddableFilterBar.Draw(

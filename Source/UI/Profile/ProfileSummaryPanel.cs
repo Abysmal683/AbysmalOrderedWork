@@ -18,13 +18,13 @@ namespace OrderedWork.UI
             try
             {
                 Text.Font = GameFont.Medium;
-                Widgets.Label(new Rect(body.x, body.y, body.width, 24f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Title", "Ordered Work"));
+                Widgets.Label(new Rect(body.x, body.y, body.width, UiSpacing.ControlHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Title", "Ordered Work"));
                 Text.Font = GameFont.Small;
 
                 List<string> order = WorkOrderService.GetOrder(pawn) ?? new List<string>();
                 float y = body.y + 30f;
                 Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Assigned", "Assigned work"));
-                y += 20f;
+                y += UiSpacing.CompactRowHeight;
                 if (order.Count == 0)
                 {
                     Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.NoWorkTypes", "No active WorkTypes."));
@@ -37,7 +37,7 @@ namespace OrderedWork.UI
                         WorkTypeDef workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(order[i]);
                         Rect row = new Rect(body.x, y, body.width, UiSpacing.XLarge);
                         UiZebra.Draw(row, i);
-                        Widgets.LabelEllipses(new Rect(row.x + 4f, row.y + 1f, row.width - 82f, UiSpacing.XLarge),
+                        Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y + 1f, row.width - 82f, UiSpacing.XLarge),
                             (i + 1) + ". " + (workType != null ? workType.labelShort : order[i]));
                         SkillDef? skill = BestSkill(pawn, workType);
                         SkillRecord? record = skill != null && pawn.skills != null ? pawn.skills.GetSkill(skill) : null;
@@ -49,7 +49,7 @@ namespace OrderedWork.UI
                     }
                 }
 
-                y += 4f;
+                y += UiSpacing.Gap;
                 Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Schedule", "Schedule"));
                 y += UiSpacing.XLarge;
                 Text.Font = GameFont.Tiny;
@@ -83,7 +83,7 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.UpperLeft;
             }
 
-            if (UiButtonBar.Button(new Rect(content.xMax - 150f, content.y + UiSpacing.Micro, 132f, 24f),
+            if (UiButtonBar.Button(new Rect(content.xMax - 150f, content.y + UiSpacing.Micro, 132f, UiSpacing.ControlHeight),
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Open", "Open details"), true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.OpenTip",
                     "Open the full Ordered Work editor.")))

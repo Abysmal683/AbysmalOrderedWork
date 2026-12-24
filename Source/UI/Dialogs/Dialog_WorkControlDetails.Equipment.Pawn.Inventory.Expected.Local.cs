@@ -65,7 +65,7 @@ namespace OrderedWork.UI
                     Mathf.Max(area.height, headerHeight + gap + 22f), overridesScrollOwner,
                     delegate(Rect view)
                     {
-                        float width = Mathf.Max(40f, view.width - 4f);
+                        float width = Mathf.Max(40f, view.width - UiSpacing.Pad);
                         UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
                             UiSpacing.CompactRowHeight, gap);
                         Widgets.LabelEllipses(rows.Next(headerHeight),
@@ -119,18 +119,18 @@ namespace OrderedWork.UI
                 Mathf.Max(area.height, contentHeight), overridesScrollOwner,
                 delegate(Rect view)
                 {
-                    float width = Mathf.Max(40f, view.width - 4f);
+                    float width = Mathf.Max(40f, view.width - UiSpacing.Pad);
                     float y = view.y;
                     Rect header = new Rect(view.x, y, width, headerHeight);
                     const float controlsWidth = 88f;
                     Rect nameRect = new Rect(header.x, header.y,
-                        Mathf.Max(0f, header.width - controlsWidth - 4f), headerHeight);
+                        Mathf.Max(0f, header.width - controlsWidth - UiSpacing.Pad), headerHeight);
                     Widgets.LabelEllipses(nameRect, selected.Label);
                     TipIfTruncated(nameRect, selected.Label);
                     int step = UiQuantityStep.Current();
                     Rect minus = new Rect(header.xMax - controlsWidth, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
-                    Rect value = new Rect(minus.xMax + 4f, header.y, 36f, 18f);
-                    Rect plus = new Rect(value.xMax + 4f, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
+                    Rect value = new Rect(minus.xMax + UiSpacing.Pad, header.y, 36f, 18f);
+                    Rect plus = new Rect(value.xMax + UiSpacing.Pad, header.y, EquipmentUiMetrics.QuantityButtonWidth, 18f);
                     bool canChange = entry != null;
                     bool canMinus = canChange && (!isGhost || selected.Target > 0);
                     if (UiButtonBar.Button(minus, "−", canMinus,
@@ -492,19 +492,19 @@ namespace OrderedWork.UI
             Color? state = RequiredLocalRowState(alternative, cleanRequired);
             UiBorder.Draw(row, UiBorderStyle.Standard, target, hovered, state);
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(alternative.DefName);
-            Rect icon = new Rect(row.x + 4f, row.y + 3f, UiSpacing.IconLarge, UiSpacing.IconLarge);
+            Rect icon = new Rect(row.x + UiSpacing.Pad, row.y + 3f, UiSpacing.IconLarge, UiSpacing.IconLarge);
             if (def?.uiIcon != null)
             {
                 GUI.DrawTexture(icon, def.uiIcon, ScaleMode.ScaleToFit, true);
             }
-            float nameX = icon.xMax + 6f;
+            float nameX = icon.xMax + UiSpacing.RowPadding;
             const float countWidth = 34f;
             Widgets.LabelEllipses(new Rect(nameX,
                 row.y + Mathf.Max(0f, (row.height - UiSpacing.CompactRowHeight) * 0.5f),
-                Mathf.Max(0f, row.xMax - nameX - countWidth - 4f), UiSpacing.CompactRowHeight), alternative.Label);
+                Mathf.Max(0f, row.xMax - nameX - countWidth - UiSpacing.Pad), UiSpacing.CompactRowHeight), alternative.Label);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleRight;
-            Widgets.LabelEllipses(new Rect(row.xMax - countWidth - 2f,
+            Widgets.LabelEllipses(new Rect(row.xMax - countWidth - UiSpacing.Micro,
                 row.y + Mathf.Max(0f, (row.height - 16f) * 0.5f), countWidth, 16f),
                 "x" + alternative.Available);
             Text.Anchor = TextAnchor.UpperLeft;

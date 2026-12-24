@@ -46,15 +46,15 @@ namespace OrderedWork.UI
 
             if (showWornView)
             {
-                DrawWornView(new Rect(area.x, area.y + 28f, area.width,
-                    Mathf.Max(0f, area.height - 28f)), catalog);
+                DrawWornView(new Rect(area.x, area.y + UiSpacing.RowHeight, area.width,
+                    Mathf.Max(0f, area.height - UiSpacing.RowHeight)), catalog);
                 return;
             }
 
             EquipmentViewLayout layout = GetPawnCellLayout(catalog);
             if (layout.Tabs.Count == 0)
             {
-                Widgets.Label(new Rect(area.x, area.y + 28f, area.width, 24f),
+                Widgets.Label(new Rect(area.x, area.y + UiSpacing.RowHeight, area.width, UiSpacing.ControlHeight),
                     T("OrderedWork.Equipment.NoCells", "No apparel cells."));
                 return;
             }
@@ -138,16 +138,16 @@ namespace OrderedWork.UI
             Dictionary<ApparelSlotKey, Apparel> forcedPieces = BuildVanillaForcedCellMap(catalog);
             Dictionary<ApparelSlotKey, List<Apparel>> pending = BuildPendingCoverage(catalog);
             int maxCells = selectedTab.Rows.Count == 0 ? 1 : selectedTab.Rows.Max(row => row.Cells.Count);
-            Rect body = new Rect(area.x, area.y + 28f, area.width,
-                Mathf.Max(0f, area.height - 28f));
-            float cellSize = Mathf.Clamp((body.width - 116f) / Mathf.Max(1, maxCells) - 6f, 24f, 34f);
+            Rect body = new Rect(area.x, area.y + UiSpacing.RowHeight, area.width,
+                Mathf.Max(0f, area.height - UiSpacing.RowHeight));
+            float cellSize = Mathf.Clamp((body.width - 116f) / Mathf.Max(1, maxCells) - UiSpacing.RowPadding, 24f, 34f);
             float contentHeight = Mathf.Max(body.height,
-                selectedTab.Rows.Count * (cellSize + UiSpacing.Medium) + 6f);
-            float contentWidth = 110f + maxCells * (cellSize + 6f);
+                selectedTab.Rows.Count * (cellSize + UiSpacing.Medium) + UiSpacing.RowPadding);
+            float contentWidth = 110f + maxCells * (cellSize + UiSpacing.RowPadding);
             UiScrollPane.Draw(body, ref equipmentCellsScroll, contentHeight, cellsScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(new Rect(0f, 4f, view.width, view.height - 4f),
+                    UiRows rows = new UiRows(new Rect(0f, UiSpacing.Pad, view.width, view.height - UiSpacing.Pad),
                         cellSize, UiSpacing.Medium);
                     int rowIndex = 0;
                     foreach (EquipmentViewRow row in selectedTab.Rows)
@@ -162,7 +162,7 @@ namespace OrderedWork.UI
                             Mathf.Max(0f, rowRect.width - 110f), cellSize);
                         for (int i = 0; i < row.Cells.Count; i++)
                         {
-                            DrawPawnCell(UiGrid.Cell(cellsArea, i, cellSize, 6f), row.Cells[i],
+                            DrawPawnCell(UiGrid.Cell(cellsArea, i, cellSize, UiSpacing.RowPadding), row.Cells[i],
                                 direct, blocked, forcedPieces, pending);
                         }
                     }
@@ -173,7 +173,7 @@ namespace OrderedWork.UI
         {
             float lineHeight = Text.LineHeight;
             float y = rowRect.y + Mathf.Max(0f, (cellSize - lineHeight) * 0.5f);
-            Widgets.LabelEllipses(new Rect(rowRect.x + 6f, y, 96f, lineHeight), label);
+            Widgets.LabelEllipses(new Rect(rowRect.x + UiSpacing.RowPadding, y, 96f, lineHeight), label);
         }
 
 

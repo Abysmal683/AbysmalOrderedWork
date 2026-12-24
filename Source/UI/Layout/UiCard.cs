@@ -16,7 +16,7 @@ namespace OrderedWork.UI.Layout
             Text.Font = GameFont.Small;
             float lines = hasSubLabel ? 2f : 1f;
             // R18 S3: floor heights are multiples of 4 (40 two-line, 32 one-line).
-            return Mathf.Max(hasSubLabel ? 40f : 32f, Text.LineHeight * lines + 14f);
+            return Mathf.Max(hasSubLabel ? 40f : 32f, Text.LineHeight * lines + UiSpacing.LargeGap);
         }
         public static bool Draw(
             Rect rect,
@@ -38,13 +38,13 @@ namespace OrderedWork.UI.Layout
                 TooltipHandler.TipRegion(rect, tooltip);
             }
 
-            Rect content = UiInset.All(rect, 6f);
+            Rect content = UiInset.All(rect, UiSpacing.RowPadding);
             float x = content.x;
             if (icon != null)
             {
-                float iconSize = Mathf.Min(content.height - 4f, 28f);
+                float iconSize = Mathf.Min(content.height - UiSpacing.Pad, 28f);
                 GUI.DrawTexture(new Rect(content.x, content.y + (content.height - iconSize) / 2f, iconSize, iconSize), icon);
-                x += iconSize + 6f;
+                x += iconSize + UiSpacing.RowPadding;
             }
 
             float textWidth = Mathf.Max(0f, content.xMax - x);

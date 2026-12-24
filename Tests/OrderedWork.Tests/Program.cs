@@ -475,6 +475,8 @@ namespace OrderedWork.Tests
                 TestPickerWindowScreenHeightMetrics);
             Run("Panel sizing migration clamps windows and removes private caps",
                 TestPanelSizeMigrationGuards);
+            Run("Ui spacing standard keeps constants, shared defaults and audit markers",
+                TestUiSpacingContractGuard);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -11374,6 +11376,101 @@ namespace OrderedWork.Tests
                 "zone manager clamps its window size to the screen");
             Assert(zone.IndexOf("EffectiveMinSize", StringComparison.Ordinal) >= 0,
                 "zone manager clamps its effective minimum size");
+        }
+
+        private static void TestUiSpacingContractGuard()
+        {
+            string root = FindRepoRoot();
+            Func<string, string> read = relative => File.ReadAllText(
+                Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+
+            string spacing = read("Source/UI/Layout/UiSpacing.cs");
+            string[] constants =
+            {
+                "public const float Micro = 2f;",
+                "public const float Pad = 4f;",
+                "public const float Gap = 4f;",
+                "public const float RowPadding = 6f;",
+                "public const float PanelPadding = 6f;",
+                "public const float Small = 8f;",
+                "public const float Medium = 10f;",
+                "public const float MediumLarge = 12f;",
+                "public const float LargeGap = 14f;",
+                "public const float Large = 16f;",
+                "public const float XLarge = 18f;",
+                "public const float RowHeight = 28f;",
+                "public const float RowGap = 4f;",
+                "public const int MaxVisibleRows = 10;",
+                "public const float CompactRowHeight = 20f;",
+                "public const float SectionBodyOffset = 22f;",
+                "public const float ControlHeight = 24f;",
+                "public const float LeftColumnRatio = 0.22f;",
+                "public const float IconSmall = 16f;",
+                "public const float IconMedium = 20f;",
+                "public const float IconLarge = 24f;",
+                "public const float EllipsisSlack = 13f;",
+                "public static float FitLabelWidth(float measuredWidth, float maxWidth)"
+            };
+            foreach (string expected in constants)
+            {
+                Assert(spacing.IndexOf(expected, StringComparison.Ordinal) >= 0,
+                    "UiSpacing keeps: " + expected);
+            }
+
+            Assert(read("Source/UI/Layout/UiRows.cs")
+                    .IndexOf("gap = UiSpacing.RowGap", StringComparison.Ordinal) >= 0,
+                "UiRows default gap uses UiSpacing.RowGap");
+            Assert(read("Source/UI/Layout/UiGrid.cs")
+                    .IndexOf("gap = UiSpacing.RowPadding", StringComparison.Ordinal) >= 0,
+                "UiGrid default gap uses UiSpacing.RowPadding");
+            Assert(read("Source/UI/Layout/UiTable.cs")
+                    .IndexOf("gap = UiSpacing.RowPadding", StringComparison.Ordinal) >= 0,
+                "UiTable default gap uses UiSpacing.RowPadding");
+            Assert(read("Source/UI/Layout/UiCard.cs")
+                    .IndexOf("UiInset.All(rect, UiSpacing.RowPadding)", StringComparison.Ordinal) >= 0,
+                "UiCard inset uses UiSpacing.RowPadding");
+            Assert(read("Source/UI/Layout/UiDragGhost.cs")
+                    .IndexOf("UiInset.All(rect, UiSpacing.RowPadding)", StringComparison.Ordinal) >= 0,
+                "UiCardPreview inset uses UiSpacing.RowPadding");
+
+            string profile = read("Source/UI/Profile/ProfileSummaryPanel.cs");
+            Assert(profile.IndexOf("y += UiSpacing.CompactRowHeight;", StringComparison.Ordinal) >= 0
+                    && profile.IndexOf("y += UiSpacing.Gap;", StringComparison.Ordinal) >= 0
+                    && profile.IndexOf("row.x + UiSpacing.Pad", StringComparison.Ordinal) >= 0
+                    && profile.IndexOf("UiSpacing.ControlHeight", StringComparison.Ordinal) >= 0,
+                "ProfileSummaryPanel uses UiSpacing for padding, gap and row heights");
+            Assert(profile.IndexOf("y += 20f;", StringComparison.Ordinal) < 0
+                    && profile.IndexOf("y += 4f;", StringComparison.Ordinal) < 0
+                    && profile.IndexOf("row.x + 4f", StringComparison.Ordinal) < 0,
+                "ProfileSummaryPanel drops migrated spacing literals");
+
+            string metadata = read("Source/UI/Equipment/EquipmentMetadataPanel.cs");
+            Assert(metadata.IndexOf("new UiRows(area, UiSpacing.ControlHeight, UiSpacing.RowPadding)",
+                        StringComparison.Ordinal) >= 0
+                    && metadata.IndexOf("new UiRows(view, summaryRowHeight, UiSpacing.RowGap)",
+                        StringComparison.Ordinal) >= 0
+                    && metadata.IndexOf("listRows.Next(UiSpacing.CompactRowHeight)",
+                        StringComparison.Ordinal) >= 0
+                    && metadata.IndexOf("rows.Next(UiSpacing.RowHeight)",
+                        StringComparison.Ordinal) >= 0,
+                "EquipmentMetadataPanel uses UiSpacing row and gap metrics");
+            Assert(metadata.IndexOf("new UiRows(area, 24f, 6f)", StringComparison.Ordinal) < 0
+                    && metadata.IndexOf("summaryContentHeight += 20f;", StringComparison.Ordinal) < 0,
+                "EquipmentMetadataPanel drops migrated spacing literals");
+
+            string layoutDocs = read("docs/reference/ui-layout-rules.md");
+            Assert(layoutDocs.IndexOf("Ui spacing audit (T2–T6, complete)", StringComparison.Ordinal) >= 0,
+                "ui-layout-rules documents the completed spacing audit");
+            Assert(layoutDocs.IndexOf("component-specific dimensions", StringComparison.Ordinal) >= 0,
+                "ui-layout-rules documents why component dimensions stay outside UiSpacing");
+            Assert(layoutDocs.IndexOf("| Pad / Gap | 4 |", StringComparison.Ordinal) >= 0
+                    && layoutDocs.IndexOf("| Padding (PanelPadding / RowPadding) | 6 |",
+                        StringComparison.Ordinal) >= 0,
+                "ui-layout-rules metrics table matches actual UiSpacing values");
+
+            string task = read("odd/tasks/ui-spacing-standardization.md");
+            Assert(task.IndexOf("Complete — T1–T6 done", StringComparison.Ordinal) >= 0,
+                "spacing task status is complete");
         }
 
         private static void TestQualityColorDefaults()

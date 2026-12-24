@@ -547,7 +547,7 @@ namespace OrderedWork
                     list.Label(ConfigText("OrderedWork.Config.General.LoadColony",
                         "Load a colony to run the dense-rank test."));
                 }
-                else if (UiButtonBar.Button(list.GetRect(28f),
+                else if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight),
                     ConfigText("OrderedWork.Config.General.DenseButton", "Test dense rank on colonists (log)"), true,
                     ConfigText("OrderedWork.Config.General.DenseButtonTip",
                         "Run the dense-rank technical spike.")))

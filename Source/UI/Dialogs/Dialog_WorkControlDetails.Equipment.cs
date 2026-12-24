@@ -80,7 +80,7 @@ namespace OrderedWork.UI
                 Rect leftTop = new Rect(cols[0].x, main.y, cols[0].width, topHeight);
                 Rect leftBottom = new Rect(cols[0].x, leftTop.yMax + gap, cols[0].width, bottomHeight);
                 UiPanel.Draw(leftTop, UiColors.PanelBody, body => DrawPawnCells(body, catalog));
-                Rect[] bottomCols = UiFlex.Columns(leftBottom, 4f, 0.8f, 1.2f);
+                Rect[] bottomCols = UiFlex.Columns(leftBottom, UiSpacing.RowGap, 0.8f, 1.2f);
                 UiPanel.Draw(bottomCols[0], UiColors.PanelBody, body => DrawPawnWeapons(body, catalog, sets));
                 UiPanel.Draw(bottomCols[1], UiColors.PanelBody, body => DrawPawnInventory(body, entry, plan));
 
@@ -139,14 +139,14 @@ namespace OrderedWork.UI
             {
                 assignedSetDragRole = null;
             }
-            UiRows headerRows = new UiRows(area, 22f, 4f);
+            UiRows headerRows = new UiRows(area, 22f, UiSpacing.RowGap);
             Rect setsTitle = headerRows.Next(22f);
             WorkPanel.DrawBoldRowText(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.Sets", "Sets"));
             TooltipHandler.TipRegion(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.SetsReadHint",
                     "Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment."));
-            Rect[] actions = UiFlex.Columns(headerRows.Next(24f), 4f, 1.2f, 0.85f, 1.05f);
+            Rect[] actions = UiFlex.Columns(headerRows.Next(UiSpacing.ControlHeight), UiSpacing.RowGap, 1.2f, 0.85f, 1.05f);
             if (UiButtonBar.ButtonEllipsis(actions[0],
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNow", "Equip now"), entry != null,
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNowTip",
@@ -229,15 +229,15 @@ namespace OrderedWork.UI
             bool sourceInSets = gapActive && assignedSetDrag.SourceKey != null
                 && sets.Any(value => string.Equals(value.Id, assignedSetDrag.SourceKey,
                     StringComparison.Ordinal));
-            float setListHeight = UiSpacing.Small + UiSpacing.Pad * (22f + 4f)
-                + (assignedRows + emptyRoleRows) * (setRowHeight + 4f)
-                + (gapActive && !sourceInSets ? setRowHeight + 4f : 0f)
-                + (workSets.Count > 0 ? 22f + 4f : 0f);
+            float setListHeight = UiSpacing.Small + UiSpacing.Pad * (22f + UiSpacing.RowGap)
+                + (assignedRows + emptyRoleRows) * (setRowHeight + UiSpacing.RowGap)
+                + (gapActive && !sourceInSets ? setRowHeight + UiSpacing.RowGap : 0f)
+                + (workSets.Count > 0 ? 22f + UiSpacing.RowGap : 0f);
             UiScrollPane.Draw(list, ref equipmentRightScroll,
                 Mathf.Max(list.height, setListHeight), setsScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, setRowHeight, 4f);
+                    UiRows rows = new UiRows(view, setRowHeight, UiSpacing.RowGap);
                     foreach (EquipmentSetRole role in new[]
                     {
                         EquipmentSetRole.Mandatory,

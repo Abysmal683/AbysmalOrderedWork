@@ -153,7 +153,7 @@ namespace OrderedWork.UI
         private void DrawScheduleRow(float y, float labelColumn, float hourWidth, string label, Pawn pawn)
         {
             int currentHour = pawn != null && pawn.Map != null ? GenLocalDate.HourOfDay(pawn.Map) : -1;
-            WorkPanel.DrawRowText(new Rect(0f, y, Mathf.Max(0f, labelColumn - UiSpacing.Pad), 24f), label);
+            WorkPanel.DrawRowText(new Rect(0f, y, Mathf.Max(0f, labelColumn - UiSpacing.Pad), UiSpacing.ControlHeight), label);
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
                 Rect cell = new Rect(labelColumn + hour * hourWidth, y, Mathf.Max(1f, hourWidth - 1f), 30f);

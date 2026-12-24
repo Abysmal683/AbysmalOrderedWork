@@ -1006,7 +1006,7 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         public static PresetRowHit DrawPickerRowTwoLine(Rect row, int rowIndex,
             string label, string? detail, bool selected, string? tooltip,
-            float lineHeight = 18f)
+            float lineHeight = UiSpacing.XLarge)
         {
             PresetRowHit hit = default(PresetRowHit);
             UiZebra.Draw(row, rowIndex);

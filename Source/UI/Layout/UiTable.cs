@@ -11,7 +11,7 @@ namespace OrderedWork.UI.Layout
         private readonly float gap;
         private readonly float rightInset;
 
-        public UiTable(Rect area, float gap = 6f, float rightInset = 0f)
+        public UiTable(Rect area, float gap = UiSpacing.RowPadding, float rightInset = 0f)
         {
             this.area = area;
             this.gap = gap;

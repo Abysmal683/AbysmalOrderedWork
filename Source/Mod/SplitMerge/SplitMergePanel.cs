@@ -166,9 +166,9 @@ namespace OrderedWork
                 ResetDrag();
             }
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
-            list.Gap(28f);
+            list.Gap(UiSpacing.RowHeight);
 
-            Rect modeRect = list.GetRect(28f);
+            Rect modeRect = list.GetRect(UiSpacing.RowHeight);
             UiTabBar.Draw(modeRect, new[]
             {
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitTab", "Split"),
@@ -436,8 +436,8 @@ namespace OrderedWork
         {
             Rect actionsRect = list.GetRect(30f);
             float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / UiSpacing.Pad);
-            Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
-            Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
+            Rect actionRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, UiSpacing.RowHeight);
+            Rect cancelRect = new Rect(actionRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, UiSpacing.RowHeight);
 
             if (UiButtonBar.Button(actionRect, actionLabel, string.IsNullOrEmpty(warning), actionTooltip))
             {
@@ -457,7 +457,7 @@ namespace OrderedWork
         {
             EnsureSplitMergeDefaults();
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Info", "Giver order: choose a WorkType, then drag the destination list. Top = first."));
-            Rect selectorRect = list.GetRect(28f);
+            Rect selectorRect = list.GetRect(UiSpacing.RowHeight);
             DrawWorkTypeSelector(selectorRect, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.WorkType", "Work type: "), SelectedGiverType, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.SelectWorkType", "Select Work type"), delegate(string defName)
             {
                 SelectedGiverType = defName;
@@ -471,7 +471,7 @@ namespace OrderedWork
             DrawInlineWarning(list, string.IsNullOrEmpty(SelectedGiverType)
                 ? OrderedWorkMod.ConfigText("OrderedWork.Config.Order.NoSelectionWarning", "Select a WorkType with out-of-order Givers.")
                 : OrderedWorkMod.ConfigText("OrderedWork.Config.Order.ReorderWarning", "Apply reorders only the Givers already present."));
-            list.Gap(10f);
+            list.Gap(UiSpacing.Medium);
         }
 
         private void DrawWorkTypeSelector(Rect rect, string prefix, string? selectedDefName, string title, Action<string> onSelect, string? excludeDefName = null)

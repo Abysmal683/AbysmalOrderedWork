@@ -79,7 +79,7 @@ namespace OrderedWork.UI
         {
             Widgets.Label(new Rect(0f, 0f, inRect.width, 22f), title);
 
-            Rect viewport = new Rect(0f, 24f, inRect.width, inRect.height - 24f);
+            Rect viewport = new Rect(0f, UiSpacing.ControlHeight, inRect.width, inRect.height - UiSpacing.ControlHeight);
             UiScrollPane.Draw(viewport, ref scroll, Mathf.Max(viewport.height, types.Count * RowHeight), this, delegate(Rect view)
             {
                 for (int i = 0; i < types.Count; i++)

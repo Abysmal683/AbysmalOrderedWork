@@ -16,9 +16,9 @@ namespace OrderedWork.UI
     public sealed partial class Dialog_EquipmentEditor
     {        private void DrawAdded(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 164f), 20f),
+            Widgets.Label(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 164f), UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.Added", "Added"));
-            Rect toggle = new Rect(area.xMax - 78f, area.y, 78f, 20f);
+            Rect toggle = new Rect(area.xMax - 78f, area.y, 78f, UiSpacing.CompactRowHeight);
             if (UiButtonBar.Button(toggle, addedGlobal
                     ? T("OrderedWork.Equipment.Editor.Global", "Global")
                     : T("OrderedWork.Equipment.Editor.Local", "Local")))
@@ -28,7 +28,7 @@ namespace OrderedWork.UI
             }
             if (addedGlobal && set != null)
             {
-                Rect groupButton = new Rect(area.xMax - 156f, area.y, 74f, 20f);
+                Rect groupButton = new Rect(area.xMax - 156f, area.y, 74f, UiSpacing.CompactRowHeight);
                 bool grouped = EquipmentSetEditing.IsGroupedByPrimary(set);
                 if (UiButtonBar.Button(groupButton, T("OrderedWork.Equipment.Editor.Group", "Group"), !grouped,
                     grouped ? T("OrderedWork.Equipment.Editor.GroupDone", "Already grouped by primary apparel.") : null))
@@ -41,7 +41,7 @@ namespace OrderedWork.UI
                 }
             }
 
-            Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
+            Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             addedSearch = UiSearchField.Draw(searchRect, addedSearch,
                 T("OrderedWork.Equipment.Editor.SearchAdded", "Search added apparel."));
             Rect list = new Rect(area.x, area.y + 50f, area.width, Mathf.Max(0f, area.height - 50f));

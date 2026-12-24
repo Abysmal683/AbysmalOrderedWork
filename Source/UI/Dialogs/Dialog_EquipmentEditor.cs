@@ -183,12 +183,12 @@ namespace OrderedWork.UI
             draggable = false;
             windowDragPriority.Begin();
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(0f, 0f, inRect.width, 28f), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
+            Widgets.Label(new Rect(0f, 0f, inRect.width, UiSpacing.RowHeight), T("OrderedWork.Equipment.Editor.Title", "Equipment editor"));
             Text.Font = GameFont.Small;
 
             if (set == null)
             {
-                Widgets.Label(new Rect(0f, 38f, inRect.width, 24f), T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
+                Widgets.Label(new Rect(0f, 38f, inRect.width, UiSpacing.ControlHeight), T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
                 return;
             }
 
@@ -262,7 +262,7 @@ namespace OrderedWork.UI
             string text = ready
                 ? T("OrderedWork.Equipment.Editor.SetReady", "Set ready")
                 : T("OrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + effectivePlan.Analysis.Holes.Count;
-            Rect rect = new Rect(Mathf.Max(0f, inRect.width - 300f), UiSpacing.Micro, 290f, 24f);
+            Rect rect = new Rect(Mathf.Max(0f, inRect.width - 300f), UiSpacing.Micro, 290f, UiSpacing.ControlHeight);
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
             Text.Anchor = TextAnchor.MiddleRight;

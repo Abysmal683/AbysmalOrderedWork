@@ -30,7 +30,7 @@ namespace OrderedWork.UI
             }
 
             bool canReset = PassionWeightPolicy.HasChangesFromDefaults(settings);
-            if (UiButtonBar.Button(list.GetRect(28f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.Reset", "Reset recommendation weights"), canReset,
+            if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.Reset", "Reset recommendation weights"), canReset,
                 canReset
                     ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.ResetTip", "Restore all passion weights to their defaults.")
                     : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.DefaultsMatch", "Weights already match the current defaults.")))
@@ -52,18 +52,18 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Rect row = new Rect(area.x, area.y + index * PassionRowHeight, area.width, 24f);
+            Rect row = new Rect(area.x, area.y + index * PassionRowHeight, area.width, UiSpacing.ControlHeight);
             UiZebra.Draw(row, index);
             WorkTypePaletteView.PassionVisual visual = WorkTypePaletteView.ResolvePassionVisual(info.Passion);
             if (visual.Texture != null)
             {
                 Color previous = GUI.color;
                 GUI.color = visual.Tint;
-                GUI.DrawTexture(new Rect(row.x, row.y + UiSpacing.Pad, 16f, 16f), visual.Texture);
+                GUI.DrawTexture(new Rect(row.x, row.y + UiSpacing.Pad, UiSpacing.IconSmall, UiSpacing.IconSmall), visual.Texture);
                 GUI.color = previous;
             }
 
-            Widgets.Label(new Rect(row.x + 20f, row.y, 140f, 24f), info.Label);
+            Widgets.Label(new Rect(row.x + UiSpacing.IconSmall + UiSpacing.Pad, row.y, 140f, UiSpacing.ControlHeight), info.Label);
             string? description = PassionSource.DescriptionOf(info.Passion);
             float learnRate = PassionSource.LearnRateOf(info.Passion);
             if (learnRate > 0f)
@@ -78,12 +78,12 @@ namespace OrderedWork.UI
                 TooltipHandler.TipRegion(row, description);
             }
 
-            float fieldWidth = Mathf.Max(54f, (row.width - 170f - 24f) / UiSpacing.Pad);
-            Widgets.TextFieldNumeric(new Rect(row.x + 174f, row.y, fieldWidth, 24f),
+            float fieldWidth = Mathf.Max(54f, (row.width - 170f - UiSpacing.ControlHeight) / UiSpacing.Pad);
+            Widgets.TextFieldNumeric(new Rect(row.x + 174f, row.y, fieldWidth, UiSpacing.ControlHeight),
                 ref entry.level0Score, ref entry.level0Buffer, -20, 20);
-            Widgets.TextFieldNumeric(new Rect(row.x + 178f + fieldWidth, row.y, fieldWidth, 24f),
+            Widgets.TextFieldNumeric(new Rect(row.x + 178f + fieldWidth, row.y, fieldWidth, UiSpacing.ControlHeight),
                 ref entry.perLevelBonus, ref entry.perLevelBuffer, -20, 20);
-            Widgets.TextFieldNumeric(new Rect(row.x + 182f + fieldWidth * UiSpacing.Micro, row.y, fieldWidth, 24f),
+            Widgets.TextFieldNumeric(new Rect(row.x + 182f + fieldWidth * UiSpacing.Micro, row.y, fieldWidth, UiSpacing.ControlHeight),
                 ref entry.minLevel, ref entry.minLevelBuffer, 0, 20);
         }
     }

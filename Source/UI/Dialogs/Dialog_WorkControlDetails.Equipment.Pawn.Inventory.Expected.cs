@@ -117,7 +117,7 @@ namespace OrderedWork.UI
             }
             requiredLocalDrag.CancelIfReleased();
             float modeWidth = Mathf.Min(68f, Mathf.Max(0f, area.width * 0.34f));
-            Rect viewToggle = new Rect(area.x, area.y, modeWidth, 20f);
+            Rect viewToggle = new Rect(area.x, area.y, modeWidth, UiSpacing.CompactRowHeight);
             if (UiButtonBar.ButtonEllipsis(viewToggle,
                 T("OrderedWork.Equipment.InventoryView.Required", "Required"), true,
                 T("OrderedWork.Equipment.InventoryView.RequiredTip",
@@ -174,8 +174,8 @@ namespace OrderedWork.UI
             }
             entries = AppendRequiredDraft(entries, entry);
 
-            Rect header = new Rect(area.x + modeWidth + 4f, area.y,
-                Mathf.Max(0f, area.width - modeWidth - 8f), 22f);
+            Rect header = new Rect(area.x + modeWidth + UiSpacing.Pad, area.y,
+                Mathf.Max(0f, area.width - modeWidth - UiSpacing.Small), 22f);
             if (header.width > 0f)
             {
                 WorkPanel.DrawBoldRowText(header,
@@ -186,10 +186,10 @@ namespace OrderedWork.UI
                         "Sets are summed first. The pawn override adjusts that total; Fixed trims surplus only while undrafted."));
             }
 
-            Rect body = new Rect(area.x, area.y + 24f, area.width,
-                Mathf.Max(0f, area.height - 24f));
+            Rect body = new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width,
+                Mathf.Max(0f, area.height - UiSpacing.ControlHeight));
             Rect gridRect = body;
-            float gridWidth = Mathf.Max(0f, gridRect.width - 16f);
+            float gridWidth = Mathf.Max(0f, gridRect.width - UiSpacing.Large);
             Rect gridArea = new Rect(0f, 0f, gridWidth, gridRect.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);

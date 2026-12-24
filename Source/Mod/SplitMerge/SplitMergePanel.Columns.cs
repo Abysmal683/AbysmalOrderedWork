@@ -480,7 +480,7 @@ namespace OrderedWork
             Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 26f, row.height), text);
             if (showHandle)
             {
-                Widgets.Label(new Rect(row.xMax - 20f, row.y, 16f, row.height), "≡");
+                Widgets.Label(new Rect(row.xMax - 20f, row.y, UiSpacing.IconSmall, row.height), "≡");
             }
         }
     }

@@ -8,7 +8,7 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     public static class UiGrid
     {
-        public static int Columns(Rect area, float cellSize, float gap = 6f)
+        public static int Columns(Rect area, float cellSize, float gap = UiSpacing.RowPadding)
         {
             if (cellSize <= 0f)
             {
@@ -18,7 +18,7 @@ namespace OrderedWork.UI.Layout
             return Mathf.Max(1, Mathf.FloorToInt(usable / (cellSize + gap)));
         }
 
-        public static Rect Cell(Rect area, int index, float cellSize, float gap = 6f, int? columns = null)
+        public static Rect Cell(Rect area, int index, float cellSize, float gap = UiSpacing.RowPadding, int? columns = null)
         {
             int count = columns ?? Columns(area, cellSize, gap);
             int column = index % Mathf.Max(1, count);
@@ -30,7 +30,7 @@ namespace OrderedWork.UI.Layout
                 cellSize);
         }
 
-        public static float Height(Rect area, int itemCount, float cellSize, float gap = 6f, int? columns = null)
+        public static float Height(Rect area, int itemCount, float cellSize, float gap = UiSpacing.RowPadding, int? columns = null)
         {
             int count = columns ?? Columns(area, cellSize, gap);
             int rows = Mathf.CeilToInt(itemCount / (float)Mathf.Max(1, count));

@@ -157,7 +157,7 @@ namespace OrderedWork.UI
             }
             Text.Font = GameFont.Small;
 
-            Rect tabRow = new Rect(0f, 64f, inRect.width, 28f);
+            Rect tabRow = new Rect(0f, 64f, inRect.width, UiSpacing.RowHeight);
             List<DetailTab> tabs = new List<DetailTab>
             {
                 DetailTab.Work,

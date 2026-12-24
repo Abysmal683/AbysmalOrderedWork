@@ -100,9 +100,9 @@ namespace OrderedWork
         {
             EnsureSplitMergeDefaults();
 
-            Rect selectorRect = list.GetRect(28f);
+            Rect selectorRect = list.GetRect(UiSpacing.RowHeight);
             float selectorHalf = (selectorRect.width - UiSpacing.Small) * 0.5f;
-            DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, 28f),
+            DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, UiSpacing.RowHeight),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Origin", "Origin: "), MergeOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
                 {
                     MergeOrigin = defName;
@@ -114,7 +114,7 @@ namespace OrderedWork
                         MergeTarget = "";
                     }
                 });
-            DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, 28f),
+            DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, UiSpacing.RowHeight),
                 OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Target", "Target: "), MergeTarget, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectTarget", "Select merge target"), delegate(string defName)
                 {
                     MergeTarget = defName;
@@ -128,11 +128,11 @@ namespace OrderedWork
             HashSet<string> draftSet = new HashSet<string>(MergeDraft);
             List<string> existingTarget = GiversForWorkType(MergeTarget).Select(g => g.defName).ToList();
 
-            Rect headerRect = list.GetRect(20f);
+            Rect headerRect = list.GetRect(UiSpacing.CompactRowHeight);
             float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
-            Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
-            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, 20f),
+            Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
                 string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeDest", "Destination ({0} fixed + {1} incoming)"), existingTarget.Count, MergeDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);
@@ -154,9 +154,9 @@ namespace OrderedWork
 
             Rect actionsRect = list.GetRect(30f);
             float buttonWidth = Mathf.Min(150f, (actionsRect.width - UiSpacing.MediumLarge) / UiSpacing.Pad);
-            Rect selectedRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, 28f);
-            Rect allRect = new Rect(selectedRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
-            Rect cancelRect = new Rect(allRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, 28f);
+            Rect selectedRect = new Rect(actionsRect.x, actionsRect.y, buttonWidth, UiSpacing.RowHeight);
+            Rect allRect = new Rect(selectedRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, UiSpacing.RowHeight);
+            Rect cancelRect = new Rect(allRect.xMax + UiSpacing.RowPadding, actionsRect.y, buttonWidth, UiSpacing.RowHeight);
 
             string? selectedWarning = MergeValidationWarning(false);
             string? allWarning = MergeValidationWarning(true);

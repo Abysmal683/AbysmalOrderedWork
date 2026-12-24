@@ -301,8 +301,8 @@ namespace OrderedWork.UI
                 UiBorder.Draw(card, UiBorderStyle.Standard);
                 if (iconTexture != null)
                 {
-                    GUI.DrawTexture(new Rect(card.x + 4f, card.y + 4f,
-                        Mathf.Max(0f, card.width - 8f), Mathf.Max(0f, card.height - 8f)),
+                    GUI.DrawTexture(new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Pad,
+                        Mathf.Max(0f, card.width - UiSpacing.Pad * 2f), Mathf.Max(0f, card.height - UiSpacing.Pad * 2f)),
                         iconTexture, ScaleMode.ScaleToFit, true);
                 }
             }
@@ -314,7 +314,7 @@ namespace OrderedWork.UI
                     && string.Equals(selectedRequiredGroupId, item.SelectionKey,
                         StringComparison.Ordinal);
                 UiBorder.Draw(card, UiBorderStyle.Standard, selected, false, cardState);
-                Rect icon = new Rect(card.x + 4f, card.y + 16f,
+                Rect icon = new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Large,
                     Mathf.Max(0f, card.width - UiSpacing.Small),
                     Mathf.Max(0f, card.height - 34f));
                 if (iconTexture != null)
@@ -348,7 +348,7 @@ namespace OrderedWork.UI
             Color labelColor = GUI.color;
             GUI.color = UiColors.DisabledText;
             Widgets.LabelEllipses(new Rect(card.x + 3f, card.yMax - 15f,
-                Mathf.Max(0f, card.width - 6f), 13f), label);
+                Mathf.Max(0f, card.width - UiSpacing.RowPadding), 13f), label);
             GUI.color = labelColor;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
@@ -373,7 +373,7 @@ namespace OrderedWork.UI
             UiBorder.Draw(card, UiBorderStyle.Standard, selected || targetHighlight, hovered,
                 cardState);
 
-            Rect icon = new Rect(card.x + 4f, card.y + 16f,
+            Rect icon = new Rect(card.x + UiSpacing.Pad, card.y + UiSpacing.Large,
                 Mathf.Max(0f, card.width - UiSpacing.Small), Mathf.Max(0f, card.height - 34f));
             if (item.Def?.uiIcon != null)
             {
@@ -479,7 +479,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
 
-            Rect minus = new Rect(card.x + 4f, card.yMax - 19f, 19f, 16f);
+            Rect minus = new Rect(card.x + UiSpacing.Pad, card.yMax - 19f, 19f, 16f);
             Rect plus = new Rect(card.xMax - 23f, card.yMax - 19f, 19f, 16f);
             bool overControls = Mouse.IsOver(minus) || Mouse.IsOver(plus);
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0

@@ -11,7 +11,7 @@ namespace OrderedWork.UI.Layout
     {
         public static bool Header(Listing_Standard list, string title, bool expanded)
         {
-            Rect row = list.GetRect(24f);
+            Rect row = list.GetRect(UiSpacing.ControlHeight);
             if (Widgets.ButtonInvisible(row))
             {
                 expanded = !expanded;
@@ -24,7 +24,7 @@ namespace OrderedWork.UI.Layout
                 new Rect(row.x, row.yMax - 1f, row.width, 1f),
                 new Color(0.35f, 0.42f, 0.50f, 0.75f));
             Text.Anchor = TextAnchor.UpperLeft;
-            list.Gap(4f);
+            list.Gap(UiSpacing.RowGap);
             return expanded;
         }
     }

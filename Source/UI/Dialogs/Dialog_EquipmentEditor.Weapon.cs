@@ -27,18 +27,18 @@ namespace OrderedWork.UI
 
         private void DrawWeapon(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, area.width, 20f),
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool"));
             if (set == null)
             {
-                Widgets.Label(new Rect(area.x, area.y + 24f, area.width, 20f),
+                Widgets.Label(new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, UiSpacing.CompactRowHeight),
                     T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
                 return;
             }
 
             InventoryGroup? hand = HandGroup();
             string? primary = hand?.PrimaryDefName;
-            Rect card = new Rect(area.x, area.y + 24f, area.width, Mathf.Max(48f, area.height - 28f));
+            Rect card = new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, Mathf.Max(48f, area.height - UiSpacing.RowHeight));
             bool hovered = Mouse.IsOver(card);
             string label = string.IsNullOrWhiteSpace(primary)
                 ? T("OrderedWork.Equipment.Editor.WeaponEmpty", "No primary weapon or tool")
@@ -81,9 +81,9 @@ namespace OrderedWork.UI
 
         private void DrawWeaponCandidates(Rect area)
         {
-            Widgets.Label(new Rect(area.x, area.y, area.width, 20f),
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
                 T("OrderedWork.Equipment.Editor.WeaponCandidates", "Choose weapon / tool"));
-            Rect searchRect = new Rect(area.x, area.y + 22f, area.width, 24f);
+            Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             weaponSearch = UiSearchField.Draw(searchRect, weaponSearch,
                 T("OrderedWork.Equipment.Editor.WeaponSearchTip", "Search weapons and tools."));
             float filterTop = area.y + 50f;
@@ -106,10 +106,10 @@ namespace OrderedWork.UI
                 .Take(300)
                 .ToList();
 
-            UiScrollPane.Draw(list, ref availableScroll, Mathf.Max(list.height, candidates.Count * (UiCard.RowHeight(false) + 4f) + 4f), availableScrollOwner,
+            UiScrollPane.Draw(list, ref availableScroll, Mathf.Max(list.height, candidates.Count * (UiCard.RowHeight(false) + UiSpacing.RowGap) + UiSpacing.RowGap), availableScrollOwner,
                 delegate(Rect view)
                 {
-                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), 4f);
+                    UiRows rows = new UiRows(view, UiCard.RowHeight(false), UiSpacing.RowGap);
                     foreach (ThingDef def in candidates)
                     {
                         Rect row = rows.Next();

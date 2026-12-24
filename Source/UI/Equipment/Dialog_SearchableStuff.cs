@@ -40,9 +40,9 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    const float rowHeight = 24f;
+                    const float rowHeight = UiSpacing.ControlHeight;
                     const float searchHeight = 26f;
-                    const float gap = 6f;
+                    const float gap = UiSpacing.RowPadding;
                     float chromeHeight = searchHeight + gap + UiSpacing.Medium;
                     int rowCap = PanelSizeRules.ResolveRowCap(
                         PanelSizeRules.UsableExtent(Verse.UI.screenHeight,
@@ -69,7 +69,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            const float gap = 6f;
+            const float gap = UiSpacing.RowPadding;
             Rect searchRect = new Rect(inRect.x, inRect.y, inRect.width, 26f);
             search = UiSearchField.Draw(searchRect, search,
                 T("OrderedWork.Equipment.Metadata.MaterialSearch", "Search materials."));
@@ -89,10 +89,10 @@ namespace OrderedWork.UI
                 return;
             }
 
-            float contentHeight = matches.Count * 24f + UiSpacing.Small;
+            float contentHeight = matches.Count * UiSpacing.ControlHeight + UiSpacing.Small;
             UiScrollPane.Draw(list, ref scroll, contentHeight, this, delegate(Rect view)
             {
-                UiRows rows = new UiRows(view, 24f, 0f);
+                UiRows rows = new UiRows(view, UiSpacing.ControlHeight, 0f);
                 bool zebra = false;
                 foreach (ThingDef stuff in matches)
                 {
@@ -106,7 +106,7 @@ namespace OrderedWork.UI
                     {
                         Widgets.DrawHighlight(row);
                     }
-                    Widgets.Label(new Rect(row.x + 4f, row.y + UiSpacing.Micro, Mathf.Max(0f, row.width - UiSpacing.Small), row.height - UiSpacing.Micro),
+                    Widgets.Label(new Rect(row.x + UiSpacing.Pad, row.y + UiSpacing.Micro, Mathf.Max(0f, row.width - UiSpacing.Small), row.height - UiSpacing.Micro),
                         stuff.LabelCap.ToString());
                     TooltipHandler.TipRegion(row, string.IsNullOrWhiteSpace(stuff.description)
                         ? stuff.defName

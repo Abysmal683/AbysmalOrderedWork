@@ -32,7 +32,7 @@ namespace OrderedWork.UI
             string? primaryDef = pawn.equipment?.Primary?.def?.defName;
             HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
             float modeWidth = Mathf.Min(56f, Mathf.Max(0f, area.width));
-            Rect viewToggle = new Rect(area.x, area.y, modeWidth, 20f);
+            Rect viewToggle = new Rect(area.x, area.y, modeWidth, UiSpacing.CompactRowHeight);
             if (UiButtonBar.ButtonEllipsis(viewToggle, T("OrderedWork.Equipment.InventoryView.Actual", "Actual"),
                 true, T("OrderedWork.Equipment.InventoryView.ActualTip",
                     "Show what this pawn is carrying right now.")))
@@ -43,8 +43,8 @@ namespace OrderedWork.UI
             }
             bool showMore = area.width >= modeWidth + 56f + UiSpacing.Small;
             float moreWidth = showMore ? 56f : 0f;
-            Rect more = new Rect(area.xMax - moreWidth, area.y, moreWidth, 20f);
-            Rect inventoryHeader = new Rect(area.x + modeWidth + 4f, area.y,
+            Rect more = new Rect(area.xMax - moreWidth, area.y, moreWidth, UiSpacing.CompactRowHeight);
+            Rect inventoryHeader = new Rect(area.x + modeWidth + UiSpacing.Pad, area.y,
                 Mathf.Max(0f, area.width - modeWidth - moreWidth - UiSpacing.Small), 22f);
             if (inventoryHeader.width > 0f)
             {
@@ -63,8 +63,8 @@ namespace OrderedWork.UI
             {
                 OpenInventoryMoreMenu(entries, order, plan);
             }
-            Rect list = new Rect(area.x, area.y + 24f, area.width, Mathf.Max(0f, area.height - 24f));
-            float gridWidth = Mathf.Max(0f, list.width - 16f);
+            Rect list = new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, Mathf.Max(0f, area.height - UiSpacing.ControlHeight));
+            float gridWidth = Mathf.Max(0f, list.width - UiSpacing.Large);
             Rect gridArea = new Rect(0f, 0f, gridWidth, list.height);
             int columns = UiFlowGrid.Columns(gridArea);
             float size = UiFlowGrid.CellSize(gridArea, columns);
@@ -132,7 +132,7 @@ namespace OrderedWork.UI
                         }
                         Widgets.DrawBoxSolid(card, QualityUi.CardBackground(UiColors.Card, entry.Thing));
                         UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
-                        Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
+                        Widgets.ThingIcon(card.ContractedBy(UiSpacing.Pad), entry.Thing, 1f, null, false, 1f, false);
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         GUI.color = UiColors.WarningText;

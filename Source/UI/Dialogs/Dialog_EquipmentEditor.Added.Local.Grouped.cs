@@ -44,7 +44,7 @@ namespace OrderedWork.UI
                 }
                 visible.Add(rule);
                 items.Add(alternatives);
-                contentHeight += 22f + alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad);
+                contentHeight += UiSpacing.SectionBodyOffset + alternatives.Count * (UiCard.RowHeight(false) + UiSpacing.Pad);
             }
 
             if (visible.Count == 0)
@@ -80,7 +80,7 @@ namespace OrderedWork.UI
                 && addedLocalGroupDrag.SourceIndex < itemGroupCount;
             if (headerGapIndex >= 0 && !headerLift)
             {
-                contentHeight += 22f;
+                contentHeight += UiSpacing.SectionBodyOffset;
             }
             if (headerLift)
             {
@@ -127,12 +127,12 @@ namespace OrderedWork.UI
                     int visibleHeaderIndex = UiDragGap.VisibleIndex(r, headerSourceIndex, headerGapIndex);
                     if (headerGapIndex >= 0 && visibleHeaderIndex == visibleHeaderGap)
                     {
-                        UiDragGhost.DrawDestination(new Rect(0f, y, view.width, 20f),
+                        UiDragGhost.DrawDestination(new Rect(0f, y, view.width, UiSpacing.CompactRowHeight),
                             UiDragAxis.Horizontal, true, true, headerGapIcon, headerGapLabel);
-                        y += 22f;
+                        y += UiSpacing.SectionBodyOffset;
                     }
                     {
-                        Rect header = new Rect(0f, y, view.width, 20f);
+                        Rect header = new Rect(0f, y, view.width, UiSpacing.CompactRowHeight);
                         BlockWindowDragOver(header);
                         Widgets.Label(header, cellName);
                         EquipmentEntry? entry = GroupHeaderEntry(rule);
@@ -161,7 +161,7 @@ namespace OrderedWork.UI
                             SelectTabForCell(rule.Cell);
                             metadataState.SelectedDefName = rule.Alternatives.FirstOrDefault()?.DefName;
                         }
-                        y += 22f;
+                        y += UiSpacing.SectionBodyOffset;
                     }
                     int itemGap = addedLocalGroupCell == rule.Cell
                         ? itemGapIndex : UiDragGap.NoGap;
@@ -242,7 +242,7 @@ namespace OrderedWork.UI
                 }
                 if (headerGapIndex >= 0 && visibleHeaderGap == visibleHeaderCount)
                 {
-                    UiDragGhost.DrawDestination(new Rect(0f, y, view.width, 20f),
+                    UiDragGhost.DrawDestination(new Rect(0f, y, view.width, UiSpacing.CompactRowHeight),
                         UiDragAxis.Horizontal, true, true, headerGapIcon, headerGapLabel);
                 }
             }, true, Mathf.Max(list.width, 260f),

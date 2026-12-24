@@ -43,7 +43,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (entry != null)
             {
-                Rect add = new Rect(header.xMax - 22f, header.y, 22f, 20f);
+                Rect add = new Rect(header.xMax - 22f, header.y, 22f, UiSpacing.CompactRowHeight);
                 if (UiButtonBar.Button(add, "+", true,
                     OrderedWorkText.T("OrderedWork.Equipment.AddSetHint", "Assign or create a set for this role.")))
                 {

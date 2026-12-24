@@ -17,12 +17,12 @@ namespace OrderedWork.UI
     {        private void DrawPawnWeapons(Rect area, EquipmentCatalogSnapshot catalog,
             List<EquipmentSet> sets)
         {
-            UiRows rows = new UiRows(area, 22f, 4f);
+            UiRows rows = new UiRows(area, 22f, UiSpacing.RowGap);
             Rect header = rows.Next(22f);
             float equipWidth = Mathf.Min(header.width,
                 Mathf.Clamp(header.width * 0.42f, 56f, 112f));
             WorkPanel.DrawBoldRowText(new Rect(header.x, header.y,
-                Mathf.Max(20f, header.width - equipWidth - 4f), header.height),
+                Mathf.Max(20f, header.width - equipWidth - UiSpacing.Pad), header.height),
                 T("OrderedWork.Equipment.WeaponsEquipables", "Primary hand"));
             PawnWorkOrder? weaponOrder = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
 
@@ -35,7 +35,7 @@ namespace OrderedWork.UI
                 && string.Equals(forcedDef, display.def.defName, StringComparison.Ordinal);
             bool primaryMismatch = forcedDef != null && !primaryForced;
             Rect primaryEquip = new Rect(header.xMax - equipWidth, header.y,
-                equipWidth, 20f);
+                equipWidth, UiSpacing.CompactRowHeight);
             if (UiButtonBar.ButtonEllipsis(primaryEquip,
                 T("OrderedWork.Equipment.EquipPrimary", "Equip"),
                 weaponOrder != null,
@@ -80,7 +80,7 @@ namespace OrderedWork.UI
                 Widgets.DrawBoxSolid(new Rect(lx + 1f, ly + 1f, 8f, 2f), gold);
             }
 
-            Rect iconRect = new Rect(card.x + 6f, card.y + UiSpacing.Pad, 38f,
+            Rect iconRect = new Rect(card.x + UiSpacing.RowPadding, card.y + UiSpacing.Pad, 38f,
                 Mathf.Max(34f, card.height - UiSpacing.Medium));
             if (primary != null)
             {
@@ -91,30 +91,30 @@ namespace OrderedWork.UI
                 Widgets.ThingIcon(iconRect, pending, 0.35f, null, false, 1f, false);
             }
 
-            Rect ghostRect = new Rect(card.xMax - 38f, card.y + 6f, 32f,
-                Mathf.Max(28f, card.height - UiSpacing.MediumLarge));
+            Rect ghostRect = new Rect(card.xMax - 38f, card.y + UiSpacing.RowPadding, 32f,
+                Mathf.Max(UiSpacing.RowHeight, card.height - UiSpacing.MediumLarge));
             if (primary != null && pending != null)
             {
                 Widgets.ThingIcon(ghostRect, pending, 0.35f, null, false, 1f, false);
             }
 
             float textX = iconRect.xMax + UiSpacing.Small;
-            float textRight = primary != null ? ghostRect.x : card.xMax - 6f;
-            float textWidth = Mathf.Max(0f, textRight - textX - 4f);
+            float textRight = primary != null ? ghostRect.x : card.xMax - UiSpacing.RowPadding;
+            float textWidth = Mathf.Max(0f, textRight - textX - UiSpacing.Pad);
             string quality = QualityLabel(display);
             string durability = display != null
                 ? display.HitPoints + "/" + display.MaxHitPoints
                 : "—";
             if (display != null && display.TryGetQuality(out QualityCategory primaryQuality))
             {
-                QualityUi.DrawLabel(new Rect(textX, card.y + 4f, textWidth, 22f), quality,
+                QualityUi.DrawLabel(new Rect(textX, card.y + UiSpacing.Pad, textWidth, 22f), quality,
                     primaryQuality);
             }
             else
             {
-                Widgets.Label(new Rect(textX, card.y + 4f, textWidth, 22f), quality);
+                Widgets.Label(new Rect(textX, card.y + UiSpacing.Pad, textWidth, 22f), quality);
             }
-            Widgets.Label(new Rect(textX, card.y + 24f, textWidth, 20f), durability);
+            Widgets.Label(new Rect(textX, card.y + UiSpacing.ControlHeight, textWidth, UiSpacing.CompactRowHeight), durability);
 
             string tooltip = T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon")
                 + ": " + (primary?.LabelCap.ToString() ?? T("OrderedWork.Equipment.None", "None"));

@@ -13,7 +13,7 @@ namespace OrderedWork.UI.Layout
     /// </summary>
     public static class UiSourceIcons
     {
-        public static void Draw(Rect rect, IReadOnlyList<string>? sources, int maxVisible = 3, float iconSize = 16f)
+        public static void Draw(Rect rect, IReadOnlyList<string>? sources, int maxVisible = 3, float iconSize = UiSpacing.IconSmall)
         {
             if (sources == null || sources.Count == 0)
             {
@@ -36,14 +36,14 @@ namespace OrderedWork.UI.Layout
             {
                 overflow = unique.Count - visible;
                 overflowWidth = overflow > 0 ? 20f : 0f;
-                float needed = visible * (iconSize + 2f) + overflowWidth;
+                float needed = visible * (iconSize + UiSpacing.Micro) + overflowWidth;
                 if (needed <= rect.width || visible <= 1)
                 {
                     break;
                 }
                 visible--;
             }
-            float x = rect.xMax - (visible * (iconSize + 2f)) - overflowWidth;
+            float x = rect.xMax - (visible * (iconSize + UiSpacing.Micro)) - overflowWidth;
             for (int i = 0; i < visible; i++)
             {
                 Texture2D? icon = ApparelIconResolver.IconOf(unique[i]);
@@ -51,7 +51,7 @@ namespace OrderedWork.UI.Layout
                 {
                     GUI.DrawTexture(new Rect(x, rect.y + (rect.height - iconSize) / 2f, iconSize, iconSize), icon, ScaleMode.ScaleToFit);
                 }
-                x += iconSize + 2f;
+                x += iconSize + UiSpacing.Micro;
             }
 
             if (overflow > 0)
