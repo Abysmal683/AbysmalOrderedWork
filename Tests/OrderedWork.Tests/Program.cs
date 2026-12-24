@@ -453,6 +453,8 @@ namespace OrderedWork.Tests
                 TestDetailsAndPawnPickerPolish);
             Run("Quality color rules define seven distinct readable defaults",
                 TestQualityColorDefaults);
+            Run("Quality color rules support dynamic slots and merge override slots",
+                TestQualityColorDynamicSlotsAndMerge);
             Run("Quality color rules clamp resolve and format hex overrides",
                 TestQualityColorOverridesAndHex);
             Run("Quality color settings and UI wiring stay override-ready",
@@ -10427,8 +10429,11 @@ namespace OrderedWork.Tests
                 "general-profiles",
                 "general-danger"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.General));
-            AssertSequence(new[] { "general-equipment" },
-                SettingsTabs.SectionKeys((int)SettingsModuleTab.ClothingEquipment));
+            AssertSequence(new[]
+            {
+                "general-equipment",
+                "equipment-quality-colors"
+            }, SettingsTabs.SectionKeys((int)SettingsModuleTab.ClothingEquipment));
             AssertSequence(new[]
             {
                 "work-order",
@@ -10444,7 +10449,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[] { "general-diagnostics" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(13, allSections.Length);
+            AssertEqual(14, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -11192,9 +11197,58 @@ namespace OrderedWork.Tests
             Assert(legendary.R > legendary.G && legendary.G > legendary.B,
                 "Legendary is gold");
             AssertEqualFloat(awful.R, QualityColorRules.Default(-4).R);
-            AssertEqualFloat(legendary.R, QualityColorRules.Default(99).R);
             AssertEqual(0, QualityColorRules.ClampQuality(-3));
-            AssertEqual(6, QualityColorRules.ClampQuality(20));
+            AssertEqual(20, QualityColorRules.ClampQuality(20));
+        }
+
+        private static void TestQualityColorDynamicSlotsAndMerge()
+        {
+            int firstDynamic = QualityColorRules.MaxQuality + 1;
+            const int count = 18;
+            QualityColor[] dynamic = new QualityColor[count];
+            for (int index = 0; index < count; index++)
+            {
+                int slot = firstDynamic + index;
+                dynamic[index] = QualityColorRules.Default(slot);
+                QualityColor repeat = QualityColorRules.Default(slot);
+                AssertEqualFloat(dynamic[index].R, repeat.R);
+                AssertEqualFloat(dynamic[index].G, repeat.G);
+                AssertEqualFloat(dynamic[index].B, repeat.B);
+                AssertEqualFloat(1f, dynamic[index].A);
+                AssertBetween(dynamic[index].R, 0f, 1f);
+                AssertBetween(dynamic[index].G, 0f, 1f);
+                AssertBetween(dynamic[index].B, 0f, 1f);
+                Assert(QualityColorRules.RelativeLuminance(dynamic[index]) >= 0.35f,
+                    "dynamic quality default must stay readable on dark panels at slot " + slot);
+            }
+            for (int left = 0; left < dynamic.Length; left++)
+            {
+                for (int right = left + 1; right < dynamic.Length; right++)
+                {
+                    float dr = dynamic[left].R - dynamic[right].R;
+                    float dg = dynamic[left].G - dynamic[right].G;
+                    float db = dynamic[left].B - dynamic[right].B;
+                    float distance = (float)Math.Sqrt(dr * dr + dg * dg + db * db);
+                    Assert(distance >= 0.06f,
+                        "dynamic quality defaults must be distinct at slots "
+                        + (firstDynamic + left) + "/" + (firstDynamic + right));
+                }
+            }
+            AssertEqual(500, QualityColorRules.ClampQuality(500));
+            AssertEqual(0, QualityColorRules.ClampQuality(-12));
+            QualityColor negative = QualityColorRules.Default(-12);
+            QualityColor awful = QualityColorRules.Default(QualityColorRules.Awful);
+            AssertEqualFloat(awful.R, negative.R);
+            AssertEqualFloat(awful.G, negative.G);
+            AssertEqualFloat(awful.B, negative.B);
+
+            QualityColorRules.MergeSlots(null, null);
+            List<int> merged = QualityColorRules.MergeSlots(
+                new[] { 2, 0, 1, 2 }, new[] { 10, 7, 2, -4, 42 });
+            AssertEqual("0,1,2,7,10,42", string.Join(",", merged));
+            List<int> onlyOverrides = QualityColorRules.MergeSlots(
+                new[] { 3, 1 }, new[] { 9, 1 });
+            AssertEqual("1,3,9", string.Join(",", onlyOverrides));
         }
 
         private static void TestQualityColorOverridesAndHex()
@@ -11207,11 +11261,16 @@ namespace OrderedWork.Tests
             AssertEqualFloat(0f, resolved.B);
             AssertEqualFloat(1f, resolved.A);
             QualityColor fallback = QualityColorRules.Resolve(42, false, hostile);
+            QualityColor dynamic42 = QualityColorRules.Default(42);
             QualityColor legendary = QualityColorRules.Default(QualityColorRules.Legendary);
-            AssertEqualFloat(legendary.R, fallback.R);
-            AssertEqualFloat(legendary.G, fallback.G);
-            AssertEqualFloat(legendary.B, fallback.B);
+            AssertEqualFloat(dynamic42.R, fallback.R);
+            AssertEqualFloat(dynamic42.G, fallback.G);
+            AssertEqualFloat(dynamic42.B, fallback.B);
             AssertEqualFloat(1f, fallback.A);
+            Assert(!(Math.Abs(dynamic42.R - legendary.R) < 0.001f
+                    && Math.Abs(dynamic42.G - legendary.G) < 0.001f
+                    && Math.Abs(dynamic42.B - legendary.B) < 0.001f),
+                "dynamic fallback is not clamped to Legendary");
             QualityColor fallbackLow = QualityColorRules.Resolve(-8, false, hostile);
             AssertEqualFloat(QualityColorRules.Default(QualityColorRules.Awful).R,
                 fallbackLow.R);
@@ -11255,29 +11314,65 @@ namespace OrderedWork.Tests
             Assert(settings.IndexOf("QualityColorRules.Clamp01",
                     StringComparison.Ordinal) >= 0,
                 "quality color entries clamp rgb on load");
+            Assert(settings.IndexOf("if (qualityColors == null) qualityColors = new List<QualityColorEntry>();",
+                    StringComparison.Ordinal) >= 0,
+                "quality color overrides normalize a null list on load");
+            Assert(settings.IndexOf("MaxQuality", StringComparison.Ordinal) < 0,
+                "quality color load/storage no longer caps slots at the enum maximum");
 
             string registry = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
                 "QualityColorRegistry.cs"));
             Assert(registry.IndexOf("Invalidate()", StringComparison.Ordinal) >= 0,
-                "quality color registry exposes Invalidate for future config saves");
+                "quality color registry exposes Invalidate for config saves");
             Assert(registry.IndexOf("GetColor(QualityCategory", StringComparison.Ordinal) >= 0,
                 "quality color registry resolves QualityCategory colors");
+            Assert(registry.IndexOf("GetColor(int quality)", StringComparison.Ordinal) >= 0,
+                "quality color registry resolves arbitrary non-negative quality slots");
             Assert(registry.IndexOf("TryGetColor(Thing? thing, out Color color)",
                     StringComparison.Ordinal) >= 0,
                 "quality color registry resolves Thing quality colors");
+            foreach (string member in new[]
+            {
+                "SetOverride(int quality, Color color)",
+                "ClearOverride(int quality)",
+                "ClearAllOverrides()",
+                "HasOverride(int quality)",
+                "HasAnyOverride",
+                "SaveToSettings()"
+            })
+            {
+                Assert(registry.IndexOf(member, StringComparison.Ordinal) >= 0,
+                    "quality color registry exposes " + member);
+            }
+            Assert(registry.IndexOf("settings.qualityColors", StringComparison.Ordinal) >= 0,
+                "quality color registry persists overrides to settings.qualityColors");
+            Assert(registry.IndexOf("MaxQuality", StringComparison.Ordinal) < 0,
+                "quality color registry accepts arbitrary non-negative slots");
             Assert(registry.IndexOf("Pawn", StringComparison.Ordinal) < 0
                     && registry.IndexOf("System.IO", StringComparison.Ordinal) < 0,
                 "quality color registry has no pawn or disk cache");
 
             string qualityUi = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
                 "QualityUi.cs"));
+            Assert(qualityUi.IndexOf("CardBackground(Thing? thing)",
+                    StringComparison.Ordinal) >= 0,
+                "quality UI provides default card background lookup");
+            Assert(qualityUi.IndexOf("CardBackground(Color baseColor, Thing? thing)",
+                    StringComparison.Ordinal) >= 0,
+                "quality UI blends quality tint into a base background");
+            Assert(qualityUi.IndexOf("TryGetQuality", StringComparison.Ordinal) >= 0
+                    && qualityUi.IndexOf("QualityColorRegistry.GetColor(quality)",
+                        StringComparison.Ordinal) >= 0,
+                "quality card backgrounds resolve the live quality color");
             Assert(qualityUi.IndexOf("GUI.color = previousColor",
                     StringComparison.Ordinal) >= 0
                     && qualityUi.IndexOf("Text.Font = previousFont",
                         StringComparison.Ordinal) >= 0,
                 "quality label drawing restores GUI.color and Text.Font");
-            Assert(qualityUi.IndexOf("DrawDot", StringComparison.Ordinal) >= 0,
-                "quality UI provides a visible dot badge");
+            Assert(qualityUi.IndexOf("DrawDot", StringComparison.Ordinal) < 0
+                    && qualityUi.IndexOf("DrawBadge", StringComparison.Ordinal) < 0
+                    && qualityUi.IndexOf("DotReserve", StringComparison.Ordinal) < 0,
+                "dead quality dot/badge helpers and reserves are removed");
 
             string[] appliedFiles =
             {
@@ -11288,15 +11383,71 @@ namespace OrderedWork.Tests
                 Path.Combine(root, "Source", "UI", "Dialogs",
                     "Dialog_WorkControlDetails.Equipment.Pawn.Addable.View.cs"),
                 Path.Combine(root, "Source", "UI", "Dialogs",
-                    "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.cs"),
-                Path.Combine(root, "Source", "UI", "Equipment",
-                    "EquipmentMetadataPanel.cs")
+                    "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.cs")
             };
             foreach (string file in appliedFiles)
             {
                 string text = File.ReadAllText(file);
-                Assert(text.IndexOf("QualityUi.", StringComparison.Ordinal) >= 0,
-                    "quality color system is applied in " + file);
+                Assert(text.IndexOf("QualityUi.CardBackground", StringComparison.Ordinal) >= 0,
+                    "quality card background is applied in " + file);
+                Assert(text.IndexOf("QualityUi.DrawDot", StringComparison.Ordinal) < 0
+                        && text.IndexOf("QualityUi.DrawBadge", StringComparison.Ordinal) < 0
+                        && text.IndexOf("DotReserve", StringComparison.Ordinal) < 0,
+                    "quality dot/badge draws are removed from " + file);
+            }
+            string metadata = File.ReadAllText(Path.Combine(root, "Source", "UI",
+                "Equipment", "EquipmentMetadataPanel.cs"));
+            Assert(metadata.IndexOf("QualityColorRegistry.GetColor(line.Quality.Value)",
+                    StringComparison.Ordinal) >= 0,
+                "metadata quality value keeps its colored quality label");
+            Assert(metadata.IndexOf("QualityUi.DrawDot", StringComparison.Ordinal) < 0
+                    && metadata.IndexOf("QualityUi.DrawBadge", StringComparison.Ordinal) < 0,
+                "metadata preview no longer draws a quality dot");
+
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs"));
+            Assert(settingsTabs.IndexOf("EquipmentQualityColorsSection = \"equipment-quality-colors\"",
+                    StringComparison.Ordinal) >= 0,
+                "Equipment tab section list includes the quality colors section key");
+            foreach (string wiring in new[]
+            {
+                "SettingsTabs.EquipmentQualityColorsSection",
+                "DrawQualityColorsSection(list)",
+                "QualityColorRules.MergeSlots",
+                "QualityUtility.GetLabel",
+                "QualityColorRegistry.SetOverride",
+                "QualityColorRegistry.ClearOverride",
+                "QualityColorRegistry.ClearAllOverrides",
+                "QualityColorRegistry.HasAnyOverride",
+                "new Dialog_ColorWheelPicker(current",
+                "QualityColorSwatchTip",
+                "ResetQualityColors",
+                "EquipmentQualityColorsDisabled"
+            })
+            {
+                Assert(settingsTabs.IndexOf(wiring, StringComparison.Ordinal) >= 0,
+                    "Equipment tab quality colors section wires " + wiring);
+            }
+
+            string[] qualityKeys =
+            {
+                "OrderedWork.Config.General.EquipmentQualityColorsSection",
+                "OrderedWork.Config.General.EquipmentQualityColorsInfo",
+                "OrderedWork.Config.General.EquipmentQualityColorsDisabled",
+                "OrderedWork.Config.General.QualityColorSlot",
+                "OrderedWork.Config.General.QualityColorSwatchTip",
+                "OrderedWork.Config.General.ResetQualityColors",
+                "OrderedWork.Config.General.ResetQualityColorsTip"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.Config.xml"));
+                foreach (string key in qualityKeys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
             }
         }
 

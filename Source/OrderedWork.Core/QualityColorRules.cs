@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace OrderedWork.Core
@@ -26,14 +27,20 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
-    /// Seven-slot quality palette shared by clothing/equipment UI and future color
-    /// overrides. Slots match QualityCategory order (Awful 0 .. Legendary 6).
+    /// Quality palette shared by clothing/equipment UI and Mod Settings overrides.
+    /// Built-in slots match QualityCategory order (Awful 0 .. Legendary 6); any
+    /// non-negative higher slot derives a deterministic distinct default color.
     /// </summary>
     public static class QualityColorRules
     {
         public const int MinQuality = 0;
         public const int MaxQuality = 6;
         public const int SlotCount = 7;
+
+        private const double GoldenAngle = 137.507764d;
+        private const float DynamicSaturation = 0.62f;
+        private const float DynamicValue = 0.95f;
+        private const float DynamicWhiteness = 0.35f;
 
         public const int Awful = 0;
         public const int Poor = 1;
@@ -71,15 +78,7 @@ namespace OrderedWork.Core
 
         public static int ClampQuality(int quality)
         {
-            if (quality < MinQuality)
-            {
-                return MinQuality;
-            }
-            if (quality > MaxQuality)
-            {
-                return MaxQuality;
-            }
-            return quality;
+            return quality < MinQuality ? MinQuality : quality;
         }
 
         public static float Clamp01(float value)
@@ -97,7 +96,82 @@ namespace OrderedWork.Core
 
         public static QualityColor Default(int quality)
         {
-            return Defaults[ClampQuality(quality)];
+            int slot = ClampQuality(quality);
+            if (slot <= MaxQuality)
+            {
+                return Defaults[slot];
+            }
+            return DynamicDefault(slot);
+        }
+
+        /// <summary>
+        /// Merges the known/enum slots with persisted extra override slots into a
+        /// sorted, unique, non-negative slot list for config UI rows.
+        /// </summary>
+        public static List<int> MergeSlots(IEnumerable<int>? knownSlots,
+            IEnumerable<int>? overrideSlots)
+        {
+            SortedSet<int> slots = new SortedSet<int>();
+            if (knownSlots != null)
+            {
+                foreach (int slot in knownSlots)
+                {
+                    slots.Add(ClampQuality(slot));
+                }
+            }
+            if (overrideSlots != null)
+            {
+                foreach (int slot in overrideSlots)
+                {
+                    slots.Add(ClampQuality(slot));
+                }
+            }
+            return new List<int>(slots);
+        }
+
+        private static QualityColor DynamicDefault(int slot)
+        {
+            double angle = (slot * GoldenAngle) % 360d;
+            float hue = (float)(angle < 0d ? angle + 360d : angle);
+            HsvToRgb(hue / 360f, DynamicSaturation, DynamicValue,
+                out float r, out float g, out float b);
+            // Lighten toward white so light panel text stays readable on dark cards.
+            r = r * (1f - DynamicWhiteness) + DynamicWhiteness;
+            g = g * (1f - DynamicWhiteness) + DynamicWhiteness;
+            b = b * (1f - DynamicWhiteness) + DynamicWhiteness;
+            return new QualityColor(Clamp01(r), Clamp01(g), Clamp01(b), 1f);
+        }
+
+        private static void HsvToRgb(float h, float s, float v,
+            out float r, out float g, out float b)
+        {
+            float hue = (h - (float)Math.Floor(h)) * 6f;
+            int sector = (int)Math.Floor(hue);
+            float fraction = hue - sector;
+            float p = v * (1f - s);
+            float q = v * (1f - s * fraction);
+            float t = v * (1f - s * (1f - fraction));
+            switch (sector % 6)
+            {
+                case 0:
+                    r = v; g = t; b = p;
+                    return;
+                case 1:
+                    r = q; g = v; b = p;
+                    return;
+                case 2:
+                    r = p; g = v; b = t;
+                    return;
+                case 3:
+                    r = p; g = q; b = v;
+                    return;
+                case 4:
+                    r = t; g = p; b = v;
+                    return;
+                default:
+                    r = v; g = p; b = q;
+                    return;
+            }
         }
 
         public static QualityColor ClampColor(float r, float g, float b)
@@ -143,11 +217,11 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            if (!int.TryParse(value.Substring(0, 2), NumberStyles.HexNumber,
+            if (!int.TryParse(value.AsSpan(0, 2), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture, out int r)
-                || !int.TryParse(value.Substring(2, 2), NumberStyles.HexNumber,
+                || !int.TryParse(value.AsSpan(2, 2), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture, out int g)
-                || !int.TryParse(value.Substring(4, 2), NumberStyles.HexNumber,
+                || !int.TryParse(value.AsSpan(4, 2), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture, out int b))
             {
                 return false;

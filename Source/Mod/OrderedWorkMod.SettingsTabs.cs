@@ -36,6 +36,7 @@ namespace OrderedWork
         public const string GeneralProfilesSection = "general-profiles";
         public const string GeneralDangerSection = "general-danger";
         public const string EquipmentSection = "general-equipment";
+        public const string EquipmentQualityColorsSection = "equipment-quality-colors";
         public const string WorkOrderSection = "work-order";
         public const string RecommendationPinsSection = "recommendation-pins";
         public const string RecommendationWeightsSection = "recommendation-weights";
@@ -74,7 +75,7 @@ namespace OrderedWork
                 GeneralProfilesSection,
                 GeneralDangerSection
             },
-            new[] { EquipmentSection },
+            new[] { EquipmentSection, EquipmentQualityColorsSection },
             new[]
             {
                 WorkOrderSection,
@@ -244,6 +245,103 @@ namespace OrderedWork
                 }
             }
             list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.EquipmentQualityColorsSection,
+                ConfigText("OrderedWork.Config.General.EquipmentQualityColorsSection",
+                    "Quality colors")))
+            {
+                if (Settings.equipmentEnabled)
+                {
+                    DrawQualityColorsSection(list);
+                }
+                else
+                {
+                    list.Label(ConfigText(
+                        "OrderedWork.Config.General.EquipmentQualityColorsDisabled",
+                        "Quality colors are inactive while the equipment system is disabled."));
+                }
+            }
+            list.Gap(UiSpacing.MediumLarge);
+        }
+
+        private void DrawQualityColorsSection(Listing_Standard list)
+        {
+            list.Label(ConfigText("OrderedWork.Config.General.EquipmentQualityColorsInfo",
+                "Clothing and equipment card quality colors. Click a swatch to choose its color; right-click resets that quality. Changes apply live."));
+            List<int> known = new List<int>();
+            foreach (QualityCategory quality in Enum.GetValues(typeof(QualityCategory)))
+            {
+                known.Add((int)quality);
+            }
+            List<int> overrideSlots = new List<int>();
+            if (Settings.qualityColors != null)
+            {
+                foreach (QualityColorEntry entry in Settings.qualityColors)
+                {
+                    if (entry != null)
+                    {
+                        overrideSlots.Add(entry.quality);
+                    }
+                }
+            }
+            List<int> slots = QualityColorRules.MergeSlots(known, overrideSlots);
+            for (int index = 0; index < slots.Count; index++)
+            {
+                int slot = slots[index];
+                Rect row = list.GetRect(ColorRowHeight);
+                UiZebra.Draw(row, index);
+                string label = QualityColorSlotLabel(slot);
+                WorkPanel.DrawRowText(new Rect(row.x, row.y,
+                        Mathf.Max(0f, row.width - ColorSwatchSize
+                            - ColorSwatchRightInset - UiSpacing.Pad), row.height),
+                    label);
+                Rect swatch = ColorRowSwatchRect(row);
+                Widgets.DrawBoxSolid(swatch, QualityColorRegistry.GetColor(slot));
+                UiBorder.Draw(swatch, UiBorderStyle.Standard, false, Mouse.IsOver(swatch));
+                TooltipHandler.TipRegion(swatch, ConfigText(
+                    "OrderedWork.Config.General.QualityColorSwatchTip",
+                    "Click the swatch to choose this quality's color. Right-click to reset it to the default color."));
+                if (Widgets.ButtonInvisible(swatch))
+                {
+                    OpenQualityColorPicker(slot);
+                    Event.current.Use();
+                }
+                else if (Mouse.IsOver(swatch) && Event.current.type == EventType.MouseDown
+                    && Event.current.button == 1)
+                {
+                    QualityColorRegistry.ClearOverride(slot);
+                    Event.current.Use();
+                }
+            }
+            if (QualityColorRegistry.HasAnyOverride)
+            {
+                DrawColorResetButton(list,
+                    "OrderedWork.Config.General.ResetQualityColors",
+                    "Reset quality colors",
+                    "OrderedWork.Config.General.ResetQualityColorsTip",
+                    "Restore every quality color to its default color.",
+                    QualityColorRegistry.ClearAllOverrides);
+            }
+        }
+
+        private static string QualityColorSlotLabel(int slot)
+        {
+            if (Enum.IsDefined(typeof(QualityCategory), slot))
+            {
+                return QualityUtility.GetLabel((QualityCategory)slot);
+            }
+            return string.Format(ConfigText(
+                "OrderedWork.Config.General.QualityColorSlot", "Quality {0}"), slot);
+        }
+
+        private static void OpenQualityColorPicker(int slot)
+        {
+            Color current = QualityColorRegistry.GetColor(slot);
+            Find.WindowStack.Add(new Dialog_ColorWheelPicker(current,
+                delegate(Color color)
+                {
+                    QualityColorRegistry.SetOverride(slot, color);
+                }));
         }
 
         private void DrawSchedulerFocusTab(Listing_Standard list)

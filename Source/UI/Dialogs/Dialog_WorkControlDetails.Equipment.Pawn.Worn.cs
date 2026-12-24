@@ -40,7 +40,7 @@ namespace OrderedWork.UI
                     foreach (Apparel apparel in worn)
                     {
                         Rect row = rows.Next();
-                        Widgets.DrawBoxSolid(row, UiColors.Card);
+                        Widgets.DrawBoxSolid(row, QualityUi.CardBackground(UiColors.Card, apparel));
                         bool hovered = Mouse.IsOver(row)
                             || row.Contains(Event.current.mousePosition);
                         UiBorder.Draw(row, UiBorderStyle.Standard, false, hovered);
@@ -55,9 +55,7 @@ namespace OrderedWork.UI
                         string details = QualityLabel(apparel);
                         if (apparel.TryGetQuality(out QualityCategory wornQuality))
                         {
-                            QualityUi.DrawDot(textX, row.y + 28f, wornQuality);
-                            QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve,
-                                row.y + 22f, Mathf.Max(0f, textWidth - QualityUi.DotReserve), 20f),
+                            QualityUi.DrawLabel(new Rect(textX, row.y + 22f, textWidth, 20f),
                                 details, wornQuality, true);
                         }
                         else

@@ -8,9 +8,9 @@ namespace OrderedWork.UI.Layout
 {
     /// <summary>
     /// Resolves quality colors from optional Mod Settings overrides and the pure
-    /// <see cref="QualityColorRules"/> defaults. The override snapshot is loaded once
-    /// and invalidated by the future config color tool after saving settings; no
-    /// pawn, thing or game state is cached.
+    /// <see cref="QualityColorRules"/> defaults. Overrides can target any
+    /// non-negative quality slot; the snapshot loads once and updates live on
+    /// every persisted edit, with no pawn, thing or game state cached.
     /// </summary>
     internal static class QualityColorRegistry
     {
@@ -24,9 +24,29 @@ namespace OrderedWork.UI.Layout
             overrides.Clear();
         }
 
+        internal static bool HasAnyOverride
+        {
+            get
+            {
+                EnsureLoaded();
+                return overrides.Count > 0;
+            }
+        }
+
+        internal static bool HasOverride(int quality)
+        {
+            EnsureLoaded();
+            return overrides.ContainsKey(QualityColorRules.ClampQuality(quality));
+        }
+
         internal static Color GetColor(QualityCategory quality)
         {
-            return ToColor(Resolve((int)quality));
+            return GetColor((int)quality);
+        }
+
+        internal static Color GetColor(int quality)
+        {
+            return ToColor(Resolve(quality));
         }
 
         internal static bool TryGetColor(Thing? thing, out Color color)
@@ -38,6 +58,35 @@ namespace OrderedWork.UI.Layout
             }
             color = default(Color);
             return false;
+        }
+
+        internal static void SetOverride(int quality, Color color)
+        {
+            EnsureLoaded();
+            int slot = QualityColorRules.ClampQuality(quality);
+            overrides[slot] = QualityColorRules.ClampColor(color.r, color.g, color.b);
+            SaveToSettings();
+        }
+
+        internal static void ClearOverride(int quality)
+        {
+            EnsureLoaded();
+            int slot = QualityColorRules.ClampQuality(quality);
+            if (overrides.Remove(slot))
+            {
+                SaveToSettings();
+            }
+        }
+
+        internal static void ClearAllOverrides()
+        {
+            EnsureLoaded();
+            if (overrides.Count == 0)
+            {
+                return;
+            }
+            overrides.Clear();
+            SaveToSettings();
         }
 
         private static QualityColor Resolve(int quality)
@@ -63,6 +112,7 @@ namespace OrderedWork.UI.Layout
                 return;
             }
             loaded = true;
+            overrides.Clear();
             OrderedWorkSettings? settings = OrderedWorkMod.Settings;
             if (settings == null || settings.qualityColors == null)
             {
@@ -76,6 +126,33 @@ namespace OrderedWork.UI.Layout
                 }
                 int slot = QualityColorRules.ClampQuality(entry.quality);
                 overrides[slot] = QualityColorRules.ClampColor(entry.r, entry.g, entry.b);
+            }
+        }
+
+        private static void SaveToSettings()
+        {
+            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            if (settings == null)
+            {
+                return;
+            }
+            if (settings.qualityColors == null)
+            {
+                settings.qualityColors = new List<QualityColorEntry>();
+            }
+            settings.qualityColors.Clear();
+            List<int> slots = new List<int>(overrides.Keys);
+            slots.Sort();
+            foreach (int slot in slots)
+            {
+                QualityColor color = overrides[slot];
+                settings.qualityColors.Add(new QualityColorEntry
+                {
+                    quality = slot,
+                    r = color.R,
+                    g = color.G,
+                    b = color.B
+                });
             }
         }
     }

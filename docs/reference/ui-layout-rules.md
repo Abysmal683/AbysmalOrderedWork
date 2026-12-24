@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-23** (scroll unification T2/T3 part B + measures-aesthetics T1: every remaining surface on `UiScrollPane` with shared tracks, overflow-only gutters, row snap, explicit grid tracks and always-drawn overflow tracks (auto-hide option removed); suite 352; frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336; measures-aesthetics T2/T3 standardize workspace windows through UiWindowPolicy (non-blocking flags + text focus guard through vanilla CommonSearchWidget), remove manual camera/time handlers, fix Details Find/step navigation font and add PawnPicker portraits with icon row reserve; suite 356; measures-aesthetics T5 adds `QualityUi`/`QualityColorRegistry` quality label and dot badge rules; measures-aesthetics T6 slice 1 adds the shared `Dialog_ColorWheelPicker`, WorkType row swatch layout, skill capacity color rows and compact reset buttons; suite 362).
+Last reviewed: **2026-12-23** (scroll unification T2/T3 part B + measures-aesthetics T1: every remaining surface on `UiScrollPane` with shared tracks, overflow-only gutters, row snap, explicit grid tracks and always-drawn overflow tracks (auto-hide option removed); suite 352; frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336; measures-aesthetics T2/T3 standardize workspace windows through UiWindowPolicy (non-blocking flags + text focus guard through vanilla CommonSearchWidget), remove manual camera/time handlers, fix Details Find/step navigation font and add PawnPicker portraits with icon row reserve; suite 356; measures-aesthetics T5 adds `QualityUi`/`QualityColorRegistry` quality label and dot badge rules; measures-aesthetics T6 slice 1 adds the shared `Dialog_ColorWheelPicker`, WorkType row swatch layout, skill capacity color rows and compact reset buttons; measures-aesthetics T6 slice 2 adds Equipment tab quality color rows with dynamic merged slots and quality card/cell background fills replacing dots; suite 363).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -617,22 +617,26 @@ That is enough to reconstruct the layout without pixel coordinates.
 
 Reusable card, grid and search gadgets live in `ui-gadgets.md`. Add new repeated visual behavior there before copying it into another screen.
 
-### Quality color labels and dots
+### Quality color labels and backgrounds
 
 - Quality colors are resolved through `QualityColorRegistry` (`GetColor(QualityCategory)`,
-  `TryGetColor(Thing?, out Color)`, `Invalidate()`) from the pure seven-slot
-  `QualityColorRules` palette and optional `OrderedWorkSettings.qualityColors` overrides.
-- `QualityUi.DrawLabel` colors a label and saves/restores both `GUI.color` and `Text.Font`;
-  `QualityUi.DrawDot`/`DrawBadge` draw an 8 px opaque quality dot with a dark border for
-  visibility on card and row backgrounds.
-- Inline quality labels reserve `QualityUi.DotReserve` (`DotSize` 8 + `DotGap` 4) before the
-  text and reduce the ellipsis width by the same reserve, so dots never overlap labels,
-  ellipses or state marks. Card badges sit top-right with `QualityUi.BadgeInset` (3 px),
-  away from bottom-right counts and bottom-right forced marks. Existing border/state and
-  hover/selection colors are unchanged.
-- Expected/Required plan cards have no concrete Thing quality and do not draw quality
-  colors or dots; Addable colors only rows with an actual Thing quality (Required-group
-  category labels stay unchanged).
+  `GetColor(int)`, `TryGetColor(Thing?, out Color)`, `SetOverride`/`ClearOverride`/
+  `ClearAllOverrides`/`HasOverride`/`HasAnyOverride`, `Invalidate()`) from the pure
+  `QualityColorRules` palette (seven built-in slots + deterministic distinct
+  golden-angle slots >=7) and optional `OrderedWorkSettings.qualityColors` overrides.
+- `QualityUi.CardBackground(Thing?)` / `CardBackground(Color baseColor, Thing? thing)`
+  return the base color unchanged when there is no quality, otherwise an opaque blend
+  (`BackgroundQualityWeight` 0.32) of the base card color and the live quality color so
+  light text stays readable. `QualityUi.DrawLabel` colors quality text and saves/restores
+  both `GUI.color` and `Text.Font`.
+- Quality backgrounds apply to concrete-item clothing/equipment rows and cards: worn
+  apparel rows, the primary weapon card, Addable candidate rows with an actual Thing
+  quality and Personal/Actual inventory cards. Existing border/state and
+  hover/selection colors are unchanged; counts, forced marks, icons and text keep their
+  original rects (no dot/badge reserve).
+- Expected/Required plan cards have no concrete Thing quality and stay on the default
+  `UiColors.Card`; Required-group category labels stay unchanged. The metadata panel
+  keeps the colored quality value line and tints the Quality preview button (no dot).
 
 ### WorkType and skill capacity color swatches
 
@@ -646,10 +650,17 @@ Reusable card, grid and search gadgets live in `ui-gadgets.md`. Add new repeated
   with 18 px swatches right-aligned (`ColorSwatchRightInset` 6 px); click opens the
   shared wheel, right-click resets the stop. Reset buttons (WorkType and skill tint) only
   render when overrides exist and use a measured compact width (min 120 px, label + 24).
+- The Config Mod → Equipment `Quality colors` section lists enum quality slots merged
+  with stored extra override slots (`QualityColorRules.MergeSlots`, sorted unique),
+  labelled with `QualityUtility.GetLabel` or localized `Quality {0}` for unknown dynamic
+  slots, as 24 px zebra rows with 18 px live swatches right-aligned; click opens the
+  shared wheel and persists the override, right-click resets that slot, and a compact
+  `Reset quality colors` button appears when overrides exist. When equipment is disabled
+  the section shows the inactive notice instead of rows.
 - Shared `Dialog_ColorWheelPicker` keeps the vanilla HSV wheel, `Widgets.ColorComponents.None`,
   opaque alpha, `ShowDarklight`/`ShowColorTemperatureBar` off and the shared opaque
   palette built from `ZonePolicyRules.ColorPalette`; area, WorkType, skill capacity and
-  future quality colors all use it.
+  quality colors all use it.
 
 > Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.
 ## UiSpacing standard

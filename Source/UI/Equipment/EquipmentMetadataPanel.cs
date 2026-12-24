@@ -356,10 +356,8 @@ namespace OrderedWork.UI
             {
                 bool clicked = UiButtonBar.Button(headerCols[1],
                     OrderedWorkText.T("OrderedWork.Equipment.Metadata.Quality", "Quality"), true,
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality."));
-                QualityUi.DrawDot(new Rect(headerCols[1].x + 3f,
-                    headerCols[1].center.y - QualityUi.DotSize * 0.5f,
-                    QualityUi.DotSize, QualityUi.DotSize), pane.Preview.Quality);
+                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality."),
+                    QualityColorRegistry.GetColor(pane.Preview.Quality));
                 if (clicked)
                 {
                     OpenQualityMenu(pane.Preview);

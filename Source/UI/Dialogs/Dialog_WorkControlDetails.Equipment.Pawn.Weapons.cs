@@ -62,7 +62,7 @@ namespace OrderedWork.UI
                 }
             }
             Rect card = rows.Next(Mathf.Min(UiCard.RowHeight(true), Mathf.Max(44f, rows.Remaining.height)));
-            Widgets.DrawBoxSolid(card, UiColors.Card);
+            Widgets.DrawBoxSolid(card, QualityUi.CardBackground(UiColors.Card, display));
             bool primarySelected = addableMode == AddableMode.Primary;
             bool hovered = Mouse.IsOver(card) || card.Contains(Event.current.mousePosition);
             Color? primaryState = primaryForced
@@ -107,9 +107,7 @@ namespace OrderedWork.UI
                 : "—";
             if (display != null && display.TryGetQuality(out QualityCategory primaryQuality))
             {
-                QualityUi.DrawDot(textX, card.y + 11f, primaryQuality);
-                QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve, card.y + 4f,
-                    Mathf.Max(0f, textWidth - QualityUi.DotReserve), 22f), quality,
+                QualityUi.DrawLabel(new Rect(textX, card.y + 4f, textWidth, 22f), quality,
                     primaryQuality);
             }
             else

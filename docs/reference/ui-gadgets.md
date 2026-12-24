@@ -9,7 +9,7 @@ status: current
 
 # UI gadgets — reference
 
-Last reviewed: **2026-12-23** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal `Dialog_ZoneManagerApplyAllNormalZone`; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1-B4 sync: B1 strict active/visible safe-zone threats with guarded invisibility compatibility APIs; B2 hunting settings keys unchanged; B3 Zones button relocation (reuses existing `OrderedWork.Zone.Open`/`OpenTip`, no localization changes; B3 follow-up restores the direct Work Control top-bar Zones button next to Equipment while keeping the Schedule Zone module button); B4 adds no UI gadget; suite 327; measures-aesthetics T2/T3 add workspace window policy/focus guard, Details header metrics and PawnPicker portrait rows with icon row reserve; suite 356; measures-aesthetics T5 adds `QualityColorRegistry` and `QualityUi`; measures-aesthetics T6 slice 1 adds the shared `Dialog_ColorWheelPicker`, `WorkTypeColorRegistry` reset helpers and `WorkTypeTintRegistry`; suite 362).
+Last reviewed: **2026-12-23** (rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal `Dialog_ZoneManagerApplyAllNormalZone`; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1-B4 sync: B1 strict active/visible safe-zone threats with guarded invisibility compatibility APIs; B2 hunting settings keys unchanged; B3 Zones button relocation (reuses existing `OrderedWork.Zone.Open`/`OpenTip`, no localization changes; B3 follow-up restores the direct Work Control top-bar Zones button next to Equipment while keeping the Schedule Zone module button); B4 adds no UI gadget; suite 327; measures-aesthetics T2/T3 add workspace window policy/focus guard, Details header metrics and PawnPicker portrait rows with icon row reserve; suite 356; measures-aesthetics T5 adds `QualityColorRegistry` and `QualityUi`; measures-aesthetics T6 slice 1 adds the shared `Dialog_ColorWheelPicker`, `WorkTypeColorRegistry` reset helpers and `WorkTypeTintRegistry`; measures-aesthetics T6 slice 2 replaces quality dots with `QualityUi.CardBackground` fills and adds dynamic quality slots, `MergeSlots`, `QualityColorRegistry` override persistence and the Config Mod Equipment `Quality colors` section; suite 363).
 
 
 These gadgets are shared by the equipment editor and future Equipment-tab views. Use them instead of ad-hoc rectangles, colors or card loops.
@@ -66,23 +66,29 @@ search = UiSearchField.Draw(rect, search, tooltip);
 
 ```csharp
 Color color = QualityColorRegistry.GetColor(quality);
+Color slotColor = QualityColorRegistry.GetColor(slot);
 if (QualityColorRegistry.TryGetColor(thing, out Color qualityColor)) { }
+Widgets.DrawBoxSolid(card, QualityUi.CardBackground(UiColors.Card, thing));
 QualityUi.DrawLabel(rect, label, quality, ellipses: true);
-QualityUi.DrawDot(textX, row.y + 28f, quality);
-QualityUi.DrawBadge(card, quality);
 ```
 
 - `QualityColorRegistry` (`Source/UI/Layout/QualityColorRegistry.cs`) resolves optional
-  `OrderedWorkSettings.qualityColors` overrides and falls back to the pure seven-slot
-  `OrderedWork.Core.QualityColorRules` default palette. It loads overrides once (no
-  per-frame disk work, no static `Pawn`/`Thing`/`Game` cache) and exposes `Invalidate()` for
-  future config color saves; quality config UI is still pending (T6).
-- `QualityUi` (`Source/UI/Layout/QualityUi.cs`) draws colored quality labels (restoring
-  `GUI.color` and `Text.Font`), the 8 px opaque dot, and the small top-right card badge.
-  Inline labels reserve `QualityUi.DotReserve` (dot + gap) before drawing so ellipses and
-  counts/forced marks never overlap. Used by the worn apparel list, primary weapon card,
-  Addable candidate rows with an actual Thing quality, Personal/Actual inventory cards and
-  the metadata panel Detail quality line/Quality preview button.
+  `OrderedWorkSettings.qualityColors` overrides for any non-negative quality slot and
+  falls back to the pure `OrderedWork.Core.QualityColorRules` default palette (seven
+  built-in slots plus deterministic distinct golden-angle slots >=7). It loads overrides
+  once (no per-frame disk work, no static `Pawn`/`Thing`/`Game` cache), exposes
+  `SetOverride`, `ClearOverride`, `ClearAllOverrides`, `HasOverride`, `HasAnyOverride`,
+  `GetColor(QualityCategory)`/`GetColor(int)`, `TryGetColor` and `Invalidate()`, and
+  persists sorted overrides to `settings.qualityColors` with live reads.
+- `QualityUi` (`Source/UI/Layout/QualityUi.cs`) provides `CardBackground(Thing?)` and
+  `CardBackground(Color baseColor, Thing? thing)`: no quality returns the base color
+  unchanged; a quality returns an opaque blend (`BackgroundQualityWeight` 0.32) of the
+  base card color and the live quality color, readable with light text. `DrawLabel`
+  colors quality text and restores `GUI.color` and `Text.Font`. Dot/badge helpers and
+  reserves were removed. The backgrounds are used by worn apparel rows, the primary
+  weapon card, Addable candidate rows with an actual Thing quality and Personal/Actual
+  inventory cards; metadata keeps the colored quality value line and tints its Quality
+  preview button.
 
 ## Dialog_ColorWheelPicker
 
@@ -98,7 +104,8 @@ Find.WindowStack.Add(new Dialog_ColorWheelPicker(initial, palette, delegate(Colo
   `PickableColors` from the supplied palette or `DefaultPalette()` (built from
   `ZonePolicyRules.ColorPalette`). Used by area colors (with `ZoneColorUi.PaletteColors`,
   replacing the removed `Dialog_ZoneColorPicker`), WorkType colors, skill capacity colors
-  and future quality colors.
+  and quality colors (Config Mod → Equipment → `Quality colors`, including stored extra
+  override slots merged after the enum slots).
 - `WorkTypeColorRegistry` (`Source/UI/Palette/WorkTypeColorRegistry.cs`) resolves the live
   deterministic per-WorkType hash color or Mod Settings `workTypeColors` override;
   `SetOverride`, `ClearOverride`, `ClearAllOverrides`, `HasAnyOverride` and `Invalidate`

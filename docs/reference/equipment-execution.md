@@ -9,7 +9,7 @@ status: current
 
 # Equipment execution — reference
 
-Last reviewed: **2026-12-23** (B3 Zones button relocation and B4 anchors success sync; suite 327; measures-aesthetics T5 quality colors are presentation-only, suite 359).
+Last reviewed: **2026-12-23** (B3 Zones button relocation and B4 anchors success sync; suite 327; measures-aesthetics T5/T6 quality colors are presentation-only with configurable dynamic slots and card/cell backgrounds, suite 363).
 
 
 `Equip now` and the gizmo build the same resolver plan used by badges and
@@ -17,10 +17,13 @@ start vanilla jobs. The first job interrupts the current job; the automatic
 pre-work path still queues and waits for the current job to finish.
 
 Quality colors (`QualityColorRules`, `QualityColorRegistry`, `QualityUi`) are visual
-recognition only: they color quality labels and add small quality dots in the
-clothing/equipment UI (worn apparel, primary weapon, Addable candidates with an actual
-Thing quality, Personal/Actual inventory cards, metadata Detail quality line/Quality
-preview) and never change candidate ranking, policy filters, plan resolution or jobs.
+recognition only: they tint concrete-item card/cell backgrounds and keep colored
+quality labels in the clothing/equipment UI (worn apparel rows, primary weapon card,
+Addable candidates with an actual Thing quality, Personal/Actual inventory cards,
+metadata Detail quality line and tinted Quality preview button) and never change
+candidate ranking, policy filters, plan resolution or jobs. Colors come from the
+built-in seven-slot palette plus deterministic golden-angle defaults for slots >= 7
+and optional Config Mod → Equipment `Quality colors` overrides applied live.
 Expected/Required plan cards have no concrete Thing quality and stay unchanged.
 
 ## Flow

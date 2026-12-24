@@ -359,8 +359,8 @@ namespace OrderedWork
     }
 
     /// <summary>
-    /// Optional quality color override persisted for the future Mod Config color tool.
-    /// Quality is clamped to the seven <see cref="QualityColorRules"/> slots and RGB
+    /// Optional quality color override persisted from the Mod Config Equipment
+    /// quality colors section. Quality is clamped to non-negative slots and RGB
     /// components to 0..1 when loaded.
     /// </summary>
     public class QualityColorEntry : IExposable

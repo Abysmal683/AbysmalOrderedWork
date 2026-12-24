@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-23** (measures-aesthetics T5: quality color recognition in clothing/equipment views).
+Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363).
 
 ## Open it
 
@@ -42,16 +42,16 @@ Last reviewed: **2026-12-23** (measures-aesthetics T5: quality color recognition
 
 ## Quality colors
 
-Quality is recognizable at a glance through the shared seven-slot palette (Awful muted gray, Poor brown, Normal light, Good green, Excellent blue, Masterwork purple, Legendary gold; all opaque and readable on dark panels):
+Quality is recognizable at a glance through opaque quality-tinted card backgrounds and colored quality text. The palette has seven built-in readable slots (Awful muted gray, Poor brown, Normal light, Good green, Excellent blue, Masterwork purple, Legendary gold) and deterministic golden-angle HSV defaults for extra slots >= 7, all lightened for dark-panel readability:
 
-- **Worn apparel list**: the quality line is colored and preceded by a small quality dot.
-- **Weapons**: the primary weapon card colors its quality text and shows a small quality dot.
-- **Addable**: candidate rows with an actual Thing quality color the quality details line and show a small dot; non-quality details such as Required group category labels stay unchanged.
-- **Personal (Actual) inventory cards**: entries with quality show a small top-right quality dot; the tooltip quality text is unchanged.
-- **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button includes a matching dot.
-- **Expected/Required plan cards** have no concrete Thing quality and stay unchanged.
+- **Worn apparel rows**: the row background is tinted by the item's quality and the quality line stays colored.
+- **Weapons**: the primary weapon card background is tinted by the primary/pending item's quality and the quality text stays colored.
+- **Addable**: candidate rows with an actual Thing quality tint the row background and color the quality details line; no-quality items and non-quality details such as Required group category labels stay on the default card background.
+- **Personal (Actual) inventory cards**: entries with quality tint the card background; the tooltip quality text is unchanged.
+- **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button is tinted with the matching quality color (no dot).
+- **Expected/Required plan cards** have no concrete Thing quality and stay on the default `UiColors.Card` background.
 
-Dots reserve space before inline text and sit away from counts, forced marks and ellipses so readability and existing border/hover/selection states stay intact. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides; the quality color config UI is still planned for T6 while the shared `Dialog_ColorWheelPicker` is already in place.
+Backgrounds blend the quality color into the card color without changing existing border/hover/selection/state colors or count/forced/icon/text layout; no dot or badge reserves remain. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides edited in Config Mod → Equipment → `Quality colors` (click swatch for the shared color wheel, right-click resets that slot, `Reset quality colors` clears all; changes apply live, and extra stored slots appear below the enum qualities).
 
 ## Selection and visual language
 

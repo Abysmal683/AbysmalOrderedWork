@@ -208,4 +208,11 @@
   <OrderedWork.Config.Common.ProfileSaveFailed>No se pudo guardar el perfil. El estado actual de la partida no cambió.</OrderedWork.Config.Common.ProfileSaveFailed>
   <OrderedWork.Config.Common.ProfileApplyFailed>No se aplicó el perfil. Revisa Player.log y reinicia RimWorld.</OrderedWork.Config.Common.ProfileApplyFailed>
   <OrderedWork.Config.Common.ResetFailed>Falló el reinicio de configuración. Los perfiles y archivos de referencia no se eliminaron.</OrderedWork.Config.Common.ResetFailed>
-  <OrderedWork.Config.Common.ActionFailed>No se pudo completar la acción. Revisa Player.log.</OrderedWork.Config.Common.ActionFailed></LanguageData>
+  <OrderedWork.Config.Common.ActionFailed>No se pudo completar la acción. Revisa Player.log.</OrderedWork.Config.Common.ActionFailed>  <OrderedWork.Config.General.EquipmentQualityColorsSection>Colores de calidad</OrderedWork.Config.General.EquipmentQualityColorsSection>
+  <OrderedWork.Config.General.EquipmentQualityColorsInfo>Colores de calidad de las tarjetas de ropa y equipo. Haz clic en una muestra para elegir su color; clic derecho restablece esa calidad. Los cambios se aplican en vivo.</OrderedWork.Config.General.EquipmentQualityColorsInfo>
+  <OrderedWork.Config.General.EquipmentQualityColorsDisabled>Los colores de calidad están inactivos mientras el sistema de equipo está desactivado.</OrderedWork.Config.General.EquipmentQualityColorsDisabled>
+  <OrderedWork.Config.General.QualityColorSlot>Calidad {0}</OrderedWork.Config.General.QualityColorSlot>
+  <OrderedWork.Config.General.QualityColorSwatchTip>Haz clic en la muestra para elegir el color de esta calidad. Haz clic derecho para restablecerlo al color predeterminado.</OrderedWork.Config.General.QualityColorSwatchTip>
+  <OrderedWork.Config.General.ResetQualityColors>Restablecer colores de calidad</OrderedWork.Config.General.ResetQualityColors>
+  <OrderedWork.Config.General.ResetQualityColorsTip>Restaura todos los colores de calidad a su color predeterminado.</OrderedWork.Config.General.ResetQualityColorsTip>
+</LanguageData>

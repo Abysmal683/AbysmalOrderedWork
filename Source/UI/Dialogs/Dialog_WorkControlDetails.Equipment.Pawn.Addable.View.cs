@@ -88,7 +88,7 @@ namespace OrderedWork.UI
                         }
                         int freeCount = candidate.FreeCount;
                         Rect row = rows.Next();
-                        Widgets.DrawBoxSolid(row, UiColors.Card);
+                        Widgets.DrawBoxSolid(row, QualityUi.CardBackground(UiColors.Card, copy));
                         UiBorder.Draw(row);
                         bool hovered = Mouse.IsOver(row) || row.Contains(Event.current.mousePosition);
                         if (hovered)
@@ -105,11 +105,8 @@ namespace OrderedWork.UI
                             Mathf.Max(0f, textRight - textX), 20f), candidate.Label);
                         if (copy.TryGetQuality(out QualityCategory copyQuality))
                         {
-                            QualityUi.DrawDot(textX, row.y + 28f, copyQuality);
-                            QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve,
-                                row.y + 22f,
-                                Mathf.Max(0f, textRight - textX - QualityUi.DotReserve), 20f),
-                                details, copyQuality, true);
+                            QualityUi.DrawLabel(new Rect(textX, row.y + 22f,
+                                Mathf.Max(0f, textRight - textX), 20f), details, copyQuality, true);
                         }
                         else
                         {

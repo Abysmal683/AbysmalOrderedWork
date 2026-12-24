@@ -5,16 +5,32 @@ using Verse;
 namespace OrderedWork.UI.Layout
 {
     /// <summary>
-    /// Shared quality label and dot badge helpers for clothing/equipment views.
-    /// Every helper restores the GUI color and font it changes.
+    /// Shared quality background and quality label helpers for clothing/equipment
+    /// views. Every helper restores the GUI color and font it changes.
     /// </summary>
     internal static class QualityUi
     {
-        internal const float DotSize = 8f;
-        internal const float DotBorder = 1f;
-        internal const float DotGap = 4f;
-        internal const float DotReserve = DotSize + DotGap;
-        internal const float BadgeInset = 3f;
+        internal const float BackgroundQualityWeight = 0.32f;
+
+        internal static Color CardBackground(Thing? thing)
+        {
+            return CardBackground(UiColors.Card, thing);
+        }
+
+        internal static Color CardBackground(Color baseColor, Thing? thing)
+        {
+            if (thing == null || !thing.TryGetQuality(out QualityCategory quality))
+            {
+                return baseColor;
+            }
+            Color qualityColor = QualityColorRegistry.GetColor(quality);
+            float baseWeight = 1f - BackgroundQualityWeight;
+            return new Color(
+                baseColor.r * baseWeight + qualityColor.r * BackgroundQualityWeight,
+                baseColor.g * baseWeight + qualityColor.g * BackgroundQualityWeight,
+                baseColor.b * baseWeight + qualityColor.b * BackgroundQualityWeight,
+                1f);
+        }
 
         internal static void DrawLabel(Rect rect, string label, QualityCategory quality,
             bool ellipses = false, GameFont font = GameFont.Small)
@@ -37,38 +53,6 @@ namespace OrderedWork.UI.Layout
             }
             GUI.color = previousColor;
             Text.Font = previousFont;
-        }
-
-        internal static void DrawDot(Rect rect, QualityCategory quality)
-        {
-            if (rect.width <= 0f || rect.height <= 0f)
-            {
-                return;
-            }
-            Widgets.DrawBoxSolid(rect, UiColors.ExtraDark);
-            float inset = Mathf.Min(DotBorder, Mathf.Min(rect.width, rect.height) * 0.25f);
-            Rect inner = new Rect(rect.x + inset, rect.y + inset,
-                Mathf.Max(0f, rect.width - inset * 2f),
-                Mathf.Max(0f, rect.height - inset * 2f));
-            Widgets.DrawBoxSolid(inner, QualityColorRegistry.GetColor(quality));
-        }
-
-        internal static void DrawDot(float x, float y, QualityCategory quality)
-        {
-            DrawDot(new Rect(x, y, DotSize, DotSize), quality);
-        }
-
-        internal static void DrawBadge(Rect card, QualityCategory quality)
-        {
-            DrawBadge(card, BadgeInset, BadgeInset, quality);
-        }
-
-        internal static void DrawBadge(Rect card, float rightInset, float topInset,
-            QualityCategory quality)
-        {
-            Rect badge = new Rect(card.xMax - rightInset - DotSize,
-                card.y + topInset, DotSize, DotSize);
-            DrawDot(badge, quality);
         }
     }
 }
