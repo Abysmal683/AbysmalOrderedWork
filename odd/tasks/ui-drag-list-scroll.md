@@ -2,6 +2,11 @@
 
 Goal: remove the native scrollbar from reusable draggable lists.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime two-visible-lists check).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime check with two visible lists remains open.
+
 ## Tasks
 
 - [x] `UiDragList` reserves the external track before drawing rows.

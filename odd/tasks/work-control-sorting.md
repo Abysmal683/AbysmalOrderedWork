@@ -1,5 +1,10 @@
 # Work Control: sort pawn rows by WorkType skill
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 ## Specs
 
 S1. In Work Control, add a sort toggle button (arrow up/down) that is never disabled. It cycles: default order → descending by skill → ascending by skill → default.

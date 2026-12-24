@@ -2,6 +2,11 @@
 
 Goal: separate path layout, JSON IO and profile resolution while preserving the public facade.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime profile save/load and pending promotion check).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime profile save/load and pending promotion check remains open.
+
 ## Tasks
 
 - [x] Add `WorkConfigPaths`.

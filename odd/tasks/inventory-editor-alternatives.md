@@ -1,5 +1,10 @@
 # Inventory editor: object/alternative lists
 
+## Status
+
+Superseded / implemented by `inventory-groups-reform.md` — `InventoryGroup`/`InventoryAlternative`/OR group demand/claimed duplicates/execution selection exist; keep history; no separate T1–T6 work.
+Audited 2026-12-24 (current suite 370, build/localization clean): superseded/implemented by inventory-groups-reform; do not implement separately.
+
 ## Specs
 
 S1. The inventory editor and Required inventory system should accept lists of objects/alternatives (not just a single def), to cover cases like food, medicine, and general equipment.

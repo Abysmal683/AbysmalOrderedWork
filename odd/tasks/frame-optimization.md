@@ -1,7 +1,8 @@
 # Frame optimization
 
 Goal: remove per-frame profile IO and lane rebuilding.
-Status: complete pending runtime frame-time validation (suite 343; build 0/0; localization 0/0).
+Status: Implemented in code/tests — pending only user in-game runtime frame-time validation on a large colony.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime frame-time validation on a large colony remains.
 
 ## Applied
 

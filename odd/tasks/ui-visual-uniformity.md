@@ -1,5 +1,10 @@
 # UI visual uniformity pass
 
+## Status
+
+Implemented in code/tests — pending only user in-game visual verification.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; in-game visual verification remains.
+
 ## Specs
 
 S1. Standard border: normal = `Widgets.DrawBox(rect, 1)` on full rect; selected = `Widgets.DrawBox(rect, 2)` on full rect; forced/lock = `Widgets.DrawBox(rect, 2)` red on full rect.

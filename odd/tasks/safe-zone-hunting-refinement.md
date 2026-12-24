@@ -2,7 +2,8 @@
 
 Goal: tighten safe zones so they react only to active, visible/detected threats inside resolved safe-zone areas; replace the boolean melee hunting setting with a 3-state hunting policy (vanilla / ranged search / melee fallback) with special-weapon exclusion and pre-work cancellation; move the Zones button out of Work Control and the Equipment details actions into the Schedule zone module next to the normal-zone override switch; and verify/document the anchors success criteria for the dressing system.
 
-Status: complete pending runtime validation
+Status: Implemented in code/tests — B1–B5 implemented; all commits landed; pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation remains.
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
 Related: `odd/tasks/safe-zone-assigner.md` (safe zones), `odd/tasks/clothing-equipment.md` and `odd/tasks/equipment-workflow-refinement.md` (dressing, anchors, pre/post-work), `odd/tasks/schedule-focus.md` (Schedule tab), `odd/tasks/config-module-tabs.md` (hunting setting mapping), `odd/tasks/zones-unification.md`
 

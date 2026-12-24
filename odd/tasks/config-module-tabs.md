@@ -2,7 +2,8 @@
 
 Goal: split the monolithic General config page into module-centered tabs (General, Equipment, WorkType, Focus, Zones, Advanced) so each disable-able or dedicated module is centralized, less information is shown at once, and the user finds exactly what is needed. (Tab labels were later shortened to one keyword in `odd/tasks/module-master-switches.md` T1 with keys/sections unchanged.)
 
-Status: complete pending runtime validation
+Status: Implemented in code/tests — pending only user in-game runtime validation (runtime tab navigation/scroll).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime tab navigation/scroll validation remains.
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
 Related: `odd/tasks/config-panels-components.md` (panel extraction), `odd/tasks/config-localization.md` (Config text keys), `odd/tasks/schedule-focus.md`, `odd/tasks/zones-unification.md`, `odd/tasks/log-categories.md`
 

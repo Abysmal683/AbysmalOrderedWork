@@ -2,6 +2,11 @@
 
 Goal: move profile list/save/pending state out of `OrderedWorkMod`.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime select/save/write-pending check).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime select/save/write-pending check remains open.
+
 ## Tasks
 
 - [x] Add `ProfilesPanel` with its own initialization and `newProfileName` state.

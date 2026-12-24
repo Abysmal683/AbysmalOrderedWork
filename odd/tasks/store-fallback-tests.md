@@ -2,6 +2,11 @@
 
 Goal: protect preset data and profile migration before further refactors.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime profile pending/promotion and legacy-focus migration checks).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime profile pending/promotion and legacy-focus migration checks remain open.
+
 ## Tasks
 
 - [x] Add `.bak` recovery to `AtomicJsonRecordStore`.

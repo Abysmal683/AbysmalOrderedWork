@@ -1,5 +1,10 @@
 # Mannequin preview: live pawn rendering study
 
+## Status
+
+Complete — study/decision complete (option A static mannequin implemented); no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 ## Context
 The static mannequin preview (EquipmentMannequinPreview) builds graphics manually from ApparelGraphicRecordGetter and draws body/head/apparel with manual offsets. A full-body garment such as a burqa is drawn too high (head classification). The attempted head-only classification fix broke layering (burqa drawn behind the head) and was reverted.
 

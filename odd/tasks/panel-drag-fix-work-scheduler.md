@@ -1,5 +1,10 @@
 # Panel drag fix: Work tab and Scheduler tab
 
+## Status
+
+Superseded by unified window/module drag — `UiDragPriority` suppresses parent window drag over modules in `Dialog_WorkControlDetails` (and other workspace dialogs), `WorkPanel` rows use `UiDragList`, and `ScheduleEditorView` uses `UiPaintGesture`; no separate panel-vs-module drag task remains. If a concrete current regression appears, file a fresh task with reproduction.
+Audited 2026-12-24 (current suite 370, build/localization clean): superseded by unified window/module drag; do not implement separately.
+
 ## Specs
 
 S1. In Work tab and Scheduler tab, dragging a module must move only that module, not the whole panel (current workaround: drag locked).

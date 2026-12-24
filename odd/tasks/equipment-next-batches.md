@@ -2,7 +2,8 @@
 
 Last updated: **2026-12-22**
 Branch: `feat/equipment-drag-reset`
-Status: **B2-B5, B7, B8 and B10 complete**; B6.2.3 anchor lifecycle, wall-aware area and overlap alert complete; pre-work loop/backoff, outfit-stand store and cleanup revalidation applied (L318); **post-work restore (`PendingWorkRestore`, policy schema 10) and session-end inventory cleanup/trim implemented (L322)**; **clothing lifecycle simplification T1–T5 complete pending runtime validation (`odd/tasks/clothing-lifecycle-simplification.md`: `79e862f`, `5fc8d36`, `ee7107f`, `45e3142`, T4 cure pending commit; suite 299)**; runtime in-game verification pending.
+Status: Implemented in code/tests — B2–B5/B7/B8/B10 and related batches complete (including B6.2.3 anchors, pre-work loop/backoff, outfit-stand store, post-work restore `PendingWorkRestore` policy schema 10, session-end inventory cleanup/trim, and clothing lifecycle T1–T5); pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime in-game verification remains (older historical pending notes below are not current TODOs).
 
 > Status reconciliation (2026-12-22): older sections below still contain historical
 > “pending/no code” design notes (for example B6 rollback and pre-work/cleanup

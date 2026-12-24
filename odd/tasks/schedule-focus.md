@@ -1,5 +1,10 @@
 # Schedule Focus — per-hour work priority overlay
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 Branch: `feat/schedule-focus`
 Test runner: `dotnet run --project Tests/OrderedWork.Tests/OrderedWork.Tests.csproj -c Release`
 Delivery: single PR slice on the feature branch; ask before push/PR.

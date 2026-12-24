@@ -1,5 +1,10 @@
 # UI spacing standardization
 
+## Status
+
+Partially implemented — `UiSpacing` constants and docs exist and are used; migration audit/batches T2–T6 remain partial/backlog (some literals remain, e.g. `ProfileSummaryPanel`/`WorkControlRows`); measures-aesthetics T4 covers panel sizing separately. Open backlog, not blocking current rounds.
+Audited 2026-12-24 (current suite 370, build/localization clean): partial/backlog remains open; not complete and not discarded.
+
 ## Specs
 
 S1. Create a single source of truth for paddings/margins/gaps/row heights in `UiSpacing` (already created with Pad, Gap, RowPadding, RowHeight, RowGap).

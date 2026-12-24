@@ -1,5 +1,10 @@
 # UI visual language: border precedence (hover > state+selected > selected > state > default)
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 ## Specs
 
 S1. Border-only visual language, drawn in precedence order (highest wins):

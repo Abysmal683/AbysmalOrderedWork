@@ -17,6 +17,9 @@ S3. R2 (medium risk): extract pure rules that currently live in UI into Core/Ser
 
 ## Status
 
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 - T1 (R1) done — `aa5a5a1`; T2 (R2) done — `d2b30aa`; T3 (R3) done — `819cabe` with follow-ups `a951adb` and `82c58ed`; T4 (R4) done — `3b9ed1b`.
 - All four slices are complete; the suite count at the 2026-12-16 documentation pass is 140 tests (up from 131 at R4).
 - Docs synced 2026-12-16: `docs/explanation/equipment-technical-debt.md` (R1-R4 lines, weak caches, remaining open items), `docs/reference/ui-gadgets.md`, `docs/reference/equipment-settings.md`, `docs/how-to/edit-equipment-sets.md`, `STATUS.md`, `CHANGELOG.md`.

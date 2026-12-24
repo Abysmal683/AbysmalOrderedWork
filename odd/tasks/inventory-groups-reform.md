@@ -114,4 +114,5 @@ Decision:
 
 ## Status
 
-Implemented: Core model + v3 destructive migration + services + UI + tests (ab6c515), UI polish (71cd07f), schema migration bump fix (15c9381), 103 tests. Pending: in-game validation, remaining workspace refinement (see pawns-inventory-interface.md).
+Implemented in code/tests — v3 `InventoryGroup`/alternatives model, destructive migration, services, UI and tests complete (ab6c515, 71cd07f, 15c9381); open decisions resolved R1–R18; pending only user in-game runtime validation (linked workspace runtime checks remain in `pawns-inventory-interface.md`).
+Audited 2026-12-24 (current suite 370, build/localization clean): v3 InventoryGroup/alternatives implementation complete; no implementation pending; runtime validation remains.

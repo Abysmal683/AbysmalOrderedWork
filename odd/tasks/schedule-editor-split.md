@@ -2,6 +2,11 @@
 
 Goal: isolate Schedule draft state, brush, persistence and drawing.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime paint/erase/load/save/apply check).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime paint, erase, load, save and apply check remains open.
+
 ## Tasks
 
 - [x] `ScheduleEditorState` owns draft, name, change detection and draft resolution.

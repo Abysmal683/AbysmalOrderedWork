@@ -1,5 +1,10 @@
 # Drag UI standardization
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; earlier pending status notes in the log are historical.
+
 ## Specs
 
 S1. All draggable modules (Work Control rows, Work Panel givers, Anchor list, etc.) must use the same drag visual: ghost/phantom body (like Work Control drag ghost) + consistent highlight.

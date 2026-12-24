@@ -1,5 +1,10 @@
 # Scheduler rework (organic simplification + horizontal focus)
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation. Old pending Zone 2-panel unification notes in the historical logs are stale: zones-unification landed.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation remains; Zone 2-panel unification landed via zones-unification.
+
 ## Specs
 
 S1. Brush view: keep ONLY the editable schedule row; remove the read-only Origin row. No draft/Apply button: every edit (paint/erase/preset load) applies instantly to the pawn's timetable (both directions). Presets can still be saved/loaded; loading a preset replaces all 24 hours and applies instantly.

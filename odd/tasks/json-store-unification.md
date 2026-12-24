@@ -1,5 +1,10 @@
 # JSON store unification
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 Goal: one atomic JSON record implementation for all preset stores.
 
 ## Tasks

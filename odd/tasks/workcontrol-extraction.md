@@ -2,6 +2,11 @@
 
 Goal: separate matrix layout, row rendering and drag/selection state.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime selection, palette drag and card reorder check).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime selection, palette drag and card reorder check remains open.
+
 ## Tasks
 
 - [x] `WorkControlMetrics` owns row/card constants and slot math.

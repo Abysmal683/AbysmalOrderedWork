@@ -1,6 +1,7 @@
 # Measures & Aesthetics
 
-Status: In progress — T1–T3 and T5 complete (commits `ccbc77bf`, `884661b1`, `dd971419`); T4 implemented (shared pure `PanelSizeRules` 10-row large / 5-row compact rule and screen clamping migrated across pickers/dialogs; see [panel-size-audit.md](panel-size-audit.md); suite 370, runtime 1x/2x check remains T7); T6 complete — quality config UI, quality backgrounds including covered pawn Equipment cells, WorkType + skill capacity colors implemented (config color polish L8/L9); the user explicitly approved the latest equipment cell color result (“aprobado se ve muy lindo”), while remaining config color UI runtime checks stay in T7; T7 remaining runtime visual/input checks and final sync. Current suite 370; build 0 warnings / 0 errors; localization 0 errors / 0 warnings.
+Status: Implemented in code/tests — T1–T3/T5 (commits `ccbc77bf`, `884661b1`, `dd971419`), T4 (shared `PanelSizeRules`; see [panel-size-audit.md](panel-size-audit.md)) and T6 (quality config UI, quality backgrounds including covered pawn Equipment cells, WorkType + skill capacity colors; config color polish L8/L9) complete; equipment cell colors explicitly user-approved; no implementation pending; pending only user in-game runtime validation for T7 runtime visual/input checks (including 1x/2x screen-fit and remaining config color UI runtime checks).
+Audited 2026-12-24 (current suite 370, build/localization clean): T4 implemented; only T7 runtime visual/input checks remain.
 
 Goal: remove the remaining Work Control scroll exception and standardize input, panel sizing/content fit, quality colors and Mod Config color customization across the mod.
 

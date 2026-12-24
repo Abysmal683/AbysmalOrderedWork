@@ -1,5 +1,10 @@
 # Zones unification (map zone management + assignment in one surface)
 
+## Status
+
+Implemented in code/tests — S1–S4 and safe-zone Phase B implemented; pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation remains.
+
 ## Specs
 S1. Unify zones in ONE compact tab with two aligned panels: left = map zones management (search, create, rename, safe delete), right = selected pawn assignment + bulk actions. Single surface, aligned visual style (UiSpacing/UiBorder/UiCard, hover/selected, search field), no separate screens for zone management vs assignment.
 S2. Bulk: button "Apply to all pawns in map" (one-shot) assigns the selected zone to every pawn of that map.

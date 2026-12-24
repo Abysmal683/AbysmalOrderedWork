@@ -1,5 +1,10 @@
 # UI drag standardization batch
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 ## Specs
 
 S1. Create a reusable `UiDragToggle` helper (in Source/UI/Layout/UiDragToggle.cs) for drag-to-toggle groups: first affected row decides the target value; dragging across other rows applies that value; click toggles only once; disabled rows are skipped; MouseUp resets state. Migrate `Dialog_SkillFilter` and `Dialog_AnchorConfig` to use it. Behavior-preserving.

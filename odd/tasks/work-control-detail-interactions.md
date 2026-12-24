@@ -1,5 +1,10 @@
 # Work Control card remove + Work detail hover/metadata behaviour
 
+## Status
+
+Complete — implemented in code/tests; no pending implementation or runtime requirement recorded.
+Audited 2026-12-24 (current suite 370, build/localization clean): complete; no pending implementation or runtime requirement.
+
 ## Part A — Work Control lane cards (remove button)
 
 S1. Remove the "×" button from the assigned worktype cards in Work Control (no per-card delete button). Removal is click-language only via an explicit exception: right-click the card removes the worktype from the pawn (matching WorkPanel's right-click remove), with a tooltip naming it.

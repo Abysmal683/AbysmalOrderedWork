@@ -2,6 +2,7 @@
 
 ## Status
 Deferred — requested by the user for when the current feature rounds are finished.
+Audited 2026-12-24 (current suite 370, build/localization clean): deferred until feature rounds finish; not planned now.
 
 ## Specs
 S1. Evaluate per-save local persistence of configuration (separate configuration per save/game so different colonies can vary) instead of only shared/mod-level config.

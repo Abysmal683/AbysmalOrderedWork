@@ -1,6 +1,7 @@
 # Accessibility: Work Control filter dropdown
 
-Status: complete pending runtime validation (documentation-only close; no code changes in this pass).
+Status: Implemented in code/tests — pending only user in-game runtime validation (T7 runtime visual/input checks).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; only user in-game runtime T7 visual/input validation remains.
 
 ## Specs
 

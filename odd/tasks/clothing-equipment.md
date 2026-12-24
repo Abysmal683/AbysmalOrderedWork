@@ -3,7 +3,8 @@
 Branch: `feat/equipment-v1` (current)
 Source of truth: `docs/explanation/clothing-equipment-design.md`
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
-Status: v1 implementation slices reconciled with the logs through L192, `equipment-next-batches.md` L322 and `clothing-lifecycle-simplification.md` L10; suite 299; build 0/0; localization 0/0. Post-work restore (`PendingWorkRestore`, policy schema 10), session-end inventory cleanup/trim (L322) and the clothing lifecycle simplification T1–T5 (local replace/drop cleanup, vanilla-drop restore, `equipmentAutoPrimary` + Simple Sidearms warning, generic container extraction; commits `79e862f`, `5fc8d36`, `ee7107f`, `45e3142`, T4 cure pending commit) are implemented; remaining items are runtime-only validation (see `## Pending runtime validation`).
+Status: Implemented in code/tests — v1 implementation, post-work restore (`PendingWorkRestore`, policy schema 10), session-end inventory cleanup/trim and clothing lifecycle T1–T5 complete; pending only user in-game runtime validation (see `## Pending runtime validation`).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete through the reconciled logs; runtime validation remains the only pending work.
 Historical baseline: build 0/0; 39 tests passing; no code changes yet.
 
 ## Specs

@@ -2,7 +2,8 @@
 
 Goal: shorten Mod settings tab labels to one keyword each, add persisted master switches for Focus planning and the Zones/Safe zones module hierarchy, keep WorkType always enabled, and evaluate (without implementing) runtime `WorkGiverDef` copies per WorkType for expert players.
 
-Status: complete pending runtime validation (T1 `3205ac92`, T2 `6688cfae`, T3 docs/localization/tests/verification synced; T4 evaluated/proposed in `odd/tasks/giverdef-copies-evaluation.md`, not implemented; suite 336)
+Status: Implemented in code/tests — T1 `3205ac92` and T2 `6688cfae` complete; T3 docs/localization/tests/verification synced; T4 `WorkGiverDef` copies discarded in `odd/tasks/giverdef-copies-evaluation.md`; pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): T1–T2 complete; runtime validation remains; giverdef T4 discarded.
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
 Related: `odd/tasks/config-module-tabs.md` (settings tabs), `odd/tasks/safe-zone-assigner.md` (safe zones), `odd/tasks/safe-zone-hunting-refinement.md` (safe-zone threat rules and Schedule Zone module), `odd/tasks/clothing-lifecycle-simplification.md` (equipment settings and lifecycle baseline)
 

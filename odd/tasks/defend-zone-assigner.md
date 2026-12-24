@@ -2,6 +2,7 @@
 
 ## Status
 Future idea — captured for compatibility with the safe-zone system. Do not implement now.
+Audited 2026-12-24 (current suite 370, build/localization clean): future/deferred; not planned now.
 
 ## Idea
 Inverse counterpart of the safe zones ("zona a defender"): instead of fleeing to the safest zone, assign high-value zones to defend for:

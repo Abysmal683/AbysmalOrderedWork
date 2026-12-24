@@ -2,7 +2,8 @@
 
 Goal: refine the equipment workflow around one plan per tick cycle, a default work destination as reference, anchors as both search station and fast local release, the vanilla mannequin/outfit-stand path, scoped logs (Lifecycle / Search+Anchors / Verbose) and a 3-state (`Off` / `Secondary` / `Primary`) Simple Sidearms integration, while simplifying what the current system + planned system can share.
 
-Status: **complete pending runtime validation** — L1–L6 implemented (commits `41bf915` L1, `17045b6c` L2, `ebfc05ca` L3, `5874615b` L4, `d1b65c97` L5, `db9f30bb` L6) plus L1 follow-up log quiet cure (commit `e737d23f`, pending runtime validation) and L3 follow-up frame InteractionCell NRE fix (commit `49be5021`, pending runtime validation); build 0/0, suite 314/314, localization 0/0.
+Status: Implemented in code/tests — L1–L6 implemented (commits `41bf915` L1, `17045b6c` L2, `ebfc05ca` L3, `5874615b` L4, `d1b65c97` L5, `db9f30bb` L6) plus L1 follow-up log quiet cure (commit `e737d23f`) and L3 follow-up frame InteractionCell NRE fix (commit `49be5021`); pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): L1–L6 complete; runtime validation remains.
 
 ## Specs
 

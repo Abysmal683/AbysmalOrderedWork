@@ -43,6 +43,9 @@ A5 (Personal view feedback). Personal (Actual) inventory: hover is useful; state
 
 ## Status
 
+Implemented in code/tests — pending only user in-game runtime validation.
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete (including rounds 3–9); runtime validation remains.
+
 Implemented (commit 80c322a): Required two-view panel (Group / Local | Overrides), single-click select/deselect, double-click removed, Edit group, "+" draft group + workspace Addable candidate defs, Personal read-only with hover/state, expressive category chips, 36 new keys EN/ES/ES-LatAm. Docs updated (use-pawn-equipment-tab.md, addable.md).
 
 ## Round 3 corrections (user after in-game test)

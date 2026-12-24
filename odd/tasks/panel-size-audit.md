@@ -1,6 +1,7 @@
 # Panel size audit (hardcoded dimensions)
 
-Status: Implemented — measures-aesthetics T4 shared sizing rule (`Source/OrderedWork.Core/PanelSizeRules.cs`, suite 370); in-game 1x/2x UI-scale validation remains in measures-aesthetics T7.
+Status: Implemented in code/tests — T4 shared sizing rule (`Source/OrderedWork.Core/PanelSizeRules.cs`) implemented; pending only user in-game runtime 1x/2x screen-fit validation (tracked in measures-aesthetics T7).
+Audited 2026-12-24 (current suite 370, build/localization clean): T4 implemented; runtime 1x/2x screen-fit validation remains.
 
 ## Panels / Dialogs with hardcoded sizes
 

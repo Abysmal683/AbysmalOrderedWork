@@ -2,6 +2,11 @@
 
 Goal: show which WorkType a pawn is doing without adding a new subsystem.
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime sleep/food/joy/work jobs).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime check with sleep, food, joy and work jobs remains open.
+
 ## Tasks
 
 - [x] Add `ActiveWorkService` with a 5-tick per-pawn cache.

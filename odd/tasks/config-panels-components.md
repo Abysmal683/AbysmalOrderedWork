@@ -4,6 +4,11 @@ Goal: move config-tab state and drawing out of `OrderedWorkMod`.
 
 Related: module-tab reorganization of the Mod settings window is tracked in [config-module-tabs.md](config-module-tabs.md).
 
+## Status
+
+Implemented in code/tests — pending only user in-game runtime validation (runtime profile/work order/giver/SplitMerge panels).
+Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation of the profile, work order, giver-order and SplitMerge panels remains.
+
 ## Done
 
 - [x] `ProfilesPanel`.
