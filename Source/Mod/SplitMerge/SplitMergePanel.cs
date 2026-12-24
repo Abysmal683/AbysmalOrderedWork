@@ -102,8 +102,11 @@ namespace OrderedWork
         internal const int EditorOrder = 2;
         private const float SplitMergeRowHeight = 24f;
         private const float SplitMergeColumnHeight = 240f;
-        private const float SplitMergeScrollbarWidth = UiSpacing.RowPadding;
         private const int MaxVisibleListRows = 10;
+        private readonly object splitOriginColumnOwner = new object();
+        private readonly object splitDestColumnOwner = new object();
+        private readonly object mergeOriginColumnOwner = new object();
+        private readonly object mergeDestColumnOwner = new object();
         private OrderedWorkMod host = null!;
         private string activeProfile = "default";
 
@@ -125,8 +128,16 @@ namespace OrderedWork
         private bool dragMergeMode;
         internal Rect OriginArea;
         internal Rect DestArea;
-        internal int ScrollDragColumn;
         internal int MergeDropIndex = -1;
+
+        private object ColumnScrollOwner(bool originSide, bool mergeMode)
+        {
+            if (originSide)
+            {
+                return mergeMode ? mergeOriginColumnOwner : splitOriginColumnOwner;
+            }
+            return mergeMode ? mergeDestColumnOwner : splitDestColumnOwner;
+        }
 
         internal int DragSide => !DragState.IsAny ? 0 : (DragFromOrigin ? 1 : 2);
         internal bool DragMergeMode => DragState.IsAny && dragMergeMode;
@@ -154,11 +165,6 @@ namespace OrderedWork
             {
                 ResetDrag();
             }
-            if (UiDragRelease.ShouldCancel(ScrollDragColumn != 0, Input.GetMouseButton(0),
-                Event.current != null && Event.current.type == EventType.Repaint))
-            {
-                ScrollDragColumn = 0;
-            }
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
             list.Gap(28f);
 
@@ -178,7 +184,7 @@ namespace OrderedWork
                 host.ResetEditorUiState();
                 host.ResetGiverOrderDraft();
             });
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Tip", "Tip: Ctrl+wheel or drag a column scrollbar to scroll that column; a plain wheel scrolls the settings."));
+            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Tip", "Tip: the wheel scrolls the column under the pointer; Shift+wheel scrolls horizontally with vertical fallback; outside the columns it scrolls the settings."));
             list.Gap(UiSpacing.Pad);
 
             switch (EditorMode)
@@ -220,17 +226,17 @@ namespace OrderedWork
             DragState.Cancel();
             DragFromOrigin = false;
             dragMergeMode = false;
-            ScrollDragColumn = 0;
             MergeDropIndex = -1;
         }
 
-        internal void BeginDrag(bool fromOrigin, bool mergeMode, int index, string giver)
+        internal void BeginDrag(bool fromOrigin, bool mergeMode, int index, string giver,
+            Vector2 mouse)
         {
             if (DragState.IsAny)
             {
                 return;
             }
-            DragState.Begin(index, SplitMergeDragKeys.SourceKey(fromOrigin, giver), Event.current.mousePosition);
+            DragState.Begin(index, SplitMergeDragKeys.SourceKey(fromOrigin, giver), mouse);
             DragFromOrigin = fromOrigin;
             dragMergeMode = mergeMode;
             MergeDropIndex = -1;

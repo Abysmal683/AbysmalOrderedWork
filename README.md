@@ -6,7 +6,7 @@ Mod Settings is organized into six module-centered tabs: **General**, **Equipmen
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **343/343 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.339**. Automated state: **352/352 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-23.
 
@@ -42,7 +42,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 343 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 352 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

@@ -63,18 +63,10 @@ namespace OrderedWork.UI.Layout
             string gapLabel = rowLabel != null && sourceIndex >= 0 && sourceIndex < count
                 ? rowLabel(sourceIndex) : "";
 
-            const float gap = 4f;
-            float trackWidth = WorkGridScrollView.Thickness;
-            Rect contentViewport = new Rect(viewport.x, viewport.y,
-                Mathf.Max(0f, viewport.width - trackWidth - gap), viewport.height);
-            Rect track = new Rect(viewport.xMax - trackWidth, viewport.y, trackWidth, viewport.height);
-            Rect view = new Rect(0f, 0f,
-                contentViewport.width,
-                Mathf.Max(contentViewport.height, slots * RowHeight));
-            WorkGridScrollView.HandleVertical(track, contentViewport, view, ref scroll, this);
-            Widgets.BeginScrollView(contentViewport, ref scroll, view, false);
-            try
+            float previewWidth = viewport.width;
+            UiScrollPane.Draw(viewport, ref scroll, slots * RowHeight, this, delegate(Rect view)
             {
+                previewWidth = view.width;
                 int slot = 0;
                 for (int i = 0; i < count; i++)
                 {
@@ -167,12 +159,7 @@ namespace OrderedWork.UI.Layout
                         onCommit();
                     }
                 }
-            }
-            finally
-            {
-                Widgets.EndScrollView();
-            }
-            WorkGridScrollView.DrawVertical(track, contentViewport, view, ref scroll);
+            });
 
             if (drag.Active && drag.SourceIndex >= 0 && drag.SourceIndex < count)
             {
@@ -182,7 +169,7 @@ namespace OrderedWork.UI.Layout
                     ? new Action<Rect>(delegate(Rect card) { drawPreview(card, previewIndex); })
                     : null;
                 Vector2 preferred = drawPreview != null
-                    ? new Vector2(view.width, RowHeight - 2f)
+                    ? new Vector2(previewWidth, RowHeight - 2f)
                     : new Vector2(0f, RowHeight - 2f);
                 UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
                     preferred, preview);

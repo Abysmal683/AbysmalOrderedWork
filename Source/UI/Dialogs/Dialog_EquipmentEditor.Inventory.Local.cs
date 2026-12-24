@@ -294,7 +294,7 @@ namespace OrderedWork.UI
                         UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                             true, true, localGapIcon, localGapLabel);
                     }
-                }, true, Mathf.Max(content.width, 240f), false, inventoryLocalDrag.IsAny);
+                }, true, Mathf.Max(content.width, 240f), inventoryLocalDrag.IsAny);
             string? localSourceDef = inventoryLocalDrag.SourceKey;
             if (inventoryLocalDrag.Active && !string.IsNullOrEmpty(localSourceDef))
             {

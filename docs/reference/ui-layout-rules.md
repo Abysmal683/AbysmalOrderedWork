@@ -9,7 +9,7 @@ status: stale
 
 # UI layout constraints
 
-Last reviewed: **2026-12-23** (frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336).
+Last reviewed: **2026-12-23** (scroll unification T2/T3 part B: every remaining surface on `UiScrollPane` with shared tracks, overflow-only gutters, row snap, auto-hide and explicit grid tracks; suite 352; frame optimization pass: General → Work Control refresh slider; rounds 22-45: zones/safe zones, pickers, threat gating, calm/draft restore, shared default and per-pawn overrides, scope picker/resets, dynamic header widths and bold title measurement, dead-helper cleanup; Round 46: per-pawn per-map override blocks with `enabledOverride`, normal-zone principal inheritance; Round 47: linked maps model replaces source-map inheritance — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides; Round 48: zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base via `ZoneAssignmentService.DefaultAreaName`/`ZonePolicyRules.NextDefaultAreaName`/`FormatDefaultAreaName`/`NormalizeAreaLabelFormat`, vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; B1/B2 labels/tooltips and layout unchanged; B3 Zones button relocation: Equipment-action Zones button removed, horizontal Zones button next to the normal-zone override switch in Details Schedule Zone module via `ZoneManagerMetrics.DetailsZoneRowWidths`/`DetailsZoneActionButtonWidth`/`DetailsZoneActionGap`, `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`; B3 follow-up restored the direct Work Control top-bar Zones button next to Equipment (zone-column toggle positioned by `WorkControlZoneColumnMetrics.TopBarZoneControlsLayout` left of Zones or in the Equipment slot when equipment is hidden) while keeping the Schedule Zone module button; B4 adds no layout change (anchors success refinements are search/comparison/release behavior); suite 327; module master switches T1 adds focus-off Schedule layout metrics that keep focus-on layout unchanged while hiding the Focus hour row/modules and giving the freed height to Zone; module master switches T2 adds zones-off Schedule layout (`MinContentHeightFor(focusVisible, zonesVisible)`/`ZoneModuleHeight(..., zonesVisible)` reserve no Zone gap/height), safe-hidden Zone Manager compact layout (`SafeZoneSectionHeightFor(..., false)` 0 and `ZoneListBottom` full bottom with no gap), safe-hidden Details normal Zone column full width, and gated Work Control top-bar/zone-column layout (`TopBarZoneControlsLayout(..., zonesVisible:false)` returns zero slots); suite 336).
 
 
 Facts and invariants for Ordered Work IMGUI layout.
@@ -36,7 +36,8 @@ Margin is outside the background. Padding is inside it.
 
 - `Widgets.BeginScrollView` paints its scrollbar inside the viewport.
 - Reserving width in `viewRect` alone does not reserve space for that bar.
-- External tracks use `WorkGridScrollView` and `Widgets.BeginScrollView(viewport, ref scroll, view, false)`.
+- `Widgets.BeginScrollView` is wrapped by the shared `UiScrollPane` core; no surface calls it
+  directly. External tracks come from `WorkGridScrollView`.
 - The track is reserved before the content viewport is computed, only on actual overflow
   (`UiScrollRules.ResolveViewport`): horizontal overflow is compared against the full outer
   width, so the vertical gutter never invents a phantom horizontal bar. The horizontal track
@@ -45,15 +46,23 @@ Margin is outside the background. Padding is inside it.
 - Track input is handled before content drawing; the track is drawn after content so it
   stays clickable and never sits under the content.
 - Shared scroll core (`UiScrollPane`):
-  - `Draw(outer, ref scroll, contentHeight, owner, draw, handleWheel, contentWidth, ctrlWheel, blockDrag)`
-    stays source-compatible; `ctrlWheel` is deprecated and ignored (the old Ctrl/Shift
-    `ctrlOnly` flag was removed because it inverted wheel axes).
+  - `Draw(outer, ref scroll, contentHeight, owner, draw, handleWheel, contentWidth, blockDrag)`
+    wraps the shared core for list surfaces: optional `handleWheel` (default true),
+    `contentWidth` (0 uses the viewport width) and `blockDrag` (consumes `MouseDrag` while
+    a module drag owns the pointer).
   - `Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal, autoHide)`
     returns viewport/content/external-track rects and overflow flags for custom surfaces.
   - `DrawCustom(outer, ref scroll, contentHeight, contentWidth, owner, draw, handleWheel,
-    blockDrag, autoHide, allowVertical, allowHorizontal)` lets remaining clipped/manual
-    surfaces (SplitMerge columns, OrderEditor, WorkControlGrid, Palette, UiDragList) share
-    wheel, track input and track drawing without duplicating math.
+    blockDrag, autoHide, allowVertical, allowHorizontal, snapStep, viewportOverride,
+    verticalTrackOverride, horizontalTrackOverride, wheelAreaOverride, verticalTooltip,
+    horizontalTooltip)` shares wheel, track input, auto-hide and track drawing for clipped
+    or manual surfaces. Optional `snapStep` snaps row lists to whole rows
+    (`UiScrollRules.SnapScroll`), `autoHide` reveals tracks on hover/scroll/drag
+    (`UiScrollRules.ShouldRevealTracks`), and the viewport/track/wheel-area overrides use
+    per-axis overflow (`UiScrollRules.ResolveOverflow`) to keep explicit layouts such as
+    the Work Control horizontal bar above the matrix; optional track tooltips label the
+    tracks. `BeginContentGroup`/`EndContentGroup` provide the clip plus content-local
+    coordinates for manual drawers, and `ContentToScreen` maps pointer coordinates back.
   - `WorkGridScrollView` owns the single track/thumb visual path: `Thickness` 12,
     `TrackGap` 4, `TrackColor`, `ThumbColor`, `ThumbHoverColor`, `MinThumb` 24; vertical and
     horizontal draw helpers accept an optional tooltip. Every surface uses identical thin
@@ -85,13 +94,18 @@ Margin is outside the background. Padding is inside it.
   requested axis, the innermost region that can scroll the fallback axis handles it.
   `UiScrollRules` exposes the pure nested-owner selection (`ScrollRegion`/`ScrollWheelTarget`/
   `ResolveWheelOwner`) for tests and future surfaces.
-- Migrated onto `UiScrollPane.Draw` in T2/T3 part A with overflow-only external tracks and no
+- Every surface is migrated onto the shared core with overflow-only external tracks and no
   Ctrl+wheel or native-scroll exceptions: Settings outer scroll (`OrderedWorkMod`),
-  Split/Merge candidate lists (`SplitMergePanel.Lists.cs`), Details outer scroll
-  (`Dialog_WorkControlDetails.DrawScrollableTab`) and WorkPanel stacked outer scroll
-  (`WorkPanel.DrawStacked`). `UiScrollPane.ResetScrollState()` is called from
-  `OrderedWorkGameComponent` construction, `LoadedGame` and `StartedNewGame`. Remaining raw
-  or custom surfaces are listed in `odd/tasks/scroll-unification.md`.
+  Split/Merge candidate lists (`SplitMergePanel.Lists.cs`), Split/Merge giver and merge
+  destination columns (`SplitMergePanel.Columns.cs`, row-height snap and overflow-only
+  gutters), OrderEditor (`OrderEditorPanel.cs`, local columns/rows with reorder drag),
+  Details outer scroll (`Dialog_WorkControlDetails.DrawScrollableTab`), WorkPanel stacked
+  outer scroll (`WorkPanel.DrawStacked`), `UiDragList` (vertical shared track and owner),
+  WorkControlGrid (explicit right gutter + horizontal bar above the matrix, auto-hide) and
+  the horizontal-only WorkType palette (`WorkTypePaletteView`, auto-hide, plain wheel
+  horizontal fallback and Shift horizontal). `UiScrollPane.ResetScrollState()` is called from
+  `OrderedWorkGameComponent` construction, `LoadedGame` and `StartedNewGame`; no raw
+  `Widgets.BeginScrollView` or custom scrollbar drawing remains outside the shared core.
 - `UiScrollPane` implements the priority without a cross-frame geometry cache or per-frame
   allocation: track input runs before content, wheel handling is deferred until after the
   content draws (so nested panes finish first), and a balanced ancestor counter lets an
@@ -471,13 +485,13 @@ Margin is outside the background. Padding is inside it.
 
 T1 scroll unification landed the shared `UiScrollRules` core, the fixed wheel contract,
 the reusable `UiScrollPane.Layout`/`DrawCustom` API and the single external track visual path
-in `WorkGridScrollView`. Migrated so far: local preset dialogs, pawn picker, WorkType dropdown,
-the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable,
-plus the Schedule tab root external vertical/horizontal tracks and the Focus remaining/Zone
-Manager/delete-confirm lists through `UiScrollPane`. The remaining native/custom surfaces
-(settings global scroll, SplitMerge, OrderEditor, Details/Equipment, WorkPanel stacked view,
-WorkControlGrid, Palette, UiDragList, Focus strip, WorkType combo thin bar) are staged for T2/T3
-and are no longer permanent exceptions (S1).
+in `WorkGridScrollView`. T2/T3 migrated every remaining surface: local preset dialogs, pawn
+picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and
+WorkPanel Skills/Stats/Unable, Schedule Focus remaining/Zone Manager/delete-confirm lists,
+settings outer scroll, Split/Merge candidate lists and giver/merge columns, OrderEditor,
+Details/Equipment outer and inner lists, WorkPanel stacked view, `UiDragList`, WorkControlGrid,
+the WorkType palette and the WorkType combo picker. No raw scroll surface or Ctrl+wheel
+native/custom exception remains (S1/S2/S4); only T4 runtime verification is pending.
 ## Mandatory layout rule
 
 Use the shared layout helpers before writing raw rectangles:

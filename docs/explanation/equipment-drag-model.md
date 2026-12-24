@@ -247,12 +247,13 @@ gradient.
 
 ## Scroll modifier
 
-Horizontal wheel scrolling in Work Control (lanes and the palette) uses real
-Shift through `UiKeyBindings.HorizontalScroll` (`Event.current.shift`, the same
-semantics as vanilla multi-selection), not the vanilla 10x increment keybinding
-whose default key is Ctrl. `WorkGridScrollView.HandleWheel(..., shiftHorizontal: true)`
-switches the wheel to the horizontal axis on Shift; other modules keep the
-vanilla `Increment10x` path.
+Every scroll surface uses the shared `UiScrollPane` core: plain wheel scrolls
+vertically with horizontal fallback, Shift+wheel scrolls horizontally with vertical
+fallback, and nested inner lists consume the wheel first when they can scroll the
+requested axis (see [`docs/reference/ui-layout-rules.md`](../reference/ui-layout-rules.md)).
+The axis uses real Shift through `UiKeyBindings.HorizontalScroll` (`Event.current.shift`,
+the same semantics as vanilla multi-selection), never the vanilla 10x/100x increment
+keybindings whose default key is Ctrl and can invert the expected axes.
 
 ## Ownership
 

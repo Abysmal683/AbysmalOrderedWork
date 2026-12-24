@@ -25,6 +25,9 @@ namespace OrderedWork.UI
         internal const float ChipHeight = 22f;
         internal const float ChipGap = 3f;
         internal const int Rows = 3;
+        internal const float ContentHeight = Rows * ChipHeight + (Rows - 1) * ChipGap;
+        internal const float PaletteHeight = ContentHeight + WorkGridScrollView.Thickness
+            + WorkGridScrollView.TrackGap;
 
         // Shared by lane cards, the drag card and Details; change once here.
         internal const float PassionIconSize = 14f;
@@ -60,7 +63,7 @@ namespace OrderedWork.UI
             ref Vector2 scroll,
             List<WorkTypeDef> types,
             WorkTypeDef? draggingType,
-            bool showScrollbar,
+            bool autoHide,
             bool suppressTooltips,
             ref int suppressTooltipUntilFrame,
             Action<WorkTypeDef> beginDrag,
@@ -76,107 +79,99 @@ namespace OrderedWork.UI
             List<string> selectedOrder = selectedPawn != null
                 ? WorkOrderService.GetOrder(selectedPawn) ?? new List<string>()
                 : new List<string>();
-            Rect viewport = new Rect(rect.x, rect.y, rect.width, rect.height - WorkGridScrollView.Thickness);
             int perColumn = Mathf.Max(1, Mathf.CeilToInt(types.Count / (float)Rows));
-            float contentWidth = Mathf.Max(viewport.width, perColumn * (ChipWidth + ChipGap) + ChipGap);
-            Rect content = new Rect(0f, 0f, contentWidth, viewport.height);
-            Rect hTrack = new Rect(rect.x, rect.yMax - WorkGridScrollView.Thickness, rect.width, WorkGridScrollView.Thickness);
+            float contentWidth = Mathf.Max(rect.width, perColumn * (ChipWidth + ChipGap) + ChipGap);
 
-            // Shift+wheel gives the palette its own horizontal quick scroll.
-            WorkGridScrollView.HandleWheel(viewport, viewport, content, ref scroll,
-                shiftHorizontal: true);
-
-            // Handle the bar before the scroll view so the content cannot eat its MouseDown.
-            if (showScrollbar)
-            {
-                WorkGridScrollView.HandleHorizontal(hTrack, viewport, content, ref scroll, typeof(WorkTypePaletteView));
-            }
-
-            Widgets.BeginScrollView(viewport, ref scroll, content, false);
-            try
-            {
-                for (int i = 0; i < types.Count; i++)
+            // Horizontal-only: plain wheel falls back to horizontal, Shift+wheel stays horizontal.
+            Vector2 scrollCopy = scroll;
+            int suppressUntil = suppressTooltipUntilFrame;
+            UiScrollPane.DrawCustom(rect, ref scrollCopy, ContentHeight, contentWidth,
+                typeof(WorkTypePaletteView), delegate(Rect viewport, Rect content)
                 {
-                    WorkTypeDef type = types[i];
-                    if (type == null)
+                    UiScrollPane.BeginContentGroup(viewport, content, scrollCopy);
+                    try
                     {
-                        continue;
+                        for (int i = 0; i < types.Count; i++)
+                        {
+                            WorkTypeDef type = types[i];
+                            if (type == null)
+                            {
+                                continue;
+                            }
+
+                            // Top-to-bottom inside a column, then left-to-right.
+                            int row = i % Rows;
+                            int column = i / Rows;
+                            Rect chip = new Rect(
+                                ChipGap + column * (ChipWidth + ChipGap),
+                                row * (ChipHeight + ChipGap),
+                                ChipWidth,
+                                ChipHeight);
+
+                            Widgets.DrawBoxSolid(chip, WorkTypeColorRules.CardFill(type, type == draggingType));
+                            UiBorder.Draw(chip, WorkTypeColorRules.CardStyle(selectedPawn, type),
+                                false, Mouse.IsOver(chip));
+
+                            EquipmentSet? assignedSet = GetWorkTypeSet(type);
+                            Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
+                            bool hasPawnInfo = selectedPawn != null;
+                            float infoWidth = hasPawnInfo ? 76f : 0f;
+                            float textWidth = chip.width - 9f - infoWidth
+                                - (clothingIcon != null ? 20f : 0f);
+                            bool previousWrap = Text.WordWrap;
+                            Text.WordWrap = false;
+                            Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, Mathf.Max(10f, textWidth),
+                                chip.height), DisplayName(type));
+                            Text.WordWrap = previousWrap;
+                            if (clothingIcon != null)
+                            {
+                                GUI.DrawTexture(new Rect(chip.xMax - infoWidth - 18f, chip.y + 3f, 15f, 15f),
+                                    clothingIcon, ScaleMode.ScaleToFit, true);
+                            }
+                            if (hasPawnInfo)
+                            {
+                                DrawSelectedPawnInfo(chip, selectedPawn!, type,
+                                    selectedOrder.IndexOf(type.defName) + 1);
+                            }
+
+                            bool rightClick = draggingType == null
+                                && Event.current.type == EventType.MouseDown
+                                && Event.current.button == 1
+                                && chip.Contains(Event.current.mousePosition);
+                            bool floatMenuOpen = Find.WindowStack != null
+                                && Find.WindowStack.Windows.Any(window => window is FloatMenu);
+                            bool tooltipSuppressed = floatMenuOpen || Time.frameCount <= suppressUntil;
+
+                            if (!suppressTooltips && !tooltipSuppressed && draggingType == null && Mouse.IsOver(chip) && !rightClick)
+                            {
+                                TooltipHandler.TipRegion(chip, new TipSignal(PaletteTooltip(type), type.shortHash) { delay = 0.65f });
+                            }
+
+                            if (rightClick)
+                            {
+                                suppressUntil = Time.frameCount + 5;
+                                TooltipHandler.ClearTooltipsFrom(new Rect(0f, 0f, Screen.width, Screen.height));
+                                OpenWorkTypeEquipmentMenu(type);
+                                Event.current.Use();
+                            }
+
+                            if (Event.current.type == EventType.MouseDown
+                                && Event.current.button == 0
+                                && chip.Contains(Event.current.mousePosition))
+                            {
+                                beginDrag(type);
+                                Event.current.Use();
+                            }
+                        }
                     }
-
-                    // Top-to-bottom inside a column, then left-to-right.
-                    int row = i % Rows;
-                    int column = i / Rows;
-                    Rect chip = new Rect(
-                        ChipGap + column * (ChipWidth + ChipGap),
-                        row * (ChipHeight + ChipGap),
-                        ChipWidth,
-                        ChipHeight);
-
-                    Widgets.DrawBoxSolid(chip, WorkTypeColorRules.CardFill(type, type == draggingType));
-                    UiBorder.Draw(chip, WorkTypeColorRules.CardStyle(selectedPawn, type),
-                        false, Mouse.IsOver(chip));
-
-                    EquipmentSet? assignedSet = GetWorkTypeSet(type);
-                    Texture2D? clothingIcon = assignedSet != null ? EquipmentIcon() : null;
-                    bool hasPawnInfo = selectedPawn != null;
-                    float infoWidth = hasPawnInfo ? 76f : 0f;
-                    float textWidth = chip.width - 9f - infoWidth
-                        - (clothingIcon != null ? 20f : 0f);
-                    bool previousWrap = Text.WordWrap;
-                    Text.WordWrap = false;
-                    Widgets.LabelEllipses(new Rect(chip.x + 5f, chip.y, Mathf.Max(10f, textWidth),
-                        chip.height), DisplayName(type));
-                    Text.WordWrap = previousWrap;
-                    if (clothingIcon != null)
+                    finally
                     {
-                        GUI.DrawTexture(new Rect(chip.xMax - infoWidth - 18f, chip.y + 3f, 15f, 15f),
-                            clothingIcon, ScaleMode.ScaleToFit, true);
+                        UiScrollPane.EndContentGroup();
                     }
-                    if (hasPawnInfo)
-                    {
-                        DrawSelectedPawnInfo(chip, selectedPawn!, type,
-                            selectedOrder.IndexOf(type.defName) + 1);
-                    }
-
-                    bool rightClick = draggingType == null
-                        && Event.current.type == EventType.MouseDown
-                        && Event.current.button == 1
-                        && chip.Contains(Event.current.mousePosition);
-                    bool floatMenuOpen = Find.WindowStack != null
-                        && Find.WindowStack.Windows.Any(window => window is FloatMenu);
-                    bool tooltipSuppressed = floatMenuOpen || Time.frameCount <= suppressTooltipUntilFrame;
-
-                    if (!suppressTooltips && !tooltipSuppressed && draggingType == null && Mouse.IsOver(chip) && !rightClick)
-                    {
-                        TooltipHandler.TipRegion(chip, new TipSignal(PaletteTooltip(type), type.shortHash) { delay = 0.65f });
-                    }
-
-                    if (rightClick)
-                    {
-                        suppressTooltipUntilFrame = Time.frameCount + 5;
-                        TooltipHandler.ClearTooltipsFrom(new Rect(0f, 0f, Screen.width, Screen.height));
-                        OpenWorkTypeEquipmentMenu(type);
-                        Event.current.Use();
-                    }
-
-                    if (Event.current.type == EventType.MouseDown
-                        && Event.current.button == 0
-                        && chip.Contains(Event.current.mousePosition))
-                    {
-                        beginDrag(type);
-                        Event.current.Use();
-                    }
-                }
-            }
-            finally
-            {
-                Widgets.EndScrollView();
-            }
-
-            if (showScrollbar)
-            {
-                WorkGridScrollView.DrawHorizontal(hTrack, viewport, content, ref scroll);
-            }
+                },
+                handleWheel: true, autoHide: autoHide, allowVertical: false, allowHorizontal: true);
+            scroll = scrollCopy;
+            suppressTooltipUntilFrame = suppressUntil;
         }
 
         private static void DrawSelectedPawnInfo(Rect chip, Pawn pawn, WorkTypeDef type,

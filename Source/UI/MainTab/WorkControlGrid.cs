@@ -29,83 +29,64 @@ namespace OrderedWork.UI
             ref Vector2 gridScroll,
             WorkControlInteraction interaction)
         {
-            Rect laneContent = new Rect(0f, 0f, laneContentWidth, contentHeight);
-
-            WorkGridScrollView.HandleWheel(bodyRect, laneViewport, laneContent, ref gridScroll,
-                shiftHorizontal: true);
-
-            bool showVerticalScrollbar = !autoHide
-                || Mouse.IsOver(bodyRect)
-                || Mouse.IsOver(vTrack)
-                || Mouse.IsOver(hTrack)
-                || WorkGridScrollView.IsDragging
-                || WorkGridScrollView.RecentlyScrolled;
-            bool showHorizontalScrollbar = !autoHide
-                || Mouse.IsOver(bodyRect)
-                || Mouse.IsOver(hTrack)
-                || Mouse.IsOver(vTrack)
-                || WorkGridScrollView.IsDragging
-                || WorkGridScrollView.RecentlyScrolled;
-
-            if (showVerticalScrollbar)
-            {
-                WorkGridScrollView.HandleVertical(vTrack, new Rect(bodyRect.x, bodyRect.y,
-                    Mathf.Max(0f, bodyRect.width - WorkGridScrollView.Thickness), bodyRect.height),
-                    laneContent, ref gridScroll, interaction);
-            }
-            if (showHorizontalScrollbar)
-            {
-                WorkGridScrollView.HandleHorizontal(hTrack, laneViewport, laneContent, ref gridScroll, interaction);
-            }
-
-            Widgets.BeginScrollView(laneViewport, ref gridScroll, laneContent, false);
-            try
-            {
-                interaction.HandleDrop(gridScroll);
-
-                for (int i = 0; i < colonists.Count; i++)
+            // Explicit tracks keep the horizontal bar above the matrix while the shared
+            // core owns wheel priority, auto-hide and the single track visual path.
+            Vector2 scroll = gridScroll;
+            UiScrollPane.DrawCustom(
+                bodyRect,
+                ref scroll,
+                contentHeight,
+                laneContentWidth,
+                interaction,
+                delegate(Rect viewport, Rect content)
                 {
-                    Pawn pawn = colonists[i];
-                    float rowY = i * WorkControlMetrics.RowHeight;
-                    Rect rowRect = new Rect(0f, rowY, laneContentWidth, WorkControlMetrics.RowHeight);
-
-                    Widgets.DrawBoxSolid(rowRect, UiColors.PanelBody);
-                    if (i % 2 == 1)
+                    UiScrollPane.BeginContentGroup(viewport, content, scroll);
+                    try
                     {
-                        Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
+                        interaction.HandleDrop(scroll);
+
+                        for (int i = 0; i < colonists.Count; i++)
+                        {
+                            Pawn pawn = colonists[i];
+                            float rowY = i * WorkControlMetrics.RowHeight;
+                            Rect rowRect = new Rect(0f, rowY, laneContentWidth, WorkControlMetrics.RowHeight);
+
+                            Widgets.DrawBoxSolid(rowRect, UiColors.PanelBody);
+                            if (i % 2 == 1)
+                            {
+                                Widgets.DrawBoxSolid(rowRect, UiColors.RowZebra);
+                            }
+                            WorkControlRows.DrawRowState(rowRect, pawn);
+                            if (interaction.DraggingPalette && interaction.PaletteHoverPawn == pawn)
+                            {
+                                UiBorder.DrawHover(rowRect);
+                            }
+
+                            WorkControlRows.DrawRowLane(pawn, rowY, available, interaction);
+                        }
                     }
-                    WorkControlRows.DrawRowState(rowRect, pawn);
-                    if (interaction.DraggingPalette && interaction.PaletteHoverPawn == pawn)
+                    finally
                     {
-                        UiBorder.DrawHover(rowRect);
+                        UiScrollPane.EndContentGroup();
+                        Text.Font = GameFont.Small;
                     }
 
-                    WorkControlRows.DrawRowLane(pawn, rowY, available, interaction);
-                }
-            }
-            finally
-            {
-                Widgets.EndScrollView();
-                Text.Font = GameFont.Small;
-            }
-
-            WorkControlRows.DrawPawnColumn(colonists, namesViewport, leftWidth, gridScroll.y, interaction);
-            if (zoneColumnWidth > 0f)
-            {
-                WorkControlRows.DrawZoneColumn(colonists, zoneViewport, zoneColumnWidth,
-                    gridScroll.y, interaction);
-            }
-
-            if (showVerticalScrollbar)
-            {
-                WorkGridScrollView.DrawVertical(vTrack, new Rect(bodyRect.x, bodyRect.y,
-                    Mathf.Max(0f, bodyRect.width - WorkGridScrollView.Thickness), bodyRect.height),
-                    laneContent, ref gridScroll);
-            }
-            if (showHorizontalScrollbar)
-            {
-                WorkGridScrollView.DrawHorizontal(hTrack, laneViewport, laneContent, ref gridScroll);
-            }
+                    WorkControlRows.DrawPawnColumn(colonists, namesViewport, leftWidth, scroll.y, interaction);
+                    if (zoneColumnWidth > 0f)
+                    {
+                        WorkControlRows.DrawZoneColumn(colonists, zoneViewport, zoneColumnWidth,
+                            scroll.y, interaction);
+                    }
+                },
+                handleWheel: true,
+                autoHide: autoHide,
+                allowVertical: true,
+                allowHorizontal: true,
+                viewportOverride: laneViewport,
+                verticalTrackOverride: vTrack,
+                horizontalTrackOverride: hTrack,
+                wheelAreaOverride: bodyRect);
+            gridScroll = scroll;
 
             WorkControlRows.DrawHeldCard(interaction);
         }

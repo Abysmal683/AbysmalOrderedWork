@@ -245,7 +245,7 @@ namespace OrderedWork.UI
                     UiDragGhost.DrawDestination(new Rect(0f, y, view.width, 20f),
                         UiDragAxis.Horizontal, true, true, headerGapIcon, headerGapLabel);
                 }
-            }, true, Mathf.Max(list.width, 260f), false,
+            }, true, Mathf.Max(list.width, 260f),
                 addedLocalGroupDrag.IsAny || addedLocalGroupHeaderDrag.IsAny);
             string? headerSourceKey = addedLocalGroupHeaderDrag.SourceKey;
             if (addedLocalGroupHeaderDrag.Active && !string.IsNullOrEmpty(headerSourceKey))

@@ -175,7 +175,7 @@ namespace OrderedWork.UI
                     UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                         true, true, cellGapIcon, cellGapLabel);
                 }
-            }, true, Mathf.Max(list.width, 240f), false, addedLocalCellDrag.IsAny);
+            }, true, Mathf.Max(list.width, 240f), addedLocalCellDrag.IsAny);
             if (addedLocalCellDrag.Active && cellSourceLive)
             {
                 string sourceDef = cellSourceDef!;

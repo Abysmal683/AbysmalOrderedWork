@@ -149,7 +149,7 @@ namespace OrderedWork.UI
             if (bodyHeight > 1f && contentHeight > bodyHeight + 0.1f)
             {
                 UiScrollPane.Draw(body, ref bodyScroll, contentHeight, bodyScrollOwner, drawBody,
-                    handleWheel: true, contentWidth: 0f, ctrlWheel: true);
+                    handleWheel: true, contentWidth: 0f);
             }
             else
             {

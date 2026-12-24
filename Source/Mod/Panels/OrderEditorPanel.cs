@@ -20,6 +20,7 @@ namespace OrderedWork
         private string draftType = "";
         private bool initialized;
         private float scroll;
+        private readonly object scrollOwner = new object();
 
         internal void Reset()
         {
@@ -73,103 +74,109 @@ namespace OrderedWork
             int visibleCount = UiDragGap.VisibleCount(draft.Count, gapIndex, sourceIndex);
             int draftSlots = UiDragGap.SlotCount(draft.Count, gapIndex, sourceIndex);
             const int VisibleRows = 10;
+            const float RowHeight = 24f;
             int rowCount = Mathf.Max(referenceGivers.Count, draftSlots);
             int visibleRows = Mathf.Min(rowCount, VisibleRows);
-            Rect columns = list.GetRect(28f + visibleRows * 24f);
-            float barWidth = WorkGridScrollView.Thickness;
-            Rect viewport = new Rect(columns.x, columns.y + 24f, columns.width - barWidth - UiSpacing.Micro, visibleRows * 24f);
-            float columnWidth = (viewport.width - UiSpacing.MediumLarge) * 0.5f;
-            Rect left = new Rect(viewport.x, viewport.y, columnWidth, viewport.height);
-            Rect right = new Rect(left.xMax + UiSpacing.MediumLarge, viewport.y, columnWidth, viewport.height);
-            Rect track = new Rect(viewport.xMax + UiSpacing.Micro, viewport.y, barWidth, viewport.height);
-            Rect content = new Rect(0f, 0f, viewport.width, rowCount * 24f);
-            float maxScroll = Mathf.Max(0f, content.height - viewport.height);
-            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
-            OrderedWorkMod.HandleCtrlWheel(viewport, maxScroll, ref scroll, 24f);
+            Rect columns = list.GetRect(28f + visibleRows * RowHeight);
+            Rect scrollOuter = new Rect(columns.x, columns.y + RowHeight, columns.width,
+                visibleRows * RowHeight);
             Vector2 scrollVector = new Vector2(0f, scroll);
-            WorkGridScrollView.HandleVertical(track, viewport, content, ref scrollVector, "order-editor");
-
-            Widgets.DrawBoxSolid(left, UiColors.ColumnBackground);
-            Widgets.DrawBoxSolid(right, UiColors.ColumnBackground);
-            Widgets.Label(new Rect(left.x, columns.y, left.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Origin", "Origin (last applied)"));
-            Widgets.Label(new Rect(right.x, columns.y, right.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Destination", "Destination (current)"));
-
-            GUI.BeginGroup(left);
-            for (int i = 0; i < referenceGivers.Count; i++)
-            {
-                float y = i * 24f - scrollVector.y;
-                if (y + 24f <= 0f || y >= viewport.height)
+            UiScrollPane.DrawCustom(scrollOuter, ref scrollVector, rowCount * RowHeight, 0f,
+                scrollOwner, delegate(Rect viewport, Rect content)
                 {
-                    continue;
-                }
-                Rect row = new Rect(0f, y, left.width, 22f);
-                UiZebra.Draw(row, i);
-                Widgets.DrawBoxSolid(row, new Color(0.20f, 0.25f, 0.30f, 0.45f));
-                Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - UiSpacing.Small, row.height), (i + 1) + ". " + referenceGivers[i]);
-            }
-            GUI.EndGroup();
+                    float columnWidth = (viewport.width - UiSpacing.MediumLarge) * 0.5f;
+                    Rect left = new Rect(viewport.x, viewport.y, columnWidth, viewport.height);
+                    Rect right = new Rect(left.xMax + UiSpacing.MediumLarge, viewport.y, columnWidth,
+                        viewport.height);
+                    Widgets.DrawBoxSolid(left, UiColors.ColumnBackground);
+                    Widgets.DrawBoxSolid(right, UiColors.ColumnBackground);
+                    Widgets.Label(new Rect(left.x, columns.y, left.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Origin", "Origin (last applied)"));
+                    Widgets.Label(new Rect(right.x, columns.y, right.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Destination", "Destination (current)"));
 
-            GUI.BeginGroup(right);
-            int slot = 0;
-            for (int i = 0; i < draft.Count; i++)
-            {
-                if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
-                {
-                    continue;
-                }
-                int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
-                if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
-                {
-                    float gapY = slot * 24f - scrollVector.y;
-                    if (gapY + 24f > 0f && gapY < viewport.height)
+                    float viewTop = scrollVector.y;
+                    float viewBottom = scrollVector.y + viewport.height;
+                    float rightX = columnWidth + UiSpacing.MediumLarge;
+                    UiScrollPane.BeginContentGroup(viewport, content, scrollVector);
+                    try
                     {
-                        UiDragGhost.DrawDestination(new Rect(0f, gapY, right.width, 22f),
-                            UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
+                        for (int i = 0; i < referenceGivers.Count; i++)
+                        {
+                            float y = i * RowHeight;
+                            if (y + RowHeight <= viewTop || y >= viewBottom)
+                            {
+                                continue;
+                            }
+                            Rect row = new Rect(0f, y, columnWidth, 22f);
+                            UiZebra.Draw(row, i);
+                            Widgets.DrawBoxSolid(row, new Color(0.20f, 0.25f, 0.30f, 0.45f));
+                            Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y,
+                                row.width - UiSpacing.Small, row.height), (i + 1) + ". " + referenceGivers[i]);
+                        }
+
+                        int slot = 0;
+                        for (int i = 0; i < draft.Count; i++)
+                        {
+                            if (UiDragGap.Hidden(i, sourceIndex, gapIndex))
+                            {
+                                continue;
+                            }
+                            int visibleIndex = UiDragGap.VisibleIndex(i, sourceIndex, gapIndex);
+                            if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
+                            {
+                                float gapY = slot * RowHeight;
+                                if (gapY + RowHeight > viewTop && gapY < viewBottom)
+                                {
+                                    UiDragGhost.DrawDestination(new Rect(rightX, gapY, columnWidth, 22f),
+                                        UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
+                                }
+                                slot++;
+                            }
+                            float y = slot * RowHeight;
+                            if (y + RowHeight > viewTop && y < viewBottom)
+                            {
+                                Rect row = new Rect(rightX, y, columnWidth, 22f);
+                                UiZebra.Draw(row, i);
+                                bool dragging = host.IsReorderDragging(5);
+                                OrderedWorkMod.DrawReorderRowSurface(row, RowLabel(i),
+                                    !dragging && Mouse.IsOver(row), false);
+                                host.HandleReorderRowInput(5, i, draft[i], row);
+                                if (!bodyMode && host.IsReorderDragging(5) && host.ReorderTargetIndex(5) == i)
+                                {
+                                    UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                        host.ReorderTargetBefore(5), false);
+                                }
+                            }
+                            slot++;
+                        }
+                        if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+                        {
+                            float gapY = slot * RowHeight;
+                            if (gapY + RowHeight > viewTop && gapY < viewBottom)
+                            {
+                                UiDragGhost.DrawDestination(new Rect(rightX, gapY, columnWidth, 22f),
+                                    UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
+                            }
+                        }
+                        host.EndReorderRows(5, draft.Count, MoveDraft);
                     }
-                    slot++;
-                }
-                float y = slot * 24f - scrollVector.y;
-                if (y + 24f > 0f && y < viewport.height)
-                {
-                    Rect row = new Rect(0f, y, right.width, 22f);
-                    UiZebra.Draw(row, i);
-                    bool dragging = host.IsReorderDragging(5);
-                    OrderedWorkMod.DrawReorderRowSurface(row, RowLabel(i),
-                        !dragging && Mouse.IsOver(row), false);
-                    host.HandleReorderRowInput(5, i, draft[i], row);
-                    if (!bodyMode && host.IsReorderDragging(5) && host.ReorderTargetIndex(5) == i)
+                    finally
                     {
-                        UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                            host.ReorderTargetBefore(5), false);
+                        UiScrollPane.EndContentGroup();
                     }
-                }
-                slot++;
-            }
-            if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
-            {
-                float gapY = slot * 24f - scrollVector.y;
-                if (gapY + 24f > 0f && gapY < viewport.height)
-                {
-                    UiDragGhost.DrawDestination(new Rect(0f, gapY, right.width, 22f),
-                        UiDragAxis.Horizontal, true, true, null, RowLabel(sourceIndex));
-                }
-            }
-            host.EndReorderRows(5, draft.Count, MoveDraft);
-            GUI.EndGroup();
-            if (host.IsReorderDragging(5) && host.ReorderTargetIndex(5) >= 0
-                && sourceIndex >= 0 && sourceIndex < draft.Count)
-            {
-                string previewLabel = RowLabel(sourceIndex);
-                UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
-                    new Vector2(0f, 24f),
-                    delegate(Rect card)
-                    {
-                        OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
-                    });
-            }
 
-            scroll = Mathf.Clamp(scrollVector.y, 0f, maxScroll);
-            WorkGridScrollView.DrawVertical(track, viewport, content, ref scrollVector);
+                    if (host.IsReorderDragging(5) && host.ReorderTargetIndex(5) >= 0
+                        && sourceIndex >= 0 && sourceIndex < draft.Count)
+                    {
+                        string previewLabel = RowLabel(sourceIndex);
+                        UiDragGhost.DrawFloating(null, previewLabel, Event.current.mousePosition,
+                            new Vector2(0f, 24f),
+                            delegate(Rect card)
+                            {
+                                OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
+                            });
+                    }
+                });
+            scroll = scrollVector.y;
 
             Rect buttons = list.GetRect(PresetDialogMetrics.ActionRowHeight);
             bool changed = !draft.SequenceEqual(initial);

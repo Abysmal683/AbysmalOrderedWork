@@ -75,6 +75,18 @@ namespace OrderedWork.Core
         public float Height { get; }
     }
 
+    public readonly struct ScrollOverflow
+    {
+        public ScrollOverflow(bool vertical, bool horizontal)
+        {
+            Vertical = vertical;
+            Horizontal = horizontal;
+        }
+
+        public bool Vertical { get; }
+        public bool Horizontal { get; }
+    }
+
     /// <summary>
     /// Pure wheel direction, nesting, gutter and thumb rules shared by every
     /// scroll surface. The wheel contract is plain wheel = vertical (horizontal
@@ -164,6 +176,43 @@ namespace OrderedWork.Core
                 return 0f;
             }
             return value > max ? max : value;
+        }
+
+        /// <summary>
+        /// Clamps to the overflow range and snaps to whole row steps so a
+        /// row-scrolling surface never draws a half-clipped row. A non-positive
+        /// step keeps smooth scrolling.
+        /// </summary>
+        public static float SnapScroll(float value, float step, float max)
+        {
+            float clamped = ClampScroll(value, max);
+            if (step <= 0f)
+            {
+                return clamped;
+            }
+            float snapped = (float)Math.Floor(clamped / step) * step;
+            return ClampScroll(snapped, max);
+        }
+
+        /// <summary>Auto-hide reveal rule shared by every optional track.</summary>
+        public static bool ShouldRevealTracks(bool autoHide, bool pointerOver, bool dragging,
+            bool recentlyScrolled)
+        {
+            return !autoHide || pointerOver || dragging || recentlyScrolled;
+        }
+
+        /// <summary>
+        /// Overflow flags for an explicit viewport (custom surfaces whose tracks
+        /// sit outside the content geometry, such as the Work Control matrix).
+        /// </summary>
+        public static ScrollOverflow ResolveOverflow(float viewportWidth, float viewportHeight,
+            float contentWidth, float contentHeight, bool allowVertical = true,
+            bool allowHorizontal = true)
+        {
+            bool vertical = allowVertical && HasOverflow(contentHeight, viewportHeight);
+            bool horizontal = allowHorizontal && contentWidth > 0f
+                && HasOverflow(contentWidth, viewportWidth);
+            return new ScrollOverflow(vertical, horizontal);
         }
 
         /// <summary>

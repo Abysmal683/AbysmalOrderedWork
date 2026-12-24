@@ -20,7 +20,7 @@ namespace OrderedWork.UI
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
         private const float TitleHeight = UiSpacing.RowHeight;
-        private const float PaletteHeight = 84f;
+        private const float PaletteHeight = WorkTypePaletteView.PaletteHeight;
         private const float SearchHeight = UiSpacing.ControlHeight;
         private const float HScrollHeight = WorkGridScrollView.Thickness;
         private const float HeaderHeight = UiSpacing.XLarge;
@@ -195,10 +195,6 @@ namespace OrderedWork.UI
                 .Where(MatchesPaletteFilter)
                 .ToList();
             bool autoHide = OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.autoHideScrollbars;
-            bool showPaletteScrollbar = !autoHide
-                || Mouse.IsOver(paletteRect)
-                || WorkGridScrollView.IsDragging
-                || WorkGridScrollView.RecentlyScrolled;
 
             // 3-row WorkType palette (top).
             WorkTypePaletteView.DrawPalette(
@@ -206,7 +202,7 @@ namespace OrderedWork.UI
                 ref paletteScroll,
                 paletteTypes,
                 interaction.PaletteWorkType,
-                showPaletteScrollbar,
+                autoHide,
                 interaction.IsAnyDragging,
                 ref paletteTooltipSuppressFrame,
                 interaction.BeginPaletteDrag,

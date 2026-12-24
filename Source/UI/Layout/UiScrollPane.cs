@@ -59,39 +59,97 @@ namespace OrderedWork.UI.Layout
                 Vertical = size.Vertical,
                 Horizontal = size.Horizontal
             };
-            bool reveal = !autoHide || TrackRevealed(outer, frame);
-            frame.ShowVertical = frame.Vertical && reveal;
-            frame.ShowHorizontal = frame.Horizontal && reveal;
+            ApplyReveal(outer, ref frame, autoHide);
             return frame;
         }
 
         internal static void Draw(Rect outer, ref Vector2 scroll, float contentHeight,
             object owner, Action<Rect> draw, bool handleWheel = true,
-            float contentWidth = 0f, bool ctrlWheel = false, bool blockDrag = false)
+            float contentWidth = 0f, bool blockDrag = false)
         {
-            // ctrlWheel is deprecated and ignored: axis choice belongs to the shared
-            // contract and Ctrl-free wheel usability (S3/S5); existing callers keep compiling.
-            DrawCore(outer, ref scroll, contentHeight, contentWidth, owner, draw, null,
-                handleWheel, blockDrag, false, true, true, true);
+            Frame frame = Layout(outer, contentHeight, contentWidth);
+            DrawCore(outer, ref scroll, frame, owner, draw, null,
+                handleWheel, blockDrag, true, 0f, null, null);
         }
 
         /// <summary>
         /// Shared core for clipped/manual surfaces. The callback receives the viewport
         /// and content rects; input is handled before it and tracks are drawn after it.
+        /// Optional snapStep keeps row lists aligned to whole rows, and explicit track or
+        /// viewport rects keep custom layouts (for example a horizontal bar above the
+        /// content) on the same core.
         /// </summary>
         internal static void DrawCustom(Rect outer, ref Vector2 scroll, float contentHeight,
             float contentWidth, object owner, Action<Rect, Rect> draw, bool handleWheel = true,
             bool blockDrag = false, bool autoHide = false, bool allowVertical = true,
-            bool allowHorizontal = true)
+            bool allowHorizontal = true, float snapStep = 0f,
+            Rect? viewportOverride = null, Rect? verticalTrackOverride = null,
+            Rect? horizontalTrackOverride = null, Rect? wheelAreaOverride = null,
+            string? verticalTooltip = null, string? horizontalTooltip = null)
         {
-            DrawCore(outer, ref scroll, contentHeight, contentWidth, owner, null, draw,
-                handleWheel, blockDrag, autoHide, allowVertical, allowHorizontal, false);
+            Frame frame = viewportOverride.HasValue
+                ? ResolveExplicitFrame(outer, contentHeight, contentWidth, allowVertical,
+                    allowHorizontal, autoHide, viewportOverride.Value,
+                    verticalTrackOverride, horizontalTrackOverride)
+                : Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal,
+                    autoHide);
+            DrawCore(wheelAreaOverride ?? outer, ref scroll, frame, owner, null, draw,
+                handleWheel, blockDrag, false, snapStep, verticalTooltip, horizontalTooltip);
         }
 
-        private static void DrawCore(Rect outer, ref Vector2 scroll, float contentHeight,
-            float contentWidth, object owner, Action<Rect>? contentDraw, Action<Rect, Rect>? customDraw,
-            bool handleWheel, bool blockDrag, bool autoHide, bool allowVertical,
-            bool allowHorizontal, bool wrapScrollView)
+        /// <summary>
+        /// Clips to <paramref name="viewport"/> and translates content-local drawing and
+        /// event mouse coordinates by <paramref name="scroll"/>. Pair with
+        /// <see cref="EndContentGroup"/> in a finally block.
+        /// </summary>
+        internal static void BeginContentGroup(Rect viewport, Rect content, Vector2 scroll)
+        {
+            GUI.BeginGroup(viewport);
+            GUI.BeginGroup(new Rect(-scroll.x, -scroll.y, content.width, content.height));
+        }
+
+        internal static void EndContentGroup()
+        {
+            GUI.EndGroup();
+            GUI.EndGroup();
+        }
+
+        /// <summary>Converts a content-group mouse position back to screen/UI coordinates.</summary>
+        internal static Vector2 ContentToScreen(Rect viewport, Vector2 scroll, Vector2 contentMouse)
+        {
+            return new Vector2(viewport.x + contentMouse.x - scroll.x,
+                viewport.y + contentMouse.y - scroll.y);
+        }
+
+        private static Frame ResolveExplicitFrame(Rect outer, float contentHeight,
+            float contentWidth, bool allowVertical, bool allowHorizontal, bool autoHide,
+            Rect viewport, Rect? verticalTrackOverride, Rect? horizontalTrackOverride)
+        {
+            float track = WorkGridScrollView.Thickness;
+            float contentW = contentWidth > 0f ? contentWidth : viewport.width;
+            ScrollOverflow overflow = UiScrollRules.ResolveOverflow(viewport.width,
+                viewport.height, contentW, contentHeight, allowVertical, allowHorizontal);
+            Frame frame = new Frame
+            {
+                Viewport = viewport,
+                Content = new Rect(0f, 0f,
+                    Mathf.Max(viewport.width, overflow.Horizontal ? contentW : viewport.width),
+                    Mathf.Max(viewport.height, contentHeight)),
+                VerticalTrack = verticalTrackOverride
+                    ?? new Rect(outer.xMax - track, outer.y, track, viewport.height),
+                HorizontalTrack = horizontalTrackOverride
+                    ?? new Rect(outer.x, outer.yMax - track, viewport.width, track),
+                Vertical = overflow.Vertical,
+                Horizontal = overflow.Horizontal
+            };
+            ApplyReveal(outer, ref frame, autoHide);
+            return frame;
+        }
+
+        private static void DrawCore(Rect wheelArea, ref Vector2 scroll, Frame frame,
+            object owner, Action<Rect>? contentDraw, Action<Rect, Rect>? customDraw,
+            bool handleWheel, bool blockDrag, bool wrapScrollView, float snapStep,
+            string? verticalTooltip, string? horizontalTooltip)
         {
             // A module drag owns the pointer. Consume MouseDrag before the scroll
             // view can turn it into a panel scroll; child hit-tests still run.
@@ -100,8 +158,14 @@ namespace OrderedWork.UI.Layout
                 Event.current.Use();
             }
 
-            Frame frame = Layout(outer, contentHeight, contentWidth,
-                allowVertical, allowHorizontal, autoHide);
+            float maxX = frame.Horizontal
+                ? UiScrollRules.MaxScroll(frame.Content.width, frame.Viewport.width)
+                : 0f;
+            float maxY = frame.Vertical
+                ? UiScrollRules.MaxScroll(frame.Content.height, frame.Viewport.height)
+                : 0f;
+            ClampScroll(ref scroll, maxX, maxY, snapStep);
+
             if (frame.ShowVertical)
             {
                 WorkGridScrollView.HandleVertical(frame.VerticalTrack, frame.Viewport,
@@ -112,8 +176,9 @@ namespace OrderedWork.UI.Layout
                 WorkGridScrollView.HandleHorizontal(frame.HorizontalTrack, frame.Viewport,
                     frame.Content, ref scroll, owner);
             }
+            ClampScroll(ref scroll, maxX, maxY, snapStep);
 
-            bool pushed = handleWheel && PushWheelAncestor(outer, frame);
+            bool pushed = handleWheel && PushWheelAncestor(wheelArea, frame);
             try
             {
                 if (wrapScrollView)
@@ -143,34 +208,44 @@ namespace OrderedWork.UI.Layout
 
             if (handleWheel)
             {
-                HandleDeferredWheel(outer, frame, ref scroll);
+                HandleDeferredWheel(wheelArea, frame, ref scroll, snapStep);
             }
             if (frame.ShowVertical)
             {
                 WorkGridScrollView.DrawVertical(frame.VerticalTrack, frame.Viewport,
-                    frame.Content, ref scroll);
+                    frame.Content, ref scroll, verticalTooltip);
             }
             if (frame.ShowHorizontal)
             {
                 WorkGridScrollView.DrawHorizontal(frame.HorizontalTrack, frame.Viewport,
-                    frame.Content, ref scroll);
+                    frame.Content, ref scroll, horizontalTooltip);
             }
         }
 
-        private static bool TrackRevealed(Rect outer, Frame frame)
+        private static void ClampScroll(ref Vector2 scroll, float maxX, float maxY, float snapStep)
         {
-            return Mouse.IsOver(outer)
-                || Mouse.IsOver(frame.VerticalTrack)
-                || Mouse.IsOver(frame.HorizontalTrack)
-                || WorkGridScrollView.IsDragging
-                || WorkGridScrollView.RecentlyScrolled;
+            scroll.x = UiScrollRules.ClampScroll(scroll.x, maxX);
+            scroll.y = snapStep > 0f
+                ? UiScrollRules.SnapScroll(scroll.y, snapStep, maxY)
+                : UiScrollRules.ClampScroll(scroll.y, maxY);
         }
 
-        private static bool PushWheelAncestor(Rect outer, Frame frame)
+        private static void ApplyReveal(Rect outer, ref Frame frame, bool autoHide)
+        {
+            bool pointerOver = Mouse.IsOver(outer)
+                || Mouse.IsOver(frame.VerticalTrack)
+                || Mouse.IsOver(frame.HorizontalTrack);
+            bool reveal = UiScrollRules.ShouldRevealTracks(autoHide, pointerOver,
+                WorkGridScrollView.IsDragging, WorkGridScrollView.RecentlyScrolled);
+            frame.ShowVertical = frame.Vertical && reveal;
+            frame.ShowHorizontal = frame.Horizontal && reveal;
+        }
+
+        private static bool PushWheelAncestor(Rect wheelArea, Frame frame)
         {
             Event? current = Event.current;
             if (current == null || current.type != EventType.ScrollWheel
-                || !outer.Contains(current.mousePosition))
+                || !wheelArea.Contains(current.mousePosition))
             {
                 return false;
             }
@@ -183,11 +258,12 @@ namespace OrderedWork.UI.Layout
             return true;
         }
 
-        private static void HandleDeferredWheel(Rect outer, Frame frame, ref Vector2 scroll)
+        private static void HandleDeferredWheel(Rect wheelArea, Frame frame, ref Vector2 scroll,
+            float snapStep)
         {
             Event? current = Event.current;
             if (current == null || current.type != EventType.ScrollWheel
-                || !outer.Contains(current.mousePosition))
+                || !wheelArea.Contains(current.mousePosition))
             {
                 return;
             }
@@ -206,7 +282,10 @@ namespace OrderedWork.UI.Layout
             float maxY = frame.Vertical
                 ? UiScrollRules.MaxScroll(frame.Content.height, frame.Viewport.height)
                 : 0f;
-            WorkGridScrollView.ApplyWheel(current, ref scroll, maxX, maxY);
+            if (WorkGridScrollView.ApplyWheel(current, ref scroll, maxX, maxY))
+            {
+                ClampScroll(ref scroll, maxX, maxY, snapStep);
+            }
         }
     }
 }

@@ -433,6 +433,12 @@ namespace OrderedWork.Tests
                 TestScrollRulesNestedOwnerSelection);
             Run("Scroll rules compute thumb length and offset from scroll progress",
                 TestScrollRulesThumbGeometry);
+            Run("Scroll rules snap row scroll and keep it within overflow",
+                TestScrollRulesSnapScroll);
+            Run("Scroll rules reveal auto-hide tracks only while hovered or active",
+                TestScrollRulesAutoHideReveal);
+            Run("Scroll rules resolve explicit viewport overflow per axis",
+                TestScrollRulesExplicitOverflow);
             Run("Scroll sources never invert wheel axes through increment keybinds",
                 TestScrollRulesSourceHasNoKeybindAxisInversion);
 
@@ -10763,6 +10769,59 @@ namespace OrderedWork.Tests
             AssertEqualFloat(57.5f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 75f, 150f));
             AssertEqualFloat(95f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 150f, 150f));
             AssertEqualFloat(20f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 30f, 0f));
+        }
+
+        private static void TestScrollRulesSnapScroll()
+        {
+            AssertEqualFloat(24f, UiScrollRules.SnapScroll(30f, 24f, 100f));
+            AssertEqualFloat(48f, UiScrollRules.SnapScroll(50f, 24f, 100f));
+            AssertEqualFloat(0f, UiScrollRules.SnapScroll(-5f, 24f, 100f));
+            AssertEqualFloat(0f, UiScrollRules.SnapScroll(5f, 24f, 100f));
+            AssertEqualFloat(96f, UiScrollRules.SnapScroll(130f, 24f, 100f));
+            AssertEqualFloat(24f, UiScrollRules.SnapScroll(50f, 24f, 40f));
+            AssertEqualFloat(96f, UiScrollRules.SnapScroll(100f, 24f, 100f));
+            AssertEqualFloat(30f, UiScrollRules.SnapScroll(30f, 0f, 100f));
+            AssertEqualFloat(0f, UiScrollRules.SnapScroll(30f, 24f, 0f));
+        }
+
+        private static void TestScrollRulesAutoHideReveal()
+        {
+            Assert(UiScrollRules.ShouldRevealTracks(false, false, false, false),
+                "auto-hide off always reveals tracks");
+            Assert(!UiScrollRules.ShouldRevealTracks(true, false, false, false),
+                "auto-hide hides idle tracks");
+            Assert(UiScrollRules.ShouldRevealTracks(true, true, false, false),
+                "pointer over reveals auto-hidden tracks");
+            Assert(UiScrollRules.ShouldRevealTracks(true, false, true, false),
+                "active track drag reveals auto-hidden tracks");
+            Assert(UiScrollRules.ShouldRevealTracks(true, false, false, true),
+                "recent wheel scroll reveals auto-hidden tracks");
+        }
+
+        private static void TestScrollRulesExplicitOverflow()
+        {
+            ScrollOverflow vertical = UiScrollRules.ResolveOverflow(200f, 100f, 200f, 150f);
+            Assert(vertical.Vertical && !vertical.Horizontal, "vertical-only explicit overflow");
+
+            ScrollOverflow horizontal = UiScrollRules.ResolveOverflow(200f, 100f, 250f, 80f);
+            Assert(!horizontal.Vertical && horizontal.Horizontal, "horizontal-only explicit overflow");
+
+            ScrollOverflow both = UiScrollRules.ResolveOverflow(200f, 100f, 250f, 150f);
+            Assert(both.Vertical && both.Horizontal, "both axes explicit overflow");
+
+            ScrollOverflow noWidth = UiScrollRules.ResolveOverflow(200f, 100f, 0f, 80f);
+            Assert(!noWidth.Vertical && !noWidth.Horizontal,
+                "zero content width keeps horizontal overflow off");
+
+            ScrollOverflow verticalOff = UiScrollRules.ResolveOverflow(200f, 100f, 250f, 150f,
+                allowVertical: false);
+            Assert(!verticalOff.Vertical && verticalOff.Horizontal,
+                "vertical disabled ignores vertical overflow");
+
+            ScrollOverflow horizontalOff = UiScrollRules.ResolveOverflow(200f, 100f, 250f, 150f,
+                allowHorizontal: false);
+            Assert(horizontalOff.Vertical && !horizontalOff.Horizontal,
+                "horizontal disabled ignores horizontal overflow");
         }
 
         private static void TestScrollRulesSourceHasNoKeybindAxisInversion()

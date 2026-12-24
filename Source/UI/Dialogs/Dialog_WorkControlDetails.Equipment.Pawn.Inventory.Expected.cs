@@ -235,7 +235,7 @@ namespace OrderedWork.UI
                                 UiDragGap.ShiftedIndex(visibleFlowIndex, visibleGapIndex),
                                 columns, size), flowIndex, entries[i], entry);
                     }
-                }, true, 0f, false, requiredCardDrag.IsAny);
+                }, true, 0f, requiredCardDrag.IsAny);
             if (Event.current.type == EventType.MouseUp)
             {
                 // N19: only the card owning the pending key consumes the release;

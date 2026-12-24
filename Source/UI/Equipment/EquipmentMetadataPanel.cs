@@ -415,7 +415,7 @@ namespace OrderedWork.UI
                         }
                         listRows.Next(UiSpacing.Small);
                     }
-                }, true, contentWidth, false);
+                }, true, contentWidth);
         }
 
         private static void DrawLine(Rect row, EquipmentItemDetails.Line line,

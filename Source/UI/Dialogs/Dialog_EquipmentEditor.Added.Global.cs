@@ -241,7 +241,7 @@ namespace OrderedWork.UI
                     {
                         addedGlobalClickKey = null;
                     }
-                }, true, Mathf.Max(list.width, 240f), false, addedGlobalDrag.IsAny);
+                }, true, Mathf.Max(list.width, 240f), addedGlobalDrag.IsAny);
             if (addedGlobalDrag.Active && globalSourceEntry != null)
             {
                 string sourceKey = addedGlobalDrag.SourceKey ?? globalSourceEntry.Key;

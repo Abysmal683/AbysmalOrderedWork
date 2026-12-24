@@ -49,173 +49,189 @@ namespace OrderedWork
             int visibleCount = UiDragGap.VisibleCount(incomingCount, gapIndex, sourceIndex);
             int slots = UiDragGap.SlotCount(incomingCount, gapIndex, sourceIndex);
             int totalSlots = fixedCount + slots;
-            float maxScroll = totalSlots > 0
-                ? Mathf.Max(0f, totalSlots * SplitMergeRowHeight - area.height)
-                : 0f;
-            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
-            Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
-
-            HandleColumnWheel(area, track, maxScroll, ref scroll);
-            HandleColumnScrollbarInput(2, track, area.height, maxScroll, ref scroll);
-            ClampColumnScroll(maxScroll, ref scroll);
-
-            if (fixedCount + incomingCount == 0 && totalSlots == 0)
-            {
-                Widgets.Label(
-                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
-                DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
-                MergeDropIndex = -1;
-                return;
-            }
-
+            float contentHeight = totalSlots * SplitMergeRowHeight;
             bool overArea = area.Contains(mouse);
-            bool targetUpdated = false;
-            bool gapSlotUnderMouse = false;
-            string gapLabel = gapIndex != UiDragGap.NoGap ? DragPreviewLabel() : "";
+            bool dragThisMode = dragInMode;
+            bool dragFromOrigin = DragFromOrigin;
+            Vector2 scrollVector = new Vector2(0f, scroll);
 
-            for (int i = 0; i < fixedCount; i++)
-            {
-                float y = area.y + i * SplitMergeRowHeight - scroll;
-                if (y + SplitMergeRowHeight <= area.y || y >= area.yMax)
+            UiScrollPane.DrawCustom(area, ref scrollVector, contentHeight, 0f,
+                mergeDestColumnOwner, delegate(Rect viewport, Rect content)
                 {
-                    continue;
-                }
-                string name = existingNames![i] ?? "";
-                Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                UiZebra.Draw(row, i);
-                DrawSplitMergeRow(row, (i + 1) + ". " + name, true,
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Fixed", "(fixed)"), false);
-            }
-
-            int incomingSlot = 0;
-            for (int j = 0; j < incomingCount; j++)
-            {
-                if (UiDragGap.Hidden(j, sourceIndex, gapIndex))
-                {
-                    continue;
-                }
-                int visibleIndex = UiDragGap.VisibleIndex(j, sourceIndex, gapIndex);
-                if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
-                {
-                    float gapY = area.y + (fixedCount + incomingSlot) * SplitMergeRowHeight - scroll;
-                    Rect gapRect = new Rect(area.x + UiSpacing.Pad, gapY,
-                        contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                    if (gapY + SplitMergeRowHeight > area.y && gapY < area.yMax)
+                    if (fixedCount + incomingCount == 0 && totalSlots == 0)
                     {
-                        UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
-                            null, gapLabel);
+                        Widgets.Label(
+                            new Rect(viewport.x + UiSpacing.RowPadding, viewport.y + UiSpacing.Pad,
+                                Mathf.Max(0f, viewport.width - UiSpacing.MediumLarge),
+                                Mathf.Max(0f, viewport.height - UiSpacing.Small)),
+                            OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
+                        MergeDropIndex = -1;
+                        return;
                     }
-                    if (overArea && gapRect.Contains(mouse))
-                    {
-                        gapSlotUnderMouse = true;
-                    }
-                    incomingSlot++;
-                }
 
-                float y = area.y + (fixedCount + incomingSlot) * SplitMergeRowHeight - scroll;
-                Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                if (y + SplitMergeRowHeight > area.y && y < area.yMax)
-                {
-                    string name = incomingNames![j] ?? "";
-                    UiZebra.Draw(row, fixedCount + j);
-                    if (dragInMode && overArea && row.Contains(mouse))
-                    {
-                        DragState.Hover(new UiDragTarget(j, SplitMergeDragKeys.DestKey(name),
-                                UiDragGhost.IsBefore(row, UiDragAxis.Horizontal, mouse)),
-                            mouse);
-                        targetUpdated = true;
-                    }
-                    bool source = dragInMode && !DragFromOrigin
-                        && DragState.SourceIndex == j
-                        && string.Equals(SplitMergeDragKeys.GiverName(DragState.SourceKey), name, StringComparison.Ordinal);
-                    bool lineTargetRow = !bodyMode && dragInMode && DragState.Active
-                        && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey)
-                        && !string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestTopKey, StringComparison.Ordinal)
-                        && !string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestEndKey, StringComparison.Ordinal)
-                        && DragState.TargetIndex == j
-                        && string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestKey(name), StringComparison.Ordinal);
-                    int position = fixedCount + j + 1;
-                    DrawSplitMergeRow(row, position + ". " + name, false, null, true, source, lineTargetRow);
-                    if (lineTargetRow)
-                    {
-                        UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
-                            DragState.TargetBefore, false);
-                    }
-                    if (!source && !DragState.IsAny)
-                    {
-                        TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
-                    }
-                    if (!DragState.IsAny
-                        && current.type == EventType.MouseDown
-                        && current.button == 0
-                        && row.Contains(mouse))
-                    {
-                        BeginDrag(false, true, j, name);
-                        current.Use();
-                    }
-                }
-                incomingSlot++;
-            }
+                    string gapLabel = gapIndex != UiDragGap.NoGap ? DragPreviewLabel() : "";
+                    bool targetUpdated = false;
+                    bool gapSlotUnderMouse = false;
+                    float viewTop = scrollVector.y;
+                    float viewBottom = scrollVector.y + viewport.height;
+                    float rowWidth = Mathf.Max(0f, viewport.width - UiSpacing.RowPadding);
 
-            if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
-            {
-                float gapY = area.y + (fixedCount + incomingSlot) * SplitMergeRowHeight - scroll;
-                Rect gapRect = new Rect(area.x + UiSpacing.Pad, gapY,
-                    contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                if (gapY + SplitMergeRowHeight > area.y && gapY < area.yMax)
-                {
-                    UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
-                        null, gapLabel);
-                }
-                if (overArea && gapRect.Contains(mouse))
-                {
-                    gapSlotUnderMouse = true;
-                }
-                incomingSlot++;
-            }
+                    UiScrollPane.BeginContentGroup(viewport, content, scrollVector);
+                    try
+                    {
+                        Vector2 localMouse = Event.current.mousePosition;
+                        Vector2 screenMouse = UiScrollPane.ContentToScreen(viewport, scrollVector, localMouse);
 
-            if (dragInMode && overArea && !targetUpdated && !gapSlotUnderMouse)
-            {
-                float incomingTop = area.y + fixedCount * SplitMergeRowHeight - scroll;
-                if (mouse.y < incomingTop)
-                {
-                    DragState.Hover(new UiDragTarget(0, SplitMergeDragKeys.DestTopKey, true), mouse);
-                }
-                else
-                {
-                    DragState.Hover(new UiDragTarget(
-                            incomingCount > 0 ? incomingCount - 1 : 0,
-                            SplitMergeDragKeys.DestEndKey,
-                            incomingCount <= 0),
-                        mouse);
-                }
-            }
+                        for (int i = 0; i < fixedCount; i++)
+                        {
+                            float y = i * SplitMergeRowHeight;
+                            if (y + SplitMergeRowHeight <= viewTop || y >= viewBottom)
+                            {
+                                continue;
+                            }
+                            string name = existingNames![i] ?? "";
+                            Rect row = new Rect(UiSpacing.Pad, y, rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            UiZebra.Draw(row, i);
+                            DrawSplitMergeRow(row, (i + 1) + ". " + name, true,
+                                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Fixed", "(fixed)"), false);
+                        }
 
-            if (!bodyMode && dragInMode && DragState.Active
-                && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey))
-            {
-                if (string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestTopKey, StringComparison.Ordinal))
-                {
-                    float topY = area.y + fixedCount * SplitMergeRowHeight - scroll;
-                    Rect anchor = new Rect(area.x + UiSpacing.Pad, topY,
-                        contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                    UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
-                }
-                else if (string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestEndKey, StringComparison.Ordinal))
-                {
-                    float endY = area.y + (fixedCount + incomingSlot) * SplitMergeRowHeight - scroll;
-                    Rect anchor = new Rect(area.x + UiSpacing.Pad, endY,
-                        contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                    UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
-                }
-            }
+                        int incomingSlot = 0;
+                        for (int j = 0; j < incomingCount; j++)
+                        {
+                            if (UiDragGap.Hidden(j, sourceIndex, gapIndex))
+                            {
+                                continue;
+                            }
+                            int visibleIndex = UiDragGap.VisibleIndex(j, sourceIndex, gapIndex);
+                            if (gapIndex != UiDragGap.NoGap && visibleIndex == visibleGapIndex)
+                            {
+                                float gapY = (fixedCount + incomingSlot) * SplitMergeRowHeight;
+                                Rect gapRect = new Rect(UiSpacing.Pad, gapY,
+                                    rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                                if (gapY + SplitMergeRowHeight > viewTop && gapY < viewBottom)
+                                {
+                                    UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
+                                        null, gapLabel);
+                                }
+                                if (overArea && gapRect.Contains(localMouse))
+                                {
+                                    gapSlotUnderMouse = true;
+                                }
+                                incomingSlot++;
+                            }
 
-            MergeDropIndex = dragInMode && DragState.Active
-                && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey)
-                ? UiDragGap.InsertIndex(DragState.TargetIndex, DragState.TargetBefore)
-                : -1;
-            DrawColumnScrollbar(track, area.height, maxScroll, scroll, 2);
+                            float y = (fixedCount + incomingSlot) * SplitMergeRowHeight;
+                            Rect row = new Rect(UiSpacing.Pad, y, rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            if (y + SplitMergeRowHeight > viewTop && y < viewBottom)
+                            {
+                                string name = incomingNames![j] ?? "";
+                                UiZebra.Draw(row, fixedCount + j);
+                                if (dragThisMode && overArea && row.Contains(localMouse))
+                                {
+                                    DragState.Hover(new UiDragTarget(j, SplitMergeDragKeys.DestKey(name),
+                                            UiDragGhost.IsBefore(row, UiDragAxis.Horizontal, localMouse)),
+                                        screenMouse);
+                                    targetUpdated = true;
+                                }
+                                bool source = dragThisMode && !dragFromOrigin
+                                    && DragState.SourceIndex == j
+                                    && string.Equals(SplitMergeDragKeys.GiverName(DragState.SourceKey), name, StringComparison.Ordinal);
+                                bool lineTargetRow = !bodyMode && dragThisMode && DragState.Active
+                                    && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey)
+                                    && !string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestTopKey, StringComparison.Ordinal)
+                                    && !string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestEndKey, StringComparison.Ordinal)
+                                    && DragState.TargetIndex == j
+                                    && string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestKey(name), StringComparison.Ordinal);
+                                int position = fixedCount + j + 1;
+                                DrawSplitMergeRow(row, position + ". " + name, false, null, true, source, lineTargetRow);
+                                if (lineTargetRow)
+                                {
+                                    UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
+                                        DragState.TargetBefore, false);
+                                }
+                                if (!source && !DragState.IsAny)
+                                {
+                                    TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
+                                }
+                                if (!DragState.IsAny
+                                    && current.type == EventType.MouseDown
+                                    && current.button == 0
+                                    && row.Contains(localMouse))
+                                {
+                                    BeginDrag(false, true, j, name, screenMouse);
+                                    current.Use();
+                                }
+                            }
+                            incomingSlot++;
+                        }
+
+                        if (gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+                        {
+                            float gapY = (fixedCount + incomingSlot) * SplitMergeRowHeight;
+                            Rect gapRect = new Rect(UiSpacing.Pad, gapY,
+                                rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            if (gapY + SplitMergeRowHeight > viewTop && gapY < viewBottom)
+                            {
+                                UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
+                                    null, gapLabel);
+                            }
+                            if (overArea && gapRect.Contains(localMouse))
+                            {
+                                gapSlotUnderMouse = true;
+                            }
+                            incomingSlot++;
+                        }
+
+                        if (dragThisMode && overArea && !targetUpdated && !gapSlotUnderMouse)
+                        {
+                            float incomingTop = fixedCount * SplitMergeRowHeight;
+                            if (localMouse.y < incomingTop)
+                            {
+                                DragState.Hover(new UiDragTarget(0, SplitMergeDragKeys.DestTopKey, true), screenMouse);
+                            }
+                            else
+                            {
+                                DragState.Hover(new UiDragTarget(
+                                        incomingCount > 0 ? incomingCount - 1 : 0,
+                                        SplitMergeDragKeys.DestEndKey,
+                                        incomingCount <= 0),
+                                    screenMouse);
+                            }
+                        }
+
+                        if (!bodyMode && dragThisMode && DragState.Active
+                            && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey))
+                        {
+                            if (string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestTopKey, StringComparison.Ordinal))
+                            {
+                                float topY = fixedCount * SplitMergeRowHeight;
+                                Rect anchor = new Rect(UiSpacing.Pad, topY,
+                                    rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                                UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
+                            }
+                            else if (string.Equals(DragState.TargetKey, SplitMergeDragKeys.DestEndKey, StringComparison.Ordinal))
+                            {
+                                float endY = (fixedCount + incomingSlot) * SplitMergeRowHeight;
+                                Rect anchor = new Rect(UiSpacing.Pad, endY,
+                                    rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                                UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
+                            }
+                        }
+
+                        MergeDropIndex = dragThisMode && DragState.Active
+                            && SplitMergeDragKeys.IsDestTarget(DragState.TargetKey)
+                            ? UiDragGap.InsertIndex(DragState.TargetIndex, DragState.TargetBefore)
+                            : -1;
+                    }
+                    finally
+                    {
+                        UiScrollPane.EndContentGroup();
+                    }
+                },
+                handleWheel: true, allowVertical: true, allowHorizontal: false,
+                snapStep: SplitMergeRowHeight);
+            scroll = scrollVector.y;
         }
 
         internal void DrawGiverColumn(
@@ -269,110 +285,126 @@ namespace OrderedWork
             int visibleGapIndex = UiDragGap.VisibleGapIndex(gapIndex, -1);
             int visibleCount = UiDragGap.VisibleCount(count, gapIndex, -1);
             int slots = UiDragGap.SlotCount(count, gapIndex, -1);
-            float maxScroll = slots > 0
-                ? Mathf.Max(0f, slots * SplitMergeRowHeight - area.height)
-                : 0f;
-            float contentWidth = area.width - (maxScroll > 0f ? SplitMergeScrollbarWidth + UiSpacing.Micro : 0f);
-            Rect track = new Rect(area.xMax - SplitMergeScrollbarWidth, area.y, SplitMergeScrollbarWidth, area.height);
-
-            HandleColumnWheel(area, track, maxScroll, ref scroll);
-            HandleColumnScrollbarInput(columnId, track, area.height, maxScroll, ref scroll);
-            ClampColumnScroll(maxScroll, ref scroll);
-
-            if (!hasRows && slots == 0)
-            {
-                Widgets.Label(
-                    new Rect(area.x + UiSpacing.RowPadding, area.y + UiSpacing.Pad, contentWidth - UiSpacing.MediumLarge, area.height - UiSpacing.Small),
-                    originSide ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
-                DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
-                return;
-            }
-
-            string gapLabel = originSide ? "" : DragPreviewLabel();
-            bool originTargetSet = false;
+            float contentHeight = slots * SplitMergeRowHeight;
             bool overArea = area.Contains(mouse);
-            int slot = 0;
-            for (int i = 0; i < count; i++)
-            {
-                Rect gapRect = default(Rect);
-                if (!originSide && gapIndex != UiDragGap.NoGap && i == visibleGapIndex)
+            bool dragThisMode = dragInThisMode;
+            bool origin = originSide;
+            bool dragFromOrigin = DragFromOrigin;
+            Vector2 scrollVector = new Vector2(0f, scroll);
+            object owner = ColumnScrollOwner(originSide, mergeMode);
+
+            UiScrollPane.DrawCustom(area, ref scrollVector, contentHeight, 0f, owner,
+                delegate(Rect viewport, Rect content)
                 {
-                    float gapY = area.y + slot * SplitMergeRowHeight - scroll;
-                    gapRect = new Rect(area.x + UiSpacing.Pad, gapY,
-                        contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                    if (gapY + SplitMergeRowHeight > area.y && gapY < area.yMax)
+                    if (!hasRows && slots == 0)
                     {
-                        UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
-                            null, gapLabel);
-                    }
-                    slot++;
-                }
-
-                float y = area.y + slot * SplitMergeRowHeight - scroll;
-                Rect row = new Rect(area.x + UiSpacing.Pad, y, contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                string name = names![i];
-                if (y + SplitMergeRowHeight > area.y && y < area.yMax)
-                {
-                    UiZebra.Draw(row, i);
-                    if (originSide && dragInThisMode && !DragFromOrigin && overArea && row.Contains(mouse))
-                    {
-                        DragState.Hover(new UiDragTarget(i, SplitMergeDragKeys.OriginKey(name), true), mouse);
-                        originTargetSet = true;
-                    }
-                    bool source = dragInThisMode && DragFromOrigin == originSide
-                        && DragState.SourceIndex == i
-                        && string.Equals(SplitMergeDragKeys.GiverName(DragState.SourceKey), name, StringComparison.Ordinal);
-                    bool dropTarget = originSide && dragInThisMode && !DragFromOrigin
-                        && DragState.Active && SplitMergeDragKeys.IsOriginTarget(DragState.TargetKey)
-                        && DragState.TargetIndex == i
-                        && string.Equals(DragState.TargetKey, SplitMergeDragKeys.OriginKey(name), StringComparison.Ordinal);
-                    bool inDraft = originSide && draftNames.Contains(name);
-                    DrawSplitMergeRow(row, name, inDraft, inDraft ? draftMarker : null, true, source, dropTarget);
-
-                    if (!DragState.IsAny)
-                    {
-                        TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
+                        Widgets.Label(
+                            new Rect(viewport.x + UiSpacing.RowPadding, viewport.y + UiSpacing.Pad,
+                                Mathf.Max(0f, viewport.width - UiSpacing.MediumLarge),
+                                Mathf.Max(0f, viewport.height - UiSpacing.Small)),
+                            originSide ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
+                        return;
                     }
 
-                    if (!DragState.IsAny
-                        && current.type == EventType.MouseDown
-                        && current.button == 0
-                        && row.Contains(mouse))
+                    string gapLabel = originSide ? "" : DragPreviewLabel();
+                    bool originTargetSet = false;
+                    float viewTop = scrollVector.y;
+                    float viewBottom = scrollVector.y + viewport.height;
+                    float rowWidth = Mathf.Max(0f, viewport.width - UiSpacing.RowPadding);
+
+                    UiScrollPane.BeginContentGroup(viewport, content, scrollVector);
+                    try
                     {
-                        BeginDrag(originSide, mergeMode, i, name);
-                        current.Use();
+                        Vector2 localMouse = Event.current.mousePosition;
+                        Vector2 screenMouse = UiScrollPane.ContentToScreen(viewport, scrollVector, localMouse);
+                        int slot = 0;
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (!origin && gapIndex != UiDragGap.NoGap && i == visibleGapIndex)
+                            {
+                                float gapY = slot * SplitMergeRowHeight;
+                                Rect gapRect = new Rect(UiSpacing.Pad, gapY,
+                                    rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                                if (gapY + SplitMergeRowHeight > viewTop && gapY < viewBottom)
+                                {
+                                    UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
+                                        null, gapLabel);
+                                }
+                                slot++;
+                            }
+
+                            float y = slot * SplitMergeRowHeight;
+                            Rect row = new Rect(UiSpacing.Pad, y, rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            string name = names![i];
+                            if (y + SplitMergeRowHeight > viewTop && y < viewBottom)
+                            {
+                                UiZebra.Draw(row, i);
+                                if (origin && dragThisMode && !dragFromOrigin && overArea && row.Contains(localMouse))
+                                {
+                                    DragState.Hover(new UiDragTarget(i, SplitMergeDragKeys.OriginKey(name), true), screenMouse);
+                                    originTargetSet = true;
+                                }
+                                bool source = dragThisMode && dragFromOrigin == origin
+                                    && DragState.SourceIndex == i
+                                    && string.Equals(SplitMergeDragKeys.GiverName(DragState.SourceKey), name, StringComparison.Ordinal);
+                                bool dropTarget = origin && dragThisMode && !dragFromOrigin
+                                    && DragState.Active && SplitMergeDragKeys.IsOriginTarget(DragState.TargetKey)
+                                    && DragState.TargetIndex == i
+                                    && string.Equals(DragState.TargetKey, SplitMergeDragKeys.OriginKey(name), StringComparison.Ordinal);
+                                bool inDraft = origin && draftNames.Contains(name);
+                                DrawSplitMergeRow(row, name, inDraft, inDraft ? draftMarker : null, true, source, dropTarget);
+
+                                if (!DragState.IsAny)
+                                {
+                                    TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
+                                }
+
+                                if (!DragState.IsAny
+                                    && current.type == EventType.MouseDown
+                                    && current.button == 0
+                                    && row.Contains(localMouse))
+                                {
+                                    BeginDrag(originSide, mergeMode, i, name, screenMouse);
+                                    current.Use();
+                                }
+                            }
+                            slot++;
+                        }
+
+                        if (!origin && gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
+                        {
+                            float gapY = slot * SplitMergeRowHeight;
+                            Rect gapRect = new Rect(UiSpacing.Pad, gapY,
+                                rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            if (gapY + SplitMergeRowHeight > viewTop && gapY < viewBottom)
+                            {
+                                UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
+                                    null, gapLabel);
+                            }
+                            slot++;
+                        }
+
+                        if (!origin && !bodyMode && destTarget && DragState.Active)
+                        {
+                            float endY = slot * SplitMergeRowHeight;
+                            Rect anchor = new Rect(UiSpacing.Pad, endY,
+                                rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
+                            UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
+                        }
+
+                        if (origin && overArea && DragState.IsAny && !originTargetSet)
+                        {
+                            DragState.ClearTarget();
+                        }
                     }
-                }
-                slot++;
-            }
-
-            if (!originSide && gapIndex != UiDragGap.NoGap && visibleGapIndex == visibleCount)
-            {
-                float gapY = area.y + slot * SplitMergeRowHeight - scroll;
-                Rect gapRect = new Rect(area.x + UiSpacing.Pad, gapY,
-                    contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                if (gapY + SplitMergeRowHeight > area.y && gapY < area.yMax)
-                {
-                    UiDragGhost.DrawDestination(gapRect, UiDragAxis.Horizontal, true, true,
-                        null, gapLabel);
-                }
-                slot++;
-            }
-
-            if (!originSide && !bodyMode && destTarget && DragState.Active)
-            {
-                float endY = area.y + slot * SplitMergeRowHeight - scroll;
-                Rect anchor = new Rect(area.x + UiSpacing.Pad, endY,
-                    contentWidth - UiSpacing.RowPadding, SplitMergeRowHeight - UiSpacing.Micro);
-                UiDragGhost.DrawDestination(anchor, UiDragAxis.Horizontal, true, false);
-            }
-
-            if (originSide && overArea && DragState.IsAny && !originTargetSet)
-            {
-                DragState.ClearTarget();
-            }
-
-            DrawColumnScrollbar(track, area.height, maxScroll, scroll, columnId);
+                    finally
+                    {
+                        UiScrollPane.EndContentGroup();
+                    }
+                },
+                handleWheel: true, allowVertical: true, allowHorizontal: false,
+                snapStep: SplitMergeRowHeight);
+            scroll = scrollVector.y;
         }
 
         internal string DragPreviewLabel()
@@ -405,100 +437,6 @@ namespace OrderedWork
                 return (fixedCount + position + 1) + ". " + giver;
             }
             return giver;
-        }
-
-        private static void HandleColumnWheel(Rect area, Rect track, float maxScroll, ref float scroll)
-        {
-            if (maxScroll <= 0f)
-            {
-                return;
-            }
-
-            Event current = Event.current;
-            if (current.type != EventType.ScrollWheel)
-            {
-                return;
-            }
-
-            bool ctrl = current.control || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            bool overTrack = track.Contains(current.mousePosition);
-            bool ctrlOverColumn = ctrl && Mouse.IsOver(area);
-            if (!overTrack && !ctrlOverColumn)
-            {
-                // Not ours: leave the event alone so the outer settings scroll handles the wheel.
-                return;
-            }
-
-            OrderedWorkMod.ApplyWheelStep(current, maxScroll, ref scroll, SplitMergeRowHeight);
-            current.Use();
-        }
-
-        private void HandleColumnScrollbarInput(int columnId, Rect track, float visibleHeight, float maxScroll, ref float scroll)
-        {
-            if (maxScroll <= 0f)
-            {
-                if (ScrollDragColumn == columnId)
-                {
-                    ScrollDragColumn = 0;
-                }
-                return;
-            }
-
-            Event current = Event.current;
-            if (current.type == EventType.MouseDown && current.button == 0 && track.Contains(current.mousePosition))
-            {
-                ScrollDragColumn = columnId;
-                UpdateColumnScrollFromMouse(track, visibleHeight, maxScroll, current.mousePosition.y, ref scroll);
-                current.Use();
-            }
-            else if (ScrollDragColumn == columnId && current.type == EventType.MouseDrag)
-            {
-                UpdateColumnScrollFromMouse(track, visibleHeight, maxScroll, current.mousePosition.y, ref scroll);
-                current.Use();
-            }
-            else if (ScrollDragColumn == columnId && current.type == EventType.MouseUp)
-            {
-                ScrollDragColumn = 0;
-                current.Use();
-            }
-        }
-
-        private static void UpdateColumnScrollFromMouse(Rect track, float visibleHeight, float maxScroll, float mouseY, ref float scroll)
-        {
-            float contentHeight = visibleHeight + maxScroll;
-            float thumbHeight = Mathf.Clamp(track.height * (visibleHeight / contentHeight), 20f, track.height);
-            float travel = track.height - thumbHeight;
-            float t = travel <= 0f ? 0f : (mouseY - track.y - thumbHeight * 0.5f) / travel;
-            scroll = Mathf.Clamp01(t) * maxScroll;
-        }
-
-        private static void ClampColumnScroll(float maxScroll, ref float scroll)
-        {
-            // Keep scroll on whole rows so no row is ever drawn half-clipped.
-            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
-            scroll = Mathf.Floor(scroll / SplitMergeRowHeight) * SplitMergeRowHeight;
-            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
-        }
-
-        private void DrawColumnScrollbar(Rect track, float visibleHeight, float maxScroll, float scroll, int columnId)
-        {
-            if (maxScroll <= 0f)
-            {
-                return;
-            }
-
-            Widgets.DrawBoxSolid(track, new Color(0.05f, 0.05f, 0.06f, 0.80f));
-            float contentHeight = visibleHeight + maxScroll;
-            float thumbHeight = Mathf.Clamp(track.height * (visibleHeight / contentHeight), 20f, track.height);
-            float travel = track.height - thumbHeight;
-            float t = Mathf.Clamp01(scroll / maxScroll);
-            Rect thumb = new Rect(track.x + 1f, track.y + travel * t, track.width - UiSpacing.Micro, thumbHeight);
-            bool active = ScrollDragColumn == columnId;
-            Color color = active || Mouse.IsOver(thumb)
-                ? new Color(0.72f, 0.80f, 0.92f, 1f)
-                : new Color(0.48f, 0.53f, 0.60f, 0.95f);
-            Widgets.DrawBoxSolid(thumb, color);
-            TooltipHandler.TipRegion(track, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ScrollbarTip", "Scrollbar: drag it, or Ctrl+wheel over this column. A plain wheel scrolls the settings."));
         }
 
         private void DrawSplitMergeRow(Rect row, string giverName, bool inDraft, string? draftMarker,

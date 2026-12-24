@@ -76,7 +76,7 @@ namespace OrderedWork.UI
                             T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
                                 "New group open: pick its items in Addable."));
                         Text.Font = GameFont.Small;
-                    }, true, 0f, false, false);
+                    }, true, 0f);
                 return;
             }
             HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
@@ -248,7 +248,7 @@ namespace OrderedWork.UI
                         UiDragGhost.DrawDestination(new Rect(view.x, y, width, rowHeight),
                             UiDragAxis.Horizontal, true, true, gapIcon, gapLabel);
                     }
-                }, true, 0f, false, requiredLocalDrag.IsAny);
+                }, true, 0f, requiredLocalDrag.IsAny);
             string? localSourceDef = requiredLocalDrag.SourceKey;
             if (requiredLocalDrag.Active && !string.IsNullOrEmpty(localSourceDef))
             {

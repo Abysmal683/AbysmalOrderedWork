@@ -207,7 +207,7 @@ namespace OrderedWork.UI
                         UiDragGhost.DrawDestination(rows.Next(), UiDragAxis.Horizontal,
                             true, true, gapIcon, gapLabel);
                     }
-                }, true, Mathf.Max(list.width, 240f), false, addedLocalWeaponDrag.IsAny);
+                }, true, Mathf.Max(list.width, 240f), addedLocalWeaponDrag.IsAny);
             if (addedLocalWeaponDrag.Active && weaponSourceDef != null)
             {
                 string sourceDef = weaponSourceDef;

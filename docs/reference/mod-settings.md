@@ -9,7 +9,7 @@ status: current
 
 # Mod Settings — six module-centered tabs
 
-Last reviewed: **2026-12-23** (six module-centered tabs: General, Equipment, WorkType, Focus, Zones, Advanced).
+Last reviewed: **2026-12-23** (scroll unification T2/T3 part B: candidate lists, giver/merge columns and Order columns share the scroll core with uniform tracks, overflow-only gutters and row snapping, no Ctrl+wheel exception; suite 352; six module-centered tabs: General, Equipment, WorkType, Focus, Zones, Advanced).
 
 ## Mod Settings window
 
@@ -31,17 +31,17 @@ Last reviewed: **2026-12-23** (six module-centered tabs: General, Equipment, Wor
 
 - The editor under `WorkType → Split / Merge / Order` has `Split` / `Merge` / `Order` modes. Split and Merge use two columns with the left column always **Origin**; the right header is `Split destination` or `Destination`.
 - Split and Merge action buttons expose tooltips. `Add split`, `Merge selected`, `Merge all` and `Cancel draft` explain their effect on hover.
-- Candidate lists and the Order editor columns show at most **10 rows**. Candidate lists use the shared scroll core: the hovered list scrolls with the plain wheel (falling back to horizontal only when vertical cannot scroll), Shift+wheel scrolls horizontally when available (falling back vertically), and a plain wheel outside the list scrolls the outer settings page. Nested lists take wheel priority and migrated lists have no Ctrl+wheel exception. The Split/Merge/Order giver columns keep their dedicated column scrollbar/input path until the remaining surfaces migrate.
+- Candidate lists, the Order editor columns and the Split/Merge giver/merge destination columns show at most **10 rows**. All of them use the shared scroll core: the hovered list or column scrolls with the plain wheel (falling back to horizontal only when vertical cannot scroll), Shift+wheel scrolls horizontally when available (falling back vertically), and a plain wheel outside the list/columns scrolls the outer settings page. Nested lists take wheel priority and there is no Ctrl+wheel exception. Giver/merge columns use the same thin external track, reserve the gutter only on overflow, snap to whole rows and preserve drag/drop geometry.
 - Right-click a WorkType order row to toggle hidden. Hidden entries show `[hidden]`, stay in config order and remain available to Split/Merge/Order, but disappear from Work tab and Work Control. The WorkType tab shows a short hint explaining this.
 - Merge destination = existing target Givers marked `(fixed)` at the top, then incoming origin Givers, which are draggable and reorderable.
-- Each Giver column has a 6 px scrollbar with a draggable thumb and a hint tooltip.
+- Each Giver column has the shared 12 px external scrollbar with a draggable thumb and the shared hover colors; the dead custom scrollbar hint key was removed and the editor tip explains the plain/Shift wheel contract.
 - Drafts are UI-only and are not persisted. Saved profile entries are applied by the profile pipeline and are safe across restart.
 - Split metadata: `Label`, `Action word` and `Description` are editable. `defName` and `Base` are immutable. `Action word` maps to `gerundLabel`; blank falls back to the name.
 - Split rows provide `Edit` and two-step `Delete`. Delete returns Givers to `Base` and is blocked when `Base` is missing.
 - Merge and Order candidate rows provide `Revert` with two-step confirmation. Merge returns extra Givers to their reference owner and restores the selected WorkType; Order restores the reference sequence.
 - There are no persistent `Reset split`, `Reset merge` or `Reset order` buttons. Use split `Delete` or candidate-row `Revert`.
 - `Reset config mod all` in `General → Danger zone` clears UI settings, colors, toggles, passion weights and drafts, then rebuilds the active profile from `reference.json`. Other profile, pending and reference JSON files are not deleted; pawn priorities are untouched.
-- The outer settings scroll uses `UiScrollPane` with the shared external overflow-only track and is sized from `Listing_Standard.CurHeight` per tab, so each tab only spans its current content (`SettingsTabScrollState`). Nested Profiles and SplitMerge candidate lists handle the wheel before the outer page.
+- The outer settings scroll uses `UiScrollPane` with the shared external overflow-only track and is sized from `Listing_Standard.CurHeight` per tab, so each tab only spans its current content (`SettingsTabScrollState`). Nested Profiles, SplitMerge lists and columns, and the Order editor handle the wheel before the outer page.
 
 ## Component ownership
 

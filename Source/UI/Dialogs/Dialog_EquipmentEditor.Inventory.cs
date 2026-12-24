@@ -130,7 +130,7 @@ namespace OrderedWork.UI
                     DrawAddInventoryCard(view,
                         UiDragGap.ShiftedIndex(visibleGroupCount, visibleGapIndex),
                         columns, size);
-                }, true, 0f, false, inventoryCardDrag.IsAny);
+                }, true, 0f, inventoryCardDrag.IsAny);
             DrawInventoryCardGhost(size);
         }
 

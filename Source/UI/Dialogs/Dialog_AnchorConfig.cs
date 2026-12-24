@@ -221,7 +221,7 @@ namespace OrderedWork.UI
                             Mathf.Max(0f, row.width - 32f), 22f),
                             def.labelShort);
                     }
-                }, true, 0f, false);
+                }, true, 0f);
         }
 
         private void SetDraftSelected(List<WorkTypeDef> all, string defName,

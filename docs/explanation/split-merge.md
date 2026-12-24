@@ -9,7 +9,7 @@ status: current
 
 # Split / Merge / Order editor — scope
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-23** (columns moved to the shared scroll core with row-height snap, overflow-only external tracks and no Ctrl+wheel exception).
 
 
 Status: implemented in Mod Settings. The `WorkType` tab holds the WorkType order and the three-mode `Split / Merge / Order` editor. The editor is profile-backed; drafts are UI-only.
@@ -20,7 +20,7 @@ Status: implemented in Mod Settings. The `WorkType` tab holds the WorkType order
 - Split and Merge use two columns:
   - Left: **Origin** WorkType selector and its Givers.
   - Right: the destination list.
-- Lists and columns show at most **10 rows**. A scrollbar and `Ctrl+wheel` scroll the hovered list or column; a plain wheel scrolls the outer settings.
+- Lists and columns show at most **10 rows**. All lists and columns use the shared scroll core: plain wheel scrolls the hovered list or column (vertical fallback when it only scrolls horizontally), Shift+wheel scrolls horizontally when available (vertical fallback), and a plain wheel outside the lists/columns scrolls the outer settings. Tracks are the same thin external visuals, appear only on overflow, and giver/merge columns snap to whole rows. There is no Ctrl+wheel exception.
 - Candidate lists appear below the editor warnings/actions.
 - Action buttons have tooltips explaining their effect.
 - `Cancel draft` only clears unsaved draft state. It never changes a saved profile entry.
