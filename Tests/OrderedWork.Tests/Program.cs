@@ -202,6 +202,9 @@ namespace OrderedWork.Tests
             Run("Focus transfer UI wiring and localization stay connected", TestFocusTransferUiWiringAndLocalization);
             Run("R3 update existing global export wiring and localization stay connected", TestUpdateGlobalExportWiringAndLocalization);
             Run("R3 update existing global export preserves target identity content and warnings", TestUpdateGlobalExportBackendPreservesTargetAndWarnings);
+            Run("R3 global schedule and focus library backend creates updates deletes and replaces", TestGlobalPresetLibraryBackend);
+            Run("R3 global preset previews summarize stored schedule and focus values", TestGlobalPresetPreviewHelpers);
+            Run("R3 global schedule and focus managers editors wiring and localization stay connected", TestGlobalPresetManagersAndEditorsWiring);
             Run("Focus per-save lifecycle source guards pin Scribe store and cache invalidation", TestFocusPerSaveLifecycleSourceGuards);
             Run("Global config snapshot round-trips every global section without save-local fields", TestGlobalConfigSnapshotRoundTrip);
             Run("Global config settings normalize modes colors lists and clamps", TestGlobalConfigSettingsNormalize);
@@ -1358,7 +1361,7 @@ namespace OrderedWork.Tests
             AssertEqual("OrderedWork.Config.SettingsTab.Scheduler",
                 SettingsTabs.LabelKey((int)SettingsModuleTab.SchedulerFocus));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(20, allSections.Length);
+            AssertEqual(22, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             Assert(allSections.Contains("equipment-auto-import-tags"),
@@ -1372,6 +1375,8 @@ namespace OrderedWork.Tests
             AssertEqual(1, allSections.Count(key => key == "equipment-auto-import-tags"));
             AssertEqual(1, allSections.Count(key => key == "scheduler-auto-import"));
             AssertEqual(1, allSections.Count(key => key == "focus-auto-import"));
+            AssertEqual(1, allSections.Count(key => key == "scheduler-global-presets"));
+            AssertEqual(1, allSections.Count(key => key == "focus-global-presets"));
             AssertEqual(1, allSections.Count(key => key == "equipment-global-tags"));
             AssertEqual(1, allSections.Count(key => key == "work-type-clothing-tags"));
             AssertEqual(1, allSections.Count(key => key == "general-global-config"));
@@ -1394,6 +1399,10 @@ namespace OrderedWork.Tests
                     && settingsTabs.IndexOf("SchedulerAutoImportSection = \"scheduler-auto-import\"",
                         StringComparison.Ordinal) >= 0
                     && settingsTabs.IndexOf("FocusAutoImportSection = \"focus-auto-import\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("SchedulerGlobalPresetsSection = \"scheduler-global-presets\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("FocusGlobalPresetsSection = \"focus-global-presets\"",
                         StringComparison.Ordinal) >= 0
                     && settingsTabs.IndexOf("AutoImportSection = \"general-auto-import\"",
                         StringComparison.Ordinal) < 0,
@@ -11733,14 +11742,16 @@ namespace OrderedWork.Tests
             {
                 "scheduler-focus",
                 "scheduler-auto-import",
-                "focus-auto-import"
+                "scheduler-global-presets",
+                "focus-auto-import",
+                "focus-global-presets"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
             AssertSequence(new[] { "general-safezones" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.ZonesSafeZones));
             AssertSequence(new[] { "general-diagnostics", "general-global-config" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(20, allSections.Length);
+            AssertEqual(22, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -18709,6 +18720,771 @@ namespace OrderedWork.Tests
                     Directory.Delete(root, true);
                 }
             }
+        }
+
+        private static void TestGlobalPresetLibraryBackend()
+        {
+            string root = Path.Combine(Path.GetTempPath(),
+                "OrderedWork-GlobalPresetBackendTests", Guid.NewGuid().ToString("N"));
+            string scheduleLibrary = Path.Combine(root, "schedules");
+            string focusLibrary = Path.Combine(root, "focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                SchedulePresetJsonStore scheduleStore =
+                    new SchedulePresetJsonStore(scheduleLibrary);
+                Assert(scheduleStore.Save(ScheduleTestPreset("sched-target",
+                    "Existing Schedule", "Sleep", "Sleep")), "schedule target saves");
+                Assert(scheduleStore.Save(ScheduleTestPreset("sched-other",
+                    "Other Schedule", "Anything")), "schedule other saves");
+                string scheduleTargetPath = scheduleStore.PathFor("sched-target");
+                string scheduleOtherPath = scheduleStore.PathFor("sched-other");
+                SchedulePresetSnapshotService scheduleService =
+                    new SchedulePresetSnapshotService(scheduleLibrary, backups,
+                        saveGlobal: data => scheduleStore.Save(data),
+                        deleteGlobal: id => scheduleStore.Delete(id));
+                Func<string, bool> scheduleKnown = name =>
+                    name == "Sleep" || name == "Anything" || name == "Work";
+
+                SchedulePresetData scheduleSource = ScheduleTestPreset("local-id",
+                    "  New Schedule  ", "Work", "MissingAssign");
+                ExportSchedulePresetResult created = scheduleService.CreateGlobalPreset(
+                    scheduleSource, "  New Schedule  ", scheduleKnown);
+                Assert(created.Success, "global schedule create succeeds: " + created.Message);
+                Assert(!created.ReplacedExisting, "create reports a new record");
+                AssertEqual("New Schedule", created.GlobalName);
+                Assert(!string.IsNullOrWhiteSpace(created.GlobalId)
+                        && created.GlobalId != "local-id"
+                        && created.GlobalId != "sched-target"
+                        && created.GlobalId != "sched-other",
+                    "create assigns a fresh global id");
+                Assert(created.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingAssign"),
+                    "create reports missing assignment defs");
+                SchedulePresetData createdRecord = scheduleStore.TryLoadById(created.GlobalId);
+                Assert(createdRecord != null && createdRecord.Name == "New Schedule"
+                        && createdRecord.Slots[0] == "Work"
+                        && createdRecord.Slots[1] == "MissingAssign",
+                    "created global schedule persists normalized content");
+                AssertEqual("local-id", scheduleSource.Id);
+                AssertEqual("  New Schedule  ", scheduleSource.Name);
+                int scheduleCount = Directory.GetFiles(scheduleLibrary, "*.json").Length;
+                ExportSchedulePresetResult badName = scheduleService.CreateGlobalPreset(
+                    ScheduleTestPreset("bad-id", "Bad/Name"), null, scheduleKnown);
+                Assert(!badName.Success, "unsafe global schedule name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, badName.ErrorCode);
+                Assert(badName.NameError != SaveNameError.None, "bad name reports name error");
+                AssertEqual(scheduleCount,
+                    Directory.GetFiles(scheduleLibrary, "*.json").Length);
+                ExportSchedulePresetResult duplicate = scheduleService.CreateGlobalPreset(
+                    ScheduleTestPreset("dup-id", "  New Schedule  "), " New Schedule ",
+                    scheduleKnown);
+                Assert(!duplicate.Success, "trimmed duplicate name is rejected");
+                AssertEqual(SnapshotTransferCode.NameConflict, duplicate.ErrorCode);
+                AssertEqual(created.GlobalId, duplicate.ConflictId);
+                AssertEqual(scheduleCount,
+                    Directory.GetFiles(scheduleLibrary, "*.json").Length);
+                ExportSchedulePresetResult caseVariant = scheduleService.CreateGlobalPreset(
+                    ScheduleTestPreset("case-id", "new schedule"), "new schedule",
+                    scheduleKnown);
+                Assert(caseVariant.Success,
+                    "exact case variants stay valid and distinct: " + caseVariant.Message);
+
+                SchedulePresetData scheduleUpdate = ScheduleTestPreset("ignored-update",
+                    "  Renamed Schedule  ", "Work", "MissingAssign");
+                ExportSchedulePresetResult updated = scheduleService.UpdateGlobalPreset(
+                    "sched-target", scheduleUpdate, "  Renamed Schedule  ", scheduleKnown);
+                Assert(updated.Success, "global schedule update succeeds: " + updated.Message);
+                Assert(updated.ReplacedExisting, "update reports replacement");
+                AssertEqual("sched-target", updated.GlobalId);
+                AssertEqual("Renamed Schedule", updated.GlobalName);
+                Assert(updated.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingAssign"),
+                    "update reports missing assignment defs");
+                SchedulePresetData updatedRecord = scheduleStore.TryLoadById("sched-target");
+                Assert(updatedRecord != null && updatedRecord.Id == "sched-target"
+                        && updatedRecord.Name == "Renamed Schedule"
+                        && updatedRecord.Slots[0] == "Work"
+                        && updatedRecord.Slots[1] == "MissingAssign",
+                    "update preserves the target id while replacing content and name");
+                Assert(!File.Exists(scheduleStore.PathFor("ignored-update")),
+                    "update never creates a record under the source id");
+                Assert(File.Exists(scheduleTargetPath + ".bak"),
+                    "update keeps the library backup mechanism");
+                AssertEqual("ignored-update", scheduleUpdate.Id);
+                AssertEqual("  Renamed Schedule  ", scheduleUpdate.Name);
+                string targetAfterUpdate = File.ReadAllText(scheduleTargetPath);
+                ExportSchedulePresetResult updateConflict = scheduleService.UpdateGlobalPreset(
+                    "sched-target", scheduleUpdate, "Other Schedule", scheduleKnown);
+                Assert(!updateConflict.Success, "update name conflict is rejected");
+                AssertEqual(SnapshotTransferCode.NameConflict, updateConflict.ErrorCode);
+                AssertEqual("sched-other", updateConflict.ConflictId);
+                Assert(targetAfterUpdate == File.ReadAllText(scheduleTargetPath),
+                    "failed update leaves the target file unchanged");
+                ExportSchedulePresetResult updateMissing = scheduleService.UpdateGlobalPreset(
+                    "missing-target", scheduleUpdate, "Renamed Schedule", scheduleKnown);
+                Assert(!updateMissing.Success, "update missing target aborts");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, updateMissing.ErrorCode);
+
+                string scheduleOtherBefore = File.ReadAllText(scheduleOtherPath);
+                ReplaceSchedulePresetResult unconfirmed =
+                    scheduleService.ReplaceGlobalPresetContent("sched-target",
+                        "sched-other", confirmReplace: false, scheduleKnown);
+                Assert(!unconfirmed.Success, "global replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired,
+                    unconfirmed.ErrorCode);
+                Assert(targetAfterUpdate == File.ReadAllText(scheduleTargetPath),
+                    "unconfirmed replace leaves the target unchanged");
+                ReplaceSchedulePresetResult replaced =
+                    scheduleService.ReplaceGlobalPresetContent("sched-target",
+                        "sched-other", confirmReplace: true, scheduleKnown);
+                Assert(replaced.Success, "global replace succeeds: " + replaced.Message);
+                AssertEqual("sched-target", replaced.TargetId);
+                AssertEqual("Renamed Schedule", replaced.TargetName);
+                AssertEqual("sched-other", replaced.GlobalId);
+                AssertEqual("Other Schedule", replaced.GlobalName);
+                SchedulePresetData replacedRecord = scheduleStore.TryLoadById("sched-target");
+                Assert(replacedRecord != null && replacedRecord.Id == "sched-target"
+                        && replacedRecord.Name == "Renamed Schedule"
+                        && replacedRecord.Slots[0] == "Anything"
+                        && replacedRecord.Slots[1] == "Anything",
+                    "global replace preserves target name and id with source content");
+                Assert(scheduleOtherBefore == File.ReadAllText(scheduleOtherPath),
+                    "global replace leaves the source file unchanged");
+
+                Assert(scheduleService.DeleteGlobalPreset("sched-other", out string deleteCode,
+                        out string deleteMessage),
+                    "global schedule delete succeeds: " + deleteMessage);
+                AssertEqual(SnapshotTransferCode.None, deleteCode);
+                Assert(!File.Exists(scheduleOtherPath), "deleted global schedule file is gone");
+                Assert(File.Exists(scheduleTargetPath),
+                    "delete leaves other global schedule files untouched");
+                Assert(!scheduleService.DeleteGlobalPreset("sched-other", out string missingDelete,
+                        out _), "deleting a missing global schedule fails");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingDelete);
+
+                string brokenPath = Path.Combine(scheduleLibrary, "broken.json");
+                File.WriteAllText(brokenPath, "{ broken");
+                string brokenBefore = File.ReadAllText(brokenPath);
+                string targetBeforeBroken = File.ReadAllText(scheduleTargetPath);
+                ExportSchedulePresetResult blocked = scheduleService.CreateGlobalPreset(
+                    ScheduleTestPreset("blocked-id", "Blocked"), null, scheduleKnown);
+                Assert(!blocked.Success, "create aborts on malformed library files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, blocked.ErrorCode);
+                Assert(!File.Exists(scheduleStore.PathFor("blocked-id")),
+                    "aborted create writes no file");
+                ReplaceSchedulePresetResult brokenReplace =
+                    scheduleService.ReplaceGlobalPresetContent("sched-target", "broken",
+                        confirmReplace: true, scheduleKnown);
+                Assert(!brokenReplace.Success, "replace from malformed global aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenReplace.ErrorCode);
+                Assert(targetBeforeBroken == File.ReadAllText(scheduleTargetPath),
+                    "aborted replace leaves the target unchanged");
+                Assert(!scheduleService.DeleteGlobalPreset("broken", out string brokenDelete,
+                        out _), "delete rejects malformed global files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenDelete);
+                Assert(brokenBefore == File.ReadAllText(brokenPath),
+                    "aborted delete leaves malformed files untouched");
+
+                FocusPresetJsonStore focusStore = new FocusPresetJsonStore(focusLibrary);
+                Assert(focusStore.Save(FocusTestPreset("focus-target",
+                    "Existing Focus", "Cook", "Cook")), "focus target saves");
+                Assert(focusStore.Save(FocusTestPreset("focus-other",
+                    "Other Focus", "Sleep")), "focus other saves");
+                string focusTargetPath = focusStore.PathFor("focus-target");
+                string focusOtherPath = focusStore.PathFor("focus-other");
+                FocusPresetSnapshotService focusService = new FocusPresetSnapshotService(
+                    focusLibrary, backups,
+                    saveGlobal: data => focusStore.Save(data),
+                    deleteGlobal: id => focusStore.Delete(id));
+                Func<string, bool> focusKnown = name =>
+                    name == "Cook" || name == "Sleep" || name == "Doctor";
+
+                FocusPresetData focusSource = FocusTestPreset("local-focus-id",
+                    "  New Focus  ", "Doctor", "MissingWork");
+                ExportFocusPresetResult focusCreated = focusService.CreateGlobalPreset(
+                    focusSource, "  New Focus  ", focusKnown);
+                Assert(focusCreated.Success,
+                    "global focus create succeeds: " + focusCreated.Message);
+                AssertEqual("New Focus", focusCreated.GlobalName);
+                Assert(focusCreated.GlobalId != "local-focus-id"
+                        && focusCreated.GlobalId != "focus-target"
+                        && focusCreated.GlobalId != "focus-other",
+                    "focus create assigns a fresh global id");
+                Assert(focusCreated.Warnings.Any(warning =>
+                        warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingWork"),
+                    "focus create reports missing WorkType defs");
+                FocusPresetData focusCreatedRecord =
+                    focusStore.TryLoadById(focusCreated.GlobalId);
+                Assert(focusCreatedRecord != null
+                        && focusCreatedRecord.Name == "New Focus"
+                        && focusCreatedRecord.Slots[0].SequenceEqual(
+                            new[] { "Doctor", "MissingWork" }),
+                    "created global focus keeps ordered unknown WorkType entries");
+                AssertEqual("local-focus-id", focusSource.Id);
+                AssertEqual("  New Focus  ", focusSource.Name);
+                int focusCount = Directory.GetFiles(focusLibrary, "*.json").Length;
+                ExportFocusPresetResult focusBadName = focusService.CreateGlobalPreset(
+                    FocusTestPreset("focus-bad", "Bad:Name"), null, focusKnown);
+                Assert(!focusBadName.Success, "unsafe global focus name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, focusBadName.ErrorCode);
+                AssertEqual(focusCount, Directory.GetFiles(focusLibrary, "*.json").Length);
+                ExportFocusPresetResult focusDuplicate = focusService.CreateGlobalPreset(
+                    FocusTestPreset("focus-dup", "New Focus"), " New Focus ", focusKnown);
+                Assert(!focusDuplicate.Success, "duplicate focus name is rejected");
+                AssertEqual(SnapshotTransferCode.NameConflict, focusDuplicate.ErrorCode);
+                AssertEqual(focusCreated.GlobalId, focusDuplicate.ConflictId);
+
+                FocusPresetData focusUpdate = FocusTestPreset("ignored-focus-update",
+                    "  Renamed Focus  ", "Doctor", "MissingWork");
+                ExportFocusPresetResult focusUpdated = focusService.UpdateGlobalPreset(
+                    "focus-target", focusUpdate, " Renamed Focus ", focusKnown);
+                Assert(focusUpdated.Success,
+                    "global focus update succeeds: " + focusUpdated.Message);
+                AssertEqual("focus-target", focusUpdated.GlobalId);
+                AssertEqual("Renamed Focus", focusUpdated.GlobalName);
+                Assert(focusUpdated.Warnings.Any(warning =>
+                        warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingWork"),
+                    "focus update reports missing WorkType defs");
+                FocusPresetData focusUpdatedRecord =
+                    focusStore.TryLoadById("focus-target");
+                Assert(focusUpdatedRecord != null
+                        && focusUpdatedRecord.Id == "focus-target"
+                        && focusUpdatedRecord.Name == "Renamed Focus"
+                        && focusUpdatedRecord.Slots[0].SequenceEqual(
+                            new[] { "Doctor", "MissingWork" }),
+                    "focus update preserves id and replaces name and content");
+                Assert(!File.Exists(focusStore.PathFor("ignored-focus-update")),
+                    "focus update never writes the source id path");
+                Assert(File.Exists(focusTargetPath + ".bak"),
+                    "focus update keeps the library backup mechanism");
+                string focusTargetAfterUpdate = File.ReadAllText(focusTargetPath);
+                ExportFocusPresetResult focusUpdateConflict = focusService.UpdateGlobalPreset(
+                    "focus-target", focusUpdate, "Other Focus", focusKnown);
+                Assert(!focusUpdateConflict.Success, "focus update name conflict is rejected");
+                AssertEqual(SnapshotTransferCode.NameConflict,
+                    focusUpdateConflict.ErrorCode);
+                AssertEqual("focus-other", focusUpdateConflict.ConflictId);
+                Assert(focusTargetAfterUpdate == File.ReadAllText(focusTargetPath),
+                    "failed focus update leaves the target unchanged");
+
+                string focusOtherBefore = File.ReadAllText(focusOtherPath);
+                ReplaceFocusPresetResult focusUnconfirmed =
+                    focusService.ReplaceGlobalPresetContent("focus-target",
+                        "focus-other", confirmReplace: false, focusKnown);
+                Assert(!focusUnconfirmed.Success, "focus global replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired,
+                    focusUnconfirmed.ErrorCode);
+                ReplaceFocusPresetResult focusReplaced =
+                    focusService.ReplaceGlobalPresetContent("focus-target",
+                        "focus-other", confirmReplace: true, focusKnown);
+                Assert(focusReplaced.Success,
+                    "focus global replace succeeds: " + focusReplaced.Message);
+                AssertEqual("focus-target", focusReplaced.TargetId);
+                AssertEqual("Renamed Focus", focusReplaced.TargetName);
+                AssertEqual("focus-other", focusReplaced.GlobalId);
+                AssertEqual("Other Focus", focusReplaced.GlobalName);
+                FocusPresetData focusReplacedRecord =
+                    focusStore.TryLoadById("focus-target");
+                Assert(focusReplacedRecord != null
+                        && focusReplacedRecord.Id == "focus-target"
+                        && focusReplacedRecord.Name == "Renamed Focus"
+                        && focusReplacedRecord.Slots[0].SequenceEqual(new[] { "Sleep" }),
+                    "focus global replace preserves target identity with source content");
+                Assert(focusOtherBefore == File.ReadAllText(focusOtherPath),
+                    "focus global replace leaves source file unchanged");
+
+                Assert(focusService.DeleteGlobalPreset("focus-other", out _,
+                        out string focusDeleteMessage),
+                    "global focus delete succeeds: " + focusDeleteMessage);
+                Assert(!File.Exists(focusOtherPath), "deleted global focus file is gone");
+                Assert(File.Exists(focusTargetPath),
+                    "focus delete leaves other files untouched");
+                Assert(!focusService.DeleteGlobalPreset("focus-other", out string focusMissing,
+                        out _), "deleting missing focus fails");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, focusMissing);
+
+                string focusBrokenPath = Path.Combine(focusLibrary, "broken.json");
+                File.WriteAllText(focusBrokenPath, "[]");
+                string focusBrokenBefore = File.ReadAllText(focusBrokenPath);
+                string focusTargetBeforeBroken = File.ReadAllText(focusTargetPath);
+                ExportFocusPresetResult focusBlocked = focusService.CreateGlobalPreset(
+                    FocusTestPreset("focus-blocked", "Blocked"), null, focusKnown);
+                Assert(!focusBlocked.Success, "focus create aborts on malformed library files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, focusBlocked.ErrorCode);
+                ReplaceFocusPresetResult focusBrokenReplace =
+                    focusService.ReplaceGlobalPresetContent("focus-target", "broken",
+                        confirmReplace: true, focusKnown);
+                Assert(!focusBrokenReplace.Success, "focus replace from malformed aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, focusBrokenReplace.ErrorCode);
+                Assert(focusTargetBeforeBroken == File.ReadAllText(focusTargetPath),
+                    "aborted focus replace leaves target unchanged");
+                Assert(!focusService.DeleteGlobalPreset("broken", out string focusBrokenDelete,
+                        out _), "focus delete rejects malformed files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, focusBrokenDelete);
+                Assert(focusBrokenBefore == File.ReadAllText(focusBrokenPath),
+                    "aborted focus delete leaves malformed file untouched");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalPresetPreviewHelpers()
+        {
+            SchedulePresetData schedule = ScheduleTestPreset("preview", "Preview");
+            schedule.Slots[0] = "Sleep";
+            schedule.Slots[1] = "Sleep";
+            schedule.Slots[2] = "";
+            schedule.Slots[3] = "MissingAssign";
+            AssertEqual("00-01 Sleep · 02 — · 03 MissingAssign · 04-23 Anything",
+                SchedulePresetPreview.Describe(schedule));
+            AssertEqual("00-23 Anything", SchedulePresetPreview.Describe(
+                ScheduleTestPreset("all", "All")));
+            AssertEqual("", SchedulePresetPreview.Describe(null));
+
+            FocusPresetData focus = FocusTestPreset("preview-focus", "Preview",
+                "Cook", "Doctor");
+            focus.Slots[5] = new List<string> { "Sleep" };
+            focus.Slots[23] = new List<string> { "MissingWork" };
+            AssertEqual("00 Cook > Doctor · 05 Sleep · 23 MissingWork",
+                FocusPresetPreview.Describe(focus));
+            AssertEqual("Sleep", FocusPresetPreview.HourDescribe(focus, 5));
+            AssertEqual("—", FocusPresetPreview.HourDescribe(focus, 1));
+            AssertEqual("—", FocusPresetPreview.HourDescribe(focus, 99));
+            AssertEqual("", FocusPresetPreview.Describe(null));
+            AssertEqual("—", FocusPresetPreview.HourDescribe(null, 0));
+        }
+
+        private static void TestGlobalPresetManagersAndEditorsWiring()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string scheduleManagerPath = Path.Combine(dialogs,
+                "Dialog_GlobalSchedulePresetManager.cs");
+            string focusManagerPath = Path.Combine(dialogs,
+                "Dialog_GlobalFocusPresetManager.cs");
+            string scheduleEditorPath = Path.Combine(dialogs,
+                "Dialog_GlobalSchedulePresetEditor.cs");
+            string focusEditorPath = Path.Combine(dialogs,
+                "Dialog_GlobalFocusPresetEditor.cs");
+            string confirmPath = Path.Combine(dialogs, "Dialog_GlobalLibraryConfirm.cs");
+            string settingsTabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            foreach (string path in new[]
+            {
+                scheduleManagerPath, focusManagerPath, scheduleEditorPath,
+                focusEditorPath, confirmPath, settingsTabsPath
+            })
+            {
+                Assert(File.Exists(path), "R3 global manager source file exists: " + path);
+            }
+
+            string scheduleManager = File.ReadAllText(scheduleManagerPath);
+            foreach (string marker in new[]
+            {
+                "public sealed class Dialog_GlobalSchedulePresetManager : Window",
+                "UiWindowPolicy.ApplyWorkspace(this)",
+                "ScheduleConfigSnapshotService.ListGlobalLibrary",
+                "private void RefreshLibrary()",
+                "refreshPending",
+                "Dialog_GlobalSchedulePresetEditor",
+                "ScheduleConfigSnapshotService.TryLoadGlobalPreset",
+                "ScheduleConfigSnapshotService.DeleteGlobalPreset",
+                "ScheduleConfigSnapshotService.ReplaceGlobalPresetContent",
+                "confirmReplace: true",
+                "Dialog_GlobalLibraryConfirm",
+                "SchedulePresetPreview.Describe",
+                "ScheduleTransferUi.MissingDefWarning",
+                "ScheduleTransferUi.NotifyGlobalLibraryChanged",
+                "ScheduleTransferUi.ReportGlobalLibraryRead",
+                "ScheduleTransferUi.ShowFailure",
+                "Messages.Message",
+                "Messages.Message(string.Format",
+                "OrderedWork.GlobalSchedule.Manager.Title",
+                "OrderedWork.GlobalSchedule.Manager.Info",
+                "OrderedWork.GlobalSchedule.Manager.Empty",
+                "OrderedWork.GlobalSchedule.Manager.Hint",
+                "OrderedWork.GlobalSchedule.Manager.New",
+                "OrderedWork.GlobalSchedule.Manager.Edit",
+                "OrderedWork.GlobalSchedule.Manager.Delete",
+                "OrderedWork.GlobalSchedule.Manager.Replace",
+                "OrderedWork.GlobalSchedule.Manager.Close",
+                "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+                "OrderedWork.GlobalSchedule.Manager.Deleted",
+                "OrderedWork.GlobalSchedule.Manager.Replaced",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmTitle",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmMessage",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmButton",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmTitle",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmMessage",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmButton",
+                "OrderedWork.GlobalSchedule.Replace.SourceTitle",
+                "OrderedWork.GlobalSchedule.Replace.Choose",
+                "target.Name",
+                "source.Name"
+            })
+            {
+                Assert(scheduleManager.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule global manager marker exists: " + marker);
+            }
+            Assert(CountOccurrences(scheduleManager, "Dialog_GlobalLibraryConfirm") >= 2,
+                "schedule global manager confirms delete and replace modally");
+            foreach (string localMarker in new[]
+            {
+                "SchedulePresetStore.", "LoadCached", "TryGetLocal",
+                "SaveScheduleConfigLocalStore", "TryGetLocalScheduleConfig"
+            })
+            {
+                Assert(scheduleManager.IndexOf(localMarker, StringComparison.Ordinal) < 0,
+                    "schedule global manager never touches the local store: " + localMarker);
+            }
+            string scheduleDelete = Between(scheduleManager, "private void DeleteGlobalPreset",
+                "private void OpenReplaceSource");
+            Assert(scheduleDelete.IndexOf(
+                        "if (!ScheduleConfigSnapshotService.DeleteGlobalPreset",
+                        StringComparison.Ordinal) >= 0
+                    && scheduleDelete.IndexOf(
+                        "if (!ScheduleConfigSnapshotService.DeleteGlobalPreset",
+                        StringComparison.Ordinal)
+                        < scheduleDelete.IndexOf("RefreshLibrary()", StringComparison.Ordinal),
+                "schedule global delete aborts before refresh on failure");
+            string scheduleReplace = Between(scheduleManager,
+                "private void ReplaceGlobalPresetContent", "private void RefreshLibrary");
+            Assert(scheduleReplace.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && scheduleReplace.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < scheduleReplace.IndexOf("RefreshLibrary()", StringComparison.Ordinal),
+                "schedule global replace aborts before refresh on failure");
+
+            string focusManager = File.ReadAllText(focusManagerPath);
+            foreach (string marker in new[]
+            {
+                "public sealed class Dialog_GlobalFocusPresetManager : Window",
+                "UiWindowPolicy.ApplyWorkspace(this)",
+                "FocusConfigSnapshotService.ListGlobalLibrary",
+                "private void RefreshLibrary()",
+                "refreshPending",
+                "Dialog_GlobalFocusPresetEditor",
+                "FocusConfigSnapshotService.TryLoadGlobalPreset",
+                "FocusConfigSnapshotService.DeleteGlobalPreset",
+                "FocusConfigSnapshotService.ReplaceGlobalPresetContent",
+                "confirmReplace: true",
+                "Dialog_GlobalLibraryConfirm",
+                "FocusPresetPreview.Describe",
+                "FocusTransferUi.MissingDefWarning",
+                "FocusTransferUi.NotifyGlobalLibraryChanged",
+                "FocusTransferUi.ShowFailure",
+                "Messages.Message",
+                "OrderedWork.GlobalFocus.Manager.Title",
+                "OrderedWork.GlobalFocus.Manager.Info",
+                "OrderedWork.GlobalFocus.Manager.Empty",
+                "OrderedWork.GlobalFocus.Manager.Hint",
+                "OrderedWork.GlobalFocus.Manager.New",
+                "OrderedWork.GlobalFocus.Manager.Edit",
+                "OrderedWork.GlobalFocus.Manager.Delete",
+                "OrderedWork.GlobalFocus.Manager.Replace",
+                "OrderedWork.GlobalFocus.Manager.Close",
+                "OrderedWork.GlobalFocus.Manager.SelectRequired",
+                "OrderedWork.GlobalFocus.Manager.Deleted",
+                "OrderedWork.GlobalFocus.Manager.Replaced",
+                "OrderedWork.GlobalFocus.Delete.ConfirmTitle",
+                "OrderedWork.GlobalFocus.Delete.ConfirmMessage",
+                "OrderedWork.GlobalFocus.Delete.ConfirmButton",
+                "OrderedWork.GlobalFocus.Replace.ConfirmTitle",
+                "OrderedWork.GlobalFocus.Replace.ConfirmMessage",
+                "OrderedWork.GlobalFocus.Replace.ConfirmButton",
+                "OrderedWork.GlobalFocus.Replace.SourceTitle",
+                "OrderedWork.GlobalFocus.Replace.Choose"
+            })
+            {
+                Assert(focusManager.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus global manager marker exists: " + marker);
+            }
+            Assert(CountOccurrences(focusManager, "Dialog_GlobalLibraryConfirm") >= 2,
+                "focus global manager confirms delete and replace modally");
+            foreach (string localMarker in new[]
+            {
+                "WorkFocusPresetStore.", "LoadCached", "TryGetLocal",
+                "SaveFocusConfigLocalStore", "TryGetLocalFocusConfig"
+            })
+            {
+                Assert(focusManager.IndexOf(localMarker, StringComparison.Ordinal) < 0,
+                    "focus global manager never touches the local store: " + localMarker);
+            }
+            string focusDelete = Between(focusManager, "private void DeleteGlobalPreset",
+                "private void OpenReplaceSource");
+            Assert(focusDelete.IndexOf("if (!FocusConfigSnapshotService.DeleteGlobalPreset",
+                        StringComparison.Ordinal) >= 0
+                    && focusDelete.IndexOf("if (!FocusConfigSnapshotService.DeleteGlobalPreset",
+                        StringComparison.Ordinal)
+                        < focusDelete.IndexOf("RefreshLibrary()", StringComparison.Ordinal),
+                "focus global delete aborts before refresh on failure");
+            string focusReplace = Between(focusManager,
+                "private void ReplaceGlobalPresetContent", "private void RefreshLibrary");
+            Assert(focusReplace.IndexOf("if (!result.Success)", StringComparison.Ordinal) >= 0
+                    && focusReplace.IndexOf("if (!result.Success)", StringComparison.Ordinal)
+                        < focusReplace.IndexOf("RefreshLibrary()", StringComparison.Ordinal),
+                "focus global replace aborts before refresh on failure");
+
+            string confirm = File.ReadAllText(confirmPath);
+            foreach (string marker in new[]
+            {
+                "internal sealed class Dialog_GlobalLibraryConfirm : Window",
+                "absorbInputAroundWindow = true",
+                "closeOnClickedOutside = false",
+                "doCloseButton = false",
+                "UiColors.ConfirmDanger",
+                "UiPresetDialog.TryConsumeConfirm",
+                "UiPresetDialog.DrawMessage",
+                "onConfirm"
+            })
+            {
+                Assert(confirm.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "shared global library confirm marker exists: " + marker);
+            }
+
+            string scheduleEditor = File.ReadAllText(scheduleEditorPath);
+            foreach (string marker in new[]
+            {
+                "public sealed class Dialog_GlobalSchedulePresetEditor : Window",
+                "ScheduleConfigSnapshotService.CreateGlobalPreset",
+                "ScheduleConfigSnapshotService.UpdateGlobalPreset",
+                "SaveNameFieldRules.Evaluate",
+                "UiPresetDialog.DrawNameField",
+                "invalid: !state.IsValid",
+                "UiNameField.ShowTemporaryNameError",
+                "SchedulePresetPreview.Describe",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawPickerRow",
+                "Dialog_GlobalScheduleAssignmentPicker",
+                "TimeAssignmentDef",
+                "SchedulePresetData.SlotCount",
+                "Normalize()",
+                "ScheduleTransferUi.ShowFailure",
+                "ScheduleTransferUi.NotifyGlobalLibraryChanged",
+                "ScheduleTransferUi.MissingDefWarning",
+                "OrderedWork.GlobalSchedule.Editor.Title",
+                "OrderedWork.GlobalSchedule.Editor.NewTitle",
+                "OrderedWork.GlobalSchedule.Editor.Saved",
+                "OrderedWork.GlobalSchedule.Editor.Created",
+                "OrderedWork.GlobalSchedule.Editor.Hint",
+                "OrderedWork.GlobalSchedule.Editor.MissingDef",
+                "OrderedWork.GlobalSchedule.Editor.PickTitle"
+            })
+            {
+                Assert(scheduleEditor.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule global editor marker exists: " + marker);
+            }
+            foreach (string localMarker in new[]
+            {
+                "SchedulePresetStore.", "LoadCached", "TryGetLocal",
+                "SaveScheduleConfigLocalStore", "TryGetLocalScheduleConfig"
+            })
+            {
+                Assert(scheduleEditor.IndexOf(localMarker, StringComparison.Ordinal) < 0,
+                    "schedule global editor never touches the local store: " + localMarker);
+            }
+
+            string focusEditor = File.ReadAllText(focusEditorPath);
+            foreach (string marker in new[]
+            {
+                "public sealed class Dialog_GlobalFocusPresetEditor : Window",
+                "FocusConfigSnapshotService.CreateGlobalPreset",
+                "FocusConfigSnapshotService.UpdateGlobalPreset",
+                "SaveNameFieldRules.Evaluate",
+                "UiPresetDialog.DrawNameField",
+                "invalid: !state.IsValid",
+                "UiNameField.ShowTemporaryNameError",
+                "FocusPresetPreview.Describe",
+                "FocusPresetPreview.HourDescribe",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawPickerRow",
+                "Dialog_GlobalFocusWorkTypePicker",
+                "WorkTypeDef",
+                "HourFocusStack.MaxFocus",
+                "Normalize()",
+                "FocusTransferUi.ShowFailure",
+                "FocusTransferUi.NotifyGlobalLibraryChanged",
+                "FocusTransferUi.MissingDefWarning",
+                "OrderedWork.GlobalFocus.Editor.Title",
+                "OrderedWork.GlobalFocus.Editor.NewTitle",
+                "OrderedWork.GlobalFocus.Editor.Saved",
+                "OrderedWork.GlobalFocus.Editor.Created",
+                "OrderedWork.GlobalFocus.Editor.Hint",
+                "OrderedWork.GlobalFocus.Editor.HourEmpty",
+                "OrderedWork.GlobalFocus.Editor.AddWork",
+                "OrderedWork.GlobalFocus.Editor.Up",
+                "OrderedWork.GlobalFocus.Editor.Down",
+                "OrderedWork.GlobalFocus.Editor.Remove",
+                "OrderedWork.GlobalFocus.Editor.MissingDef",
+                "OrderedWork.GlobalFocus.Editor.PickTitle"
+            })
+            {
+                Assert(focusEditor.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus global editor marker exists: " + marker);
+            }
+            foreach (string localMarker in new[]
+            {
+                "WorkFocusPresetStore.", "LoadCached", "TryGetLocal",
+                "SaveFocusConfigLocalStore", "TryGetLocalFocusConfig"
+            })
+            {
+                Assert(focusEditor.IndexOf(localMarker, StringComparison.Ordinal) < 0,
+                    "focus global editor never touches the local store: " + localMarker);
+            }
+
+            string settingsTabs = File.ReadAllText(settingsTabsPath);
+            Assert(settingsTabs.IndexOf("SchedulerGlobalPresetsSection = \"scheduler-global-presets\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("FocusGlobalPresetsSection = \"focus-global-presets\"",
+                        StringComparison.Ordinal) >= 0,
+                "Config Mod defines unique scheduler/focus global preset section keys");
+            string schedulerTab = Between(settingsTabs, "private void DrawSchedulerFocusTab",
+                "private void DrawZonesSafeZonesTab");
+            foreach (string marker in new[]
+            {
+                "SettingsTabs.SchedulerFocusSection",
+                "SettingsTabs.SchedulerAutoImportSection",
+                "DrawSchedulerAutoImportSection(list)",
+                "SettingsTabs.SchedulerGlobalPresetsSection",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsSection",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsInfo",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsOpen",
+                "Dialog_GlobalSchedulePresetManager",
+                "SettingsTabs.FocusAutoImportSection",
+                "DrawFocusAutoImportSection(list)",
+                "SettingsTabs.FocusGlobalPresetsSection",
+                "OrderedWork.Config.General.FocusGlobalPresetsSection",
+                "OrderedWork.Config.General.FocusGlobalPresetsInfo",
+                "OrderedWork.Config.General.FocusGlobalPresetsOpen",
+                "Dialog_GlobalFocusPresetManager"
+            })
+            {
+                Assert(schedulerTab.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "Scheduler tab global preset section marker exists: " + marker);
+            }
+
+            string[] keys =
+            {
+                "OrderedWork.Config.General.SchedulerGlobalPresetsSection",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsInfo",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsOpen",
+                "OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip",
+                "OrderedWork.Config.General.FocusGlobalPresetsSection",
+                "OrderedWork.Config.General.FocusGlobalPresetsInfo",
+                "OrderedWork.Config.General.FocusGlobalPresetsOpen",
+                "OrderedWork.Config.General.FocusGlobalPresetsOpenTip",
+                "OrderedWork.GlobalSchedule.Manager.Title",
+                "OrderedWork.GlobalSchedule.Manager.Info",
+                "OrderedWork.GlobalSchedule.Manager.Empty",
+                "OrderedWork.GlobalSchedule.Manager.Hint",
+                "OrderedWork.GlobalSchedule.Manager.New",
+                "OrderedWork.GlobalSchedule.Manager.NewTip",
+                "OrderedWork.GlobalSchedule.Manager.Edit",
+                "OrderedWork.GlobalSchedule.Manager.EditTip",
+                "OrderedWork.GlobalSchedule.Manager.Delete",
+                "OrderedWork.GlobalSchedule.Manager.DeleteTip",
+                "OrderedWork.GlobalSchedule.Manager.Replace",
+                "OrderedWork.GlobalSchedule.Manager.ReplaceTip",
+                "OrderedWork.GlobalSchedule.Manager.Close",
+                "OrderedWork.GlobalSchedule.Manager.CloseTip",
+                "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+                "OrderedWork.GlobalSchedule.Manager.Deleted",
+                "OrderedWork.GlobalSchedule.Manager.Replaced",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmTitle",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmMessage",
+                "OrderedWork.GlobalSchedule.Delete.ConfirmButton",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmTitle",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmMessage",
+                "OrderedWork.GlobalSchedule.Replace.ConfirmButton",
+                "OrderedWork.GlobalSchedule.Replace.SourceTitle",
+                "OrderedWork.GlobalSchedule.Replace.Choose",
+                "OrderedWork.GlobalSchedule.Editor.Title",
+                "OrderedWork.GlobalSchedule.Editor.NewTitle",
+                "OrderedWork.GlobalSchedule.Editor.Saved",
+                "OrderedWork.GlobalSchedule.Editor.Created",
+                "OrderedWork.GlobalSchedule.Editor.Hint",
+                "OrderedWork.GlobalSchedule.Editor.RowTip",
+                "OrderedWork.GlobalSchedule.Editor.MissingDef",
+                "OrderedWork.GlobalSchedule.Editor.PickTitle",
+                "OrderedWork.GlobalSchedule.Editor.PickEmpty",
+                "OrderedWork.GlobalSchedule.Editor.PickHint",
+                "OrderedWork.GlobalSchedule.Editor.PickChoose",
+                "OrderedWork.GlobalFocus.Manager.Title",
+                "OrderedWork.GlobalFocus.Manager.Info",
+                "OrderedWork.GlobalFocus.Manager.Empty",
+                "OrderedWork.GlobalFocus.Manager.Hint",
+                "OrderedWork.GlobalFocus.Manager.New",
+                "OrderedWork.GlobalFocus.Manager.NewTip",
+                "OrderedWork.GlobalFocus.Manager.Edit",
+                "OrderedWork.GlobalFocus.Manager.EditTip",
+                "OrderedWork.GlobalFocus.Manager.Delete",
+                "OrderedWork.GlobalFocus.Manager.DeleteTip",
+                "OrderedWork.GlobalFocus.Manager.Replace",
+                "OrderedWork.GlobalFocus.Manager.ReplaceTip",
+                "OrderedWork.GlobalFocus.Manager.Close",
+                "OrderedWork.GlobalFocus.Manager.CloseTip",
+                "OrderedWork.GlobalFocus.Manager.SelectRequired",
+                "OrderedWork.GlobalFocus.Manager.Deleted",
+                "OrderedWork.GlobalFocus.Manager.Replaced",
+                "OrderedWork.GlobalFocus.Delete.ConfirmTitle",
+                "OrderedWork.GlobalFocus.Delete.ConfirmMessage",
+                "OrderedWork.GlobalFocus.Delete.ConfirmButton",
+                "OrderedWork.GlobalFocus.Replace.ConfirmTitle",
+                "OrderedWork.GlobalFocus.Replace.ConfirmMessage",
+                "OrderedWork.GlobalFocus.Replace.ConfirmButton",
+                "OrderedWork.GlobalFocus.Replace.SourceTitle",
+                "OrderedWork.GlobalFocus.Replace.Choose",
+                "OrderedWork.GlobalFocus.Editor.Title",
+                "OrderedWork.GlobalFocus.Editor.NewTitle",
+                "OrderedWork.GlobalFocus.Editor.Saved",
+                "OrderedWork.GlobalFocus.Editor.Created",
+                "OrderedWork.GlobalFocus.Editor.Hint",
+                "OrderedWork.GlobalFocus.Editor.HourTip",
+                "OrderedWork.GlobalFocus.Editor.HourEmpty",
+                "OrderedWork.GlobalFocus.Editor.AddWork",
+                "OrderedWork.GlobalFocus.Editor.AddTip",
+                "OrderedWork.GlobalFocus.Editor.ClearHour",
+                "OrderedWork.GlobalFocus.Editor.ClearHourTip",
+                "OrderedWork.GlobalFocus.Editor.Up",
+                "OrderedWork.GlobalFocus.Editor.UpTip",
+                "OrderedWork.GlobalFocus.Editor.Down",
+                "OrderedWork.GlobalFocus.Editor.DownTip",
+                "OrderedWork.GlobalFocus.Editor.Remove",
+                "OrderedWork.GlobalFocus.Editor.RemoveTip",
+                "OrderedWork.GlobalFocus.Editor.RowTip",
+                "OrderedWork.GlobalFocus.Editor.MissingDef",
+                "OrderedWork.GlobalFocus.Editor.PickTitle",
+                "OrderedWork.GlobalFocus.Editor.PickEmpty",
+                "OrderedWork.GlobalFocus.Editor.PickHint",
+                "OrderedWork.GlobalFocus.Editor.PickChoose",
+                "OrderedWork.GlobalFocus.Editor.PickFull",
+                "OrderedWork.Schedule.Transfer.Error.DeleteFailed",
+                "OrderedWork.Focus.Transfer.Error.DeleteFailed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "R3 localization " + language + " defines " + key);
+                }
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            Assert(english.IndexOf("<OrderedWork.GlobalSchedule.Delete.ConfirmMessage>",
+                        StringComparison.Ordinal) >= 0
+                    && english.IndexOf("<OrderedWork.GlobalFocus.Replace.ConfirmMessage>",
+                        StringComparison.Ordinal) >= 0,
+                "English global confirmation messages exist");
         }
 
         private static void TestFocusPerSaveLifecycleSourceGuards()

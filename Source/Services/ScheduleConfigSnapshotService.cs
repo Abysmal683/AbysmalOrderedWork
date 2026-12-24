@@ -31,6 +31,63 @@ namespace OrderedWork.Services
                 out errorMessage);
         }
 
+        public static ExportSchedulePresetResult CreateGlobalPreset(
+            SchedulePresetData? source,
+            string? requestedName = null)
+        {
+            SchedulePresetSnapshotService service = CreateService();
+            ExportSchedulePresetResult result = service.CreateGlobalPreset(
+                source, requestedName, ScheduleDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("create", result);
+            }
+            return result;
+        }
+
+        public static ExportSchedulePresetResult UpdateGlobalPreset(
+            string? targetGlobalId,
+            SchedulePresetData? source,
+            string? requestedName = null)
+        {
+            SchedulePresetSnapshotService service = CreateService();
+            ExportSchedulePresetResult result = service.UpdateGlobalPreset(
+                targetGlobalId, source, requestedName, ScheduleDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("update", result);
+            }
+            return result;
+        }
+
+        public static bool DeleteGlobalPreset(string? globalId, out string errorCode,
+            out string errorMessage)
+        {
+            SchedulePresetSnapshotService service = CreateService();
+            bool deleted = service.DeleteGlobalPreset(globalId, out errorCode,
+                out errorMessage);
+            if (!deleted)
+            {
+                LogFailure("delete", errorCode, errorMessage);
+            }
+            return deleted;
+        }
+
+        public static ReplaceSchedulePresetResult ReplaceGlobalPresetContent(
+            string? targetGlobalId,
+            string? sourceGlobalId,
+            bool confirmReplace)
+        {
+            SchedulePresetSnapshotService service = CreateService();
+            ReplaceSchedulePresetResult result = service.ReplaceGlobalPresetContent(
+                targetGlobalId, sourceGlobalId, confirmReplace, ScheduleDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("replace-global", result);
+            }
+            return result;
+        }
+
         public static ExportSchedulePresetResult ExportPresetToGlobal(
             SchedulePreset? source,
             string? requestedName = null,
@@ -101,7 +158,8 @@ namespace OrderedWork.Services
                 WorkConfigPaths.BackupsDirectory,
                 message => Log.Warning(message),
                 message => Log.ErrorOnce(message, TransferLogKey),
-                data => SchedulePresetStore.SaveLibrary(SchedulePresetStore.ToPreset(data)));
+                data => SchedulePresetStore.SaveLibrary(SchedulePresetStore.ToPreset(data)),
+                SchedulePresetStore.DeleteLibrary);
         }
 
         private static void LogFailure(string operation,
@@ -125,6 +183,7 @@ namespace OrderedWork.Services
                 || code == SnapshotTransferCode.ExportFailed
                 || code == SnapshotTransferCode.ImportFailed
                 || code == SnapshotTransferCode.ReplaceFailed
+                || code == SnapshotTransferCode.DeleteFailed
                 || code == SnapshotTransferCode.BackupFailed)
             {
                 Log.ErrorOnce(text, TransferLogKey);

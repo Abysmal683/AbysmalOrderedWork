@@ -47,7 +47,9 @@ namespace OrderedWork
         public const string SkillTintColorsSection = "skill-capacity-colors";
         public const string SchedulerFocusSection = "scheduler-focus";
         public const string SchedulerAutoImportSection = "scheduler-auto-import";
+        public const string SchedulerGlobalPresetsSection = "scheduler-global-presets";
         public const string FocusAutoImportSection = "focus-auto-import";
+        public const string FocusGlobalPresetsSection = "focus-global-presets";
         public const string SafeZonesSection = "general-safezones";
         public const string DiagnosticsSection = "general-diagnostics";
         public const string GlobalConfigSection = "general-global-config";
@@ -101,7 +103,9 @@ namespace OrderedWork
             {
                 SchedulerFocusSection,
                 SchedulerAutoImportSection,
-                FocusAutoImportSection
+                SchedulerGlobalPresetsSection,
+                FocusAutoImportSection,
+                FocusGlobalPresetsSection
             },
             new[] { SafeZonesSection },
             new[] { DiagnosticsSection, GlobalConfigSection }
@@ -442,11 +446,45 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
+            if (DrawSettingsSection(list, SettingsTabs.SchedulerGlobalPresetsSection,
+                ConfigText("OrderedWork.Config.General.SchedulerGlobalPresetsSection",
+                    "Global schedule presets")))
+            {
+                list.Label(ConfigText("OrderedWork.Config.General.SchedulerGlobalPresetsInfo",
+                    "Create, edit, delete and replace global schedule presets in the fixed global library. Changes never affect an active save until you import a preset."));
+                if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
+                    ConfigText("OrderedWork.Config.General.SchedulerGlobalPresetsOpen",
+                        "Open global schedule manager"), true,
+                    ConfigText("OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip",
+                        "Open the global schedule preset manager. It works outside or during a game and edits only the global library.")))
+                {
+                    Find.WindowStack.Add(new Dialog_GlobalSchedulePresetManager());
+                }
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
             if (DrawSettingsSection(list, SettingsTabs.FocusAutoImportSection,
                 ConfigText("OrderedWork.Config.AutoImport.FocusSection",
                     "Focus auto-import on new save")))
             {
                 DrawFocusAutoImportSection(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.FocusGlobalPresetsSection,
+                ConfigText("OrderedWork.Config.General.FocusGlobalPresetsSection",
+                    "Global focus presets")))
+            {
+                list.Label(ConfigText("OrderedWork.Config.General.FocusGlobalPresetsInfo",
+                    "Create, edit, delete and replace global focus presets in the fixed global library. Changes never affect an active save until you import a preset."));
+                if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
+                    ConfigText("OrderedWork.Config.General.FocusGlobalPresetsOpen",
+                        "Open global focus manager"), true,
+                    ConfigText("OrderedWork.Config.General.FocusGlobalPresetsOpenTip",
+                        "Open the global focus preset manager. It works outside or during a game and edits only the global library.")))
+                {
+                    Find.WindowStack.Add(new Dialog_GlobalFocusPresetManager());
+                }
             }
             list.Gap(UiSpacing.MediumLarge);
         }

@@ -113,6 +113,7 @@ namespace OrderedWork.Core
         private readonly string backupsDirectory;
         private readonly Action<string>? warning;
         private readonly Func<SchedulePresetData, bool>? saveGlobal;
+        private readonly Func<string, bool>? deleteGlobal;
         private readonly SchedulePresetJsonStore libraryStore;
 
         public SchedulePresetSnapshotService(
@@ -120,12 +121,14 @@ namespace OrderedWork.Core
             string backupsDirectory,
             Action<string>? warning = null,
             Action<string>? error = null,
-            Func<SchedulePresetData, bool>? saveGlobal = null)
+            Func<SchedulePresetData, bool>? saveGlobal = null,
+            Func<string, bool>? deleteGlobal = null)
         {
             this.libraryDirectory = libraryDirectory ?? "";
             this.backupsDirectory = backupsDirectory ?? "";
             this.warning = warning;
             this.saveGlobal = saveGlobal;
+            this.deleteGlobal = deleteGlobal;
             libraryStore = new SchedulePresetJsonStore(this.libraryDirectory, warning, error);
         }
 
@@ -148,6 +151,246 @@ namespace OrderedWork.Core
             out string errorCode, out string errorMessage)
         {
             return TryLoadGlobalById(globalId, out preset, out errorCode, out errorMessage);
+        }
+
+        /// <summary>
+        /// Creates a new global scheduler preset with a fresh id. Scans the whole
+        /// fixed global library strictly first, so malformed or unreadable records
+        /// abort before any write; trims and validates the exact name via
+        /// <see cref="SaveNameRules"/>, rejects duplicate trimmed names and keeps
+        /// unknown TimeAssignmentDef defNames with warnings.
+        /// </summary>
+        public ExportSchedulePresetResult CreateGlobalPreset(
+            SchedulePresetData? source,
+            string? requestedName = null,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ExportSchedulePresetResult result = new ExportSchedulePresetResult();
+            if (source == null)
+            {
+                return Fail(result, SnapshotTransferCode.InvalidSource,
+                    "No schedule preset was provided to export.");
+            }
+            string rawName = requestedName == null ? source.Name ?? "" : requestedName;
+            SaveNameValidation validation = SaveNameRules.Validate(rawName);
+            if (!validation.IsValid)
+            {
+                return FailName(result, validation);
+            }
+            ScheduleGlobalLibraryListResult scan = ScanLibrary(emitDiagnostics: false);
+            if (!scan.Success)
+            {
+                return Fail(result, scan.ErrorCode, scan.Message);
+            }
+            if (scan.Diagnostics.Count > 0)
+            {
+                return Fail(result, SnapshotTransferCode.GlobalInvalid,
+                    "Global schedule library contains an unreadable or malformed record: "
+                    + scan.Diagnostics[0].Message);
+            }
+            SchedulePresetData? existingByName = scan.Presets.FirstOrDefault(preset =>
+                string.Equals((preset.Name ?? "").Trim(), validation.NormalizedName,
+                    StringComparison.Ordinal));
+            if (existingByName != null)
+            {
+                result.ConflictId = existingByName.Id;
+                result.ConflictName = existingByName.Name;
+                return Fail(result, SnapshotTransferCode.NameConflict,
+                    "A global schedule preset named '" + existingByName.Name
+                    + "' already exists.");
+            }
+            HashSet<string> existingIds = new HashSet<string>(
+                scan.Presets.Select(preset => preset.Id ?? ""), StringComparer.Ordinal);
+            string freshId = Guid.NewGuid().ToString("N");
+            while (existingIds.Contains(freshId))
+            {
+                freshId = Guid.NewGuid().ToString("N");
+            }
+            SchedulePresetData copy = source.Clone();
+            copy.Id = freshId;
+            copy.Name = validation.NormalizedName;
+            copy.SchemaVersion = SchedulePresetData.CurrentSchemaVersion;
+            copy.Normalize();
+            result.Warnings.AddRange(CollectMissingDefWarnings(copy, isDefKnown));
+            return SaveGlobalRecord(result, copy, replaced: false);
+        }
+
+        /// <summary>
+        /// Updates an existing global scheduler preset's content and name while
+        /// preserving its id. Strictly scans the library first to abort malformed
+        /// libraries and reject name conflicts against every other record.
+        /// </summary>
+        public ExportSchedulePresetResult UpdateGlobalPreset(
+            string? targetGlobalId,
+            SchedulePresetData? source,
+            string? requestedName = null,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ExportSchedulePresetResult result = new ExportSchedulePresetResult();
+            if (source == null)
+            {
+                return Fail(result, SnapshotTransferCode.InvalidSource,
+                    "No schedule preset was provided to export.");
+            }
+            if (!TryLoadGlobalById(targetGlobalId, out SchedulePresetData? target,
+                out string targetCode, out string targetMessage))
+            {
+                return Fail(result, targetCode, targetMessage);
+            }
+            string rawName = requestedName == null ? source.Name ?? "" : requestedName;
+            SaveNameValidation validation = SaveNameRules.Validate(rawName);
+            if (!validation.IsValid)
+            {
+                return FailName(result, validation);
+            }
+            ScheduleGlobalLibraryListResult scan = ScanLibrary(emitDiagnostics: false);
+            if (!scan.Success)
+            {
+                return Fail(result, scan.ErrorCode, scan.Message);
+            }
+            if (scan.Diagnostics.Count > 0)
+            {
+                return Fail(result, SnapshotTransferCode.GlobalInvalid,
+                    "Global schedule library contains an unreadable or malformed record: "
+                    + scan.Diagnostics[0].Message);
+            }
+            string targetId = target!.Id ?? "";
+            string newName = validation.NormalizedName;
+            SchedulePresetData? conflict = scan.Presets.FirstOrDefault(preset =>
+                !string.Equals(preset.Id ?? "", targetId, StringComparison.Ordinal)
+                && string.Equals((preset.Name ?? "").Trim(), newName,
+                    StringComparison.Ordinal));
+            if (conflict != null)
+            {
+                result.ConflictId = conflict.Id;
+                result.ConflictName = conflict.Name;
+                return Fail(result, SnapshotTransferCode.NameConflict,
+                    "A global schedule preset named '" + conflict.Name
+                    + "' already exists.");
+            }
+            SchedulePresetData copy = source.Clone();
+            copy.Id = targetId;
+            copy.Name = newName;
+            copy.SchemaVersion = SchedulePresetData.CurrentSchemaVersion;
+            copy.Normalize();
+            result.Warnings.AddRange(CollectMissingDefWarnings(copy, isDefKnown));
+            return SaveGlobalRecord(result, copy, replaced: true);
+        }
+
+        /// <summary>Deletes one strict-validated global scheduler preset only.</summary>
+        public bool DeleteGlobalPreset(string? globalId, out string errorCode,
+            out string errorMessage)
+        {
+            errorCode = SnapshotTransferCode.None;
+            errorMessage = "";
+            if (!TryLoadGlobalById(globalId, out SchedulePresetData? existing,
+                out errorCode, out errorMessage))
+            {
+                return false;
+            }
+            string targetId = existing!.Id ?? "";
+            bool deleted = deleteGlobal != null
+                ? deleteGlobal(targetId)
+                : libraryStore.Delete(targetId);
+            if (!deleted)
+            {
+                errorCode = SnapshotTransferCode.DeleteFailed;
+                errorMessage = "Could not delete global schedule preset '" + targetId + "'.";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Replaces one global scheduler preset's content with another global
+        /// preset while preserving the target's name and id. Requires explicit
+        /// confirmation and strict loads of both records.
+        /// </summary>
+        public ReplaceSchedulePresetResult ReplaceGlobalPresetContent(
+            string? targetGlobalId,
+            string? sourceGlobalId,
+            bool confirmReplace,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ReplaceSchedulePresetResult result = new ReplaceSchedulePresetResult
+            {
+                TargetId = (targetGlobalId ?? "").Trim()
+            };
+            if (!confirmReplace)
+            {
+                return Fail(result, SnapshotTransferCode.ConfirmationRequired,
+                    "Replacing global schedule preset content requires confirmation.");
+            }
+            if (!TryLoadGlobalById(targetGlobalId, out SchedulePresetData? target,
+                out string targetCode, out string targetMessage))
+            {
+                return Fail(result, targetCode, targetMessage);
+            }
+            result.TargetId = target!.Id ?? "";
+            result.TargetName = target.Name ?? "";
+            if (!TryLoadGlobalById(sourceGlobalId, out SchedulePresetData? source,
+                out string sourceCode, out string sourceMessage))
+            {
+                return Fail(result, sourceCode, sourceMessage);
+            }
+            return ReplaceGlobalPresetContent(result, target, source, isDefKnown);
+        }
+
+        public ReplaceSchedulePresetResult ReplaceGlobalPresetContent(
+            string? targetGlobalId,
+            SchedulePresetData? source,
+            bool confirmReplace,
+            Func<string, bool>? isDefKnown = null)
+        {
+            ReplaceSchedulePresetResult result = new ReplaceSchedulePresetResult
+            {
+                TargetId = (targetGlobalId ?? "").Trim()
+            };
+            if (!confirmReplace)
+            {
+                return Fail(result, SnapshotTransferCode.ConfirmationRequired,
+                    "Replacing global schedule preset content requires confirmation.");
+            }
+            if (!TryLoadGlobalById(targetGlobalId, out SchedulePresetData? target,
+                out string targetCode, out string targetMessage))
+            {
+                return Fail(result, targetCode, targetMessage);
+            }
+            result.TargetId = target!.Id ?? "";
+            result.TargetName = target.Name ?? "";
+            return ReplaceGlobalPresetContent(result, target, source, isDefKnown);
+        }
+
+        private ReplaceSchedulePresetResult ReplaceGlobalPresetContent(
+            ReplaceSchedulePresetResult result,
+            SchedulePresetData target,
+            SchedulePresetData? source,
+            Func<string, bool>? isDefKnown)
+        {
+            if (source == null)
+            {
+                return Fail(result, SnapshotTransferCode.InvalidSource,
+                    "No global schedule preset was provided to replace from.");
+            }
+            result.GlobalId = source.Id ?? "";
+            result.GlobalName = source.Name ?? "";
+            SchedulePresetData content = source.Clone();
+            content.SchemaVersion = SchedulePresetData.CurrentSchemaVersion;
+            content.Normalize();
+            result.Warnings.AddRange(CollectMissingDefWarnings(content, isDefKnown));
+            content.Id = target.Id ?? "";
+            content.Name = target.Name ?? "";
+            content.Normalize();
+            bool saved = saveGlobal != null ? saveGlobal(content) : libraryStore.Save(content);
+            if (!saved)
+            {
+                return Fail(result, SnapshotTransferCode.ReplaceFailed,
+                    "Could not save the replaced global schedule preset content.");
+            }
+            result.Success = true;
+            result.ErrorCode = SnapshotTransferCode.None;
+            result.Message = "";
+            return result;
         }
 
         public ExportSchedulePresetResult ExportPresetToGlobal(

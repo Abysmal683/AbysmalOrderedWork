@@ -31,6 +31,63 @@ namespace OrderedWork.Services
                 out errorMessage);
         }
 
+        public static ExportFocusPresetResult CreateGlobalPreset(
+            FocusPresetData? source,
+            string? requestedName = null)
+        {
+            FocusPresetSnapshotService service = CreateService();
+            ExportFocusPresetResult result = service.CreateGlobalPreset(
+                source, requestedName, FocusDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("create", result);
+            }
+            return result;
+        }
+
+        public static ExportFocusPresetResult UpdateGlobalPreset(
+            string? targetGlobalId,
+            FocusPresetData? source,
+            string? requestedName = null)
+        {
+            FocusPresetSnapshotService service = CreateService();
+            ExportFocusPresetResult result = service.UpdateGlobalPreset(
+                targetGlobalId, source, requestedName, FocusDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("update", result);
+            }
+            return result;
+        }
+
+        public static bool DeleteGlobalPreset(string? globalId, out string errorCode,
+            out string errorMessage)
+        {
+            FocusPresetSnapshotService service = CreateService();
+            bool deleted = service.DeleteGlobalPreset(globalId, out errorCode,
+                out errorMessage);
+            if (!deleted)
+            {
+                LogFailure("delete", errorCode, errorMessage);
+            }
+            return deleted;
+        }
+
+        public static ReplaceFocusPresetResult ReplaceGlobalPresetContent(
+            string? targetGlobalId,
+            string? sourceGlobalId,
+            bool confirmReplace)
+        {
+            FocusPresetSnapshotService service = CreateService();
+            ReplaceFocusPresetResult result = service.ReplaceGlobalPresetContent(
+                targetGlobalId, sourceGlobalId, confirmReplace, FocusDefKnown);
+            if (!result.Success)
+            {
+                LogFailure("replace-global", result);
+            }
+            return result;
+        }
+
         public static ExportFocusPresetResult ExportPresetToGlobal(
             WorkFocusPreset? source,
             string? requestedName = null,
@@ -101,7 +158,8 @@ namespace OrderedWork.Services
                 WorkConfigPaths.BackupsDirectory,
                 message => Log.Warning(message),
                 message => Log.ErrorOnce(message, TransferLogKey),
-                data => WorkFocusPresetStore.SaveLibrary(WorkFocusPresetStore.ToPreset(data)));
+                data => WorkFocusPresetStore.SaveLibrary(WorkFocusPresetStore.ToPreset(data)),
+                WorkFocusPresetStore.DeleteLibrary);
         }
 
         private static void LogFailure(string operation,
@@ -125,6 +183,7 @@ namespace OrderedWork.Services
                 || code == SnapshotTransferCode.ExportFailed
                 || code == SnapshotTransferCode.ImportFailed
                 || code == SnapshotTransferCode.ReplaceFailed
+                || code == SnapshotTransferCode.DeleteFailed
                 || code == SnapshotTransferCode.BackupFailed)
             {
                 Log.ErrorOnce(text, TransferLogKey);

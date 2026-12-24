@@ -18,9 +18,11 @@ Scheduler presets now follow the same per-save model (Batch 4): an additive `sav
 
 Focus presets now follow the same per-save model (Batch 5): an additive `saveFocusConfig` block stores save-local focus presets (unknown `WorkTypeDef` defNames preserved); existing saves copy the global `focus` library once and new saves seed from Config Mod → Scheduler → Focus auto-import (`Ninguno/Lista/Todo` + selected list) at `StartedNewGame`, with no re-sync after the marker. In-game `WorkFocusPresetStore` routes reads/writes to the save-local container while explicit `LoadLibraryAll`/`SaveLibrary`/`DeleteLibrary` use the fixed global folder; local deletion only removes the preset and never touches pawn data. `Dialog_FocusPreset` adds Save/Export/Save & Export over the fixed global library (shared name validation, blocking replace-or-cancel conflict modal) and Load Import/Import & Replace (refreshed global picker, optional validated name/readable suffix, target-first destructive confirmation, pre-import backups and missing-def warnings); invalid or unreadable files alert/log and abort with no mutation. Save mode also offers explicit `Update global...` (refreshed global picker, target-naming blocking confirmation, `replaceGlobalId` preserving target name/id, no local save). Work preset import remains absent.
 
+R3 part 2 adds dedicated global library managers for Scheduler and Focus presets in Config Mod → Scheduler → `Global schedule presets` (`scheduler-global-presets`) and `Global focus presets` (`focus-global-presets`): refreshed strict fixed-global list with invalid-file alert/log, preview/review details and tooltips, `New`, `Edit`, `Delete`, `Replace content` and `Close`; Delete/Replace use blocking confirmations naming the target and preserve the target name/id on replace, while practical modal editors provide 24 schedule `TimeAssignmentDef` slots (with assignment picker) or 24 ordered focus WorkType lists (hour grid, Up/Down/Remove, Clear hour, WorkType picker). Backend `CreateGlobalPreset`/`UpdateGlobalPreset`/`DeleteGlobalPreset`/`ReplaceGlobalPresetContent` for Scheduler/Focus use shared `SaveNameRules` validation, strict whole-library validation, atomic saves/backups and missing-def warnings while never touching the active save or save-local containers; Tags management remains in Equipment.
+
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.339**. Automated state: **463/463 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **466/466 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -56,7 +58,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 463 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 466 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

@@ -1104,4 +1104,101 @@
   <OrderedWork.Config.GlobalConfig.Error.ExportFailed>The global config could not be exported. Check the log.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
   <OrderedWork.Config.GlobalConfig.Error.ImportFailed>The global config could not be imported. Check the log.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
   <OrderedWork.Config.GlobalConfig.Error.Failed>The global config operation failed.</OrderedWork.Config.GlobalConfig.Error.Failed>
+  <OrderedWork.Schedule.Transfer.Error.DeleteFailed>The global schedule preset could not be deleted.</OrderedWork.Schedule.Transfer.Error.DeleteFailed>
+  <OrderedWork.Focus.Transfer.Error.DeleteFailed>The global focus preset could not be deleted.</OrderedWork.Focus.Transfer.Error.DeleteFailed>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsSection>Global schedule presets</OrderedWork.Config.General.SchedulerGlobalPresetsSection>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsInfo>Create, edit, delete and replace global schedule presets in the fixed global library. Changes never affect an active save until you import a preset.</OrderedWork.Config.General.SchedulerGlobalPresetsInfo>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsOpen>Open global schedule manager</OrderedWork.Config.General.SchedulerGlobalPresetsOpen>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>Open the global schedule preset manager. It works outside or during a game and edits only the global library.</OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>
+  <OrderedWork.Config.General.FocusGlobalPresetsSection>Global focus presets</OrderedWork.Config.General.FocusGlobalPresetsSection>
+  <OrderedWork.Config.General.FocusGlobalPresetsInfo>Create, edit, delete and replace global focus presets in the fixed global library. Changes never affect an active save until you import a preset.</OrderedWork.Config.General.FocusGlobalPresetsInfo>
+  <OrderedWork.Config.General.FocusGlobalPresetsOpen>Open global focus manager</OrderedWork.Config.General.FocusGlobalPresetsOpen>
+  <OrderedWork.Config.General.FocusGlobalPresetsOpenTip>Open the global focus preset manager. It works outside or during a game and edits only the global library.</OrderedWork.Config.General.FocusGlobalPresetsOpenTip>
+  <OrderedWork.GlobalSchedule.Manager.Title>Global schedule presets</OrderedWork.GlobalSchedule.Manager.Title>
+  <OrderedWork.GlobalSchedule.Manager.Info>Global library only: these actions edit global schedule preset files and never change the current save. Import or export from the preset dialogs to affect a save.</OrderedWork.GlobalSchedule.Manager.Info>
+  <OrderedWork.GlobalSchedule.Manager.Empty>No global schedule presets.</OrderedWork.GlobalSchedule.Manager.Empty>
+  <OrderedWork.GlobalSchedule.Manager.Hint>Click to select; double-click or Edit to open.</OrderedWork.GlobalSchedule.Manager.Hint>
+  <OrderedWork.GlobalSchedule.Manager.New>New</OrderedWork.GlobalSchedule.Manager.New>
+  <OrderedWork.GlobalSchedule.Manager.NewTip>Create a new global schedule preset in the editor.</OrderedWork.GlobalSchedule.Manager.NewTip>
+  <OrderedWork.GlobalSchedule.Manager.Edit>Edit</OrderedWork.GlobalSchedule.Manager.Edit>
+  <OrderedWork.GlobalSchedule.Manager.EditTip>Edit the selected global schedule preset in the editor.</OrderedWork.GlobalSchedule.Manager.EditTip>
+  <OrderedWork.GlobalSchedule.Manager.Delete>Delete</OrderedWork.GlobalSchedule.Manager.Delete>
+  <OrderedWork.GlobalSchedule.Manager.DeleteTip>Delete the selected global schedule preset from the global library after confirmation.</OrderedWork.GlobalSchedule.Manager.DeleteTip>
+  <OrderedWork.GlobalSchedule.Manager.Replace>Replace content</OrderedWork.GlobalSchedule.Manager.Replace>
+  <OrderedWork.GlobalSchedule.Manager.ReplaceTip>Choose a global source schedule preset whose content replaces the selected preset while keeping its name and id.</OrderedWork.GlobalSchedule.Manager.ReplaceTip>
+  <OrderedWork.GlobalSchedule.Manager.Close>Close</OrderedWork.GlobalSchedule.Manager.Close>
+  <OrderedWork.GlobalSchedule.Manager.CloseTip>Close the global schedule preset manager.</OrderedWork.GlobalSchedule.Manager.CloseTip>
+  <OrderedWork.GlobalSchedule.Manager.SelectRequired>Select a global schedule preset first.</OrderedWork.GlobalSchedule.Manager.SelectRequired>
+  <OrderedWork.GlobalSchedule.Manager.Deleted>Deleted global schedule preset "{0}".</OrderedWork.GlobalSchedule.Manager.Deleted>
+  <OrderedWork.GlobalSchedule.Manager.Replaced>Replaced the content of global schedule preset "{0}" from "{1}".</OrderedWork.GlobalSchedule.Manager.Replaced>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmTitle>Delete global schedule preset</OrderedWork.GlobalSchedule.Delete.ConfirmTitle>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmMessage>Delete global schedule preset "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</OrderedWork.GlobalSchedule.Delete.ConfirmMessage>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmButton>Delete global schedule preset</OrderedWork.GlobalSchedule.Delete.ConfirmButton>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmTitle>Replace global schedule preset content</OrderedWork.GlobalSchedule.Replace.ConfirmTitle>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmMessage>Replace the content of global schedule preset "{0}" with the content of global schedule preset "{1}"? Global schedule preset "{0}" keeps its name and id; the current save is not affected.</OrderedWork.GlobalSchedule.Replace.ConfirmMessage>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmButton>Replace content</OrderedWork.GlobalSchedule.Replace.ConfirmButton>
+  <OrderedWork.GlobalSchedule.Replace.SourceTitle>Global schedule presets to replace content from</OrderedWork.GlobalSchedule.Replace.SourceTitle>
+  <OrderedWork.GlobalSchedule.Replace.Choose>Replace</OrderedWork.GlobalSchedule.Replace.Choose>
+  <OrderedWork.GlobalSchedule.Editor.Title>Edit global schedule preset</OrderedWork.GlobalSchedule.Editor.Title>
+  <OrderedWork.GlobalSchedule.Editor.NewTitle>New global schedule preset</OrderedWork.GlobalSchedule.Editor.NewTitle>
+  <OrderedWork.GlobalSchedule.Editor.NewDefaultName>New schedule</OrderedWork.GlobalSchedule.Editor.NewDefaultName>
+  <OrderedWork.GlobalSchedule.Editor.Saved>Saved global schedule preset "{0}".</OrderedWork.GlobalSchedule.Editor.Saved>
+  <OrderedWork.GlobalSchedule.Editor.Created>Created global schedule preset "{0}".</OrderedWork.GlobalSchedule.Editor.Created>
+  <OrderedWork.GlobalSchedule.Editor.Hint>Click an hour row to choose its assignment.</OrderedWork.GlobalSchedule.Editor.Hint>
+  <OrderedWork.GlobalSchedule.Editor.RowTip>Hour {0}: {1}. Click to change the assignment.</OrderedWork.GlobalSchedule.Editor.RowTip>
+  <OrderedWork.GlobalSchedule.Editor.MissingDef>Missing TimeAssignmentDef kept as text: {0}</OrderedWork.GlobalSchedule.Editor.MissingDef>
+  <OrderedWork.GlobalSchedule.Editor.PickTitle>Choose time assignment</OrderedWork.GlobalSchedule.Editor.PickTitle>
+  <OrderedWork.GlobalSchedule.Editor.PickEmpty>No time assignment defs.</OrderedWork.GlobalSchedule.Editor.PickEmpty>
+  <OrderedWork.GlobalSchedule.Editor.PickHint>Click to select; double-click or Choose to confirm.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.PickChoose>Choose</OrderedWork.GlobalSchedule.Editor.PickChoose>
+  <OrderedWork.GlobalFocus.Manager.Title>Global focus presets</OrderedWork.GlobalFocus.Manager.Title>
+  <OrderedWork.GlobalFocus.Manager.Info>Global library only: these actions edit global focus preset files and never change the current save. Import or export from the preset dialogs to affect a save.</OrderedWork.GlobalFocus.Manager.Info>
+  <OrderedWork.GlobalFocus.Manager.Empty>No global focus presets.</OrderedWork.GlobalFocus.Manager.Empty>
+  <OrderedWork.GlobalFocus.Manager.Hint>Click to select; double-click or Edit to open.</OrderedWork.GlobalFocus.Manager.Hint>
+  <OrderedWork.GlobalFocus.Manager.New>New</OrderedWork.GlobalFocus.Manager.New>
+  <OrderedWork.GlobalFocus.Manager.NewTip>Create a new global focus preset in the editor.</OrderedWork.GlobalFocus.Manager.NewTip>
+  <OrderedWork.GlobalFocus.Manager.Edit>Edit</OrderedWork.GlobalFocus.Manager.Edit>
+  <OrderedWork.GlobalFocus.Manager.EditTip>Edit the selected global focus preset in the editor.</OrderedWork.GlobalFocus.Manager.EditTip>
+  <OrderedWork.GlobalFocus.Manager.Delete>Delete</OrderedWork.GlobalFocus.Manager.Delete>
+  <OrderedWork.GlobalFocus.Manager.DeleteTip>Delete the selected global focus preset from the global library after confirmation.</OrderedWork.GlobalFocus.Manager.DeleteTip>
+  <OrderedWork.GlobalFocus.Manager.Replace>Replace content</OrderedWork.GlobalFocus.Manager.Replace>
+  <OrderedWork.GlobalFocus.Manager.ReplaceTip>Choose a global source focus preset whose content replaces the selected preset while keeping its name and id.</OrderedWork.GlobalFocus.Manager.ReplaceTip>
+  <OrderedWork.GlobalFocus.Manager.Close>Close</OrderedWork.GlobalFocus.Manager.Close>
+  <OrderedWork.GlobalFocus.Manager.CloseTip>Close the global focus preset manager.</OrderedWork.GlobalFocus.Manager.CloseTip>
+  <OrderedWork.GlobalFocus.Manager.SelectRequired>Select a global focus preset first.</OrderedWork.GlobalFocus.Manager.SelectRequired>
+  <OrderedWork.GlobalFocus.Manager.Deleted>Deleted global focus preset "{0}".</OrderedWork.GlobalFocus.Manager.Deleted>
+  <OrderedWork.GlobalFocus.Manager.Replaced>Replaced the content of global focus preset "{0}" from "{1}".</OrderedWork.GlobalFocus.Manager.Replaced>
+  <OrderedWork.GlobalFocus.Delete.ConfirmTitle>Delete global focus preset</OrderedWork.GlobalFocus.Delete.ConfirmTitle>
+  <OrderedWork.GlobalFocus.Delete.ConfirmMessage>Delete global focus preset "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</OrderedWork.GlobalFocus.Delete.ConfirmMessage>
+  <OrderedWork.GlobalFocus.Delete.ConfirmButton>Delete global focus preset</OrderedWork.GlobalFocus.Delete.ConfirmButton>
+  <OrderedWork.GlobalFocus.Replace.ConfirmTitle>Replace global focus preset content</OrderedWork.GlobalFocus.Replace.ConfirmTitle>
+  <OrderedWork.GlobalFocus.Replace.ConfirmMessage>Replace the content of global focus preset "{0}" with the content of global focus preset "{1}"? Global focus preset "{0}" keeps its name and id; the current save is not affected.</OrderedWork.GlobalFocus.Replace.ConfirmMessage>
+  <OrderedWork.GlobalFocus.Replace.ConfirmButton>Replace content</OrderedWork.GlobalFocus.Replace.ConfirmButton>
+  <OrderedWork.GlobalFocus.Replace.SourceTitle>Global focus presets to replace content from</OrderedWork.GlobalFocus.Replace.SourceTitle>
+  <OrderedWork.GlobalFocus.Replace.Choose>Replace</OrderedWork.GlobalFocus.Replace.Choose>
+  <OrderedWork.GlobalFocus.Editor.Title>Edit global focus preset</OrderedWork.GlobalFocus.Editor.Title>
+  <OrderedWork.GlobalFocus.Editor.NewTitle>New global focus preset</OrderedWork.GlobalFocus.Editor.NewTitle>
+  <OrderedWork.GlobalFocus.Editor.NewDefaultName>New focus</OrderedWork.GlobalFocus.Editor.NewDefaultName>
+  <OrderedWork.GlobalFocus.Editor.Saved>Saved global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Saved>
+  <OrderedWork.GlobalFocus.Editor.Created>Created global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Created>
+  <OrderedWork.GlobalFocus.Editor.Hint>Click an hour to edit its ordered WorkType list.</OrderedWork.GlobalFocus.Editor.Hint>
+  <OrderedWork.GlobalFocus.Editor.HourTip>Hour {0}: {1}</OrderedWork.GlobalFocus.Editor.HourTip>
+  <OrderedWork.GlobalFocus.Editor.HourEmpty>No focus entries for this hour.</OrderedWork.GlobalFocus.Editor.HourEmpty>
+  <OrderedWork.GlobalFocus.Editor.AddWork>Add work</OrderedWork.GlobalFocus.Editor.AddWork>
+  <OrderedWork.GlobalFocus.Editor.AddTip>Choose a WorkType to append to the selected hour.</OrderedWork.GlobalFocus.Editor.AddTip>
+  <OrderedWork.GlobalFocus.Editor.ClearHour>Clear hour</OrderedWork.GlobalFocus.Editor.ClearHour>
+  <OrderedWork.GlobalFocus.Editor.ClearHourTip>Remove all WorkTypes from the selected hour.</OrderedWork.GlobalFocus.Editor.ClearHourTip>
+  <OrderedWork.GlobalFocus.Editor.Up>Up</OrderedWork.GlobalFocus.Editor.Up>
+  <OrderedWork.GlobalFocus.Editor.UpTip>Move this entry up.</OrderedWork.GlobalFocus.Editor.UpTip>
+  <OrderedWork.GlobalFocus.Editor.Down>Down</OrderedWork.GlobalFocus.Editor.Down>
+  <OrderedWork.GlobalFocus.Editor.DownTip>Move this entry down.</OrderedWork.GlobalFocus.Editor.DownTip>
+  <OrderedWork.GlobalFocus.Editor.Remove>Remove</OrderedWork.GlobalFocus.Editor.Remove>
+  <OrderedWork.GlobalFocus.Editor.RemoveTip>Remove this entry from the hour.</OrderedWork.GlobalFocus.Editor.RemoveTip>
+  <OrderedWork.GlobalFocus.Editor.RowTip>Hour {0}, priority {1}: {2}.</OrderedWork.GlobalFocus.Editor.RowTip>
+  <OrderedWork.GlobalFocus.Editor.MissingDef>Missing WorkTypeDef kept as text: {0}</OrderedWork.GlobalFocus.Editor.MissingDef>
+  <OrderedWork.GlobalFocus.Editor.PickTitle>Choose WorkType</OrderedWork.GlobalFocus.Editor.PickTitle>
+  <OrderedWork.GlobalFocus.Editor.PickEmpty>No WorkTypes available.</OrderedWork.GlobalFocus.Editor.PickEmpty>
+  <OrderedWork.GlobalFocus.Editor.PickHint>Click to select; double-click or Choose to add.</OrderedWork.GlobalFocus.Editor.PickHint>
+  <OrderedWork.GlobalFocus.Editor.PickChoose>Choose</OrderedWork.GlobalFocus.Editor.PickChoose>
+  <OrderedWork.GlobalFocus.Editor.PickFull>This hour already has the maximum of {0} entries.</OrderedWork.GlobalFocus.Editor.PickFull>
 </LanguageData>

@@ -37,6 +37,8 @@ namespace OrderedWork.UI
                     return "OrderedWork.Schedule.Transfer.Error.TargetNotFound";
                 case SnapshotTransferCode.BackupFailed:
                     return "OrderedWork.Schedule.Transfer.Error.BackupFailed";
+                case SnapshotTransferCode.DeleteFailed:
+                    return "OrderedWork.Schedule.Transfer.Error.DeleteFailed";
                 default:
                     return "OrderedWork.Schedule.Transfer.Error.Failed";
             }

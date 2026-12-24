@@ -1104,4 +1104,101 @@
   <OrderedWork.Config.GlobalConfig.Error.ExportFailed>No se pudo exportar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
   <OrderedWork.Config.GlobalConfig.Error.ImportFailed>No se pudo importar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
   <OrderedWork.Config.GlobalConfig.Error.Failed>La operación de configuración global falló.</OrderedWork.Config.GlobalConfig.Error.Failed>
+  <OrderedWork.Schedule.Transfer.Error.DeleteFailed>No se pudo eliminar el preset de horario global.</OrderedWork.Schedule.Transfer.Error.DeleteFailed>
+  <OrderedWork.Focus.Transfer.Error.DeleteFailed>No se pudo eliminar el preset de foco global.</OrderedWork.Focus.Transfer.Error.DeleteFailed>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsSection>Presets de horario globales</OrderedWork.Config.General.SchedulerGlobalPresetsSection>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsInfo>Crea, edita, elimina y reemplaza presets de horario globales en la biblioteca global fija. Los cambios no afectan a ninguna partida activa hasta que importes un preset.</OrderedWork.Config.General.SchedulerGlobalPresetsInfo>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsOpen>Abrir gestor de horarios globales</OrderedWork.Config.General.SchedulerGlobalPresetsOpen>
+  <OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>Abre el gestor de presets de horario globales. Funciona fuera o durante una partida y solo edita la biblioteca global.</OrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>
+  <OrderedWork.Config.General.FocusGlobalPresetsSection>Presets de foco globales</OrderedWork.Config.General.FocusGlobalPresetsSection>
+  <OrderedWork.Config.General.FocusGlobalPresetsInfo>Crea, edita, elimina y reemplaza presets de foco globales en la biblioteca global fija. Los cambios no afectan a ninguna partida activa hasta que importes un preset.</OrderedWork.Config.General.FocusGlobalPresetsInfo>
+  <OrderedWork.Config.General.FocusGlobalPresetsOpen>Abrir gestor de foco global</OrderedWork.Config.General.FocusGlobalPresetsOpen>
+  <OrderedWork.Config.General.FocusGlobalPresetsOpenTip>Abre el gestor de presets de foco globales. Funciona fuera o durante una partida y solo edita la biblioteca global.</OrderedWork.Config.General.FocusGlobalPresetsOpenTip>
+  <OrderedWork.GlobalSchedule.Manager.Title>Presets de horario globales</OrderedWork.GlobalSchedule.Manager.Title>
+  <OrderedWork.GlobalSchedule.Manager.Info>Solo biblioteca global: estas acciones editan archivos de presets de horario globales y nunca cambian la partida actual. Importa o exporta desde los diálogos de presets para afectar a una partida.</OrderedWork.GlobalSchedule.Manager.Info>
+  <OrderedWork.GlobalSchedule.Manager.Empty>No hay presets de horario globales.</OrderedWork.GlobalSchedule.Manager.Empty>
+  <OrderedWork.GlobalSchedule.Manager.Hint>Haz clic para seleccionar; doble clic o Editar para abrir.</OrderedWork.GlobalSchedule.Manager.Hint>
+  <OrderedWork.GlobalSchedule.Manager.New>Nuevo</OrderedWork.GlobalSchedule.Manager.New>
+  <OrderedWork.GlobalSchedule.Manager.NewTip>Crea un preset de horario global nuevo en el editor.</OrderedWork.GlobalSchedule.Manager.NewTip>
+  <OrderedWork.GlobalSchedule.Manager.Edit>Editar</OrderedWork.GlobalSchedule.Manager.Edit>
+  <OrderedWork.GlobalSchedule.Manager.EditTip>Edita el preset de horario global seleccionado en el editor.</OrderedWork.GlobalSchedule.Manager.EditTip>
+  <OrderedWork.GlobalSchedule.Manager.Delete>Eliminar</OrderedWork.GlobalSchedule.Manager.Delete>
+  <OrderedWork.GlobalSchedule.Manager.DeleteTip>Elimina el preset de horario global seleccionado de la biblioteca global tras confirmar.</OrderedWork.GlobalSchedule.Manager.DeleteTip>
+  <OrderedWork.GlobalSchedule.Manager.Replace>Reemplazar contenido</OrderedWork.GlobalSchedule.Manager.Replace>
+  <OrderedWork.GlobalSchedule.Manager.ReplaceTip>Elige un preset de horario global de origen cuyo contenido reemplaza al seleccionado conservando su nombre e id.</OrderedWork.GlobalSchedule.Manager.ReplaceTip>
+  <OrderedWork.GlobalSchedule.Manager.Close>Cerrar</OrderedWork.GlobalSchedule.Manager.Close>
+  <OrderedWork.GlobalSchedule.Manager.CloseTip>Cierra el gestor de presets de horario globales.</OrderedWork.GlobalSchedule.Manager.CloseTip>
+  <OrderedWork.GlobalSchedule.Manager.SelectRequired>Selecciona primero un preset de horario global.</OrderedWork.GlobalSchedule.Manager.SelectRequired>
+  <OrderedWork.GlobalSchedule.Manager.Deleted>Preset de horario global "{0}" eliminado.</OrderedWork.GlobalSchedule.Manager.Deleted>
+  <OrderedWork.GlobalSchedule.Manager.Replaced>Contenido del preset de horario global "{0}" reemplazado desde "{1}".</OrderedWork.GlobalSchedule.Manager.Replaced>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmTitle>Eliminar preset de horario global</OrderedWork.GlobalSchedule.Delete.ConfirmTitle>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmMessage>¿Eliminar el preset de horario global "{0}" de la biblioteca global? Esto nunca cambia la partida actual; cualquier partida activa conserva sus copias locales.</OrderedWork.GlobalSchedule.Delete.ConfirmMessage>
+  <OrderedWork.GlobalSchedule.Delete.ConfirmButton>Eliminar preset de horario global</OrderedWork.GlobalSchedule.Delete.ConfirmButton>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmTitle>Reemplazar contenido de preset de horario global</OrderedWork.GlobalSchedule.Replace.ConfirmTitle>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmMessage>¿Reemplazar el contenido del preset de horario global "{0}" con el contenido del preset de horario global "{1}"? El preset de horario global "{0}" conserva su nombre e id; la partida actual no se ve afectada.</OrderedWork.GlobalSchedule.Replace.ConfirmMessage>
+  <OrderedWork.GlobalSchedule.Replace.ConfirmButton>Reemplazar contenido</OrderedWork.GlobalSchedule.Replace.ConfirmButton>
+  <OrderedWork.GlobalSchedule.Replace.SourceTitle>Presets de horario globales para reemplazar contenido</OrderedWork.GlobalSchedule.Replace.SourceTitle>
+  <OrderedWork.GlobalSchedule.Replace.Choose>Reemplazar</OrderedWork.GlobalSchedule.Replace.Choose>
+  <OrderedWork.GlobalSchedule.Editor.Title>Editar preset de horario global</OrderedWork.GlobalSchedule.Editor.Title>
+  <OrderedWork.GlobalSchedule.Editor.NewTitle>Nuevo preset de horario global</OrderedWork.GlobalSchedule.Editor.NewTitle>
+  <OrderedWork.GlobalSchedule.Editor.NewDefaultName>Nuevo horario</OrderedWork.GlobalSchedule.Editor.NewDefaultName>
+  <OrderedWork.GlobalSchedule.Editor.Saved>Preset de horario global "{0}" guardado.</OrderedWork.GlobalSchedule.Editor.Saved>
+  <OrderedWork.GlobalSchedule.Editor.Created>Preset de horario global "{0}" creado.</OrderedWork.GlobalSchedule.Editor.Created>
+  <OrderedWork.GlobalSchedule.Editor.Hint>Haz clic en una fila de hora para elegir su asignación.</OrderedWork.GlobalSchedule.Editor.Hint>
+  <OrderedWork.GlobalSchedule.Editor.RowTip>Hora {0}: {1}. Haz clic para cambiar la asignación.</OrderedWork.GlobalSchedule.Editor.RowTip>
+  <OrderedWork.GlobalSchedule.Editor.MissingDef>TimeAssignmentDef faltante conservada como texto: {0}</OrderedWork.GlobalSchedule.Editor.MissingDef>
+  <OrderedWork.GlobalSchedule.Editor.PickTitle>Elegir asignación de tiempo</OrderedWork.GlobalSchedule.Editor.PickTitle>
+  <OrderedWork.GlobalSchedule.Editor.PickEmpty>No hay definiciones de asignación de tiempo.</OrderedWork.GlobalSchedule.Editor.PickEmpty>
+  <OrderedWork.GlobalSchedule.Editor.PickHint>Haz clic para seleccionar; doble clic o Elegir para confirmar.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.PickChoose>Elegir</OrderedWork.GlobalSchedule.Editor.PickChoose>
+  <OrderedWork.GlobalFocus.Manager.Title>Presets de foco globales</OrderedWork.GlobalFocus.Manager.Title>
+  <OrderedWork.GlobalFocus.Manager.Info>Solo biblioteca global: estas acciones editan archivos de presets de foco globales y nunca cambian la partida actual. Importa o exporta desde los diálogos de presets para afectar a una partida.</OrderedWork.GlobalFocus.Manager.Info>
+  <OrderedWork.GlobalFocus.Manager.Empty>No hay presets de foco globales.</OrderedWork.GlobalFocus.Manager.Empty>
+  <OrderedWork.GlobalFocus.Manager.Hint>Haz clic para seleccionar; doble clic o Editar para abrir.</OrderedWork.GlobalFocus.Manager.Hint>
+  <OrderedWork.GlobalFocus.Manager.New>Nuevo</OrderedWork.GlobalFocus.Manager.New>
+  <OrderedWork.GlobalFocus.Manager.NewTip>Crea un preset de foco global nuevo en el editor.</OrderedWork.GlobalFocus.Manager.NewTip>
+  <OrderedWork.GlobalFocus.Manager.Edit>Editar</OrderedWork.GlobalFocus.Manager.Edit>
+  <OrderedWork.GlobalFocus.Manager.EditTip>Edita el preset de foco global seleccionado en el editor.</OrderedWork.GlobalFocus.Manager.EditTip>
+  <OrderedWork.GlobalFocus.Manager.Delete>Eliminar</OrderedWork.GlobalFocus.Manager.Delete>
+  <OrderedWork.GlobalFocus.Manager.DeleteTip>Elimina el preset de foco global seleccionado de la biblioteca global tras confirmar.</OrderedWork.GlobalFocus.Manager.DeleteTip>
+  <OrderedWork.GlobalFocus.Manager.Replace>Reemplazar contenido</OrderedWork.GlobalFocus.Manager.Replace>
+  <OrderedWork.GlobalFocus.Manager.ReplaceTip>Elige un preset de foco global de origen cuyo contenido reemplaza al seleccionado conservando su nombre e id.</OrderedWork.GlobalFocus.Manager.ReplaceTip>
+  <OrderedWork.GlobalFocus.Manager.Close>Cerrar</OrderedWork.GlobalFocus.Manager.Close>
+  <OrderedWork.GlobalFocus.Manager.CloseTip>Cierra el gestor de presets de foco globales.</OrderedWork.GlobalFocus.Manager.CloseTip>
+  <OrderedWork.GlobalFocus.Manager.SelectRequired>Selecciona primero un preset de foco global.</OrderedWork.GlobalFocus.Manager.SelectRequired>
+  <OrderedWork.GlobalFocus.Manager.Deleted>Preset de foco global "{0}" eliminado.</OrderedWork.GlobalFocus.Manager.Deleted>
+  <OrderedWork.GlobalFocus.Manager.Replaced>Contenido del preset de foco global "{0}" reemplazado desde "{1}".</OrderedWork.GlobalFocus.Manager.Replaced>
+  <OrderedWork.GlobalFocus.Delete.ConfirmTitle>Eliminar preset de foco global</OrderedWork.GlobalFocus.Delete.ConfirmTitle>
+  <OrderedWork.GlobalFocus.Delete.ConfirmMessage>¿Eliminar el preset de foco global "{0}" de la biblioteca global? Esto nunca cambia la partida actual; cualquier partida activa conserva sus copias locales.</OrderedWork.GlobalFocus.Delete.ConfirmMessage>
+  <OrderedWork.GlobalFocus.Delete.ConfirmButton>Eliminar preset de foco global</OrderedWork.GlobalFocus.Delete.ConfirmButton>
+  <OrderedWork.GlobalFocus.Replace.ConfirmTitle>Reemplazar contenido de preset de foco global</OrderedWork.GlobalFocus.Replace.ConfirmTitle>
+  <OrderedWork.GlobalFocus.Replace.ConfirmMessage>¿Reemplazar el contenido del preset de foco global "{0}" con el contenido del preset de foco global "{1}"? El preset de foco global "{0}" conserva su nombre e id; la partida actual no se ve afectada.</OrderedWork.GlobalFocus.Replace.ConfirmMessage>
+  <OrderedWork.GlobalFocus.Replace.ConfirmButton>Reemplazar contenido</OrderedWork.GlobalFocus.Replace.ConfirmButton>
+  <OrderedWork.GlobalFocus.Replace.SourceTitle>Presets de foco globales para reemplazar contenido</OrderedWork.GlobalFocus.Replace.SourceTitle>
+  <OrderedWork.GlobalFocus.Replace.Choose>Reemplazar</OrderedWork.GlobalFocus.Replace.Choose>
+  <OrderedWork.GlobalFocus.Editor.Title>Editar preset de foco global</OrderedWork.GlobalFocus.Editor.Title>
+  <OrderedWork.GlobalFocus.Editor.NewTitle>Nuevo preset de foco global</OrderedWork.GlobalFocus.Editor.NewTitle>
+  <OrderedWork.GlobalFocus.Editor.NewDefaultName>Nuevo foco</OrderedWork.GlobalFocus.Editor.NewDefaultName>
+  <OrderedWork.GlobalFocus.Editor.Saved>Preset de foco global "{0}" guardado.</OrderedWork.GlobalFocus.Editor.Saved>
+  <OrderedWork.GlobalFocus.Editor.Created>Preset de foco global "{0}" creado.</OrderedWork.GlobalFocus.Editor.Created>
+  <OrderedWork.GlobalFocus.Editor.Hint>Haz clic en una hora para editar su lista ordenada de WorkTypes.</OrderedWork.GlobalFocus.Editor.Hint>
+  <OrderedWork.GlobalFocus.Editor.HourTip>Hora {0}: {1}</OrderedWork.GlobalFocus.Editor.HourTip>
+  <OrderedWork.GlobalFocus.Editor.HourEmpty>No hay entradas de foco para esta hora.</OrderedWork.GlobalFocus.Editor.HourEmpty>
+  <OrderedWork.GlobalFocus.Editor.AddWork>Añadir trabajo</OrderedWork.GlobalFocus.Editor.AddWork>
+  <OrderedWork.GlobalFocus.Editor.AddTip>Elige un WorkType para añadirlo a la hora seleccionada.</OrderedWork.GlobalFocus.Editor.AddTip>
+  <OrderedWork.GlobalFocus.Editor.ClearHour>Limpiar hora</OrderedWork.GlobalFocus.Editor.ClearHour>
+  <OrderedWork.GlobalFocus.Editor.ClearHourTip>Quita todos los WorkTypes de la hora seleccionada.</OrderedWork.GlobalFocus.Editor.ClearHourTip>
+  <OrderedWork.GlobalFocus.Editor.Up>Subir</OrderedWork.GlobalFocus.Editor.Up>
+  <OrderedWork.GlobalFocus.Editor.UpTip>Mueve esta entrada hacia arriba.</OrderedWork.GlobalFocus.Editor.UpTip>
+  <OrderedWork.GlobalFocus.Editor.Down>Bajar</OrderedWork.GlobalFocus.Editor.Down>
+  <OrderedWork.GlobalFocus.Editor.DownTip>Mueve esta entrada hacia abajo.</OrderedWork.GlobalFocus.Editor.DownTip>
+  <OrderedWork.GlobalFocus.Editor.Remove>Quitar</OrderedWork.GlobalFocus.Editor.Remove>
+  <OrderedWork.GlobalFocus.Editor.RemoveTip>Quita esta entrada de la hora.</OrderedWork.GlobalFocus.Editor.RemoveTip>
+  <OrderedWork.GlobalFocus.Editor.RowTip>Hora {0}, prioridad {1}: {2}.</OrderedWork.GlobalFocus.Editor.RowTip>
+  <OrderedWork.GlobalFocus.Editor.MissingDef>WorkTypeDef faltante conservado como texto: {0}</OrderedWork.GlobalFocus.Editor.MissingDef>
+  <OrderedWork.GlobalFocus.Editor.PickTitle>Elegir WorkType</OrderedWork.GlobalFocus.Editor.PickTitle>
+  <OrderedWork.GlobalFocus.Editor.PickEmpty>No hay WorkTypes disponibles.</OrderedWork.GlobalFocus.Editor.PickEmpty>
+  <OrderedWork.GlobalFocus.Editor.PickHint>Haz clic para seleccionar; doble clic o Elegir para añadir.</OrderedWork.GlobalFocus.Editor.PickHint>
+  <OrderedWork.GlobalFocus.Editor.PickChoose>Elegir</OrderedWork.GlobalFocus.Editor.PickChoose>
+  <OrderedWork.GlobalFocus.Editor.PickFull>Esta hora ya tiene el máximo de {0} entradas.</OrderedWork.GlobalFocus.Editor.PickFull>
 </LanguageData>

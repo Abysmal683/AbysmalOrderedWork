@@ -37,6 +37,8 @@ namespace OrderedWork.UI
                     return "OrderedWork.Focus.Transfer.Error.TargetNotFound";
                 case SnapshotTransferCode.BackupFailed:
                     return "OrderedWork.Focus.Transfer.Error.BackupFailed";
+                case SnapshotTransferCode.DeleteFailed:
+                    return "OrderedWork.Focus.Transfer.Error.DeleteFailed";
                 default:
                     return "OrderedWork.Focus.Transfer.Error.Failed";
             }
@@ -74,6 +76,40 @@ namespace OrderedWork.UI
             Messages.Message(resultMessage, MessageTypeDefOf.RejectInput, false);
             Log.Warning("[Ordered Work] Focus " + (operation ?? "transfer")
                 + " failed (" + (errorCode ?? "") + "): " + (message ?? ""));
+        }
+
+        public static void NotifyGlobalLibraryChanged(Action? onChanged)
+        {
+            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            onChanged?.Invoke();
+        }
+
+        public static bool ReportGlobalLibraryRead(
+            FocusGlobalLibraryListResult? result, out string notice)
+        {
+            notice = "";
+            if (result == null || !result.Success)
+            {
+                notice = OrderedWorkText.T(
+                    "OrderedWork.Focus.Import.GlobalListFailed",
+                    "The global focus preset library could not be read.");
+                Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
+                Log.Warning("[Ordered Work] Global focus library list failed ("
+                    + (result != null ? result.ErrorCode : "") + "): "
+                    + (result != null ? result.Message : ""));
+                return false;
+            }
+            if (result.Diagnostics != null && result.Diagnostics.Count > 0)
+            {
+                notice = string.Format(OrderedWorkText.T(
+                    "OrderedWork.Focus.Import.GlobalListInvalid",
+                    "Some global focus preset files are unreadable or invalid ({0}); they were skipped."),
+                    result.Diagnostics.Count);
+                Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
+                Log.Warning("[Ordered Work] Global focus library contains "
+                    + result.Diagnostics.Count + " unreadable or invalid file(s).");
+            }
+            return true;
         }
 
         public static string MissingDefWarning(IEnumerable<SnapshotWarning>? warnings)
