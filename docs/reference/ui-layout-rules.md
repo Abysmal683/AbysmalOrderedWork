@@ -37,8 +37,37 @@ Margin is outside the background. Padding is inside it.
 - `Widgets.BeginScrollView` paints its scrollbar inside the viewport.
 - Reserving width in `viewRect` alone does not reserve space for that bar.
 - External tracks use `WorkGridScrollView` and `Widgets.BeginScrollView(viewport, ref scroll, view, false)`.
-- The track is reserved before the content viewport is computed.
-- Track input is handled before content drawing; the track is drawn after content.
+- The track is reserved before the content viewport is computed, only on actual overflow
+  (`UiScrollRules.ResolveViewport`): horizontal overflow is compared against the full outer
+  width, so the vertical gutter never invents a phantom horizontal bar. The horizontal track
+  may still expose vertical overflow after reducing the height, and surfaces can disable an
+  axis explicitly when they own a custom strip.
+- Track input is handled before content drawing; the track is drawn after content so it
+  stays clickable and never sits under the content.
+- Shared scroll core (`UiScrollPane`):
+  - `Draw(outer, ref scroll, contentHeight, owner, draw, handleWheel, contentWidth, ctrlWheel, blockDrag)`
+    stays source-compatible; `ctrlWheel` is deprecated and ignored (the old Ctrl/Shift
+    `ctrlOnly` flag was removed because it inverted wheel axes).
+  - `Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal, autoHide)`
+    returns viewport/content/external-track rects and overflow flags for custom surfaces.
+  - `DrawCustom(outer, ref scroll, contentHeight, contentWidth, owner, draw, handleWheel,
+    blockDrag, autoHide, allowVertical, allowHorizontal)` lets clipped/manual surfaces
+    (SplitMerge columns/lists, OrderEditor, WorkPanel stacked view, WorkControlGrid, Palette,
+    UiDragList, Settings) share wheel, track input and track drawing without duplicating math.
+  - `WorkGridScrollView` owns the single track/thumb visual path: `Thickness` 12,
+    `TrackGap` 4, `TrackColor`, `ThumbColor`, `ThumbHoverColor`, `MinThumb` 24; vertical and
+    horizontal draw helpers accept an optional tooltip. Every surface uses identical thin
+    external tracks (S2).
+- Wheel contract (S3):
+  - Plain wheel scrolls vertically when the region has vertical overflow; it falls back to
+    horizontal only when vertical cannot scroll.
+  - Shift+wheel scrolls horizontally when the region has horizontal overflow; it falls back
+    to vertical only when horizontal cannot scroll.
+  - Axis choice uses real Shift (`Event.current.shift` / `UiKeyBindings.HorizontalScroll`).
+    It never reads the increment keybindings (`ModifierIncrement_10x`/`100x`), because user
+    keybinds can bind 10x=Ctrl and 100x=Shift and invert the expected axes.
+  - Wheel steps are 20 px per delta vertically and 40 px horizontally, clamped to the
+    overflow range (`UiScrollRules`); scrolling stays Ctrl-free.
 
 ## Nested scrolling
 
@@ -47,6 +76,21 @@ Margin is outside the background. Padding is inside it.
 - Inner lists reserve their own scrollbar before drawing rows.
 - When an outer bar appears, content width shrinks before inner lists are laid out.
 - Two scrollbars must not share the same right edge.
+- Nested wheel priority (S4): the innermost scrollable region under the pointer handles the
+  wheel first; the outer page handles the wheel outside the inner region or when the inner
+  region cannot scroll the **requested** axis (for example the Settings page outside a
+  Profiles/SplitMerge/OrderEditor list, Details/Equipment outside an inner list, WorkPanel
+  outside an inner list). If no containing region can scroll the requested axis, the
+  innermost region that can scroll the fallback axis handles it. `UiScrollRules` exposes the
+  pure nested-owner selection (`ScrollRegion`/`ScrollWheelTarget`/`ResolveWheelOwner`) for
+  tests and future surfaces.
+- `UiScrollPane` implements the priority without a cross-frame geometry cache or per-frame
+  allocation: track input runs before content, wheel handling is deferred until after the
+  content draws (so nested panes finish first), and a balanced ancestor counter lets an
+  inner fallback yield when an outer pane can handle the requested axis. No geometry is
+  retained between frames, new geometry works on the next event, and
+  `UiScrollPane.ResetScrollState()` clears the nested counter and track drag capture for
+  load/reset hooks.
 
 ## Lists and dropdowns
 
@@ -417,9 +461,15 @@ Margin is outside the background. Padding is inside it.
 
 ## Migration status
 
-Migrated to `UiScrollPane`: local preset dialogs, pawn picker, WorkType dropdown, the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable. The Schedule tab root uses external vertical and horizontal tracks when its content is compressed; the Focus remaining list and the Zone Manager zone list (plus the safe-delete affected-pawn list) use `UiScrollPane` with their own owners.
-
-Deliberately native/custom: the settings global scroll, SplitMerge column bars, Details Equipment, the Focus hour strip/priority drag list and the WorkType combo's thin bar. These either own a different input model or never nest inside another local scroll.
+T1 scroll unification landed the shared `UiScrollRules` core, the fixed wheel contract,
+the reusable `UiScrollPane.Layout`/`DrawCustom` API and the single external track visual path
+in `WorkGridScrollView`. Migrated so far: local preset dialogs, pawn picker, WorkType dropdown,
+the Work Panel add-worktype dropdown (`WorkPanelAddTypeWindow`) and WorkPanel Skills/Stats/Unable,
+plus the Schedule tab root external vertical/horizontal tracks and the Focus remaining/Zone
+Manager/delete-confirm lists through `UiScrollPane`. The remaining native/custom surfaces
+(settings global scroll, SplitMerge, OrderEditor, Details/Equipment, WorkPanel stacked view,
+WorkControlGrid, Palette, UiDragList, Focus strip, WorkType combo thin bar) are staged for T2/T3
+and are no longer permanent exceptions (S1).
 ## Mandatory layout rule
 
 Use the shared layout helpers before writing raw rectangles:

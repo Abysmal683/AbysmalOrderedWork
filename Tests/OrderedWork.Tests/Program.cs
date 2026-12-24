@@ -423,6 +423,18 @@ namespace OrderedWork.Tests
                 TestFrameTimingAccumulatorClockReset);
             Run("Frame timing elapsed conversion and sample sanitization",
                 TestFrameTimingElapsedAndSanitize);
+            Run("Scroll rules prefer vertical plain wheel and horizontal Shift wheel with fallback",
+                TestScrollRulesWheelAxisAndFallback);
+            Run("Scroll rules overflow, delta, step and clamping",
+                TestScrollRulesOverflowAndWheelMath);
+            Run("Scroll rules reserve viewport gutters only on overflow",
+                TestScrollRulesViewportReservation);
+            Run("Scroll rules select the innermost nested owner with axis fallback",
+                TestScrollRulesNestedOwnerSelection);
+            Run("Scroll rules compute thumb length and offset from scroll progress",
+                TestScrollRulesThumbGeometry);
+            Run("Scroll sources never invert wheel axes through increment keybinds",
+                TestScrollRulesSourceHasNoKeybindAxisInversion);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -10612,6 +10624,185 @@ namespace OrderedWork.Tests
             string summary = accumulator.AddSample(2, 1, 0, 1, 60);
             AssertEqual("WorkControl frame timing: frames=2 avg=1.00ms max=2.00ms top=0.50ms palette=0.00ms grid=1.50ms tick=60",
                 summary ?? "");
+        }
+
+        private static void TestScrollRulesWheelAxisAndFallback()
+        {
+            Assert(UiScrollRules.ResolveWheelAxis(false, true, true) == ScrollAxis.Vertical,
+                "plain wheel prefers vertical");
+            Assert(UiScrollRules.ResolveWheelAxis(true, true, true) == ScrollAxis.Horizontal,
+                "Shift+wheel prefers horizontal");
+            Assert(UiScrollRules.ResolveWheelAxis(false, false, true) == ScrollAxis.Horizontal,
+                "plain wheel falls back to horizontal when vertical cannot scroll");
+            Assert(UiScrollRules.ResolveWheelAxis(true, true, false) == ScrollAxis.Vertical,
+                "Shift+wheel falls back to vertical when horizontal cannot scroll");
+            Assert(UiScrollRules.ResolveWheelAxis(false, false, false) == ScrollAxis.None,
+                "no overflow handles no wheel");
+            Assert(UiScrollRules.ResolveWheelAxis(true, false, false) == ScrollAxis.None,
+                "Shift with no overflow handles nothing");
+            Assert(UiScrollRules.RequestedAxis(false) == ScrollAxis.Vertical,
+                "plain requested axis is vertical");
+            Assert(UiScrollRules.RequestedAxis(true) == ScrollAxis.Horizontal,
+                "Shift requested axis is horizontal");
+        }
+
+        private static void TestScrollRulesOverflowAndWheelMath()
+        {
+            Assert(UiScrollRules.HasOverflow(110f, 100f), "110 content over 100 overflows");
+            Assert(!UiScrollRules.HasOverflow(100.05f, 100f), "epsilon guards float noise");
+            Assert(!UiScrollRules.HasOverflow(200f, 100f, 150f), "custom epsilon respected");
+            AssertEqualFloat(50f, UiScrollRules.MaxScroll(150f, 100f));
+            AssertEqualFloat(0f, UiScrollRules.MaxScroll(90f, 100f));
+            AssertEqualFloat(-5f, UiScrollRules.ScrollDelta(3f, -5f));
+            AssertEqualFloat(3f, UiScrollRules.ScrollDelta(3f, 0f));
+            AssertEqualFloat(0f, UiScrollRules.ScrollDelta(0f, 0.0005f));
+            AssertEqualFloat(40f, UiScrollRules.WheelStep(ScrollAxis.Vertical, 2f));
+            AssertEqualFloat(80f, UiScrollRules.WheelStep(ScrollAxis.Horizontal, 2f));
+            AssertEqualFloat(0f, UiScrollRules.WheelStep(ScrollAxis.None, 2f));
+            AssertEqualFloat(0f, UiScrollRules.ClampScroll(-5f, 100f));
+            AssertEqualFloat(50f, UiScrollRules.ClampScroll(50f, 100f));
+            AssertEqualFloat(100f, UiScrollRules.ClampScroll(150f, 100f));
+            AssertEqualFloat(0f, UiScrollRules.ClampScroll(5f, 0f));
+        }
+
+        private static void TestScrollRulesViewportReservation()
+        {
+            ScrollViewportLayout vertical = UiScrollRules.ResolveViewport(200f, 100f, 150f, 0f, 12f, 4f);
+            Assert(vertical.Vertical && !vertical.Horizontal, "vertical-only overflow");
+            AssertEqualFloat(184f, vertical.Width);
+            AssertEqualFloat(100f, vertical.Height);
+
+            ScrollViewportLayout horizontal = UiScrollRules.ResolveViewport(200f, 100f, 80f, 250f, 12f, 4f);
+            Assert(!horizontal.Vertical && horizontal.Horizontal, "horizontal-only overflow");
+            AssertEqualFloat(200f, horizontal.Width);
+            AssertEqualFloat(84f, horizontal.Height);
+
+            ScrollViewportLayout both = UiScrollRules.ResolveViewport(200f, 100f, 92f, 250f, 12f, 4f);
+            Assert(both.Vertical && both.Horizontal, "horizontal track can expose vertical overflow");
+            AssertEqualFloat(184f, both.Width);
+            AssertEqualFloat(84f, both.Height);
+
+            ScrollViewportLayout noPhantom = UiScrollRules.ResolveViewport(200f, 100f, 150f, 195f, 12f, 4f);
+            Assert(noPhantom.Vertical && !noPhantom.Horizontal,
+                "reduced width does not invent horizontal overflow");
+            AssertEqualFloat(184f, noPhantom.Width);
+
+            ScrollViewportLayout verticalOff = UiScrollRules.ResolveViewport(200f, 100f, 200f, 250f,
+                12f, 4f, allowVertical: false);
+            Assert(!verticalOff.Vertical && verticalOff.Horizontal, "vertical disabled keeps full width");
+            AssertEqualFloat(200f, verticalOff.Width);
+            AssertEqualFloat(84f, verticalOff.Height);
+
+            ScrollViewportLayout horizontalOff = UiScrollRules.ResolveViewport(200f, 100f, 150f, 250f,
+                12f, 4f, allowHorizontal: false);
+            Assert(horizontalOff.Vertical && !horizontalOff.Horizontal,
+                "horizontal disabled keeps full height");
+            AssertEqualFloat(184f, horizontalOff.Width);
+            AssertEqualFloat(100f, horizontalOff.Height);
+        }
+
+        private static void TestScrollRulesNestedOwnerSelection()
+        {
+            ScrollRegion outer = new ScrollRegion(1, 0f, 0f, 400f, 300f, 0, true, true);
+            ScrollRegion inner = new ScrollRegion(2, 50f, 50f, 200f, 150f, 1, true, false);
+            List<ScrollRegion> regions = new List<ScrollRegion> { outer, inner };
+
+            ScrollWheelTarget plain = UiScrollRules.ResolveWheelOwner(regions, 100f, 100f, false);
+            Assert(plain.Handled, "inner handles plain wheel");
+            AssertEqual(2, plain.OwnerId);
+            Assert(plain.Axis == ScrollAxis.Vertical, "plain wheel requested vertical");
+
+            ScrollWheelTarget shifted = UiScrollRules.ResolveWheelOwner(regions, 100f, 100f, true);
+            Assert(shifted.Handled, "Shift wheel falls through to outer horizontal");
+            AssertEqual(1, shifted.OwnerId);
+            Assert(shifted.Axis == ScrollAxis.Horizontal, "outer handles horizontal requested axis");
+
+            ScrollRegion innerHorizontalOnly = new ScrollRegion(3, 50f, 50f, 200f, 150f, 1, false, true);
+            List<ScrollRegion> horizontalInner = new List<ScrollRegion> { outer, innerHorizontalOnly };
+            ScrollWheelTarget outerPlain = UiScrollRules.ResolveWheelOwner(horizontalInner, 100f, 100f, false);
+            AssertEqual(1, outerPlain.OwnerId);
+            Assert(outerPlain.Axis == ScrollAxis.Vertical,
+                "outer handles requested vertical when inner only scrolls horizontally");
+
+            ScrollRegion outerStatic = new ScrollRegion(4, 0f, 0f, 400f, 300f, 0, false, false);
+            ScrollRegion innerVerticalOnly = new ScrollRegion(5, 50f, 50f, 200f, 150f, 1, true, false);
+            List<ScrollRegion> fallbackInner = new List<ScrollRegion> { outerStatic, innerVerticalOnly };
+            ScrollWheelTarget shiftedFallback = UiScrollRules.ResolveWheelOwner(fallbackInner, 100f, 100f, true);
+            AssertEqual(5, shiftedFallback.OwnerId);
+            Assert(shiftedFallback.Axis == ScrollAxis.Vertical,
+                "horizontal request falls back to inner vertical when no horizontal can scroll");
+
+            ScrollWheelTarget outerOnly = UiScrollRules.ResolveWheelOwner(regions, 10f, 290f, false);
+            AssertEqual(1, outerOnly.OwnerId);
+            Assert(outerOnly.Axis == ScrollAxis.Vertical, "pointer over outer outside inner targets outer");
+
+            ScrollWheelTarget none = UiScrollRules.ResolveWheelOwner(regions, 999f, 999f, false);
+            Assert(!none.Handled, "pointer outside all regions targets nothing");
+            AssertEqual(-1, none.OwnerId);
+
+            ScrollRegion deadInner = new ScrollRegion(6, 60f, 60f, 100f, 100f, 2, false, false);
+            List<ScrollRegion> deadRegions = new List<ScrollRegion> { outer, deadInner };
+            ScrollWheelTarget through = UiScrollRules.ResolveWheelOwner(deadRegions, 80f, 80f, false);
+            AssertEqual(1, through.OwnerId);
+            Assert(through.Axis == ScrollAxis.Vertical,
+                "non-scrollable inner region does not block outer scroll");
+
+            Assert(UiScrollRules.ResolveWheelOwner(null, 10f, 10f, false).OwnerId == -1,
+                "null region list resolves to none");
+            Assert(inner.Contains(50f, 50f), "containment includes the top-left edge");
+            Assert(!inner.Contains(250f, 50f), "containment excludes the right edge");
+        }
+
+        private static void TestScrollRulesThumbGeometry()
+        {
+            AssertEqualFloat(25f, UiScrollRules.ThumbLength(100f, 50f, 200f, 24f));
+            AssertEqualFloat(24f, UiScrollRules.ThumbLength(100f, 10f, 1000f, 24f));
+            AssertEqualFloat(10f, UiScrollRules.ThumbLength(10f, 5f, 1000f, 24f));
+            AssertEqualFloat(0f, UiScrollRules.ThumbLength(100f, 50f, 0f, 24f));
+            AssertEqualFloat(20f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 0f, 150f));
+            AssertEqualFloat(57.5f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 75f, 150f));
+            AssertEqualFloat(95f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 150f, 150f));
+            AssertEqualFloat(20f, UiScrollRules.ThumbOffset(20f, 100f, 25f, 30f, 0f));
+        }
+
+        private static void TestScrollRulesSourceHasNoKeybindAxisInversion()
+        {
+            string root = FindRepoRoot();
+            string[] forbidden = { "Increment10x", "Increment100x", "ModifierIncrement_10x", "ModifierIncrement_100x" };
+            string[] files =
+            {
+                Path.Combine(root, "Source", "OrderedWork.Core", "UiScrollRules.cs"),
+                Path.Combine(root, "Source", "UI", "WorkPanel", "WorkGridScrollView.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiScrollPane.cs")
+            };
+            foreach (string file in files)
+            {
+                Assert(File.Exists(file), "scroll source exists: " + file);
+                string text = File.ReadAllText(file);
+                foreach (string token in forbidden)
+                {
+                    Assert(text.IndexOf(token, StringComparison.Ordinal) < 0,
+                        "scroll code must not read " + token + " (" + file + ")");
+                }
+            }
+            string workGrid = File.ReadAllText(files[1]);
+            Assert(workGrid.IndexOf("HorizontalScroll", StringComparison.Ordinal) >= 0,
+                "WorkGridScrollView uses the real Shift horizontal modifier");
+        }
+
+        private static string FindRepoRoot()
+        {
+            string directory = AppContext.BaseDirectory;
+            while (!string.IsNullOrEmpty(directory))
+            {
+                if (File.Exists(Path.Combine(directory, "Source", "OrderedWork.Core", "UiScrollRules.cs")))
+                {
+                    return directory;
+                }
+                DirectoryInfo parent = Directory.GetParent(directory);
+                directory = parent != null ? parent.FullName : null;
+            }
+            throw new Exception("Could not locate repository root from " + AppContext.BaseDirectory);
         }
 
         private static void AssertBetween(float value, float a, float b)

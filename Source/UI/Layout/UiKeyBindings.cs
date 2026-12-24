@@ -37,9 +37,9 @@ namespace OrderedWork.UI.Layout
         internal static bool SelectMultiple => Event.current != null && Event.current.shift;
 
         /// <summary>
-        /// Quick horizontal scroll modifier for Work Control: real Shift (the same
-        /// semantics as vanilla multi-selection), not the vanilla 10x increment
-        /// keybinding, whose default key is Ctrl.
+        /// Shared horizontal scroll modifier for every scroll surface: real Shift
+        /// (the same semantics as vanilla multi-selection), never the increment
+        /// keybindings, whose defaults invert the expected wheel axes.
         /// </summary>
         internal static bool HorizontalScroll => SelectMultiple;
 

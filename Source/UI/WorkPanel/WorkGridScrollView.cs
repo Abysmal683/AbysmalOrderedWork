@@ -1,20 +1,27 @@
 using UnityEngine;
+using OrderedWork.Core;
 using OrderedWork.UI.Layout;
 using Verse;
 
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Thin, optional-auto-hide scrollbars for the Work Control matrix and palette.
+    /// Thin, optional-auto-hide scrollbars shared by every scroll surface.
     /// The scrollbars live outside the content viewport, so they never cover the last row.
     /// Input handling is split from drawing: call <see cref="HandleVertical"/> /
-    /// <see cref="HandleHorizontal"/> before <c>Widgets.BeginScrollView</c> so the content
-    /// cannot consume the bar's MouseDown, then draw the bars after the content.
+    /// <see cref="HandleHorizontal"/> before content drawing so the content cannot consume
+    /// the bar's MouseDown, then draw the bars after the content. Wheel direction follows
+    /// the shared contract: plain wheel vertical, real Shift horizontal, with axis fallback.
     /// </summary>
     internal static class WorkGridScrollView
     {
         internal const float Thickness = UiSpacing.MediumLarge;
-        private const float MinThumb = 24f;
+        internal const float MinThumb = UiScrollRules.MinThumb;
+        internal const float TrackGap = UiSpacing.Gap;
+
+        internal static readonly Color TrackColor = new Color(0.07f, 0.07f, 0.08f, 0.75f);
+        internal static readonly Color ThumbColor = new Color(0.45f, 0.50f, 0.56f, 0.90f);
+        internal static readonly Color ThumbHoverColor = new Color(0.62f, 0.70f, 0.78f, 0.95f);
 
         private static bool draggingVertical;
         private static object? verticalOwner;
@@ -24,7 +31,7 @@ namespace OrderedWork.UI
         private static float dragStartScrollY;
         private static float dragStartMouseX;
         private static float dragStartScrollX;
-        private static float lastScrollTime;
+        private static float lastScrollTime = -1000f;
 
         internal static bool IsDragging
         {
@@ -36,59 +43,72 @@ namespace OrderedWork.UI
             get { return Time.realtimeSinceStartup - lastScrollTime < 1.5f; }
         }
 
-        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll,
-            bool ctrlOnly = false, bool shiftHorizontal = false)
+        internal static void ResetState()
         {
-            if (Event.current.type != EventType.ScrollWheel || !area.Contains(Event.current.mousePosition))
+            draggingVertical = false;
+            verticalOwner = null;
+            draggingHorizontal = false;
+            horizontalOwner = null;
+            lastScrollTime = -1000f;
+        }
+
+        internal static void MarkScrolled()
+        {
+            lastScrollTime = Time.realtimeSinceStartup;
+        }
+
+        internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll,
+            bool shiftHorizontal = false)
+        {
+            // shiftHorizontal is retained only for source compatibility with existing
+            // callers; every surface follows the real Shift modifier from the shared rules.
+            Event? current = Event.current;
+            if (current == null || current.type != EventType.ScrollWheel
+                || !area.Contains(current.mousePosition))
             {
                 return false;
             }
 
-            // The configured 10x modifier switches the wheel to horizontal.
-            bool increment100x = UiKeyBindings.Increment100x;
-            if (ctrlOnly && !increment100x)
+            float maxX = UiScrollRules.MaxScroll(content.width, viewport.width);
+            float maxY = UiScrollRules.MaxScroll(content.height, viewport.height);
+            return ApplyWheel(current, ref scroll, maxX, maxY);
+        }
+
+        internal static bool ApplyWheel(Event? current, ref Vector2 scroll, float maxX, float maxY)
+        {
+            if (current == null || current.type != EventType.ScrollWheel)
             {
                 return false;
             }
-
-            // Work Control passes shiftHorizontal: its quick horizontal scroll uses
-            // real Shift, consistent with cell multi-selection; other modules keep
-            // the vanilla 10x keybinding path.
-            bool horizontal = shiftHorizontal ? UiKeyBindings.HorizontalScroll : UiKeyBindings.Increment10x;
-            float delta = Mathf.Abs(Event.current.delta.y) > 0.001f
-                ? Event.current.delta.y
-                : Event.current.delta.x;
-
-            if (horizontal)
+            bool shift = UiKeyBindings.HorizontalScroll;
+            ScrollAxis axis = UiScrollRules.ResolveWheelAxis(shift, maxY > 0f, maxX > 0f);
+            if (axis == ScrollAxis.None)
             {
-                float maxX = Mathf.Max(0f, content.width - viewport.width);
-                if (maxX <= 0f || Mathf.Abs(delta) <= 0.001f)
-                {
-                    return false;
-                }
-
-                scroll.x = Mathf.Clamp(scroll.x + delta * 40f, 0f, maxX);
+                return false;
+            }
+            float delta = UiScrollRules.ScrollDelta(current.delta.x, current.delta.y);
+            if (Mathf.Abs(delta) <= UiScrollRules.WheelDeltaEpsilon)
+            {
+                return false;
+            }
+            float step = UiScrollRules.WheelStep(axis, delta);
+            if (axis == ScrollAxis.Vertical)
+            {
+                scroll.y = UiScrollRules.ClampScroll(scroll.y + step, maxY);
             }
             else
             {
-                float maxY = Mathf.Max(0f, content.height - viewport.height);
-                if (maxY <= 0f)
-                {
-                    return false;
-                }
-
-                scroll.y = Mathf.Clamp(scroll.y + delta * 20f, 0f, maxY);
+                scroll.x = UiScrollRules.ClampScroll(scroll.x + step, maxX);
             }
-
-            lastScrollTime = Time.realtimeSinceStartup;
-            Event.current.Use();
+            MarkScrolled();
+            current.Use();
             return true;
         }
 
         /// <summary>Consumes vertical-bar input before the scroll view/content is drawn.</summary>
         internal static void HandleVertical(Rect track, Rect viewport, Rect content, ref Vector2 scroll, object? owner = null)
         {
-            float max = Mathf.Max(0f, content.height - viewport.height);
+            float max = UiScrollRules.MaxScroll(content.height, viewport.height);
             if (max <= 0f || track.height <= 0f)
             {
                 if (owner == null || ReferenceEquals(verticalOwner, owner))
@@ -108,15 +128,16 @@ namespace OrderedWork.UI
                 verticalOwner = owner;
                 dragStartMouseY = current.mousePosition.y;
                 dragStartScrollY = scroll.y;
-                lastScrollTime = Time.realtimeSinceStartup;
+                MarkScrolled();
                 current.Use();
             }
             else if (draggingVertical && ReferenceEquals(verticalOwner, owner) && current.type == EventType.MouseDrag)
             {
                 float delta = current.mousePosition.y - dragStartMouseY;
                 float travel = track.height - thumb.height;
-                scroll.y = Mathf.Clamp(dragStartScrollY + (travel <= 0f ? 0f : delta / travel * max), 0f, max);
-                lastScrollTime = Time.realtimeSinceStartup;
+                scroll.y = UiScrollRules.ClampScroll(
+                    dragStartScrollY + (travel <= 0f ? 0f : delta / travel * max), max);
+                MarkScrolled();
                 current.Use();
             }
             else if (draggingVertical && ReferenceEquals(verticalOwner, owner) && current.type == EventType.MouseUp)
@@ -129,29 +150,31 @@ namespace OrderedWork.UI
             {
                 verticalOwner = owner;
                 float page = Mathf.Max(MinThumb, viewport.height);
-                scroll.y = Mathf.Clamp(scroll.y + (current.mousePosition.y < thumb.y ? -page : page), 0f, max);
-                lastScrollTime = Time.realtimeSinceStartup;
+                scroll.y = UiScrollRules.ClampScroll(
+                    scroll.y + (current.mousePosition.y < thumb.y ? -page : page), max);
+                MarkScrolled();
                 current.Use();
             }
         }
 
         /// <summary>Draws the vertical bar after the scroll view/content.</summary>
-        internal static void DrawVertical(Rect track, Rect viewport, Rect content, ref Vector2 scroll)
+        internal static void DrawVertical(Rect track, Rect viewport, Rect content, ref Vector2 scroll,
+            string? tooltip = null)
         {
-            float max = Mathf.Max(0f, content.height - viewport.height);
+            float max = UiScrollRules.MaxScroll(content.height, viewport.height);
             if (max <= 0f || track.height <= 0f)
             {
                 return;
             }
 
             Rect thumb = VerticalThumb(track, viewport, content, scroll);
-            DrawTrackAndThumb(track, thumb);
+            DrawTrackAndThumb(track, thumb, tooltip);
         }
 
         /// <summary>Consumes horizontal-bar input before the scroll view/content is drawn.</summary>
         internal static void HandleHorizontal(Rect track, Rect viewport, Rect content, ref Vector2 scroll, object? owner)
         {
-            float max = Mathf.Max(0f, content.width - viewport.width);
+            float max = UiScrollRules.MaxScroll(content.width, viewport.width);
             if (max <= 0f || track.width <= 0f)
             {
                 // A non-overflowing palette bar must not cancel the matrix bar's drag.
@@ -172,15 +195,16 @@ namespace OrderedWork.UI
                 horizontalOwner = owner;
                 dragStartMouseX = current.mousePosition.x;
                 dragStartScrollX = scroll.x;
-                lastScrollTime = Time.realtimeSinceStartup;
+                MarkScrolled();
                 current.Use();
             }
             else if (draggingHorizontal && ReferenceEquals(horizontalOwner, owner) && current.type == EventType.MouseDrag)
             {
                 float delta = current.mousePosition.x - dragStartMouseX;
                 float travel = track.width - thumb.width;
-                scroll.x = Mathf.Clamp(dragStartScrollX + (travel <= 0f ? 0f : delta / travel * max), 0f, max);
-                lastScrollTime = Time.realtimeSinceStartup;
+                scroll.x = UiScrollRules.ClampScroll(
+                    dragStartScrollX + (travel <= 0f ? 0f : delta / travel * max), max);
+                MarkScrolled();
                 current.Use();
             }
             else if (draggingHorizontal && ReferenceEquals(horizontalOwner, owner) && current.type == EventType.MouseUp)
@@ -192,56 +216,52 @@ namespace OrderedWork.UI
             else if (current.type == EventType.MouseDown && current.button == 0 && Mouse.IsOver(track) && !Mouse.IsOver(thumb))
             {
                 float page = Mathf.Max(MinThumb, viewport.width);
-                scroll.x = Mathf.Clamp(scroll.x + (current.mousePosition.x < thumb.x ? -page : page), 0f, max);
-                lastScrollTime = Time.realtimeSinceStartup;
+                scroll.x = UiScrollRules.ClampScroll(
+                    scroll.x + (current.mousePosition.x < thumb.x ? -page : page), max);
+                MarkScrolled();
                 current.Use();
             }
         }
 
         /// <summary>Draws the horizontal bar after the scroll view/content.</summary>
-        internal static void DrawHorizontal(Rect track, Rect viewport, Rect content, ref Vector2 scroll)
+        internal static void DrawHorizontal(Rect track, Rect viewport, Rect content, ref Vector2 scroll,
+            string? tooltip = null)
         {
-            float max = Mathf.Max(0f, content.width - viewport.width);
+            float max = UiScrollRules.MaxScroll(content.width, viewport.width);
             if (max <= 0f || track.width <= 0f)
             {
                 return;
             }
 
             Rect thumb = HorizontalThumb(track, viewport, content, scroll);
-            DrawTrackAndThumb(track, thumb);
+            DrawTrackAndThumb(track, thumb, tooltip);
+        }
+
+        /// <summary>Single shared track/thumb visual path for every scroll surface.</summary>
+        internal static void DrawTrackAndThumb(Rect track, Rect thumb, string? tooltip = null)
+        {
+            Widgets.DrawBoxSolid(track, TrackColor);
+            Widgets.DrawBoxSolid(thumb, Mouse.IsOver(thumb) ? ThumbHoverColor : ThumbColor);
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(track, tooltip);
+            }
         }
 
         private static Rect VerticalThumb(Rect track, Rect viewport, Rect content, Vector2 scroll)
         {
-            float max = Mathf.Max(0f, content.height - viewport.height);
-            float thumbSize = Mathf.Clamp(
-                track.height * (viewport.height / content.height),
-                Mathf.Min(MinThumb, track.height),
-                track.height);
-            float travel = track.height - thumbSize;
-            float thumbY = track.y + travel * Mathf.Clamp01(scroll.y / max);
+            float max = UiScrollRules.MaxScroll(content.height, viewport.height);
+            float thumbSize = UiScrollRules.ThumbLength(track.height, viewport.height, content.height);
+            float thumbY = UiScrollRules.ThumbOffset(track.y, track.height, thumbSize, scroll.y, max);
             return new Rect(track.x, thumbY, track.width, thumbSize);
         }
 
         private static Rect HorizontalThumb(Rect track, Rect viewport, Rect content, Vector2 scroll)
         {
-            float max = Mathf.Max(0f, content.width - viewport.width);
-            float thumbSize = Mathf.Clamp(
-                track.width * (viewport.width / content.width),
-                Mathf.Min(MinThumb, track.width),
-                track.width);
-            float travel = track.width - thumbSize;
-            float thumbX = track.x + travel * Mathf.Clamp01(scroll.x / max);
+            float max = UiScrollRules.MaxScroll(content.width, viewport.width);
+            float thumbSize = UiScrollRules.ThumbLength(track.width, viewport.width, content.width);
+            float thumbX = UiScrollRules.ThumbOffset(track.x, track.width, thumbSize, scroll.x, max);
             return new Rect(thumbX, track.y, thumbSize, track.height);
         }
-
-        private static void DrawTrackAndThumb(Rect track, Rect thumb)
-        {
-            Widgets.DrawBoxSolid(track, new Color(0.07f, 0.07f, 0.08f, 0.75f));
-            Widgets.DrawBoxSolid(thumb, Mouse.IsOver(thumb)
-                ? new Color(0.62f, 0.70f, 0.78f, 0.95f)
-                : new Color(0.45f, 0.50f, 0.56f, 0.90f));
-        }
-
     }
 }
