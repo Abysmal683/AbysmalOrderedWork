@@ -1,6 +1,6 @@
 # Runtime WorkGiverDef copies per WorkType — evidence evaluation ("curado y desenglose")
 
-Status: evaluated with real evidence; not implemented
+Status: discarded / not planned — user decision after evidence & ROI analysis (copy layer unnecessary/not profitable with current Split/Merge/Order + per-pawn order; retain doc for future reference)
 Date: 2026-12-23
 Evidence audit: 2026-12-24
 Related: `odd/tasks/module-master-switches.md` (S6/T4), `docs/reference/save-and-config.md` §4.1 (giver identity), `odd/tasks/split-merge-safety.md`
@@ -722,3 +722,9 @@ runtime slice first; do not build the full schema/UI preemptively.
   the ROI verdict: do not implement now; revisit only for a concrete custom/modded need
   keeping the same giver in two independently enabled WorkTypes without sacrificing the
   original.
+- 2026-12-24 — User decision recorded ("vale queda descartado y apuntado el porque"):
+  the runtime per-WorkType `WorkGiverDef` copy layer is **discarded / not planned**. Based
+  on the evidence and ROI analysis above, the copy layer is unnecessary / not profitable
+  with the current Split/Merge/Order tools plus per-pawn ordering; the document is kept
+  for future reference. Documentation only — no code, settings, schema or UI changes; no
+  commit or copied DLLs.
