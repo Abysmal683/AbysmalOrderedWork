@@ -47,7 +47,7 @@ namespace OrderedWork.UI
         /// <summary>
         /// R16: gradient reference cap = min(20, SkillRecord.MaxLevel). Lower when a
         /// mod lowers the max level; raised or unlimited mod caps still top out at 20
-        /// and levels above it use <see cref="UiColors.Overcap"/>.
+        /// and levels above it use the above-cap stop from <see cref="WorkTypeTintRegistry"/>.
         /// </summary>
         internal static int MaxSkillLevel
         {
@@ -81,18 +81,12 @@ namespace OrderedWork.UI
 
         internal static Color ForValues(int level, Passion passion)
         {
-            int referenceCap = MaxSkillLevel;
-            if (WorkTypeTint.IsOvercap(level, referenceCap))
-            {
-                return UiColors.Overcap;
-            }
-            TintColor tint = WorkTypeTint.Evaluate(
+            return WorkTypeTintRegistry.Evaluate(
                 level,
-                referenceCap,
+                MaxSkillLevel,
                 (int)passion,
                 WorkTypeTint.DefaultMinLevel,
                 MaxPassionLevel);
-            return new Color(tint.R, tint.G, tint.B, tint.A);
         }
 
         internal static UiBorderStyle CardStyle(Pawn? pawn, WorkTypeDef? workType)

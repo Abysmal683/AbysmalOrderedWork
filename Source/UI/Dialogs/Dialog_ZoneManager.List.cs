@@ -323,7 +323,8 @@ namespace OrderedWork.UI
             }
             Color live = area.Color;
             Color initial = new Color(live.r, live.g, live.b, 1f);
-            Find.WindowStack.Add(new Dialog_ZoneColorPicker(initial, delegate(Color color)
+            Find.WindowStack.Add(new Dialog_ColorWheelPicker(initial,
+                ZoneColorUi.PaletteColors, delegate(Color color)
             {
                 string hex = ZoneColorUi.ToHex(color);
                 if (ZoneAssignmentService.SetAreaColor(area, hex))
@@ -487,35 +488,6 @@ namespace OrderedWork.UI
                 colors.Add(FromHex(hex));
             }
             return colors;
-        }
-    }
-
-    /// <summary>
-    /// Vanilla RimWorld color picker (HSV wheel + palette) for zone colors. Uses the
-    /// game's Dialog_ColorPickerBase UI and saves the chosen color through the callback.
-    /// </summary>
-    internal sealed class Dialog_ZoneColorPicker : Dialog_ColorPickerBase
-    {
-        private readonly Action<Color> onSave;
-
-        public Dialog_ZoneColorPicker(Color initial, Action<Color> onSave)
-            : base(Widgets.ColorComponents.None, Widgets.ColorComponents.None)
-        {
-            Color opaque = new Color(initial.r, initial.g, initial.b, 1f);
-            color = opaque;
-            oldColor = opaque;
-            this.onSave = onSave;
-        }
-
-        protected override Color DefaultColor => oldColor;
-        protected override bool ShowDarklight => false;
-        protected override List<Color> PickableColors => ZoneColorUi.PaletteColors;
-        protected override float ForcedColorValue => -1f;
-        protected override bool ShowColorTemperatureBar => false;
-
-        protected override void SaveColor(Color saved)
-        {
-            onSave?.Invoke(new Color(saved.r, saved.g, saved.b, 1f));
         }
     }
 }

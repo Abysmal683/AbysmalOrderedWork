@@ -19,7 +19,8 @@ namespace OrderedWork
     {
         private readonly UiDragState reorderDrag = new UiDragState("reorder");
 
-        internal static void DrawReorderRowSurface(Rect row, string label, bool hovered, bool preview)
+        internal static void DrawReorderRowSurface(Rect row, string label, bool hovered, bool preview,
+            float rightReserve = 30f)
         {
             if (preview)
             {
@@ -30,7 +31,8 @@ namespace OrderedWork
             {
                 Widgets.DrawHighlight(row);
             }
-            Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, row.width - 30f, row.height), label);
+            float labelWidth = Mathf.Max(0f, row.width - Mathf.Max(24f, rightReserve));
+            Widgets.LabelEllipses(new Rect(row.x + 4f, row.y, labelWidth, row.height), label);
             Widgets.Label(new Rect(row.xMax - 24f, row.y, 20f, row.height), "≡");
         }
 

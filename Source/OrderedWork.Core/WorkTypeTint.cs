@@ -120,6 +120,18 @@ namespace OrderedWork.Core
             return EvaluateAt(Progress(level, maxLevel, passion, minLevel, maxPassion));
         }
 
+        /// <summary>
+        /// Evaluates the gradient with a custom five-stop palette, keeping the same
+        /// progress and overcap rules as the default scale.
+        /// </summary>
+        public static TintColor Evaluate(int level, int maxLevel, int passion,
+            int minLevel, int maxPassion, SkillTintPalette? palette)
+        {
+            return palette != null
+                ? palette.Evaluate(level, maxLevel, passion, minLevel, maxPassion)
+                : Evaluate(level, maxLevel, passion, minLevel, maxPassion);
+        }
+
         public static TintColor EvaluateAt(float progress)
         {
             float clamped = Clamp01(progress);
@@ -137,6 +149,12 @@ namespace OrderedWork.Core
                 }
             }
             return Best;
+        }
+
+        /// <summary>Evaluates a custom palette gradient at the given progress.</summary>
+        public static TintColor EvaluateAt(float progress, SkillTintPalette? palette)
+        {
+            return palette != null ? palette.EvaluateAt(progress) : EvaluateAt(progress);
         }
 
         private static TintColor Lerp(TintColor a, TintColor b, float t)

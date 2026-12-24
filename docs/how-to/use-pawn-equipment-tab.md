@@ -51,7 +51,7 @@ Quality is recognizable at a glance through the shared seven-slot palette (Awful
 - **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button includes a matching dot.
 - **Expected/Required plan cards** have no concrete Thing quality and stay unchanged.
 
-Dots reserve space before inline text and sit away from counts, forced marks and ellipses so readability and existing border/hover/selection states stay intact. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides; the Mod Config color picker is planned for T6.
+Dots reserve space before inline text and sit away from counts, forced marks and ellipses so readability and existing border/hover/selection states stay intact. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides; the quality color config UI is still planned for T6 while the shared `Dialog_ColorWheelPicker` is already in place.
 
 ## Selection and visual language
 

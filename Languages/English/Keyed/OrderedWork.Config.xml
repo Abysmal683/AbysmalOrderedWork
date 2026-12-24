@@ -46,6 +46,19 @@
   <OrderedWork.Config.Rules.AllowEmptyTip>Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin.</OrderedWork.Config.Rules.AllowEmptyTip>
   <OrderedWork.Config.Rules.NoDelete>No work type or giver is ever deleted. Back up your save before applying.</OrderedWork.Config.Rules.NoDelete>
   <OrderedWork.Config.Rules.RestartApply>Split/Merge changes take effect after a restart.</OrderedWork.Config.Rules.RestartApply>
+  <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch to choose this WorkType's color. Right-click to reset it to the default color.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
+  <OrderedWork.Config.Rules.ResetWorkTypeColors>Reset WorkType colors</OrderedWork.Config.Rules.ResetWorkTypeColors>
+  <OrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restore every WorkType color override to its default deterministic color.</OrderedWork.Config.Rules.ResetWorkTypeColorsTip>
+  <OrderedWork.Config.Rules.SkillTintSection>Skill capacity colors</OrderedWork.Config.Rules.SkillTintSection>
+  <OrderedWork.Config.Rules.SkillTintInfo>Work Control and Work Panel skill/passion border colors. Click a swatch to choose its color; right-click resets that stop. Changes apply live.</OrderedWork.Config.Rules.SkillTintInfo>
+  <OrderedWork.Config.Rules.SkillTintLowest>Lowest</OrderedWork.Config.Rules.SkillTintLowest>
+  <OrderedWork.Config.Rules.SkillTintLow>Low</OrderedWork.Config.Rules.SkillTintLow>
+  <OrderedWork.Config.Rules.SkillTintMid>Mid</OrderedWork.Config.Rules.SkillTintMid>
+  <OrderedWork.Config.Rules.SkillTintHigh>High</OrderedWork.Config.Rules.SkillTintHigh>
+  <OrderedWork.Config.Rules.SkillTintAboveCap>Above cap</OrderedWork.Config.Rules.SkillTintAboveCap>
+  <OrderedWork.Config.Rules.SkillTintSwatchTip>Click the swatch to choose this stop's color. Right-click to reset it to the default color.</OrderedWork.Config.Rules.SkillTintSwatchTip>
+  <OrderedWork.Config.Rules.ResetSkillTintColors>Reset skill capacity colors</OrderedWork.Config.Rules.ResetSkillTintColors>
+  <OrderedWork.Config.Rules.ResetSkillTintColorsTip>Restore every skill capacity color to its default color.</OrderedWork.Config.Rules.ResetSkillTintColorsTip>
   <OrderedWork.Config.Profiles.Info>Global JSON profiles (pending edits apply on restart):</OrderedWork.Config.Profiles.Info>
   <OrderedWork.Config.Profiles.ListError>Could not list profiles: {0}</OrderedWork.Config.Profiles.ListError>
   <OrderedWork.Config.Profiles.Selected>Selected {0}. Apply on next startup.</OrderedWork.Config.Profiles.Selected>

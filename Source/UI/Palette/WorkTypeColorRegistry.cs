@@ -6,13 +6,29 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Deterministic, distinct colour per WorkType from its defName hash. User overrides are
-    /// stored in Mod Settings so a future colour picker can reuse them.
+    /// Deterministic, distinct colour per WorkType from its defName hash with optional
+    /// Mod Settings overrides edited in the Config Mod WorkType tab. Reads stay live
+    /// after every override change; no pawn or game state is cached.
     /// </summary>
     internal static class WorkTypeColorRegistry
     {
         private static readonly Dictionary<string, Color> overrides = new Dictionary<string, Color>();
         private static bool loaded;
+
+        internal static void Invalidate()
+        {
+            loaded = false;
+            overrides.Clear();
+        }
+
+        internal static bool HasAnyOverride
+        {
+            get
+            {
+                EnsureLoaded();
+                return overrides.Count > 0;
+            }
+        }
 
         internal static Color GetColor(WorkTypeDef workType)
         {
@@ -42,7 +58,31 @@ namespace OrderedWork.UI
                 return;
             }
             EnsureLoaded();
-            overrides[defName] = color;
+            overrides[defName] = new Color(color.r, color.g, color.b, 1f);
+            SaveToSettings();
+        }
+
+        internal static void ClearOverride(string defName)
+        {
+            if (string.IsNullOrEmpty(defName))
+            {
+                return;
+            }
+            EnsureLoaded();
+            if (overrides.Remove(defName))
+            {
+                SaveToSettings();
+            }
+        }
+
+        internal static void ClearAllOverrides()
+        {
+            EnsureLoaded();
+            if (overrides.Count == 0)
+            {
+                return;
+            }
+            overrides.Clear();
             SaveToSettings();
         }
 

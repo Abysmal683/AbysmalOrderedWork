@@ -44,6 +44,7 @@ namespace OrderedWork
         public List<string> recommendationPins = new List<string> { "Patient", "PatientBedRest", "Firefighter" };
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
+        public List<SkillTintColorEntry> skillTintColors = new List<SkillTintColorEntry>();
         public List<QualityColorEntry> qualityColors = new List<QualityColorEntry>();
         public bool zoneSystemEnabled = DefaultZoneSystemEnabled;
         public bool safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;
@@ -233,6 +234,7 @@ namespace OrderedWork
             Scribe_Collections.Look(ref recommendationPins, "recommendationPins", LookMode.Value);
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
+            Scribe_Collections.Look(ref skillTintColors, "skillTintColors", LookMode.Deep);
             Scribe_Collections.Look(ref qualityColors, "qualityColors", LookMode.Deep);
             Scribe_Values.Look(ref zoneSystemEnabled, "zoneSystemEnabled", DefaultZoneSystemEnabled);
             Scribe_Values.Look(ref safeZoneModuleEnabled, "safeZoneModuleEnabled", DefaultSafeZoneModuleEnabled);
@@ -248,7 +250,12 @@ namespace OrderedWork
                 if (recommendationPins == null) recommendationPins = new List<string>();
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
+                if (skillTintColors == null) skillTintColors = new List<SkillTintColorEntry>();
                 if (qualityColors == null) qualityColors = new List<QualityColorEntry>();
+                foreach (SkillTintColorEntry entry in skillTintColors)
+                {
+                    entry?.Normalize();
+                }
                 foreach (QualityColorEntry entry in qualityColors)
                 {
                     entry?.Normalize();
@@ -315,6 +322,39 @@ namespace OrderedWork
             Scribe_Values.Look(ref r, "r");
             Scribe_Values.Look(ref g, "g");
             Scribe_Values.Look(ref b, "b");
+        }
+    }
+
+    /// <summary>
+    /// Optional skill capacity tint override persisted from the Mod Config WorkType tab.
+    /// Stop is clamped to the five <see cref="SkillTintRules"/> slots and RGB components
+    /// to 0..1 when loaded.
+    /// </summary>
+    public class SkillTintColorEntry : IExposable
+    {
+        public int stop;
+        public float r;
+        public float g;
+        public float b;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref stop, "stop", 0);
+            Scribe_Values.Look(ref r, "r");
+            Scribe_Values.Look(ref g, "g");
+            Scribe_Values.Look(ref b, "b");
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                Normalize();
+            }
+        }
+
+        public void Normalize()
+        {
+            stop = SkillTintRules.ClampStop(stop);
+            r = SkillTintRules.Clamp01(r);
+            g = SkillTintRules.Clamp01(g);
+            b = SkillTintRules.Clamp01(b);
         }
     }
 

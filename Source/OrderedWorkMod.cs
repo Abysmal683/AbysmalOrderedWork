@@ -191,6 +191,11 @@ namespace OrderedWork
                 Settings.recommendationPins.Add("PatientBedRest");
                 Settings.recommendationPins.Add("Firefighter");
                 Settings.workTypeColors.Clear();
+                Settings.skillTintColors.Clear();
+                Settings.qualityColors.Clear();
+                WorkTypeColorRegistry.Invalidate();
+                WorkTypeTintRegistry.Invalidate();
+                QualityColorRegistry.Invalidate();
                 PassionWeightPolicy.ResetToDefaults(Settings);
 
                 string profileName = string.IsNullOrWhiteSpace(activeProfileName) ? "default" : activeProfileName.Trim();

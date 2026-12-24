@@ -210,6 +210,8 @@ namespace OrderedWork.Tests
             Run("Work type tint scale clamps and tolerates degenerate ranges", TestTintScaleClampAndDegenerate);
             Run("Work type tint scale uses overcap color above the reference cap", TestTintScaleOvercapColor);
             Run("Work type tint reference cap clamps to 20 and lowers with mods", TestTintReferenceCap);
+            Run("Skill tint rules default palette matches the WorkTypeTint scale", TestSkillTintDefaultsMatchWorkTypeTint);
+            Run("Skill tint palette resolves clamped overrides and overcap", TestSkillTintOverridesClampAndDynamic);
             Run("Drag release poll cancels active drag only after a repaint with button up", TestDragReleasePoll);
             Run("Work Control card gesture removes on right-click only", TestDragCardGestureRemove);
             Run("Work Control card gesture starts a drag on a plain left press", TestDragCardGestureDragStart);
@@ -455,6 +457,8 @@ namespace OrderedWork.Tests
                 TestQualityColorOverridesAndHex);
             Run("Quality color settings and UI wiring stay override-ready",
                 TestQualityColorSettingsAndUiWiring);
+            Run("Skill tint settings, shared color picker and localization wiring stay connected",
+                TestSkillTintSettingsAndUiWiring);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -6163,6 +6167,119 @@ namespace OrderedWork.Tests
                 WorkTypeTint.Evaluate(21, raisedReference, 2).R);
         }
 
+        private static void TestSkillTintDefaultsMatchWorkTypeTint()
+        {
+            AssertEqual(5, SkillTintRules.StopCount);
+            AssertEqual(0, SkillTintRules.MinStop);
+            AssertEqual(4, SkillTintRules.MaxStop);
+            AssertEqual(0, SkillTintRules.Lowest);
+            AssertEqual(1, SkillTintRules.Low);
+            AssertEqual(2, SkillTintRules.Mid);
+            AssertEqual(3, SkillTintRules.High);
+            AssertEqual(4, SkillTintRules.AboveCap);
+            TintColor[] expected =
+            {
+                WorkTypeTint.Worst,
+                WorkTypeTint.DarkRed,
+                WorkTypeTint.Orange,
+                WorkTypeTint.Best,
+                WorkTypeTint.Overcap
+            };
+            SkillTintPalette palette = SkillTintRules.DefaultPalette();
+            for (int stop = 0; stop < expected.Length; stop++)
+            {
+                AssertColor(expected[stop], SkillTintRules.Default(stop));
+                AssertColor(expected[stop], palette.Get(stop));
+                AssertEqualFloat(1f, SkillTintRules.Default(stop).A);
+            }
+            for (int level = 0; level <= 22; level += 2)
+            {
+                for (int passion = 0; passion <= 2; passion++)
+                {
+                    AssertColor(WorkTypeTint.Evaluate(level, 20, passion),
+                        palette.Evaluate(level, 20, passion));
+                }
+            }
+            AssertColor(WorkTypeTint.Evaluate(16, 15, 0),
+                palette.Evaluate(16, 15, 0));
+            AssertColor(WorkTypeTint.EvaluateAt(0.42f), palette.EvaluateAt(0.42f));
+            AssertColor(WorkTypeTint.Evaluate(7, 20, 1),
+                WorkTypeTint.Evaluate(7, 20, 1, WorkTypeTint.DefaultMinLevel,
+                    WorkTypeTint.DefaultMaxPassion, palette));
+            AssertColor(WorkTypeTint.EvaluateAt(0.42f),
+                WorkTypeTint.EvaluateAt(0.42f, palette));
+            AssertEqual(0, SkillTintRules.ClampStop(-4));
+            AssertEqual(4, SkillTintRules.ClampStop(9));
+            AssertColor(WorkTypeTint.Worst, SkillTintRules.Default(-1));
+            AssertColor(WorkTypeTint.Overcap, SkillTintRules.Default(99));
+        }
+
+        private static void TestSkillTintOverridesClampAndDynamic()
+        {
+            TintColor hostile = new TintColor(2f, -1f, float.NaN, 0.2f);
+            TintColor clamped = SkillTintRules.ClampColor(2f, -1f, float.NaN);
+            AssertEqualFloat(1f, clamped.R);
+            AssertEqualFloat(0f, clamped.G);
+            AssertEqualFloat(0f, clamped.B);
+            AssertEqualFloat(1f, clamped.A);
+            AssertColor(clamped, SkillTintRules.Resolve(SkillTintRules.Mid, true, hostile));
+            AssertColor(SkillTintRules.Default(SkillTintRules.AboveCap),
+                SkillTintRules.Resolve(99, false, hostile));
+            AssertColor(SkillTintRules.Default(SkillTintRules.Lowest),
+                SkillTintRules.Resolve(-3, false, hostile));
+
+            List<SkillTintOverride> overrides = new List<SkillTintOverride>
+            {
+                new SkillTintOverride(SkillTintRules.Lowest, 0.1f, 0.2f, 0.3f),
+                new SkillTintOverride(SkillTintRules.High, 4f, -2f, float.NaN),
+                new SkillTintOverride(SkillTintRules.AboveCap, 0.9f, 0.1f, 0.2f)
+            };
+            SkillTintPalette palette = SkillTintRules.BuildPalette(overrides);
+            AssertColor(new TintColor(0.1f, 0.2f, 0.3f, 1f),
+                palette.Get(SkillTintRules.Lowest));
+            AssertColor(new TintColor(1f, 0f, 0f, 1f),
+                palette.Get(SkillTintRules.High));
+            AssertColor(new TintColor(0.9f, 0.1f, 0.2f, 1f),
+                palette.Get(SkillTintRules.AboveCap));
+            AssertColor(WorkTypeTint.Orange, palette.Get(SkillTintRules.Mid));
+            AssertColor(palette.Get(SkillTintRules.AboveCap),
+                palette.Evaluate(21, 20, 2));
+            AssertColor(palette.Get(SkillTintRules.Lowest), palette.EvaluateAt(0f));
+            AssertColor(palette.Get(SkillTintRules.High), palette.EvaluateAt(1f));
+            AssertColor(palette.Get(SkillTintRules.High),
+                palette.Evaluate(20, 20, 2));
+            AssertColor(new TintColor(0.9f, 0.1f, 0.2f, 1f),
+                WorkTypeTint.Evaluate(25, 20, 2, WorkTypeTint.DefaultMinLevel,
+                    WorkTypeTint.DefaultMaxPassion, palette));
+
+            SkillTintPalette alt = SkillTintRules.BuildPalette(new[]
+            {
+                new SkillTintOverride(SkillTintRules.Mid, 0.2f, 0.8f, 0.4f)
+            });
+            AssertColor(new TintColor(0.2f, 0.8f, 0.4f, 1f),
+                alt.EvaluateAt(2f / 3f));
+            Assert(alt.EvaluateAt(0.5f).G
+                    != palette.EvaluateAt(0.5f).G,
+                "overriding a stop changes the interpolated gradient");
+            Assert(alt.Evaluate(10, 20, 0).G
+                    != palette.Evaluate(10, 20, 0).G,
+                "evaluate uses the active palette");
+
+            SkillTintPalette duplicate = SkillTintRules.BuildPalette(new[]
+            {
+                new SkillTintOverride(SkillTintRules.Lowest, 1f, 1f, 1f),
+                new SkillTintOverride(SkillTintRules.Lowest, 0f, 0f, 0f)
+            });
+            AssertColor(new TintColor(0f, 0f, 0f, 1f),
+                duplicate.Get(SkillTintRules.Lowest));
+            SkillTintPalette clampedStop = SkillTintRules.BuildPalette(new[]
+            {
+                new SkillTintOverride(99, 0.4f, 0.5f, 0.6f)
+            });
+            AssertColor(new TintColor(0.4f, 0.5f, 0.6f, 1f),
+                clampedStop.Get(SkillTintRules.AboveCap));
+        }
+
         private static void TestSplitMergeDragDropRules()
         {
             OrderedWork.SplitMergeDropResolution add = OrderedWork.SplitMergeDragRules.Resolve(
@@ -10317,7 +10434,8 @@ namespace OrderedWork.Tests
                 "work-order",
                 "recommendation-pins",
                 "recommendation-weights",
-                "split-merge-order"
+                "split-merge-order",
+                "skill-capacity-colors"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.WorkType));
             AssertSequence(new[] { "scheduler-focus" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
@@ -10326,7 +10444,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[] { "general-diagnostics" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(12, allSections.Length);
+            AssertEqual(13, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -11182,6 +11300,184 @@ namespace OrderedWork.Tests
             }
         }
 
+        private static void TestSkillTintSettingsAndUiWiring()
+        {
+            string root = FindRepoRoot();
+            string settings = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "OrderedWorkSettings.cs"));
+            Assert(settings.IndexOf("List<SkillTintColorEntry> skillTintColors",
+                    StringComparison.Ordinal) >= 0,
+                "settings store skill tint color overrides");
+            Assert(settings.IndexOf("Scribe_Collections.Look(ref skillTintColors, \"skillTintColors\", LookMode.Deep)",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint overrides use the skillTintColors Scribe key");
+            Assert(settings.IndexOf("class SkillTintColorEntry : IExposable",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint color entry is exposable");
+            Assert(settings.IndexOf("SkillTintRules.ClampStop",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint entries clamp stops on load");
+            Assert(settings.IndexOf("SkillTintRules.Clamp01",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint entries clamp rgb on load");
+
+            string tintRegistry = File.ReadAllText(Path.Combine(root, "Source", "UI",
+                "Layout", "WorkTypeTintRegistry.cs"));
+            Assert(tintRegistry.IndexOf("Invalidate()", StringComparison.Ordinal) >= 0,
+                "skill tint registry exposes Invalidate");
+            Assert(tintRegistry.IndexOf("SetOverride(int stop, Color color)",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint registry persists stop overrides");
+            Assert(tintRegistry.IndexOf("ClearOverride(int stop)",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint registry resets a single stop");
+            Assert(tintRegistry.IndexOf("ClearAllOverrides()",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint registry resets every stop");
+            Assert(tintRegistry.IndexOf("Evaluate(int level, int maxLevel, int passion",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint registry evaluates level and passion through the palette");
+            Assert(tintRegistry.IndexOf("Pawn", StringComparison.Ordinal) < 0
+                    && tintRegistry.IndexOf("System.IO", StringComparison.Ordinal) < 0,
+                "skill tint registry has no pawn or disk cache");
+
+            string workTypeRegistry = File.ReadAllText(Path.Combine(root, "Source", "UI",
+                "Palette", "WorkTypeColorRegistry.cs"));
+            foreach (string member in new[]
+            {
+                "ClearOverride(string defName)",
+                "ClearAllOverrides()",
+                "HasAnyOverride",
+                "Invalidate()"
+            })
+            {
+                Assert(workTypeRegistry.IndexOf(member, StringComparison.Ordinal) >= 0,
+                    "worktype color registry exposes " + member);
+            }
+
+            string colorRules = File.ReadAllText(Path.Combine(root, "Source", "UI", "Shared",
+                "WorkTypeColorRules.cs"));
+            Assert(colorRules.IndexOf("WorkTypeTintRegistry.Evaluate(",
+                    StringComparison.Ordinal) >= 0,
+                "worktype border color evaluation reads the live tint registry");
+            Assert(colorRules.IndexOf("UiColors.Overcap", StringComparison.Ordinal) < 0,
+                "worktype border colors no longer bypass the tint palette");
+            string uiColors = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
+                "UiColors.cs"));
+            Assert(uiColors.IndexOf("Overcap", StringComparison.Ordinal) < 0,
+                "the replaced hardcoded overcap color constant is removed");
+
+            string picker = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_ColorWheelPicker.cs"));
+            Assert(picker.IndexOf("class Dialog_ColorWheelPicker : Dialog_ColorPickerBase",
+                    StringComparison.Ordinal) >= 0,
+                "shared color wheel picker reuses vanilla Dialog_ColorPickerBase");
+            Assert(picker.IndexOf("PickableColors => pickableColors",
+                    StringComparison.Ordinal) >= 0,
+                "shared picker keeps the configured palette");
+            Assert(picker.IndexOf("ForcedColorValue => -1f", StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("ShowColorTemperatureBar => false",
+                        StringComparison.Ordinal) >= 0
+                    && picker.IndexOf("new Color(saved.r, saved.g, saved.b, 1f)",
+                        StringComparison.Ordinal) >= 0,
+                "shared picker keeps opaque colors and the wheel behavior");
+            string zoneList = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_ZoneManager.List.cs"));
+            Assert(zoneList.IndexOf("new Dialog_ColorWheelPicker(initial",
+                    StringComparison.Ordinal) >= 0,
+                "area color uses the shared color wheel picker");
+            Assert(zoneList.IndexOf("Dialog_ZoneColorPicker",
+                    StringComparison.Ordinal) < 0,
+                "the duplicate zone picker class is removed");
+
+            string rulesPanel = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "Panels", "WorkOrderRulesPanel.cs"));
+            Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.GetColor(type)",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType rows show the live WorkType color swatch");
+            Assert(rulesPanel.IndexOf("new Dialog_ColorWheelPicker(current",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType swatch opens the shared color wheel");
+            Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.SetOverride",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType swatch persists the picked color");
+            Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.ClearOverride",
+                    StringComparison.Ordinal) >= 0,
+                "right-click resets the WorkType color to its default");
+            Assert(rulesPanel.IndexOf("WorkTypeColorSwatchTip",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType swatch tooltip explains the color action");
+            Assert(rulesPanel.IndexOf("RowSwatchRect(row)", StringComparison.Ordinal) >= 0
+                    && rulesPanel.IndexOf("HandleReorderRowInput(1", StringComparison.Ordinal) >= 0,
+                "WorkType swatch keeps the reorder row layout and drag handle");
+
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs"));
+            foreach (string wiring in new[]
+            {
+                "SettingsTabs.SkillTintColorsSection",
+                "WorkTypeTintRegistry.SetOverride",
+                "WorkTypeTintRegistry.ClearOverride",
+                "WorkTypeTintRegistry.ClearAllOverrides",
+                "new Dialog_ColorWheelPicker(current",
+                "ResetWorkTypeColors",
+                "ResetSkillTintColors",
+                "SkillTintSwatchTip"
+            })
+            {
+                Assert(rulesTab.IndexOf(wiring, StringComparison.Ordinal) >= 0,
+                    "WorkType tab color section wires " + wiring);
+            }
+
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs"));
+            Assert(settingsTabs.IndexOf("SkillTintColorsSection = \"skill-capacity-colors\"",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType section list includes the skill capacity colors section key");
+
+            string mod = File.ReadAllText(Path.Combine(root, "Source", "OrderedWorkMod.cs"));
+            foreach (string reset in new[]
+            {
+                "Settings.workTypeColors.Clear();",
+                "Settings.skillTintColors.Clear();",
+                "Settings.qualityColors.Clear();",
+                "WorkTypeColorRegistry.Invalidate();",
+                "WorkTypeTintRegistry.Invalidate();",
+                "QualityColorRegistry.Invalidate();"
+            })
+            {
+                Assert(mod.IndexOf(reset, StringComparison.Ordinal) >= 0,
+                    "whole-mod reset covers " + reset);
+            }
+
+            string[] newKeys =
+            {
+                "OrderedWork.Config.Rules.WorkTypeColorSwatchTip",
+                "OrderedWork.Config.Rules.ResetWorkTypeColors",
+                "OrderedWork.Config.Rules.ResetWorkTypeColorsTip",
+                "OrderedWork.Config.Rules.SkillTintSection",
+                "OrderedWork.Config.Rules.SkillTintInfo",
+                "OrderedWork.Config.Rules.SkillTintLowest",
+                "OrderedWork.Config.Rules.SkillTintLow",
+                "OrderedWork.Config.Rules.SkillTintMid",
+                "OrderedWork.Config.Rules.SkillTintHigh",
+                "OrderedWork.Config.Rules.SkillTintAboveCap",
+                "OrderedWork.Config.Rules.SkillTintSwatchTip",
+                "OrderedWork.Config.Rules.ResetSkillTintColors",
+                "OrderedWork.Config.Rules.ResetSkillTintColorsTip"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.Config.xml"));
+                foreach (string key in newKeys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+            }
+        }
+
         private static string FindRepoRoot()
         {
             string directory = AppContext.BaseDirectory;
@@ -11237,6 +11533,14 @@ namespace OrderedWork.Tests
             {
                 throw new Exception("Expected '" + expected + "' but got '" + actual + "'.");
             }
+        }
+
+        private static void AssertColor(TintColor expected, TintColor actual)
+        {
+            AssertEqualFloat(expected.R, actual.R);
+            AssertEqualFloat(expected.G, actual.G);
+            AssertEqualFloat(expected.B, actual.B);
+            AssertEqualFloat(expected.A, actual.A);
         }
 
         private static void AssertEqualFloat(float expected, float actual)

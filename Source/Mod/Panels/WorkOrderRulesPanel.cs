@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -15,6 +16,13 @@ namespace OrderedWork
     /// </summary>
     internal sealed class WorkOrderRulesPanel
     {
+        private const float RowHeight = 24f;
+        private const float ColorSwatchSize = 18f;
+        private const float RowHandleReserve = 28f;
+        private const float RowActionGap = 4f;
+        private const float ChangedLabelWidth = 60f;
+        private const float RowLabelReserve = RowHandleReserve + ColorSwatchSize + RowActionGap;
+
         private readonly List<string> draft = new List<string>();
         private readonly List<string> baseline = new List<string>();
         private bool initialized;
@@ -89,22 +97,55 @@ namespace OrderedWork
                 {
                     continue;
                 }
-                Rect row = list.GetRect(24f);
+                Rect row = list.GetRect(RowHeight);
                 UiZebra.Draw(row, i);
                 string rowLabel = RowLabel(draft, profile, i);
                 bool dragging = host.IsReorderDragging(1);
-                OrderedWorkMod.DrawReorderRowSurface(row, rowLabel, !dragging && Mouse.IsOver(row), false);
+                OrderedWorkMod.DrawReorderRowSurface(row, rowLabel, !dragging && Mouse.IsOver(row), false,
+                    RowLabelReserve);
+                Rect swatch = RowSwatchRect(row);
+                Widgets.DrawBoxSolid(swatch, WorkTypeColorRegistry.GetColor(type));
+                UiBorder.Draw(swatch, UiBorderStyle.Standard, false,
+                    !dragging && Mouse.IsOver(swatch));
+                bool swatchClicked = false;
+                bool swatchReset = false;
+                if (!dragging)
+                {
+                    swatchClicked = Widgets.ButtonInvisible(swatch);
+                    if (!swatchClicked && Mouse.IsOver(swatch)
+                        && Event.current.type == EventType.MouseDown
+                        && Event.current.button == 1)
+                    {
+                        swatchReset = true;
+                    }
+                }
+                if (swatchClicked)
+                {
+                    OpenColorPicker(type);
+                    Event.current.Use();
+                }
+                else if (swatchReset)
+                {
+                    WorkTypeColorRegistry.ClearOverride(type.defName);
+                    Event.current.Use();
+                }
+                bool swatchHandled = swatchClicked || swatchReset;
                 if (!dragging)
                 {
                     TooltipHandler.TipRegion(row, OrderedWorkMod.WorkTypeTooltip(type.defName));
+                    TooltipHandler.TipRegion(swatch, OrderedWorkMod.ConfigText(
+                        "OrderedWork.Config.Rules.WorkTypeColorSwatchTip",
+                        "Click the swatch to choose this WorkType's color. Right-click to reset it to the default color."));
                 }
                 bool changed = i >= baseline.Count || draft[i] != baseline[i];
                 if (changed)
                 {
-                    Widgets.Label(new Rect(row.xMax - 86f, row.y, 60f, 20f),
+                    Widgets.Label(new Rect(swatch.x - RowActionGap - ChangedLabelWidth,
+                            row.y, ChangedLabelWidth, 20f),
                         OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.Changed", "Changed"));
                 }
-                if (Mouse.IsOver(row) && Event.current.type == EventType.MouseDown && Event.current.button == 1
+                if (!swatchHandled && Mouse.IsOver(row)
+                    && Event.current.type == EventType.MouseDown && Event.current.button == 1
                     && profile.WorkTypes.TryGetValue(type.defName, out WorkTypeConfig? hiddenConfig)
                     && hiddenConfig != null)
                 {
@@ -114,7 +155,10 @@ namespace OrderedWork
                     initialized = false;
                     Event.current.Use();
                 }
-                host.HandleReorderRowInput(1, i, draft[i], row);
+                if (!swatchHandled)
+                {
+                    host.HandleReorderRowInput(1, i, draft[i], row);
+                }
                 if (!bodyMode && host.IsReorderDragging(1) && host.ReorderTargetIndex(1) == i)
                 {
                     UiDragGhost.DrawDestination(row, UiDragAxis.Horizontal,
@@ -203,6 +247,23 @@ namespace OrderedWork
             string hiddenHint = OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenHint",
                 "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
             list.Label(hiddenHint);
+        }
+
+        private static Rect RowSwatchRect(Rect row)
+        {
+            return new Rect(row.xMax - RowHandleReserve - ColorSwatchSize,
+                row.y + Mathf.Max(0f, (row.height - ColorSwatchSize) * 0.5f),
+                ColorSwatchSize, ColorSwatchSize);
+        }
+
+        private static void OpenColorPicker(WorkTypeDef type)
+        {
+            Color current = WorkTypeColorRegistry.GetColor(type);
+            Find.WindowStack.Add(new Dialog_ColorWheelPicker(current,
+                delegate(Color color)
+                {
+                    WorkTypeColorRegistry.SetOverride(type.defName, color);
+                }));
         }
 
         private static string RowLabel(List<string> draft, WorkConfigProfile? profile, int index)

@@ -19,9 +19,6 @@ namespace OrderedWork.UI.Layout
         // R24 S19: border color of an active WorkType row (the state layer of the
         // Work tab rows; selection only raises its thickness).
         public static readonly Color ActiveState = new Color(0.55f, 0.88f, 0.42f, 0.95f);
-        // R16: bright cyan/white-blue beyond the gold cap top for skill levels above
-        // the reference cap (vanilla 20), matching WorkTypeTint.Overcap.
-        public static readonly Color Overcap = new Color(0.45f, 0.88f, 1f, 1f);
         public static readonly Color BorderDefault = new Color(0.42f, 0.44f, 0.48f, 1f);
         // N18: near-black border for personal items Clean would discard.
         public static readonly Color ExtraDark = new Color(0.05f, 0.05f, 0.07f, 1f);

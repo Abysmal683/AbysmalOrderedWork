@@ -40,6 +40,7 @@ namespace OrderedWork
         public const string RecommendationPinsSection = "recommendation-pins";
         public const string RecommendationWeightsSection = "recommendation-weights";
         public const string SplitMergeOrderSection = "split-merge-order";
+        public const string SkillTintColorsSection = "skill-capacity-colors";
         public const string SchedulerFocusSection = "scheduler-focus";
         public const string SafeZonesSection = "general-safezones";
         public const string DiagnosticsSection = "general-diagnostics";
@@ -79,7 +80,8 @@ namespace OrderedWork
                 WorkOrderSection,
                 RecommendationPinsSection,
                 RecommendationWeightsSection,
-                SplitMergeOrderSection
+                SplitMergeOrderSection,
+                SkillTintColorsSection
             },
             new[] { SchedulerFocusSection },
             new[] { SafeZonesSection },

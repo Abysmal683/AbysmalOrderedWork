@@ -58,6 +58,16 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.Rules.WorkOrderInfo",
                     "Work type order (top = first). Drag rows to reorder:"));
                 workOrderRulesPanel.Draw(list, this, activeProfileName);
+                if (WorkTypeColorRegistry.HasAnyOverride)
+                {
+                    list.Gap(UiSpacing.RowPadding);
+                    DrawColorResetButton(list,
+                        "OrderedWork.Config.Rules.ResetWorkTypeColors",
+                        "Reset WorkType colors",
+                        "OrderedWork.Config.Rules.ResetWorkTypeColorsTip",
+                        "Restore every WorkType color override to its default deterministic color.",
+                        WorkTypeColorRegistry.ClearAllOverrides);
+                }
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -184,8 +194,101 @@ namespace OrderedWork
             }
 
             list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.SkillTintColorsSection,
+                ConfigText("OrderedWork.Config.Rules.SkillTintSection", "Skill capacity colors")))
+            {
+                DrawSkillTintColorsSection(list);
+            }
+
+            list.Gap(UiSpacing.MediumLarge);
             list.Label(ConfigText("OrderedWork.Config.Rules.NoDelete",
                 "No work type or giver is ever deleted. Back up your save before applying."));
+        }
+
+        private const float ColorSwatchSize = 18f;
+        private const float ColorSwatchRightInset = 6f;
+        private const float ColorRowHeight = 24f;
+
+        private static Rect ColorRowSwatchRect(Rect row)
+        {
+            return new Rect(row.xMax - ColorSwatchRightInset - ColorSwatchSize,
+                row.y + Mathf.Max(0f, (row.height - ColorSwatchSize) * 0.5f),
+                ColorSwatchSize, ColorSwatchSize);
+        }
+
+        private void DrawSkillTintColorsSection(Listing_Standard list)
+        {
+            list.Label(ConfigText("OrderedWork.Config.Rules.SkillTintInfo",
+                "Work Control and Work Panel skill/passion border colors. Click a swatch to choose its color; right-click resets that stop. Changes apply live."));
+            string[] labelKeys =
+            {
+                "OrderedWork.Config.Rules.SkillTintLowest",
+                "OrderedWork.Config.Rules.SkillTintLow",
+                "OrderedWork.Config.Rules.SkillTintMid",
+                "OrderedWork.Config.Rules.SkillTintHigh",
+                "OrderedWork.Config.Rules.SkillTintAboveCap"
+            };
+            string[] labelFallbacks = { "Lowest", "Low", "Mid", "High", "Above cap" };
+            for (int stop = SkillTintRules.MinStop; stop <= SkillTintRules.MaxStop; stop++)
+            {
+                Rect row = list.GetRect(ColorRowHeight);
+                UiZebra.Draw(row, stop);
+                WorkPanel.DrawRowText(new Rect(row.x, row.y,
+                        Mathf.Max(0f, row.width - ColorSwatchSize
+                            - ColorSwatchRightInset - UiSpacing.Pad), row.height),
+                    ConfigText(labelKeys[stop], labelFallbacks[stop]));
+                Rect swatch = ColorRowSwatchRect(row);
+                Widgets.DrawBoxSolid(swatch, WorkTypeTintRegistry.GetColor(stop));
+                UiBorder.Draw(swatch, UiBorderStyle.Standard, false, Mouse.IsOver(swatch));
+                TooltipHandler.TipRegion(swatch, ConfigText(
+                    "OrderedWork.Config.Rules.SkillTintSwatchTip",
+                    "Click the swatch to choose this stop's color. Right-click to reset it to the default color."));
+                if (Widgets.ButtonInvisible(swatch))
+                {
+                    OpenSkillTintColorPicker(stop);
+                    Event.current.Use();
+                }
+                else if (Mouse.IsOver(swatch) && Event.current.type == EventType.MouseDown
+                    && Event.current.button == 1)
+                {
+                    WorkTypeTintRegistry.ClearOverride(stop);
+                    Event.current.Use();
+                }
+            }
+            if (WorkTypeTintRegistry.HasAnyOverride)
+            {
+                DrawColorResetButton(list,
+                    "OrderedWork.Config.Rules.ResetSkillTintColors",
+                    "Reset skill capacity colors",
+                    "OrderedWork.Config.Rules.ResetSkillTintColorsTip",
+                    "Restore every skill capacity color to its default color.",
+                    WorkTypeTintRegistry.ClearAllOverrides);
+            }
+        }
+
+        private void DrawColorResetButton(Listing_Standard list, string labelKey,
+            string labelFallback, string tipKey, string tipFallback, Action onReset)
+        {
+            string label = ConfigText(labelKey, labelFallback);
+            Rect row = list.GetRect(ColorRowHeight);
+            float width = Mathf.Min(row.width,
+                Mathf.Max(120f, Text.CalcSize(label).x + 24f));
+            if (UiButtonBar.Button(new Rect(row.x, row.y, width, row.height), label,
+                true, ConfigText(tipKey, tipFallback)))
+            {
+                onReset();
+            }
+        }
+
+        private static void OpenSkillTintColorPicker(int stop)
+        {
+            Color current = WorkTypeTintRegistry.GetColor(stop);
+            Find.WindowStack.Add(new Dialog_ColorWheelPicker(current,
+                delegate(Color color)
+                {
+                    WorkTypeTintRegistry.SetOverride(stop, color);
+                }));
         }
 
         private string RecommendationPinLabel(int index)
