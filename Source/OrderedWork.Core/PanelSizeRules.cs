@@ -3,8 +3,8 @@ namespace OrderedWork.Core
     /// <summary>Width/height pair for a window clamped to the usable screen.</summary>
     public struct PanelWindowSize
     {
-        public float Width;
-        public float Height;
+        public float Width { get; set; }
+        public float Height { get; set; }
     }
 
     /// <summary>
