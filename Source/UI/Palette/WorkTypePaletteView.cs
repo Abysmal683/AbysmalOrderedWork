@@ -63,7 +63,6 @@ namespace OrderedWork.UI
             ref Vector2 scroll,
             List<WorkTypeDef> types,
             WorkTypeDef? draggingType,
-            bool autoHide,
             bool suppressTooltips,
             ref int suppressTooltipUntilFrame,
             Action<WorkTypeDef> beginDrag,
@@ -169,7 +168,7 @@ namespace OrderedWork.UI
                         UiScrollPane.EndContentGroup();
                     }
                 },
-                handleWheel: true, autoHide: autoHide, allowVertical: false, allowHorizontal: true);
+                handleWheel: true, allowVertical: false, allowHorizontal: true);
             scroll = scrollCopy;
             suppressTooltipUntilFrame = suppressUntil;
         }

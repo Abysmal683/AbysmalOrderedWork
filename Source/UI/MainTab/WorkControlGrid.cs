@@ -25,12 +25,11 @@ namespace OrderedWork.UI
             float contentHeight,
             List<Pawn> colonists,
             List<WorkTypeDef> available,
-            bool autoHide,
             ref Vector2 gridScroll,
             WorkControlInteraction interaction)
         {
             // Explicit tracks keep the horizontal bar above the matrix while the shared
-            // core owns wheel priority, auto-hide and the single track visual path.
+            // core owns wheel priority and the single track visual path.
             Vector2 scroll = gridScroll;
             UiScrollPane.DrawCustom(
                 bodyRect,
@@ -79,7 +78,6 @@ namespace OrderedWork.UI
                     }
                 },
                 handleWheel: true,
-                autoHide: autoHide,
                 allowVertical: true,
                 allowHorizontal: true,
                 viewportOverride: laneViewport,

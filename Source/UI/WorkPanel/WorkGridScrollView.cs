@@ -6,7 +6,7 @@ using Verse;
 namespace OrderedWork.UI
 {
     /// <summary>
-    /// Thin, optional-auto-hide scrollbars shared by every scroll surface.
+    /// Thin scrollbars shared by every scroll surface.
     /// The scrollbars live outside the content viewport, so they never cover the last row.
     /// Input handling is split from drawing: call <see cref="HandleVertical"/> /
     /// <see cref="HandleHorizontal"/> before content drawing so the content cannot consume
@@ -31,16 +31,10 @@ namespace OrderedWork.UI
         private static float dragStartScrollY;
         private static float dragStartMouseX;
         private static float dragStartScrollX;
-        private static float lastScrollTime = -1000f;
 
         internal static bool IsDragging
         {
             get { return draggingVertical || draggingHorizontal; }
-        }
-
-        internal static bool RecentlyScrolled
-        {
-            get { return Time.realtimeSinceStartup - lastScrollTime < 1.5f; }
         }
 
         internal static void ResetState()
@@ -49,12 +43,6 @@ namespace OrderedWork.UI
             verticalOwner = null;
             draggingHorizontal = false;
             horizontalOwner = null;
-            lastScrollTime = -1000f;
-        }
-
-        internal static void MarkScrolled()
-        {
-            lastScrollTime = Time.realtimeSinceStartup;
         }
 
         internal static bool HandleWheel(Rect area, Rect viewport, Rect content, ref Vector2 scroll,
@@ -100,7 +88,6 @@ namespace OrderedWork.UI
             {
                 scroll.x = UiScrollRules.ClampScroll(scroll.x + step, maxX);
             }
-            MarkScrolled();
             current.Use();
             return true;
         }
@@ -128,7 +115,6 @@ namespace OrderedWork.UI
                 verticalOwner = owner;
                 dragStartMouseY = current.mousePosition.y;
                 dragStartScrollY = scroll.y;
-                MarkScrolled();
                 current.Use();
             }
             else if (draggingVertical && ReferenceEquals(verticalOwner, owner) && current.type == EventType.MouseDrag)
@@ -137,7 +123,6 @@ namespace OrderedWork.UI
                 float travel = track.height - thumb.height;
                 scroll.y = UiScrollRules.ClampScroll(
                     dragStartScrollY + (travel <= 0f ? 0f : delta / travel * max), max);
-                MarkScrolled();
                 current.Use();
             }
             else if (draggingVertical && ReferenceEquals(verticalOwner, owner) && current.type == EventType.MouseUp)
@@ -152,7 +137,6 @@ namespace OrderedWork.UI
                 float page = Mathf.Max(MinThumb, viewport.height);
                 scroll.y = UiScrollRules.ClampScroll(
                     scroll.y + (current.mousePosition.y < thumb.y ? -page : page), max);
-                MarkScrolled();
                 current.Use();
             }
         }
@@ -195,7 +179,6 @@ namespace OrderedWork.UI
                 horizontalOwner = owner;
                 dragStartMouseX = current.mousePosition.x;
                 dragStartScrollX = scroll.x;
-                MarkScrolled();
                 current.Use();
             }
             else if (draggingHorizontal && ReferenceEquals(horizontalOwner, owner) && current.type == EventType.MouseDrag)
@@ -204,7 +187,6 @@ namespace OrderedWork.UI
                 float travel = track.width - thumb.width;
                 scroll.x = UiScrollRules.ClampScroll(
                     dragStartScrollX + (travel <= 0f ? 0f : delta / travel * max), max);
-                MarkScrolled();
                 current.Use();
             }
             else if (draggingHorizontal && ReferenceEquals(horizontalOwner, owner) && current.type == EventType.MouseUp)
@@ -218,7 +200,6 @@ namespace OrderedWork.UI
                 float page = Mathf.Max(MinThumb, viewport.width);
                 scroll.x = UiScrollRules.ClampScroll(
                     scroll.x + (current.mousePosition.x < thumb.x ? -page : page), max);
-                MarkScrolled();
                 current.Use();
             }
         }

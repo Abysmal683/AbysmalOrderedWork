@@ -28,8 +28,6 @@ namespace OrderedWork.UI.Layout
             internal Rect HorizontalTrack;
             internal bool Vertical;
             internal bool Horizontal;
-            internal bool ShowVertical;
-            internal bool ShowHorizontal;
         }
 
         /// <summary>Clears nested scroll arbitration and any captured track drag.</summary>
@@ -41,7 +39,7 @@ namespace OrderedWork.UI.Layout
 
         /// <summary>Computes viewport, content and external track rects for a surface.</summary>
         internal static Frame Layout(Rect outer, float contentHeight, float contentWidth = 0f,
-            bool allowVertical = true, bool allowHorizontal = true, bool autoHide = false)
+            bool allowVertical = true, bool allowHorizontal = true)
         {
             float track = WorkGridScrollView.Thickness;
             ScrollViewportLayout size = UiScrollRules.ResolveViewport(outer.width, outer.height,
@@ -59,7 +57,6 @@ namespace OrderedWork.UI.Layout
                 Vertical = size.Vertical,
                 Horizontal = size.Horizontal
             };
-            ApplyReveal(outer, ref frame, autoHide);
             return frame;
         }
 
@@ -81,7 +78,7 @@ namespace OrderedWork.UI.Layout
         /// </summary>
         internal static void DrawCustom(Rect outer, ref Vector2 scroll, float contentHeight,
             float contentWidth, object owner, Action<Rect, Rect> draw, bool handleWheel = true,
-            bool blockDrag = false, bool autoHide = false, bool allowVertical = true,
+            bool blockDrag = false, bool allowVertical = true,
             bool allowHorizontal = true, float snapStep = 0f,
             Rect? viewportOverride = null, Rect? verticalTrackOverride = null,
             Rect? horizontalTrackOverride = null, Rect? wheelAreaOverride = null,
@@ -89,10 +86,9 @@ namespace OrderedWork.UI.Layout
         {
             Frame frame = viewportOverride.HasValue
                 ? ResolveExplicitFrame(outer, contentHeight, contentWidth, allowVertical,
-                    allowHorizontal, autoHide, viewportOverride.Value,
+                    allowHorizontal, viewportOverride.Value,
                     verticalTrackOverride, horizontalTrackOverride)
-                : Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal,
-                    autoHide);
+                : Layout(outer, contentHeight, contentWidth, allowVertical, allowHorizontal);
             DrawCore(wheelAreaOverride ?? outer, ref scroll, frame, owner, null, draw,
                 handleWheel, blockDrag, false, snapStep, verticalTooltip, horizontalTooltip);
         }
@@ -122,7 +118,7 @@ namespace OrderedWork.UI.Layout
         }
 
         private static Frame ResolveExplicitFrame(Rect outer, float contentHeight,
-            float contentWidth, bool allowVertical, bool allowHorizontal, bool autoHide,
+            float contentWidth, bool allowVertical, bool allowHorizontal,
             Rect viewport, Rect? verticalTrackOverride, Rect? horizontalTrackOverride)
         {
             float track = WorkGridScrollView.Thickness;
@@ -142,7 +138,6 @@ namespace OrderedWork.UI.Layout
                 Vertical = overflow.Vertical,
                 Horizontal = overflow.Horizontal
             };
-            ApplyReveal(outer, ref frame, autoHide);
             return frame;
         }
 
@@ -166,12 +161,12 @@ namespace OrderedWork.UI.Layout
                 : 0f;
             ClampScroll(ref scroll, maxX, maxY, snapStep);
 
-            if (frame.ShowVertical)
+            if (frame.Vertical)
             {
                 WorkGridScrollView.HandleVertical(frame.VerticalTrack, frame.Viewport,
                     frame.Content, ref scroll, owner);
             }
-            if (frame.ShowHorizontal)
+            if (frame.Horizontal)
             {
                 WorkGridScrollView.HandleHorizontal(frame.HorizontalTrack, frame.Viewport,
                     frame.Content, ref scroll, owner);
@@ -210,12 +205,12 @@ namespace OrderedWork.UI.Layout
             {
                 HandleDeferredWheel(wheelArea, frame, ref scroll, snapStep);
             }
-            if (frame.ShowVertical)
+            if (frame.Vertical)
             {
                 WorkGridScrollView.DrawVertical(frame.VerticalTrack, frame.Viewport,
                     frame.Content, ref scroll, verticalTooltip);
             }
-            if (frame.ShowHorizontal)
+            if (frame.Horizontal)
             {
                 WorkGridScrollView.DrawHorizontal(frame.HorizontalTrack, frame.Viewport,
                     frame.Content, ref scroll, horizontalTooltip);
@@ -228,17 +223,6 @@ namespace OrderedWork.UI.Layout
             scroll.y = snapStep > 0f
                 ? UiScrollRules.SnapScroll(scroll.y, snapStep, maxY)
                 : UiScrollRules.ClampScroll(scroll.y, maxY);
-        }
-
-        private static void ApplyReveal(Rect outer, ref Frame frame, bool autoHide)
-        {
-            bool pointerOver = Mouse.IsOver(outer)
-                || Mouse.IsOver(frame.VerticalTrack)
-                || Mouse.IsOver(frame.HorizontalTrack);
-            bool reveal = UiScrollRules.ShouldRevealTracks(autoHide, pointerOver,
-                WorkGridScrollView.IsDragging, WorkGridScrollView.RecentlyScrolled);
-            frame.ShowVertical = frame.Vertical && reveal;
-            frame.ShowHorizontal = frame.Horizontal && reveal;
         }
 
         private static bool PushWheelAncestor(Rect wheelArea, Frame frame)

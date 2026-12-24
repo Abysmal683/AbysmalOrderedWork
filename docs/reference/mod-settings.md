@@ -9,7 +9,7 @@ status: current
 
 # Mod Settings — six module-centered tabs
 
-Last reviewed: **2026-12-23** (scroll unification T2/T3 part B: candidate lists, giver/merge columns and Order columns share the scroll core with uniform tracks, overflow-only gutters and row snapping, no Ctrl+wheel exception; suite 352; six module-centered tabs: General, Equipment, WorkType, Focus, Zones, Advanced).
+Last reviewed: **2026-12-23** (measures-aesthetics T1: removed the Work Control auto-hide scrollbar option/behavior and always draws overflow tracks; suite 352; scroll unification T2/T3 part B: candidate lists, giver/merge columns and Order columns share the scroll core with uniform tracks, overflow-only gutters and row snapping, no Ctrl+wheel exception; suite 352; six module-centered tabs: General, Equipment, WorkType, Focus, Zones, Advanced).
 
 ## Mod Settings window
 
@@ -18,7 +18,7 @@ Last reviewed: **2026-12-23** (scroll unification T2/T3 part B: candidate lists,
 - Sections use `OrderedWorkMod.DrawSettingsSection` over `UiCollapsibleSection`. Sections start **expanded**; only explicitly collapsed section keys are remembered in a session-only set. Integer sliders use the shared `DrawSettingsSlider` one-row control; module master switches, where present, are the first row of the tab.
 - **General**:
   - **General**: restart notice, mod version, `Auto recommend new colony`, `Keep orders for destroyed pawns`.
-  - **Work Control**: `Auto-hide scrollbars`, `Show Work Control drag slot body`, `Show Work Control zone column`, and the `UI snapshot refresh interval: {0} ticks` slider (`uiRefreshIntervalTicks`, default 60, clamped 15..250; affects view snapshot caches only, never game logic or jobs).
+  - **Work Control**: `Show Work Control drag slot body`, `Show Work Control zone column`, and the `UI snapshot refresh interval: {0} ticks` slider (`uiRefreshIntervalTicks`, default 60, clamped 15..250; affects view snapshot caches only, never game logic or jobs).
   - **Profiles**: active profile dropdown and profile actions.
   - **Danger zone**: `Reset config mod all` with two-step confirmation and whole-mod wording.
 - **Equipment**: `Enable equipment system` master toggle first. When enabled, the **Equipment system** section holds `Search whole map outside work`, `Search radius`, `Anchor search margin`, `Anchors explored`, `Warn about overlapping dressing anchors`, the 3-state `Hunting policy: Vanilla / Search ranged / Melee fallback` control, the 3-state `Automatic primary/tool: Off / Secondary / Primary` control plus status line, `Lock manually equipped primary`, and `Show apparel drag slot body`. When disabled, the section shows the inactive notice instead of those controls.

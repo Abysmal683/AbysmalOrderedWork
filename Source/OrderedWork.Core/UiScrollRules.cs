@@ -194,13 +194,6 @@ namespace OrderedWork.Core
             return ClampScroll(snapped, max);
         }
 
-        /// <summary>Auto-hide reveal rule shared by every optional track.</summary>
-        public static bool ShouldRevealTracks(bool autoHide, bool pointerOver, bool dragging,
-            bool recentlyScrolled)
-        {
-            return !autoHide || pointerOver || dragging || recentlyScrolled;
-        }
-
         /// <summary>
         /// Overflow flags for an explicit viewport (custom surfaces whose tracks
         /// sit outside the content geometry, such as the Work Control matrix).

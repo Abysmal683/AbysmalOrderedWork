@@ -435,8 +435,8 @@ namespace OrderedWork.Tests
                 TestScrollRulesThumbGeometry);
             Run("Scroll rules snap row scroll and keep it within overflow",
                 TestScrollRulesSnapScroll);
-            Run("Scroll rules reveal auto-hide tracks only while hovered or active",
-                TestScrollRulesAutoHideReveal);
+            Run("Scroll rules expose overflow tracks without an auto-hide option",
+                TestScrollRulesNoAutoHideOption);
             Run("Scroll rules resolve explicit viewport overflow per axis",
                 TestScrollRulesExplicitOverflow);
             Run("Scroll sources never invert wheel axes through increment keybinds",
@@ -10784,18 +10784,39 @@ namespace OrderedWork.Tests
             AssertEqualFloat(0f, UiScrollRules.SnapScroll(30f, 24f, 0f));
         }
 
-        private static void TestScrollRulesAutoHideReveal()
+        private static void TestScrollRulesNoAutoHideOption()
         {
-            Assert(UiScrollRules.ShouldRevealTracks(false, false, false, false),
-                "auto-hide off always reveals tracks");
-            Assert(!UiScrollRules.ShouldRevealTracks(true, false, false, false),
-                "auto-hide hides idle tracks");
-            Assert(UiScrollRules.ShouldRevealTracks(true, true, false, false),
-                "pointer over reveals auto-hidden tracks");
-            Assert(UiScrollRules.ShouldRevealTracks(true, false, true, false),
-                "active track drag reveals auto-hidden tracks");
-            Assert(UiScrollRules.ShouldRevealTracks(true, false, false, true),
-                "recent wheel scroll reveals auto-hidden tracks");
+            string root = FindRepoRoot();
+            string[] files =
+            {
+                Path.Combine(root, "Source", "Config", "OrderedWorkSettings.cs"),
+                Path.Combine(root, "Source", "OrderedWorkMod.cs"),
+                Path.Combine(root, "Source", "Mod", "OrderedWorkMod.GeneralTab.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "UiScrollRules.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiScrollPane.cs"),
+                Path.Combine(root, "Source", "UI", "WorkPanel", "WorkGridScrollView.cs"),
+                Path.Combine(root, "Source", "UI", "MainTab", "MainTabWindow_WorkControl.cs"),
+                Path.Combine(root, "Source", "UI", "MainTab", "WorkControlGrid.cs"),
+                Path.Combine(root, "Source", "UI", "Palette", "WorkTypePaletteView.cs"),
+                Path.Combine(root, "Languages", "English", "Keyed", "OrderedWork.Config.xml"),
+                Path.Combine(root, "Languages", "Spanish", "Keyed", "OrderedWork.Config.xml"),
+                Path.Combine(root, "Languages", "SpanishLatin", "Keyed", "OrderedWork.Config.xml")
+            };
+            string[] forbidden =
+            {
+                "autoHide", "AutoHide", "auto-hide", "Auto-hide", "auto-hid",
+                "ShouldRevealTracks", "RecentlyScrolled", "TrackRevealed"
+            };
+            foreach (string file in files)
+            {
+                Assert(File.Exists(file), "scroll removal target exists: " + file);
+                string text = File.ReadAllText(file);
+                foreach (string token in forbidden)
+                {
+                    Assert(text.IndexOf(token, StringComparison.Ordinal) < 0,
+                        "removed auto-hide scrollbar code must not remain: " + token + " (" + file + ")");
+                }
+            }
         }
 
         private static void TestScrollRulesExplicitOverflow()

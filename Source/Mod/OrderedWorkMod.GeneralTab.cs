@@ -241,10 +241,6 @@ namespace OrderedWork
                 ConfigText("OrderedWork.Config.General.WorkControlSection", "Work Control")))
             {
                 list.CheckboxLabeled(
-                    ConfigText("OrderedWork.Config.General.AutoHideScrollbars", "Auto-hide scrollbars"),
-                    ref Settings.autoHideScrollbars,
-                    ConfigText("OrderedWork.Config.General.AutoHideScrollbarsTip", "Show Work Control scrollbars only while hovering or scrolling, so the matrix keeps its space."));
-                list.CheckboxLabeled(
                     ConfigText("OrderedWork.Config.General.WorkControlDragGap",
                         "Show Work Control drag slot body"),
                     ref Settings.workControlDragSlotBody,

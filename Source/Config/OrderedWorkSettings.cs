@@ -12,7 +12,6 @@ namespace OrderedWork
         public const bool DefaultSafeZoneModuleEnabled = ZoneFeatureRules.DefaultSafeZoneModuleEnabled;
 
         public bool autoRecommendNewColony = true;
-        public bool autoHideScrollbars = true;
         public bool keepDestroyedPawnOrders;
         public bool allowEmptyOrigin;
         public float workControlHeight;
@@ -166,7 +165,6 @@ namespace OrderedWork
         public override void ExposeData()
         {
             Scribe_Values.Look(ref autoRecommendNewColony, "autoRecommendNewColony", true);
-            Scribe_Values.Look(ref autoHideScrollbars, "autoHideScrollbars", true);
             Scribe_Values.Look(ref keepDestroyedPawnOrders, "keepDestroyedPawnOrders", false);
             Scribe_Values.Look(ref allowEmptyOrigin, "allowEmptyOrigin", false);
             Scribe_Values.Look(ref workControlHeight, "workControlHeight", 0f);

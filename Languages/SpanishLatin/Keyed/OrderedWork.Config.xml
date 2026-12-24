@@ -4,8 +4,6 @@
   <OrderedWork.Config.General.Version>Versión del mod: {0}</OrderedWork.Config.General.Version>
   <OrderedWork.Config.General.AutoRecommend>Recomendar automáticamente en colonias nuevas</OrderedWork.Config.General.AutoRecommend>
   <OrderedWork.Config.General.AutoRecommendTip>Activado: las colonias nuevas o por defecto y los peones nuevos reciben una recomendación de habilidades. Desactivado: se copia el orden vanilla actual; el botón Recomendar de arriba sigue funcionando.</OrderedWork.Config.General.AutoRecommendTip>
-  <OrderedWork.Config.General.AutoHideScrollbars>Ocultar barras de desplazamiento automáticamente</OrderedWork.Config.General.AutoHideScrollbars>
-  <OrderedWork.Config.General.AutoHideScrollbarsTip>Muestra las barras de Work Control solo al pasar el cursor o desplazarse, para que la matriz conserve su espacio.</OrderedWork.Config.General.AutoHideScrollbarsTip>
   <OrderedWork.Config.General.KeepDestroyed>Conservar órdenes de peones destruidos</OrderedWork.Config.General.KeepDestroyed>
   <OrderedWork.Config.General.KeepDestroyedTip>Desactivado: elimina la entrada cuando el juego ya no recuerda al peón. Activado: la conserva para mods que pueden devolver peones eliminados.</OrderedWork.Config.General.KeepDestroyedTip>
   <OrderedWork.Config.General.ProfilesSection>Perfiles</OrderedWork.Config.General.ProfilesSection>

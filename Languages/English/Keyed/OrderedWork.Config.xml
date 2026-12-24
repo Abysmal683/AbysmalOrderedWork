@@ -4,8 +4,6 @@
   <OrderedWork.Config.General.Version>Mod version: {0}</OrderedWork.Config.General.Version>
   <OrderedWork.Config.General.AutoRecommend>Auto recommend new colony</OrderedWork.Config.General.AutoRecommend>
   <OrderedWork.Config.General.AutoRecommendTip>On: new/default colonies and new pawns get a skill recommendation applied. Off: copy the current vanilla order instead; the top Recommend button still works.</OrderedWork.Config.General.AutoRecommendTip>
-  <OrderedWork.Config.General.AutoHideScrollbars>Auto-hide scrollbars</OrderedWork.Config.General.AutoHideScrollbars>
-  <OrderedWork.Config.General.AutoHideScrollbarsTip>Show Work Control scrollbars only while hovering or scrolling, so the matrix keeps its space.</OrderedWork.Config.General.AutoHideScrollbarsTip>
   <OrderedWork.Config.General.KeepDestroyed>Keep orders for destroyed pawns</OrderedWork.Config.General.KeepDestroyed>
   <OrderedWork.Config.General.KeepDestroyedTip>Off: remove the pawn entry when the game no longer remembers it. On: keep it for mods that can return fully deleted pawns.</OrderedWork.Config.General.KeepDestroyedTip>
   <OrderedWork.Config.General.ProfilesSection>Profiles</OrderedWork.Config.General.ProfilesSection>

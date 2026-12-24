@@ -15,7 +15,7 @@ namespace OrderedWork.UI
     /// <summary>
     /// Full-screen OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control") tab: colonist-bar pawn order, a 3-row WorkType palette,
     /// a Pawn/Work search row, and a fixed-name + shared-horizontal-scroll matrix with
-    /// thin auto-hiding scrollbars outside the content.
+    /// thin external scrollbars.
     /// </summary>
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
@@ -194,7 +194,6 @@ namespace OrderedWork.UI
             List<WorkTypeDef> paletteTypes = GetPaletteOrder(available)
                 .Where(MatchesPaletteFilter)
                 .ToList();
-            bool autoHide = OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.autoHideScrollbars;
 
             // 3-row WorkType palette (top).
             WorkTypePaletteView.DrawPalette(
@@ -202,7 +201,6 @@ namespace OrderedWork.UI
                 ref paletteScroll,
                 paletteTypes,
                 interaction.PaletteWorkType,
-                autoHide,
                 interaction.IsAnyDragging,
                 ref paletteTooltipSuppressFrame,
                 interaction.BeginPaletteDrag,
@@ -306,7 +304,7 @@ namespace OrderedWork.UI
             float contentHeight = Mathf.Max(bodyRect.height, rowsHeight);
 
             WorkControlGrid.Draw(bodyRect, namesViewport, zoneViewport, visibleZoneWidth, laneViewport, vTrack, hTrack,
-                leftWidth, laneContentWidth, contentHeight, colonists, available, autoHide,
+                leftWidth, laneContentWidth, contentHeight, colonists, available,
                 ref gridScroll, interaction);
             if (timing)
             {
