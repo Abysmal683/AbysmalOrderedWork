@@ -469,6 +469,12 @@ namespace OrderedWork.Tests
                 TestColorSwatchRightClickGuard);
             Run("Pawn Equipment cells tint covered cells by worn quality without green fill",
                 TestPawnCellQualityBackground);
+            Run("Panel size rules resolve 10 large or 5 compact rows and clamp to screen bounds",
+                TestPanelSizeRules);
+            Run("Picker window metrics use 10/5 rows and clamp to the screen height",
+                TestPickerWindowScreenHeightMetrics);
+            Run("Panel sizing migration clamps windows and removes private caps",
+                TestPanelSizeMigrationGuards);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -11154,6 +11160,220 @@ namespace OrderedWork.Tests
             Assert(picker.IndexOf("PresetDialogMetrics.PickerRowWidth(maxLabel, null, true)",
                     StringComparison.Ordinal) >= 0,
                 "PawnPicker row width includes the portrait icon reserve");
+        }
+
+        private static void TestPanelSizeRules()
+        {
+            AssertEqual(10, PanelSizeRules.LargeRows);
+            AssertEqual(5, PanelSizeRules.CompactRows);
+            const float rowHeight = 32f;
+            const float rowGap = 4f;
+            const float chrome = 120f;
+            float tenRequired = PanelSizeRules.LargeRows * rowHeight
+                + (PanelSizeRules.LargeRows - 1) * rowGap + chrome;
+            AssertEqual(10, PanelSizeRules.ResolveRowCap(tenRequired, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveRowCap(tenRequired - 0.5f, rowHeight, rowGap, chrome));
+            AssertEqual(10, PanelSizeRules.ResolveRowCap(2000f, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveRowCap(100f, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveRowCap(0f, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveRowCap(-50f, rowHeight, rowGap, chrome));
+            Assert(!PanelSizeRules.IsCompact(tenRequired, rowHeight, rowGap, chrome),
+                "Enough height for ten rows is large, not compact");
+            Assert(PanelSizeRules.IsCompact(tenRequired - 1f, rowHeight, rowGap, chrome),
+                "Not enough height for ten rows is compact five-row mode");
+            AssertEqual(0, PanelSizeRules.ResolveVisibleRows(0, tenRequired, rowHeight, rowGap, chrome));
+            AssertEqual(0, PanelSizeRules.ResolveVisibleRows(-4, tenRequired, rowHeight, rowGap, chrome));
+            AssertEqual(3, PanelSizeRules.ResolveVisibleRows(3, tenRequired, rowHeight, rowGap, chrome));
+            AssertEqual(10, PanelSizeRules.ResolveVisibleRows(40, tenRequired, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveVisibleRows(40, tenRequired - 1f, rowHeight, rowGap, chrome));
+            AssertEqual(5, PanelSizeRules.ResolveVisibleRows(7, 100f, rowHeight, rowGap, chrome));
+            AssertEqual(2, PanelSizeRules.ResolveVisibleRows(2, 100f, rowHeight, rowGap, chrome));
+
+            AssertEqualFloat(1888f, PanelSizeRules.ClampWindowWidth(2000f, 1920f, 16f));
+            AssertEqualFloat(1000f, PanelSizeRules.ClampWindowWidth(1000f, 1920f, 16f));
+            AssertEqualFloat(368f, PanelSizeRules.ClampWindowWidth(500f, 414f, 400f, 16f));
+            AssertEqualFloat(300f, PanelSizeRules.ClampWindowWidth(300f, 0f, 0f, 16f));
+            AssertEqualFloat(1048f, PanelSizeRules.ClampWindowHeight(2000f, 1080f, 16f));
+            AssertEqualFloat(900f, PanelSizeRules.ClampWindowHeight(900f, 1080f, 16f));
+            AssertEqualFloat(688f, PanelSizeRules.ClampWindowHeight(900f, 720f, 16f));
+            AssertEqualFloat(328f, PanelSizeRules.ClampWindowHeight(900f, 360f, 16f));
+            AssertEqualFloat(88f, PanelSizeRules.ClampWindowHeight(120f, 150f, 120f, 16f));
+            AssertEqualFloat(1048f, PanelSizeRules.ClampWindowHeight(2000f, 150f, 1080f, 16f));
+
+            PanelWindowSize size = PanelSizeRules.ClampWindowSize(1400f, 1200f, 1920f, 1080f, 16f);
+            AssertEqualFloat(1400f, size.Width);
+            AssertEqualFloat(1048f, size.Height);
+            PanelWindowSize hd2x = PanelSizeRules.ClampWindowSize(1100f, 900f, 960f, 540f, 16f);
+            AssertEqualFloat(928f, hd2x.Width);
+            AssertEqualFloat(508f, hd2x.Height);
+            PanelWindowSize minBound = PanelSizeRules.ClampWindowSize(200f, 100f, 414f, 150f,
+                400f, 120f, 16f);
+            AssertEqualFloat(368f, minBound.Width);
+            AssertEqualFloat(88f, minBound.Height);
+        }
+
+        private static void TestPickerWindowScreenHeightMetrics()
+        {
+            float chrome = PresetDialogMetrics.HeaderHeight
+                + PresetDialogMetrics.BodyPadding * 2f
+                + UiSpacing.ControlHeight + PresetDialogMetrics.Gap
+                + 18f * 2f;
+            float tenRows = 10f * PresetDialogMetrics.RowHeight
+                + 9f * PresetDialogMetrics.RowGap;
+            float fiveRows = 5f * PresetDialogMetrics.RowHeight
+                + 4f * PresetDialogMetrics.RowGap;
+
+            float large = PresetDialogMetrics.PickerWindowHeight(12, true, 0f, 18f, 1080f);
+            AssertEqualFloat(chrome + tenRows, large);
+            AssertEqualFloat(chrome + tenRows,
+                PresetDialogMetrics.PickerWindowHeight(12, true, 0f, 18f,
+                    PresetDialogMetrics.RowHeight, PresetDialogMetrics.RowGap, 1080f));
+            float compact = PresetDialogMetrics.PickerWindowHeight(12, true, 0f, 18f, 360f);
+            AssertEqualFloat(chrome + fiveRows, compact);
+            Assert(compact <= 360f - PresetDialogMetrics.ScreenMargin * 2f + 0.001f,
+                "Compact picker height fits the 2x-scale 720p usable height");
+            float tiny = PresetDialogMetrics.PickerWindowHeight(12, true, 0f, 18f, 200f);
+            Assert(tiny <= 200f - PresetDialogMetrics.ScreenMargin * 2f + 0.001f,
+                "Small screen picker height clamps to the usable screen height");
+            AssertEqualFloat(200f - PresetDialogMetrics.ScreenMargin * 2f, tiny);
+            AssertEqualFloat(chrome + tenRows,
+                PresetDialogMetrics.PickerWindowHeight(12, true, 0f, 18f));
+
+            PresetDialogSize largeSize = PresetDialogMetrics.PickerWindowSize(
+                12, PresetDialogMetrics.PickerRowWidth(240f, null), true, 0f, 18f,
+                1920f, 1080f);
+            AssertEqualFloat(chrome + tenRows, largeSize.Height);
+            PresetDialogSize compactSize = PresetDialogMetrics.PickerWindowSize(
+                12, PresetDialogMetrics.PickerRowWidth(240f, null), true, 0f, 18f,
+                1920f, 360f);
+            AssertEqualFloat(chrome + fiveRows, compactSize.Height);
+            PresetDialogSize smallScreen = PresetDialogMetrics.PickerWindowSize(
+                12, PresetDialogMetrics.PickerRowWidth(400f, null), true, 0f, 18f,
+                600f, 200f);
+            Assert(smallScreen.Width <= 600f - PresetDialogMetrics.ScreenMargin * 2f + 0.001f,
+                "Picker width clamps to the usable screen width");
+            AssertEqualFloat(200f - PresetDialogMetrics.ScreenMargin * 2f, smallScreen.Height);
+
+            const float customRow = 44f;
+            const float customGap = 4f;
+            float customChrome = chrome;
+            float customLarge = PresetDialogMetrics.PickerWindowHeight(20, true, 0f, 18f,
+                customRow, customGap, 1080f);
+            AssertEqualFloat(customChrome + 10f * customRow + 9f * customGap, customLarge);
+            float customCompact = PresetDialogMetrics.PickerWindowHeight(20, true, 0f, 18f,
+                customRow, customGap, 420f);
+            AssertEqualFloat(customChrome + 5f * customRow + 4f * customGap, customCompact);
+        }
+
+        private static void TestPanelSizeMigrationGuards()
+        {
+            string root = FindRepoRoot();
+            string corePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "PanelSizeRules.cs");
+            Assert(File.Exists(corePath), "PanelSizeRules pure core file exists");
+            string core = File.ReadAllText(corePath);
+            Assert(core.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0,
+                "PanelSizeRules lives in OrderedWork.Core");
+            Assert(core.IndexOf("using UnityEngine", StringComparison.Ordinal) < 0
+                    && core.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && core.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                "PanelSizeRules has no Unity or RimWorld dependency");
+
+            string[] screenHeightFiles =
+            {
+                "Source/UI/Dialogs/Dialog_WorkPreset.cs",
+                "Source/UI/Dialogs/Dialog_FocusPreset.cs",
+                "Source/UI/Dialogs/Dialog_SchedulePreset.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentSetLoad.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentSetPicker.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentSetName.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentUnsaved.cs",
+                "Source/UI/Dialogs/Dialog_PawnPicker.cs",
+                "Source/UI/Dialogs/Dialog_SafeZoneCandidatePicker.cs",
+                "Source/UI/Dialogs/Dialog_SafeZoneScopePicker.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentInventoryPicker.cs",
+                "Source/UI/Dialogs/Dialog_SkillFilter.cs",
+                "Source/UI/Dialogs/Dialog_ZonePicker.cs",
+                "Source/UI/Dialogs/Dialog_AnchorSearch.cs",
+                "Source/UI/Dialogs/Dialog_AnchorConfig.cs",
+                "Source/UI/Dialogs/Dialog_EquipmentEditor.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.cs",
+                "Source/UI/Dialogs/Dialog_ZoneManager.cs",
+                "Source/UI/Dialogs/Dialog_ZoneManager.MapActions.cs",
+                "Source/UI/Dialogs/WorkTypeDropdownWindow.cs",
+                "Source/UI/WorkPanel/WorkPanel.WorkTypes.Picker.cs",
+                "Source/UI/MainTab/MainTabWindow_WorkControl.Search.cs",
+                "Source/UI/Equipment/Dialog_SearchableStuff.cs"
+            };
+            foreach (string relative in screenHeightFiles)
+            {
+                string file = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+                Assert(File.Exists(file), "panel sizing target exists: " + relative);
+                string text = File.ReadAllText(file);
+                Assert(text.IndexOf("Verse.UI.screenHeight", StringComparison.Ordinal) >= 0,
+                    "dialog reads the screen height: " + relative);
+            }
+
+            string addPicker = File.ReadAllText(Path.Combine(root, "Source", "UI", "WorkPanel",
+                "WorkPanel.WorkTypes.Picker.cs"));
+            Assert(addPicker.IndexOf("MaxVisibleRows = 12", StringComparison.Ordinal) < 0,
+                "add-worktype popup no longer keeps a private 12-row cap");
+            Assert(addPicker.IndexOf("PanelSizeRules.ResolveRowCap", StringComparison.Ordinal) >= 0,
+                "add-worktype popup uses the shared row-cap rule");
+            Assert(addPicker.IndexOf("PanelSizeRules.ClampWindowHeight",
+                    StringComparison.Ordinal) >= 0,
+                "add-worktype popup clamps its height to the screen");
+
+            string dropdown = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "WorkTypeDropdownWindow.cs"));
+            Assert(dropdown.IndexOf("const int MaxVisibleRows = 10", StringComparison.Ordinal) < 0,
+                "WorkType dropdown drops its private 10-row constant");
+            Assert(dropdown.IndexOf("new Vector2(340f, (MaxVisibleRows + 1)",
+                    StringComparison.Ordinal) < 0,
+                "WorkType dropdown drops its fixed 340x300 size");
+            Assert(dropdown.IndexOf("PanelSizeRules.ResolveRowCap", StringComparison.Ordinal) >= 0,
+                "WorkType dropdown uses the shared row cap");
+            Assert(dropdown.IndexOf("ClampWindowWidth", StringComparison.Ordinal) >= 0
+                    && dropdown.IndexOf("ClampWindowHeight", StringComparison.Ordinal) >= 0,
+                "WorkType dropdown clamps width and height to the screen");
+
+            string searchable = File.ReadAllText(Path.Combine(root, "Source", "UI", "Equipment",
+                "Dialog_SearchableStuff.cs"));
+            Assert(searchable.IndexOf("new Vector2(380f, 520f)", StringComparison.Ordinal) < 0,
+                "material picker no longer uses the fixed 380x520 size");
+            Assert(searchable.IndexOf("PanelSizeRules.ResolveRowCap", StringComparison.Ordinal) >= 0,
+                "material picker uses the shared row cap");
+            Assert(searchable.IndexOf("PanelSizeRules.ClampWindowHeight",
+                    StringComparison.Ordinal) >= 0,
+                "material picker clamps height to the screen");
+
+            string anchor = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_AnchorConfig.cs"));
+            Assert(anchor.IndexOf("new Vector2(520f, 640f)", StringComparison.Ordinal) < 0,
+                "anchor config no longer returns the fixed 520x640 size");
+            Assert(anchor.IndexOf("PanelSizeRules.ClampWindowSize", StringComparison.Ordinal) >= 0,
+                "anchor config clamps its window size to the screen");
+
+            string editor = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.cs"));
+            Assert(editor.IndexOf("PanelSizeRules.ClampWindowSize", StringComparison.Ordinal) >= 0,
+                "equipment editor clamps its window size to the screen");
+            Assert(editor.IndexOf("EffectiveMinSize", StringComparison.Ordinal) >= 0,
+                "equipment editor clamps its effective minimum size");
+
+            string details = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.cs"));
+            Assert(details.IndexOf("PanelSizeRules.ClampWindowSize", StringComparison.Ordinal) >= 0,
+                "work control details clamps its window size to the screen");
+            Assert(details.IndexOf("EffectiveMinSize", StringComparison.Ordinal) >= 0,
+                "work control details clamps its effective minimum size");
+
+            string zone = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_ZoneManager.cs"));
+            Assert(zone.IndexOf("PanelSizeRules.ClampWindowSize", StringComparison.Ordinal) >= 0,
+                "zone manager clamps its window size to the screen");
+            Assert(zone.IndexOf("EffectiveMinSize", StringComparison.Ordinal) >= 0,
+                "zone manager clamps its effective minimum size");
         }
 
         private static void TestQualityColorDefaults()

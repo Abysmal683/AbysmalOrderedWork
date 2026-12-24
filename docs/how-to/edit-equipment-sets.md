@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363).
+Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5/T6: colored quality line and tinted Quality preview button in metadata without a dot; suite 363; measures-aesthetics T4: set dialogs/pickers use shared 10-row large / 5-row compact sizing and clamp to screen; suite 370).
 
 
 1. Open `Work Control → Equipment`.
@@ -30,7 +30,7 @@ Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Ente
 
 Names are edited only in `New` or `Save As...`. The current set name is read-only.
 
-The load list, name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: loads the selected set, or opens the bottom name row as `New` when nothing is selected; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages. Both list pickers use the shared picker standard (round 36): draggable, non-resizable, width from the row content, height content-capped to 10 rows plus title/search/footer with scroll beyond, no default selection (`selectedIndex = -1`, hover/keyboard only) and `UiPresetDialog.DrawPickerRow` rows.
+The load list, name prompt, assign picker (`Dialog_EquipmentSetPicker`: searchable list with `New set`, double-click or `Assign`) and unsaved prompt share `UiPresetDialog`: title on the plain window background (close X unobstructed), click to select, double-click to activate, Enter confirms the primary action (load manager: loads the selected set, or opens the bottom name row as `New` when nothing is selected; name prompt: `Save`; picker: `Assign`; unsaved prompt: `Save`), Esc closes the dialog, Up/Down moves the list selection, right-aligned action buttons, ellipsis + tooltip and inline empty-state messages. Both list pickers use the shared picker standard (round 36): draggable, non-resizable, width from the row content, height content-capped to 10 rows large / 5 compact based on usable screen height plus title/search/footer with scroll beyond and screen clamping, no default selection (`selectedIndex = -1`, hover/keyboard only) and `UiPresetDialog.DrawPickerRow` rows.
 
 Equipment sets are stored under `Config/OrderedWork/EquipmentSets`. Only the current schema version (3) is accepted; older schema files are rejected and legacy `ClothingPresets` are not read.
 

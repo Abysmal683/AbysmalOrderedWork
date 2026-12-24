@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367).
+Last reviewed: **2026-12-23** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367; the user approved the equipment cell color result (“aprobado se ve muy lindo”); measures-aesthetics T4 clamps Equipment Editor and picker/material dialogs to screen bounds with shared row caps; suite 370).
 
 ## Open it
 

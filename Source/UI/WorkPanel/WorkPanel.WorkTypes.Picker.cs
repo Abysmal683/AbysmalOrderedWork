@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -21,7 +22,6 @@ namespace OrderedWork.UI
     {
         private const float RowHeight = UiSpacing.RowHeight;
         private const float HeaderHeight = UiSpacing.RowHeight;
-        private const int MaxVisibleRows = 12;
         private const float RowInset = UiSpacing.Small;
 
         private readonly string title;
@@ -60,11 +60,6 @@ namespace OrderedWork.UI
             // R19 S2: restore the shared window/panel background and shadow.
             doWindowBackground = true;
             drawShadow = true;
-        }
-
-        private int VisibleRows
-        {
-            get { return Mathf.Clamp(types.Count, 1, MaxVisibleRows); }
         }
 
         public override Vector2 InitialSize
@@ -117,18 +112,30 @@ namespace OrderedWork.UI
             // when the list can actually overflow, the scrollbar gutter plus a little
             // slack so a vertical bar never clips a row. R25 S20: the narrower cap
             // keeps labels whole without premature ellipsis; rows only elide at the cap.
+            float windowChromeHeight = HeaderHeight + UiSpacing.Pad
+                + UiSpacing.ControlHeight + UiSpacing.Pad + StandardMargin * 2f;
+            int maxVisibleRows = PanelSizeRules.ResolveRowCap(
+                PanelSizeRules.UsableExtent(Verse.UI.screenHeight,
+                    PresetDialogMetrics.ScreenMargin),
+                RowHeight, 0f, windowChromeHeight);
+            int visibleRows = types.Count <= 0
+                ? 1
+                : (types.Count > maxVisibleRows ? maxVisibleRows : types.Count);
             float rowWidth = AddTypeRowLayout.ContentWidth(maxLabelWidth,
                 UiSpacing.IconSmall, UiSpacing.Pad);
-            float scrollbar = types.Count > MaxVisibleRows ? WorkGridScrollView.Thickness : 0f;
+            float scrollbar = types.Count > maxVisibleRows ? WorkGridScrollView.Thickness : 0f;
             float chrome = StandardMargin * 2f + RowInset * 2f + scrollbar
                 + UiSpacing.Pad + UiSpacing.Small;
             float width = AddTypeRowLayout.WindowWidth(rowWidth, chrome, AddTypeRowLayout.MinWindowWidth,
                 AddTypeRowLayout.MaxWindowWidthForScreen(Verse.UI.screenWidth));
+            width = PanelSizeRules.ClampWindowWidth(width, 0f, Verse.UI.screenWidth,
+                PresetDialogMetrics.ScreenMargin);
             // R24 S14/S18: the visible rows fill the list exactly, so a short list gets
             // no vertical bar (and no wasted 20 px gutter) that would clip the labels.
-            float contentHeight = HeaderHeight + UiSpacing.Pad + UiSpacing.ControlHeight
-                + UiSpacing.Pad + VisibleRows * RowHeight;
-            return new Vector2(width, contentHeight + StandardMargin * 2f);
+            float height = windowChromeHeight + visibleRows * RowHeight;
+            height = PanelSizeRules.ClampWindowHeight(height, 0f, Verse.UI.screenHeight,
+                PresetDialogMetrics.ScreenMargin);
+            return new Vector2(width, height);
         }
 
         public override void DoWindowContents(Rect inRect)

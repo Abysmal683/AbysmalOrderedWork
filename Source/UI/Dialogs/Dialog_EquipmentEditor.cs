@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Linq;
 using System.Text;
 using OrderedWork.Config;
@@ -62,6 +63,12 @@ namespace OrderedWork.UI
             }
         }
         private const float TabBaseY = 116f;
+        private const float MinWindowWidth = 760f;
+        private const float MinWindowHeight = 620f;
+        private const float MaxWindowWidth = 1040f;
+        private const float MaxWindowHeight = 836f;
+        private bool resizerConfigured;
+        private Vector2 lastWindowSize;
         private readonly EquipmentMetadataState metadataState = new EquipmentMetadataState();
         private string? previewDefName;
         private HashSet<ApparelSlotKey>? previewCells;
@@ -78,9 +85,74 @@ namespace OrderedWork.UI
             LoadSet(initialSetId);
         }
 
-        public override Vector2 InitialSize => new Vector2(
-            Mathf.Min(1040f, Mathf.Max(760f, Screen.width - 80f)),
-            Mathf.Clamp(Screen.height - 120f, 620f, 836f));
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                float desiredWidth = Mathf.Min(MaxWindowWidth,
+                    Mathf.Max(MinWindowWidth, Verse.UI.screenWidth - 80f));
+                float desiredHeight = Mathf.Clamp(Verse.UI.screenHeight - 120f,
+                    MinWindowHeight, MaxWindowHeight);
+                PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                    desiredWidth, desiredHeight, MinWindowWidth, MinWindowHeight,
+                    Verse.UI.screenWidth, Verse.UI.screenHeight,
+                    PresetDialogMetrics.ScreenMargin);
+                return new Vector2(size.Width, size.Height);
+            }
+        }
+
+        private static Vector2 EffectiveMinSize()
+        {
+            PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                MinWindowWidth, MinWindowHeight, MinWindowWidth, MinWindowHeight,
+                Verse.UI.screenWidth, Verse.UI.screenHeight,
+                PresetDialogMetrics.ScreenMargin);
+            return new Vector2(size.Width, size.Height);
+        }
+
+        private void ConfigureResizer()
+        {
+            if (resizerConfigured)
+            {
+                return;
+            }
+            FieldInfo? field = typeof(Window).GetField("resizer",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            WindowResizer? resizer = field != null ? field.GetValue(this) as WindowResizer : null;
+            if (resizer != null)
+            {
+                resizer.minWindowSize = EffectiveMinSize();
+                resizerConfigured = true;
+            }
+        }
+
+        private void EnforceMinimumWindowSize()
+        {
+            ConfigureResizer();
+            Vector2 min = EffectiveMinSize();
+            if (!resizerConfigured)
+            {
+                if (windowRect.width < min.x)
+                {
+                    windowRect.width = min.x;
+                }
+                if (windowRect.height < min.y)
+                {
+                    windowRect.height = min.y;
+                }
+            }
+            if (lastWindowSize != windowRect.size)
+            {
+                Widgets.mouseOverScrollViewStack.Clear();
+                lastWindowSize = windowRect.size;
+            }
+        }
+
+        public override void PreOpen()
+        {
+            base.PreOpen();
+            ConfigureResizer();
+        }
 
         public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
 
@@ -101,6 +173,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
+            EnforceMinimumWindowSize();
             if (Event.current.type == EventType.MouseDown)
             {
                 ClearInventoryDragState();

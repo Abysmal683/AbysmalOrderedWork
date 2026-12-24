@@ -55,7 +55,7 @@ namespace OrderedWork.UI
                     PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                         eligible.Count,
                         PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
-                        StandardMargin, Verse.UI.screenWidth);
+                        StandardMargin, Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;

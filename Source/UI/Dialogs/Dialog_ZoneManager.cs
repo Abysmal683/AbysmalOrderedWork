@@ -53,8 +53,30 @@ namespace OrderedWork.UI
             UiWindowPolicy.ApplyWorkspace(this);
         }
 
-        public override Vector2 InitialSize => new Vector2(
-            ZoneManagerMetrics.DefaultWindowWidth, ZoneManagerMetrics.DefaultWindowHeight);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                    ZoneManagerMetrics.DefaultWindowWidth,
+                    ZoneManagerMetrics.DefaultWindowHeight,
+                    ZoneManagerMetrics.MinWindowWidth,
+                    ZoneManagerMetrics.MinWindowHeight,
+                    Verse.UI.screenWidth, Verse.UI.screenHeight,
+                    PresetDialogMetrics.ScreenMargin);
+                return new Vector2(size.Width, size.Height);
+            }
+        }
+
+        private static Vector2 EffectiveMinSize()
+        {
+            PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                ZoneManagerMetrics.MinWindowWidth, ZoneManagerMetrics.MinWindowHeight,
+                ZoneManagerMetrics.MinWindowWidth, ZoneManagerMetrics.MinWindowHeight,
+                Verse.UI.screenWidth, Verse.UI.screenHeight,
+                PresetDialogMetrics.ScreenMargin);
+            return new Vector2(size.Width, size.Height);
+        }
 
         public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
 
@@ -129,8 +151,7 @@ namespace OrderedWork.UI
             WindowResizer? resizer = field != null ? field.GetValue(this) as WindowResizer : null;
             if (resizer != null)
             {
-                resizer.minWindowSize = new Vector2(
-                    ZoneManagerMetrics.MinWindowWidth, ZoneManagerMetrics.MinWindowHeight);
+                resizer.minWindowSize = EffectiveMinSize();
                 resizerConfigured = true;
             }
         }
@@ -138,15 +159,16 @@ namespace OrderedWork.UI
         private void EnforceMinimumWindowSize()
         {
             ConfigureResizer();
+            Vector2 min = EffectiveMinSize();
             if (!resizerConfigured)
             {
-                if (windowRect.width < ZoneManagerMetrics.MinWindowWidth)
+                if (windowRect.width < min.x)
                 {
-                    windowRect.width = ZoneManagerMetrics.MinWindowWidth;
+                    windowRect.width = min.x;
                 }
-                if (windowRect.height < ZoneManagerMetrics.MinWindowHeight)
+                if (windowRect.height < min.y)
                 {
-                    windowRect.height = ZoneManagerMetrics.MinWindowHeight;
+                    windowRect.height = min.y;
                 }
             }
             if (lastWindowSize != windowRect.size)
@@ -245,8 +267,12 @@ namespace OrderedWork.UI
             minimized = true;
             minimizedRestoreRect = windowRect;
             resizeable = false;
-            float width = ZoneManagerMetrics.MinimizedWidth;
-            float height = ZoneManagerMetrics.MinimizedHeight;
+            float width = PanelSizeRules.ClampWindowWidth(
+                ZoneManagerMetrics.MinimizedWidth, 0f, Verse.UI.screenWidth,
+                PresetDialogMetrics.ScreenMargin);
+            float height = PanelSizeRules.ClampWindowHeight(
+                ZoneManagerMetrics.MinimizedHeight, 0f, Verse.UI.screenHeight,
+                PresetDialogMetrics.ScreenMargin);
             float x = Mathf.Clamp(minimizedRestoreRect.x, 0f,
                 Mathf.Max(0f, Verse.UI.screenWidth - width));
             float y = Mathf.Clamp(minimizedRestoreRect.y, 0f,
@@ -272,9 +298,10 @@ namespace OrderedWork.UI
             resizeable = true;
             if (minimizedRestoreRect.width > 0f && minimizedRestoreRect.height > 0f)
             {
+                Vector2 min = EffectiveMinSize();
                 windowRect = new Rect(minimizedRestoreRect.x, minimizedRestoreRect.y,
-                    Mathf.Max(minimizedRestoreRect.width, ZoneManagerMetrics.MinWindowWidth),
-                    Mathf.Max(minimizedRestoreRect.height, ZoneManagerMetrics.MinWindowHeight));
+                    Mathf.Max(minimizedRestoreRect.width, min.x),
+                    Mathf.Max(minimizedRestoreRect.height, min.y));
             }
             resizerConfigured = false;
             EnforceMinimumWindowSize();

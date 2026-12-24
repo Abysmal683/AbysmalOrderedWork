@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.Localization;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -18,6 +19,8 @@ namespace OrderedWork.UI
         private readonly Action<string?> onSelect;
         private string search = "";
         private Vector2 scroll;
+        private bool initialSizeComputed;
+        private Vector2 computedInitialSize;
 
         public Dialog_SearchableStuff(List<ThingDef> stuffs, Action<string?> onSelect)
         {
@@ -30,7 +33,39 @@ namespace OrderedWork.UI
             optionalTitle = T("OrderedWork.Equipment.Metadata.ChooseMaterial", "Choose material");
         }
 
-        public override Vector2 InitialSize => new Vector2(380f, 520f);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                if (!initialSizeComputed)
+                {
+                    initialSizeComputed = true;
+                    const float rowHeight = 24f;
+                    const float searchHeight = 26f;
+                    const float gap = 6f;
+                    float chromeHeight = searchHeight + gap + UiSpacing.Medium;
+                    int rowCap = PanelSizeRules.ResolveRowCap(
+                        PanelSizeRules.UsableExtent(Verse.UI.screenHeight,
+                            PresetDialogMetrics.ScreenMargin),
+                        rowHeight, 0f, chromeHeight);
+                    int visibleRows = stuffs.Count <= 0
+                        ? 0
+                        : (stuffs.Count > rowCap ? rowCap : stuffs.Count);
+                    float height = chromeHeight + PresetDialogMetrics.ListContentHeight(
+                        visibleRows, rowHeight, 0f);
+                    height = PanelSizeRules.ClampWindowHeight(height,
+                        PresetDialogMetrics.MinWindowHeight, Verse.UI.screenHeight,
+                        PresetDialogMetrics.ScreenMargin);
+                    float width = stuffs.Count > rowCap
+                        ? 380f + PresetDialogMetrics.ScrollbarGutter
+                        : 380f;
+                    width = PanelSizeRules.ClampWindowWidth(width, 320f,
+                        Verse.UI.screenWidth, PresetDialogMetrics.ScreenMargin);
+                    computedInitialSize = new Vector2(width, height);
+                }
+                return computedInitialSize;
+            }
+        }
 
         public override void DoWindowContents(Rect inRect)
         {

@@ -1,5 +1,7 @@
 # Panel size audit (hardcoded dimensions)
 
+Status: Implemented — measures-aesthetics T4 shared sizing rule (`Source/OrderedWork.Core/PanelSizeRules.cs`, suite 370); in-game 1x/2x UI-scale validation remains in measures-aesthetics T7.
+
 ## Panels / Dialogs with hardcoded sizes
 
 | Panel | File | Hardcoded sizes (px) |
@@ -62,7 +64,19 @@ The table above predates the shared picker/preset metrics, the zone/safe-zone me
 6. **Runtime verification at 1x and 2x UI scale** (default and minimum window sizes): pickers show 10 rows large / 5 compact, no window exceeds the screen, no clipped header/footer, overflow tracks appear only on overflow.
 7. **Document** the final rule and values in `docs/reference/ui-layout-rules.md` when implemented.
 
+## Implementation — measures-aesthetics T4 (S5)
+
+Implemented 2026-12-23 (suite 370).
+
+- **Pure rule**: `Source/OrderedWork.Core/PanelSizeRules.cs` defines `LargeRows = 10`, `CompactRows = 5`, `ResolveRowCap(availableHeight, rowHeight, rowGap, chromeHeight)` (returns 10 when ten rows + gaps + chrome fit the available height, otherwise 5 and stays 5 when smaller so scrolling handles overflow), `IsCompact`, `ResolveVisibleRows(count, ...)`, `UsableExtent(screenExtent, margin)` and `ClampWindowWidth`/`ClampWindowHeight`/`ClampWindowSize` (never exceed screen minus margin per side; requested minimums are preserved only while they fit and are bounded to the usable screen). No Unity/RimWorld types.
+- **Picker/prompt metrics**: `PresetDialogMetrics` keeps the source-compatible no-screen behavior (`MaxVisibleRows` 10) and adds `LargeVisibleRows`/`CompactVisibleRows`, `PickerRowCap(screenHeight, ...)`, screen-height-aware `PickerWindowHeight`/`PickerWindowSize` overloads (10/5 row cap, scrollbar gutter only above the resolved cap, width and height clamped to the usable screen with minimums bounded to it) and `PromptWindowSize(..., screenHeight)`. Actual dialogs pass `Verse.UI.screenHeight`: Work/Focus/Schedule presets, EquipmentSetLoad/Picker/Name/Unsaved, PawnPicker, SafeZoneCandidatePicker, SafeZoneScopePicker, EquipmentInventoryPicker, SkillFilter, ZonePicker, AnchorSearch, WorkTypeComboWindow, ZoneManagerApplyAllNormalZone and ZoneDeleteConfirm (plus Zone Manager/Details/Editor clamps).
+- **Migrated fixed caps/dimensions**: `WorkPanelAddTypeWindow` replaces its private 12-row cap with the shared 10/5 rule and screen clamps (preserving measured width/search/scrollbar overflow); `WorkTypeDropdownWindow` drops its fixed 340x300/10-row size for shared 10/5 + clamped width/height; `Dialog_SearchableStuff` drops fixed 380x520 and uses the shared row cap, `ListContentHeight` and screen clamps; `Dialog_AnchorConfig` clamps its default 520x640 (minimum bounded to screen) preserving layout/scroll; `Dialog_EquipmentEditor`, `Dialog_WorkControlDetails` and `Dialog_ZoneManager` clamp `InitialSize` and effective minimum/resizer sizes via `PanelSizeRules` (shrinking below the normal minimum only when the screen requires it); `Dialog_ZonePicker` and `Dialog_SafeZoneScopePicker` clamp width/height to the screen; Zone Manager's minimized bar also clamps.
+- **Tests**: `TestPanelSizeRules` (10/5 threshold, count clamping, 1080p/720p/2x-like clamps, bounded minimums), `TestPickerWindowScreenHeightMetrics` (large/compact/clamped picker heights and widths, custom row heights) and `TestPanelSizeMigrationGuards` (pure Core dependency guard, screen-height pass-through across all dialog files, removed private 12-row cap/fixed 520x640/380x520/340x300 sizes, shared clamping in editor/details/zone/anchor). Suite 370/370, build 0/0, localization 0/0 (`pwsh scripts/verify.ps1`). No commit/DLL copy.
+- **Remaining runtime check (T7)**: verify in-game at 1x and 2x UI scale (default and minimum sizes) that pickers/sections show 10 rows when large or 5 compact, no dialog exceeds the screen, headers/footers stay usable and overflow scrolls only when needed.
+
 ## Log
 L1. User requested audit of hardcoded panel sizes for proportion adjustment.
 
 L2. measures-aesthetics T4 evaluation (documentation only, no resizing code): recorded commit state (T1 `ccbc77bf`, T2/T3 `884661b1`, T5 `dd971419`), cataloged the current sizing systems and hardcoded sizes, evaluated the 10-large/5-compact requirement (10-row picker cap only, no compact rule, fixed minimums ignoring screen height, no shared breakpoint), and listed the T4 follow-up decisions/actions.
+
+L3. measures-aesthetics T4 implemented (suite 370): pure `PanelSizeRules`, screen-height aware `PresetDialogMetrics` and prompt clamping, all dialogs passing `Verse.UI.screenHeight`, fixed caps/dimensions migrated (`WorkPanelAddTypeWindow` 12→10/5, `WorkTypeDropdownWindow`, `Dialog_SearchableStuff`, `Dialog_AnchorConfig`, `Dialog_EquipmentEditor`, `Dialog_WorkControlDetails`, `Dialog_ZoneManager`, pickers/scope picker/ZonePicker). Tests `TestPanelSizeRules`, `TestPickerWindowScreenHeightMetrics`, `TestPanelSizeMigrationGuards` written first (RED compile/overload failures) then GREEN; build 0/0, localization 0/0. Runtime 1x/2x check remains in measures-aesthetics T7.

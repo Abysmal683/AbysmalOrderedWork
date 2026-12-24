@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.Data;
 using OrderedWork.Localization;
 using OrderedWork.Services;
@@ -51,7 +52,19 @@ namespace OrderedWork.UI
                 "Dressing anchor configuration");
         }
 
-        public override Vector2 InitialSize => new Vector2(520f, 640f);
+        private const float MinWindowWidth = 320f;
+        private const float MinWindowHeight = 360f;
+
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                PanelWindowSize size = PanelSizeRules.ClampWindowSize(520f, 640f,
+                    MinWindowWidth, MinWindowHeight, Verse.UI.screenWidth,
+                    Verse.UI.screenHeight, PresetDialogMetrics.ScreenMargin);
+                return new Vector2(size.Width, size.Height);
+            }
+        }
 
         public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
 

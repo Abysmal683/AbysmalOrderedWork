@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrderedWork.Core;
 using UnityEngine;
 using Verse;
 
@@ -67,6 +68,8 @@ namespace OrderedWork.UI.Layout
         public const float ErrorRowHeight = 18f;
         public const float ConfirmBarHeight = 60f;
         public const float MessageRowHeight = 32f;
+        public const int LargeVisibleRows = PanelSizeRules.LargeRows;
+        public const int CompactVisibleRows = PanelSizeRules.CompactRows;
         public const int MaxVisibleRows = UiSpacing.MaxVisibleRows;
 
         public static float ActionWidth(PresetRowAction action)
@@ -181,11 +184,59 @@ namespace OrderedWork.UI.Layout
         public static float PickerWindowHeight(int itemCount, bool hasSearch,
             float footerHeight, float windowMargin, float rowHeight, float rowGap)
         {
+            float chrome = PickerChromeHeight(hasSearch, footerHeight, windowMargin);
+            return chrome + ListBodyHeight(itemCount, MaxVisibleRows, rowHeight, rowGap);
+        }
+
+        /// <summary>
+        /// Screen-height aware picker height: resolves the shared row cap
+        /// (10 large / 5 compact) and clamps the result to the usable screen.
+        /// </summary>
+        public static float PickerWindowHeight(int itemCount, bool hasSearch,
+            float footerHeight, float windowMargin, float screenHeight)
+        {
+            return PickerWindowHeight(itemCount, hasSearch, footerHeight, windowMargin,
+                RowHeight, RowGap, screenHeight);
+        }
+
+        public static float PickerWindowHeight(int itemCount, bool hasSearch,
+            float footerHeight, float windowMargin, float rowHeight, float rowGap,
+            float screenHeight)
+        {
+            float chrome = PickerChromeHeight(hasSearch, footerHeight, windowMargin);
+            float effectiveRowHeight = rowHeight > 0f ? rowHeight : RowHeight;
+            float effectiveRowGap = rowGap > 0f ? rowGap : 0f;
+            int rowCap = PickerRowCap(screenHeight, hasSearch, footerHeight,
+                windowMargin, effectiveRowHeight, effectiveRowGap);
+            float height = chrome + ListBodyHeight(itemCount, rowCap,
+                effectiveRowHeight, effectiveRowGap);
+            if (screenHeight > 0f)
+            {
+                height = PanelSizeRules.ClampWindowHeight(height, 0f, screenHeight,
+                    ScreenMargin);
+            }
+            return height;
+        }
+
+        public static int PickerRowCap(float screenHeight, bool hasSearch,
+            float footerHeight, float windowMargin, float rowHeight, float rowGap)
+        {
+            if (screenHeight <= 0f)
+            {
+                return MaxVisibleRows;
+            }
+            float available = PanelSizeRules.UsableExtent(screenHeight, ScreenMargin);
+            float chrome = PickerChromeHeight(hasSearch, footerHeight, windowMargin);
+            return PanelSizeRules.ResolveRowCap(available, rowHeight, rowGap, chrome);
+        }
+
+        private static float PickerChromeHeight(bool hasSearch, float footerHeight,
+            float windowMargin)
+        {
             float search = hasSearch ? UiSpacing.ControlHeight + Gap : 0f;
             float footer = footerHeight > 0f ? footerHeight + Gap : 0f;
             float margin = windowMargin > 0f ? windowMargin * 2f : 0f;
-            return HeaderHeight + BodyPadding * 2f + search + footer + margin
-                + ListBodyHeight(itemCount, MaxVisibleRows, rowHeight, rowGap);
+            return HeaderHeight + BodyPadding * 2f + search + footer + margin;
         }
 
         /// <summary>
@@ -235,12 +286,54 @@ namespace OrderedWork.UI.Layout
                 + BodyPadding * 2f + scrollbar;
             float maxWidth = MaxWindowWidthForScreen(screenWidth, MaxWindowWidth);
             float width = WindowWidth(contentWidth, windowMargin, MinWindowWidth, maxWidth);
+            if (screenWidth > 0f)
+            {
+                width = PanelSizeRules.ClampWindowWidth(width, MinWindowWidth,
+                    screenWidth, ScreenMargin);
+            }
             float height = PickerWindowHeight(rowCount, hasSearch, footerHeight,
                 windowMargin, rowHeight, rowGap);
             if (height < MinWindowHeight)
             {
                 height = MinWindowHeight;
             }
+            return new PresetDialogSize { Width = width, Height = height };
+        }
+
+        /// <summary>
+        /// Screen-height aware picker size: uses the shared 10/5 row cap and
+        /// clamps both width and height to the usable screen bounds.
+        /// </summary>
+        public static PresetDialogSize PickerWindowSize(int rowCount, float rowWidth,
+            bool hasSearch, float footerHeight, float windowMargin, float screenWidth,
+            float screenHeight)
+        {
+            return PickerWindowSize(rowCount, rowWidth, hasSearch, footerHeight,
+                windowMargin, screenWidth, screenHeight, RowHeight, RowGap);
+        }
+
+        public static PresetDialogSize PickerWindowSize(int rowCount, float rowWidth,
+            bool hasSearch, float footerHeight, float windowMargin, float screenWidth,
+            float screenHeight, float rowHeight, float rowGap)
+        {
+            float effectiveRowHeight = rowHeight > 0f ? rowHeight : RowHeight;
+            float effectiveRowGap = rowGap > 0f ? rowGap : 0f;
+            int rowCap = PickerRowCap(screenHeight, hasSearch, footerHeight,
+                windowMargin, effectiveRowHeight, effectiveRowGap);
+            float scrollbar = rowCount > rowCap ? ScrollbarGutter : 0f;
+            float contentWidth = (rowWidth > 0f ? rowWidth : 0f)
+                + BodyPadding * 2f + scrollbar;
+            float maxWidth = MaxWindowWidthForScreen(screenWidth, MaxWindowWidth);
+            float width = WindowWidth(contentWidth, windowMargin, MinWindowWidth, maxWidth);
+            if (screenWidth > 0f)
+            {
+                width = PanelSizeRules.ClampWindowWidth(width, MinWindowWidth,
+                    screenWidth, ScreenMargin);
+            }
+            float height = PickerWindowHeight(rowCount, hasSearch, footerHeight,
+                windowMargin, effectiveRowHeight, effectiveRowGap, screenHeight);
+            height = PanelSizeRules.ClampWindowHeight(height, MinWindowHeight,
+                screenHeight, ScreenMargin);
             return new PresetDialogSize { Width = width, Height = height };
         }
 
@@ -285,7 +378,8 @@ namespace OrderedWork.UI.Layout
             float windowMargin,
             float screenWidth,
             float minWidth = MinWindowWidth,
-            float maxWidth = 600f)
+            float maxWidth = 600f,
+            float screenHeight = 0f)
         {
             float needed = maxTextWidth > 0f
                 ? maxTextWidth + UiSpacing.EllipsisSlack + UiSpacing.EllipsisPadding
@@ -295,13 +389,16 @@ namespace OrderedWork.UI.Layout
             float maxAllowed = MaxWindowWidthForScreen(screenWidth, maxWidth);
             float minAllowed = minWidth < maxAllowed ? minWidth : maxAllowed;
             float width = WindowWidth(contentWidth, windowMargin, minAllowed, maxAllowed);
+            if (screenWidth > 0f)
+            {
+                width = PanelSizeRules.ClampWindowWidth(width, minAllowed,
+                    screenWidth, ScreenMargin);
+            }
             float height = HeaderHeight + BodyPadding * 2f
                 + (contentHeight > 0f ? contentHeight : 0f)
                 + (windowMargin > 0f ? windowMargin : 0f) * 2f;
-            if (height < MinWindowHeight)
-            {
-                height = MinWindowHeight;
-            }
+            height = PanelSizeRules.ClampWindowHeight(height, MinWindowHeight,
+                screenHeight, ScreenMargin);
             return new PresetDialogSize { Width = width, Height = height };
         }
 

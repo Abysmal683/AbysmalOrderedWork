@@ -467,7 +467,8 @@ namespace OrderedWork.UI
                         + PresetDialogMetrics.Gap + UiSpacing.ControlHeight
                         + PresetDialogMetrics.Gap + UiSpacing.ControlHeight;
                     PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
-                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth);
+                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth,
+                        screenHeight: Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
@@ -686,7 +687,8 @@ namespace OrderedWork.UI
                             + PresetDialogMetrics.Gap : 0f)
                         + PresetDialogMetrics.ActionRowHeight;
                     PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(maxText,
-                        contentHeight, StandardMargin, Verse.UI.screenWidth);
+                        contentHeight, StandardMargin, Verse.UI.screenWidth,
+                        screenHeight: Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;

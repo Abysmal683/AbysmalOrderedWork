@@ -50,7 +50,8 @@ namespace OrderedWork.UI
                     float contentHeight = PresetDialogMetrics.MessageRowHeight
                         + PresetDialogMetrics.Gap + PresetDialogMetrics.ActionRowHeight;
                     PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
-                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth);
+                        maxText, contentHeight, StandardMargin, Verse.UI.screenWidth,
+                        screenHeight: Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;

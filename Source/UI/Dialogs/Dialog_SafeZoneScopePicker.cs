@@ -77,10 +77,12 @@ namespace OrderedWork.UI
                     float rowWidth = PresetDialogMetrics.PickerRowWidth(maxLabel, null);
                     float contentWidth = rowWidth
                         + PresetDialogMetrics.BodyPadding * 2f;
-                    float maxWidth = PresetDialogMetrics.MaxWindowWidthForScreen(
-                        Verse.UI.screenWidth, PresetDialogMetrics.MaxWindowWidth);
                     float width = PresetDialogMetrics.WindowWidth(contentWidth,
-                        StandardMargin, PresetDialogMetrics.MinWindowWidth, maxWidth);
+                        StandardMargin, PresetDialogMetrics.MinWindowWidth,
+                        PresetDialogMetrics.MaxWindowWidth);
+                    width = PanelSizeRules.ClampWindowWidth(width,
+                        PresetDialogMetrics.MinWindowWidth, Verse.UI.screenWidth,
+                        PresetDialogMetrics.ScreenMargin);
                     float actionsHeight = actions.Count <= 0
                         ? 0f
                         : actions.Count * ActionRowHeight
@@ -88,10 +90,9 @@ namespace OrderedWork.UI
                     float height = PresetDialogMetrics.HeaderHeight
                         + PresetDialogMetrics.BodyPadding * 2f + actionsHeight
                         + StandardMargin * 2f;
-                    if (height < PresetDialogMetrics.MinWindowHeight)
-                    {
-                        height = PresetDialogMetrics.MinWindowHeight;
-                    }
+                    height = PanelSizeRules.ClampWindowHeight(height,
+                        PresetDialogMetrics.MinWindowHeight, Verse.UI.screenHeight,
+                        PresetDialogMetrics.ScreenMargin);
                     computedInitialSize = new Vector2(width, height);
                 }
                 return computedInitialSize;

@@ -63,7 +63,7 @@ namespace OrderedWork.UI
                         true,
                         0f,
                         StandardMargin,
-                        Verse.UI.screenWidth);
+                        Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;

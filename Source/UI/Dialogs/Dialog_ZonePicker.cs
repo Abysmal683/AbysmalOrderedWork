@@ -56,10 +56,22 @@ namespace OrderedWork.UI
             BuildItems(map);
         }
 
-        public override Vector2 InitialSize => new Vector2(
-            PresetDialogMetrics.PickerWindowWidth,
-            Mathf.Max(PresetDialogMetrics.MinWindowHeight,
-                PresetDialogMetrics.PickerWindowHeight(items.Count, true, 0f, StandardMargin)));
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                float width = PanelSizeRules.ClampWindowWidth(
+                    PresetDialogMetrics.PickerWindowWidth,
+                    PresetDialogMetrics.MinWindowWidth,
+                    Verse.UI.screenWidth, PresetDialogMetrics.ScreenMargin);
+                float height = PresetDialogMetrics.PickerWindowHeight(items.Count, true,
+                    0f, StandardMargin, Verse.UI.screenHeight);
+                height = PanelSizeRules.ClampWindowHeight(height,
+                    PresetDialogMetrics.MinWindowHeight,
+                    Verse.UI.screenHeight, PresetDialogMetrics.ScreenMargin);
+                return new Vector2(width, height);
+            }
+        }
 
         public override void PostClose()
         {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
+using OrderedWork.Core;
 using OrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
@@ -55,8 +56,30 @@ namespace OrderedWork.UI
         }
 
 
-        public override Vector2 InitialSize => new Vector2(
-            ScheduleTabMetrics.DefaultWindowWidth, ScheduleTabMetrics.DefaultWindowHeight);
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                    ScheduleTabMetrics.DefaultWindowWidth,
+                    ScheduleTabMetrics.DefaultWindowHeight,
+                    ScheduleTabMetrics.MinWindowWidth,
+                    ScheduleTabMetrics.MinWindowHeight,
+                    Verse.UI.screenWidth, Verse.UI.screenHeight,
+                    PresetDialogMetrics.ScreenMargin);
+                return new Vector2(size.Width, size.Height);
+            }
+        }
+
+        private static Vector2 EffectiveMinSize()
+        {
+            PanelWindowSize size = PanelSizeRules.ClampWindowSize(
+                ScheduleTabMetrics.MinWindowWidth, ScheduleTabMetrics.MinWindowHeight,
+                ScheduleTabMetrics.MinWindowWidth, ScheduleTabMetrics.MinWindowHeight,
+                Verse.UI.screenWidth, Verse.UI.screenHeight,
+                PresetDialogMetrics.ScreenMargin);
+            return new Vector2(size.Width, size.Height);
+        }
 
         public override QuickSearchWidget? CommonSearchWidget => UiWindowPolicy.FocusGuard;
 
@@ -77,8 +100,7 @@ namespace OrderedWork.UI
             WindowResizer? resizer = field != null ? field.GetValue(this) as WindowResizer : null;
             if (resizer != null)
             {
-                resizer.minWindowSize = new Vector2(
-                    ScheduleTabMetrics.MinWindowWidth, ScheduleTabMetrics.MinWindowHeight);
+                resizer.minWindowSize = EffectiveMinSize();
                 resizerConfigured = true;
             }
         }
@@ -88,10 +110,11 @@ namespace OrderedWork.UI
         private void EnforceMinimumWindowSize()
         {
             ConfigureResizer();
+            Vector2 min = EffectiveMinSize();
             if (!resizerConfigured)
             {
-                if (windowRect.width < ScheduleTabMetrics.MinWindowWidth) windowRect.width = ScheduleTabMetrics.MinWindowWidth;
-                if (windowRect.height < ScheduleTabMetrics.MinWindowHeight) windowRect.height = ScheduleTabMetrics.MinWindowHeight;
+                if (windowRect.width < min.x) windowRect.width = min.x;
+                if (windowRect.height < min.y) windowRect.height = min.y;
             }
             if (lastWindowSize != windowRect.size)
             {

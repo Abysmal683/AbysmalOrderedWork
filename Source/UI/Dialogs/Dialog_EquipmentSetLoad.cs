@@ -65,7 +65,7 @@ namespace OrderedWork.UI
                         false,
                         PresetDialogMetrics.SaveRowHeight,
                         StandardMargin,
-                        Verse.UI.screenWidth);
+                        Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
