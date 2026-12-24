@@ -15,15 +15,27 @@ namespace OrderedWork.UI
         private readonly string targetName;
         private readonly string sourceName;
         private readonly Action onConfirm;
+        private readonly bool updateGlobal;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
         public Dialog_EquipmentSetReplaceConfirm(string targetName, string sourceName,
-            Action onConfirm)
+            Action onConfirm) : this(targetName, sourceName, onConfirm, false)
+        {
+        }
+
+        public Dialog_EquipmentSetReplaceConfirm(string targetName, Action onConfirm)
+            : this(targetName, "", onConfirm, true)
+        {
+        }
+
+        private Dialog_EquipmentSetReplaceConfirm(string targetName, string sourceName,
+            Action onConfirm, bool updateGlobal)
         {
             this.targetName = targetName ?? "";
             this.sourceName = sourceName ?? "";
             this.onConfirm = onConfirm;
+            this.updateGlobal = updateGlobal;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -79,8 +91,13 @@ namespace OrderedWork.UI
                     OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceConfirmButton",
-                        "Replace content"),
+                    updateGlobal
+                        ? OrderedWorkText.T(
+                            "OrderedWork.Equipment.Export.UpdateGlobalConfirmButton",
+                            "Update global")
+                        : OrderedWorkText.T(
+                            "OrderedWork.Equipment.Import.ReplaceConfirmButton",
+                            "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
             if (clicked == 0)
@@ -100,14 +117,26 @@ namespace OrderedWork.UI
             callback?.Invoke();
         }
 
-        private static string Title()
+        private string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceConfirmTitle",
-                "Replace local tag content");
+            return updateGlobal
+                ? OrderedWorkText.T(
+                    "OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle",
+                    "Update global tag")
+                : OrderedWorkText.T(
+                    "OrderedWork.Equipment.Import.ReplaceConfirmTitle",
+                    "Replace local tag content");
         }
 
         private string Message()
         {
+            if (updateGlobal)
+            {
+                return string.Format(OrderedWorkText.T(
+                    "OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage",
+                    "Replace the content of global tag \"{0}\" with the current equipment set? The global tag keeps its name and id, and the current save is not changed."),
+                    targetName);
+            }
             return string.Format(OrderedWorkText.T(
                 "OrderedWork.Equipment.Import.ReplaceConfirmMessage",
                 "Replace the content of local tag \"{0}\" with the content of global tag \"{1}\"? The local tag keeps its name and id. Pawns and WorkTypes linked to it will resolve the imported content immediately."),

@@ -16,15 +16,27 @@ namespace OrderedWork.UI
         private readonly string targetName;
         private readonly string sourceName;
         private readonly Action onConfirm;
+        private readonly bool updateGlobal;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
         public Dialog_FocusReplaceConfirm(string targetName, string sourceName,
-            Action onConfirm)
+            Action onConfirm) : this(targetName, sourceName, onConfirm, false)
+        {
+        }
+
+        public Dialog_FocusReplaceConfirm(string targetName, Action onConfirm)
+            : this(targetName, "", onConfirm, true)
+        {
+        }
+
+        private Dialog_FocusReplaceConfirm(string targetName, string sourceName,
+            Action onConfirm, bool updateGlobal)
         {
             this.targetName = targetName ?? "";
             this.sourceName = sourceName ?? "";
             this.onConfirm = onConfirm;
+            this.updateGlobal = updateGlobal;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -80,8 +92,13 @@ namespace OrderedWork.UI
                     OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceConfirmButton",
-                        "Replace content"),
+                    updateGlobal
+                        ? OrderedWorkText.T(
+                            "OrderedWork.Focus.Export.UpdateGlobalConfirmButton",
+                            "Update global")
+                        : OrderedWorkText.T(
+                            "OrderedWork.Focus.Import.ReplaceConfirmButton",
+                            "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
             if (clicked == 0)
@@ -101,14 +118,26 @@ namespace OrderedWork.UI
             callback?.Invoke();
         }
 
-        private static string Title()
+        private string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceConfirmTitle",
-                "Replace local focus preset content");
+            return updateGlobal
+                ? OrderedWorkText.T(
+                    "OrderedWork.Focus.Export.UpdateGlobalConfirmTitle",
+                    "Update global focus preset")
+                : OrderedWorkText.T(
+                    "OrderedWork.Focus.Import.ReplaceConfirmTitle",
+                    "Replace local focus preset content");
         }
 
         private string Message()
         {
+            if (updateGlobal)
+            {
+                return string.Format(OrderedWorkText.T(
+                    "OrderedWork.Focus.Export.UpdateGlobalConfirmMessage",
+                    "Replace the content of global focus preset \"{0}\" with the current focus preset? The global preset keeps its name and id, and the current save is not changed."),
+                    targetName);
+            }
             return string.Format(OrderedWorkText.T(
                 "OrderedWork.Focus.Import.ReplaceConfirmMessage",
                 "Replace the content of local focus preset \"{0}\" with the content of global focus preset \"{1}\"? The local preset keeps its name and id."),

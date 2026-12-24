@@ -878,6 +878,13 @@
   <OrderedWork.Equipment.Export.ConflictTitle>Reemplazar etiqueta global</OrderedWork.Equipment.Export.ConflictTitle>
   <OrderedWork.Equipment.Export.ConflictMessage>Ya existe una etiqueta global llamada "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Equipment.Export.ConflictMessage>
   <OrderedWork.Equipment.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Equipment.Export.ConflictConfirmButton>
+  <OrderedWork.Equipment.Export.UpdateGlobal>Actualizar global...</OrderedWork.Equipment.Export.UpdateGlobal>
+  <OrderedWork.Equipment.Export.UpdateGlobalTitle>Actualizar etiqueta global existente</OrderedWork.Equipment.Export.UpdateGlobalTitle>
+  <OrderedWork.Equipment.Export.UpdateGlobalChoose>Actualizar</OrderedWork.Equipment.Export.UpdateGlobalChoose>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>Actualizar etiqueta global</OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>¿Reemplazar el contenido de la etiqueta global "{0}" con el conjunto de equipamiento actual? La etiqueta global conserva su nombre e id y la partida actual no cambia.</OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmButton>Actualizar global</OrderedWork.Equipment.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Equipment.Export.UpdateGlobalSuccess>Se actualizó la etiqueta global "{0}".</OrderedWork.Equipment.Export.UpdateGlobalSuccess>
   <OrderedWork.Equipment.Transfer.Error.InvalidSource>No se proporcionó un conjunto de equipamiento para exportar.</OrderedWork.Equipment.Transfer.Error.InvalidSource>
   <OrderedWork.Equipment.Transfer.Error.InvalidName>El nombre no es válido.</OrderedWork.Equipment.Transfer.Error.InvalidName>
   <OrderedWork.Equipment.Transfer.Error.NameConflict>Ya existe una etiqueta global con ese nombre.</OrderedWork.Equipment.Transfer.Error.NameConflict>
@@ -985,6 +992,13 @@
   <OrderedWork.Schedule.Export.ConflictTitle>Reemplazar preset de horario global</OrderedWork.Schedule.Export.ConflictTitle>
   <OrderedWork.Schedule.Export.ConflictMessage>Ya existe un preset de horario global llamado "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Schedule.Export.ConflictMessage>
   <OrderedWork.Schedule.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Schedule.Export.ConflictConfirmButton>
+  <OrderedWork.Schedule.Export.UpdateGlobal>Actualizar global...</OrderedWork.Schedule.Export.UpdateGlobal>
+  <OrderedWork.Schedule.Export.UpdateGlobalTitle>Actualizar preset de horario global existente</OrderedWork.Schedule.Export.UpdateGlobalTitle>
+  <OrderedWork.Schedule.Export.UpdateGlobalChoose>Actualizar</OrderedWork.Schedule.Export.UpdateGlobalChoose>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>Actualizar preset de horario global</OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>¿Reemplazar el contenido del preset de horario global "{0}" con el preset de horario actual? El preset global conserva su nombre e id y la partida actual no cambia.</OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmButton>Actualizar global</OrderedWork.Schedule.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Schedule.Export.UpdateGlobalSuccess>Se actualizó el preset de horario global "{0}".</OrderedWork.Schedule.Export.UpdateGlobalSuccess>
   <OrderedWork.Schedule.Import.Action>Importar</OrderedWork.Schedule.Import.Action>
   <OrderedWork.Schedule.Import.ReplaceAction>Importar y reemplazar</OrderedWork.Schedule.Import.ReplaceAction>
   <OrderedWork.Schedule.Import.Title>Importar preset de horario</OrderedWork.Schedule.Import.Title>
@@ -1022,6 +1036,13 @@
   <OrderedWork.Focus.Export.ConflictTitle>Reemplazar preset de foco global</OrderedWork.Focus.Export.ConflictTitle>
   <OrderedWork.Focus.Export.ConflictMessage>Ya existe un preset de foco global llamado "{0}". ¿Reemplazar su contenido? Su nombre e id globales se mantienen.</OrderedWork.Focus.Export.ConflictMessage>
   <OrderedWork.Focus.Export.ConflictConfirmButton>Reemplazar contenido</OrderedWork.Focus.Export.ConflictConfirmButton>
+  <OrderedWork.Focus.Export.UpdateGlobal>Actualizar global...</OrderedWork.Focus.Export.UpdateGlobal>
+  <OrderedWork.Focus.Export.UpdateGlobalTitle>Actualizar preset de foco global existente</OrderedWork.Focus.Export.UpdateGlobalTitle>
+  <OrderedWork.Focus.Export.UpdateGlobalChoose>Actualizar</OrderedWork.Focus.Export.UpdateGlobalChoose>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmTitle>Actualizar preset de foco global</OrderedWork.Focus.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmMessage>¿Reemplazar el contenido del preset de foco global "{0}" con el preset de foco actual? El preset global conserva su nombre e id y la partida actual no cambia.</OrderedWork.Focus.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmButton>Actualizar global</OrderedWork.Focus.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Focus.Export.UpdateGlobalSuccess>Se actualizó el preset de foco global "{0}".</OrderedWork.Focus.Export.UpdateGlobalSuccess>
   <OrderedWork.Focus.Import.Action>Importar</OrderedWork.Focus.Import.Action>
   <OrderedWork.Focus.Import.ReplaceAction>Importar y reemplazar</OrderedWork.Focus.Import.ReplaceAction>
   <OrderedWork.Focus.Import.Title>Importar preset de foco</OrderedWork.Focus.Import.Title>

@@ -32,6 +32,7 @@ namespace OrderedWork.UI
         private string error = "";
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
+        private float[]? saveActionWidths;
 
         public Dialog_EquipmentSetName(string title, string initialName,
             Func<string, EquipmentSet?> onSave, Func<string, bool> isUnique,
@@ -71,13 +72,8 @@ namespace OrderedWork.UI
                             PresetDialogMetrics.FooterButtonWidth,
                             PresetDialogMetrics.FooterButtonWidth
                         }, PresetDialogMetrics.Gap)
-                        : PresetDialogMetrics.ActionRowWidth(new[]
-                        {
-                            PresetDialogMetrics.FooterButtonWidth,
-                            PresetDialogMetrics.FooterButtonWidth,
-                            PresetDialogMetrics.FooterButtonWidth,
-                            SaveAndExportWidth
-                        }, PresetDialogMetrics.Gap);
+                        : PresetDialogMetrics.ActionRowWidth(SaveActionWidths(),
+                            PresetDialogMetrics.Gap);
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
                         UiPresetDialog.MeasureTextWidth(errorText));
@@ -87,6 +83,7 @@ namespace OrderedWork.UI
                         + PresetDialogMetrics.Gap + PresetDialogMetrics.ActionRowHeight;
                     PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
                         maxText, contentHeight, StandardMargin, Verse.UI.screenWidth,
+                        maxWidth: PresetDialogMetrics.MaxWindowWidth,
                         screenHeight: Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
@@ -137,6 +134,7 @@ namespace OrderedWork.UI
             }
 
             bool canExport = state.IsValid && exportSnapshot != null;
+            bool canUpdate = state.IsValid && exportSnapshot != null;
             Rect buttons = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
@@ -161,21 +159,26 @@ namespace OrderedWork.UI
                 }
                 return;
             }
+            float[] widths = SaveActionWidths();
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
-                    null, true, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, true, null, widths[0]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                    null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, state.IsValid, null, widths[1]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Equipment.Export.Action", "Export"),
-                    null, canExport, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, canExport, null, widths[2]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Equipment.Export.SaveAndExport",
                         "Save & Export"),
-                    null, canExport, null, SaveAndExportWidth)
+                    null, canExport, null, widths[3]),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobal",
+                        "Update global..."),
+                    null, canUpdate, null, widths[4])
             });
             if (clicked == 0)
             {
@@ -193,6 +196,41 @@ namespace OrderedWork.UI
             {
                 SaveAndExport();
             }
+            else if (clicked == 4)
+            {
+                OpenUpdateGlobalFlow();
+            }
+        }
+
+        private float[] SaveActionWidths()
+        {
+            float[]? cached = saveActionWidths;
+            if (cached != null)
+            {
+                return cached;
+            }
+            cached = new[]
+            {
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Equipment.Export.Action", "Export"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Equipment.Export.SaveAndExport",
+                        "Save & Export"),
+                    SaveAndExportWidth, 200f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobal",
+                        "Update global..."),
+                    PresetDialogMetrics.FooterButtonWidth, 200f)
+            };
+            saveActionWidths = cached;
+            return cached;
         }
 
         private void RefreshValidation()
@@ -269,6 +307,91 @@ namespace OrderedWork.UI
             snapshot.Normalize();
             Close();
             ExportSnapshot(snapshot, state.NormalizedName, closeOnSuccess: false);
+        }
+
+        private void OpenUpdateGlobalFlow()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (exportSnapshot == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                        "No equipment set was provided to export."));
+                return;
+            }
+            Dialog_EquipmentGlobalTagPicker picker = new Dialog_EquipmentGlobalTagPicker(
+                OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobalTitle",
+                    "Update existing global tag"),
+                OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobalChoose", "Update"),
+                delegate(EquipmentSet target)
+                {
+                    if (target == null)
+                    {
+                        return;
+                    }
+                    Find.WindowStack.Add(new Dialog_EquipmentSetReplaceConfirm(
+                        target.Name ?? "", delegate { UpdateGlobal(target); }));
+                },
+                strictLibrary: true);
+            if (picker.Blocked)
+            {
+                return;
+            }
+            Find.WindowStack.Add(picker);
+        }
+
+        private void UpdateGlobal(EquipmentSet target)
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (target == null || string.IsNullOrWhiteSpace(target.Id))
+            {
+                ShowUpdateFailure(SnapshotTransferCode.GlobalNotFound,
+                    "A global equipment set id is required.");
+                return;
+            }
+            EquipmentSet? snapshot = BuildExportSnapshot(state.NormalizedName);
+            if (snapshot == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                        "No equipment set was provided to export."));
+                return;
+            }
+            ExportEquipmentSetResult result = EquipmentConfigSnapshotService.ExportTagToGlobal(
+                snapshot, state.NormalizedName, replaceGlobalId: target.Id);
+            if (!result.Success)
+            {
+                ShowUpdateFailure(result.ErrorCode, result.Message);
+                return;
+            }
+            EquipmentTransferUi.NotifyGlobalLibraryChanged(null);
+            string warning = EquipmentTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(warning))
+            {
+                Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Equipment.Export.UpdateGlobalSuccess",
+                "Updated global tag \"{0}\"."), result.GlobalName),
+                MessageTypeDefOf.TaskCompletion, false);
+            error = "";
+            Close();
+        }
+
+        private void ShowUpdateFailure(string errorCode, string message)
+        {
+            error = EquipmentTransferUi.ErrorMessage(errorCode);
+            EquipmentTransferUi.ShowFailure("update", errorCode, message);
         }
 
         private EquipmentSet? BuildExportSnapshot(string normalizedName)

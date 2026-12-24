@@ -200,6 +200,8 @@ namespace OrderedWork.Tests
             Run("Focus snapshot invalid library files abort with no local mutation", TestFocusSnapshotInvalidFilesAbortWithoutMutation);
             Run("Focus snapshot pre-import backup is written and backup failure aborts", TestFocusSnapshotBackupCreatedAndFailureAborts);
             Run("Focus transfer UI wiring and localization stay connected", TestFocusTransferUiWiringAndLocalization);
+            Run("R3 update existing global export wiring and localization stay connected", TestUpdateGlobalExportWiringAndLocalization);
+            Run("R3 update existing global export preserves target identity content and warnings", TestUpdateGlobalExportBackendPreservesTargetAndWarnings);
             Run("Focus per-save lifecycle source guards pin Scribe store and cache invalidation", TestFocusPerSaveLifecycleSourceGuards);
             Run("Global config snapshot round-trips every global section without save-local fields", TestGlobalConfigSnapshotRoundTrip);
             Run("Global config settings normalize modes colors lists and clamps", TestGlobalConfigSettingsNormalize);
@@ -461,6 +463,7 @@ namespace OrderedWork.Tests
             Run("Preset dialog rows right-align compact actions and keep the label space",
                 TestPresetDialogRowLayout);
             Run("Preset dialog action bars fit and right-align their buttons", TestPresetDialogActionRow);
+            Run("Preset action buttons adapt measured widths within bounds", TestPresetActionWidths);
             Run("Apply-all dialog buttons share one side-by-side row", TestApplyAllDialogSideBySideLayout);
             Run("Preset dialog selection clamps movement and detects activation",
                 TestPresetDialogSelection);
@@ -8165,6 +8168,17 @@ namespace OrderedWork.Tests
             AssertEqualFloat(92f, same[0]);
             AssertEqual(0, PresetDialogMetrics.FitActionWidths(new float[0], 300f, 4f).Length);
             AssertEqual(0, PresetDialogMetrics.FitActionWidths(null, 300f, 4f).Length);
+        }
+
+        private static void TestPresetActionWidths()
+        {
+            AssertEqualFloat(92f, PresetDialogMetrics.FitActionButtonWidth(0f, 92f, 190f, 18f));
+            AssertEqualFloat(92f, PresetDialogMetrics.FitActionButtonWidth(-20f, 92f, 190f, 18f));
+            AssertEqualFloat(92f, PresetDialogMetrics.FitActionButtonWidth(40f, 92f, 190f, 18f));
+            AssertEqualFloat(118f, PresetDialogMetrics.FitActionButtonWidth(100f, 92f, 190f, 18f));
+            AssertEqualFloat(190f, PresetDialogMetrics.FitActionButtonWidth(400f, 92f, 190f, 18f));
+            AssertEqualFloat(92f, PresetDialogMetrics.FitActionButtonWidth(100f, 92f, 40f, 18f));
+            AssertEqualFloat(100f, PresetDialogMetrics.FitActionButtonWidth(100f, 92f, 190f, 0f));
         }
 
         private static void TestApplyAllDialogSideBySideLayout()
@@ -18346,6 +18360,353 @@ namespace OrderedWork.Tests
                 {
                     Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
                         "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static void TestUpdateGlobalExportWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string layout = Path.Combine(root, "Source", "UI", "Layout");
+            string[] systems = { "Equipment", "Schedule", "Focus" };
+            string[] dialogFiles =
+            {
+                "Dialog_EquipmentSetName.cs",
+                "Dialog_SchedulePreset.cs",
+                "Dialog_FocusPreset.cs"
+            };
+            string[] pickerFiles =
+            {
+                "Dialog_EquipmentGlobalTagPicker.cs",
+                "Dialog_ScheduleGlobalPresetPicker.cs",
+                "Dialog_FocusGlobalPresetPicker.cs"
+            };
+            string[] replaceFiles =
+            {
+                "Dialog_EquipmentSetReplaceConfirm.cs",
+                "Dialog_ScheduleReplaceConfirm.cs",
+                "Dialog_FocusReplaceConfirm.cs"
+            };
+            string[] conflictFiles =
+            {
+                "Dialog_EquipmentSetExportConflict.cs",
+                "Dialog_ScheduleExportConflict.cs",
+                "Dialog_FocusExportConflict.cs"
+            };
+            string[] pickerTypes =
+            {
+                "Dialog_EquipmentGlobalTagPicker",
+                "Dialog_ScheduleGlobalPresetPicker",
+                "Dialog_FocusGlobalPresetPicker"
+            };
+            string[] confirmTypes =
+            {
+                "Dialog_EquipmentSetReplaceConfirm",
+                "Dialog_ScheduleReplaceConfirm",
+                "Dialog_FocusReplaceConfirm"
+            };
+            string[] conflictTypes =
+            {
+                "Dialog_EquipmentSetExportConflict",
+                "Dialog_ScheduleExportConflict",
+                "Dialog_FocusExportConflict"
+            };
+            string[] localSaveMarkers =
+            {
+                "EquipmentSetStore.Save(",
+                "SchedulePresetStore.Save(",
+                "WorkFocusPresetStore.Save("
+            };
+            string[] localCallbacks = { "onSave", "SaveCurrent", "SaveCurrent" };
+
+            for (int i = 0; i < systems.Length; i++)
+            {
+                string system = systems[i];
+                string dialog = File.ReadAllText(Path.Combine(dialogs, dialogFiles[i]));
+                foreach (string marker in new[]
+                {
+                    "OrderedWork." + system + ".Export.Action",
+                    "OrderedWork." + system + ".Export.SaveAndExport",
+                    "OrderedWork." + system + ".Export.UpdateGlobal",
+                    "UiPresetDialog.MeasureActionButtonWidth",
+                    "OpenUpdateGlobalFlow",
+                    "strictLibrary: true",
+                    ".Blocked",
+                    "Dialog_" + (i == 0 ? "EquipmentGlobalTagPicker" : i == 1 ? "ScheduleGlobalPresetPicker" : "FocusGlobalPresetPicker"),
+                    confirmTypes[i],
+                    "replaceGlobalId:",
+                    "OrderedWork." + system + ".Export.UpdateGlobalSuccess",
+                    "MissingDefWarning",
+                    "ShowFailure(\"update\"",
+                    "canUpdate = state.IsValid &&"
+                })
+                {
+                    Assert(dialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "R3 " + system + " dialog marker exists: " + marker);
+                }
+                string updateEnd = dialog.Substring(dialog.IndexOf("private void UpdateGlobal(",
+                    StringComparison.Ordinal));
+                int nextMethod = updateEnd.IndexOf("\n        private void", StringComparison.Ordinal);
+                string updateBody = nextMethod < 0 ? updateEnd : updateEnd.Substring(0, nextMethod);
+                Assert(updateBody.IndexOf("replaceGlobalId:", StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " update action uses explicit replaceGlobalId backend path");
+                Assert(updateBody.IndexOf(localSaveMarkers[i], StringComparison.Ordinal) < 0
+                        && updateBody.IndexOf(localCallbacks[i], StringComparison.Ordinal) < 0,
+                    "R3 " + system + " update global never saves the local store");
+                string saveAndExport = Between(dialog, "private void SaveAndExport(", "private void");
+                Assert(saveAndExport.IndexOf(localCallbacks[i], StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " Save & Export still saves locally before export");
+                Assert(dialog.IndexOf(conflictTypes[i], StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " keeps the existing same-name export conflict flow");
+                Assert(dialog.IndexOf("UpdateGlobalFlow()", StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " wires the Update global action to its flow");
+
+                string picker = File.ReadAllText(Path.Combine(dialogs, pickerFiles[i]));
+                foreach (string marker in new[]
+                {
+                    "strictLibrary",
+                    "public bool Blocked",
+                    "ListGlobalLibrary",
+                    "RefreshLibrary();",
+                    "GlobalListInvalid",
+                    "GlobalListFailed",
+                    "Log.Warning",
+                    "Messages.Message",
+                    "DrawEmptyState",
+                    "UiPresetDialog.DrawPickerRow",
+                    "UiScrollPane.Draw",
+                    "canPick = selectedIndex >= 0 && selectedIndex < sources.Count"
+                })
+                {
+                    Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "R3 " + system + " global picker marker exists: " + marker);
+                }
+                Assert(picker.IndexOf("if (strictLibrary)", StringComparison.Ordinal) >= 0
+                        && picker.IndexOf("blocked = true", StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " picker strictly aborts on invalid global files");
+                foreach (string localStore in new[]
+                {
+                    "EquipmentSetStore", "SchedulePresetStore", "WorkFocusPresetStore",
+                    "LoadCached", "TryGetLocal", "SaveEquipmentConfigLocalStore",
+                    "SaveScheduleConfigLocalStore", "SaveFocusConfigLocalStore"
+                })
+                {
+                    Assert(picker.IndexOf(localStore, StringComparison.Ordinal) < 0,
+                        "R3 " + system + " global picker is global-only (excludes " + localStore + ")");
+                }
+
+                string replaceConfirm = File.ReadAllText(Path.Combine(dialogs, replaceFiles[i]));
+                foreach (string marker in new[]
+                {
+                    "absorbInputAroundWindow = true",
+                    "OrderedWork." + system + ".Import.ReplaceConfirmMessage",
+                    "OrderedWork." + system + ".Export.UpdateGlobalConfirmTitle",
+                    "OrderedWork." + system + ".Export.UpdateGlobalConfirmMessage",
+                    "OrderedWork." + system + ".Export.UpdateGlobalConfirmButton",
+                    "updateGlobal",
+                    "targetName",
+                    "UiColors.ConfirmDanger"
+                })
+                {
+                    Assert(replaceConfirm.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "R3 " + system + " replace confirm marker exists: " + marker);
+                }
+
+                string conflict = File.ReadAllText(Path.Combine(dialogs, conflictFiles[i]));
+                Assert(conflict.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                        && conflict.IndexOf("OrderedWork." + system + ".Export.ConflictMessage",
+                            StringComparison.Ordinal) >= 0,
+                    "R3 " + system + " existing export conflict modal stays intact");
+            }
+
+            string layoutSource = File.ReadAllText(Path.Combine(layout, "UiPresetDialog.cs"));
+            foreach (string marker in new[]
+            {
+                "FitActionButtonWidth",
+                "MeasureActionButtonWidth",
+                "MeasureTextWidth"
+            })
+            {
+                Assert(layoutSource.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "R3 shared preset dialog helper marker exists: " + marker);
+            }
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string system in systems)
+                {
+                    foreach (string suffix in new[]
+                    {
+                        "Action", "SaveAndExport", "UpdateGlobal", "UpdateGlobalTitle",
+                        "UpdateGlobalChoose", "UpdateGlobalConfirmTitle",
+                        "UpdateGlobalConfirmMessage", "UpdateGlobalConfirmButton",
+                        "UpdateGlobalSuccess"
+                    })
+                    {
+                        string key = "OrderedWork." + system + ".Export." + suffix;
+                        Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                            "R3 localization " + language + " defines " + key);
+                    }
+                    string messageKey = "OrderedWork." + system + ".Export.UpdateGlobalConfirmMessage";
+                    string messageStart = "<" + messageKey + ">";
+                    int messageIndex = loc.IndexOf(messageStart, StringComparison.Ordinal);
+                    Assert(messageIndex >= 0
+                            && loc.IndexOf("{0}", messageIndex, StringComparison.Ordinal) > messageIndex,
+                        "R3 localization " + language + " update confirmation names target with {0}");
+                    Assert(loc.IndexOf("<OrderedWork." + system + ".Export.UpdateGlobal>Update global...</OrderedWork."
+                            + system + ".Export.UpdateGlobal>", StringComparison.Ordinal) >= 0
+                            || language != "English",
+                        "R3 English action label is Update global... for " + system);
+                }
+            }
+            foreach (string language in new[] { "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string system in systems)
+                {
+                    Assert(loc.IndexOf("<OrderedWork." + system + ".Export.UpdateGlobal>Actualizar global...</OrderedWork."
+                            + system + ".Export.UpdateGlobal>", StringComparison.Ordinal) >= 0,
+                        "R3 " + language + " action label is Actualizar global... for " + system);
+                }
+            }
+        }
+
+        private static void TestUpdateGlobalExportBackendPreservesTargetAndWarnings()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-UpdateGlobalTests",
+                Guid.NewGuid().ToString("N"));
+            string equipmentLibrary = Path.Combine(root, "EquipmentSets");
+            string scheduleLibrary = Path.Combine(root, "Schedules");
+            string focusLibrary = Path.Combine(root, "Focus");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore equipmentStore = new EquipmentSetJsonStore(equipmentLibrary);
+                Assert(equipmentStore.Save(new EquipmentSet
+                {
+                    Id = "global-tag",
+                    Name = "Existing Tag",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                }), "target global tag saves");
+                Assert(equipmentStore.Save(new EquipmentSet
+                {
+                    Id = "other-tag",
+                    Name = "Other Tag"
+                }), "other global tag saves");
+                string equipmentOtherPath = equipmentStore.PathFor("other-tag");
+                string equipmentOtherBefore = File.ReadAllText(equipmentOtherPath);
+                EquipmentSetSnapshotService equipmentService =
+                    new EquipmentSetSnapshotService(equipmentLibrary, backups);
+                EquipmentSet currentEquipment = new EquipmentSet
+                {
+                    Id = "local-tag",
+                    Name = "Current Name",
+                    Cells = new List<CellRule>
+                    {
+                        Rule(TorsoShell(), "MissingModCoat", "KnownCoat")
+                    }
+                };
+                ExportEquipmentSetResult equipmentResult = equipmentService.ExportTagToGlobal(
+                    currentEquipment, "Current Name", replaceGlobalId: "global-tag");
+                Assert(equipmentResult.Success,
+                    "update global tag export succeeds: " + equipmentResult.Message);
+                Assert(equipmentResult.ReplacedExisting, "update global tag reports replacement");
+                AssertEqual("global-tag", equipmentResult.GlobalId);
+                AssertEqual("Existing Tag", equipmentResult.GlobalName);
+                EquipmentSet updatedEquipment = equipmentStore.TryLoadById("global-tag");
+                Assert(updatedEquipment != null
+                        && updatedEquipment.Id == "global-tag"
+                        && updatedEquipment.Name == "Existing Tag",
+                    "update global tag preserves target name and id");
+                CellRule equipmentTorso = updatedEquipment.Cells.First(rule => rule.Cell == TorsoShell());
+                AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                    equipmentTorso.Alternatives.Select(alternative => alternative.DefName));
+                Assert(!File.Exists(equipmentStore.PathFor("local-tag")),
+                    "update global tag never writes under the current local id");
+                Assert(equipmentOtherBefore == File.ReadAllText(equipmentOtherPath),
+                    "update global tag leaves other globals untouched");
+
+                SchedulePresetJsonStore scheduleStore = new SchedulePresetJsonStore(scheduleLibrary);
+                Assert(scheduleStore.Save(ScheduleTestPreset("global-schedule",
+                    "Existing Schedule", "Sleep")), "target global schedule saves");
+                Assert(scheduleStore.Save(ScheduleTestPreset("other-schedule",
+                    "Other Schedule", "Anything")), "other global schedule saves");
+                string scheduleOtherPath = scheduleStore.PathFor("other-schedule");
+                string scheduleOtherBefore = File.ReadAllText(scheduleOtherPath);
+                SchedulePresetSnapshotService scheduleService =
+                    new SchedulePresetSnapshotService(scheduleLibrary, backups);
+                SchedulePresetData currentSchedule = ScheduleTestPreset("local-schedule",
+                    "Current Schedule", "Anything", "MissingModAssign");
+                Func<string, bool> scheduleKnown = name => name == "Anything";
+                ExportSchedulePresetResult scheduleResult = scheduleService.ExportPresetToGlobal(
+                    currentSchedule, "Current Schedule", replaceGlobalId: "global-schedule",
+                    isDefKnown: scheduleKnown);
+                Assert(scheduleResult.Success,
+                    "update global schedule export succeeds: " + scheduleResult.Message);
+                Assert(scheduleResult.ReplacedExisting,
+                    "update global schedule reports replacement");
+                AssertEqual("global-schedule", scheduleResult.GlobalId);
+                AssertEqual("Existing Schedule", scheduleResult.GlobalName);
+                Assert(scheduleResult.Warnings.Any(warning =>
+                        warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModAssign"),
+                    "update global schedule keeps missing def warnings");
+                SchedulePresetData updatedSchedule = scheduleStore.TryLoadById("global-schedule");
+                Assert(updatedSchedule != null
+                        && updatedSchedule.Id == "global-schedule"
+                        && updatedSchedule.Name == "Existing Schedule",
+                    "update global schedule preserves target name and id");
+                AssertSequence(new[] { "Anything", "MissingModAssign" },
+                    updatedSchedule.Slots.Take(2));
+                Assert(!File.Exists(scheduleStore.PathFor("local-schedule")),
+                    "update global schedule never writes under the current local id");
+                Assert(scheduleOtherBefore == File.ReadAllText(scheduleOtherPath),
+                    "update global schedule leaves other globals untouched");
+
+                FocusPresetJsonStore focusStore = new FocusPresetJsonStore(focusLibrary);
+                Assert(focusStore.Save(FocusTestPreset("global-focus",
+                    "Existing Focus", "Doctor")), "target global focus saves");
+                Assert(focusStore.Save(FocusTestPreset("other-focus",
+                    "Other Focus", "Cook")), "other global focus saves");
+                string focusOtherPath = focusStore.PathFor("other-focus");
+                string focusOtherBefore = File.ReadAllText(focusOtherPath);
+                FocusPresetSnapshotService focusService =
+                    new FocusPresetSnapshotService(focusLibrary, backups);
+                FocusPresetData currentFocus = FocusTestPreset("local-focus",
+                    "Current Focus", "Cook", "MissingModWork");
+                Func<string, bool> focusKnown = name => name == "Cook";
+                ExportFocusPresetResult focusResult = focusService.ExportPresetToGlobal(
+                    currentFocus, "Current Focus", replaceGlobalId: "global-focus",
+                    isDefKnown: focusKnown);
+                Assert(focusResult.Success,
+                    "update global focus export succeeds: " + focusResult.Message);
+                Assert(focusResult.ReplacedExisting, "update global focus reports replacement");
+                AssertEqual("global-focus", focusResult.GlobalId);
+                AssertEqual("Existing Focus", focusResult.GlobalName);
+                Assert(focusResult.Warnings.Any(warning =>
+                        warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModWork"),
+                    "update global focus keeps missing def warnings");
+                FocusPresetData updatedFocus = focusStore.TryLoadById("global-focus");
+                Assert(updatedFocus != null
+                        && updatedFocus.Id == "global-focus"
+                        && updatedFocus.Name == "Existing Focus",
+                    "update global focus preserves target name and id");
+                AssertSequence(new[] { "Cook", "MissingModWork" }, updatedFocus.Slots[0]);
+                Assert(!File.Exists(focusStore.PathFor("local-focus")),
+                    "update global focus never writes under the current local id");
+                Assert(focusOtherBefore == File.ReadAllText(focusOtherPath),
+                    "update global focus leaves other globals untouched");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
                 }
             }
         }

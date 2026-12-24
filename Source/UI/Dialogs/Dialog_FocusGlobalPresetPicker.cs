@@ -22,6 +22,8 @@ namespace OrderedWork.UI
         private readonly string title;
         private readonly string confirmLabel;
         private readonly Action<FocusPresetData> onPick;
+        private readonly bool strictLibrary;
+        private bool blocked;
         private List<FocusPresetData> sources = new List<FocusPresetData>();
         private string warning = "";
         private int selectedIndex = -1;
@@ -29,12 +31,15 @@ namespace OrderedWork.UI
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
+        public bool Blocked => blocked;
+
         public Dialog_FocusGlobalPresetPicker(string title, string confirmLabel,
-            Action<FocusPresetData> onPick)
+            Action<FocusPresetData> onPick, bool strictLibrary = false)
         {
             this.title = title ?? "";
             this.confirmLabel = confirmLabel ?? "";
             this.onPick = onPick;
+            this.strictLibrary = strictLibrary;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -179,6 +184,7 @@ namespace OrderedWork.UI
                 FocusConfigSnapshotService.ListGlobalLibrary();
             sources = result.Presets ?? new List<FocusPresetData>();
             warning = "";
+            blocked = false;
             if (!result.Success)
             {
                 warning = OrderedWorkText.T(
@@ -187,6 +193,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global focus library list failed ("
                     + result.ErrorCode + "): " + result.Message);
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<FocusPresetData>();
+                }
                 return;
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
@@ -198,6 +209,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global focus library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<FocusPresetData>();
+                }
             }
         }
 

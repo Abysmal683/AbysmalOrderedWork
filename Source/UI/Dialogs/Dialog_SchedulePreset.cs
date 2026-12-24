@@ -51,6 +51,7 @@ namespace OrderedWork.UI
         private SaveNameFieldState state;
         private string validationName = "";
         private bool stateInitialized;
+        private float[]? saveActionWidths;
 
         public Dialog_SchedulePreset(bool loadMode, Func<SchedulePreset>? capture,
             Action<SchedulePreset>? onLoad, string? initialName = null)
@@ -78,16 +79,19 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
+                    float rowWidth = PresetDialogMetrics.PickerRowWidth(
+                        UiPresetDialog.MeasureMaxLabelWidth(
+                            presets.Select(preset => preset.Name)),
+                        loadMode ? LoadActions : SaveActions);
+                    if (!loadMode)
+                    {
+                        rowWidth = Math.Max(rowWidth,
+                            PresetDialogMetrics.ActionRowWidth(SaveActionWidths(),
+                                PresetDialogMetrics.Gap));
+                    }
                     PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
-                        presets.Count,
-                        PresetDialogMetrics.PickerRowWidth(
-                            UiPresetDialog.MeasureMaxLabelWidth(
-                                presets.Select(preset => preset.Name)),
-                            loadMode ? LoadActions : SaveActions),
-                        false,
-                        FooterHeight(),
-                        StandardMargin,
-                        Verse.UI.screenWidth, Verse.UI.screenHeight);
+                        presets.Count, rowWidth, false, FooterHeight(),
+                        StandardMargin, Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
@@ -329,18 +333,24 @@ namespace OrderedWork.UI
             }
 
             bool canExport = state.IsValid && capture != null;
+            bool canUpdate = state.IsValid && capture != null;
+            float[] widths = SaveActionWidths();
             int clicked = UiPresetDialog.DrawActionRow(actionRect, new[]
             {
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                    null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, state.IsValid, null, widths[0]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Schedule.Export.Action", "Export"),
-                    null, canExport, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, canExport, null, widths[1]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Schedule.Export.SaveAndExport",
                         "Save & Export"),
-                    null, canExport, null, SaveAndExportWidth)
+                    null, canExport, null, widths[2]),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobal",
+                        "Update global..."),
+                    null, canUpdate, null, widths[3])
             });
             if (clicked == 0)
             {
@@ -354,6 +364,38 @@ namespace OrderedWork.UI
             {
                 SaveAndExport();
             }
+            else if (clicked == 3)
+            {
+                OpenUpdateGlobalFlow();
+            }
+        }
+
+        private float[] SaveActionWidths()
+        {
+            float[]? cached = saveActionWidths;
+            if (cached != null)
+            {
+                return cached;
+            }
+            cached = new[]
+            {
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Schedule.Export.Action", "Export"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Schedule.Export.SaveAndExport",
+                        "Save & Export"),
+                    SaveAndExportWidth, 200f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobal",
+                        "Update global..."),
+                    PresetDialogMetrics.FooterButtonWidth, 200f)
+            };
+            saveActionWidths = cached;
+            return cached;
         }
 
         private void DrawLoadFooter(Rect content)
@@ -482,6 +524,92 @@ namespace OrderedWork.UI
             snapshot.Normalize();
             Close();
             ExportPreset(snapshot, state.NormalizedName, closeOnSuccess: false);
+        }
+
+        private void OpenUpdateGlobalFlow()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (capture == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                        "No schedule preset was provided to export."));
+                return;
+            }
+            Dialog_ScheduleGlobalPresetPicker picker = new Dialog_ScheduleGlobalPresetPicker(
+                OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobalTitle",
+                    "Update existing global schedule preset"),
+                OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobalChoose", "Update"),
+                delegate(SchedulePresetData target)
+                {
+                    if (target == null)
+                    {
+                        return;
+                    }
+                    Find.WindowStack.Add(new Dialog_ScheduleReplaceConfirm(
+                        target.Name ?? "", delegate { UpdateGlobal(target); }));
+                },
+                strictLibrary: true);
+            if (picker.Blocked)
+            {
+                return;
+            }
+            Find.WindowStack.Add(picker);
+        }
+
+        private void UpdateGlobal(SchedulePresetData target)
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (target == null || string.IsNullOrWhiteSpace(target.Id))
+            {
+                ShowUpdateFailure(SnapshotTransferCode.GlobalNotFound,
+                    "A global schedule preset id is required.");
+                return;
+            }
+            SchedulePreset? snapshot = BuildExportSnapshot(state.NormalizedName);
+            if (snapshot == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                        "No schedule preset was provided to export."));
+                return;
+            }
+            ExportSchedulePresetResult result =
+                ScheduleConfigSnapshotService.ExportPresetToGlobal(
+                    snapshot, state.NormalizedName, replaceGlobalId: target.Id);
+            if (!result.Success)
+            {
+                ShowUpdateFailure(result.ErrorCode, result.Message);
+                return;
+            }
+            ScheduleTransferUi.NotifyGlobalLibraryChanged(null);
+            string warning = ScheduleTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(warning))
+            {
+                Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Schedule.Export.UpdateGlobalSuccess",
+                "Updated global schedule preset \"{0}\"."), result.GlobalName),
+                MessageTypeDefOf.TaskCompletion, false);
+            error = "";
+            Close();
+        }
+
+        private void ShowUpdateFailure(string errorCode, string message)
+        {
+            error = ScheduleTransferUi.ErrorMessage(errorCode);
+            ScheduleTransferUi.ShowFailure("update", errorCode, message);
         }
 
         private SchedulePreset? BuildExportSnapshot(string normalizedName)

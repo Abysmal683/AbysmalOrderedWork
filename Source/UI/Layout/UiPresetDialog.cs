@@ -474,6 +474,29 @@ namespace OrderedWork.UI.Layout
             return result;
         }
 
+        /// <summary>
+        /// R3 S4: adaptive action button width from the measured label: keeps the
+        /// label whole plus padding, never below minWidth and capped at maxWidth.
+        /// </summary>
+        public static float FitActionButtonWidth(float measuredTextWidth, float minWidth,
+            float maxWidth, float padding)
+        {
+            float measured = measuredTextWidth > 0f ? measuredTextWidth : 0f;
+            float pad = padding > 0f ? padding : 0f;
+            float wanted = measured + pad;
+            float min = minWidth > 0f ? minWidth : 0f;
+            float max = maxWidth > min ? maxWidth : min;
+            if (wanted < min)
+            {
+                wanted = min;
+            }
+            if (wanted > max)
+            {
+                wanted = max;
+            }
+            return wanted;
+        }
+
         /// <summary>R49 S84: equal-width columns for actions placed side by side.</summary>
         public static float[] SideBySideWidths(float rowWidth, int count, float gap)
         {
@@ -668,6 +691,17 @@ namespace OrderedWork.UI.Layout
                 Text.Font = previousFont;
                 Text.WordWrap = previousWrap;
             }
+        }
+
+        /// <summary>
+        /// R3 S4: action-button width measured from the localized label so a row
+        /// with Update global... keeps every label readable within its bounds.
+        /// </summary>
+        public static float MeasureActionButtonWidth(string? label, float minWidth = 0f,
+            float maxWidth = 0f)
+        {
+            return PresetDialogMetrics.FitActionButtonWidth(MeasureTextWidth(label),
+                minWidth, maxWidth, UiSpacing.Medium + UiSpacing.Small);
         }
 
         public static float MeasureMaxLabelWidth(IEnumerable<string?>? labels)

@@ -22,6 +22,8 @@ namespace OrderedWork.UI
         private readonly string title;
         private readonly string confirmLabel;
         private readonly Action<SchedulePresetData> onPick;
+        private readonly bool strictLibrary;
+        private bool blocked;
         private List<SchedulePresetData> sources = new List<SchedulePresetData>();
         private string warning = "";
         private int selectedIndex = -1;
@@ -29,12 +31,15 @@ namespace OrderedWork.UI
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
+        public bool Blocked => blocked;
+
         public Dialog_ScheduleGlobalPresetPicker(string title, string confirmLabel,
-            Action<SchedulePresetData> onPick)
+            Action<SchedulePresetData> onPick, bool strictLibrary = false)
         {
             this.title = title ?? "";
             this.confirmLabel = confirmLabel ?? "";
             this.onPick = onPick;
+            this.strictLibrary = strictLibrary;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -179,6 +184,7 @@ namespace OrderedWork.UI
                 ScheduleConfigSnapshotService.ListGlobalLibrary();
             sources = result.Presets ?? new List<SchedulePresetData>();
             warning = "";
+            blocked = false;
             if (!result.Success)
             {
                 warning = OrderedWorkText.T(
@@ -187,6 +193,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global schedule library list failed ("
                     + result.ErrorCode + "): " + result.Message);
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<SchedulePresetData>();
+                }
                 return;
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
@@ -198,6 +209,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global schedule library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<SchedulePresetData>();
+                }
             }
         }
 

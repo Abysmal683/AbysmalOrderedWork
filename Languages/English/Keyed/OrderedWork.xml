@@ -878,6 +878,13 @@
   <OrderedWork.Equipment.Export.ConflictTitle>Replace global tag</OrderedWork.Equipment.Export.ConflictTitle>
   <OrderedWork.Equipment.Export.ConflictMessage>A global tag named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Equipment.Export.ConflictMessage>
   <OrderedWork.Equipment.Export.ConflictConfirmButton>Replace content</OrderedWork.Equipment.Export.ConflictConfirmButton>
+  <OrderedWork.Equipment.Export.UpdateGlobal>Update global...</OrderedWork.Equipment.Export.UpdateGlobal>
+  <OrderedWork.Equipment.Export.UpdateGlobalTitle>Update existing global tag</OrderedWork.Equipment.Export.UpdateGlobalTitle>
+  <OrderedWork.Equipment.Export.UpdateGlobalChoose>Update</OrderedWork.Equipment.Export.UpdateGlobalChoose>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>Update global tag</OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>Replace the content of global tag "{0}" with the current equipment set? The global tag keeps its name and id, and the current save is not changed.</OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Equipment.Export.UpdateGlobalConfirmButton>Update global</OrderedWork.Equipment.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Equipment.Export.UpdateGlobalSuccess>Updated global tag "{0}".</OrderedWork.Equipment.Export.UpdateGlobalSuccess>
   <OrderedWork.Equipment.Transfer.Error.InvalidSource>No equipment set was provided to export.</OrderedWork.Equipment.Transfer.Error.InvalidSource>
   <OrderedWork.Equipment.Transfer.Error.InvalidName>The name is not valid.</OrderedWork.Equipment.Transfer.Error.InvalidName>
   <OrderedWork.Equipment.Transfer.Error.NameConflict>A global tag with that name already exists.</OrderedWork.Equipment.Transfer.Error.NameConflict>
@@ -985,6 +992,13 @@
   <OrderedWork.Schedule.Export.ConflictTitle>Replace global schedule preset</OrderedWork.Schedule.Export.ConflictTitle>
   <OrderedWork.Schedule.Export.ConflictMessage>A global schedule preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Schedule.Export.ConflictMessage>
   <OrderedWork.Schedule.Export.ConflictConfirmButton>Replace content</OrderedWork.Schedule.Export.ConflictConfirmButton>
+  <OrderedWork.Schedule.Export.UpdateGlobal>Update global...</OrderedWork.Schedule.Export.UpdateGlobal>
+  <OrderedWork.Schedule.Export.UpdateGlobalTitle>Update existing global schedule preset</OrderedWork.Schedule.Export.UpdateGlobalTitle>
+  <OrderedWork.Schedule.Export.UpdateGlobalChoose>Update</OrderedWork.Schedule.Export.UpdateGlobalChoose>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>Update global schedule preset</OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>Replace the content of global schedule preset "{0}" with the current schedule preset? The global preset keeps its name and id, and the current save is not changed.</OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Schedule.Export.UpdateGlobalConfirmButton>Update global</OrderedWork.Schedule.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Schedule.Export.UpdateGlobalSuccess>Updated global schedule preset "{0}".</OrderedWork.Schedule.Export.UpdateGlobalSuccess>
   <OrderedWork.Schedule.Import.Action>Import</OrderedWork.Schedule.Import.Action>
   <OrderedWork.Schedule.Import.ReplaceAction>Import &amp; Replace</OrderedWork.Schedule.Import.ReplaceAction>
   <OrderedWork.Schedule.Import.Title>Import schedule preset</OrderedWork.Schedule.Import.Title>
@@ -1022,6 +1036,13 @@
   <OrderedWork.Focus.Export.ConflictTitle>Replace global focus preset</OrderedWork.Focus.Export.ConflictTitle>
   <OrderedWork.Focus.Export.ConflictMessage>A global focus preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</OrderedWork.Focus.Export.ConflictMessage>
   <OrderedWork.Focus.Export.ConflictConfirmButton>Replace content</OrderedWork.Focus.Export.ConflictConfirmButton>
+  <OrderedWork.Focus.Export.UpdateGlobal>Update global...</OrderedWork.Focus.Export.UpdateGlobal>
+  <OrderedWork.Focus.Export.UpdateGlobalTitle>Update existing global focus preset</OrderedWork.Focus.Export.UpdateGlobalTitle>
+  <OrderedWork.Focus.Export.UpdateGlobalChoose>Update</OrderedWork.Focus.Export.UpdateGlobalChoose>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmTitle>Update global focus preset</OrderedWork.Focus.Export.UpdateGlobalConfirmTitle>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmMessage>Replace the content of global focus preset "{0}" with the current focus preset? The global preset keeps its name and id, and the current save is not changed.</OrderedWork.Focus.Export.UpdateGlobalConfirmMessage>
+  <OrderedWork.Focus.Export.UpdateGlobalConfirmButton>Update global</OrderedWork.Focus.Export.UpdateGlobalConfirmButton>
+  <OrderedWork.Focus.Export.UpdateGlobalSuccess>Updated global focus preset "{0}".</OrderedWork.Focus.Export.UpdateGlobalSuccess>
   <OrderedWork.Focus.Import.Action>Import</OrderedWork.Focus.Import.Action>
   <OrderedWork.Focus.Import.ReplaceAction>Import &amp; Replace</OrderedWork.Focus.Import.ReplaceAction>
   <OrderedWork.Focus.Import.Title>Import focus preset</OrderedWork.Focus.Import.Title>

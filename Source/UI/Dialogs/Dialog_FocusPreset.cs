@@ -51,6 +51,7 @@ namespace OrderedWork.UI
         private SaveNameFieldState state;
         private string validationName = "";
         private bool stateInitialized;
+        private float[]? saveActionWidths;
 
         public Dialog_FocusPreset(bool loadMode, Func<WorkFocusPreset>? capture,
             Func<WorkFocusPreset, bool>? onLoad, string? initialName = null)
@@ -78,16 +79,19 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
+                    float rowWidth = PresetDialogMetrics.PickerRowWidth(
+                        UiPresetDialog.MeasureMaxLabelWidth(
+                            presets.Select(preset => preset.Name)),
+                        loadMode ? LoadActions : SaveActions);
+                    if (!loadMode)
+                    {
+                        rowWidth = Math.Max(rowWidth,
+                            PresetDialogMetrics.ActionRowWidth(SaveActionWidths(),
+                                PresetDialogMetrics.Gap));
+                    }
                     PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
-                        presets.Count,
-                        PresetDialogMetrics.PickerRowWidth(
-                            UiPresetDialog.MeasureMaxLabelWidth(
-                                presets.Select(preset => preset.Name)),
-                            loadMode ? LoadActions : SaveActions),
-                        false,
-                        FooterHeight(),
-                        StandardMargin,
-                        Verse.UI.screenWidth, Verse.UI.screenHeight);
+                        presets.Count, rowWidth, false, FooterHeight(),
+                        StandardMargin, Verse.UI.screenWidth, Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
@@ -329,18 +333,24 @@ namespace OrderedWork.UI
             }
 
             bool canExport = state.IsValid && capture != null;
+            bool canUpdate = state.IsValid && capture != null;
+            float[] widths = SaveActionWidths();
             int clicked = UiPresetDialog.DrawActionRow(actionRect, new[]
             {
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                    null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, state.IsValid, null, widths[0]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Focus.Export.Action", "Export"),
-                    null, canExport, null, PresetDialogMetrics.FooterButtonWidth),
+                    null, canExport, null, widths[1]),
                 UiPresetDialog.Button(
                     OrderedWorkText.T("OrderedWork.Focus.Export.SaveAndExport",
                         "Save & Export"),
-                    null, canExport, null, SaveAndExportWidth)
+                    null, canExport, null, widths[2]),
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobal",
+                        "Update global..."),
+                    null, canUpdate, null, widths[3])
             });
             if (clicked == 0)
             {
@@ -354,6 +364,38 @@ namespace OrderedWork.UI
             {
                 SaveAndExport();
             }
+            else if (clicked == 3)
+            {
+                OpenUpdateGlobalFlow();
+            }
+        }
+
+        private float[] SaveActionWidths()
+        {
+            float[]? cached = saveActionWidths;
+            if (cached != null)
+            {
+                return cached;
+            }
+            cached = new[]
+            {
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.Action", "Export"),
+                    PresetDialogMetrics.FooterButtonWidth, 160f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.SaveAndExport",
+                        "Save & Export"),
+                    SaveAndExportWidth, 200f),
+                UiPresetDialog.MeasureActionButtonWidth(
+                    OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobal",
+                        "Update global..."),
+                    PresetDialogMetrics.FooterButtonWidth, 200f)
+            };
+            saveActionWidths = cached;
+            return cached;
         }
 
         private void DrawLoadFooter(Rect content)
@@ -482,6 +524,92 @@ namespace OrderedWork.UI
             snapshot.Normalize();
             Close();
             ExportPreset(snapshot, state.NormalizedName, closeOnSuccess: false);
+        }
+
+        private void OpenUpdateGlobalFlow()
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (capture == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Focus.Transfer.Error.InvalidSource",
+                        "No focus preset was provided to export."));
+                return;
+            }
+            Dialog_FocusGlobalPresetPicker picker = new Dialog_FocusGlobalPresetPicker(
+                OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobalTitle",
+                    "Update existing global focus preset"),
+                OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobalChoose", "Update"),
+                delegate(FocusPresetData target)
+                {
+                    if (target == null)
+                    {
+                        return;
+                    }
+                    Find.WindowStack.Add(new Dialog_FocusReplaceConfirm(
+                        target.Name ?? "", delegate { UpdateGlobal(target); }));
+                },
+                strictLibrary: true);
+            if (picker.Blocked)
+            {
+                return;
+            }
+            Find.WindowStack.Add(picker);
+        }
+
+        private void UpdateGlobal(FocusPresetData target)
+        {
+            RefreshValidation();
+            if (!state.IsValid)
+            {
+                ShowInvalidNameAlert();
+                return;
+            }
+            if (target == null || string.IsNullOrWhiteSpace(target.Id))
+            {
+                ShowUpdateFailure(SnapshotTransferCode.GlobalNotFound,
+                    "A global focus preset id is required.");
+                return;
+            }
+            WorkFocusPreset? snapshot = BuildExportSnapshot(state.NormalizedName);
+            if (snapshot == null)
+            {
+                ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
+                    OrderedWorkText.T("OrderedWork.Focus.Transfer.Error.InvalidSource",
+                        "No focus preset was provided to export."));
+                return;
+            }
+            ExportFocusPresetResult result =
+                FocusConfigSnapshotService.ExportPresetToGlobal(
+                    snapshot, state.NormalizedName, replaceGlobalId: target.Id);
+            if (!result.Success)
+            {
+                ShowUpdateFailure(result.ErrorCode, result.Message);
+                return;
+            }
+            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            string warning = FocusTransferUi.MissingDefWarning(result.Warnings);
+            if (!string.IsNullOrEmpty(warning))
+            {
+                Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
+            }
+            Messages.Message(string.Format(OrderedWorkText.T(
+                "OrderedWork.Focus.Export.UpdateGlobalSuccess",
+                "Updated global focus preset \"{0}\"."), result.GlobalName),
+                MessageTypeDefOf.TaskCompletion, false);
+            error = "";
+            Close();
+        }
+
+        private void ShowUpdateFailure(string errorCode, string message)
+        {
+            error = FocusTransferUi.ErrorMessage(errorCode);
+            FocusTransferUi.ShowFailure("update", errorCode, message);
         }
 
         private WorkFocusPreset? BuildExportSnapshot(string normalizedName)

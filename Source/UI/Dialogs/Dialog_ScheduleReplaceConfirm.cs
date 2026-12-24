@@ -16,15 +16,27 @@ namespace OrderedWork.UI
         private readonly string targetName;
         private readonly string sourceName;
         private readonly Action onConfirm;
+        private readonly bool updateGlobal;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
         public Dialog_ScheduleReplaceConfirm(string targetName, string sourceName,
-            Action onConfirm)
+            Action onConfirm) : this(targetName, sourceName, onConfirm, false)
+        {
+        }
+
+        public Dialog_ScheduleReplaceConfirm(string targetName, Action onConfirm)
+            : this(targetName, "", onConfirm, true)
+        {
+        }
+
+        private Dialog_ScheduleReplaceConfirm(string targetName, string sourceName,
+            Action onConfirm, bool updateGlobal)
         {
             this.targetName = targetName ?? "";
             this.sourceName = sourceName ?? "";
             this.onConfirm = onConfirm;
+            this.updateGlobal = updateGlobal;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -80,8 +92,13 @@ namespace OrderedWork.UI
                     OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Schedule.Import.ReplaceConfirmButton",
-                        "Replace content"),
+                    updateGlobal
+                        ? OrderedWorkText.T(
+                            "OrderedWork.Schedule.Export.UpdateGlobalConfirmButton",
+                            "Update global")
+                        : OrderedWorkText.T(
+                            "OrderedWork.Schedule.Import.ReplaceConfirmButton",
+                            "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
             if (clicked == 0)
@@ -101,14 +118,26 @@ namespace OrderedWork.UI
             callback?.Invoke();
         }
 
-        private static string Title()
+        private string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Schedule.Import.ReplaceConfirmTitle",
-                "Replace local schedule preset content");
+            return updateGlobal
+                ? OrderedWorkText.T(
+                    "OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle",
+                    "Update global schedule preset")
+                : OrderedWorkText.T(
+                    "OrderedWork.Schedule.Import.ReplaceConfirmTitle",
+                    "Replace local schedule preset content");
         }
 
         private string Message()
         {
+            if (updateGlobal)
+            {
+                return string.Format(OrderedWorkText.T(
+                    "OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage",
+                    "Replace the content of global schedule preset \"{0}\" with the current schedule preset? The global preset keeps its name and id, and the current save is not changed."),
+                    targetName);
+            }
             return string.Format(OrderedWorkText.T(
                 "OrderedWork.Schedule.Import.ReplaceConfirmMessage",
                 "Replace the content of local schedule preset \"{0}\" with the content of global schedule preset \"{1}\"? The local preset keeps its name and id. Pawns linked to it will resolve the imported content immediately."),

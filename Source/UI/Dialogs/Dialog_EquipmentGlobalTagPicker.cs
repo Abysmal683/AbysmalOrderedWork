@@ -21,6 +21,8 @@ namespace OrderedWork.UI
         private readonly string title;
         private readonly string confirmLabel;
         private readonly Action<EquipmentSet> onPick;
+        private readonly bool strictLibrary;
+        private bool blocked;
         private List<EquipmentSet> sources = new List<EquipmentSet>();
         private string warning = "";
         private int selectedIndex = -1;
@@ -28,12 +30,15 @@ namespace OrderedWork.UI
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
+        public bool Blocked => blocked;
+
         public Dialog_EquipmentGlobalTagPicker(string title, string confirmLabel,
-            Action<EquipmentSet> onPick)
+            Action<EquipmentSet> onPick, bool strictLibrary = false)
         {
             this.title = title ?? "";
             this.confirmLabel = confirmLabel ?? "";
             this.onPick = onPick;
+            this.strictLibrary = strictLibrary;
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -177,6 +182,7 @@ namespace OrderedWork.UI
             GlobalLibraryListResult result = EquipmentConfigSnapshotService.ListGlobalLibrary();
             sources = result.Sets ?? new List<EquipmentSet>();
             warning = "";
+            blocked = false;
             if (!result.Success)
             {
                 warning = OrderedWorkText.T("OrderedWork.Equipment.Import.GlobalListFailed",
@@ -184,6 +190,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global tag library list failed ("
                     + result.ErrorCode + "): " + result.Message);
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<EquipmentSet>();
+                }
                 return;
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
@@ -195,6 +206,11 @@ namespace OrderedWork.UI
                 Log.Warning("[Ordered Work] Global tag library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
+                if (strictLibrary)
+                {
+                    blocked = true;
+                    sources = new List<EquipmentSet>();
+                }
             }
         }
 
