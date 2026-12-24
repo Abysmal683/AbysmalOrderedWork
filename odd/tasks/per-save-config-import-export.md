@@ -12,6 +12,7 @@ T3 implemented 2026-12-24 (suite 389, build/localization clean): pure Core snaps
 T4 implemented 2026-12-24 (suite 397, build/localization clean): per-save equipment config container plus one-time copy migration/seeding for local equipment sets and the WorkType→set assignment map complete; see §4.1 T4 and L7.
 T5 implemented 2026-12-24 (suite 405, build/localization clean): save-local equipment store routing, explicit global library methods, runtime/UI WorkType→set resolution through the save-local map and lifecycle/cache invalidation complete; see §4.1 T5 and L8.
 Design refined — WorkType clothes/auto-import concept recorded; implementation paused for clarification (docs-only; see §7 and the L9 user message in the Log).
+Design simplified and confirmed — WorkType clothes/auto-import/global tag manager locked; implementation paused for remaining elements
 
 ## Specs
 S1. Evaluate per-save local persistence of configuration (separate configuration per save/game so different colonies can vary) instead of only shared/mod-level config.
@@ -67,6 +68,16 @@ L9. User (verbatim; docs-only clarification request, no implementation):
 > asi si un jugador lo quiere limpio al crear, no le estorba, y si solo quiere una funcionalidad o ambas, puede activarlas individualmente.
 > creo que me enrede un poco. pero el concepto era que el auto import de tag y en worktypes no se pelearan, el jugador puede decidir lista, todo, nada de import automatico y aparte decidir si importar los tag para worktype solamente. o todo juntos.
 > primero desenglosa esto antes que siga explicando otros elementos.
+
+L10. User (verbatim):
+> bien mejor de lo redactado, solo intenta simplificar mas la idea en general por si nos fuimos por las ramas. y verificar donde es mejor un check o un estado por botones.
+> los worktypes solo lleva 1 tag en el global  y en partida, ademas en global se aplica 1 ves por partida nueva si esta aprobado dicho proceso.
+> recomiendo que evalues que seria el mejor caso si solo todo lista ninguno, lo sugeri pero si hay una forma mejor de expresarlo, se agradece.
+> si, apruebo tambien, y que sea facil de remplazar con los metodos ya existente. asi no queda como un fantasma bloqueante.
+> sugiero nombre exacto. o normalizar todo. asi ahorramos problemas de cabeza. pero a mi opinion, nombre exacto seria lo correcto para permitir mas variantes. y filtrar simbolos que puedan causar falla al guardado/lectura; esto ultimo en todo los sistema de guardado.
+> me gusta la idea, partida nueva y un boton para aplicar en partida actual abierta. desde config mod. que solo estaria habilitado si hay partida activa.
+> por ultimo y el top final para el sistema de ropa y guardado.
+> quiero poder crear,editar,eliminar,reemplazar. entre todo lo demas tags pero fuera de partida, desde config mod en un panel dedicado. la idea es poder crear tag globales desde fuera de partida, revisarlos y ajustarlos. para cuando este en partida ya este configurado. se deberia comportar el editor tag igual que en partida con la exepcion que el guardado y cargado es desde el global y no lo local de una partida.
 
 ---
 
@@ -349,6 +360,8 @@ Gate order per L4 #4: **Tags first → Scheduler second → Focus third; Work ha
 
 Dropped/superseded: §4.2 T9 "global library UI (optional)" — the global library is the fixed shared folder with explicit export/import/replace per L4 #5/#7; no separate configurable library UI or folder setting. §4.2 T8 "template-only profile export" is folded into T11 full global config export/import.
 
+> Errata (L10): §4.1 T10/T11 are read with §8. T10's Mod Config auto-import section uses the segmented `Ninguno / Lista / Todo` controls, the Tags-`Lista` checkbox `Incluir tags asignados a WorkTypes`, and the gated `Apply to current save` action, and points to the dedicated global tag manager panel; T11 full global config export/import includes the global tag library and WorkType template under the shared name-validation/filter rules. §7 and its open points remain as history; §8 supersedes them where they differ.
+
 ### 4.2 Prior L3 design detail table (kept as history; superseded where L4 differs — see §6.3)
 
 | Task | Route / scope | Files/surfaces (proposed) | Test-first acceptance (RED → GREEN) |
@@ -539,3 +552,37 @@ On new-save creation (T4 seeding path, extended by T10):
 - **L4 D4 / #4 ("Work has no preset import")** is unchanged and not contradicted: the WorkType compatibility template is not a Work preset import; it is a tag→WorkType assignment template that only consumes tags eligible for import.
 - **§4.2 risk "Scope confusion (global vs save)":** the WorkType compatibility section is a third global surface (with Mod settings), so its UI copy must state it applies to **new saves only** and does not edit existing saves (same rule as the other global surfaces).
 - **§2.1 row 10 / §3.3 WorkType link notes:** no change to the per-save link implemented in T4/T5; a global name-based template layer is added on top as a new-save source only. Nothing here changes T3–T5, S1–S3, or the L4-locked order; no code was changed.
+
+---
+
+## 8. Simplified final model (locked, L10)
+
+**Mental model:** The global tag library is the source; each save owns local copies. New-save auto-import chooses which global tags enter each system's local library. WorkType compatibility is a global one-tag-per-WorkType template: it applies once when a new save is created only if the Tags auto-import process is active/included, or on explicit request via `Apply to current save` for an open save. After creation, global changes never automatically touch the save; only the explicit Apply action applies the template again. Global tags are managed outside play from a dedicated Config Mod panel using the same editor against the global library.
+
+### 8.1 Locked decisions
+
+- **One tag per WorkType:** globally (template) and in each save (local map). No multi-tag lists.
+- **Lifecycle:** the global template applies once on new-save creation only when the Tags auto-import process is active/included, plus explicit `Apply to current save` from Config Mod enabled only when a game is active. No live/continuous sync; global edits never rewrite existing saves automatically.
+- **Apply to current save:** action button, not a toggle. Disabled with tooltip when no game is active. Applies the template using existing save-local assignment methods: referenced global tags are copied into the save-local library when needed via the same copy/insert path (reusing an existing local copy, no duplicates); missing names are reported; template-covered WorkType assignments are set/replaced, other local assignments are untouched. Non-blocking and later manually replaceable/clearable.
+- **Missing tag:** exact-name references are kept (global template and save-local fallback name); while missing, resolution yields nothing and does not block. Tooltip uses the exact text `no se encontró archivo con dicho nombre`. Replace/clear uses existing WorkType map methods. If the exact same name reappears (global or local manual import), it reconnects automatically. No blocking ghost.
+- **Names:** exact identity (case-sensitive ordinal, preserved; trim outer whitespace policy), allowing variants. Symbols/control characters/reserved names that can break file saving/reading are rejected/filtered. Shared validation across all save systems: red border, disabled save button, temporary message. Applies to tag, Work, Schedule and Focus dialogs and the global tag manager.
+- **New-save auto-import modes:** each system (Tags, Scheduler, Focus) independently uses `Ninguno / Lista / Todo`; Work has no import. UI semantics are locked: mutually exclusive mode is shown as 3 segmented state buttons (not checkboxes). The per-item list uses multi-select checkboxes, editable only in `Lista`; checked marks are preserved (shown disabled) when switching modes. Under Tags-`Lista`, a single independent checkbox `Incluir tags asignados a WorkTypes` applies: empty list + checkbox = only WorkType tags; checked list + checkbox = union; `Todo` = all global tags + valid WorkType template entries; `Ninguno` = nothing automatic and the WorkType option is disabled with advance notice. The WorkType template section and/or Tags card states it needs `Lista` or `Todo`. Scheduler/Focus have no extra checkbox. Clearer labels are allowed if implementation prefers, but these semantics are fixed.
+- **Global tag manager:** dedicated Config Mod panel to create/edit/delete/replace global tags outside a save. It may be opened while a game is active, but writes only the global library, never the active save. The editor behaves like the in-game tag editor except load/save/delete target the global library rather than a save-local copy. Missing-mod tolerance applies. Explicit import/export/replace reuses existing methods (shared validation, backups, name checks); replace preserves name/id.
+
+### 8.2 Control contract
+
+| Surface | Control | Rule |
+|---|---|---|
+| New-save mode per system | 3 segmented buttons | Mutually exclusive `Ninguno` / `Lista` / `Todo`; not checkboxes. |
+| Auto-import item list | Checkboxes | Multi-select; editable only in `Lista`; checked marks retained and shown disabled in `Todo` / `Ninguno`. |
+| Include WorkType tags | Single checkbox | Only under Tags-`Lista`; independent boolean `Incluir tags asignados a WorkTypes`. |
+| WorkType tag selection | Single-select picker + clear/replace | One tag maximum globally and in each save; missing name kept with tooltip; replace/clear via existing map methods. |
+| Apply template to open save | Action button | `Apply to current save`; disabled with tooltip when no active game; uses existing save-local methods. |
+| Global tag manager | Dedicated Config Mod panel | List + create/edit/delete/replace; same editor targeting the global library; never edits the active save. |
+| Name validation | Shared field validation | Red border, disabled save button, temporary message; shared by tag, Work, Schedule, Focus dialogs and global tag manager. |
+
+### 8.3 Errata and remaining questions
+
+- §8 supersedes §7 where they differ: §7.4's proposed mode matrix and §7.6's open confirmation points are replaced by the locked rules above; §7 remains preserved as history.
+- §4.1 T10/T11 are read with §8 (see the errata note in §4.1); implementation remains paused for the remaining elements.
+- No design questions remain open for the L10 elements. Task breakdown updates and implementation remain pending.
