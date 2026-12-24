@@ -149,6 +149,15 @@ namespace OrderedWork.Tests
             Run("Snapshot replace content keeps target identity only with confirmation", TestSnapshotReplaceContentRequiresConfirmation);
             Run("Snapshot skip and invalid payloads plan zero mutations", TestSnapshotSkipAndInvalidPayloadNoMutation);
             Run("Snapshot missing or empty names stay safe", TestSnapshotMissingOrEmptyNamesSafe);
+            Run("Snapshot export creates a global library record and preserves content", TestSnapshotExportCreatesGlobalRecord);
+            Run("Snapshot export same id updates global content with a backup", TestSnapshotExportSameIdUpdatesKeepingIdentity);
+            Run("Snapshot export name conflict blocks unless explicit global replace keeps name and id", TestSnapshotExportNameConflictAndReplaceGlobal);
+            Run("Snapshot import creates a fresh local copy with unique readable names", TestSnapshotImportCreatesFreshLocalCopyWithUniqueName);
+            Run("Snapshot replace local content requires confirmation and keeps target identity", TestSnapshotReplaceLocalContentRequiresConfirmAndKeepsIdentity);
+            Run("Snapshot name validation rejects unsafe names without writing", TestSnapshotNameValidationRejectsUnsafeNames);
+            Run("Snapshot invalid global files abort with no local mutation", TestSnapshotInvalidGlobalFilesAbortWithoutMutation);
+            Run("Snapshot pre-import backup is written and backup failure aborts", TestSnapshotBackupCreatedAndFailureAborts);
+            Run("Snapshot transfer service source guards pin fixed paths logging and invalidation", TestSnapshotServiceSourceGuards);
             Run("Per-save equipment config copies source sets without mutating them", TestSaveEquipmentConfigCopyIsolation);
             Run("Per-save equipment config preserves ids names and unknown defs", TestSaveEquipmentConfigPreservesIdentityAndUnknownDefs);
             Run("Per-save equipment config migrates the WorkType assignment map", TestSaveEquipmentConfigMigrationMapCopy);
@@ -14304,6 +14313,698 @@ namespace OrderedWork.Tests
             Assert(primary.IndexOf("FindInventoryEquipment(", StringComparison.Ordinal) >= 0
                 && primary.IndexOf("FindAvailableEquipment(", StringComparison.Ordinal) >= 0,
                 "primary planning relies on silent stock lookups");
+        }
+
+        private static void TestSnapshotExportCreatesGlobalRecord()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet other = new EquipmentSet
+                {
+                    Id = "other-global",
+                    Name = "Other",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "OtherCoat") }
+                };
+                Assert(store.Save(other), "unrelated global set saves");
+                string otherPath = store.PathFor("other-global");
+                string otherBefore = File.ReadAllText(otherPath);
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                EquipmentSet source = new EquipmentSet
+                {
+                    Id = "local-1",
+                    Name = "  Field Kit  ",
+                    Role = EquipmentSetRole.Emergency,
+                    Order = 4,
+                    WorkTypeDefName = "Doctor",
+                    Cells = new List<CellRule>
+                    {
+                        Rule(TorsoShell(), "MissingModCoat", "KnownCoat")
+                    },
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("potion", 2, false, "MissingModPotion", "KnownPotion")
+                    }
+                };
+
+                ExportEquipmentSetResult result = service.ExportTagToGlobal(source);
+
+                Assert(result.Success, "new global export succeeds: " + result.Message);
+                AssertEqual(SnapshotTransferCode.None, result.ErrorCode);
+                AssertEqual("local-1", result.GlobalId);
+                AssertEqual("Field Kit", result.GlobalName);
+                Assert(!result.ReplacedExisting, "new export is not a replacement");
+                Assert(File.Exists(result.Path), "export writes the global record file immediately");
+                Assert(!File.Exists(result.Path + ".tmp"), "atomic save leaves no temp file");
+                EquipmentSet? global = store.TryLoadById("local-1");
+                Assert(global != null, "exported global set loads");
+                AssertEqual("Field Kit", global.Name);
+                AssertEqual("Doctor", global.WorkTypeDefName);
+                Assert(global.Role == EquipmentSetRole.Emergency && global.Order == 4,
+                    "export preserves role and order");
+                CellRule torso = global.Cells.First(rule => rule.Cell == TorsoShell());
+                AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                    torso.Alternatives.Select(alternative => alternative.DefName));
+                AssertSequence(new[] { "MissingModPotion", "KnownPotion" },
+                    global.Inventory[0].Alternatives.Select(alternative => alternative.DefName));
+                AssertEqual("  Field Kit  ", source.Name);
+                AssertEqual("", source.ModifiedUtc);
+                Assert(otherBefore == File.ReadAllText(otherPath), "unrelated global file is untouched");
+                AssertEqual(2, store.LoadAll().Count);
+
+                SnapshotEnvelope envelope = SnapshotEnvelopeWith(new SnapshotObject
+                {
+                    Data = new EquipmentSet
+                    {
+                        Id = "snapshot-1",
+                        Name = "Snapshot Kit",
+                        Cells = new List<CellRule> { Rule(LegsShell(), "SnapshotPants") }
+                    }
+                });
+                ExportEquipmentSetResult fromSnapshot = service.ExportTagToGlobal(envelope);
+                Assert(fromSnapshot.Success, "snapshot content export succeeds: " + fromSnapshot.Message);
+                Assert(store.TryLoadById("snapshot-1") != null,
+                    "snapshot content export creates a global library record");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotExportSameIdUpdatesKeepingIdentity()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet existing = new EquipmentSet
+                {
+                    Id = "shared-id",
+                    Name = "Field Kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                };
+                Assert(store.Save(existing), "existing global set saves");
+                EquipmentSet other = new EquipmentSet { Id = "other", Name = "Other" };
+                Assert(store.Save(other), "unrelated global set saves");
+                string otherPath = store.PathFor("other");
+                string otherBefore = File.ReadAllText(otherPath);
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                EquipmentSet export = new EquipmentSet
+                {
+                    Id = "shared-id",
+                    Name = "Field Kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "NewCoat") }
+                };
+
+                ExportEquipmentSetResult result = service.ExportTagToGlobal(export);
+
+                Assert(result.Success, "same id export succeeds: " + result.Message);
+                Assert(result.ReplacedExisting, "same id export updates the existing global record");
+                AssertEqual("shared-id", result.GlobalId);
+                AssertEqual("Field Kit", result.GlobalName);
+                EquipmentSet? updated = store.TryLoadById("shared-id");
+                Assert(updated != null && updated.Name == "Field Kit",
+                    "same id update keeps the global name and id");
+                AssertEqual("NewCoat", updated.Cells[0].Alternatives[0].DefName);
+                string backupPath = result.Path + ".bak";
+                Assert(File.Exists(backupPath), "same id update keeps the existing .bak mechanism");
+                EquipmentSet? backup = store.TryLoad(backupPath);
+                Assert(backup != null && backup.Name == "Field Kit", "backup keeps the previous record");
+                AssertEqual("OldCoat", backup.Cells[0].Alternatives[0].DefName);
+                Assert(otherBefore == File.ReadAllText(otherPath), "unrelated global file is untouched");
+                AssertEqual(2, store.LoadAll().Count);
+                AssertEqual("", export.ModifiedUtc);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotExportNameConflictAndReplaceGlobal()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet existing = new EquipmentSet
+                {
+                    Id = "global-kit",
+                    Name = "Kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                };
+                EquipmentSet other = new EquipmentSet { Id = "other", Name = "Other" };
+                Assert(store.Save(existing), "existing global kit saves");
+                Assert(store.Save(other), "other global saves");
+                string otherPath = store.PathFor("other");
+                string otherBefore = File.ReadAllText(otherPath);
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                EquipmentSet incoming = new EquipmentSet
+                {
+                    Id = "new-local-id",
+                    Name = "Kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "NewCoat") }
+                };
+
+                ExportEquipmentSetResult conflict = service.ExportTagToGlobal(incoming);
+                Assert(!conflict.Success, "same name with a different id is a conflict");
+                AssertEqual(SnapshotTransferCode.NameConflict, conflict.ErrorCode);
+                AssertEqual("global-kit", conflict.ConflictId);
+                AssertEqual("Kit", conflict.ConflictName);
+                Assert(!File.Exists(store.PathFor("new-local-id")),
+                    "name conflict writes no new global file");
+                EquipmentSet? unchanged = store.TryLoadById("global-kit");
+                Assert(unchanged != null && unchanged.Cells[0].Alternatives[0].DefName == "OldCoat",
+                    "name conflict leaves the existing global content unchanged");
+
+                ExportEquipmentSetResult missingTarget = service.ExportTagToGlobal(incoming,
+                    replaceGlobalId: "missing-global");
+                Assert(!missingTarget.Success, "explicit replace target must exist");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missingTarget.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-local-id")),
+                    "missing replace target writes nothing");
+
+                ExportEquipmentSetResult replaced = service.ExportTagToGlobal(incoming,
+                    replaceGlobalId: "global-kit");
+                Assert(replaced.Success, "explicit global replace succeeds: " + replaced.Message);
+                Assert(replaced.ReplacedExisting, "explicit global replace reports replacement");
+                AssertEqual("global-kit", replaced.GlobalId);
+                AssertEqual("Kit", replaced.GlobalName);
+                EquipmentSet? after = store.TryLoadById("global-kit");
+                Assert(after != null && after.Id == "global-kit" && after.Name == "Kit",
+                    "global replace preserves the existing global name and id");
+                AssertEqual("NewCoat", after.Cells[0].Alternatives[0].DefName);
+                Assert(!File.Exists(store.PathFor("new-local-id")),
+                    "global replace never writes under the incoming id");
+                Assert(File.Exists(store.PathFor("global-kit") + ".bak"),
+                    "global replace keeps the previous record backup");
+                Assert(otherBefore == File.ReadAllText(otherPath), "unrelated global file is untouched");
+                AssertEqual(2, store.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotImportCreatesFreshLocalCopyWithUniqueName()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet global = new EquipmentSet
+                {
+                    Id = "global-kit",
+                    Name = "Kit",
+                    Role = EquipmentSetRole.Principal,
+                    Order = 3,
+                    WorkTypeDefName = "Doctor",
+                    Cells = new List<CellRule>
+                    {
+                        Rule(TorsoShell(), "MissingModCoat", "KnownCoat")
+                    },
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("potion", 2, false, "MissingModPotion", "KnownPotion")
+                    }
+                };
+                Assert(store.Save(global), "global source saves");
+                string globalPath = store.PathFor("global-kit");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        new EquipmentSet { Id = "local-kit", Name = "Kit" },
+                        new EquipmentSet { Id = "local-other", Name = "Other" }
+                    },
+                    null,
+                    initialized: true);
+                int revision = config.Revision;
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                Func<string, bool> known = name => name == "KnownCoat" || name == "KnownPotion";
+
+                ImportEquipmentSetResult first = service.ImportTagFromGlobal(config, "global-kit",
+                    requestedName: null, isDefKnown: known);
+
+                Assert(first.Success, "import succeeds: " + first.Message);
+                Assert(first.LocalSet != null, "import returns the fresh local set");
+                Assert(first.LocalSet.Id != "global-kit", "import creates a fresh id");
+                Assert(!string.IsNullOrWhiteSpace(first.LocalSet.Id), "fresh id is non-empty");
+                AssertEqual("Kit (Imported)", first.LocalSet.Name);
+                Assert(first.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModCoat"),
+                    "missing def warning is returned while the def is kept");
+                Assert(first.Warnings.Any(warning => warning.Code == SnapshotCode.MissingDef
+                        && warning.DefName == "MissingModPotion"),
+                    "missing inventory def warning is returned");
+                Assert(config.Revision > revision, "import bumps the local revision");
+                SaveEquipmentConfigLocalStore local = new SaveEquipmentConfigLocalStore(config);
+                EquipmentSet? stored = local.TryLoadById(first.LocalSet.Id);
+                Assert(stored != null, "imported local set persists in the save container");
+                AssertSequence(new[] { "MissingModCoat", "KnownCoat" },
+                    stored.Cells[0].Alternatives.Select(alternative => alternative.DefName));
+                Assert(stored.Role == EquipmentSetRole.Principal && stored.Order == 3,
+                    "import preserves role and order");
+                AssertEqual("Doctor", stored.WorkTypeDefName);
+                EquipmentSet? other = local.TryLoadById("local-other");
+                Assert(other != null && other.Name == "Other", "unrelated local set is unchanged");
+
+                ImportEquipmentSetResult second = service.ImportTagFromGlobal(config, "global-kit",
+                    requestedName: null, isDefKnown: known);
+                Assert(second.Success, "second import succeeds");
+                AssertEqual("Kit (Imported 2)", second.LocalSet.Name);
+                Assert(second.LocalSet.Id != first.LocalSet.Id, "each import gets its own id");
+
+                ImportEquipmentSetResult custom = service.ImportTagFromGlobal(config, "global-kit",
+                    requestedName: "  Custom Kit  ", isDefKnown: known);
+                Assert(custom.Success, "custom local name import succeeds: " + custom.Message);
+                AssertEqual("Custom Kit", custom.LocalSet.Name);
+
+                ImportEquipmentSetResult colliding = service.ImportTagFromGlobal(config, "global-kit",
+                    requestedName: "Kit", isDefKnown: known);
+                Assert(colliding.Success, "explicit colliding name resolves with a readable suffix");
+                AssertEqual("Kit (Imported 3)", colliding.LocalSet.Name);
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "import never modifies the global library file");
+                AssertEqual(6, local.LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotReplaceLocalContentRequiresConfirmAndKeepsIdentity()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet global = new EquipmentSet
+                {
+                    Id = "global-new",
+                    Name = "Global Source",
+                    Role = EquipmentSetRole.Emergency,
+                    Order = 7,
+                    WorkTypeDefName = "Cook",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "NewCoat") },
+                    Inventory = new List<InventoryGroup>
+                    {
+                        Group("food", 5, false, "Meal")
+                    }
+                };
+                Assert(store.Save(global), "global source saves");
+                string globalPath = store.PathFor("global-new");
+                string globalBefore = File.ReadAllText(globalPath);
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        new EquipmentSet
+                        {
+                            Id = "target-local",
+                            Name = "Target",
+                            Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                        },
+                        new EquipmentSet { Id = "local-other", Name = "Other" }
+                    },
+                    new Dictionary<string, string> { { "Cook", "target-local" } },
+                    initialized: true);
+                int revision = config.Revision;
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+
+                ReplaceEquipmentSetResult unconfirmed = service.ReplaceLocalTagContent(config,
+                    "target-local", "global-new", confirmReplace: false);
+                Assert(!unconfirmed.Success, "replace requires confirmation");
+                AssertEqual(SnapshotTransferCode.ConfirmationRequired, unconfirmed.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                Assert(!Directory.Exists(backups), "unconfirmed replace writes no backup");
+                SaveEquipmentConfigLocalStore local = new SaveEquipmentConfigLocalStore(config);
+                EquipmentSet? stillOld = local.TryLoadById("target-local");
+                Assert(stillOld != null && stillOld.Cells[0].Alternatives[0].DefName == "OldCoat",
+                    "unconfirmed replace leaves the local target unchanged");
+
+                ReplaceEquipmentSetResult replaced = service.ReplaceLocalTagContent(config,
+                    "target-local", "global-new", confirmReplace: true);
+                Assert(replaced.Success, "confirmed replace succeeds: " + replaced.Message);
+                AssertEqual("target-local", replaced.LocalSet.Id);
+                AssertEqual("Target", replaced.LocalSet.Name);
+                AssertEqual("target-local", replaced.TargetId);
+                AssertEqual("Target", replaced.TargetName);
+                Assert(replaced.LocalSet.Role == EquipmentSetRole.Emergency
+                        && replaced.LocalSet.Order == 7
+                        && replaced.LocalSet.WorkTypeDefName == "Cook",
+                    "replace copies all content fields");
+                AssertEqual("NewCoat", replaced.LocalSet.Cells[0].Alternatives[0].DefName);
+                AssertEqual("Meal", replaced.LocalSet.Inventory[0].Alternatives[0].DefName);
+                EquipmentSet? stored = local.TryLoadById("target-local");
+                Assert(stored != null && stored.Name == "Target",
+                    "stored target keeps its local name and id");
+                AssertEqual("NewCoat", stored.Cells[0].Alternatives[0].DefName);
+                EquipmentSet? other = local.TryLoadById("local-other");
+                Assert(other != null && other.Name == "Other", "unrelated local set is unchanged");
+                AssertEqual("target-local", local.GetWorkTypeSetId("Cook"));
+                Assert(config.Revision > revision, "replace bumps the local revision");
+                Assert(globalBefore == File.ReadAllText(globalPath),
+                    "replace never modifies the global source file");
+                Assert(!string.IsNullOrWhiteSpace(replaced.BackupPath) && File.Exists(replaced.BackupPath),
+                    "replace writes a pre-import backup");
+
+                int backupsBefore = Directory.GetFiles(backups).Length;
+                int revisionAfter = config.Revision;
+                ReplaceEquipmentSetResult missing = service.ReplaceLocalTagContent(config,
+                    "missing-target", "global-new", confirmReplace: true);
+                Assert(!missing.Success, "missing target is rejected");
+                AssertEqual(SnapshotTransferCode.TargetNotFound, missing.ErrorCode);
+                AssertEqual(revisionAfter, config.Revision);
+                AssertEqual(backupsBefore, Directory.GetFiles(backups).Length);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotNameValidationRejectsUnsafeNames()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                EquipmentSet source = new EquipmentSet
+                {
+                    Id = "bad-export",
+                    Name = "Kit",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "Coat") }
+                };
+
+                foreach ((string raw, SaveNameError expected) in new[]
+                {
+                    ("", SaveNameError.Empty),
+                    ("   ", SaveNameError.Empty),
+                    ("Bad/Name", SaveNameError.InvalidCharacter),
+                    ("CON", SaveNameError.ReservedDeviceName),
+                    ("Trailing.", SaveNameError.TrailingDotOrSpace),
+                    ("Tab\tName", SaveNameError.ControlCharacter)
+                })
+                {
+                    ExportEquipmentSetResult invalid = service.ExportTagToGlobal(source,
+                        requestedName: raw);
+                    Assert(!invalid.Success, "unsafe export name is rejected: " + raw);
+                    AssertEqual(SnapshotTransferCode.InvalidName, invalid.ErrorCode);
+                    Assert(invalid.NameError == expected,
+                        "unsafe export name reports " + expected + " for '" + raw + "'");
+                }
+                Assert(!Directory.Exists(library) || Directory.GetFiles(library).Length == 0,
+                    "rejected export names write no global file");
+
+                ExportEquipmentSetResult caseLower = service.ExportTagToGlobal(
+                    new EquipmentSet { Id = "case-a", Name = "kit" });
+                ExportEquipmentSetResult caseUpper = service.ExportTagToGlobal(
+                    new EquipmentSet { Id = "case-b", Name = "Kit" });
+                Assert(caseLower.Success && caseUpper.Success,
+                    "case variants remain distinct exact names");
+
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                EquipmentSet global = new EquipmentSet
+                {
+                    Id = "global-1",
+                    Name = "Valid",
+                    Cells = new List<CellRule> { Rule(TorsoShell(), "Coat") }
+                };
+                Assert(store.Save(global), "valid global source saves");
+                EquipmentSet invalidSourceName = new EquipmentSet
+                {
+                    Id = "global-bad-name",
+                    Name = "Bad/Name"
+                };
+                Assert(store.Save(invalidSourceName), "treated-as-malformed name fixture saves raw");
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    new[] { new EquipmentSet { Id = "local", Name = "Local" } }, null, true);
+                int revision = config.Revision;
+
+                ImportEquipmentSetResult invalidRequested = service.ImportTagFromGlobal(config,
+                    "global-1", requestedName: "Bad:Name");
+                Assert(!invalidRequested.Success, "unsafe import name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, invalidRequested.ErrorCode);
+                Assert(invalidRequested.NameError == SaveNameError.InvalidCharacter,
+                    "unsafe import name reports the invalid character error");
+                AssertEqual(revision, config.Revision);
+                Assert(!Directory.Exists(backups), "rejected import name writes no backup");
+
+                ImportEquipmentSetResult invalidSource = service.ImportTagFromGlobal(config,
+                    "global-bad-name", requestedName: null);
+                Assert(!invalidSource.Success, "unsafe automatic import name is rejected");
+                AssertEqual(SnapshotTransferCode.InvalidName, invalidSource.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                AssertEqual(1, new SaveEquipmentConfigLocalStore(config).LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotInvalidGlobalFilesAbortWithoutMutation()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                Assert(store.Save(new EquipmentSet { Id = "good", Name = "Good" }),
+                    "valid global set saves");
+                string goodPath = store.PathFor("good");
+                string goodBefore = File.ReadAllText(goodPath);
+                Directory.CreateDirectory(library);
+                File.WriteAllText(store.PathFor("broken"), "{ not json");
+                File.WriteAllText(store.PathFor("legacy"),
+                    "{\n  \"SchemaVersion\": 2,\n  \"Id\": \"legacy\",\n  \"Name\": \"Legacy\"\n}");
+                File.WriteAllText(store.PathFor("wrong-format"),
+                    "{\n  \"format\": \"orderedwork.snapshot\",\n  \"schemaVersion\": 1,\n  \"objects\": []\n}");
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    new[] { new EquipmentSet { Id = "local", Name = "Local" } }, null, true);
+                int revision = config.Revision;
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+
+                ImportEquipmentSetResult broken = service.ImportTagFromGlobal(config, "broken");
+                Assert(!broken.Success, "malformed global file import aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, broken.ErrorCode);
+                Assert(!string.IsNullOrWhiteSpace(broken.Message), "error result carries a message");
+                AssertEqual(revision, config.Revision);
+                Assert(!Directory.Exists(backups), "aborted import writes no backup");
+
+                ImportEquipmentSetResult legacy = service.ImportTagFromGlobal(config, "legacy");
+                Assert(!legacy.Success, "unsupported schema import aborts");
+                AssertEqual(SnapshotTransferCode.UnsupportedSchema, legacy.ErrorCode);
+                AssertEqual(revision, config.Revision);
+
+                ImportEquipmentSetResult wrongFormat = service.ImportTagFromGlobal(config, "wrong-format");
+                Assert(!wrongFormat.Success, "wrong format global file import aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, wrongFormat.ErrorCode);
+
+                ImportEquipmentSetResult missing = service.ImportTagFromGlobal(config, "missing");
+                Assert(!missing.Success, "missing global file import aborts");
+                AssertEqual(SnapshotTransferCode.GlobalNotFound, missing.ErrorCode);
+
+                GlobalLibraryListResult listed = service.ListGlobalLibrary();
+                Assert(listed.Success, "listing tolerates malformed files and reports diagnostics");
+                AssertSequence(new[] { "good" }, listed.Sets.Select(set => set.Id));
+                AssertEqual(3, listed.Diagnostics.Count);
+
+                ExportEquipmentSetResult blockedExport = service.ExportTagToGlobal(
+                    new EquipmentSet { Id = "new-id", Name = "New Kit" });
+                Assert(!blockedExport.Success, "export aborts when the global library contains malformed files");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, blockedExport.ErrorCode);
+                Assert(!File.Exists(store.PathFor("new-id")), "blocked export writes no file");
+                Assert(goodBefore == File.ReadAllText(goodPath), "valid global file is unchanged");
+                AssertEqual(revision, config.Revision);
+                AssertEqual(1, new SaveEquipmentConfigLocalStore(config).LoadAll().Count);
+
+                ReplaceEquipmentSetResult brokenReplace = service.ReplaceLocalTagContent(config,
+                    "local", "broken", confirmReplace: true);
+                Assert(!brokenReplace.Success, "replace from malformed global aborts");
+                AssertEqual(SnapshotTransferCode.GlobalInvalid, brokenReplace.ErrorCode);
+                AssertEqual(revision, config.Revision);
+                AssertEqual(1, new SaveEquipmentConfigLocalStore(config).LoadAll().Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotBackupCreatedAndFailureAborts()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            string library = Path.Combine(root, "EquipmentSets");
+            string backups = Path.Combine(root, "backups");
+            string failedRoot = Path.Combine(Path.GetTempPath(), "OrderedWork-SnapshotServiceTests",
+                Guid.NewGuid().ToString("N"));
+            try
+            {
+                EquipmentSetJsonStore store = new EquipmentSetJsonStore(library);
+                Assert(store.Save(new EquipmentSet { Id = "global-1", Name = "Global" }),
+                    "global source saves");
+                SaveEquipmentConfig config = SaveEquipmentConfigRules.CreateFromSource(
+                    new[]
+                    {
+                        new EquipmentSet
+                        {
+                            Id = "local-existing",
+                            Name = "Existing Local",
+                            Cells = new List<CellRule> { Rule(TorsoShell(), "OldCoat") }
+                        }
+                    },
+                    null,
+                    true);
+                EquipmentSetSnapshotService service = new EquipmentSetSnapshotService(library, backups);
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
+
+                ImportEquipmentSetResult imported = service.ImportTagFromGlobal(config, "global-1",
+                    requestedName: "Imported Name", utcNow: () => fixedTime);
+
+                Assert(imported.Success, "import with backup succeeds: " + imported.Message);
+                string expectedBackup = Path.Combine(backups, "import-20261224123456.owcfg.json");
+                AssertEqual(expectedBackup, imported.BackupPath);
+                Assert(File.Exists(expectedBackup), "pre-import backup file exists at the fixed path");
+                SnapshotEnvelope backup = System.Text.Json.JsonSerializer.Deserialize<SnapshotEnvelope>(
+                    File.ReadAllText(expectedBackup));
+                Assert(backup != null && backup.Format == SnapshotEnvelope.CurrentFormat,
+                    "backup uses the snapshot envelope format");
+                AssertEqual(1, backup.Objects.Count);
+                AssertEqual("local-existing", backup.Objects[0].Data.Id);
+                AssertEqual("Existing Local", backup.Objects[0].Data.Name);
+                AssertEqual("OldCoat", backup.Objects[0].Data.Cells[0].Alternatives[0].DefName);
+                Assert(!backup.Objects[0].Data.Name.Contains("Imported Name"),
+                    "backup records the pre-import state only");
+
+                string failedLibrary = Path.Combine(failedRoot, "EquipmentSets");
+                string failedBackups = Path.Combine(failedRoot, "backups");
+                EquipmentSetJsonStore failedStore = new EquipmentSetJsonStore(failedLibrary);
+                Assert(failedStore.Save(new EquipmentSet { Id = "global-2", Name = "Global Two" }),
+                    "failed-backup global source saves");
+                Directory.CreateDirectory(failedRoot);
+                File.WriteAllText(failedBackups, "backup path is a file");
+                SaveEquipmentConfig local = SaveEquipmentConfigRules.CreateFromSource(
+                    new[] { new EquipmentSet { Id = "target", Name = "Target" } }, null, true);
+                int revision = local.Revision;
+                EquipmentSetSnapshotService failing = new EquipmentSetSnapshotService(
+                    failedLibrary, failedBackups);
+
+                ImportEquipmentSetResult backupFailed = failing.ImportTagFromGlobal(local,
+                    "global-2", requestedName: "Blocked");
+                Assert(!backupFailed.Success, "backup failure aborts the import");
+                AssertEqual(SnapshotTransferCode.BackupFailed, backupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                AssertEqual(1, new SaveEquipmentConfigLocalStore(local).LoadAll().Count);
+
+                ReplaceEquipmentSetResult replaceBackupFailed = failing.ReplaceLocalTagContent(local,
+                    "target", "global-2", confirmReplace: true);
+                Assert(!replaceBackupFailed.Success, "backup failure aborts replace");
+                AssertEqual(SnapshotTransferCode.BackupFailed, replaceBackupFailed.ErrorCode);
+                AssertEqual(revision, local.Revision);
+                EquipmentSet? target = new SaveEquipmentConfigLocalStore(local).TryLoadById("target");
+                Assert(target != null && target.Name == "Target",
+                    "backup failure leaves the local target unchanged");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+                if (Directory.Exists(failedRoot))
+                {
+                    Directory.Delete(failedRoot, true);
+                }
+            }
+        }
+
+        private static void TestSnapshotServiceSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string corePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "EquipmentSetSnapshotService.cs");
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "EquipmentConfigSnapshotService.cs");
+            string storePath = Path.Combine(root, "Source", "Config", "EquipmentSetStore.cs");
+            Assert(File.Exists(corePath) && File.Exists(servicePath) && File.Exists(storePath),
+                "snapshot transfer service files exist");
+            string core = File.ReadAllText(corePath);
+            string service = File.ReadAllText(servicePath);
+            string store = File.ReadAllText(storePath);
+
+            Assert(core.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && core.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                "snapshot transfer core stays free of RimWorld references");
+            Assert(core.IndexOf("SaveNameRules.Validate", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("EquipmentSetNaming.ImportedCopyName", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("EquipmentSetSnapshotRules.Validate", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("SaveEquipmentConfigLocalStore", StringComparison.Ordinal) >= 0
+                    && core.IndexOf("import-", StringComparison.Ordinal) >= 0
+                    && core.IndexOf(".owcfg.json", StringComparison.Ordinal) >= 0,
+                "core service reuses shared name, naming, validation and local store rules");
+            Assert(service.IndexOf("EquipmentSetStore.LibraryDirectoryPath", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("WorkConfigPaths.BackupsDirectory", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("EquipmentSetStore.TryGetLocalEquipmentConfig()", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("EquipmentSetStore.NotifyLocalChanged()", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("EquipmentSetStore.SaveLibrary", StringComparison.Ordinal) >= 0,
+                "adapter uses the fixed global library, SaveLibrary, backups directory and store invalidation paths");
+            Assert(service.IndexOf("ExportTagToGlobal", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("ImportTagFromGlobal", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("ReplaceLocalTagContent", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("Log.ErrorOnce", StringComparison.Ordinal) >= 0,
+                "adapter exposes export/import/replace and logs failures");
+            Assert(store.IndexOf("TryGetLocalEquipmentConfig()", StringComparison.Ordinal) >= 0
+                    && store.IndexOf("NotifyLocalChanged()", StringComparison.Ordinal) >= 0
+                    && store.IndexOf("SaveLibrary(", StringComparison.Ordinal) >= 0,
+                "EquipmentSetStore exposes local/library transfer hooks");
         }
 
         private static string FindRepoRoot()

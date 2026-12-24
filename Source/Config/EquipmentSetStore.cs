@@ -100,6 +100,18 @@ namespace OrderedWork.Config
             return deleted;
         }
 
+        /// <summary>T6: save-local container for the export/import backend, or null without a game.</summary>
+        public static SaveEquipmentConfig? TryGetLocalEquipmentConfig()
+        {
+            return TryGetLocalConfig(out SaveEquipmentConfig config) ? config : null;
+        }
+
+        /// <summary>T6: invalidation after the transfer service mutates the save-local container.</summary>
+        public static void NotifyLocalChanged()
+        {
+            NotifyLocalMutation();
+        }
+
         public static List<EquipmentSet> LoadAll()
         {
             if (TryGetLocalConfig(out SaveEquipmentConfig config))
