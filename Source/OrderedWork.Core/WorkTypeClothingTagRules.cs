@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OrderedWork.Core
 {
@@ -22,6 +23,19 @@ namespace OrderedWork.Core
             this.workTypeDefName = workTypeDefName ?? "";
             this.tagName = tagName ?? "";
         }
+    }
+
+    /// <summary>
+    /// Result of applying the WorkType clothing template to a save-local
+    /// configuration (explicit Apply to current save).
+    /// </summary>
+    public sealed class WorkTypeClothingApplyResult
+    {
+        public List<string> AssignedWorkTypes { get; set; } = new List<string>();
+        public List<string> ImportedTagNames { get; set; } = new List<string>();
+        public List<string> ReusedLocalTagNames { get; set; } = new List<string>();
+        public List<string> MissingTagNames { get; set; } = new List<string>();
+        public List<string> MissingWorkTypes { get; set; } = new List<string>();
     }
 
     /// <summary>
@@ -185,6 +199,110 @@ namespace OrderedWork.Core
                 }
             }
             return missing;
+        }
+
+        /// <summary>
+        /// Applies the global one-tag-per-WorkType template to the save-local
+        /// config using the existing local copy/map methods. For each template
+        /// entry the exact global tag name resolves against the global library:
+        /// an existing local copy is reused by exact name or matching id, else
+        /// the global set is copied once preserving its id; the local WorkType
+        /// assignment is set/replaced and any dangling fallback cleared. Missing
+        /// global names are reported, clear the template-covered assignment and
+        /// keep an exact-name fallback; non-template WorkTypes stay untouched.
+        /// </summary>
+        public static WorkTypeClothingApplyResult ApplyTemplateToSave(
+            SaveEquipmentConfig? config,
+            IEnumerable<EquipmentSet>? globalLibrary,
+            IEnumerable<WorkTypeClothingTag?>? template)
+        {
+            WorkTypeClothingApplyResult result = new WorkTypeClothingApplyResult();
+            if (config == null)
+            {
+                return result;
+            }
+            SaveEquipmentConfigRules.Normalize(config);
+            List<EquipmentSet> library = SaveEquipmentConfigRules.CopySets(globalLibrary)
+                .OrderBy(set => set.Name ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(set => set.Id ?? "", StringComparer.Ordinal)
+                .ToList();
+            List<WorkTypeClothingTag> entries = Normalize(template);
+            foreach (WorkTypeClothingTag entry in entries)
+            {
+                EquipmentSet? global = FindLibraryByName(library, entry.tagName);
+                if (global == null)
+                {
+                    SaveEquipmentConfigRules.RemoveWorkTypeSetId(config,
+                        entry.workTypeDefName);
+                    SaveEquipmentConfigRules.SetWorkTypeTagFallback(config,
+                        entry.workTypeDefName, entry.tagName);
+                    if (!result.MissingTagNames.Contains(entry.tagName))
+                    {
+                        result.MissingTagNames.Add(entry.tagName);
+                    }
+                    if (!result.MissingWorkTypes.Contains(entry.workTypeDefName))
+                    {
+                        result.MissingWorkTypes.Add(entry.workTypeDefName);
+                    }
+                    continue;
+                }
+                EquipmentSet? local = SaveEquipmentConfigRules.FindSetCopyByName(config,
+                    entry.tagName);
+                string? localId = local?.Id;
+                if (local == null)
+                {
+                    EquipmentSet? byId = SaveEquipmentConfigRules.FindSetCopy(config,
+                        global.Id);
+                    if (byId != null)
+                    {
+                        localId = byId.Id;
+                        local = byId;
+                    }
+                }
+                if (local != null && !string.IsNullOrWhiteSpace(localId))
+                {
+                    if (!result.ReusedLocalTagNames.Contains(entry.tagName))
+                    {
+                        result.ReusedLocalTagNames.Add(entry.tagName);
+                    }
+                }
+                else
+                {
+                    EquipmentSet copy = global.Clone();
+                    copy.Normalize();
+                    SaveEquipmentConfigRules.UpsertSet(config, copy);
+                    localId = copy.Id;
+                    if (!result.ImportedTagNames.Contains(entry.tagName))
+                    {
+                        result.ImportedTagNames.Add(entry.tagName);
+                    }
+                }
+                SaveEquipmentConfigRules.SetWorkTypeSetId(config,
+                    entry.workTypeDefName, localId);
+                SaveEquipmentConfigRules.RemoveWorkTypeTagFallback(config,
+                    entry.workTypeDefName);
+                result.AssignedWorkTypes.Add(entry.workTypeDefName);
+            }
+            return result;
+        }
+
+        private static EquipmentSet? FindLibraryByName(
+            List<EquipmentSet> library,
+            string? name)
+        {
+            string target = (name ?? "").Trim();
+            if (target.Length == 0)
+            {
+                return null;
+            }
+            foreach (EquipmentSet set in library)
+            {
+                if (string.Equals((set.Name ?? "").Trim(), target, StringComparison.Ordinal))
+                {
+                    return set;
+                }
+            }
+            return null;
         }
 
         /// <summary>Distinct missing exact tag names, in template order.</summary>

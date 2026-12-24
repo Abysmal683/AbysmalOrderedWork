@@ -27,6 +27,7 @@ namespace OrderedWork.Data
         // T4: per-save equipment configuration (local sets + WorkType -> set map).
         private SaveEquipmentConfig localEquipmentConfig = new SaveEquipmentConfig();
         private SaveEquipmentConfigScribe scribedEquipmentConfig = new SaveEquipmentConfigScribe();
+        private bool seedNewGameEquipmentConfig;
 
         /// <summary>T5 accessor: save-local equipment sets.</summary>
         public List<EquipmentSet> LocalEquipmentSets => LocalEquipmentConfig.EquipmentSets;
@@ -117,7 +118,15 @@ namespace OrderedWork.Data
             base.StartedNewGame();
             UiScrollPane.ResetScrollState();
             EquipmentCatalogBuilder.Invalidate();
-            EnsureEquipmentConfigInitialized();
+            seedNewGameEquipmentConfig = true;
+            try
+            {
+                EnsureEquipmentConfigInitialized();
+            }
+            finally
+            {
+                seedNewGameEquipmentConfig = false;
+            }
             EquipmentSetStore.NotifyGameContextChanged();
             SafeZoneService.Reset();
             SafeZoneStore.EnsureInitialized(this);
@@ -233,6 +242,11 @@ namespace OrderedWork.Data
             {
                 return;
             }
+            if (seedNewGameEquipmentConfig)
+            {
+                SeedNewSaveEquipmentConfig();
+                return;
+            }
             List<EquipmentSet> sourceSets = EquipmentSetStore.LoadLibraryAll();
             WorkConfigLoadResult activeProfile = WorkConfigStore.LoadCachedActive();
             Dictionary<string, string> assignments =
@@ -242,6 +256,58 @@ namespace OrderedWork.Data
                 sourceSets,
                 assignments,
                 initialized: true);
+            SyncEquipmentConfigToScribe();
+        }
+
+        /// <summary>
+        /// T10/Batch 3a new-save seeding: only Tags auto-import is honored today
+        /// (Scheduler/Focus settings persist for later per-save stores). Reads the
+        /// global library and current ModSettings once on StartedNewGame; existing
+        /// saves keep the one-time copy-all migration above.
+        /// </summary>
+        private void SeedNewSaveEquipmentConfig()
+        {
+            OrderedWorkSettings settings = OrderedWorkMod.Settings ?? new OrderedWorkSettings();
+            List<EquipmentSet> sourceSets = EquipmentSetStore.LoadLibraryAll();
+            List<WorkTypeClothingTag> template = new List<WorkTypeClothingTag>();
+            if (settings.workTypeClothingTags != null)
+            {
+                foreach (WorkTypeClothingTagEntry entry in settings.workTypeClothingTags)
+                {
+                    if (entry != null)
+                    {
+                        template.Add(new WorkTypeClothingTag(entry.workTypeDefName,
+                            entry.tagName));
+                    }
+                }
+            }
+            SaveEquipmentConfig seeded = new SaveEquipmentConfig
+            {
+                SchemaVersion = SaveEquipmentConfig.CurrentSchemaVersion,
+                Initialized = true
+            };
+            NewSaveAutoImportResult result = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                seeded,
+                sourceSets,
+                AutoImportRules.NormalizeMode(settings.autoImportTagsMode),
+                settings.autoImportTagsList,
+                settings.autoImportTagsIncludeWorkTypes,
+                template);
+            if (result.MissingSelectedTagNames.Count > 0
+                || result.MissingTemplateTagNames.Count > 0)
+            {
+                List<string> missing = new List<string>(result.MissingSelectedTagNames);
+                foreach (string name in result.MissingTemplateTagNames)
+                {
+                    if (!AutoImportRules.ContainsExact(missing, name))
+                    {
+                        missing.Add(name);
+                    }
+                }
+                Log.Warning("[Ordered Work] New-save tag auto-import skipped missing global tags: "
+                    + string.Join(", ", missing));
+            }
+            localEquipmentConfig = seeded;
             SyncEquipmentConfigToScribe();
         }
 

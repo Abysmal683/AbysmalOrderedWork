@@ -45,6 +45,7 @@ namespace OrderedWork
                     {
                         settingsTab = index;
                         ResetEditorUiState();
+                        InvalidateAutoImportUiCaches();
                     }
                 });
         }

@@ -36,5 +36,16 @@ namespace OrderedWork.Core
 
         public Dictionary<string, string> WorkTypeEquipmentSetMap { get; set; } =
             new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Additive save-local exact-name fallback for WorkType clothing tags
+        /// that were missing or not included when the template was seeded or
+        /// applied. While no local set with the exact name exists it resolves to
+        /// nothing; it reconnects automatically when a local copy with the exact
+        /// name is imported or recreated. Explicit map assignments/clears remove
+        /// the fallback through the T5 map methods.
+        /// </summary>
+        public Dictionary<string, string> WorkTypeClothingTagFallbackMap { get; set; } =
+            new Dictionary<string, string>(StringComparer.Ordinal);
     }
 }

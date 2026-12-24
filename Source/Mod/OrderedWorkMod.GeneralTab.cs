@@ -237,6 +237,13 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
+            if (DrawSettingsSection(list, SettingsTabs.AutoImportSection,
+                ConfigText("OrderedWork.Config.General.AutoImportSection", "Auto-import on new save")))
+            {
+                DrawAutoImportSection(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
             if (DrawSettingsSection(list, SettingsTabs.GeneralWorkControlSection,
                 ConfigText("OrderedWork.Config.General.WorkControlSection", "Work Control")))
             {

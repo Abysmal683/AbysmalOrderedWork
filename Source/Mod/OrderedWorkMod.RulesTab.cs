@@ -61,6 +61,14 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
+            if (DrawSettingsSection(list, SettingsTabs.WorkTypeClothingSection,
+                ConfigText("OrderedWork.Config.Rules.WorkTypeClothingSection",
+                    "WorkType clothing compatibility")))
+            {
+                DrawWorkTypeClothingCompatibility(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
             if (DrawSettingsSection(list, SettingsTabs.RecommendationPinsSection,
                 ConfigText("OrderedWork.Config.Rules.PinsSection", "Recommendation pins")))
             {

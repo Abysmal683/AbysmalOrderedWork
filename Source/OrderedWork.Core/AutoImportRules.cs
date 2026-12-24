@@ -92,6 +92,33 @@ namespace OrderedWork.Core
         }
 
         /// <summary>
+        /// Returns a normalized selection list with the exact name added or
+        /// removed; checked marks for other names are preserved.
+        /// </summary>
+        public static List<string> ToggleSelectedName(
+            IEnumerable<string>? selectedNames,
+            string? name,
+            bool selected)
+        {
+            List<string> normalized = NormalizeNames(selectedNames);
+            string target = (name ?? "").Trim();
+            if (target.Length == 0)
+            {
+                return normalized;
+            }
+            if (selected)
+            {
+                if (!ContainsExact(normalized, target))
+                {
+                    normalized.Add(target);
+                }
+                return normalized;
+            }
+            normalized.RemoveAll(value => string.Equals(value, target, StringComparison.Ordinal));
+            return normalized;
+        }
+
+        /// <summary>
         /// Resolves what a new save imports for one system:
         /// None ignores every input; List keeps the selected names and, when
         /// requested, unions the extra required names (WorkType tags) by exact

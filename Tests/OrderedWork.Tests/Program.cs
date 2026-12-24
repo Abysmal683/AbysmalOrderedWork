@@ -461,6 +461,14 @@ namespace OrderedWork.Tests
                 TestAutoImportAndTemplateSettingsSourceGuards);
             Run("Whole-mod settings reset clears auto-import and clothing template defaults",
                 TestAutoImportTemplateResetGuard);
+            Run("New-save auto-import seeding honors None List include union All missing and fallback",
+                TestNewSaveAutoImportSeeding);
+            Run("WorkType clothing template apply resolves source and local copies with missing warnings",
+                TestWorkTypeClothingApplyTemplateToSave);
+            Run("WorkType clothing fallback names reconnect and normalize with Scribe compatibility",
+                TestWorkTypeFallbackMapReconnect);
+            Run("Auto-import and WorkType clothing UI wiring and localization stay connected",
+                TestAutoImportAndWorkTypeClothingUiWiring);
             Run("Ui refresh rules default, clamp and resolve missing or invalid intervals",
                 TestUiRefreshRulesDefaultsAndClamp);
             Run("Ui refresh rules freshness handles interval boundaries and clock reset",
@@ -636,6 +644,13 @@ namespace OrderedWork.Tests
                 null,
                 new[] { "Extra" },
                 includeWorkTypeTags: true));
+
+            AssertSequence(new[] { "Alpha", "Beta" }, AutoImportRules.ToggleSelectedName(
+                new[] { " Alpha ", "Alpha" }, " Beta ", true));
+            AssertSequence(new[] { "Alpha" }, AutoImportRules.ToggleSelectedName(
+                new[] { "Alpha", "Beta" }, " Beta ", false));
+            AssertSequence(new[] { "Alpha" }, AutoImportRules.ToggleSelectedName(
+                new[] { "Alpha" }, "   ", true));
         }
 
         private static void TestSaveNameRules()
@@ -876,6 +891,410 @@ namespace OrderedWork.Tests
             {
                 Assert(mod.IndexOf(reset, StringComparison.Ordinal) >= 0,
                     "ResetAllSettings covers " + reset);
+            }
+        }
+
+        private static void TestNewSaveAutoImportSeeding()
+        {
+            EquipmentSet formal = new EquipmentSet { Id = "global-formal", Name = "Formal" };
+            EquipmentSet casual = new EquipmentSet { Id = "global-casual", Name = "Casual" };
+            EquipmentSet[] library = { formal, casual };
+            List<WorkTypeClothingTag> template = new List<WorkTypeClothingTag>
+            {
+                new WorkTypeClothingTag("Doctor", "Formal"),
+                new WorkTypeClothingTag("Cook", "Casual"),
+                new WorkTypeClothingTag("Haul", "MissingGlobal")
+            };
+
+            SaveEquipmentConfig none = new SaveEquipmentConfig();
+            NewSaveAutoImportResult noneResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                none, library, AutoImportMode.None, new[] { "Formal" },
+                includeWorkTypeTags: true, template);
+            Assert(none.Initialized, "new save auto-import marks the local config initialized");
+            AssertEqual(0, none.EquipmentSets.Count);
+            AssertEqual(0, none.WorkTypeEquipmentSetMap.Count);
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(none, "Doctor") == null,
+                "None mode never assigns template tags");
+            AssertEqual("Formal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(none, "Doctor"));
+            AssertEqual("Casual", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(none, "Cook"));
+            AssertEqual("MissingGlobal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(none, "Haul"));
+            AssertSequence(new[] { "MissingGlobal" }, noneResult.MissingTemplateTagNames);
+            AssertEqual(0, noneResult.ImportedTagNames.Count);
+
+            SaveEquipmentConfig listExcluded = new SaveEquipmentConfig();
+            NewSaveAutoImportResult listExcludedResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                listExcluded, library, AutoImportMode.List, new[] { "Formal" },
+                includeWorkTypeTags: false, template);
+            AssertEqual(1, listExcluded.EquipmentSets.Count);
+            AssertEqual("global-formal", listExcluded.EquipmentSets[0].Id);
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(listExcluded, "Doctor"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(listExcluded, "Cook") == null,
+                "List without include does not import template-only tags");
+            AssertEqual("Casual", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(listExcluded, "Cook"));
+            AssertEqual("MissingGlobal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(listExcluded, "Haul"));
+            AssertSequence(new[] { "Formal" }, listExcludedResult.ImportedTagNames);
+            AssertSequence(new[] { "Cook", "Haul" }, listExcludedResult.FallbackWorkTypes);
+
+            SaveEquipmentConfig included = new SaveEquipmentConfig();
+            NewSaveAutoImportResult includedResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                included, library, AutoImportMode.List, new[] { "Formal" },
+                includeWorkTypeTags: true, template);
+            AssertEqual(2, included.EquipmentSets.Count);
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(included, "Doctor"));
+            AssertEqual("global-casual", SaveEquipmentConfigRules.LookupWorkTypeSetId(included, "Cook"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(included, "Haul") == null,
+                "missing global tag never assigns");
+            AssertEqual("MissingGlobal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(included, "Haul"));
+            AssertSequence(new[] { "Formal", "Casual" }, includedResult.ImportedTagNames);
+            AssertSequence(new[] { "MissingGlobal" }, includedResult.MissingTemplateTagNames);
+            Assert(includedResult.MissingSelectedTagNames.Contains("MissingGlobal"),
+                "missing template names requested by include are reported as missing globals");
+
+            SaveEquipmentConfig onlyWorkTypes = new SaveEquipmentConfig();
+            NewSaveAutoImportResult onlyWorkTypesResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                onlyWorkTypes, library, AutoImportMode.List, Array.Empty<string>(),
+                includeWorkTypeTags: true, template);
+            AssertEqual(2, onlyWorkTypes.EquipmentSets.Count);
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(onlyWorkTypes, "Doctor"));
+            AssertEqual("global-casual", SaveEquipmentConfigRules.LookupWorkTypeSetId(onlyWorkTypes, "Cook"));
+            AssertSequence(new[] { "Doctor", "Cook" }, onlyWorkTypesResult.AppliedWorkTypes);
+            AssertSequence(new[] { "Formal", "Casual" }, onlyWorkTypesResult.ImportedTagNames);
+
+            SaveEquipmentConfig all = new SaveEquipmentConfig();
+            NewSaveAutoImportResult allResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                all, library, AutoImportMode.All, new[] { "Ignored" },
+                includeWorkTypeTags: false, template);
+            AssertEqual(2, all.EquipmentSets.Count);
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(all, "Doctor"));
+            AssertEqual("global-casual", SaveEquipmentConfigRules.LookupWorkTypeSetId(all, "Cook"));
+            AssertSequence(new[] { "MissingGlobal" }, allResult.MissingTemplateTagNames);
+            AssertSequence(new[] { "Casual", "Formal" }, allResult.ImportedTagNames);
+
+            SaveEquipmentConfig dedupe = new SaveEquipmentConfig();
+            NewSaveAutoImportResult dedupeResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                dedupe, library, AutoImportMode.List, Array.Empty<string>(),
+                includeWorkTypeTags: true,
+                new[]
+                {
+                    new WorkTypeClothingTag("Doctor", "Formal"),
+                    new WorkTypeClothingTag("Cook", "Formal")
+                });
+            AssertEqual(1, dedupe.EquipmentSets.Count);
+            AssertEqual(1, dedupeResult.ImportedTagNames.Count);
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(dedupe, "Doctor"));
+            AssertEqual("global-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(dedupe, "Cook"));
+
+            SaveEquipmentConfig missingSelected = new SaveEquipmentConfig();
+            NewSaveAutoImportResult missingSelectedResult = SaveEquipmentConfigRules.SeedNewSaveFromAutoImport(
+                missingSelected, library, AutoImportMode.List,
+                new[] { "Formal", "NoSuchTag" }, includeWorkTypeTags: false, null);
+            AssertSequence(new[] { "NoSuchTag" }, missingSelectedResult.MissingSelectedTagNames);
+            AssertEqual("global-formal", missingSelected.EquipmentSets[0].Id);
+        }
+
+        private static void TestWorkTypeClothingApplyTemplateToSave()
+        {
+            EquipmentSet globalFormal = new EquipmentSet { Id = "global-formal", Name = "Formal" };
+            EquipmentSet globalNew = new EquipmentSet { Id = "global-new", Name = "NewTag" };
+            EquipmentSet globalShared = new EquipmentSet { Id = "shared-id", Name = "GlobalSharedName" };
+            EquipmentSet[] library = { globalFormal, globalNew, globalShared };
+
+            SaveEquipmentConfig config = new SaveEquipmentConfig { Initialized = true };
+            SaveEquipmentConfigRules.UpsertSet(config,
+                new EquipmentSet { Id = "local-formal", Name = "Formal" });
+            SaveEquipmentConfigRules.UpsertSet(config,
+                new EquipmentSet { Id = "shared-id", Name = "LocalSharedName" });
+            SaveEquipmentConfigRules.UpsertSet(config,
+                new EquipmentSet { Id = "local-other", Name = "Other" });
+            SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Doctor", "local-other");
+            SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Haul", "local-other");
+            SaveEquipmentConfigRules.SetWorkTypeTagFallback(config, "Haul", "KeepFallback");
+            SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Hunter", "local-other");
+
+            WorkTypeClothingApplyResult result = WorkTypeClothingTagRules.ApplyTemplateToSave(
+                config, library, new[]
+                {
+                    new WorkTypeClothingTag("Doctor", "Formal"),
+                    new WorkTypeClothingTag("Cook", "NewTag"),
+                    new WorkTypeClothingTag("Warden", "GlobalSharedName"),
+                    new WorkTypeClothingTag("Hunter", "MissingGlobal")
+                });
+
+            AssertEqual(4, config.EquipmentSets.Count);
+            AssertEqual(1, config.EquipmentSets.Count(set => set.Name == "Formal"));
+            AssertEqual(1, config.EquipmentSets.Count(set => set.Id == "shared-id"));
+            AssertEqual("local-formal", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor"));
+            AssertEqual("global-new", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Cook"));
+            AssertEqual("shared-id", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Warden"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Hunter") == null,
+                "missing global tag clears the template-covered WorkType assignment");
+            AssertEqual("MissingGlobal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(config, "Hunter"));
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeTagFallback(config, "Doctor") == null,
+                "resolved template entry clears any dangling fallback");
+            AssertEqual("local-other", SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Haul"));
+            AssertEqual("KeepFallback", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(config, "Haul"));
+            AssertSequence(new[] { "Doctor", "Cook", "Warden" }, result.AssignedWorkTypes);
+            AssertSequence(new[] { "Hunter" }, result.MissingWorkTypes);
+            AssertSequence(new[] { "MissingGlobal" }, result.MissingTagNames);
+            AssertSequence(new[] { "NewTag" }, result.ImportedTagNames);
+            Assert(result.ReusedLocalTagNames.Contains("Formal"),
+                "local copy reused by exact name is reported");
+            Assert(result.ReusedLocalTagNames.Contains("GlobalSharedName"),
+                "local copy reused by matching global id is reported");
+            AssertEqual("GlobalSharedName", globalShared.Name);
+            AssertEqual("Formal", globalFormal.Name);
+
+            SaveEquipmentConfig dedupe = new SaveEquipmentConfig { Initialized = true };
+            WorkTypeClothingApplyResult dedupeResult = WorkTypeClothingTagRules.ApplyTemplateToSave(
+                dedupe, new[] { globalNew }, new[]
+                {
+                    new WorkTypeClothingTag("Doctor", "NewTag"),
+                    new WorkTypeClothingTag("Cook", "NewTag")
+                });
+            AssertEqual(1, dedupe.EquipmentSets.Count);
+            AssertEqual(1, dedupeResult.ImportedTagNames.Count);
+            AssertEqual("global-new", SaveEquipmentConfigRules.LookupWorkTypeSetId(dedupe, "Doctor"));
+            AssertEqual("global-new", SaveEquipmentConfigRules.LookupWorkTypeSetId(dedupe, "Cook"));
+            Assert(WorkTypeClothingTagRules.ApplyTemplateToSave(null, library, null).MissingTagNames.Count == 0,
+                "null config apply is safe");
+        }
+
+        private static void TestWorkTypeFallbackMapReconnect()
+        {
+            SaveEquipmentConfig config = new SaveEquipmentConfig();
+            SaveEquipmentConfigRules.SetWorkTypeTagFallback(config, " Doctor ", " Formal ");
+            AssertEqual("Formal", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(config, "Doctor"));
+            Assert(SaveEquipmentConfigRules.ResolveWorkTypeSetId(config, "Doctor") == null,
+                "missing local tag resolves nothing");
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor") == null,
+                "T5 map lookup remains raw map-only");
+
+            SaveEquipmentConfigRules.UpsertSet(config,
+                new EquipmentSet { Id = "local-formal", Name = "Formal" });
+            AssertEqual("local-formal", SaveEquipmentConfigRules.ResolveWorkTypeSetId(config, "Doctor"));
+            Dictionary<string, string> resolved =
+                SaveEquipmentConfigRules.ResolveWorkTypeAssignments(config);
+            AssertEqual("local-formal", resolved["Doctor"]);
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeSetId(config, "Doctor") == null,
+                "fallback reconnect does not mutate the T5 map");
+
+            Assert(SaveEquipmentConfigRules.SetWorkTypeSetId(config, "Doctor", "mapped-id"),
+                "explicit map assignment updates the map");
+            Assert(SaveEquipmentConfigRules.LookupWorkTypeTagFallback(config, "Doctor") == null,
+                "explicit map assignment clears the dangling fallback");
+            AssertEqual("mapped-id", SaveEquipmentConfigRules.ResolveWorkTypeSetId(config, "Doctor"));
+            Assert(SaveEquipmentConfigRules.RemoveWorkTypeSetId(config, "Doctor"),
+                "explicit removal clears the map entry");
+            Assert(SaveEquipmentConfigRules.ResolveWorkTypeSetId(config, "Doctor") == null,
+                "manual clear also clears the reconnect fallback");
+
+            SaveEquipmentConfig legacy = new SaveEquipmentConfig
+            {
+                WorkTypeClothingTagFallbackMap = null!
+            };
+            SaveEquipmentConfigRules.Normalize(legacy);
+            Assert(legacy.WorkTypeClothingTagFallbackMap != null
+                    && legacy.WorkTypeClothingTagFallbackMap.Count == 0,
+                "legacy null fallback map normalizes to empty");
+
+            SaveEquipmentConfig messy = new SaveEquipmentConfig
+            {
+                WorkTypeClothingTagFallbackMap = new Dictionary<string, string>
+                {
+                    { " Haul ", " Missing " },
+                    { "Cook", " " },
+                    { "", "Ignored" }
+                }
+            };
+            SaveEquipmentConfigRules.Normalize(messy);
+            AssertEqual(1, messy.WorkTypeClothingTagFallbackMap.Count);
+            AssertEqual("Missing", SaveEquipmentConfigRules.LookupWorkTypeTagFallback(messy, "Haul"));
+
+            string root = FindRepoRoot();
+            string adapter = File.ReadAllText(Path.Combine(root, "Source", "Game",
+                "SaveEquipmentConfig.cs"));
+            Assert(adapter.IndexOf("\"workTypeClothingTagFallbacks\"", StringComparison.Ordinal) >= 0
+                    && adapter.IndexOf("tagName", StringComparison.Ordinal) >= 0,
+                "Scribe adapter persists the additive WorkType fallback block");
+        }
+
+        private static void TestAutoImportAndWorkTypeClothingUiWiring()
+        {
+            string root = FindRepoRoot();
+            string autoImportPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.AutoImport.cs");
+            string clothingPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.WorkTypeClothing.cs");
+            string pickerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkTypeClothingTagPicker.cs");
+            string generalTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GeneralTab.cs");
+            string rulesTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs");
+            string settingsTabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            foreach (string path in new[]
+            {
+                autoImportPath, clothingPath, pickerPath, generalTabPath,
+                rulesTabPath, settingsTabsPath
+            })
+            {
+                Assert(File.Exists(path), "Batch 3a UI source file exists: " + path);
+            }
+
+            string autoImport = File.ReadAllText(autoImportPath);
+            foreach (string marker in new[]
+            {
+                "OrderedWork.Config.AutoImport.ModeNone",
+                "OrderedWork.Config.AutoImport.ModeList",
+                "OrderedWork.Config.AutoImport.ModeAll",
+                "UiButtonBar.Button",
+                "UiColors.SelectionGreen",
+                "AutoImportRules.ToggleSelectedName",
+                "AutoImportRules.ContainsExact",
+                "Widgets.CheckboxLabeled",
+                "if (mode == AutoImportMode.List)",
+                "bool editable = mode == AutoImportMode.List",
+                "bool disabled = !editable",
+                "IncludeWorkTypeTags",
+                "autoImportTagsMode",
+                "autoImportSchedulerMode",
+                "autoImportFocusMode",
+                "autoImportTagsIncludeWorkTypes",
+                "autoImportTagsList",
+                "autoImportSchedulerList",
+                "autoImportFocusList",
+                "EquipmentSetStore.LoadLibraryAll",
+                "SchedulePresetStore.LoadAll",
+                "WorkFocusPresetStore.LoadAll",
+                "WorkTypeNotice",
+                "PendingSystemsNote"
+            })
+            {
+                Assert(autoImport.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "auto-import UI wiring marker exists: " + marker);
+            }
+
+            string generalTab = File.ReadAllText(generalTabPath);
+            Assert(generalTab.IndexOf("SettingsTabs.AutoImportSection", StringComparison.Ordinal) >= 0
+                    && generalTab.IndexOf("DrawAutoImportSection(list)", StringComparison.Ordinal) >= 0,
+                "General tab embeds the dedicated auto-import section");
+
+            string settingsTabs = File.ReadAllText(settingsTabsPath);
+            Assert(settingsTabs.IndexOf("WorkTypeClothingSection = \"work-type-clothing-tags\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("AutoImportSection = \"general-auto-import\"",
+                        StringComparison.Ordinal) >= 0,
+                "settings tab section keys expose WorkType clothing and auto-import sections");
+
+            string rulesTab = File.ReadAllText(rulesTabPath);
+            Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection", StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType tab draws the clothing compatibility section");
+
+            string clothing = File.ReadAllText(clothingPath);
+            foreach (string marker in new[]
+            {
+                "Settings.workTypeClothingTags",
+                "WorkTypeClothingTagRules.SetTag",
+                "WorkTypeClothingTagRules.ClearTag",
+                "WorkTypeClothingTagRules.TagExists",
+                "WorkTypeClothingTagRules.LookupTagName",
+                "WorkTypeClothingTagRules.ApplyTemplateToSave",
+                "WorkTypeClothingTagRules.MissingTagTooltipText",
+                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
+                "EquipmentSetStore.LoadLibraryAll",
+                "Dialog_WorkTypeClothingTagPicker",
+                "Current.Game != null",
+                "EquipmentSetStore.UsingLocalEquipmentConfig",
+                "EquipmentSetStore.NotifyLocalChanged",
+                "Messages.Message",
+                "Log.Warning",
+                "UiButtonBar.Button",
+                "canApply"
+            })
+            {
+                Assert(clothing.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing UI wiring marker exists: " + marker);
+            }
+
+            string picker = File.ReadAllText(pickerPath);
+            foreach (string marker in new[]
+            {
+                "EquipmentSetStore.LoadLibraryAll",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "absorbInputAroundWindow = true",
+                "WorkTypeClothing.None",
+                "WorkTypeClothing.Select"
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing picker marker exists: " + marker);
+            }
+            Assert(picker.IndexOf("TextField", StringComparison.Ordinal) < 0
+                    && picker.IndexOf("UiNameField", StringComparison.Ordinal) < 0,
+                "WorkType clothing picker offers only existing global tags and no free-typed name");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.General.AutoImportSection",
+                "OrderedWork.Config.Rules.WorkTypeClothingSection",
+                "OrderedWork.Config.AutoImport.Info",
+                "OrderedWork.Config.AutoImport.TagsTitle",
+                "OrderedWork.Config.AutoImport.SchedulerTitle",
+                "OrderedWork.Config.AutoImport.FocusTitle",
+                "OrderedWork.Config.AutoImport.ModeNone",
+                "OrderedWork.Config.AutoImport.ModeList",
+                "OrderedWork.Config.AutoImport.ModeAll",
+                "OrderedWork.Config.AutoImport.ModeNoneTip",
+                "OrderedWork.Config.AutoImport.ModeListTip",
+                "OrderedWork.Config.AutoImport.ModeAllTip",
+                "OrderedWork.Config.AutoImport.IncludeWorkTypeTags",
+                "OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
+                "OrderedWork.Config.AutoImport.WorkTypeNotice",
+                "OrderedWork.Config.AutoImport.NoneWorkTypeNotice",
+                "OrderedWork.Config.AutoImport.ListDisabledTip",
+                "OrderedWork.Config.AutoImport.EmptyList",
+                "OrderedWork.Config.AutoImport.ListLabel",
+                "OrderedWork.Config.AutoImport.PendingSystemsNote",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Info",
+                "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
+                "OrderedWork.Config.Rules.WorkTypeClothing.None",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Select",
+                "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Apply",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ApplyTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Applied",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty",
+                "OrderedWork.Config.Rules.WorkTypeClothing.PickerHint"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
+                Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>no se encontró archivo con dicho nombre</OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>",
+                        StringComparison.Ordinal) >= 0,
+                    "missing tag tooltip uses the exact text in " + language);
+            }
+            foreach (string language in new[] { "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf("<OrderedWork.Config.AutoImport.IncludeWorkTypeTags>Incluir tags asignados a WorkTypes</OrderedWork.Config.AutoImport.IncludeWorkTypeTags>",
+                        StringComparison.Ordinal) >= 0,
+                    "include WorkType checkbox label is exact in " + language);
             }
         }
 
@@ -10824,6 +11243,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[]
             {
                 "general-core",
+                "general-auto-import",
                 "general-work-control",
                 "general-profiles",
                 "general-danger"
@@ -10836,6 +11256,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[]
             {
                 "work-order",
+                "work-type-clothing-tags",
                 "recommendation-pins",
                 "recommendation-weights",
                 "split-merge-order",
@@ -10848,7 +11269,7 @@ namespace OrderedWork.Tests
             AssertSequence(new[] { "general-diagnostics" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(14, allSections.Length);
+            AssertEqual(16, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));

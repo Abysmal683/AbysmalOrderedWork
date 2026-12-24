@@ -223,7 +223,7 @@ namespace OrderedWork.Config
         {
             if (TryGetLocalConfig(out SaveEquipmentConfig config))
             {
-                return SaveEquipmentConfigRules.LookupWorkTypeSetId(config,
+                return SaveEquipmentConfigRules.ResolveWorkTypeSetId(config,
                     workTypeDefName);
             }
             string workType = (workTypeDefName ?? "").Trim();
@@ -245,8 +245,7 @@ namespace OrderedWork.Config
         {
             if (TryGetLocalConfig(out SaveEquipmentConfig config))
             {
-                return SaveEquipmentConfigRules.NormalizeWorkTypeMap(
-                    config.WorkTypeEquipmentSetMap);
+                return SaveEquipmentConfigRules.ResolveWorkTypeAssignments(config);
             }
             WorkConfigProfile? profile = WorkConfigStore.LoadCachedActive()?.Profile;
             return profile?.EquipmentSetAssignments()

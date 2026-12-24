@@ -32,12 +32,14 @@ namespace OrderedWork
         public const float ContentBottomPadding = 96f;
 
         public const string GeneralCoreSection = "general-core";
+        public const string AutoImportSection = "general-auto-import";
         public const string GeneralWorkControlSection = "general-work-control";
         public const string GeneralProfilesSection = "general-profiles";
         public const string GeneralDangerSection = "general-danger";
         public const string EquipmentSection = "general-equipment";
         public const string EquipmentQualityColorsSection = "equipment-quality-colors";
         public const string WorkOrderSection = "work-order";
+        public const string WorkTypeClothingSection = "work-type-clothing-tags";
         public const string RecommendationPinsSection = "recommendation-pins";
         public const string RecommendationWeightsSection = "recommendation-weights";
         public const string SplitMergeOrderSection = "split-merge-order";
@@ -71,6 +73,7 @@ namespace OrderedWork
             new[]
             {
                 GeneralCoreSection,
+                AutoImportSection,
                 GeneralWorkControlSection,
                 GeneralProfilesSection,
                 GeneralDangerSection
@@ -79,6 +82,7 @@ namespace OrderedWork
             new[]
             {
                 WorkOrderSection,
+                WorkTypeClothingSection,
                 RecommendationPinsSection,
                 RecommendationWeightsSection,
                 SplitMergeOrderSection,

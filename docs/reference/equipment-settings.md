@@ -687,13 +687,25 @@ Missing mods and Defs:
 - planning/execution skips unresolved defs instead of creating a broken job (`DefDatabase.GetNamedSilentFail`, known alternatives still resolve, unresolved inventory groups remain visible with text fallback);
 - when the mod and Def are loaded again, the saved name resolves at its stored priority and becomes valid for decisions and execution.
 
-Save scope (T4/T5): each save stores its own local copy of the equipment sets plus the
+Save scope (T4/T5/T10): each save stores its own local copy of the equipment sets plus the
 WorkType→set assignment map in the additive `saveEquipmentConfig` Scribe block of
 `OrderedWorkGameComponent`; existing saves copy the current global library/profile once on
-load, new saves are seeded at `StartedNewGame`, and once the migration marker is set the save
-never re-syncs from global files. Runtime resolution/UI reads/writes these save-local copies
+load, new saves are seeded at `StartedNewGame` from the global Tags auto-import settings
+(None/Lista with optional WorkType include union/Todo), and once the migration marker is set
+the save never re-syncs from global files. New saves also keep an additive exact-name
+dangling fallback map (`workTypeClothingTagFallbacks`) for template names that were missing
+or not included; it resolves nothing while absent and reconnects when a local tag with that
+exact name is imported/recreated. Runtime resolution/UI reads/writes these save-local copies
 and only the explicit T6/T7 export/import dialogs read/update the fixed global
 `EquipmentSets` library.
+
+WorkType clothing template UI (Batch 3a): Config Mod → WorkType includes the one-tag-per-WorkType
+global template with an exact-global-library single-select picker plus None/Clear, a missing
+global name kept with the exact tooltip `no se encontró archivo con dicho nombre`, the
+advance notice that auto-import requires Tags Lista/Todo, and `Apply to current save` (enabled
+only with an active game; copies/reuses local tags, replaces template-covered assignments,
+reports missing names via temporary message + log, leaves non-template WorkTypes untouched,
+non-blocking and manually replaceable/clearable).
 
 Anchor overlap:
 

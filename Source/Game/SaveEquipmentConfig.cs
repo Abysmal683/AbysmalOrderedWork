@@ -20,6 +20,8 @@ namespace OrderedWork.Data
         public List<ScribedEquipmentSet> equipmentSets = new List<ScribedEquipmentSet>();
         public List<ScribedWorkTypeEquipmentSetEntry> workTypeEquipmentSetMap =
             new List<ScribedWorkTypeEquipmentSetEntry>();
+        public List<ScribedWorkTypeClothingTagFallbackEntry> workTypeClothingTagFallbacks =
+            new List<ScribedWorkTypeClothingTagFallbackEntry>();
 
         public void ExposeData()
         {
@@ -29,6 +31,8 @@ namespace OrderedWork.Data
             Scribe_Collections.Look(ref equipmentSets, "equipmentSets", LookMode.Deep);
             Scribe_Collections.Look(ref workTypeEquipmentSetMap, "workTypeEquipmentSetMap",
                 LookMode.Deep);
+            Scribe_Collections.Look(ref workTypeClothingTagFallbacks,
+                "workTypeClothingTagFallbacks", LookMode.Deep);
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 EnsureCollections();
@@ -44,6 +48,11 @@ namespace OrderedWork.Data
             if (workTypeEquipmentSetMap == null)
             {
                 workTypeEquipmentSetMap = new List<ScribedWorkTypeEquipmentSetEntry>();
+            }
+            if (workTypeClothingTagFallbacks == null)
+            {
+                workTypeClothingTagFallbacks =
+                    new List<ScribedWorkTypeClothingTagFallbackEntry>();
             }
         }
 
@@ -67,6 +76,15 @@ namespace OrderedWork.Data
                     equipmentSetId = entry.Value
                 })
                 .ToList();
+            workTypeClothingTagFallbacks =
+                (source.WorkTypeClothingTagFallbackMap ?? new Dictionary<string, string>())
+                .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+                .Select(entry => new ScribedWorkTypeClothingTagFallbackEntry
+                {
+                    workTypeDefName = entry.Key,
+                    tagName = entry.Value
+                })
+                .ToList();
         }
 
         /// <summary>Rebuilds and normalizes the pure local config from the DTO.</summary>
@@ -80,7 +98,9 @@ namespace OrderedWork.Data
                     .Where(set => set != null)
                     .Select(set => set.ToEquipmentSet())
                     .ToList(),
-                WorkTypeEquipmentSetMap = new Dictionary<string, string>(StringComparer.Ordinal)
+                WorkTypeEquipmentSetMap = new Dictionary<string, string>(StringComparer.Ordinal),
+                WorkTypeClothingTagFallbackMap =
+                    new Dictionary<string, string>(StringComparer.Ordinal)
             };
             foreach (ScribedWorkTypeEquipmentSetEntry entry in workTypeEquipmentSetMap
                 ?? new List<ScribedWorkTypeEquipmentSetEntry>())
@@ -97,6 +117,22 @@ namespace OrderedWork.Data
                 }
                 config.WorkTypeEquipmentSetMap[workType] = setId;
             }
+            foreach (ScribedWorkTypeClothingTagFallbackEntry entry in
+                workTypeClothingTagFallbacks
+                ?? new List<ScribedWorkTypeClothingTagFallbackEntry>())
+            {
+                if (entry == null)
+                {
+                    continue;
+                }
+                string workType = (entry.workTypeDefName ?? "").Trim();
+                string tagName = (entry.tagName ?? "").Trim();
+                if (workType.Length == 0 || tagName.Length == 0)
+                {
+                    continue;
+                }
+                config.WorkTypeClothingTagFallbackMap[workType] = tagName;
+            }
             SaveEquipmentConfigRules.Normalize(config);
             return config;
         }
@@ -111,6 +147,18 @@ namespace OrderedWork.Data
         {
             Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
             Scribe_Values.Look(ref equipmentSetId, "equipmentSetId", "");
+        }
+    }
+
+    public sealed class ScribedWorkTypeClothingTagFallbackEntry : IExposable
+    {
+        public string workTypeDefName = "";
+        public string tagName = "";
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref workTypeDefName, "workTypeDefName", "");
+            Scribe_Values.Look(ref tagName, "tagName", "");
         }
     }
 

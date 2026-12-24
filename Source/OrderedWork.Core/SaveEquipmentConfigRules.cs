@@ -5,6 +5,20 @@ using System.Linq;
 namespace OrderedWork.Core
 {
     /// <summary>
+    /// Result of resolving the new-save auto-import selection (Tags) against
+    /// the global library and WorkType clothing template.
+    /// </summary>
+    public sealed class NewSaveAutoImportResult
+    {
+        public List<string> ImportedTagNames { get; set; } = new List<string>();
+        public List<string> ReusedLocalTagNames { get; set; } = new List<string>();
+        public List<string> MissingSelectedTagNames { get; set; } = new List<string>();
+        public List<string> AppliedWorkTypes { get; set; } = new List<string>();
+        public List<string> FallbackWorkTypes { get; set; } = new List<string>();
+        public List<string> MissingTemplateTagNames { get; set; } = new List<string>();
+    }
+
+    /// <summary>
     /// Pure rules for the per-save equipment configuration: deep copy with
     /// normalization, WorkType assignment map operations and the one-time copy
     /// migration/seeding from the global library and active profile. Sources are
@@ -97,6 +111,30 @@ namespace OrderedWork.Core
             foreach (EquipmentSet? set in config.EquipmentSets)
             {
                 if (set != null && string.Equals(set.Id, target, StringComparison.Ordinal))
+                {
+                    EquipmentSet copy = set.Clone();
+                    copy.Normalize();
+                    return copy;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Returns a cloned save-local set whose exact trimmed name matches, or
+        /// null when absent. Comparisons are exact ordinal (no case folding).
+        /// </summary>
+        public static EquipmentSet? FindSetCopyByName(SaveEquipmentConfig? config, string? name)
+        {
+            string target = (name ?? "").Trim();
+            if (config?.EquipmentSets == null || target.Length == 0)
+            {
+                return null;
+            }
+            foreach (EquipmentSet? set in config.EquipmentSets)
+            {
+                if (set != null
+                    && string.Equals((set.Name ?? "").Trim(), target, StringComparison.Ordinal))
                 {
                     EquipmentSet copy = set.Clone();
                     copy.Normalize();
@@ -249,6 +287,134 @@ namespace OrderedWork.Core
             return CreateFromSource(sourceSets, workTypeAssignments, initialized: true);
         }
 
+        /// <summary>
+        /// Seeds a new save's local equipment config per the per-system Tags
+        /// auto-import settings: None copies nothing, List copies the selected
+        /// names and optionally unions exact WorkType template tag names, All
+        /// copies all global tags; matching copies preserve ids and deduplicate
+        /// by exact name/id. WorkType template entries whose tag resolves to an
+        /// included local copy seed the local map; missing/not-included entries
+        /// leave no assignment and keep an exact-name dangling fallback.
+        /// </summary>
+        public static NewSaveAutoImportResult SeedNewSaveFromAutoImport(
+            SaveEquipmentConfig? config,
+            IEnumerable<EquipmentSet>? globalLibrary,
+            AutoImportMode tagsMode,
+            IEnumerable<string>? selectedTagNames,
+            bool includeWorkTypeTags,
+            IEnumerable<WorkTypeClothingTag?>? template)
+        {
+            NewSaveAutoImportResult result = new NewSaveAutoImportResult();
+            if (config == null)
+            {
+                return result;
+            }
+            Normalize(config);
+            List<EquipmentSet> library = PrepareLibrarySets(globalLibrary);
+            List<string> availableNames = new List<string>();
+            foreach (EquipmentSet set in library)
+            {
+                string name = (set.Name ?? "").Trim();
+                if (name.Length > 0 && !AutoImportRules.ContainsExact(availableNames, name))
+                {
+                    availableNames.Add(name);
+                }
+            }
+            List<WorkTypeClothingTag> templateEntries =
+                WorkTypeClothingTagRules.Normalize(template);
+            List<string> templateNames = templateEntries
+                .Select(entry => entry.tagName)
+                .ToList();
+            List<string> selectedNames = AutoImportRules.ResolveSelection(
+                tagsMode, selectedTagNames, availableNames, templateNames,
+                includeWorkTypeTags);
+            foreach (string name in selectedNames)
+            {
+                if (!WorkTypeClothingTagRules.TagExists(availableNames, name)
+                    && !AutoImportRules.ContainsExact(result.MissingSelectedTagNames, name))
+                {
+                    result.MissingSelectedTagNames.Add(name);
+                }
+            }
+            foreach (string name in selectedNames)
+            {
+                EquipmentSet? source = FindLibraryByName(library, name);
+                if (source == null)
+                {
+                    continue;
+                }
+                if (FindSetCopyByName(config, name) != null
+                    || FindSetCopy(config, source.Id) != null)
+                {
+                    if (!AutoImportRules.ContainsExact(result.ReusedLocalTagNames, name))
+                    {
+                        result.ReusedLocalTagNames.Add(name);
+                    }
+                    continue;
+                }
+                EquipmentSet copy = source.Clone();
+                copy.Normalize();
+                UpsertSet(config, copy);
+                if (!AutoImportRules.ContainsExact(result.ImportedTagNames, name))
+                {
+                    result.ImportedTagNames.Add(name);
+                }
+            }
+            foreach (WorkTypeClothingTag entry in templateEntries)
+            {
+                EquipmentSet? local = FindSetCopyByName(config, entry.tagName);
+                bool included = AutoImportRules.ContainsExact(selectedNames, entry.tagName);
+                if (local != null && included)
+                {
+                    SetWorkTypeSetId(config, entry.workTypeDefName, local.Id);
+                    RemoveWorkTypeTagFallback(config, entry.workTypeDefName);
+                    result.AppliedWorkTypes.Add(entry.workTypeDefName);
+                    continue;
+                }
+                RemoveWorkTypeSetId(config, entry.workTypeDefName);
+                SetWorkTypeTagFallback(config, entry.workTypeDefName, entry.tagName);
+                result.FallbackWorkTypes.Add(entry.workTypeDefName);
+                if (!WorkTypeClothingTagRules.TagExists(availableNames, entry.tagName)
+                    && !AutoImportRules.ContainsExact(result.MissingTemplateTagNames,
+                        entry.tagName))
+                {
+                    result.MissingTemplateTagNames.Add(entry.tagName);
+                }
+            }
+            config.Initialized = true;
+            config.SchemaVersion = SaveEquipmentConfig.CurrentSchemaVersion;
+            Normalize(config);
+            return result;
+        }
+
+        private static List<EquipmentSet> PrepareLibrarySets(
+            IEnumerable<EquipmentSet>? globalLibrary)
+        {
+            return CopySets(globalLibrary)
+                .OrderBy(set => set.Name ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(set => set.Id ?? "", StringComparer.Ordinal)
+                .ToList();
+        }
+
+        private static EquipmentSet? FindLibraryByName(
+            List<EquipmentSet> library,
+            string? name)
+        {
+            string target = (name ?? "").Trim();
+            if (target.Length == 0)
+            {
+                return null;
+            }
+            foreach (EquipmentSet set in library)
+            {
+                if (string.Equals((set.Name ?? "").Trim(), target, StringComparison.Ordinal))
+                {
+                    return set;
+                }
+            }
+            return null;
+        }
+
         public static void Normalize(SaveEquipmentConfig? config)
         {
             if (config == null)
@@ -279,6 +445,8 @@ namespace OrderedWork.Core
             }
             config.EquipmentSets = sets;
             config.WorkTypeEquipmentSetMap = NormalizeWorkTypeMap(config.WorkTypeEquipmentSetMap);
+            config.WorkTypeClothingTagFallbackMap =
+                NormalizeFallbackMap(config.WorkTypeClothingTagFallbackMap);
         }
 
         /// <summary>
@@ -310,6 +478,16 @@ namespace OrderedWork.Core
                 result[workType] = setId;
             }
             return result;
+        }
+
+        /// <summary>
+        /// Normalizes the exact-name fallback map deterministically: trimmed
+        /// keys/values, blank entries dropped and ordinal key ordering.
+        /// </summary>
+        public static Dictionary<string, string> NormalizeFallbackMap(
+            IDictionary<string, string>? map)
+        {
+            return NormalizeWorkTypeMap(map);
         }
 
         public static string? LookupWorkTypeSetId(
@@ -355,15 +533,20 @@ namespace OrderedWork.Core
             {
                 return RemoveWorkTypeSetId(config, workType);
             }
+            bool changed = false;
             string? existing;
-            if (config.WorkTypeEquipmentSetMap.TryGetValue(workType, out existing)
-                && string.Equals((existing ?? "").Trim(), setId, StringComparison.Ordinal))
+            if (!config.WorkTypeEquipmentSetMap.TryGetValue(workType, out existing)
+                || !string.Equals((existing ?? "").Trim(), setId, StringComparison.Ordinal))
             {
-                return false;
+                config.WorkTypeEquipmentSetMap[workType] = setId;
+                changed = true;
             }
-            config.WorkTypeEquipmentSetMap[workType] = setId;
-            MarkChanged(config);
-            return true;
+            bool fallbackRemoved = RemoveFallbackEntry(config, workType);
+            if (changed || fallbackRemoved)
+            {
+                MarkChanged(config);
+            }
+            return changed;
         }
 
         public static bool RemoveWorkTypeSetId(
@@ -371,18 +554,150 @@ namespace OrderedWork.Core
             string? workTypeDefName)
         {
             string workType = (workTypeDefName ?? "").Trim();
-            if (config == null
-                || config.WorkTypeEquipmentSetMap == null
-                || workType.Length == 0)
+            if (config == null || workType.Length == 0)
             {
                 return false;
             }
-            bool removed = config.WorkTypeEquipmentSetMap.Remove(workType);
+            bool removed = config.WorkTypeEquipmentSetMap != null
+                && config.WorkTypeEquipmentSetMap.Remove(workType);
+            bool fallbackRemoved = RemoveFallbackEntry(config, workType);
+            if (removed || fallbackRemoved)
+            {
+                MarkChanged(config);
+            }
+            return removed;
+        }
+
+        public static string? LookupWorkTypeTagFallback(
+            SaveEquipmentConfig? config,
+            string? workTypeDefName)
+        {
+            string workType = (workTypeDefName ?? "").Trim();
+            if (config?.WorkTypeClothingTagFallbackMap == null || workType.Length == 0)
+            {
+                return null;
+            }
+            string? tagName;
+            if (!config.WorkTypeClothingTagFallbackMap.TryGetValue(workType, out tagName)
+                || string.IsNullOrWhiteSpace(tagName))
+            {
+                return null;
+            }
+            return tagName.Trim();
+        }
+
+        public static bool SetWorkTypeTagFallback(
+            SaveEquipmentConfig? config,
+            string? workTypeDefName,
+            string? tagName)
+        {
+            if (config == null)
+            {
+                return false;
+            }
+            config.WorkTypeClothingTagFallbackMap ??=
+                new Dictionary<string, string>(StringComparer.Ordinal);
+            string workType = (workTypeDefName ?? "").Trim();
+            if (workType.Length == 0)
+            {
+                return false;
+            }
+            string tag = (tagName ?? "").Trim();
+            if (tag.Length == 0)
+            {
+                return RemoveWorkTypeTagFallback(config, workType);
+            }
+            string? existing;
+            if (config.WorkTypeClothingTagFallbackMap.TryGetValue(workType, out existing)
+                && string.Equals((existing ?? "").Trim(), tag, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            config.WorkTypeClothingTagFallbackMap[workType] = tag;
+            MarkChanged(config);
+            return true;
+        }
+
+        public static bool RemoveWorkTypeTagFallback(
+            SaveEquipmentConfig? config,
+            string? workTypeDefName)
+        {
+            string workType = (workTypeDefName ?? "").Trim();
+            if (config?.WorkTypeClothingTagFallbackMap == null || workType.Length == 0)
+            {
+                return false;
+            }
+            bool removed = config.WorkTypeClothingTagFallbackMap.Remove(workType);
             if (removed)
             {
                 MarkChanged(config);
             }
             return removed;
+        }
+
+        private static bool RemoveFallbackEntry(SaveEquipmentConfig config, string workType)
+        {
+            return config.WorkTypeClothingTagFallbackMap != null
+                && config.WorkTypeClothingTagFallbackMap.Remove(workType);
+        }
+
+        /// <summary>
+        /// Resolves a WorkType's local set id: the T5 map link wins when present;
+        /// otherwise an exact-name fallback resolves against a local set created
+        /// later (manual import or recreated tag), yielding null while missing.
+        /// </summary>
+        public static string? ResolveWorkTypeSetId(
+            SaveEquipmentConfig? config,
+            string? workTypeDefName)
+        {
+            string workType = (workTypeDefName ?? "").Trim();
+            if (config == null || workType.Length == 0)
+            {
+                return null;
+            }
+            string? mapped = LookupWorkTypeSetId(config, workType);
+            if (!string.IsNullOrWhiteSpace(mapped))
+            {
+                return mapped;
+            }
+            string? fallback = LookupWorkTypeTagFallback(config, workType);
+            if (string.IsNullOrWhiteSpace(fallback))
+            {
+                return null;
+            }
+            EquipmentSet? local = FindSetCopyByName(config, fallback);
+            return local?.Id;
+        }
+
+        /// <summary>
+        /// Returns the normalized WorkType assignment map plus any exact-name
+        /// fallback entries reconnected to an existing local set; non-template
+        /// and unknown map values stay untouched.
+        /// </summary>
+        public static Dictionary<string, string> ResolveWorkTypeAssignments(
+            SaveEquipmentConfig? config)
+        {
+            Dictionary<string, string> result = NormalizeWorkTypeMap(
+                config?.WorkTypeEquipmentSetMap);
+            if (config == null)
+            {
+                return result;
+            }
+            Dictionary<string, string> fallbacks =
+                NormalizeWorkTypeMap(config.WorkTypeClothingTagFallbackMap);
+            foreach (KeyValuePair<string, string> entry in fallbacks)
+            {
+                if (result.ContainsKey(entry.Key))
+                {
+                    continue;
+                }
+                EquipmentSet? local = FindSetCopyByName(config, entry.Value);
+                if (local != null && !string.IsNullOrWhiteSpace(local.Id))
+                {
+                    result[entry.Key] = local.Id;
+                }
+            }
+            return NormalizeWorkTypeMap(result);
         }
 
         internal static void MarkChanged(SaveEquipmentConfig config)
