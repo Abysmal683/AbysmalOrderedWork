@@ -11,6 +11,7 @@ T2b implemented 2026-12-24 (suite 380, build/localization clean): missing-mod/ne
 T3 implemented 2026-12-24 (suite 389, build/localization clean): pure Core snapshot envelope models and equipment-set validation/planning complete; see §4.1 T3 and L6.
 T4 implemented 2026-12-24 (suite 397, build/localization clean): per-save equipment config container plus one-time copy migration/seeding for local equipment sets and the WorkType→set assignment map complete; see §4.1 T4 and L7.
 T5 implemented 2026-12-24 (suite 405, build/localization clean): save-local equipment store routing, explicit global library methods, runtime/UI WorkType→set resolution through the save-local map and lifecycle/cache invalidation complete; see §4.1 T5 and L8.
+Design refined — WorkType clothes/auto-import concept recorded; implementation paused for clarification (docs-only; see §7 and the L9 user message in the Log).
 
 ## Specs
 S1. Evaluate per-save local persistence of configuration (separate configuration per save/game so different colonies can vary) instead of only shared/mod-level config.
@@ -58,6 +59,14 @@ L7. T4 complete (2026-12-24; suite 397, build 0 warnings/0 errors, localization 
 L6. T3 complete (2026-12-24; suite 389, build 0 warnings/0 errors, localization 0/0). Added pure `Source/OrderedWork.Core/SnapshotModels.cs` (`SnapshotEnvelope` format `orderedwork.snapshot` schema 1 with optional `SnapshotSource` and `objects`, `SnapshotObject` kind `equipmentSet` schema 3 with `data`, `SnapshotAction` Copy/ReplaceContent/Skip, `SnapshotOperation` target/fresh id+name/set/`RequiresConfirmation`, `SnapshotPlan`, `SnapshotValidationResult`, `SnapshotWarning`/`SnapshotCode`; camelCase JSON names matching §3.1) and `Source/OrderedWork.Core/EquipmentSetSnapshotRules.cs` (pure `Validate` envelope/format/schema/kind/data rules with future/unsupported schema rejection, unknown-kind warnings, per-object equipmentSet schema rejection, null-object/missing-data safety, clone+`EquipmentSet.Normalize` with dropped-entry count warnings, known-def collection/predicate missing-def warnings by defName while keeping unknown entries; `BuildImportPlan` Copy with injectable fresh Guid factory and case-insensitive ` (Imported)`/` (Imported N)` readable unique names, ReplaceContent requiring a selected target and `confirmReplace` (unconfirmed preview marks `RequiresConfirmation` with no replacement content; confirmed keeps target Id/Name and replaces normalized content), Skip no-op, duplicate-name-safe `FindTarget`/`FindTargetById`/`FindTargetByName`, zero mutation/clones, no IO/static caches). Added `EquipmentSet.Clone()` and `EquipmentSetNaming.ImportedCopyName`. Tests added (9): `TestSnapshotEnvelopeValidation`, `TestSnapshotFutureSchemaRejected`, `TestSnapshotUnknownKindWarning`, `TestSnapshotUnknownDefsWarnedAndKept`, `TestSnapshotNormalizationSafety`, `TestSnapshotCopyPlanFreshGuidAndUniqueName`, `TestSnapshotReplaceContentRequiresConfirmation`, `TestSnapshotSkipAndInvalidPayloadNoMutation`, `TestSnapshotMissingOrEmptyNamesSafe`; RED missing snapshot types, then GREEN; 380→389 suite. No localization keys.
 
 L5. T2b complete (2026-12-24; suite 380, build 0 warnings/0 errors, localization 0/0). Audit found two real gaps beyond already-tolerant paths: (1) `EquipmentSet.Normalize` cleared `EquipInHand` for hand groups whose only defs came from an absent mod because `IsHandHomogeneous` conflated missing defs with known non-equippable defs; added the pure `EquipmentInventoryRules.IsDefResolved` seam (default true) and registered `EquipmentDefRules.HasThingDef` in the RimWorld adapter so unresolved defs are tolerated, existing known-non-equippable validation unchanged. (2) Pawn Required inventory cards dropped unknown-only groups when the display helper could not resolve a ThingDef and override reasons bailed on `item.Def == null`; `ExpectedInventoryEntry` now carries a text `DefName`, unresolved groups stay visible with fallback labels/no icon, override reasons and primary-ghost paths use the text name, and drag labels update live. Already-present tolerance was pinned by tests/source guards: cells/alternatives/inventory defNames survive normalize/JSON round-trip/execution order; Available (and editor inventory/weapon + pawn required-group Addable) enumerate resolved `DefDatabase` defs/catalog footprints only; Added Local/Global reorder through pure def-name rules and label/icon fallbacks; resolver skips unknown alternatives while keeping known fallbacks, reports conflicts without throwing, and selects the returning def; stock/inventory/primary execution paths use `GetNamedSilentFail` and skip unresolved defs. Tests: `TestEquipmentSetNormalizePreservesUnknownDefs`, `TestMissingDefHandGroupRoundtrip` (RED normalize/round-trip hand mark), `TestUnknownDefsRemainReorderable`, `TestEquipmentResolverMissingDefTolerance`, `TestMissingDefRequiredGroupSourceGuard` (RED hidden required card guard), `TestMissingDefToleranceSourceGuards`, `TestMissingDefExecutionSourceGuards` (RED def presence registration), 373→380 suite. No new localization keys (parity 0/0).
+
+L9. User (verbatim; docs-only clarification request, no implementation):
+> confirmado la persistencia por guardado, aun no implementes:
+> tambien evalue el caso de worktype clothes: consideraria que ese elemento tenga un ajuste mas interesante.
+> 1. en worktype tab habra una seccion de compatibilidad con clothes en config mod. la idea es desde ese punto asignar de manera dinamica por partida nueva los tags que llevara el worktypes, igual que los colores. se puede quitar, cambiar, agregar. la condicion es que debe existir en global tag, y si ese global se llega a borrar, solamente se resuelve no colocando nada, conserva el anterior nombre pero con tooltip indicando que no se encontro archivo con dicho nombre, asi si se crea uno parecido, se reconecta, recalco que si no existia en local por importar, automaticamente se importa el tag en la partida recien creada y se avisa de antemano, que se necesita lista o automatico para que funcione esta opcion.
+> asi si un jugador lo quiere limpio al crear, no le estorba, y si solo quiere una funcionalidad o ambas, puede activarlas individualmente.
+> creo que me enrede un poco. pero el concepto era que el auto import de tag y en worktypes no se pelearan, el jugador puede decidir lista, todo, nada de import automatico y aparte decidir si importar los tag para worktype solamente. o todo juntos.
+> primero desenglosa esto antes que siga explicando otros elementos.
 
 ---
 
@@ -455,3 +464,78 @@ Truly remaining details (to settle inside the named task, not blockers):
 - §5.2 open note on import name collision is superseded by L4 #6: unique readable suffix or player-typed validated name; shared validation blocks button, temporary notification, red border.
 - L3's "config-from-other-players as separate future feature" is folded into T11 per L4 #2/#9 (full global config export/import integrated with the current Mod Config save system).
 - Old §4.2 T8/T9/T10 task ids are superseded by §4.1 T8..T12.
+
+---
+
+## 7. WorkType clothes compatibility + auto-import (concept clarified, pending user confirmation)
+
+Design-only note recorded from the L9 user message (see Log; docs-only, no code, schema, store, localization, tests or other docs changed). Implementation is paused for clarification of §7.6. This section sits on top of the L4-locked plan (§6) and only separates the layers so auto-import and the WorkType clothes compatibility do not conflict; it does not change the per-save model already implemented in T4/T5 (local copies authoritative; save-local `WorkType → setId` map; existing saves already migrated once).
+
+### 7.1 Layer A — Global tag library (source only)
+
+- Equipment Sets (UI "tags"/layers) live in the fixed shared global folder `Config/OrderedWork/EquipmentSets/<id>.json` (schema 3), as already specified in §3.1/§3.7 and D5/D7. Nothing changes here.
+- The global library is a **reusable source pool**: new-save auto-import and manual import (§3.7/§5.2) read from it; a save's local copies are independent (`copy-on-import`, §2.2) and never live-linked back to global files.
+- Deleting or replacing a global tag file only affects future picks/new saves; already-imported save-local copies are untouched.
+- Global tag identity is its `EquipmentSet.Id`/file; the compatibility template in §7.2 references global tags by **name**, not `Guid`.
+
+### 7.2 Layer B — Global WorkType→clothes compatibility template (Config Mod → WorkType tab)
+
+- **Surface:** a new section inside the existing Config Mod → WorkType tab (`SettingsModuleTab.WorkType`, `Source/Mod/OrderedWorkMod.SettingsTabs.cs`), analogous to the WorkType colors editor (`workTypeColors` in the global `OrderedWorkSettings` XML, `UI/Palette/WorkTypeColorRegistry.cs`). Per WorkType row the player can **add, change or remove** a clothes tag; no selection = no compatibility tag for that WorkType.
+- **Purpose:** from that single point assign, dynamically **per new save** ("por partida nueva"), which tag each WorkType carries — the clothes counterpart of WorkType colors.
+- **Identity = tag NAME (name reference, not `Guid`):** the template stores the WorkType defName plus the referenced tag **name**. Because it is a name reference, recreating (or adding) a global tag with that same name reconnects the entry automatically, without re-picking.
+- **Pick precondition:** a tag can only be assigned if a global tag with that name currently exists in the global library (§7.1).
+- **Deleted global tag (graceful dangling):** if the global tag later disappears, the template row **keeps the previous name** (never silently cleared) and simply **resolves to no tag**; a hover tooltip shows the exact warning text `no se encontró archivo con dicho nombre` (EN/ES/ES-LatAm localization key, no raw string). If a global tag with that name reappears, the entry reconnects on its own.
+- **Scope boundary (important):** this is a **global template applied when creating a new save** — it is *not* live editing of existing saves. Existing saves keep their own local `WorkType → setId` map (T4/T5); editing the template or global tags never retroactively rewrites an existing save. UI copy must state this scope (same concern as the "Scope confusion (global vs save)" risk in §4.2).
+- **Storage (proposed shape):** a global ModSettings list alongside `workTypeColors` (e.g., WorkType defName → tag name entries) rather than in the per-save container; the save stores only the resolved local map that already exists (`SaveEquipmentConfig.WorkTypeEquipmentSetMap`, Scribe `workTypeEquipmentSetMap`). Exact schema/normalization belongs to the implementation task and depends on §7.6 (2)/(5).
+- Note: T5 currently has an in-game WorkType→set assignment path into the save-local map; this template is a separate global source used at new-save creation and must not be confused with (or overwrite) that save-local map.
+
+### 7.3 Layer C — New-save auto-import and separation of concerns
+
+- **Auto-import settings (L4 D3/D4, T10):** per importable system — **Tags (clothes)**, **Scheduler**, **Focus** — an independent global setting with mode `All` (import all) / `List` (import selected list) / `None` (no automatic import), plus the selectable item list for `List`. **Work has no import** (L4 #4). Manual import stays available regardless of mode.
+- **Dependency:** WorkType compatibility needs the referenced tags present locally in the new save, so it only works automatically when the **Tags** mode is `List` or `All`. The Config Mod UI must warn this **in advance** ("se avisa de antemano") next to the compatibility section and/or the Tags auto-import setting.
+- **Separation of concerns (the user's "que el auto import de tag y en worktypes no se peleen"):**
+  - **Auto-import** decides **what enters** the new save's local tag library.
+  - **WorkType compatibility** decides **which of those local tags get assigned** to WorkTypes (seeding the save-local `WorkType → setId` map at creation).
+  - Neither overrides or removes the other: the compatibility layer only ensures/uses tags from the global library (never deletes or filters the auto-import result), and a missing global tag produces a warning plus **no assignment**, nothing else.
+- **Pre-creation preview (proposed):** Config Mod shows plainly what a new save would receive (selected-list tags, compatibility tags, deduplicated union) so a player who wants a clean save can take nothing, and one who wants only one feature or both can enable them individually ("puede activarlas individualmente").
+
+### 7.4 Layer D — Combining modes (proposed interpretation, to confirm)
+
+| Tags mode | Compatibility auto-import option | Tags copied into the new save | WorkType map seeded in the new save |
+|---|---|---|---|
+| `All` | (no list involved) | All global tags | Every compatibility entry whose global tag exists by name; missing global names stay warned and unassigned |
+| `List` | **enabled** | Checked list tags **∪** tags referenced by compatibility entries (union, deduplicated by tag name) | Entries whose referenced tag is in that union |
+| `List` | **disabled** | Checked list tags only | Only entries whose referenced tag is already in the checked list (tag present ⇒ mapping resolves); no compatibility-driven tag is added |
+| `None` | inactive/disabled with notice | No automatic tag import | No compatibility-driven import and no seeded assignment; the save can still import tags manually later (T6/T7) |
+
+- **User's two intents map directly:** *"solo tags para WorkType"* = `List` with an **empty checked list** + the compatibility auto-import option enabled (only compatibility-referenced tags enter); *"todo junto"* = `List` with both a checked list and the option enabled, or `All`.
+- **`None` mode details:** the compatibility auto-import option is shown **inactive/disabled with a notice explaining it needs List or All**; the global template entries stay visible/editable; a new save gets no automatic tags or map seeding. (Whether the new save locally keeps dangling names so a later manual import/recreated tag reconnects is proposed in §7.5 and left open in §7.6 (3).)
+- **Independent per-system settings:** Tags, Scheduler and Focus each keep their own mode/list; Work has no import. The compatibility auto-import option belongs only to the Tags × WorkType interaction.
+
+### 7.5 Layer E — New-save lifecycle behavior (`StartedNewGame`)
+
+On new-save creation (T4 seeding path, extended by T10):
+
+1. Read the global auto-import settings (mode per system, Tags checked list, compatibility auto-import option) and the global WorkType compatibility template.
+2. Apply the mode per system for seeding the save-local library, per §7.4 (All / List / None).
+3. For the WorkType compatibility layer, select entries whose referenced global tag **exists** and whose tag is **included** by the mode/list/option combination in §7.4.
+4. For each selected entry: ensure the tag exists as a save-local copy (reuse the T4/T5 copy path, preserving ids; if the tag was already imported by the list/all step, reuse that copy, do not duplicate) and seed the local `WorkType → setId` map to that local copy's id via the existing save-local assignment rules.
+5. For an entry whose global tag is missing at creation: no assignment is written; the template keeps the name with the missing-tag warning.
+6. After creation everything is save-local: later global template edits, global tag deletions or recreated global tags do not retroactively alter the save; in-game WorkType→set edits write only the local map (T5 behavior unchanged).
+7. **Existing saves:** already covered by the T4/T5 one-time local copy migration ("existing saves' local WorkType→set maps stay their own", never re-synced). This template section governs **new saves**; the name-based template could later serve as an optional migration source if a user action asks for it, but that is not decided here.
+
+### 7.6 Layer F — Open confirmation points (pending user confirmation; implementation paused)
+
+1. **Auto-import UI shape:** three modes per system (`All`/`List`/`None`) plus an **independent checkbox** "also auto-import tags assigned to WorkTypes" in the WorkType tab, **or** a **fourth mode** "Solo WorkType" (import only tags referenced by the compatibility template)? Also confirm the assumption in §7.4 that with the checkbox off in `List` mode, a mapped tag already present via the checked list still seeds the local WorkType map.
+2. **Name identity / reconnect rule:** case sensitivity and normalization used to match a template tag name against a global tag name (e.g., exact ordinal vs case-insensitive/trimmed), applied consistently in the compatibility editor and at new-save resolution.
+3. **Dangling name at save creation:** when the global tag is missing at new-save creation, should the **new save** keep the dangling name locally (so it reconnects after a later manual import or recreated tag), or is the missing state kept only in the global template?
+4. **Existing saves:** does WorkType compatibility apply **only to new saves**, or should an existing save also get an explicit per-save "apply/re-apply compatibility + import missing tags" button (manual, with confirmation)?
+5. **Local WorkType map schema for dangling names:** T5 stores only `WorkType → setId` (`SaveEquipmentConfig.WorkTypeEquipmentSetMap`, Scribe `workTypeEquipmentSetMap`); keeping a dangling name locally needs additive name-fallback/dangling-name fields or rules (normalized in `LoadingVars`/`PostLoadInit`, additive Scribe only). Proposed, **not implemented**; required only if point 3 chooses local dangling names.
+
+### 7.7 Errata reconciling earlier sections
+
+- **§3.9 / §4.1 T4/T10 new-save seeding:** remains "per-system auto-import mode (All / List / None)". Clarification from the L9 user message: Tags `List` may be **extended** by the WorkType compatibility auto-import option and `All` likewise feeds the compatibility mapping (§7.4); `None` disables the compatibility auto-import with a notice. The global template is a **name-based** source for new saves only; the per-save map remains `WorkType defName → setId` (T5) and existing saves' maps are never re-seeded.
+- **§4.1 T10 scope** (Mod Config dedicated auto-import section): the auto-import section must also show the WorkType-compatibility dependency (needs `List` or `All`; disabled in `None` with a notice) and the pre-creation union preview (§7.3); the compatibility **editor** itself lives in the Config Mod → WorkType tab (§7.2), not inside the auto-import section.
+- **L4 D4 / #4 ("Work has no preset import")** is unchanged and not contradicted: the WorkType compatibility template is not a Work preset import; it is a tag→WorkType assignment template that only consumes tags eligible for import.
+- **§4.2 risk "Scope confusion (global vs save)":** the WorkType compatibility section is a third global surface (with Mod settings), so its UI copy must state it applies to **new saves only** and does not edit existing saves (same rule as the other global surfaces).
+- **§2.1 row 10 / §3.3 WorkType link notes:** no change to the per-save link implemented in T4/T5; a global name-based template layer is added on top as a new-save source only. Nothing here changes T3–T5, S1–S3, or the L4-locked order; no code was changed.
