@@ -1,7 +1,8 @@
 # Detail panel selection sync
 
-Status: Implemented in code/tests — pending in-game runtime validation.
-Audited 2026-12-24 (current suite 372, build/localization clean): pure rule + UI wiring complete; only user in-game runtime check remains.
+Status: Implemented in code/tests — runtime validated by user on latest DLL (2026-12-24).
+Audited 2026-12-24 (current suite 372 at initial delivery, build/localization clean): pure rule + UI wiring complete; runtime in-game validation confirmed by user on the latest DLL ("sobre los dll actuales, ya probe y funcionan correctamente toda las pruebas indicadas").
+Follow-up 2026-12-24 (current suite 373, build/localization clean): `<`/`>` navigation tooltips append the current vanilla bound hotkey with plain fallback.
 
 ## Specs
 
@@ -20,8 +21,9 @@ Audited 2026-12-24 (current suite 372, build/localization clean): pure rule + UI
 - [x] T3. Update docs and test counts — S1–S5. Route: inline.
   - Updated `docs/reference/work-control.md`, `docs/how-to/use-work-control.md`, `docs/reference/features.md`, `docs/README.md`, `README.md`, `STATUS.md`, `CHECKLIST.md` and `CHANGELOG.md`; suite 372.
 - [x] T4. Verify: `pwsh scripts/verify.ps1` passed with build 0 warnings / 0 errors, 372/372 tests and localization 0 errors / 0 warnings. No commit/DLL copy.
-- [ ] T5. Runtime in-game validation: switch colonists with vanilla Next/Previous colonist hotkeys while Details is open and confirm the panel follows both ways without flicker or reselect loop.
+- [x] T5. Runtime in-game validation: switch colonists with vanilla Next/Previous colonist hotkeys while Details is open and confirm the panel follows both ways without flicker or reselect loop. Route: user-confirmed 2026-12-24 on latest DLL ("sobre los dll actuales, ya probe y funcionan correctamente toda las pruebas indicadas").
 
 ## Log
 
 - L1: 2026-12-24 — implemented bidirectional detail selection follow per S1–S5. `DetailSelectionSyncRules.ShouldFollowSelection(syncSuppressed, selectedCount, selectedIsPawn, selectedIsEligibleColonist, selectedIsCurrentPawn)` returns true only for `!syncSuppressed && selectedCount == 1 && selectedIsPawn && selectedIsEligibleColonist && !selectedIsCurrentPawn`. `Dialog_WorkControlDetails.SyncDetailPawnToWorldSelection()` runs at the start of `DoWindowContents` before the unavailable-pawn guard, reads `Find.Selector.SelectedObjects`/`SingleSelectedThing as Pawn`, shares `IsDetailColonist` with `BuildDetailPawnList`, and calls `ApplyPawn(selectedPawn!, selectWorld: false)`. `SetPawn` delegates to `ApplyPawn(selected, selectWorld: true)`, which resets `workPanel`, schedule, focus, equipment, zone state and scrolls, rebuilds the list/index and wraps `Find.Selector.ClearSelection()`/`Select` in `syncingDetailSelection` try/finally. Test-first RED (CS0103 missing rule) then GREEN: build 0 warnings / 0 errors, 372/372 tests, `pwsh scripts/verify.ps1` localization 0 errors / 0 warnings. No new localization keys; no static caches; no commit/DLL copy.
+- L2: 2026-12-24 — user runtime approval on latest DLL: all indicated tests work correctly. Follow-up request: make Details navigation button tooltips more explicit that the action also works via hotkeys/access keys. Implemented `Source/OrderedWork.Core/DetailNavigationTooltipRules.cs` (`FormatTooltip` with blank/invalid fallback), `UiKeyBindings.BoundKeyLabel` (reads live `KeyBindingDef.MainKeyLabel`/`MainKey` from current `KeyPrefs`; null/unbound/blank/exception fallback), and `Dialog_WorkControlDetails.DrawPawnNavigation` uses `KeyBindingDefOf.PreviousColonist`/`NextColonist` + localized `OrderedWork.Main.HotkeyTip` (EN `{0} (hotkey: {1})`, ES/ES-LatAm `{0} (tecla rápida: {1})`) for `<`/`>`, leaving Find tooltip and navigation behavior unchanged. Test-first `TestDetailNavigationHotkeyTooltips` observed RED (CS0103 missing rule) then GREEN: 373/373 tests, localization 0/0 (`pwsh scripts/verify.ps1`).

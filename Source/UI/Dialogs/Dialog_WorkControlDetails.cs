@@ -304,8 +304,18 @@ namespace OrderedWork.UI
                 {
                     StepPawn(1);
                 }
-                TooltipHandler.TipRegion(left, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Previous", "Previous colonist"));
-                TooltipHandler.TipRegion(right, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Next", "Next colonist"));
+                string hotkeyFormat = OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.Main.HotkeyTip", "{0} (hotkey: {1})");
+                string previousTooltip = DetailNavigationTooltipRules.FormatTooltip(
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Previous", "Previous colonist"),
+                    hotkeyFormat,
+                    UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.PreviousColonist));
+                string nextTooltip = DetailNavigationTooltipRules.FormatTooltip(
+                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Next", "Next colonist"),
+                    hotkeyFormat,
+                    UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.NextColonist));
+                TooltipHandler.TipRegion(left, previousTooltip);
+                TooltipHandler.TipRegion(right, nextTooltip);
                 TooltipHandler.TipRegion(search, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.SearchTip", "Search another colonist without closing details"));
             }
             finally

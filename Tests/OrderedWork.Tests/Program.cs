@@ -477,6 +477,8 @@ namespace OrderedWork.Tests
                 TestPanelSizeMigrationGuards);
             Run("Detail panel selection follows only a single eligible different colonist",
                 TestDetailSelectionSyncRules);
+            Run("Detail navigation tooltips include the current bound hotkey with label fallback",
+                TestDetailNavigationHotkeyTooltips);
             Run("Ui spacing standard keeps constants, shared defaults and audit markers",
                 TestUiSpacingContractGuard);
 
@@ -11405,6 +11407,77 @@ namespace OrderedWork.Tests
                 "details window reads the single selected pawn from the selector");
             Assert(details.IndexOf("selectWorld: false", StringComparison.Ordinal) >= 0,
                 "world-selection follow applies the pawn without reselecting the world");
+        }
+
+        private static void TestDetailNavigationHotkeyTooltips()
+        {
+            AssertEqual("Previous colonist (hotkey: ,)",
+                DetailNavigationTooltipRules.FormatTooltip(
+                    "Previous colonist", "{0} (hotkey: {1})", ","));
+            AssertEqual("Colono anterior (tecla rápida: ,)",
+                DetailNavigationTooltipRules.FormatTooltip(
+                    "Colono anterior", "{0} (tecla rápida: {1})", " , "));
+            AssertEqual("Next colonist",
+                DetailNavigationTooltipRules.FormatTooltip(
+                    "Next colonist", "{0} (hotkey: {1})", null));
+            AssertEqual("Next colonist",
+                DetailNavigationTooltipRules.FormatTooltip(
+                    "Next colonist", "{0} (hotkey: {1})", "  "));
+            AssertEqual("Find",
+                DetailNavigationTooltipRules.FormatTooltip(
+                    "Find", "{0} (hotkey: {1})", ""));
+
+            string root = FindRepoRoot();
+            string details = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.cs"));
+            Assert(details.IndexOf("OrderedWork.Main.HotkeyTip", StringComparison.Ordinal) >= 0,
+                "details navigation tooltip uses the localized hotkey format key");
+            Assert(details.IndexOf("DetailNavigationTooltipRules.FormatTooltip",
+                    StringComparison.Ordinal) >= 0,
+                "details navigation tooltip formats the base label and bound key");
+            Assert(details.IndexOf("UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.PreviousColonist)",
+                    StringComparison.Ordinal) >= 0
+                && details.IndexOf("UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.NextColonist)",
+                    StringComparison.Ordinal) >= 0,
+                "details navigation resolves the live vanilla Previous/Next colonist bindings");
+            Assert(details.IndexOf("OrderedWork.Main.Previous", StringComparison.Ordinal) >= 0
+                && details.IndexOf("OrderedWork.Main.Next", StringComparison.Ordinal) >= 0,
+                "details navigation keeps the base Previous/Next colonist labels");
+            Assert(details.IndexOf("StepPawn(-1)", StringComparison.Ordinal) >= 0
+                && details.IndexOf("StepPawn(1)", StringComparison.Ordinal) >= 0,
+                "details navigation buttons keep their step behavior");
+            Assert(details.IndexOf("OrderedWork.Main.SearchTip", StringComparison.Ordinal) >= 0,
+                "details Find tooltip stays unchanged");
+            Assert(details.IndexOf("KeyCode.Comma", StringComparison.Ordinal) < 0
+                && details.IndexOf("KeyCode.Period", StringComparison.Ordinal) < 0,
+                "details navigation does not hardcode the vanilla keys");
+
+            string bindings = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
+                "UiKeyBindings.cs"));
+            Assert(bindings.IndexOf("BoundKeyLabel(KeyBindingDef? def)", StringComparison.Ordinal) >= 0
+                && bindings.IndexOf("def.MainKeyLabel", StringComparison.Ordinal) >= 0
+                && bindings.IndexOf("KeyPrefs.KeyPrefsData", StringComparison.Ordinal) >= 0
+                && bindings.IndexOf("KeyCode.None", StringComparison.Ordinal) >= 0,
+                "UiKeyBindings reads the actual current bound key label with safe fallback");
+
+            string[] expected =
+            {
+                "English:{0} (hotkey: {1})",
+                "Spanish:{0} (tecla rápida: {1})",
+                "SpanishLatin:{0} (tecla rápida: {1})"
+            };
+            foreach (string entry in expected)
+            {
+                int split = entry.IndexOf(':');
+                string language = entry.Substring(0, split);
+                string value = entry.Substring(split + 1);
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                string tag = "<OrderedWork.Main.HotkeyTip>" + value
+                    + "</OrderedWork.Main.HotkeyTip>";
+                Assert(loc.IndexOf(tag, StringComparison.Ordinal) >= 0,
+                    "localization " + language + " defines the exact hotkey tooltip format");
+            }
         }
 
         private static void TestUiSpacingContractGuard()

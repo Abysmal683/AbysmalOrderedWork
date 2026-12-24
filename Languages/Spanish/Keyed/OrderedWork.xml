@@ -156,6 +156,7 @@
   <OrderedWork.Main.Find>Buscar</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Colono anterior</OrderedWork.Main.Previous>
   <OrderedWork.Main.Next>Colono siguiente</OrderedWork.Main.Next>
+  <OrderedWork.Main.HotkeyTip>{0} (tecla rápida: {1})</OrderedWork.Main.HotkeyTip>
   <OrderedWork.Main.SearchTip>Buscar otro colono sin cerrar los detalles</OrderedWork.Main.SearchTip>
   <OrderedWork.Common.Any>Cualquiera</OrderedWork.Common.Any>
   <OrderedWork.Common.Clear>Limpiar</OrderedWork.Common.Clear>

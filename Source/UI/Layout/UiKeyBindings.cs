@@ -1,3 +1,4 @@
+using System;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -32,6 +33,25 @@ namespace OrderedWork.UI.Layout
         internal static bool Increment10x => IsDown(KeyBindingDefOf.ModifierIncrement_10x);
 
         internal static bool Increment100x => IsDown(KeyBindingDefOf.ModifierIncrement_100x);
+
+        /// <summary>
+        /// Actual current key label for a vanilla binding (using its configured
+        /// slot A/B fallback), or null when unbound/unavailable.
+        /// </summary>
+        internal static string? BoundKeyLabel(KeyBindingDef? def)
+        {
+            if (def == null || KeyPrefs.KeyPrefsData == null) return null;
+            try
+            {
+                if (def.MainKey == KeyCode.None) return null;
+                string label = def.MainKeyLabel;
+                return string.IsNullOrWhiteSpace(label) ? null : label.Trim();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
 
         /// <summary>Actual Shift modifier used by vanilla multi-selection.</summary>
         internal static bool SelectMultiple => Event.current != null && Event.current.shift;

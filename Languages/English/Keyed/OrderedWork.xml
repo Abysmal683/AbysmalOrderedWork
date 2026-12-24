@@ -156,6 +156,7 @@
   <OrderedWork.Main.Find>Find</OrderedWork.Main.Find>
   <OrderedWork.Main.Previous>Previous colonist</OrderedWork.Main.Previous>
   <OrderedWork.Main.Next>Next colonist</OrderedWork.Main.Next>
+  <OrderedWork.Main.HotkeyTip>{0} (hotkey: {1})</OrderedWork.Main.HotkeyTip>
   <OrderedWork.Main.SearchTip>Search another colonist without closing details</OrderedWork.Main.SearchTip>
   <OrderedWork.Common.Any>Any</OrderedWork.Common.Any>
   <OrderedWork.Common.Clear>Clear</OrderedWork.Common.Clear>
