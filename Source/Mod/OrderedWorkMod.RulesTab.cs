@@ -58,16 +58,6 @@ namespace OrderedWork
                 list.Label(ConfigText("OrderedWork.Config.Rules.WorkOrderInfo",
                     "Work type order (top = first). Drag rows to reorder:"));
                 workOrderRulesPanel.Draw(list, this, activeProfileName);
-                if (WorkTypeColorRegistry.HasAnyOverride)
-                {
-                    list.Gap(UiSpacing.RowPadding);
-                    DrawColorResetButton(list,
-                        "OrderedWork.Config.Rules.ResetWorkTypeColors",
-                        "Reset WorkType colors",
-                        "OrderedWork.Config.Rules.ResetWorkTypeColorsTip",
-                        "Restore every WorkType color override to its default deterministic color.",
-                        WorkTypeColorRegistry.ClearAllOverrides);
-                }
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -220,7 +210,7 @@ namespace OrderedWork
         private void DrawSkillTintColorsSection(Listing_Standard list)
         {
             list.Label(ConfigText("OrderedWork.Config.Rules.SkillTintInfo",
-                "Work Control and Work Panel skill/passion border colors. Click a swatch to choose its color; right-click resets that stop. Changes apply live."));
+                "Work Control and Work Panel skill/passion border colors. Click a swatch (left or right) to choose its color. Use Reset skill capacity colors to restore defaults. Changes apply live."));
             string[] labelKeys =
             {
                 "OrderedWork.Config.Rules.SkillTintLowest",
@@ -243,7 +233,7 @@ namespace OrderedWork
                 UiBorder.Draw(swatch, UiBorderStyle.Standard, false, Mouse.IsOver(swatch));
                 TooltipHandler.TipRegion(swatch, ConfigText(
                     "OrderedWork.Config.Rules.SkillTintSwatchTip",
-                    "Click the swatch to choose this stop's color. Right-click to reset it to the default color."));
+                    "Click the swatch (left or right) to choose this stop's color. Use Reset skill capacity colors to restore defaults."));
                 if (Widgets.ButtonInvisible(swatch))
                 {
                     OpenSkillTintColorPicker(stop);
@@ -252,7 +242,7 @@ namespace OrderedWork
                 else if (Mouse.IsOver(swatch) && Event.current.type == EventType.MouseDown
                     && Event.current.button == 1)
                 {
-                    WorkTypeTintRegistry.ClearOverride(stop);
+                    OpenSkillTintColorPicker(stop);
                     Event.current.Use();
                 }
             }

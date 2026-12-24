@@ -108,7 +108,7 @@ namespace OrderedWork
                 UiBorder.Draw(swatch, UiBorderStyle.Standard, false,
                     !dragging && Mouse.IsOver(swatch));
                 bool swatchClicked = false;
-                bool swatchReset = false;
+                bool swatchRightClick = false;
                 if (!dragging)
                 {
                     swatchClicked = Widgets.ButtonInvisible(swatch);
@@ -116,26 +116,21 @@ namespace OrderedWork
                         && Event.current.type == EventType.MouseDown
                         && Event.current.button == 1)
                     {
-                        swatchReset = true;
+                        swatchRightClick = true;
                     }
                 }
-                if (swatchClicked)
+                if (swatchClicked || swatchRightClick)
                 {
                     OpenColorPicker(type);
                     Event.current.Use();
                 }
-                else if (swatchReset)
-                {
-                    WorkTypeColorRegistry.ClearOverride(type.defName);
-                    Event.current.Use();
-                }
-                bool swatchHandled = swatchClicked || swatchReset;
+                bool swatchHandled = swatchClicked || swatchRightClick;
                 if (!dragging)
                 {
                     TooltipHandler.TipRegion(row, OrderedWorkMod.WorkTypeTooltip(type.defName));
                     TooltipHandler.TipRegion(swatch, OrderedWorkMod.ConfigText(
                         "OrderedWork.Config.Rules.WorkTypeColorSwatchTip",
-                        "Click the swatch to choose this WorkType's color. Right-click to reset it to the default color."));
+                        "Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults."));
                 }
                 bool changed = i >= baseline.Count || draft[i] != baseline[i];
                 if (changed)
@@ -193,7 +188,7 @@ namespace OrderedWork
             list.Gap(UiSpacing.Pad);
             Rect buttons = list.GetRect(PresetDialogMetrics.ActionRowHeight);
             bool changedOrder = !draft.SequenceEqual(baseline);
-            int action = UiPresetDialog.DrawActionRow(buttons, new[]
+            List<PresetDialogButton> actions = new List<PresetDialogButton>
             {
                 UiPresetDialog.Button(
                     OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order"),
@@ -218,7 +213,15 @@ namespace OrderedWork
                         : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order already matches reference.json."),
                     canRestore,
                     restorePending ? UiColors.ConfirmDanger : (Color?)null, 170f)
-            });
+            };
+            if (WorkTypeColorRegistry.HasAnyOverride)
+            {
+                actions.Add(UiPresetDialog.Button(
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ResetWorkTypeColors", "Reset WorkType colors"),
+                    OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ResetWorkTypeColorsTip", "Restore every WorkType color override to its default deterministic color."),
+                    true, null, 170f));
+            }
+            int action = UiPresetDialog.DrawActionRow(buttons, actions);
             if (action == 0)
             {
                 Apply(host, activeProfile);
@@ -241,6 +244,10 @@ namespace OrderedWork
                 {
                     restorePending = true;
                 }
+            }
+            else if (action == 3)
+            {
+                WorkTypeColorRegistry.ClearAllOverrides();
             }
 
             list.Gap(UiSpacing.Pad);

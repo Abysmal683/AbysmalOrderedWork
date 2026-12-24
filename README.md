@@ -4,7 +4,7 @@ Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and Work
 
 Mod Settings is organized into six module-centered tabs: **General**, **Equipment**, **WorkType**, **Focus**, **Zones** and **Advanced**. Tab selection and per-tab scroll state are session-only.
 
-Clothing and equipment views use a shared quality color system: opaque quality-tinted card/cell backgrounds plus colored quality labels, with seven readable palette slots, deterministic extras for higher slots and optional Mod Settings overrides. Config Mod → Equipment → `Quality colors` lets you customize any quality slot (click swatch for the shared color wheel, right-click resets that slot, reset-all when overrides exist); Config Mod → WorkType lets you customize WorkType colors (row swatches) and the five skill capacity border colors (Lowest, Low, Mid, High, Above cap).
+Clothing and equipment views use a shared quality color system: opaque quality-tinted card/cell backgrounds plus colored quality labels, with seven readable palette slots, deterministic extras for higher slots and optional Mod Settings overrides. Config Mod → Equipment → `Quality colors` lets you customize any quality slot (either mouse button on a swatch opens the shared color wheel, reset-all when overrides exist); Config Mod → WorkType lets you customize WorkType colors (row swatches; `Reset WorkType colors` sits in the work-order action row) and the five skill capacity border colors (Lowest, Low, Mid, High, Above cap).
 
 It does not delete WorkTypes or WorkGivers.
 

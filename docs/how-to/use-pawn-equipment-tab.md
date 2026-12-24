@@ -51,7 +51,7 @@ Quality is recognizable at a glance through opaque quality-tinted card backgroun
 - **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button is tinted with the matching quality color (no dot).
 - **Expected/Required plan cards** have no concrete Thing quality and stay on the default `UiColors.Card` background.
 
-Backgrounds blend the quality color into the card color without changing existing border/hover/selection/state colors or count/forced/icon/text layout; no dot or badge reserves remain. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides edited in Config Mod → Equipment → `Quality colors` (click swatch for the shared color wheel, right-click resets that slot, `Reset quality colors` clears all; changes apply live, and extra stored slots appear below the enum qualities).
+Backgrounds blend the quality color into the card color without changing existing border/hover/selection/state colors or count/forced/icon/text layout; no dot or badge reserves remain. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides edited in Config Mod → Equipment → `Quality colors` (click a swatch with either mouse button for the shared color wheel, `Reset quality colors` clears all overrides; changes apply live, and extra stored slots appear below the enum qualities).
 
 ## Selection and visual language
 

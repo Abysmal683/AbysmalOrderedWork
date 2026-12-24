@@ -264,15 +264,24 @@ namespace OrderedWork
             list.Gap(UiSpacing.MediumLarge);
         }
 
+        private static readonly List<int> KnownQualitySlots = BuildKnownQualitySlots();
+        private static readonly HashSet<int> KnownQualitySlotLookup = new HashSet<int>(KnownQualitySlots);
+
+        private static List<int> BuildKnownQualitySlots()
+        {
+            List<int> slots = new List<int>();
+            foreach (QualityCategory quality in Enum.GetValues(typeof(QualityCategory)))
+            {
+                slots.Add((int)quality);
+            }
+            return slots;
+        }
+
         private void DrawQualityColorsSection(Listing_Standard list)
         {
             list.Label(ConfigText("OrderedWork.Config.General.EquipmentQualityColorsInfo",
-                "Clothing and equipment card quality colors. Click a swatch to choose its color; right-click resets that quality. Changes apply live."));
-            List<int> known = new List<int>();
-            foreach (QualityCategory quality in Enum.GetValues(typeof(QualityCategory)))
-            {
-                known.Add((int)quality);
-            }
+                "Clothing and equipment card quality colors. Click a swatch (left or right) to choose its color. Use Reset quality colors to restore defaults. Changes apply live."));
+            List<int> known = new List<int>(KnownQualitySlots);
             List<int> overrideSlots = new List<int>();
             if (Settings.qualityColors != null)
             {
@@ -300,7 +309,7 @@ namespace OrderedWork
                 UiBorder.Draw(swatch, UiBorderStyle.Standard, false, Mouse.IsOver(swatch));
                 TooltipHandler.TipRegion(swatch, ConfigText(
                     "OrderedWork.Config.General.QualityColorSwatchTip",
-                    "Click the swatch to choose this quality's color. Right-click to reset it to the default color."));
+                    "Click the swatch (left or right) to choose this quality's color. Use Reset quality colors to restore defaults."));
                 if (Widgets.ButtonInvisible(swatch))
                 {
                     OpenQualityColorPicker(slot);
@@ -309,7 +318,7 @@ namespace OrderedWork
                 else if (Mouse.IsOver(swatch) && Event.current.type == EventType.MouseDown
                     && Event.current.button == 1)
                 {
-                    QualityColorRegistry.ClearOverride(slot);
+                    OpenQualityColorPicker(slot);
                     Event.current.Use();
                 }
             }
@@ -326,7 +335,7 @@ namespace OrderedWork
 
         private static string QualityColorSlotLabel(int slot)
         {
-            if (Enum.IsDefined(typeof(QualityCategory), slot))
+            if (KnownQualitySlotLookup.Contains(slot))
             {
                 return QualityUtility.GetLabel((QualityCategory)slot);
             }

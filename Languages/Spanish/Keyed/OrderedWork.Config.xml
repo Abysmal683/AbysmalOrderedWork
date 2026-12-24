@@ -46,17 +46,17 @@
   <OrderedWork.Config.Rules.AllowEmptyTip>Se aplica a Dividir y Fusionar. Los orígenes vanilla se ocultan; las divisiones se eliminan. Desactívalo para exigir al menos un WorkGiver en el origen.</OrderedWork.Config.Rules.AllowEmptyTip>
   <OrderedWork.Config.Rules.NoDelete>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</OrderedWork.Config.Rules.NoDelete>
   <OrderedWork.Config.Rules.RestartApply>Los cambios de Dividir/Fusionar se aplican tras reiniciar.</OrderedWork.Config.Rules.RestartApply>
-  <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Haz clic en la muestra para elegir el color de este tipo de trabajo. Haz clic derecho para restablecerlo al color predeterminado.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
+  <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de este tipo de trabajo. Usa Restablecer colores de tipos de trabajo para restaurar los colores predeterminados.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
   <OrderedWork.Config.Rules.ResetWorkTypeColors>Restablecer colores de tipos de trabajo</OrderedWork.Config.Rules.ResetWorkTypeColors>
   <OrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restaura todos los colores de tipos de trabajo a su color predeterminado.</OrderedWork.Config.Rules.ResetWorkTypeColorsTip>
   <OrderedWork.Config.Rules.SkillTintSection>Colores de capacidad de habilidad</OrderedWork.Config.Rules.SkillTintSection>
-  <OrderedWork.Config.Rules.SkillTintInfo>Colores de borde de habilidad/pasión en Work Control y Work Panel. Haz clic en una muestra para elegir su color; clic derecho restablece ese tramo. Los cambios se aplican en vivo.</OrderedWork.Config.Rules.SkillTintInfo>
+  <OrderedWork.Config.Rules.SkillTintInfo>Colores de borde de habilidad/pasión en Work Control y Work Panel. Haz clic en una muestra (izquierdo o derecho) para elegir su color. Usa Restablecer colores de capacidad de habilidad para restaurar los predeterminados. Los cambios se aplican en vivo.</OrderedWork.Config.Rules.SkillTintInfo>
   <OrderedWork.Config.Rules.SkillTintLowest>Mínimo</OrderedWork.Config.Rules.SkillTintLowest>
   <OrderedWork.Config.Rules.SkillTintLow>Bajo</OrderedWork.Config.Rules.SkillTintLow>
   <OrderedWork.Config.Rules.SkillTintMid>Medio</OrderedWork.Config.Rules.SkillTintMid>
   <OrderedWork.Config.Rules.SkillTintHigh>Alto</OrderedWork.Config.Rules.SkillTintHigh>
   <OrderedWork.Config.Rules.SkillTintAboveCap>Por encima del límite</OrderedWork.Config.Rules.SkillTintAboveCap>
-  <OrderedWork.Config.Rules.SkillTintSwatchTip>Haz clic en la muestra para elegir el color de este tramo. Haz clic derecho para restablecerlo al color predeterminado.</OrderedWork.Config.Rules.SkillTintSwatchTip>
+  <OrderedWork.Config.Rules.SkillTintSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de este tramo. Usa Restablecer colores de capacidad de habilidad para restaurar los predeterminados.</OrderedWork.Config.Rules.SkillTintSwatchTip>
   <OrderedWork.Config.Rules.ResetSkillTintColors>Restablecer colores de capacidad de habilidad</OrderedWork.Config.Rules.ResetSkillTintColors>
   <OrderedWork.Config.Rules.ResetSkillTintColorsTip>Restaura todos los colores de capacidad de habilidad a su color predeterminado.</OrderedWork.Config.Rules.ResetSkillTintColorsTip>
   <OrderedWork.Config.Profiles.Info>Perfiles JSON globales (los cambios pendientes se aplican al reiniciar):</OrderedWork.Config.Profiles.Info>
@@ -209,10 +209,10 @@
   <OrderedWork.Config.Common.ProfileApplyFailed>No se aplicó el perfil. Revisa Player.log y reinicia RimWorld.</OrderedWork.Config.Common.ProfileApplyFailed>
   <OrderedWork.Config.Common.ResetFailed>Falló el reinicio de configuración. Los perfiles y archivos de referencia no se eliminaron.</OrderedWork.Config.Common.ResetFailed>
   <OrderedWork.Config.Common.ActionFailed>No se pudo completar la acción. Revisa Player.log.</OrderedWork.Config.Common.ActionFailed>  <OrderedWork.Config.General.EquipmentQualityColorsSection>Colores de calidad</OrderedWork.Config.General.EquipmentQualityColorsSection>
-  <OrderedWork.Config.General.EquipmentQualityColorsInfo>Colores de calidad de las tarjetas de ropa y equipo. Haz clic en una muestra para elegir su color; clic derecho restablece esa calidad. Los cambios se aplican en vivo.</OrderedWork.Config.General.EquipmentQualityColorsInfo>
+  <OrderedWork.Config.General.EquipmentQualityColorsInfo>Colores de calidad de las tarjetas de ropa y equipo. Haz clic en una muestra (izquierdo o derecho) para elegir su color. Usa Restablecer colores de calidad para restaurar los predeterminados. Los cambios se aplican en vivo.</OrderedWork.Config.General.EquipmentQualityColorsInfo>
   <OrderedWork.Config.General.EquipmentQualityColorsDisabled>Los colores de calidad están inactivos mientras el sistema de equipo está desactivado.</OrderedWork.Config.General.EquipmentQualityColorsDisabled>
   <OrderedWork.Config.General.QualityColorSlot>Calidad {0}</OrderedWork.Config.General.QualityColorSlot>
-  <OrderedWork.Config.General.QualityColorSwatchTip>Haz clic en la muestra para elegir el color de esta calidad. Haz clic derecho para restablecerlo al color predeterminado.</OrderedWork.Config.General.QualityColorSwatchTip>
+  <OrderedWork.Config.General.QualityColorSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de esta calidad. Usa Restablecer colores de calidad para restaurar los predeterminados.</OrderedWork.Config.General.QualityColorSwatchTip>
   <OrderedWork.Config.General.ResetQualityColors>Restablecer colores de calidad</OrderedWork.Config.General.ResetQualityColors>
   <OrderedWork.Config.General.ResetQualityColorsTip>Restaura todos los colores de calidad a su color predeterminado.</OrderedWork.Config.General.ResetQualityColorsTip>
 </LanguageData>

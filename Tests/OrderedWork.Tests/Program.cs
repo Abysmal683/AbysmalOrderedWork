@@ -461,6 +461,12 @@ namespace OrderedWork.Tests
                 TestQualityColorSettingsAndUiWiring);
             Run("Skill tint settings, shared color picker and localization wiring stay connected",
                 TestSkillTintSettingsAndUiWiring);
+            Run("Quality color slot labels avoid Enum.IsDefined on byte-backed QualityCategory",
+                TestQualityColorSlotLabelGuard);
+            Run("WorkType color reset lives in the rules action row",
+                TestWorkTypeResetActionRowGuard);
+            Run("Color swatches open the picker on both buttons with no right-click reset copy",
+                TestColorSwatchRightClickGuard);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -11416,7 +11422,6 @@ namespace OrderedWork.Tests
                 "QualityColorRules.MergeSlots",
                 "QualityUtility.GetLabel",
                 "QualityColorRegistry.SetOverride",
-                "QualityColorRegistry.ClearOverride",
                 "QualityColorRegistry.ClearAllOverrides",
                 "QualityColorRegistry.HasAnyOverride",
                 "new Dialog_ColorWheelPicker(current",
@@ -11428,6 +11433,10 @@ namespace OrderedWork.Tests
                 Assert(settingsTabs.IndexOf(wiring, StringComparison.Ordinal) >= 0,
                     "Equipment tab quality colors section wires " + wiring);
             }
+
+            Assert(settingsTabs.IndexOf("QualityColorRegistry.ClearOverride",
+                    StringComparison.Ordinal) < 0,
+                "quality swatches no longer reset a single slot on right-click");
 
             string[] qualityKeys =
             {
@@ -11553,8 +11562,8 @@ namespace OrderedWork.Tests
                     StringComparison.Ordinal) >= 0,
                 "WorkType swatch persists the picked color");
             Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.ClearOverride",
-                    StringComparison.Ordinal) >= 0,
-                "right-click resets the WorkType color to its default");
+                    StringComparison.Ordinal) < 0,
+                "WorkType swatches no longer reset a single color on right-click");
             Assert(rulesPanel.IndexOf("WorkTypeColorSwatchTip",
                     StringComparison.Ordinal) >= 0,
                 "WorkType swatch tooltip explains the color action");
@@ -11568,10 +11577,8 @@ namespace OrderedWork.Tests
             {
                 "SettingsTabs.SkillTintColorsSection",
                 "WorkTypeTintRegistry.SetOverride",
-                "WorkTypeTintRegistry.ClearOverride",
                 "WorkTypeTintRegistry.ClearAllOverrides",
                 "new Dialog_ColorWheelPicker(current",
-                "ResetWorkTypeColors",
                 "ResetSkillTintColors",
                 "SkillTintSwatchTip"
             })
@@ -11625,6 +11632,114 @@ namespace OrderedWork.Tests
                 {
                     Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
                         "localization " + language + " defines " + key);
+                }
+            }
+        }
+
+        private static void TestQualityColorSlotLabelGuard()
+        {
+            string root = FindRepoRoot();
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs"));
+            Assert(settingsTabs.IndexOf("Enum.IsDefined(typeof(QualityCategory), slot)",
+                    StringComparison.Ordinal) < 0,
+                "quality slot labels must not call Enum.IsDefined with an int against byte-backed QualityCategory");
+            Assert(settingsTabs.IndexOf("KnownQualitySlotLookup.Contains(slot)",
+                    StringComparison.Ordinal) >= 0,
+                "quality slot labels check a precomputed known-slot lookup");
+            Assert(settingsTabs.IndexOf("Enum.GetValues(typeof(QualityCategory))",
+                    StringComparison.Ordinal) >= 0,
+                "the known-slot lookup is built from the QualityCategory values");
+            Assert(settingsTabs.IndexOf("QualityUtility.GetLabel((QualityCategory)slot)",
+                    StringComparison.Ordinal) >= 0,
+                "known quality slots still use the localized vanilla quality label");
+            Assert(settingsTabs.IndexOf("OrderedWork.Config.General.QualityColorSlot",
+                    StringComparison.Ordinal) >= 0,
+                "dynamic extra slots still use the localized Quality {0} label");
+        }
+
+        private static void TestWorkTypeResetActionRowGuard()
+        {
+            string root = FindRepoRoot();
+            string rulesPanel = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "Panels", "WorkOrderRulesPanel.cs"));
+            foreach (string wiring in new[]
+            {
+                "WorkTypeColorRegistry.HasAnyOverride",
+                "WorkTypeColorRegistry.ClearAllOverrides",
+                "OrderedWork.Config.Rules.ResetWorkTypeColors",
+                "OrderedWork.Config.Rules.ResetWorkTypeColorsTip",
+                "UiPresetDialog.DrawActionRow"
+            })
+            {
+                Assert(rulesPanel.IndexOf(wiring, StringComparison.Ordinal) >= 0,
+                    "WorkOrderRulesPanel action row wires " + wiring);
+            }
+            Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.ClearOverride",
+                    StringComparison.Ordinal) < 0,
+                "WorkType swatches no longer reset a single color on right-click");
+
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs"));
+            Assert(rulesTab.IndexOf("ResetWorkTypeColors", StringComparison.Ordinal) < 0,
+                "the WorkType tab no longer draws a standalone reset row");
+            Assert(rulesTab.IndexOf("WorkTypeColorRegistry.ClearAllOverrides",
+                    StringComparison.Ordinal) < 0,
+                "the WorkType reset action moved into the rules panel action row");
+        }
+
+        private static void TestColorSwatchRightClickGuard()
+        {
+            string root = FindRepoRoot();
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs"));
+            Assert(settingsTabs.IndexOf("QualityColorRegistry.ClearOverride",
+                    StringComparison.Ordinal) < 0,
+                "quality swatches no longer reset on right-click");
+            Assert(settingsTabs.IndexOf("OpenQualityColorPicker(slot)",
+                    StringComparison.Ordinal) >= 0,
+                "quality swatches still open the shared color wheel picker");
+
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs"));
+            Assert(rulesTab.IndexOf("WorkTypeTintRegistry.ClearOverride",
+                    StringComparison.Ordinal) < 0,
+                "skill tint swatches no longer reset on right-click");
+            Assert(rulesTab.IndexOf("OpenSkillTintColorPicker(stop)",
+                    StringComparison.Ordinal) >= 0,
+                "skill tint swatches still open the shared color wheel picker");
+
+            string rulesPanel = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "Panels", "WorkOrderRulesPanel.cs"));
+            Assert(rulesPanel.IndexOf("WorkTypeColorRegistry.ClearOverride",
+                    StringComparison.Ordinal) < 0,
+                "WorkType swatches no longer reset on right-click");
+            Assert(rulesPanel.IndexOf("OpenColorPicker(type)",
+                    StringComparison.Ordinal) >= 0,
+                "WorkType swatches still open the shared color wheel picker");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.Rules.WorkTypeColorSwatchTip",
+                "OrderedWork.Config.Rules.SkillTintInfo",
+                "OrderedWork.Config.Rules.SkillTintSwatchTip",
+                "OrderedWork.Config.General.EquipmentQualityColorsInfo",
+                "OrderedWork.Config.General.QualityColorSwatchTip"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.Config.xml"));
+                foreach (string key in keys)
+                {
+                    int start = loc.IndexOf("<" + key + ">", StringComparison.Ordinal);
+                    Assert(start >= 0, "localization " + language + " defines " + key);
+                    int end = loc.IndexOf("</" + key + ">", start, StringComparison.Ordinal);
+                    Assert(end > start, "localization " + language + " closes " + key);
+                    string value = loc.Substring(start, end - start);
+                    Assert(value.IndexOf("right-click", StringComparison.OrdinalIgnoreCase) < 0
+                            && value.IndexOf("clic derecho", StringComparison.OrdinalIgnoreCase) < 0,
+                        "localization " + language + " " + key + " no longer mentions right-click reset");
                 }
             }
         }

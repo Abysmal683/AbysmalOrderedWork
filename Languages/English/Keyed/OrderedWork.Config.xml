@@ -46,17 +46,17 @@
   <OrderedWork.Config.Rules.AllowEmptyTip>Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin.</OrderedWork.Config.Rules.AllowEmptyTip>
   <OrderedWork.Config.Rules.NoDelete>No work type or giver is ever deleted. Back up your save before applying.</OrderedWork.Config.Rules.NoDelete>
   <OrderedWork.Config.Rules.RestartApply>Split/Merge changes take effect after a restart.</OrderedWork.Config.Rules.RestartApply>
-  <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch to choose this WorkType's color. Right-click to reset it to the default color.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
+  <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
   <OrderedWork.Config.Rules.ResetWorkTypeColors>Reset WorkType colors</OrderedWork.Config.Rules.ResetWorkTypeColors>
   <OrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restore every WorkType color override to its default deterministic color.</OrderedWork.Config.Rules.ResetWorkTypeColorsTip>
   <OrderedWork.Config.Rules.SkillTintSection>Skill capacity colors</OrderedWork.Config.Rules.SkillTintSection>
-  <OrderedWork.Config.Rules.SkillTintInfo>Work Control and Work Panel skill/passion border colors. Click a swatch to choose its color; right-click resets that stop. Changes apply live.</OrderedWork.Config.Rules.SkillTintInfo>
+  <OrderedWork.Config.Rules.SkillTintInfo>Work Control and Work Panel skill/passion border colors. Click a swatch (left or right) to choose its color. Use Reset skill capacity colors to restore defaults. Changes apply live.</OrderedWork.Config.Rules.SkillTintInfo>
   <OrderedWork.Config.Rules.SkillTintLowest>Lowest</OrderedWork.Config.Rules.SkillTintLowest>
   <OrderedWork.Config.Rules.SkillTintLow>Low</OrderedWork.Config.Rules.SkillTintLow>
   <OrderedWork.Config.Rules.SkillTintMid>Mid</OrderedWork.Config.Rules.SkillTintMid>
   <OrderedWork.Config.Rules.SkillTintHigh>High</OrderedWork.Config.Rules.SkillTintHigh>
   <OrderedWork.Config.Rules.SkillTintAboveCap>Above cap</OrderedWork.Config.Rules.SkillTintAboveCap>
-  <OrderedWork.Config.Rules.SkillTintSwatchTip>Click the swatch to choose this stop's color. Right-click to reset it to the default color.</OrderedWork.Config.Rules.SkillTintSwatchTip>
+  <OrderedWork.Config.Rules.SkillTintSwatchTip>Click the swatch (left or right) to choose this stop's color. Use Reset skill capacity colors to restore defaults.</OrderedWork.Config.Rules.SkillTintSwatchTip>
   <OrderedWork.Config.Rules.ResetSkillTintColors>Reset skill capacity colors</OrderedWork.Config.Rules.ResetSkillTintColors>
   <OrderedWork.Config.Rules.ResetSkillTintColorsTip>Restore every skill capacity color to its default color.</OrderedWork.Config.Rules.ResetSkillTintColorsTip>
   <OrderedWork.Config.Profiles.Info>Global JSON profiles (pending edits apply on restart):</OrderedWork.Config.Profiles.Info>
@@ -209,10 +209,10 @@
   <OrderedWork.Config.Common.ProfileApplyFailed>The profile was not applied. Check Player.log and restart RimWorld.</OrderedWork.Config.Common.ProfileApplyFailed>
   <OrderedWork.Config.Common.ResetFailed>Configuration reset failed. Profiles and reference files were not deleted.</OrderedWork.Config.Common.ResetFailed>
   <OrderedWork.Config.Common.ActionFailed>The action could not be completed. Check Player.log.</OrderedWork.Config.Common.ActionFailed>  <OrderedWork.Config.General.EquipmentQualityColorsSection>Quality colors</OrderedWork.Config.General.EquipmentQualityColorsSection>
-  <OrderedWork.Config.General.EquipmentQualityColorsInfo>Clothing and equipment card quality colors. Click a swatch to choose its color; right-click resets that quality. Changes apply live.</OrderedWork.Config.General.EquipmentQualityColorsInfo>
+  <OrderedWork.Config.General.EquipmentQualityColorsInfo>Clothing and equipment card quality colors. Click a swatch (left or right) to choose its color. Use Reset quality colors to restore defaults. Changes apply live.</OrderedWork.Config.General.EquipmentQualityColorsInfo>
   <OrderedWork.Config.General.EquipmentQualityColorsDisabled>Quality colors are inactive while the equipment system is disabled.</OrderedWork.Config.General.EquipmentQualityColorsDisabled>
   <OrderedWork.Config.General.QualityColorSlot>Quality {0}</OrderedWork.Config.General.QualityColorSlot>
-  <OrderedWork.Config.General.QualityColorSwatchTip>Click the swatch to choose this quality's color. Right-click to reset it to the default color.</OrderedWork.Config.General.QualityColorSwatchTip>
+  <OrderedWork.Config.General.QualityColorSwatchTip>Click the swatch (left or right) to choose this quality's color. Use Reset quality colors to restore defaults.</OrderedWork.Config.General.QualityColorSwatchTip>
   <OrderedWork.Config.General.ResetQualityColors>Reset quality colors</OrderedWork.Config.General.ResetQualityColors>
   <OrderedWork.Config.General.ResetQualityColorsTip>Restore every quality color to its default color.</OrderedWork.Config.General.ResetQualityColorsTip>
 </LanguageData>
