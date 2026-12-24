@@ -569,7 +569,7 @@ and the 24 hour cells share the remaining width proportionally.
   `TestSafeZoneLinkedMapOverrideRules`,
   `TestZoneManagerMetrics`, `TestZoneColorFormat`,
   `TestZoneDefinitionKeyAndColor`, `TestZonePickerSelection`,
-  `TestScrollRulesSnapScroll`, `TestScrollRulesAutoHideReveal`,
+  `TestScrollRulesSnapScroll`, `TestScrollRulesNoAutoHideOption`,
   `TestScrollRulesExplicitOverflow`, `TestWorkspaceWindowPolicy`,
   `TestDetailsHeaderNavigationMetrics`, `TestPickerRowIconWidth`,
   `TestDetailsAndPawnPickerPolish`.

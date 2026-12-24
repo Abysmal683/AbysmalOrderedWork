@@ -1,6 +1,6 @@
 # Measures & Aesthetics
 
-Status: In progress — T1–T3 and T5 complete pending final runtime visual check (T7); T4, T6–T7 planned.
+Status: In progress — T1–T3 and T5 complete (commits `ccbc77bf`, `884661b1`, `dd971419`); T4 evaluation documented in [panel-size-audit.md](panel-size-audit.md) (implementation pending); T6 planned (storage hook exists: `qualityColors`/`QualityColorEntry`, config UI pending); T7 remaining docs/build/tests sync + runtime visual/input checks. Current suite 359; build 0 warnings / 0 errors; localization 0 errors / 0 warnings.
 
 Goal: remove the remaining Work Control scroll exception and standardize input, panel sizing/content fit, quality colors and Mod Config color customization across the mod.
 
@@ -27,29 +27,32 @@ Related:
 - T1: Remove dynamic auto-hide scrollbar option/behavior and close scroll unification. Done (this work; runtime visual check remains in T7).
   - Spec: S1, S2, S8 (auto-hide slice).
   - Route: `Source/Config/OrderedWorkSettings.cs`, `Source/OrderedWorkMod.cs`, `Source/Mod/OrderedWorkMod.GeneralTab.cs`, `Source/OrderedWork.Core/UiScrollRules.cs`, `Source/UI/Layout/UiScrollPane.cs`, `Source/UI/WorkPanel/WorkGridScrollView.cs`, `Source/UI/MainTab/MainTabWindow_WorkControl.cs`, `Source/UI/MainTab/WorkControlGrid.cs`, `Source/UI/Palette/WorkTypePaletteView.cs`, `Languages/{English,Spanish,SpanishLatin}/Keyed/OrderedWork.Config.xml`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
-  - Commit: `<pending>`
+  - Commit: `ccbc77bf` (suite 352).
 - T2: Standardize key capture and camera/time/movement input across active panels. Done (this work; runtime visual check in T7).
   - Spec: S3.
   - Route: mod/window/dialog input handling (`Source/Mod/OrderedWorkMod*.cs`, `Source/UI/Dialogs/Dialog_*.cs`, `Source/UI/MainTab/*.cs`, `Source/UI/Layout/*.cs`), docs and tests.
-  - Commit: `<pending>`
+  - Commit: `884661b1` (shared with T3; suite 356).
 - T3: Detail Find button font size and PawnPicker pawn portraits. Done (this work; runtime visual check in T7).
   - Spec: S4.
   - Route: `Source/UI/Dialogs/Dialog_WorkControlDetails*.cs`, `Source/UI/Dialogs/Dialog_PawnPicker.cs`, docs and tests.
-  - Commit: `<pending>`
-- T4: Panel size/content-fit audit (10 rows large/wide, 5 small/compact). Planned.
+  - Commit: `884661b1` (shared with T2; suite 356).
+- T4: Panel size/content-fit audit (10 rows large/wide, 5 small/compact). Evaluation done (documentation only, no resizing code yet); implementation planned.
   - Spec: S5.
+  - Evaluation: `odd/tasks/panel-size-audit.md` (L2) catalogs the current sizing systems (`PresetDialogMetrics`, `UiPresetDialog`, `WorkPanelMetrics`, `ScheduleTabMetrics`, `ZoneManagerMetrics`, `DetailsHeaderMetrics`, dialog default/min sizes, hardcoded literals), records that pickers cap at 10 rows with no 5-row compact rule and several panels ignore available screen height, and lists the follow-up decisions/actions (compact threshold, shared `PanelSize`/`RowCapacity` rule, dialog default/min audit, literal migration, pure metric tests, in-game 1x/2x UI scale checks).
   - Route: `odd/tasks/panel-size-audit.md`, layout/picker metrics and panel UI files (`Source/UI/Layout/*`, `Source/UI/Dialogs/*`, `Source/UI/MainTab/*`), docs and tests.
   - Commit: `<pending>`
-- T5: Quality color system for clothing/equipment. Done (this work; runtime visual check remains in T7).
+- T5: Quality color system for clothing/equipment. Done (runtime visual check remains in T7).
   - Spec: S6.
   - Route: `Source/OrderedWork.Core/QualityColorRules.cs`, `Source/Config/OrderedWorkSettings.cs`, `Source/UI/Layout/QualityColorRegistry.cs`, `Source/UI/Layout/QualityUi.cs`, `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.{Worn,Weapons,Addable.View,Inventory}.cs`, `Source/UI/Equipment/EquipmentMetadataPanel.cs`, `Source/UI/Equipment/EquipmentItemDetails.cs`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
-  - Commit: `<pending>`
-- T6: Mod Config color customization for quality colors and WorkType colors. Planned.
+  - Commit: `dd971419` (suite 359).
+- T6: Mod Config color customization for quality colors and WorkType colors. Planned — storage hook exists (`OrderedWorkSettings.qualityColors` / `QualityColorEntry`, `QualityColorRegistry.Invalidate()`); config UI pending.
   - Spec: S7 (tracked in [worktype-color-tool.md](worktype-color-tool.md)).
+  - Remaining: Mod Config color section and color picker UI for qualities + WorkTypes, wiring `QualityColorRegistry.Invalidate()` on save, and whole-mod reset coverage for `qualityColors` in `OrderedWorkMod.ResetAllSettings`.
   - Route: `OrderedWorkSettings` persistence/defaults, Mod Config color section/picker UI, existing WorkType color rules, localization, docs and tests.
   - Commit: `<pending>`
-- T7: Final docs, localization, tests, build and runtime verification. Planned.
+- T7: Final docs, localization, tests, build and runtime verification. Planned — remaining docs/build/tests sync plus runtime visual/input checks.
   - Spec: S8 (all specs) plus in-game runtime checks.
+  - Remaining: runtime visual/input checks for T1–T3/T5 (always-visible overflow tracks, workspace camera/time/movement keys and text-focus guard, Details Find/step font and PawnPicker portraits, quality labels/dots), remaining docs/test-count sync after T4/T6, final `pwsh scripts/verify.ps1`.
   - Route: `docs/`, `odd/tasks/`, `Tests/OrderedWork.Tests/Program.cs`, `scripts/verify.ps1`; user runtime check.
   - Commit: `<pending>`
 
@@ -86,3 +89,10 @@ sobre el ultimo dll, ya comprobe y se ve muy bien el comportamiento. pero si not
 - Applied: worn apparel quality line + dot; primary weapon quality text + dot; Addable candidate rows with actual Thing quality (colored details + dot; Required-group category labels unchanged); Personal/Actual inventory card quality dot (tooltip quality text preserved); metadata Detail quality value line colored from `line.Quality` and Quality preview button dot from `preview.Quality`. Expected/Required plan cards unchanged; border/state/hover/selection unchanged; dots do not overlap counts, forced marks or ellipses.
 - Test-first: added `TestQualityColorDefaults`, `TestQualityColorOverridesAndHex` and `TestQualityColorSettingsAndUiWiring`; observed RED compile failure for missing `QualityColor`/`QualityColorRules` before implementation, then GREEN. No new user-facing strings/localization keys (EN/ES/ES-LatAm parity 0/0).
 - Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 359/359 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed. Note: `OrderedWorkMod.ResetAllSettings` lives outside the T5 allowed edit surfaces, so its existing whole-mod reset does not yet call `qualityColors.Clear()`; parent should authorize that one-line reset hook for T6 or a follow-up.
+
+### L5 — Final docs/audit pass (T1/T2/T3/T5)
+
+- Recorded commits: T1 `ccbc77bf`, T2/T3 `884661b1`, T5 `dd971419`; T6 remains planned in [worktype-color-tool.md](worktype-color-tool.md) with the storage hook (`OrderedWorkSettings.qualityColors`/`QualityColorEntry`, `QualityColorRegistry.Invalidate()`) already in place and the Mod Config color UI pending; T7 keeps the remaining docs/build/tests sync and the runtime visual/input checks.
+- Docs sync: removed the stale `Auto-hide scrollbars` entry from the General → Work Control summary in `docs/reference/equipment-settings.md` and listed the current Work Control settings (`Show Work Control drag slot body`, `Show Work Control zone column`, `UI snapshot refresh interval` slider); replaced the removed test name `TestScrollRulesAutoHideReveal` with `TestScrollRulesNoAutoHideOption` in `docs/reference/schedule-focus.md`. Grep over the reference/how-to docs found no other stale `auto-hide`/`Auto-hide`/`AutoHideScrollbars`/`UiCameraControls`/`HandleTimeHotkeys`/`HandlePanZoom` references on active pages (remaining hits describe the removal itself or historical task logs such as `odd/tasks/config-module-tabs.md`, `odd/tasks/equipment-next-batches.md`, `odd/tasks/scroll-unification.md`, `odd/tasks/ui-inventory-refactor.md`).
+- T4 evaluation: appended the current sizing-system catalog, the requirement evaluation (10 rows large/wide vs 5 compact) and the concrete T4 follow-up decisions/actions to `odd/tasks/panel-size-audit.md` (L2); documentation only, no resizing code yet.
+- Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 359/359 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed.
