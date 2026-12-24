@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-16**.
+Last reviewed: **2026-12-23** (measures-aesthetics T5: quality color recognition in clothing/equipment views).
 
 ## Open it
 
@@ -39,6 +39,19 @@ Last reviewed: **2026-12-16**.
 - **Sets**: assigned sets by role. `Job` lists every WorkType with an assigned
   set; the current WorkType is marked `Active`.
 - **Inventory**: Required and Personal (Actual) views, described below.
+
+## Quality colors
+
+Quality is recognizable at a glance through the shared seven-slot palette (Awful muted gray, Poor brown, Normal light, Good green, Excellent blue, Masterwork purple, Legendary gold; all opaque and readable on dark panels):
+
+- **Worn apparel list**: the quality line is colored and preceded by a small quality dot.
+- **Weapons**: the primary weapon card colors its quality text and shows a small quality dot.
+- **Addable**: candidate rows with an actual Thing quality color the quality details line and show a small dot; non-quality details such as Required group category labels stay unchanged.
+- **Personal (Actual) inventory cards**: entries with quality show a small top-right quality dot; the tooltip quality text is unchanged.
+- **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button includes a matching dot.
+- **Expected/Required plan cards** have no concrete Thing quality and stay unchanged.
+
+Dots reserve space before inline text and sit away from counts, forced marks and ellipses so readability and existing border/hover/selection states stay intact. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides; the Mod Config color picker is planned for T6.
 
 ## Selection and visual language
 

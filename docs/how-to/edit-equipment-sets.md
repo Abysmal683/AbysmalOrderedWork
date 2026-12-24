@@ -9,7 +9,7 @@ status: stale
 
 # How to edit and save equipment sets
 
-Last reviewed: **2026-12-21** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs).
+Last reviewed: **2026-12-23** (rounds 26 and 36: shared picker standard and Enter/Esc behavior in the set dialogs; measures-aesthetics T5: colored quality line and Quality preview dot in metadata).
 
 
 1. Open `Work Control → Equipment`.
@@ -85,6 +85,6 @@ Metadata stays below them. The tabs are the six vanilla apparel layers plus `Oth
 - Clear the cell selection to see all allowed apparel in `Available`.
 - Select an added alternative to show its detail.
 - `Summary` lists the active set's body-part/layer coverage and armor values.
-- `Detail` shows material, default quality, and the vanilla stats report.
+- `Detail` shows material, default quality, and the vanilla stats report. The quality value line uses the shared quality palette color and the Quality preview button carries a matching color dot (default palette: muted gray Awful, brown Poor, light Normal, green Good, blue Excellent, purple Masterwork, gold Legendary); optional `qualityColors` overrides are ready for the future Mod Config color tool.
 - `Info card` opens `Dialog_InfoCard` for the selected item.
 - The editor uses default material/quality; the pawn Equipment tab will use actual values.

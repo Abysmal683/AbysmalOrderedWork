@@ -29,6 +29,7 @@ namespace OrderedWork.UI
             public string Value = "";
             public string Tooltip = "";
             public int Priority;
+            public QualityCategory? Quality;
         }
 
         public static string WeaponTooltip(string defName, string? action = null)
@@ -233,7 +234,7 @@ namespace OrderedWork.UI
             {
                 Add(map, StatCategoryDefOf.BasicsImportant,
                     T("OrderedWork.Equipment.Metadata.Quality", "Quality"),
-                    quality.GetLabel().CapitalizeFirst(), 99999);
+                    quality.GetLabel().CapitalizeFirst(), 99999, quality);
             }
             if (def.MadeFromStuff)
             {
@@ -263,13 +264,19 @@ namespace OrderedWork.UI
         }
 
         private static void Add(Dictionary<StatCategoryDef, Section> map, StatCategoryDef category,
-            string label, string value, int priority)
+            string label, string value, int priority, QualityCategory? quality = null)
         {
             if (!map.TryGetValue(category, out Section? section) || section == null)
             {
                 return;
             }
-            section.Lines.Add(new Line { Label = label, Value = value, Priority = priority });
+            section.Lines.Add(new Line
+            {
+                Label = label,
+                Value = value,
+                Priority = priority,
+                Quality = quality
+            });
         }
 
         private static string T(string key, string fallback)

@@ -9,7 +9,7 @@ status: stale
 
 # Equipment metadata panel — reference
 
-Last reviewed: **2026-11-25**.
+Last reviewed: **2026-12-23** (measures-aesthetics T5: quality color line and Quality preview dot; suite 359).
 
 
 Mounted in the neutral equipment editor. The pawn Equipment tab uses the Cells + Addable workspace instead; it no longer embeds this metadata panel.
@@ -20,7 +20,7 @@ Mounted in the neutral equipment editor. The pawn Equipment tab uses the Cells +
 - Features: one compact card per item (the item icon and name) that gathers its verb/tool stats, reloadable/charged charges and other comp special entries in the tooltip.
 - Body parts: one compact row per body part group; the first effective piece (execution order) contributes its icon and S/B/H, and source icons plus `+N` show the other pieces; the tooltip lists every piece's S/B/H (no temperature).
 - No weapon or inventory rows.
-- Detail / Compare: filtered stat sections per item type (weapon / melee / ranged, apparel, basics, equipped stat offsets, drug / addiction), no description; quality and material preview buttons.
+- Detail / Compare: filtered stat sections per item type (weapon / melee / ranged, apparel, basics, equipped stat offsets, drug / addiction), no description; quality and material preview buttons. The Quality line value uses the selected preview quality color (`QualityColorRules`/`QualityColorRegistry`) and the Quality preview button shows a matching quality dot; compare coloring still applies to every other value row.
 - Source icons: right-aligned with `+N` overflow.
 - Summary and detail render as two separate framed panels (30/70) using the shared `UiPanel` chrome; compare panes are 35/35; the expected-weight row is single-line.
 

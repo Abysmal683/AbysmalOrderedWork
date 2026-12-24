@@ -103,8 +103,19 @@ namespace OrderedWork.UI
                         string details = candidate.Details;
                         Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad,
                             Mathf.Max(0f, textRight - textX), 20f), candidate.Label);
-                        Widgets.LabelEllipses(new Rect(textX, row.y + 22f,
-                            Mathf.Max(0f, textRight - textX), 20f), details);
+                        if (copy.TryGetQuality(out QualityCategory copyQuality))
+                        {
+                            QualityUi.DrawDot(textX, row.y + 28f, copyQuality);
+                            QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve,
+                                row.y + 22f,
+                                Mathf.Max(0f, textRight - textX - QualityUi.DotReserve), 20f),
+                                details, copyQuality, true);
+                        }
+                        else
+                        {
+                            Widgets.LabelEllipses(new Rect(textX, row.y + 22f,
+                                Mathf.Max(0f, textRight - textX), 20f), details);
+                        }
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         if (stored)

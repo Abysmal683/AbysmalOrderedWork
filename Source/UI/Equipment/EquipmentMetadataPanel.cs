@@ -352,12 +352,18 @@ namespace OrderedWork.UI
             }
             Widgets.Label(headerCols[0], pane.Def.LabelCap.ToString());
             GUI.color = previous;
-            if (pane.Def.HasComp(typeof(CompQuality))
-                && UiButtonBar.Button(headerCols[1],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Quality", "Quality"), true,
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality.")))
+            if (pane.Def.HasComp(typeof(CompQuality)))
             {
-                OpenQualityMenu(pane.Preview);
+                bool clicked = UiButtonBar.Button(headerCols[1],
+                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Quality", "Quality"), true,
+                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality."));
+                QualityUi.DrawDot(new Rect(headerCols[1].x + 3f,
+                    headerCols[1].center.y - QualityUi.DotSize * 0.5f,
+                    QualityUi.DotSize, QualityUi.DotSize), pane.Preview.Quality);
+                if (clicked)
+                {
+                    OpenQualityMenu(pane.Preview);
+                }
             }
             if (pane.Def.MadeFromStuff
                 && UiButtonBar.Button(headerCols[2],
@@ -425,7 +431,9 @@ namespace OrderedWork.UI
             float labelWidth = Mathf.Min(Mathf.Max(valueColumn,
                 Text.CalcSize(label).x), row.width);
             Widgets.Label(new Rect(row.x, row.y, labelWidth, row.height), label);
-            Color? color = valueColor?.Invoke(line.Label);
+            Color? color = line.Quality.HasValue
+                ? QualityColorRegistry.GetColor(line.Quality.Value)
+                : valueColor?.Invoke(line.Label);
             Color previous = GUI.color;
             if (color.HasValue)
             {

@@ -449,6 +449,12 @@ namespace OrderedWork.Tests
                 TestPickerRowIconWidth);
             Run("Details navigation uses small font and PawnPicker draws portraits",
                 TestDetailsAndPawnPickerPolish);
+            Run("Quality color rules define seven distinct readable defaults",
+                TestQualityColorDefaults);
+            Run("Quality color rules clamp resolve and format hex overrides",
+                TestQualityColorOverridesAndHex);
+            Run("Quality color settings and UI wiring stay override-ready",
+                TestQualityColorSettingsAndUiWiring);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -11017,6 +11023,163 @@ namespace OrderedWork.Tests
             Assert(picker.IndexOf("PresetDialogMetrics.PickerRowWidth(maxLabel, null, true)",
                     StringComparison.Ordinal) >= 0,
                 "PawnPicker row width includes the portrait icon reserve");
+        }
+
+        private static void TestQualityColorDefaults()
+        {
+            AssertEqual(7, QualityColorRules.SlotCount);
+            AssertEqual(0, QualityColorRules.MinQuality);
+            AssertEqual(6, QualityColorRules.MaxQuality);
+            QualityColor[] palette = new QualityColor[QualityColorRules.SlotCount];
+            for (int index = 0; index < palette.Length; index++)
+            {
+                palette[index] = QualityColorRules.Default(index);
+                AssertEqualFloat(1f, palette[index].A);
+                AssertBetween(palette[index].R, 0f, 1f);
+                AssertBetween(palette[index].G, 0f, 1f);
+                AssertBetween(palette[index].B, 0f, 1f);
+                Assert(QualityColorRules.RelativeLuminance(palette[index]) >= 0.35f,
+                    "quality default must stay readable on dark panels at slot " + index);
+            }
+            for (int left = 0; left < palette.Length; left++)
+            {
+                for (int right = left + 1; right < palette.Length; right++)
+                {
+                    float dr = palette[left].R - palette[right].R;
+                    float dg = palette[left].G - palette[right].G;
+                    float db = palette[left].B - palette[right].B;
+                    float distance = (float)Math.Sqrt(dr * dr + dg * dg + db * db);
+                    Assert(distance >= 0.18f,
+                        "quality defaults must be visually distinct at slots " + left + "/" + right);
+                }
+            }
+            QualityColor awful = palette[QualityColorRules.Awful];
+            QualityColor poor = palette[QualityColorRules.Poor];
+            QualityColor normal = palette[QualityColorRules.Normal];
+            QualityColor good = palette[QualityColorRules.Good];
+            QualityColor excellent = palette[QualityColorRules.Excellent];
+            QualityColor masterwork = palette[QualityColorRules.Masterwork];
+            QualityColor legendary = palette[QualityColorRules.Legendary];
+            Assert(awful.R >= awful.G && awful.G >= awful.B,
+                "Awful stays muted gray/brown");
+            Assert(poor.R > poor.G && poor.G > poor.B,
+                "Poor stays warm brown");
+            Assert(normal.R >= 0.7f && normal.G >= 0.7f && normal.B >= 0.7f,
+                "Normal stays light");
+            Assert(good.G > good.R && good.G > good.B, "Good is green");
+            Assert(excellent.B > excellent.R && excellent.B > excellent.G,
+                "Excellent is blue");
+            Assert(masterwork.B > masterwork.G && masterwork.R > masterwork.G,
+                "Masterwork is purple");
+            Assert(legendary.R > legendary.G && legendary.G > legendary.B,
+                "Legendary is gold");
+            AssertEqualFloat(awful.R, QualityColorRules.Default(-4).R);
+            AssertEqualFloat(legendary.R, QualityColorRules.Default(99).R);
+            AssertEqual(0, QualityColorRules.ClampQuality(-3));
+            AssertEqual(6, QualityColorRules.ClampQuality(20));
+        }
+
+        private static void TestQualityColorOverridesAndHex()
+        {
+            QualityColor hostile = new QualityColor(2f, -1f, float.NaN, 0.2f);
+            QualityColor resolved = QualityColorRules.Resolve(QualityColorRules.Good,
+                true, hostile);
+            AssertEqualFloat(1f, resolved.R);
+            AssertEqualFloat(0f, resolved.G);
+            AssertEqualFloat(0f, resolved.B);
+            AssertEqualFloat(1f, resolved.A);
+            QualityColor fallback = QualityColorRules.Resolve(42, false, hostile);
+            QualityColor legendary = QualityColorRules.Default(QualityColorRules.Legendary);
+            AssertEqualFloat(legendary.R, fallback.R);
+            AssertEqualFloat(legendary.G, fallback.G);
+            AssertEqualFloat(legendary.B, fallback.B);
+            AssertEqualFloat(1f, fallback.A);
+            QualityColor fallbackLow = QualityColorRules.Resolve(-8, false, hostile);
+            AssertEqualFloat(QualityColorRules.Default(QualityColorRules.Awful).R,
+                fallbackLow.R);
+
+            AssertEqual("#FF8000", QualityColorRules.ToHex(
+                new QualityColor(1f, 0.5f, 0f, 1f)));
+            QualityColor parsed;
+            Assert(QualityColorRules.TryParseHex("#ff8000", out parsed),
+                "hex parser accepts lowercase #RRGGBB");
+            AssertEqualFloat(1f, parsed.R);
+            AssertEqualFloat(128f / 255f, parsed.G);
+            AssertEqualFloat(0f, parsed.B);
+            AssertEqualFloat(1f, parsed.A);
+            Assert(QualityColorRules.TryParseHex("FF8000", out parsed),
+                "hex parser accepts RRGGBB without #");
+            Assert(!QualityColorRules.TryParseHex("#FF80", out parsed),
+                "hex parser rejects short input");
+            Assert(!QualityColorRules.TryParseHex("nope", out parsed),
+                "hex parser rejects non-hex input");
+            Assert(!QualityColorRules.TryParseHex(null, out parsed),
+                "hex parser rejects null input");
+        }
+
+        private static void TestQualityColorSettingsAndUiWiring()
+        {
+            string root = FindRepoRoot();
+            string settings = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "OrderedWorkSettings.cs"));
+            Assert(settings.IndexOf("List<QualityColorEntry> qualityColors",
+                    StringComparison.Ordinal) >= 0,
+                "settings stor quality color overrides");
+            Assert(settings.IndexOf("Scribe_Collections.Look(ref qualityColors, \"qualityColors\", LookMode.Deep)",
+                    StringComparison.Ordinal) >= 0,
+                "quality color overrides use the qualityColors Scribe key");
+            Assert(settings.IndexOf("class QualityColorEntry : IExposable",
+                    StringComparison.Ordinal) >= 0,
+                "quality color entry is exposable");
+            Assert(settings.IndexOf("QualityColorRules.ClampQuality",
+                    StringComparison.Ordinal) >= 0,
+                "quality color entries clamp quality slots on load");
+            Assert(settings.IndexOf("QualityColorRules.Clamp01",
+                    StringComparison.Ordinal) >= 0,
+                "quality color entries clamp rgb on load");
+
+            string registry = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
+                "QualityColorRegistry.cs"));
+            Assert(registry.IndexOf("Invalidate()", StringComparison.Ordinal) >= 0,
+                "quality color registry exposes Invalidate for future config saves");
+            Assert(registry.IndexOf("GetColor(QualityCategory", StringComparison.Ordinal) >= 0,
+                "quality color registry resolves QualityCategory colors");
+            Assert(registry.IndexOf("TryGetColor(Thing? thing, out Color color)",
+                    StringComparison.Ordinal) >= 0,
+                "quality color registry resolves Thing quality colors");
+            Assert(registry.IndexOf("Pawn", StringComparison.Ordinal) < 0
+                    && registry.IndexOf("System.IO", StringComparison.Ordinal) < 0,
+                "quality color registry has no pawn or disk cache");
+
+            string qualityUi = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
+                "QualityUi.cs"));
+            Assert(qualityUi.IndexOf("GUI.color = previousColor",
+                    StringComparison.Ordinal) >= 0
+                    && qualityUi.IndexOf("Text.Font = previousFont",
+                        StringComparison.Ordinal) >= 0,
+                "quality label drawing restores GUI.color and Text.Font");
+            Assert(qualityUi.IndexOf("DrawDot", StringComparison.Ordinal) >= 0,
+                "quality UI provides a visible dot badge");
+
+            string[] appliedFiles =
+            {
+                Path.Combine(root, "Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.Pawn.Worn.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.Pawn.Weapons.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.Pawn.Addable.View.cs"),
+                Path.Combine(root, "Source", "UI", "Dialogs",
+                    "Dialog_WorkControlDetails.Equipment.Pawn.Inventory.cs"),
+                Path.Combine(root, "Source", "UI", "Equipment",
+                    "EquipmentMetadataPanel.cs")
+            };
+            foreach (string file in appliedFiles)
+            {
+                string text = File.ReadAllText(file);
+                Assert(text.IndexOf("QualityUi.", StringComparison.Ordinal) >= 0,
+                    "quality color system is applied in " + file);
+            }
         }
 
         private static string FindRepoRoot()

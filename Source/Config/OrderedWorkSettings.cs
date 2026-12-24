@@ -44,6 +44,7 @@ namespace OrderedWork
         public List<string> recommendationPins = new List<string> { "Patient", "PatientBedRest", "Firefighter" };
         public List<PassionWeightEntry> passionWeights = new List<PassionWeightEntry>();
         public List<WorkTypeColorEntry> workTypeColors = new List<WorkTypeColorEntry>();
+        public List<QualityColorEntry> qualityColors = new List<QualityColorEntry>();
         public bool zoneSystemEnabled = DefaultZoneSystemEnabled;
         public bool safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;
         public bool safeZonesEnabled;
@@ -232,6 +233,7 @@ namespace OrderedWork
             Scribe_Collections.Look(ref recommendationPins, "recommendationPins", LookMode.Value);
             Scribe_Collections.Look(ref passionWeights, "passionWeights", LookMode.Deep);
             Scribe_Collections.Look(ref workTypeColors, "workTypeColors", LookMode.Deep);
+            Scribe_Collections.Look(ref qualityColors, "qualityColors", LookMode.Deep);
             Scribe_Values.Look(ref zoneSystemEnabled, "zoneSystemEnabled", DefaultZoneSystemEnabled);
             Scribe_Values.Look(ref safeZoneModuleEnabled, "safeZoneModuleEnabled", DefaultSafeZoneModuleEnabled);
             Scribe_Values.Look(ref safeZonesEnabled, "safeZonesEnabled", false);
@@ -246,6 +248,11 @@ namespace OrderedWork
                 if (recommendationPins == null) recommendationPins = new List<string>();
                 if (passionWeights == null) passionWeights = new List<PassionWeightEntry>();
                 if (workTypeColors == null) workTypeColors = new List<WorkTypeColorEntry>();
+                if (qualityColors == null) qualityColors = new List<QualityColorEntry>();
+                foreach (QualityColorEntry entry in qualityColors)
+                {
+                    entry?.Normalize();
+                }
                 focusPriorityColumns = HourFocusStack.ClampPriorityColumns(focusPriorityColumns);
                 workControlZoneColumn = ZonePolicyRules.ResolveWorkControlZoneColumn(
                     workControlZoneColumn, ref workControlZoneColumnVersion);
@@ -308,6 +315,39 @@ namespace OrderedWork
             Scribe_Values.Look(ref r, "r");
             Scribe_Values.Look(ref g, "g");
             Scribe_Values.Look(ref b, "b");
+        }
+    }
+
+    /// <summary>
+    /// Optional quality color override persisted for the future Mod Config color tool.
+    /// Quality is clamped to the seven <see cref="QualityColorRules"/> slots and RGB
+    /// components to 0..1 when loaded.
+    /// </summary>
+    public class QualityColorEntry : IExposable
+    {
+        public int quality;
+        public float r;
+        public float g;
+        public float b;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref quality, "quality", 0);
+            Scribe_Values.Look(ref r, "r");
+            Scribe_Values.Look(ref g, "g");
+            Scribe_Values.Look(ref b, "b");
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                Normalize();
+            }
+        }
+
+        public void Normalize()
+        {
+            quality = QualityColorRules.ClampQuality(quality);
+            r = QualityColorRules.Clamp01(r);
+            g = QualityColorRules.Clamp01(g);
+            b = QualityColorRules.Clamp01(b);
         }
     }
 }

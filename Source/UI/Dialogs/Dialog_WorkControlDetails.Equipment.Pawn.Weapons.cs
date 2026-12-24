@@ -105,7 +105,17 @@ namespace OrderedWork.UI
             string durability = display != null
                 ? display.HitPoints + "/" + display.MaxHitPoints
                 : "—";
-            Widgets.Label(new Rect(textX, card.y + 4f, textWidth, 22f), quality);
+            if (display != null && display.TryGetQuality(out QualityCategory primaryQuality))
+            {
+                QualityUi.DrawDot(textX, card.y + 11f, primaryQuality);
+                QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve, card.y + 4f,
+                    Mathf.Max(0f, textWidth - QualityUi.DotReserve), 22f), quality,
+                    primaryQuality);
+            }
+            else
+            {
+                Widgets.Label(new Rect(textX, card.y + 4f, textWidth, 22f), quality);
+            }
             Widgets.Label(new Rect(textX, card.y + 24f, textWidth, 20f), durability);
 
             string tooltip = T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon")

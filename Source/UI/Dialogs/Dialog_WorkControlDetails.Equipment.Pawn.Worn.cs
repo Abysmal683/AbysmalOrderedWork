@@ -53,8 +53,18 @@ namespace OrderedWork.UI
                         Widgets.LabelEllipses(new Rect(textX, row.y + UiSpacing.Pad, textWidth, 20f),
                             apparel.LabelCap.ToString());
                         string details = QualityLabel(apparel);
-                        Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
-                            details);
+                        if (apparel.TryGetQuality(out QualityCategory wornQuality))
+                        {
+                            QualityUi.DrawDot(textX, row.y + 28f, wornQuality);
+                            QualityUi.DrawLabel(new Rect(textX + QualityUi.DotReserve,
+                                row.y + 22f, Mathf.Max(0f, textWidth - QualityUi.DotReserve), 20f),
+                                details, wornQuality, true);
+                        }
+                        else
+                        {
+                            Widgets.LabelEllipses(new Rect(textX, row.y + 22f, textWidth, 20f),
+                                details);
+                        }
 
                         string cells = WornCellsLabel(apparel, catalog);
                         bool forced = IsVanillaForced(apparel);

@@ -3,6 +3,8 @@
 ## Status
 Planned — expanded by [measures-aesthetics.md](measures-aesthetics.md) S7 (T6). Originally requested while switching worktype cards from left accent strip to color fill; preserved below.
 
+**Storage hook ready (T5):** `OrderedWorkSettings.qualityColors` (`List<QualityColorEntry>`, Scribe key `qualityColors`, entry fields `quality`/`r`/`g`/`b`, clamped on load, missing key loads as empty overrides = default palette) and `QualityColorRegistry.Invalidate()` exist for the future config color tool. This task still owns the Mod Config color UI for both quality colors and WorkType colors; no config UI has been built yet.
+
 ## Original spec (preserved)
 Allow the player to change the worktype card color (passion/skill tint or custom per-worktype color) via a small tool and apply it to all cards consistently (palette, Work tab, scheduler/focus). Evaluate storing per-save/per-config overrides, reset to default, and apply-to-all.
 
@@ -28,3 +30,4 @@ Allow the player to change the worktype card color (passion/skill tint or custom
 ## Log
 - L1 (historical): Created as a future task while moving worktype cards from a left accent strip to color fill; original spec evaluated per-save/per-config overrides, reset-to-default and apply-to-all.
 - L2 (measures-aesthetics T1): Status remains planned; expanded via measures-aesthetics S7/T6 to Mod Config customization for both quality colors (S6) and WorkType colors, with persisted settings, defaults/resets, previews, color picker and reset-to-default. Original spec preserved above; no implementation started.
+- L3 (measures-aesthetics T5): Persisted quality override storage hook added (`OrderedWorkSettings.qualityColors`, `QualityColorEntry`, Scribe key `qualityColors`, load clamp, missing -> empty overrides) plus `QualityColorRegistry.Invalidate()` for future config saves. No config UI built; this task still owns the Mod Config color editor for quality colors and WorkType colors.

@@ -1,6 +1,6 @@
 # Measures & Aesthetics
 
-Status: In progress — T1–T3 complete pending final runtime visual check (T7); T4–T7 planned.
+Status: In progress — T1–T3 and T5 complete pending final runtime visual check (T7); T4, T6–T7 planned.
 
 Goal: remove the remaining Work Control scroll exception and standardize input, panel sizing/content fit, quality colors and Mod Config color customization across the mod.
 
@@ -40,9 +40,9 @@ Related:
   - Spec: S5.
   - Route: `odd/tasks/panel-size-audit.md`, layout/picker metrics and panel UI files (`Source/UI/Layout/*`, `Source/UI/Dialogs/*`, `Source/UI/MainTab/*`), docs and tests.
   - Commit: `<pending>`
-- T5: Quality color system for clothing/equipment. Planned.
+- T5: Quality color system for clothing/equipment. Done (this work; runtime visual check remains in T7).
   - Spec: S6.
-  - Route: pure color/quality rules in `Source/OrderedWork.Core`, clothing/equipment UI renderers (`Source/UI/Equipment/*`, `Source/UI/WorkPanel/*`), localization, docs and tests.
+  - Route: `Source/OrderedWork.Core/QualityColorRules.cs`, `Source/Config/OrderedWorkSettings.cs`, `Source/UI/Layout/QualityColorRegistry.cs`, `Source/UI/Layout/QualityUi.cs`, `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.{Worn,Weapons,Addable.View,Inventory}.cs`, `Source/UI/Equipment/EquipmentMetadataPanel.cs`, `Source/UI/Equipment/EquipmentItemDetails.cs`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
   - Commit: `<pending>`
 - T6: Mod Config color customization for quality colors and WorkType colors. Planned.
   - Spec: S7 (tracked in [worktype-color-tool.md](worktype-color-tool.md)).
@@ -78,3 +78,11 @@ sobre el ultimo dll, ya comprobe y se ve muy bien el comportamiento. pero si not
 - T3 (S4): `Dialog_WorkControlDetails.DrawPawnNavigation` sets `GameFont.Small` explicitly (restores previous font) and sizes **Find**/`<`/`>` from measured widths via new pure `DetailsHeaderMetrics.FindButtonWidth`/`StepButtonWidth` (`FindMinWidth` 68, `StepMinWidth` 26, `NavigationHeight` 24). `Dialog_PawnPicker` draws a 32 px `PortraitsCache.Get(pawn, new Vector2(32f, 32f), Rot4.South)` portrait per row through `UiPresetDialog.DrawPickerRow`'s icon overload (widened to `Texture?`, null-safe, no static Pawn/Thing caches); `PresetDialogMetrics` adds `PickerIconSize` 24, `PickerIconRowInset` 8, `PickerIconReserve` = icon size + `CardInset` and `PickerRowWidth(maxLabelWidth, actions, hasIcon)`; PawnPicker initial width passes `hasIcon: true`, preserving 10-row cap/search/keys/zebra/hover.
 - Tests (test-first): added `TestWorkspaceWindowPolicy` (policy constants/source guards: workspace constructors call `UiWindowPolicy.ApplyWorkspace(this)`, no manual camera/time tokens remain, modal PawnPicker stays blocking), `TestDetailsHeaderNavigationMetrics`, `TestPickerRowIconWidth`, `TestDetailsAndPawnPickerPolish`; observed RED (compile failure for missing helpers) then GREEN. Suite 356 tests.
 - Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 356/356 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed.
+### L4 — T5 implementation
+
+- Added pure `Source/OrderedWork.Core/QualityColorRules.cs` with seven engine-free `QualityColor` slots matching `QualityCategory` order: Awful muted gray (0.52, 0.50, 0.48), Poor brown (0.68, 0.52, 0.36), Normal light (0.82, 0.82, 0.80), Good green (0.45, 0.78, 0.42), Excellent blue (0.38, 0.68, 0.95), Masterwork purple (0.72, 0.48, 0.95), Legendary gold (0.98, 0.80, 0.28); all alpha 1 and dark-panel readable. Rules cover `ClampQuality`/`Clamp01`/`ClampColor`, `Default`/`Resolve` override clamping, `RelativeLuminance`, stable `ToHex` and `TryParseHex` (`#RRGGBB` or `RRGGBB`).
+- Added persisted override storage hook (no config UI): `OrderedWorkSettings.qualityColors` (`List<QualityColorEntry>`, Scribe key `qualityColors`), `QualityColorEntry : IExposable` (`quality`, `r`, `g`, `b`; slot and RGB clamp on load), missing key loads as empty overrides = default palette. `odd/tasks/worktype-color-tool.md` notes the hook and that T6 still owns the Mod Config color UI for qualities + WorkTypes.
+- Added `Source/UI/Layout/QualityColorRegistry.cs` (`GetColor(QualityCategory)`, `TryGetColor(Thing?, out Color)`, `Invalidate()`, loads overrides once, defaults fallback, no static Pawn/Thing/Game cache, no per-frame disk work) and `Source/UI/Layout/QualityUi.cs` (colored labels saving/restoring `GUI.color` and `Text.Font`, 8 px dark-bordered dot and top-right card badge, `DotReserve`).
+- Applied: worn apparel quality line + dot; primary weapon quality text + dot; Addable candidate rows with actual Thing quality (colored details + dot; Required-group category labels unchanged); Personal/Actual inventory card quality dot (tooltip quality text preserved); metadata Detail quality value line colored from `line.Quality` and Quality preview button dot from `preview.Quality`. Expected/Required plan cards unchanged; border/state/hover/selection unchanged; dots do not overlap counts, forced marks or ellipses.
+- Test-first: added `TestQualityColorDefaults`, `TestQualityColorOverridesAndHex` and `TestQualityColorSettingsAndUiWiring`; observed RED compile failure for missing `QualityColor`/`QualityColorRules` before implementation, then GREEN. No new user-facing strings/localization keys (EN/ES/ES-LatAm parity 0/0).
+- Verification: `pwsh scripts/verify.ps1` passed — build 0 warnings / 0 errors, 359/359 tests passed, localization 0 errors / 0 warnings. No commit/DLL copy performed. Note: `OrderedWorkMod.ResetAllSettings` lives outside the T5 allowed edit surfaces, so its existing whole-mod reset does not yet call `qualityColors.Clear()`; parent should authorize that one-line reset hook for T6 or a follow-up.

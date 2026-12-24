@@ -133,6 +133,10 @@ namespace OrderedWork.UI
                         Widgets.DrawBoxSolid(card, UiColors.Card);
                         UiBorder.Draw(card, UiBorderStyle.Standard, false, hovered, cardState);
                         Widgets.ThingIcon(card.ContractedBy(4f), entry.Thing, 1f, null, false, 1f, false);
+                        if (entry.Thing.TryGetQuality(out QualityCategory itemQuality))
+                        {
+                            QualityUi.DrawBadge(card, itemQuality);
+                        }
                         Text.Font = GameFont.Tiny;
                         Color previous = GUI.color;
                         GUI.color = UiColors.WarningText;
