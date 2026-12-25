@@ -21,6 +21,7 @@ namespace OrderedWork.Core
         public const string BackupFailed = "backup-failed";
         public const string ExportFailed = "export-failed";
         public const string ImportFailed = "import-failed";
+        public const string DeleteFailed = "delete-failed";
         public const string InvalidName = "invalid-name";
         public const string ListFailed = "list-failed";
         public const string MissingMod = "missing-mod";
@@ -56,6 +57,11 @@ namespace OrderedWork.Core
         public int SchedulePresetCount { get; set; }
         public int FocusPresetCount { get; set; }
         public int WorkPresetCount { get; set; }
+    }
+
+    public sealed class GlobalConfigDeleteResult : GlobalConfigTransferResult
+    {
+        public string BackupPath { get; set; } = "";
     }
 
     /// <summary>
@@ -579,6 +585,68 @@ namespace OrderedWork.Core
             }
         }
 
+        /// <summary>
+        /// Strictly deletes a named snapshot slot after confirmation. The file is
+        /// validated first (invalid/unreadable files abort with zero mutation) and
+        /// a recoverable copy of the exact original file is written under the fixed
+        /// backups folder before deletion; backup failure aborts without deleting.
+        /// </summary>
+        public GlobalConfigDeleteResult Delete(string? name, bool confirmDelete)
+        {
+            GlobalConfigDeleteResult result = new GlobalConfigDeleteResult();
+            SaveNameValidation validation = GlobalConfigNameRules.Validate(name);
+            if (!validation.IsValid)
+            {
+                return Fail(result, GlobalConfigCode.InvalidName,
+                    "Global config snapshot name is not valid ("
+                    + validation.Reason + ").");
+            }
+            string? path = PathForName(validation.NormalizedName);
+            if (path == null)
+            {
+                return Fail(result, GlobalConfigCode.Unreadable,
+                    "The fixed global config snapshots folder is not available.");
+            }
+            result.Path = path;
+            if (!File.Exists(path))
+            {
+                return Fail(result, GlobalConfigCode.MissingFile,
+                    "Global config snapshot was not found: " + path);
+            }
+            if (!confirmDelete)
+            {
+                return Fail(result, GlobalConfigCode.ConfirmationRequired,
+                    "Deleting the global config snapshot requires confirmation.");
+            }
+            GlobalConfigReadResult read = ReadPath(path, null, logDiagnostics: true);
+            if (!read.Success || read.Snapshot == null)
+            {
+                return Fail(result, read.ErrorCode, read.Message);
+            }
+            if (!TryWriteDeleteBackup(path, validation.NormalizedName,
+                out string backupPath, out string backupError))
+            {
+                result.BackupPath = backupPath;
+                return Fail(result, GlobalConfigCode.BackupFailed, backupError);
+            }
+            result.BackupPath = backupPath;
+            try
+            {
+                File.Delete(path);
+                result.Success = true;
+                result.ErrorCode = GlobalConfigCode.None;
+                result.Message = "";
+                return result;
+            }
+            catch (Exception exception)
+            {
+                string message = "Could not delete the global config snapshot: "
+                    + exception.Message;
+                error?.Invoke("[Ordered Work] " + message);
+                return Fail(result, GlobalConfigCode.DeleteFailed, message);
+            }
+        }
+
         public GlobalConfigImportResult Import(GlobalConfigImportOptions? options)
         {
             return Import(GlobalConfigNameRules.DefaultName, options);
@@ -764,6 +832,42 @@ namespace OrderedWork.Core
             catch (Exception exception)
             {
                 failure = "Could not write the pre-import backup: "
+                    + exception.Message;
+                return false;
+            }
+        }
+
+        private bool TryWriteDeleteBackup(string sourcePath, string normalizedName,
+            out string backupPath, out string failure)
+        {
+            backupPath = "";
+            failure = "";
+            try
+            {
+                DateTime utc = NowUtc().ToUniversalTime();
+                string stamp = utc.ToString("yyyyMMddHHmmssfff",
+                    CultureInfo.InvariantCulture);
+                string baseName = "global-config-deleted-" + normalizedName + "-"
+                    + stamp;
+                backupPath = Path.Combine(backupsDirectory,
+                    baseName + ".owconfig.json");
+                int suffix = 2;
+                while (File.Exists(backupPath))
+                {
+                    backupPath = Path.Combine(backupsDirectory,
+                        baseName + "-" + suffix + ".owconfig.json");
+                    suffix++;
+                }
+                Directory.CreateDirectory(backupsDirectory);
+                byte[] content = File.ReadAllBytes(sourcePath);
+                string temp = backupPath + ".tmp";
+                File.WriteAllBytes(temp, content);
+                File.Move(temp, backupPath);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                failure = "Could not write the pre-delete backup: "
                     + exception.Message;
                 return false;
             }

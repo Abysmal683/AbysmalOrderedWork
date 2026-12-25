@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using OrderedWork.Core;
 using OrderedWork.Localization;
 using OrderedWork.UI.Layout;
 using UnityEngine;
@@ -17,16 +19,20 @@ namespace OrderedWork.UI
         private readonly string message;
         private readonly string confirmLabel;
         private readonly Action onConfirm;
+        private readonly List<string> reviewLines;
+        private Vector2 reviewScroll;
         private bool sizeComputed;
         private Vector2 computedSize;
 
         public Dialog_GlobalConfigConfirm(string title, string message,
-            string confirmLabel, Action onConfirm)
+            string confirmLabel, Action onConfirm, GlobalConfigReview? review = null,
+            string? restartNotice = null)
         {
             this.title = title ?? "";
             this.message = message ?? "";
             this.confirmLabel = confirmLabel ?? "";
             this.onConfirm = onConfirm;
+            reviewLines = GlobalConfigUi.ReviewLines(review, restartNotice);
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -48,11 +54,25 @@ namespace OrderedWork.UI
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
                         UiPresetDialog.MeasureTextWidth(confirmLabel));
+                    float reviewHeight = 0f;
+                    if (reviewLines.Count > 0)
+                    {
+                        maxText = Math.Max(maxText,
+                            UiPresetDialog.MeasureMaxLabelWidth(reviewLines));
+                        int visibleLines = Math.Min(reviewLines.Count, 10);
+                        reviewHeight = visibleLines
+                            * (PresetDialogMetrics.MessageRowHeight
+                                + PresetDialogMetrics.Gap);
+                    }
                     float contentHeight = PresetDialogMetrics.MessageRowHeight * 2f
+                        + (reviewLines.Count > 0
+                            ? PresetDialogMetrics.Gap + reviewHeight
+                            : 0f)
                         + PresetDialogMetrics.Gap
                         + PresetDialogMetrics.ActionRowHeight;
                     PresetDialogSize size = PresetDialogMetrics.PromptWindowSize(
                         maxText, contentHeight, StandardMargin, Verse.UI.screenWidth,
+                        maxWidth: PresetDialogMetrics.MaxWindowWidth,
                         screenHeight: Verse.UI.screenHeight);
                     computedSize = new Vector2(size.Width, size.Height);
                 }
@@ -76,6 +96,26 @@ namespace OrderedWork.UI
             Rect buttons = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
+            if (reviewLines.Count > 0)
+            {
+                float top = messageRect.yMax + PresetDialogMetrics.Gap;
+                Rect reviewRect = new Rect(content.x, top, content.width,
+                    Mathf.Max(0f, buttons.y - PresetDialogMetrics.Gap - top));
+                float rowHeight = PresetDialogMetrics.MessageRowHeight;
+                float contentHeight = reviewLines.Count * rowHeight;
+                List<string> current = reviewLines;
+                UiScrollPane.Draw(reviewRect, ref reviewScroll,
+                    Mathf.Max(reviewRect.height, contentHeight), this,
+                    delegate(Rect view)
+                    {
+                        for (int index = 0; index < current.Count; index++)
+                        {
+                            Rect lineRect = new Rect(0f, index * rowHeight,
+                                view.width, rowHeight);
+                            UiPresetDialog.DrawMessage(lineRect, current[index]);
+                        }
+                    });
+            }
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(

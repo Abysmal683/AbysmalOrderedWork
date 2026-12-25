@@ -259,8 +259,9 @@ namespace OrderedWork
             }
             list.Gap(UiSpacing.MediumLarge);
 
-            if (DrawSettingsSection(list, SettingsTabs.GeneralProfilesSection,
-                ConfigText("OrderedWork.Config.General.ProfilesSection", "Profiles")))
+            if (DrawSettingsSection(list, SettingsTabs.GeneralWorkTypeStructureSection,
+                ConfigText("OrderedWork.Config.General.WorkTypeStructureSection",
+                    "WorkType structure")))
             {
                 profilesPanel.Draw(list, Settings, activeProfileName,
                     delegate(string profile) { activeProfileName = profile; },

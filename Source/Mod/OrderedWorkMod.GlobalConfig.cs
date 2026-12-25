@@ -35,8 +35,16 @@ namespace OrderedWork
                     "Fixed folder: {0} (*.owconfig.json)"),
                 WorkConfigPaths.GlobalConfigDirectory));
             if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
+                ConfigText("OrderedWork.Config.GlobalConfig.OpenProfiles",
+                    "Open config profile manager"), true,
+                ConfigText("OrderedWork.Config.GlobalConfig.OpenProfilesTip",
+                    "List every named configuration profile in the fixed folder and Save, Update, Review/Apply, Delete, Import or Export them. Apply always shows a review/diff and asks for confirmation; the current save is never touched.")))
+            {
+                RequestOpenGlobalConfigProfiles();
+            }
+            if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
                 ConfigText("OrderedWork.Config.GlobalConfig.Export",
-                    "Export global config"), true,
+                    "Export config profile"), true,
                 ConfigText("OrderedWork.Config.GlobalConfig.ExportTip",
                     "Choose a snapshot name prefilled as global-config and write every global setting, WorkType profile and global equipment, schedule, focus and work preset library to that named .owconfig.json file in the fixed folder. Overwriting an existing snapshot asks first. It never changes live settings or save-local libraries.")))
             {
@@ -44,12 +52,57 @@ namespace OrderedWork
             }
             if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
                 ConfigText("OrderedWork.Config.GlobalConfig.Import",
-                    "Import global config"), true,
+                    "Import config profile"), true,
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportTip",
                     "List every global config snapshot found in the fixed folder, choose a valid one and replace all global configuration after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.")))
             {
                 RequestImportGlobalConfig();
             }
+        }
+
+        private void RequestOpenGlobalConfigProfiles()
+        {
+            Find.WindowStack.Add(new Dialog_GlobalConfigProfiles(
+                GlobalConfigService.ListGlobalConfigSnapshots,
+                RequestExportGlobalConfig,
+                UpdateGlobalConfigProfile,
+                RequestApplyGlobalConfigProfile,
+                DeleteGlobalConfigProfile,
+                RequestImportGlobalConfig));
+        }
+
+        private bool UpdateGlobalConfigProfile(GlobalConfigSnapshotEntry entry)
+        {
+            if (entry == null)
+            {
+                return false;
+            }
+            GlobalConfigExportResult result = ExportGlobalConfigTo(entry.Name, true);
+            return result.Success;
+        }
+
+        private bool DeleteGlobalConfigProfile(GlobalConfigSnapshotEntry entry)
+        {
+            if (entry == null)
+            {
+                return false;
+            }
+            GlobalConfigDeleteResult result =
+                GlobalConfigService.DeleteGlobalConfig(entry.Name, true);
+            if (result.Success)
+            {
+                Messages.Message(string.Format(ConfigText(
+                        "OrderedWork.Config.GlobalConfig.Profiles.Deleted",
+                        "Deleted configuration profile \"{0}\"."),
+                    entry.Name) + " " + result.BackupPath,
+                    MessageTypeDefOf.TaskCompletion, false);
+                return true;
+            }
+            Log.Warning("[Ordered Work] Config profile delete failed ("
+                + result.ErrorCode + "): " + result.Message);
+            Messages.Message(GlobalConfigUi.ErrorMessage(result.ErrorCode),
+                MessageTypeDefOf.RejectInput, false);
+            return false;
         }
 
         private void RequestExportGlobalConfig()
@@ -127,6 +180,11 @@ namespace OrderedWork
 
         private void RequestImportSnapshotConfirm(GlobalConfigSnapshotEntry entry)
         {
+            RequestApplyGlobalConfigProfile(entry);
+        }
+
+        private void RequestApplyGlobalConfigProfile(GlobalConfigSnapshotEntry entry)
+        {
             if (entry == null)
             {
                 return;
@@ -135,22 +193,31 @@ namespace OrderedWork
                 GlobalConfigService.ReadGlobalConfigSnapshot(entry.Name);
             if (!read.Success)
             {
-                Log.Warning("[Ordered Work] Global config import cancelled ("
+                Log.Warning("[Ordered Work] Config profile apply cancelled ("
                     + read.ErrorCode + "): " + read.Message);
                 Messages.Message(GlobalConfigUi.ErrorMessage(read.ErrorCode),
                     MessageTypeDefOf.RejectInput, false);
                 return;
             }
+            GlobalConfigReview review =
+                GlobalConfigService.BuildGlobalConfigReview(read, entry.Name);
+            string restartNotice = review.RestartRequired
+                ? ConfigText("OrderedWork.Config.GlobalConfig.RestartRequired",
+                    "Restart the game to apply the imported WorkType structure.")
+                : ConfigText("OrderedWork.Config.GlobalConfig.Review.LiveApply",
+                    "Settings and libraries apply live; structural WorkType changes apply after restart.");
             Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportConfirmTitle",
-                    "Import global config (destructive)"),
+                    "Apply configuration profile (destructive)"),
                 string.Format(ConfigText(
                         "OrderedWork.Config.GlobalConfig.ImportConfirmMessage",
-                        "Importing replaces ALL global configuration from {0}: every ModSettings value, the global WorkType profiles and the global equipment, schedule, focus and work libraries. The current save and its save-local libraries are never changed. A backup of the current global config is written first. The imported WorkType profile applies after restarting the game."),
+                        "Applying configuration profile \"{0}\" replaces ALL global configuration: every ModSettings value, the global WorkType structure profiles and the global equipment, schedule, focus and work libraries. The current save and its save-local libraries are never changed. A backup of the current global configuration is written first. Structural WorkType changes apply after restarting the game."),
                     entry.Path),
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportConfirmButton",
-                    "Import global config"),
-                delegate { ConfirmImportGlobalConfig(entry.Name); }));
+                    "Apply configuration profile"),
+                delegate { ConfirmImportGlobalConfig(entry.Name); },
+                review,
+                restartNotice));
         }
 
         private void ConfirmImportGlobalConfig(string name)

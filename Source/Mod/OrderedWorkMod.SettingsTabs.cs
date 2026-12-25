@@ -33,7 +33,7 @@ namespace OrderedWork
 
         public const string GeneralCoreSection = "general-core";
         public const string GeneralWorkControlSection = "general-work-control";
-        public const string GeneralProfilesSection = "general-profiles";
+        public const string GeneralWorkTypeStructureSection = "general-worktype-structure";
         public const string GeneralDangerSection = "general-danger";
         public const string EquipmentSection = "general-equipment";
         public const string EquipmentQualityColorsSection = "equipment-quality-colors";
@@ -80,7 +80,7 @@ namespace OrderedWork
             {
                 GeneralCoreSection,
                 GeneralWorkControlSection,
-                GeneralProfilesSection,
+                GeneralWorkTypeStructureSection,
                 GeneralDangerSection
             },
             new[]

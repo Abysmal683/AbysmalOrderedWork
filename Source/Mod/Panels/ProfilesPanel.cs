@@ -12,8 +12,11 @@ using Verse;
 namespace OrderedWork
 {
     /// <summary>
-    /// Profile list and save/pending controls. The panel owns its name/initialization
-    /// state; the active profile and shared status are passed by the settings host.
+    /// Internal/expert WorkType structure list and save/pending controls. This panel
+    /// edits structural WorkType profiles only (splits/merges/labels/order/givers),
+    /// never ModSettings or global libraries. Full mod configuration profiles live in
+    /// Advanced → Config profiles. The panel owns its name/initialization state; the
+    /// active structure and shared status are passed by the settings host.
     /// </summary>
     internal sealed class ProfilesPanel
     {
@@ -28,8 +31,8 @@ namespace OrderedWork
             Action<string> setActiveProfile, string status, Action<string> setStatus, Action persistPending)
         {
             list.Gap(UiSpacing.Small);
-            list.Label(OrderedWorkText.T("OrderedWork.Config.Profiles.Info",
-                "Global JSON profiles (pending edits apply on restart):"));
+            list.Label(OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Info",
+                "Internal/expert WorkType structure only: splits, merges, labels, action words, descriptions, order, givers and reference (pending edits apply on restart). Full mod configuration profiles (settings + WorkType structure + global libraries) live in Advanced → Config profiles."));
             if (!initialized)
             {
                 newProfileName = activeProfile;
@@ -38,20 +41,21 @@ namespace OrderedWork
             }
 
             list.Label(string.Format(
-                OrderedWorkText.T("OrderedWork.Profiles.Active", "Active profile: {0}"),
+                OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Active",
+                    "Active WorkType structure: {0}"),
                 activeProfile));
 
             List<string> profiles = ListProfiles(setStatus);
 
             Rect saveRow = list.GetRect(PresetDialogMetrics.SaveRowHeight);
             bool clickedSave = UiPresetDialog.DrawSaveRow(saveRow, ref newProfileName,
-                OrderedWorkText.T("OrderedWork.Config.Profiles.SaveAs", "Save as"),
+                OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.SaveAs", "Save as"),
                 PresetDialogMetrics.LabelColumnWidth, null,
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.SaveCurrent",
-                        "Save current as profile"),
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.SaveCurrentTip",
-                        "Save the active profile as JSON."),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.SaveCurrent",
+                        "Save current as WorkType structure"),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.SaveCurrentTip",
+                        "Save the active WorkType structure (splits, merges, labels, order, givers) as JSON."),
                     true, null, 168f));
             if (clickedSave)
             {
@@ -68,10 +72,10 @@ namespace OrderedWork
             int pendingClicked = UiPresetDialog.DrawActionRow(pendingRow, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.WritePending",
-                        "Write pending for active profile"),
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.WritePendingTip",
-                        "Write pending edits for the active profile."),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.WritePending",
+                        "Write pending for active WorkType structure"),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.WritePendingTip",
+                        "Write pending WorkType structure edits for the active structure."),
                     true, null, 172f)
             });
             if (pendingClicked == 0)
@@ -79,15 +83,15 @@ namespace OrderedWork
                 WorkConfigProfile captured = WorkConfigProfileBuilder.Capture(settings, activeProfile);
                 setStatus(WorkConfigStore.SavePending(captured)
                     ? string.Format(
-                        OrderedWorkText.T("OrderedWork.Config.Profiles.WrotePending",
-                            "Wrote {0}.pending.json. Apply on next startup."),
+                        OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.WrotePending",
+                            "Wrote {0}.pending.json. Applies on next startup."),
                         activeProfile)
-                    : OrderedWorkText.T("OrderedWork.Config.Profiles.FailedPending",
-                        "Failed to write pending profile."));
+                    : OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.FailedPending",
+                        "Failed to write pending WorkType structure."));
             }
 
             list.Label(string.Format(
-                OrderedWorkText.T("OrderedWork.Config.Profiles.Reference", "Reference: {0}"),
+                OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Reference", "Reference: {0}"),
                 WorkConfigStore.ReferencePath));
             if (!string.IsNullOrEmpty(status))
             {
@@ -113,8 +117,8 @@ namespace OrderedWork
             catch (Exception exception)
             {
                 setStatus(string.Format(
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.ListError",
-                        "Could not list profiles: {0}"),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.ListError",
+                        "Could not list WorkType structures: {0}"),
                     exception.Message));
                 return new List<string>();
             }
@@ -129,7 +133,8 @@ namespace OrderedWork
             if (profiles.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Profiles.Empty", "No saved profiles."));
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Empty",
+                        "No saved WorkType structures."));
                 return;
             }
 
@@ -154,8 +159,8 @@ namespace OrderedWork
                                 && string.Equals(profile, selectedProfile,
                                     StringComparison.OrdinalIgnoreCase));
                         string selectedStatus = string.Format(
-                            OrderedWorkText.T("OrderedWork.Config.Profiles.Selected",
-                                "Selected {0}. Apply on next startup."),
+                            OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Selected",
+                                "Selected {0}. Applies on next startup."),
                             profile);
                         string tooltip = profile + "\n" + selectedStatus;
                         PresetRowButton[] buttons =
@@ -165,8 +170,8 @@ namespace OrderedWork
                                 selectedStatus),
                             UiPresetDialog.RowButton(PresetRowAction.Overwrite,
                                 OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite"),
-                                OrderedWorkText.T("OrderedWork.Config.Profiles.SaveCurrentTip",
-                                    "Save the active profile as JSON."))
+                                OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.SaveCurrentTip",
+                                    "Save the active WorkType structure (splits, merges, labels, order, givers) as JSON."))
                         };
                         PresetRowHit hit = UiPresetDialog.DrawRow(row, profile, null,
                             selected, tooltip, buttons);
@@ -210,8 +215,8 @@ namespace OrderedWork
             selectedProfile = profile;
             WorkConfigStore.SaveSelectedProfileName(profile);
             setStatus(string.Format(
-                OrderedWorkText.T("OrderedWork.Config.Profiles.Selected",
-                    "Selected {0}. Apply on next startup."),
+                OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Selected",
+                    "Selected {0}. Applies on next startup."),
                 profile));
         }
 
@@ -235,13 +240,14 @@ namespace OrderedWork
                 WorkConfigStore.SaveSelectedProfileName(profile);
                 persistPending();
                 setStatus(string.Format(
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.Saved", "Saved {0}.json"),
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Saved",
+                        "Saved {0}.json"),
                     profile));
             }
             else
             {
                 setStatus(string.Format(
-                    OrderedWorkText.T("OrderedWork.Config.Profiles.FailedSave",
+                    OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.FailedSave",
                         "Failed to save {0}.json"),
                     profile));
             }

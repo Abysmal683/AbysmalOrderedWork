@@ -1085,53 +1085,95 @@
   <OrderedWork.Focus.Transfer.Error.TargetNotFound>No se encontró el preset de foco local seleccionado.</OrderedWork.Focus.Transfer.Error.TargetNotFound>
   <OrderedWork.Focus.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Focus.Transfer.Error.BackupFailed>
   <OrderedWork.Focus.Transfer.Error.Failed>La operación falló.</OrderedWork.Focus.Transfer.Error.Failed>
-  <OrderedWork.Config.GlobalConfig.Section>Configuración global</OrderedWork.Config.GlobalConfig.Section>
-  <OrderedWork.Config.GlobalConfig.Info>Configuración global de esta instalación, no de la partida actual. Exportar escribe capturas portátiles con copia perfecta y nombre en la carpeta fija con todos los ajustes globales, perfiles y bibliotecas globales. Importar lista todas las capturas encontradas y reemplaza toda la configuración global desde la captura válida elegida tras confirmar, guarda una copia de seguridad y aplica el perfil importado al reiniciar.</OrderedWork.Config.GlobalConfig.Info>
+  <OrderedWork.Config.GlobalConfig.Section>Perfiles de configuración</OrderedWork.Config.GlobalConfig.Section>
+  <OrderedWork.Config.GlobalConfig.Info>Los perfiles de configuración son copias portátiles completas de toda la configuración global de Ordered Work para esta instalación, nunca de la partida actual: ModSettings, perfiles de estructura de WorkTypes y las bibliotecas globales de equipamiento, horarios, foco y trabajo. Guardar/Actualizar/Exportar escribe un perfil .owconfig.json con nombre en la carpeta fija; Aplicar/Cargar muestra primero una revisión/diff, pide confirmación destructiva, guarda una copia de seguridad y reemplaza toda la configuración global de forma todo-o-nada. La partida actual y sus bibliotecas locales nunca cambian; los cambios estructurales de WorkTypes se aplican tras reiniciar el juego.</OrderedWork.Config.GlobalConfig.Info>
   <OrderedWork.Config.GlobalConfig.Path>Carpeta fija: {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.Path>
-  <OrderedWork.Config.GlobalConfig.Export>Exportar configuración global</OrderedWork.Config.GlobalConfig.Export>
-  <OrderedWork.Config.GlobalConfig.ExportTip>Elige un nombre de captura precargado como global-config y escribe todos los ajustes globales, perfiles de WorkType y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo en ese archivo .owconfig.json en la carpeta fija. Sobrescribir una captura existente pide confirmación. Nunca cambia los ajustes activos ni las bibliotecas locales de la partida.</OrderedWork.Config.GlobalConfig.ExportTip>
-  <OrderedWork.Config.GlobalConfig.Import>Importar configuración global</OrderedWork.Config.GlobalConfig.Import>
-  <OrderedWork.Config.GlobalConfig.ImportTip>Lista todas las capturas de configuración global encontradas en la carpeta fija, elige una válida y reemplaza toda la configuración global tras una confirmación destructiva. Primero se escribe una copia de seguridad y nunca se tocan la partida actual ni sus bibliotecas locales.</OrderedWork.Config.GlobalConfig.ImportTip>
-  <OrderedWork.Config.GlobalConfig.ExportSuccess>Configuración global exportada a {0}.</OrderedWork.Config.GlobalConfig.ExportSuccess>
-  <OrderedWork.Config.GlobalConfig.ImportSuccess>Configuración global importada.</OrderedWork.Config.GlobalConfig.ImportSuccess>
-  <OrderedWork.Config.GlobalConfig.RestartRequired>Reinicia el juego para aplicar el perfil de WorkType importado.</OrderedWork.Config.GlobalConfig.RestartRequired>
-  <OrderedWork.Config.GlobalConfig.ImportWarnings>Avisos de importación de la configuración global: {0}</OrderedWork.Config.GlobalConfig.ImportWarnings>
-  <OrderedWork.Config.GlobalConfig.ExportConfirmTitle>Sobrescribir exportación de configuración global</OrderedWork.Config.GlobalConfig.ExportConfirmTitle>
-  <OrderedWork.Config.GlobalConfig.ExportConfirmMessage>Ya existe una captura de configuración global en {0}. ¿Sobrescribirla con la configuración global actual?</OrderedWork.Config.GlobalConfig.ExportConfirmMessage>
-  <OrderedWork.Config.GlobalConfig.ExportConfirmButton>Sobrescribir exportación</OrderedWork.Config.GlobalConfig.ExportConfirmButton>
-  <OrderedWork.Config.GlobalConfig.ImportConfirmTitle>Importar configuración global (destructivo)</OrderedWork.Config.GlobalConfig.ImportConfirmTitle>
-  <OrderedWork.Config.GlobalConfig.ImportConfirmMessage>Importar reemplaza TODA la configuración global desde {0}: cada valor de ModSettings, los perfiles globales de WorkType y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo. La partida actual y sus bibliotecas locales nunca cambian. Primero se escribe una copia de seguridad de la configuración global actual. El perfil de WorkType importado se aplica después de reiniciar el juego.</OrderedWork.Config.GlobalConfig.ImportConfirmMessage>
-  <OrderedWork.Config.GlobalConfig.ImportConfirmButton>Importar configuración global</OrderedWork.Config.GlobalConfig.ImportConfirmButton>
+  <OrderedWork.Config.GlobalConfig.OpenProfiles>Abrir gestor de perfiles de configuración</OrderedWork.Config.GlobalConfig.OpenProfiles>
+  <OrderedWork.Config.GlobalConfig.OpenProfilesTip>Lista todos los perfiles de configuración con nombre en la carpeta fija y permite Guardar, Actualizar, Revisar/Aplicar, Eliminar, Importar o Exportar. Aplicar siempre muestra una revisión/diff y pide confirmación; la partida actual nunca se toca.</OrderedWork.Config.GlobalConfig.OpenProfilesTip>
+  <OrderedWork.Config.GlobalConfig.Export>Exportar perfil de configuración</OrderedWork.Config.GlobalConfig.Export>
+  <OrderedWork.Config.GlobalConfig.ExportTip>Elige un nombre de perfil precargado como global-config y escribe todos los ajustes globales, el perfil de estructura de WorkTypes y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo en ese archivo .owconfig.json en la carpeta fija. Sobrescribir un perfil existente pide confirmación. Nunca cambia los ajustes activos ni las bibliotecas locales de la partida.</OrderedWork.Config.GlobalConfig.ExportTip>
+  <OrderedWork.Config.GlobalConfig.Import>Importar perfil de configuración</OrderedWork.Config.GlobalConfig.Import>
+  <OrderedWork.Config.GlobalConfig.ImportTip>Lista todos los perfiles de configuración encontrados en la carpeta fija, elige uno válido, revisa el diff y reemplaza toda la configuración global tras una confirmación destructiva. Primero se escribe una copia de seguridad y nunca se tocan la partida actual ni sus bibliotecas locales.</OrderedWork.Config.GlobalConfig.ImportTip>
+  <OrderedWork.Config.GlobalConfig.ExportSuccess>Perfil de configuración exportado a {0}.</OrderedWork.Config.GlobalConfig.ExportSuccess>
+  <OrderedWork.Config.GlobalConfig.ImportSuccess>Perfil de configuración aplicado.</OrderedWork.Config.GlobalConfig.ImportSuccess>
+  <OrderedWork.Config.GlobalConfig.RestartRequired>Reinicia el juego para aplicar la estructura de WorkTypes importada.</OrderedWork.Config.GlobalConfig.RestartRequired>
+  <OrderedWork.Config.GlobalConfig.ImportWarnings>Avisos del perfil de configuración: {0}</OrderedWork.Config.GlobalConfig.ImportWarnings>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmTitle>Sobrescribir perfil de configuración</OrderedWork.Config.GlobalConfig.ExportConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmMessage>Ya existe un perfil de configuración en {0}. ¿Sobrescribirlo con la configuración global actual?</OrderedWork.Config.GlobalConfig.ExportConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmButton>Sobrescribir perfil</OrderedWork.Config.GlobalConfig.ExportConfirmButton>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmTitle>Aplicar perfil de configuración (destructivo)</OrderedWork.Config.GlobalConfig.ImportConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmMessage>Aplicar el perfil de configuración "{0}" reemplaza TODA la configuración global: cada valor de ModSettings, los perfiles de estructura de WorkTypes y las bibliotecas globales de equipamiento, horarios, foco y presets de trabajo. La partida actual y sus bibliotecas locales nunca cambian. Primero se escribe una copia de seguridad de la configuración global actual. Los cambios estructurales de WorkTypes se aplican después de reiniciar el juego.</OrderedWork.Config.GlobalConfig.ImportConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.ImportConfirmButton>Aplicar perfil de configuración</OrderedWork.Config.GlobalConfig.ImportConfirmButton>
   <OrderedWork.Config.GlobalConfig.MissingDefs>Defs faltantes conservadas como texto: {0}</OrderedWork.Config.GlobalConfig.MissingDefs>
   <OrderedWork.Config.GlobalConfig.MissingMods>Mods faltantes conservados como referencia: {0}</OrderedWork.Config.GlobalConfig.MissingMods>
-  <OrderedWork.Config.GlobalConfig.Error.MissingFile>No se encontró la captura de configuración global en la carpeta fija; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.MissingFile>
-  <OrderedWork.Config.GlobalConfig.Error.Unreadable>No se pudo leer la captura de configuración global; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.Unreadable>
-  <OrderedWork.Config.GlobalConfig.Error.InvalidFormat>El archivo no es una captura de configuración global de Ordered Work válida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidFormat>
-  <OrderedWork.Config.GlobalConfig.Error.FutureSchema>La exportación fue escrita por una versión de esquema más nueva; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.FutureSchema>
-  <OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>La versión de esquema de la exportación no está soportada; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>
-  <OrderedWork.Config.GlobalConfig.Error.MissingSection>La exportación no tiene una sección requerida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.MissingSection>
-  <OrderedWork.Config.GlobalConfig.Error.InvalidSection>Una sección de la exportación está vacía o es inválida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidSection>
-  <OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>Se requiere confirmación antes de sobrescribir o importar la configuración global.</OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>
-  <OrderedWork.Config.GlobalConfig.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.BackupFailed>
-  <OrderedWork.Config.GlobalConfig.Error.ExportFailed>No se pudo exportar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
-  <OrderedWork.Config.GlobalConfig.Error.ImportFailed>No se pudo importar la configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
-  <OrderedWork.Config.GlobalConfig.Error.Failed>La operación de configuración global falló.</OrderedWork.Config.GlobalConfig.Error.Failed>
-  <OrderedWork.Config.GlobalConfig.Error.InvalidName>El nombre de la captura de configuración global no es válido; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidName>
-  <OrderedWork.Config.GlobalConfig.Error.ListFailed>No se pudo leer la carpeta fija de capturas de configuración global. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ListFailed>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.Title>Exportar configuración global</OrderedWork.Config.GlobalConfig.ExportDialog.Title>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>Nombre de configuración</OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>El archivo de captura es el nombre validado más .owconfig.json en la carpeta fija.</OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>
+  <OrderedWork.Config.GlobalConfig.Error.MissingFile>No se encontró el perfil de configuración en la carpeta fija; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.MissingFile>
+  <OrderedWork.Config.GlobalConfig.Error.Unreadable>No se pudo leer el perfil de configuración; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.Unreadable>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidFormat>El archivo no es un perfil de configuración de Ordered Work válido; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidFormat>
+  <OrderedWork.Config.GlobalConfig.Error.FutureSchema>El perfil de configuración fue escrito por una versión de esquema más nueva; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.FutureSchema>
+  <OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>La versión de esquema del perfil de configuración no está soportada; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>
+  <OrderedWork.Config.GlobalConfig.Error.MissingSection>Al perfil de configuración le falta una sección requerida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.MissingSection>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidSection>Una sección del perfil de configuración está vacía o es inválida; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidSection>
+  <OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>Se requiere confirmación antes de sobrescribir, eliminar o aplicar un perfil de configuración.</OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>
+  <OrderedWork.Config.GlobalConfig.Error.BackupFailed>No se pudo escribir la copia de seguridad; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.BackupFailed>
+  <OrderedWork.Config.GlobalConfig.Error.ExportFailed>No se pudo exportar el perfil de configuración. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
+  <OrderedWork.Config.GlobalConfig.Error.ImportFailed>No se pudo aplicar el perfil de configuración. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
+  <OrderedWork.Config.GlobalConfig.Error.DeleteFailed>No se pudo eliminar el perfil de configuración. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.DeleteFailed>
+  <OrderedWork.Config.GlobalConfig.Error.Failed>La operación del perfil de configuración falló.</OrderedWork.Config.GlobalConfig.Error.Failed>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidName>El nombre del perfil de configuración no es válido; no se cambió nada.</OrderedWork.Config.GlobalConfig.Error.InvalidName>
+  <OrderedWork.Config.GlobalConfig.Error.ListFailed>No se pudo leer la carpeta fija de perfiles de configuración. Revisa el registro.</OrderedWork.Config.GlobalConfig.Error.ListFailed>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.Title>Exportar perfil de configuración</OrderedWork.Config.GlobalConfig.ExportDialog.Title>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>Nombre del perfil</OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>El archivo del perfil es el nombre validado más .owconfig.json en la carpeta fija.</OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>
   <OrderedWork.Config.GlobalConfig.ExportDialog.Action>Exportar</OrderedWork.Config.GlobalConfig.ExportDialog.Action>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.Existing>Capturas existentes en {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.ExportDialog.Existing>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>Aún no hay capturas en {0}.</OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>
-  <OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>Ya existe una captura llamada "{0}". Exportar pedirá confirmar sobrescritura.</OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.Existing>Perfiles existentes en {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.ExportDialog.Existing>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>Aún no hay perfiles de configuración en {0}.</OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>Ya existe un perfil llamado "{0}". Exportar pedirá confirmar sobrescritura.</OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>
   <OrderedWork.Config.GlobalConfig.ExportDialog.NewHint>Se escribirá {0}.</OrderedWork.Config.GlobalConfig.ExportDialog.NewHint>
-  <OrderedWork.Config.GlobalConfig.ImportPicker.Title>Importar configuración global</OrderedWork.Config.GlobalConfig.ImportPicker.Title>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.Title>Importar perfil de configuración</OrderedWork.Config.GlobalConfig.ImportPicker.Title>
   <OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>Archivos en {0} (*.owconfig.json). Los archivos inválidos se marcan y abortan la importación sin cambios.</OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>
-  <OrderedWork.Config.GlobalConfig.ImportPicker.Empty>No se encontraron capturas de configuración global en {0}.</OrderedWork.Config.GlobalConfig.ImportPicker.Empty>
-  <OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Haz clic o pulsa Intro para importar esta captura.</OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.Empty>No se encontraron perfiles de configuración en {0}.</OrderedWork.Config.GlobalConfig.ImportPicker.Empty>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Haz clic o pulsa Intro para revisar y aplicar este perfil.</OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
+  <OrderedWork.Config.GlobalConfig.Profiles.Title>Perfiles de configuración</OrderedWork.Config.GlobalConfig.Profiles.Title>
+  <OrderedWork.Config.GlobalConfig.Profiles.Info>Perfiles completos de configuración global (ModSettings, perfiles de estructura de WorkTypes y bibliotecas globales) solo en la carpeta fija; la partida actual y las bibliotecas locales nunca cambian. Aplicar muestra primero una revisión/diff y pide confirmación; los cambios estructurales de WorkTypes se aplican tras reiniciar.</OrderedWork.Config.GlobalConfig.Profiles.Info>
+  <OrderedWork.Config.GlobalConfig.Profiles.Empty>No se encontraron perfiles de configuración en la carpeta fija.</OrderedWork.Config.GlobalConfig.Profiles.Empty>
+  <OrderedWork.Config.GlobalConfig.Profiles.Hint>Haz clic para seleccionar; doble clic para revisar y aplicar.</OrderedWork.Config.GlobalConfig.Profiles.Hint>
+  <OrderedWork.Config.GlobalConfig.Profiles.SelectRequired>Selecciona primero un perfil de configuración.</OrderedWork.Config.GlobalConfig.Profiles.SelectRequired>
+  <OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent>Guardar actual como perfil</OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent>
+  <OrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip>Abre el diálogo de exportación con nombre precargado para guardar la configuración global actual como nuevo perfil de configuración en la carpeta fija.</OrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected>Actualizar seleccionado</OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected>
+  <OrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip>Sobrescribe el perfil de configuración seleccionado con la configuración global actual tras confirmar; el contenido anterior se conserva como copia de seguridad.</OrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.ApplySelected>Aplicar / Cargar seleccionado</OrderedWork.Config.GlobalConfig.Profiles.ApplySelected>
+  <OrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip>Revisa el diff entre la configuración global actual y el perfil seleccionado y luego aplícalo tras confirmación destructiva.</OrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected>Eliminar seleccionado</OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected>
+  <OrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip>Elimina el perfil de configuración seleccionado tras una confirmación bloqueante; primero se escribe una copia recuperable en backups.</OrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.ImportProfile>Importar perfil</OrderedWork.Config.GlobalConfig.Profiles.ImportProfile>
+  <OrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip>Elige un perfil de la carpeta fija y revísalo/aplícalo por la misma ruta segura de confirmación.</OrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.ExportProfile>Exportar / Guardar como</OrderedWork.Config.GlobalConfig.Profiles.ExportProfile>
+  <OrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip>Exporta la configuración global actual como perfil .owconfig.json con nombre en la carpeta fija.</OrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.Close>Cerrar</OrderedWork.Config.GlobalConfig.Profiles.Close>
+  <OrderedWork.Config.GlobalConfig.Profiles.CloseTip>Cierra el gestor de perfiles de configuración.</OrderedWork.Config.GlobalConfig.Profiles.CloseTip>
+  <OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle>Actualizar perfil de configuración</OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage>¿Sobrescribir el perfil de configuración "{0}" con la configuración global actual? El contenido anterior se conserva como copia de seguridad.</OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton>Actualizar perfil</OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton>
+  <OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle>Eliminar perfil de configuración</OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle>
+  <OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage>¿Eliminar el perfil de configuración "{0}" de la carpeta fija? Primero se escribe una copia recuperable en backups; la partida actual y sus bibliotecas locales nunca cambian.</OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton>Eliminar perfil</OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton>
+  <OrderedWork.Config.GlobalConfig.Profiles.Deleted>Perfil de configuración "{0}" eliminado.</OrderedWork.Config.GlobalConfig.Profiles.Deleted>
+  <OrderedWork.Config.GlobalConfig.Profiles.Updated>Perfil de configuración "{0}" actualizado.</OrderedWork.Config.GlobalConfig.Profiles.Updated>
+  <OrderedWork.Config.GlobalConfig.Review.Schema>Formato/esquema: {0} v{1} (soportado {2} v{3})</OrderedWork.Config.GlobalConfig.Review.Schema>
+  <OrderedWork.Config.GlobalConfig.Review.SettingsChanged>Ajustes: {0} campo(s) cambiado(s)</OrderedWork.Config.GlobalConfig.Review.SettingsChanged>
+  <OrderedWork.Config.GlobalConfig.Review.SettingsUnchanged>Ajustes: sin cambios</OrderedWork.Config.GlobalConfig.Review.SettingsUnchanged>
+  <OrderedWork.Config.GlobalConfig.Review.ProfilesChanged>Perfiles de estructura de WorkTypes: {0} añadidos, {1} eliminados, {2} cambiados</OrderedWork.Config.GlobalConfig.Review.ProfilesChanged>
+  <OrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged>Perfiles de estructura de WorkTypes: sin cambios</OrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged>
+  <OrderedWork.Config.GlobalConfig.Review.ActiveProfile>Estructura de WorkTypes activa: {0} -> {1}</OrderedWork.Config.GlobalConfig.Review.ActiveProfile>
+  <OrderedWork.Config.GlobalConfig.Review.LibrariesChanged>Bibliotecas (añadido/eliminado/cambiado): equipamiento {0}/{1}/{2}, horarios {3}/{4}/{5}, foco {6}/{7}/{8}, trabajo {9}/{10}/{11}</OrderedWork.Config.GlobalConfig.Review.LibrariesChanged>
+  <OrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged>Bibliotecas: sin cambios</OrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged>
+  <OrderedWork.Config.GlobalConfig.Review.NoChanges>No se detectaron cambios; aplicar reescribe la misma configuración global.</OrderedWork.Config.GlobalConfig.Review.NoChanges>
+  <OrderedWork.Config.GlobalConfig.Review.RestartRequired>Reinicia el juego para aplicar la estructura de WorkTypes importada.</OrderedWork.Config.GlobalConfig.Review.RestartRequired>
+  <OrderedWork.Config.GlobalConfig.Review.LiveApply>Ajustes y bibliotecas se aplican en vivo; los cambios estructurales de WorkTypes se aplican tras reiniciar.</OrderedWork.Config.GlobalConfig.Review.LiveApply>
+  <OrderedWork.Config.GlobalConfig.Review.WarningsNone>Avisos: ninguno</OrderedWork.Config.GlobalConfig.Review.WarningsNone>
   <OrderedWork.Library.NoDate>Sin fecha</OrderedWork.Library.NoDate>
-  <OrderedWork.Config.GlobalConfig.Snapshot.Invalid>Inválida</OrderedWork.Config.GlobalConfig.Snapshot.Invalid>
+  <OrderedWork.Config.GlobalConfig.Snapshot.Invalid>Inválido</OrderedWork.Config.GlobalConfig.Snapshot.Invalid>
   <OrderedWork.Schedule.Transfer.Error.DeleteFailed>No se pudo eliminar el preset de horario global.</OrderedWork.Schedule.Transfer.Error.DeleteFailed>
   <OrderedWork.Focus.Transfer.Error.DeleteFailed>No se pudo eliminar el preset de foco global.</OrderedWork.Focus.Transfer.Error.DeleteFailed>
   <OrderedWork.Config.General.SchedulerGlobalPresetsSection>Presets de horario globales</OrderedWork.Config.General.SchedulerGlobalPresetsSection>
@@ -1230,4 +1272,20 @@
   <OrderedWork.GlobalFocus.Editor.PickHint>Haz clic en una fila para añadirla a esta hora.</OrderedWork.GlobalFocus.Editor.PickHint>
   <OrderedWork.GlobalFocus.Editor.PickChoose>Elegir</OrderedWork.GlobalFocus.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Editor.PickFull>Esta hora ya tiene el máximo de {0} entradas.</OrderedWork.GlobalFocus.Editor.PickFull>
+  <OrderedWork.Config.General.WorkTypeStructureSection>Estructura de WorkTypes</OrderedWork.Config.General.WorkTypeStructureSection>
+  <OrderedWork.Config.WorkTypeStructure.Info>Solo estructura interna/experta de WorkTypes: divisiones, fusiones, etiquetas, palabras de acción, descripciones, orden, WorkGivers y referencia (los cambios pendientes se aplican al reiniciar). Los perfiles completos de configuración del mod (ajustes + estructura de WorkTypes + bibliotecas globales) están en Avanzado → Perfiles de configuración.</OrderedWork.Config.WorkTypeStructure.Info>
+  <OrderedWork.Config.WorkTypeStructure.Active>Estructura de WorkTypes activa: {0}</OrderedWork.Config.WorkTypeStructure.Active>
+  <OrderedWork.Config.WorkTypeStructure.ListError>No se pudieron listar las estructuras de WorkTypes: {0}</OrderedWork.Config.WorkTypeStructure.ListError>
+  <OrderedWork.Config.WorkTypeStructure.Selected>Seleccionado {0}. Se aplicará al próximo arranque.</OrderedWork.Config.WorkTypeStructure.Selected>
+  <OrderedWork.Config.WorkTypeStructure.SaveAs>Guardar como</OrderedWork.Config.WorkTypeStructure.SaveAs>
+  <OrderedWork.Config.WorkTypeStructure.SaveCurrent>Guardar actual como estructura de WorkTypes</OrderedWork.Config.WorkTypeStructure.SaveCurrent>
+  <OrderedWork.Config.WorkTypeStructure.SaveCurrentTip>Guarda la estructura de WorkTypes activa (divisiones, fusiones, etiquetas, orden, WorkGivers) como JSON.</OrderedWork.Config.WorkTypeStructure.SaveCurrentTip>
+  <OrderedWork.Config.WorkTypeStructure.WritePending>Escribir pendiente de la estructura de WorkTypes activa</OrderedWork.Config.WorkTypeStructure.WritePending>
+  <OrderedWork.Config.WorkTypeStructure.WritePendingTip>Escribe los cambios pendientes de la estructura de WorkTypes activa.</OrderedWork.Config.WorkTypeStructure.WritePendingTip>
+  <OrderedWork.Config.WorkTypeStructure.WrotePending>Se escribió {0}.pending.json. Se aplicará al próximo arranque.</OrderedWork.Config.WorkTypeStructure.WrotePending>
+  <OrderedWork.Config.WorkTypeStructure.FailedPending>No se pudo escribir la estructura de WorkTypes pendiente.</OrderedWork.Config.WorkTypeStructure.FailedPending>
+  <OrderedWork.Config.WorkTypeStructure.Reference>Referencia: {0}</OrderedWork.Config.WorkTypeStructure.Reference>
+  <OrderedWork.Config.WorkTypeStructure.Saved>Guardado {0}.json</OrderedWork.Config.WorkTypeStructure.Saved>
+  <OrderedWork.Config.WorkTypeStructure.FailedSave>No se pudo guardar {0}.json</OrderedWork.Config.WorkTypeStructure.FailedSave>
+  <OrderedWork.Config.WorkTypeStructure.Empty>No hay estructuras de WorkTypes guardadas.</OrderedWork.Config.WorkTypeStructure.Empty>
 </LanguageData>

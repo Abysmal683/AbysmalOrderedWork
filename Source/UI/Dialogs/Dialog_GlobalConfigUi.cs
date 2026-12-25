@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OrderedWork.Core;
 using OrderedWork.Localization;
 
@@ -65,6 +66,10 @@ namespace OrderedWork.UI
                     return OrderedWorkText.T(
                         "OrderedWork.Config.GlobalConfig.Error.ImportFailed",
                         "The global config could not be imported. Check the log.");
+                case GlobalConfigCode.DeleteFailed:
+                    return OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.Error.DeleteFailed",
+                        "The config profile could not be deleted. Check the log.");
                 default:
                     return OrderedWorkText.T(
                         "OrderedWork.Config.GlobalConfig.Error.Failed",
@@ -123,6 +128,105 @@ namespace OrderedWork.UI
             return EntryTooltip(entry) + "\n" + OrderedWorkText.T(
                 "OrderedWork.Config.GlobalConfig.ImportPicker.RowHint",
                 "Click or press Enter to import this snapshot.");
+        }
+
+        /// <summary>
+        /// Localized review/diff lines shown inside the blocking apply
+        /// confirmation before any global state changes.
+        /// </summary>
+        public static List<string> ReviewLines(GlobalConfigReview? review,
+            string? restartNotice = null)
+        {
+            List<string> lines = new List<string>();
+            if (review == null)
+            {
+                return lines;
+            }
+            lines.Add(string.Format(OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.Schema",
+                    "Format/schema: {0} v{1} (supported {2} v{3})"),
+                review.SnapshotFormat, review.SnapshotSchemaVersion,
+                review.SupportedFormat, review.SupportedSchemaVersion));
+            lines.Add(review.SettingsChanged
+                ? string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.Review.SettingsChanged",
+                        "Settings: {0} changed field(s)"),
+                    review.ChangedSettingsCount)
+                : OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.SettingsUnchanged",
+                    "Settings: unchanged"));
+            lines.Add(review.ProfilesChanged
+                ? string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.Review.ProfilesChanged",
+                        "WorkType structure profiles: {0} added, {1} removed, {2} changed"),
+                    review.ProfilesAdded, review.ProfilesRemoved,
+                    review.ProfilesChangedCount)
+                : OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged",
+                    "WorkType structure profiles: unchanged"));
+            if (review.ActiveProfileChanged)
+            {
+                lines.Add(string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.Review.ActiveProfile",
+                        "Active WorkType structure: {0} -> {1}"),
+                    review.CurrentActiveProfile, review.SnapshotActiveProfile));
+            }
+            lines.Add(review.LibrariesChanged
+                ? string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.Review.LibrariesChanged",
+                        "Libraries (added/removed/changed): equipment {0}/{1}/{2}, schedule {3}/{4}/{5}, focus {6}/{7}/{8}, work {9}/{10}/{11}"),
+                    review.EquipmentSetsAdded, review.EquipmentSetsRemoved,
+                    review.EquipmentSetsChanged, review.SchedulePresetsAdded,
+                    review.SchedulePresetsRemoved, review.SchedulePresetsChanged,
+                    review.FocusPresetsAdded, review.FocusPresetsRemoved,
+                    review.FocusPresetsChanged, review.WorkPresetsAdded,
+                    review.WorkPresetsRemoved, review.WorkPresetsChanged)
+                : OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged",
+                    "Libraries: unchanged"));
+            if (!review.AnyChange)
+            {
+                lines.Add(OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.NoChanges",
+                    "No changes detected; applying rewrites the same global configuration."));
+            }
+            if (review.MissingDefs.Count > 0)
+            {
+                lines.Add(string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.MissingDefs",
+                        "Missing defs kept as text: {0}"),
+                    string.Join(", ", review.MissingDefs)));
+            }
+            if (review.MissingMods.Count > 0)
+            {
+                lines.Add(string.Format(OrderedWorkText.T(
+                        "OrderedWork.Config.GlobalConfig.MissingMods",
+                        "Missing mods kept as references: {0}"),
+                    string.Join(", ", review.MissingMods)));
+            }
+            if (review.MissingDefs.Count == 0 && review.MissingMods.Count == 0)
+            {
+                lines.Add(OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.WarningsNone",
+                    "Warnings: none"));
+            }
+            if (!string.IsNullOrEmpty(restartNotice))
+            {
+                lines.Add(restartNotice ?? "");
+            }
+            else if (review.RestartRequired)
+            {
+                lines.Add(OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.RestartRequired",
+                    "Restart the game to apply the imported WorkType structure."));
+            }
+            else
+            {
+                lines.Add(OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Review.LiveApply",
+                    "Settings and libraries apply live; structural WorkType changes apply after restart."));
+            }
+            return lines;
         }
     }
 }

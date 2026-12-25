@@ -218,6 +218,10 @@ namespace OrderedWork.Tests
             Run("Global config named export overwrite isolation and traversal rejection", TestGlobalConfigNamedExportOverwriteAndIsolation);
             Run("Global config named import selection invalid files and legacy default", TestGlobalConfigNamedImportSelectionAndLegacy);
             Run("Global config named snapshot UI wiring and localization stay connected", TestGlobalConfigNamedSnapshotUiWiringAndLocalization);
+            Run("Global config review diff summarizes sections active profile counts warnings and restart", TestGlobalConfigReviewDiffSummary);
+            Run("Global config delete requires confirmation writes recoverable backup and rejects invalid", TestGlobalConfigDeleteBackupAndConfirm);
+            Run("Config profiles manager actions wiring review flow and localization stay connected", TestConfigProfilesManagerAndActionsWiring);
+            Run("General WorkType structure relabel and structural behavior wiring stay connected", TestWorkTypeStructurePanelRelabel);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -12821,7 +12825,7 @@ namespace OrderedWork.Tests
             {
                 "general-core",
                 "general-work-control",
-                "general-profiles",
+                "general-worktype-structure",
                 "general-danger"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.General));
             AssertSequence(new[]
@@ -22903,6 +22907,598 @@ namespace OrderedWork.Tests
                         "localization " + language + " defines " + key);
                 }
             }
+        }
+
+        private static void TestGlobalConfigReviewDiffSummary()
+        {
+            GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+            GlobalConfigValidationContext known = AllKnownGlobalConfigContext();
+            GlobalConfigReview same = GlobalConfigSnapshotReviewRules.Build(fixture,
+                fixture, known, "same");
+            Assert(same.Name == "same", "review keeps the profile name");
+            Assert(same.SchemaSupported
+                    && same.SnapshotSchemaVersion == GlobalConfigSnapshot.CurrentSchemaVersion
+                    && same.SupportedSchemaVersion == GlobalConfigSnapshot.CurrentSchemaVersion
+                    && same.SupportedFormat == GlobalConfigSnapshot.CurrentFormat
+                    && same.SnapshotFormat == GlobalConfigSnapshot.CurrentFormat,
+                "review reports schema and version compatibility");
+            Assert(!same.AnyChange && !same.SettingsChanged && !same.ProfilesChanged
+                    && !same.LibrariesChanged && !same.ActiveProfileChanged
+                    && !same.RestartRequired && same.ChangedSections.Count == 0,
+                "identical snapshots report no changes and no restart");
+            Assert(same.Warnings.Count == 0 && same.MissingDefs.Count == 0
+                    && same.MissingMods.Count == 0,
+                "known context reports no missing warnings");
+
+            GlobalConfigSnapshot settingsChanged =
+                GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            settingsChanged.Settings!.AutoRecommendNewColony =
+                !settingsChanged.Settings.AutoRecommendNewColony;
+            GlobalConfigReview settingsReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, settingsChanged, known);
+            Assert(settingsReview.SettingsChanged
+                    && settingsReview.ChangedSettingsCount == 1
+                    && !settingsReview.ProfilesChanged
+                    && !settingsReview.LibrariesChanged
+                    && !settingsReview.RestartRequired
+                    && settingsReview.AnyChange,
+                "settings diff counts changed fields without requiring restart");
+            AssertSequence(new[] { "settings" }, settingsReview.ChangedSections);
+
+            GlobalConfigSnapshot profilesChanged =
+                GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            profilesChanged.Profiles!.ActiveProfile = "default";
+            GlobalConfigReview profileReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, profilesChanged, known);
+            Assert(profileReview.ProfilesChanged && profileReview.ActiveProfileChanged
+                    && profileReview.CurrentActiveProfile == "custom"
+                    && profileReview.SnapshotActiveProfile == "default"
+                    && profileReview.RestartRequired
+                    && profileReview.ChangedSections.Contains("profiles"),
+                "active profile change is reported with restart requirement");
+
+            GlobalConfigSnapshot profileAdded =
+                GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            profileAdded.Profiles!.Profiles.Add(new GlobalConfigProfileData
+            {
+                SchemaVersion = GlobalConfigProfileData.CurrentSchemaVersion,
+                Profile = "extra",
+                WorkTypes = new Dictionary<string, GlobalConfigWorkTypeData>(
+                    StringComparer.Ordinal)
+            });
+            GlobalConfigReview addedReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, profileAdded, known);
+            Assert(addedReview.ProfilesChanged && addedReview.ProfilesAdded == 1
+                    && addedReview.ProfilesRemoved == 0
+                    && addedReview.ProfilesChangedCount == 0
+                    && addedReview.RestartRequired,
+                "added profile counts are reported with restart requirement");
+
+            GlobalConfigSnapshot libraryChanged =
+                GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            libraryChanged.EquipmentSets.RemoveAt(0);
+            GlobalConfigReview libraryReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, libraryChanged, known);
+            Assert(libraryReview.LibrariesChanged
+                    && libraryReview.EquipmentSetsRemoved == 1
+                    && !libraryReview.ProfilesChanged
+                    && !libraryReview.RestartRequired
+                    && libraryReview.ChangedSections.Contains("libraries"),
+                "library diff counts removed sets without requiring restart");
+
+            GlobalConfigSnapshot future = GlobalConfigSnapshotRules.CloneNormalized(fixture);
+            future.SchemaVersion = 999;
+            future.Format = "other";
+            GlobalConfigReview futureReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, future, known);
+            Assert(!futureReview.SchemaSupported
+                    && futureReview.SnapshotSchemaVersion == 999
+                    && futureReview.SnapshotFormat == "other",
+                "review reports unsupported schema and format information");
+
+            GlobalConfigReview missingReview = GlobalConfigSnapshotReviewRules.Build(
+                fixture, GlobalConfigSnapshotRules.CloneNormalized(fixture),
+                NoDefsGlobalConfigContext());
+            Assert(missingReview.MissingDefs.Contains("Unknown.MissingApparel")
+                    && missingReview.MissingDefs.Contains("Unknown.MissingWorkType")
+                    && missingReview.MissingMods.Contains("Unknown.MissingMod")
+                    && missingReview.Warnings.Count > 0,
+                "review summarizes missing def and mod warnings");
+
+            GlobalConfigSnapshot synthetic = BuildSyntheticProfileGlobalConfigSnapshot();
+            GlobalConfigReview syntheticReview = GlobalConfigSnapshotReviewRules.Build(
+                synthetic, synthetic, SyntheticProfileGlobalConfigContext());
+            Assert(!syntheticReview.MissingDefs.Contains("OrderedWork_ds_1")
+                    && syntheticReview.MissingDefs.Count == 0
+                    && syntheticReview.MissingMods.Count == 0,
+                "review recognizes profile-defined synthetic WorkTypes without false warnings");
+        }
+
+        private static void TestGlobalConfigDeleteBackupAndConfirm()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string directory = Path.Combine(root, "snapshots");
+            string backups = Path.Combine(root, "backups");
+            string blockedRoot = Path.Combine(Path.GetTempPath(),
+                "OrderedWork-GlobalConfigTests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56,
+                    DateTimeKind.Utc);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    directory, backups, null, null, () => fixedTime);
+                GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+                Assert(service.Export(fixture, "alpha", false).Success
+                        && service.Export(fixture, "beta", false).Success
+                        && service.Export(fixture, "global-config", false).Success,
+                    "delete fixtures export to the fixed folder");
+                string alphaPath = Path.Combine(directory, "alpha.owconfig.json");
+                string betaPath = Path.Combine(directory, "beta.owconfig.json");
+                string alphaBefore = File.ReadAllText(alphaPath);
+                string betaBefore = File.ReadAllText(betaPath);
+
+                GlobalConfigDeleteResult unconfirmed = service.Delete("alpha", false);
+                Assert(!unconfirmed.Success
+                        && unconfirmed.ErrorCode == GlobalConfigCode.ConfirmationRequired
+                        && File.Exists(alphaPath)
+                        && !Directory.Exists(backups),
+                    "delete requires confirmation and writes nothing");
+                GlobalConfigDeleteResult invalidName = service.Delete("../escape", true);
+                Assert(!invalidName.Success
+                        && invalidName.ErrorCode == GlobalConfigCode.InvalidName,
+                    "delete rejects traversal and invalid names");
+                GlobalConfigDeleteResult missing = service.Delete("missing", true);
+                Assert(!missing.Success
+                        && missing.ErrorCode == GlobalConfigCode.MissingFile,
+                    "delete rejects missing profile slots");
+
+                string brokenPath = Path.Combine(directory, "broken.owconfig.json");
+                File.WriteAllText(brokenPath, "{ not valid json");
+                GlobalConfigDeleteResult broken = service.Delete("broken", true);
+                Assert(!broken.Success
+                        && broken.ErrorCode == GlobalConfigCode.InvalidFormat
+                        && File.Exists(brokenPath)
+                        && !Directory.Exists(backups),
+                    "delete validates strictly and leaves invalid files untouched");
+
+                GlobalConfigDeleteResult deleted = service.Delete("alpha", true);
+                Assert(deleted.Success && deleted.ErrorCode == GlobalConfigCode.None
+                        && deleted.Path == alphaPath && !File.Exists(alphaPath)
+                        && deleted.BackupPath.Length > 0
+                        && File.Exists(deleted.BackupPath)
+                        && File.ReadAllText(deleted.BackupPath) == alphaBefore
+                        && File.ReadAllText(betaPath) == betaBefore,
+                    "confirmed delete removes only the target and writes a recoverable backup");
+                Assert(deleted.BackupPath.StartsWith(backups, StringComparison.Ordinal)
+                        && deleted.BackupPath.IndexOf("global-config-deleted-alpha-",
+                            StringComparison.Ordinal) >= 0,
+                    "delete backup uses the fixed backups folder and named pattern");
+
+                Assert(service.Export(fixture, "alpha", false).Success,
+                    "alpha re-exports at the same fixed timestamp");
+                GlobalConfigDeleteResult second = service.Delete("alpha", true);
+                Assert(second.Success && second.BackupPath != deleted.BackupPath
+                        && File.Exists(second.BackupPath),
+                    "same-name delete backups stay collision-free");
+                GlobalConfigDeleteResult legacy = service.Delete("global-config", true);
+                Assert(legacy.Success
+                        && !File.Exists(Path.Combine(directory,
+                            "global-config.owconfig.json")),
+                    "legacy default slot can be deleted like any named profile");
+
+                string blockedDirectory = Path.Combine(blockedRoot, "snapshots");
+                string blockedBackups = Path.Combine(blockedRoot, "backups");
+                GlobalConfigSnapshotService blockedService = new GlobalConfigSnapshotService(
+                    blockedDirectory, blockedBackups, null, null, () => fixedTime);
+                Assert(blockedService.Export(fixture, "keep", false).Success,
+                    "backup failure fixture exports");
+                Directory.CreateDirectory(blockedRoot);
+                File.WriteAllText(blockedBackups, "backups path is a file");
+                GlobalConfigDeleteResult backupFailed =
+                    blockedService.Delete("keep", true);
+                Assert(!backupFailed.Success
+                        && backupFailed.ErrorCode == GlobalConfigCode.BackupFailed
+                        && File.Exists(Path.Combine(blockedDirectory,
+                            "keep.owconfig.json")),
+                    "delete backup failure aborts without deleting the profile");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+                if (Directory.Exists(blockedRoot))
+                {
+                    Directory.Delete(blockedRoot, true);
+                }
+            }
+        }
+
+        private static void TestConfigProfilesManagerAndActionsWiring()
+        {
+            string root = FindRepoRoot();
+            string coreReviewPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshotReview.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshotService.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services",
+                "GlobalConfigService.cs");
+            string sectionPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GlobalConfig.cs");
+            string managerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigProfiles.cs");
+            string confirmPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigConfirm.cs");
+            string helperPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigUi.cs");
+            foreach (string path in new[]
+            {
+                coreReviewPath, coreServicePath, adapterPath, sectionPath, managerPath,
+                confirmPath, helperPath
+            })
+            {
+                Assert(File.Exists(path), "config profiles source file exists: " + path);
+            }
+
+            string coreReview = File.ReadAllText(coreReviewPath);
+            Assert(coreReview.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && coreReview.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && coreReview.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0,
+                "config profile review/diff model stays pure Core");
+            foreach (string marker in new[]
+            {
+                "GlobalConfigReview",
+                "GlobalConfigSnapshotReviewRules",
+                "SettingsChanged",
+                "ProfilesChanged",
+                "LibrariesChanged",
+                "ActiveProfileChanged",
+                "RestartRequired",
+                "MissingDefs",
+                "MissingMods",
+                "SchemaSupported"
+            })
+            {
+                Assert(coreReview.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile review marker exists: " + marker);
+            }
+
+            string coreService = File.ReadAllText(coreServicePath);
+            foreach (string marker in new[]
+            {
+                "GlobalConfigDeleteResult",
+                "DeleteFailed",
+                "Delete(string? name, bool confirmDelete)",
+                "ConfirmationRequired",
+                "BackupFailed",
+                "global-config-deleted-",
+                "TryWriteDeleteBackup"
+            })
+            {
+                Assert(coreService.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config delete marker exists: " + marker);
+            }
+
+            string adapter = File.ReadAllText(adapterPath);
+            foreach (string marker in new[]
+            {
+                "DeleteGlobalConfig",
+                "BuildGlobalConfigReview",
+                "GlobalConfigSnapshotReviewRules",
+                "Log.Warning",
+                "Log.ErrorOnce",
+                "InvalidateAfterImport"
+            })
+            {
+                Assert(adapter.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile adapter marker exists: " + marker);
+            }
+            foreach (string forbidden in new[]
+            {
+                "TryGetLocalEquipmentConfig", "TryGetLocalScheduleConfig",
+                "TryGetLocalFocusConfig", "PawnWorkOrder", "Current.Game",
+                "WorkConfigPaths.GlobalConfigPath"
+            })
+            {
+                Assert(adapter.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "config profile adapter never touches save-local state: " + forbidden);
+            }
+
+            string section = File.ReadAllText(sectionPath);
+            foreach (string marker in new[]
+            {
+                "DrawGlobalConfigSection",
+                "RequestOpenGlobalConfigProfiles",
+                "new Dialog_GlobalConfigProfiles",
+                "GlobalConfigService.ListGlobalConfigSnapshots",
+                "GlobalConfigService.DeleteGlobalConfig",
+                "GlobalConfigService.BuildGlobalConfigReview",
+                "Dialog_GlobalConfigConfirm",
+                "GlobalConfigService.ExportGlobalConfig",
+                "GlobalConfigService.ImportGlobalConfig",
+                "Dialog_GlobalConfigExport",
+                "Dialog_GlobalConfigImportPicker",
+                "confirmImport: true",
+                "OrderedWork.Config.GlobalConfig.RestartRequired",
+                "WorkConfigPaths.GlobalConfigDirectory"
+            })
+            {
+                Assert(section.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile section marker exists: " + marker);
+            }
+            Assert(section.IndexOf("Overwrite export", StringComparison.Ordinal) < 0,
+                "config profile section keeps overwrite confirmation copy localized");
+            string requestImport = Between(section, "private void RequestImportGlobalConfig()",
+                "private void ReportInvalidImportSnapshot");
+            Assert(requestImport.IndexOf("ListGlobalConfigSnapshots()",
+                        StringComparison.Ordinal) >= 0
+                    && requestImport.IndexOf("ListGlobalConfigSnapshots()",
+                        StringComparison.Ordinal)
+                        < requestImport.IndexOf("new Dialog_GlobalConfigImportPicker",
+                            StringComparison.Ordinal),
+                "config profile import picker still refreshes on open");
+
+            string manager = File.ReadAllText(managerPath);
+            foreach (string marker in new[]
+            {
+                "internal sealed class Dialog_GlobalConfigProfiles : Window",
+                "UiWindowPolicy.ApplyWorkspace(this)",
+                "RefreshProfiles()",
+                "refreshPending",
+                "GlobalConfigUi.SnapshotDetail(entry)",
+                "GlobalConfigUi.EntryTooltip(entry)",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawActionRow",
+                "Dialog_GlobalConfigConfirm",
+                "onSaveAs",
+                "onUpdate",
+                "onApply",
+                "onDelete",
+                "onImport",
+                "OrderedWork.Config.GlobalConfig.Profiles.Title",
+                "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
+                "OrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
+                "OrderedWork.Config.GlobalConfig.Profiles.Close",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage"
+            })
+            {
+                Assert(manager.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile manager marker exists: " + marker);
+            }
+            foreach (string forbidden in new[]
+            {
+                "TryGetLocal", "SaveEquipmentConfigLocalStore",
+                "SaveScheduleConfigLocalStore", "SaveFocusConfigLocalStore",
+                "PawnWorkOrder", "Current.Game"
+            })
+            {
+                Assert(manager.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "config profile manager never touches save-local state: " + forbidden);
+            }
+
+            string confirm = File.ReadAllText(confirmPath);
+            foreach (string marker in new[]
+            {
+                "GlobalConfigReview",
+                "GlobalConfigUi.ReviewLines",
+                "absorbInputAroundWindow = true",
+                "UiPresetDialog.DrawActionRow",
+                "OrderedWork.Common.Cancel",
+                "restartNotice"
+            })
+            {
+                Assert(confirm.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile review confirmation marker exists: " + marker);
+            }
+
+            string helper = File.ReadAllText(helperPath);
+            foreach (string marker in new[]
+            {
+                "ReviewLines",
+                "GlobalConfigReview",
+                "OrderedWork.Config.GlobalConfig.Review.Schema",
+                "OrderedWork.Config.GlobalConfig.Review.SettingsChanged",
+                "OrderedWork.Config.GlobalConfig.Review.ProfilesChanged",
+                "OrderedWork.Config.GlobalConfig.Review.ActiveProfile",
+                "OrderedWork.Config.GlobalConfig.Review.LibrariesChanged",
+                "OrderedWork.Config.GlobalConfig.MissingDefs",
+                "OrderedWork.Config.GlobalConfig.MissingMods"
+            })
+            {
+                Assert(helper.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config profile review UI helper marker exists: " + marker);
+            }
+
+            string[] keys =
+            {
+                "OrderedWork.Config.GlobalConfig.Section",
+                "OrderedWork.Config.GlobalConfig.Info",
+                "OrderedWork.Config.GlobalConfig.OpenProfiles",
+                "OrderedWork.Config.GlobalConfig.OpenProfilesTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.Title",
+                "OrderedWork.Config.GlobalConfig.Profiles.Info",
+                "OrderedWork.Config.GlobalConfig.Profiles.Empty",
+                "OrderedWork.Config.GlobalConfig.Profiles.Hint",
+                "OrderedWork.Config.GlobalConfig.Profiles.SelectRequired",
+                "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
+                "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
+                "OrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
+                "OrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.Close",
+                "OrderedWork.Config.GlobalConfig.Profiles.CloseTip",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton",
+                "OrderedWork.Config.GlobalConfig.Profiles.Deleted",
+                "OrderedWork.Config.GlobalConfig.Profiles.Updated",
+                "OrderedWork.Config.GlobalConfig.Review.Schema",
+                "OrderedWork.Config.GlobalConfig.Review.SettingsChanged",
+                "OrderedWork.Config.GlobalConfig.Review.SettingsUnchanged",
+                "OrderedWork.Config.GlobalConfig.Review.ProfilesChanged",
+                "OrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged",
+                "OrderedWork.Config.GlobalConfig.Review.ActiveProfile",
+                "OrderedWork.Config.GlobalConfig.Review.LibrariesChanged",
+                "OrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged",
+                "OrderedWork.Config.GlobalConfig.Review.NoChanges",
+                "OrderedWork.Config.GlobalConfig.Review.RestartRequired",
+                "OrderedWork.Config.GlobalConfig.Review.LiveApply",
+                "OrderedWork.Config.GlobalConfig.Review.WarningsNone",
+                "OrderedWork.Config.GlobalConfig.Error.DeleteFailed"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "config profile localization " + language + " defines " + key);
+                }
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            Assert(english.IndexOf("<OrderedWork.Config.GlobalConfig.Section>Config profiles</OrderedWork.Config.GlobalConfig.Section>",
+                        StringComparison.Ordinal) >= 0,
+                "English global config section is presented as Config profiles");
+        }
+
+        private static void TestWorkTypeStructurePanelRelabel()
+        {
+            string root = FindRepoRoot();
+            AssertEqual("general-worktype-structure",
+                SettingsTabs.GeneralWorkTypeStructureSection);
+            AssertSequence(new[]
+            {
+                "general-core",
+                "general-work-control",
+                "general-worktype-structure",
+                "general-danger"
+            }, SettingsTabs.SectionKeys((int)SettingsModuleTab.General));
+            AssertEqual(22, SettingsTabs.AllSectionKeys().Length);
+            AssertEqual(SettingsTabs.AllSectionKeys().Length,
+                SettingsTabs.AllSectionKeys().Distinct(StringComparer.Ordinal).Count());
+
+            string generalTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GeneralTab.cs"));
+            foreach (string marker in new[]
+            {
+                "SettingsTabs.GeneralWorkTypeStructureSection",
+                "OrderedWork.Config.General.WorkTypeStructureSection",
+                "WorkType structure",
+                "profilesPanel.Draw",
+                "SettingsTabs.GeneralDangerSection"
+            })
+            {
+                Assert(generalTab.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "General WorkType structure marker exists: " + marker);
+            }
+            Assert(generalTab.IndexOf("OrderedWork.Config.General.ProfilesSection",
+                        StringComparison.Ordinal) < 0,
+                "General tab drops the old Profiles section key");
+
+            string panel = File.ReadAllText(Path.Combine(root, "Source", "Mod", "Panels",
+                "ProfilesPanel.cs"));
+            foreach (string marker in new[]
+            {
+                "OrderedWork.Config.WorkTypeStructure.Info",
+                "OrderedWork.Config.WorkTypeStructure.Active",
+                "OrderedWork.Config.WorkTypeStructure.SaveCurrent",
+                "OrderedWork.Config.WorkTypeStructure.SaveCurrentTip",
+                "OrderedWork.Config.WorkTypeStructure.WritePending",
+                "OrderedWork.Config.WorkTypeStructure.WrotePending",
+                "OrderedWork.Config.WorkTypeStructure.Reference",
+                "OrderedWork.Config.WorkTypeStructure.Selected",
+                "OrderedWork.Config.WorkTypeStructure.Saved",
+                "OrderedWork.Config.WorkTypeStructure.FailedSave",
+                "OrderedWork.Config.WorkTypeStructure.Empty",
+                "WorkConfigStore.SavePending",
+                "WorkConfigStore.SaveProfile",
+                "WorkConfigStore.SaveSelectedProfileName",
+                "WorkConfigProfileBuilder.Capture",
+                "WorkConfigStore.ReferencePath"
+            })
+            {
+                Assert(panel.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType structure panel marker exists: " + marker);
+            }
+            Assert(panel.IndexOf("OrderedWork.Config.Profiles.", StringComparison.Ordinal) < 0,
+                "WorkType structure panel drops the old Profiles localization keys");
+
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs"));
+            Assert(settingsTabs.IndexOf(
+                        "GeneralWorkTypeStructureSection = \"general-worktype-structure\"",
+                        StringComparison.Ordinal) >= 0
+                    && settingsTabs.IndexOf("GeneralProfilesSection", StringComparison.Ordinal) < 0,
+                "SettingsTabs renames the General section key to WorkType structure");
+
+            string startup = File.ReadAllText(Path.Combine(root, "Source", "Startup",
+                "OrderedWorkStartup.cs"));
+            Assert(startup.IndexOf("ApplyProfile", StringComparison.Ordinal) >= 0
+                    && startup.IndexOf("PromotePending", StringComparison.Ordinal) >= 0
+                    && startup.IndexOf("EnsureSplitWorkTypes", StringComparison.Ordinal) >= 0,
+                "structural WorkType startup apply and pending path stays unchanged");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.General.WorkTypeStructureSection",
+                "OrderedWork.Config.WorkTypeStructure.Info",
+                "OrderedWork.Config.WorkTypeStructure.Active",
+                "OrderedWork.Config.WorkTypeStructure.ListError",
+                "OrderedWork.Config.WorkTypeStructure.Selected",
+                "OrderedWork.Config.WorkTypeStructure.SaveAs",
+                "OrderedWork.Config.WorkTypeStructure.SaveCurrent",
+                "OrderedWork.Config.WorkTypeStructure.SaveCurrentTip",
+                "OrderedWork.Config.WorkTypeStructure.WritePending",
+                "OrderedWork.Config.WorkTypeStructure.WritePendingTip",
+                "OrderedWork.Config.WorkTypeStructure.WrotePending",
+                "OrderedWork.Config.WorkTypeStructure.FailedPending",
+                "OrderedWork.Config.WorkTypeStructure.Reference",
+                "OrderedWork.Config.WorkTypeStructure.Saved",
+                "OrderedWork.Config.WorkTypeStructure.FailedSave",
+                "OrderedWork.Config.WorkTypeStructure.Empty"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "WorkType structure localization " + language + " defines " + key);
+                }
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            Assert(english.IndexOf(
+                        "<OrderedWork.Config.General.WorkTypeStructureSection>WorkType structure</OrderedWork.Config.General.WorkTypeStructureSection>",
+                        StringComparison.Ordinal) >= 0,
+                "English WorkType structure section title exists");
+            string info = Between(english,
+                "<OrderedWork.Config.WorkTypeStructure.Info>",
+                "</OrderedWork.Config.WorkTypeStructure.Info>");
+            Assert(info.IndexOf("splits", StringComparison.Ordinal) >= 0
+                    && info.IndexOf("Config profiles", StringComparison.Ordinal) >= 0,
+                "English WorkType structure info explains structural scope and Config profiles location");
         }
 
         private static string Between(string text, string startMarker, string endMarker)

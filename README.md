@@ -20,7 +20,7 @@ Focus presets now follow the same per-save model (Batch 5): an additive `saveFoc
 
 R3 part 2 adds dedicated global library managers for Scheduler and Focus presets in Config Mod → Scheduler → `Global schedule presets` (`scheduler-global-presets`) and `Global focus presets` (`focus-global-presets`): refreshed strict fixed-global list with invalid-file alert/log, preview/review details and tooltips, `New`, `Edit`, `Delete`, `Replace content` and `Close`; Delete/Replace use blocking confirmations naming the target and preserve the target name/id on replace, while practical modal editors provide 24 schedule `TimeAssignmentDef` slots (with assignment picker) or 24 ordered focus WorkType lists (hour grid, Up/Down/Remove, Clear hour, WorkType picker). Backend `CreateGlobalPreset`/`UpdateGlobalPreset`/`DeleteGlobalPreset`/`ReplaceGlobalPresetContent` for Scheduler/Focus use shared `SaveNameRules` validation, strict whole-library validation, atomic saves/backups and missing-def warnings while never touching the active save or save-local containers; Tags management remains in Equipment.
 
-R4 fixes the false global-config missing-def warning for profile-defined synthetic WorkTypes (`OrderedWork_*`, e.g. `OrderedWork_ds_1`): global config validation now merges synthetic profile WorkTypes from the active/pending profile and the imported snapshot's own profiles as defined by the configuration itself, while genuinely unknown external defs and missing mods still warn and remain preserved as text. A profiles audit/consolidation proposal (recommended Option A: full global config as the user-facing config profile with named slots and review/safety, structural WorkType profiles internal) is documented in `odd/tasks/config-ui-refinement.md` and remains pending user decision; no profile system rewrite yet.
+R4 fixes the false global-config missing-def warning for profile-defined synthetic WorkTypes (`OrderedWork_*`, e.g. `OrderedWork_ds_1`): global config validation now merges synthetic profile WorkTypes from the active/pending profile and the imported snapshot's own profiles as defined by the configuration itself, while genuinely unknown external defs and missing mods still warn and remain preserved as text. Option A was approved by the user ("perfecto procede entonces") and implemented (suite 489, `odd/tasks/config-profiles-consolidation.md`): full global config snapshots are the user-facing **Config profiles** in Advanced with a manager (name + date list refreshed on open/after mutations; Save current as profile, Update selected with confirm/backup, Apply/Load selected with a blocking review/diff first, Delete selected with blocking confirm + recoverable pre-delete backup, Import profile through the same review path, Export/Save-as and Close), pure Core review/diff summary (schema/version, changed sections, settings field count, profiles added/removed/changed, active WorkType structure change, library counts, missing defs/mods, restart requirement) shown before apply, strict `Delete(name, confirm)` with collision-free backup naming, and General → **WorkType structure** relabel for internal/expert structural profiles (startup/pending behavior unchanged); schema 1 and legacy `global-config` slot stay valid; no uninstall cleanup button (next-step audit/proposal only).
 
 R5 docs closeout reconciles R1–R4 documentation, counts and status (suite 468, build 0/0, localization 0/0) and tracks the pending in-game runtime validation checklist (WorkType compact picker + None zebra row, renamed Scheduler tab and per-tab auto-import, Config Mod checkbox rows, explicit Update global across Tags/Scheduler/Focus, Scheduler/Focus global managers and editors, same-environment global config import with split WorkType, restart/profile behavior, missing-mod tolerance) in `odd/tasks/config-ui-refinement.md` L8 and `CHECKLIST.md`; R4 consolidation options A/B/C remain pending user decision and no runtime validation has been observed yet.
 
@@ -36,7 +36,7 @@ R6.1 implements the first Round 2 batch (suite 471): Config Mod apparel tooltips
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **485/485 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **489/489 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -72,7 +72,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 485 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 489 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

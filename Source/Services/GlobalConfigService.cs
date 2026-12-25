@@ -94,6 +94,33 @@ namespace OrderedWork.Services
             return ImportGlobalConfig(GlobalConfigNameRules.DefaultName, confirmImport);
         }
 
+        public static GlobalConfigDeleteResult DeleteGlobalConfig(string? name, bool confirmDelete)
+        {
+            GlobalConfigSnapshotService service = CreateService();
+            GlobalConfigDeleteResult result = service.Delete(name, confirmDelete);
+            if (!result.Success)
+            {
+                LogFailure("delete", result.ErrorCode, result.Message);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Pure review/diff summary comparing the current global configuration
+        /// with a strictly read snapshot. Read/capture happen on demand only when
+        /// a review is opened; no per-frame disk reads.
+        /// </summary>
+        public static GlobalConfigReview BuildGlobalConfigReview(
+            GlobalConfigReadResult read, string? name = null)
+        {
+            if (read == null || !read.Success || read.Snapshot == null)
+            {
+                return new GlobalConfigReview { Name = (name ?? "").Trim() };
+            }
+            return GlobalConfigSnapshotReviewRules.Build(CaptureSnapshot(),
+                read.Snapshot, BuildContext(), name);
+        }
+
         public static GlobalConfigImportResult ImportGlobalConfig(string? name, bool confirmImport)
         {
             GlobalConfigSnapshotService service = CreateService();
@@ -1094,7 +1121,8 @@ namespace OrderedWork.Services
                 || code == GlobalConfigCode.Unreadable
                 || code == GlobalConfigCode.BackupFailed
                 || code == GlobalConfigCode.ExportFailed
-                || code == GlobalConfigCode.ImportFailed)
+                || code == GlobalConfigCode.ImportFailed
+                || code == GlobalConfigCode.DeleteFailed)
             {
                 Log.ErrorOnce(text, LogKey);
             }
