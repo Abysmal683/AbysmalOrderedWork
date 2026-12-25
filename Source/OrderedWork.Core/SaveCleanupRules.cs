@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 
 namespace OrderedWork.Core
@@ -124,11 +123,6 @@ namespace OrderedWork.Core
         public const int MaxBackupCollisions = 10000;
         public const int MaxSaveTokenLength = 48;
 
-        private static StringComparison PathComparison =>
-            OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-
         public static bool IsEligible(bool hasActiveGame)
         {
             return hasActiveGame;
@@ -144,26 +138,17 @@ namespace OrderedWork.Core
                 return false;
             }
             string candidate = Path.Combine(root, BackupFolderName);
-            try
+            if (!CleanupPathRules.TryGetDirectChildPath(root, candidate,
+                    out string full, out string name, out string pathError)
+                || !string.Equals(name, BackupFolderName, StringComparison.Ordinal))
             {
-                string full = Path.GetFullPath(candidate);
-                string? parent = Path.GetDirectoryName(full);
-                if (parent == null
-                    || !string.Equals(parent, root, PathComparison)
-                    || !string.Equals(Path.GetFileName(full), BackupFolderName,
-                        StringComparison.Ordinal))
-                {
-                    error = "Backup directory is not a direct child of the fixed OrderedWork folder.";
-                    return false;
-                }
-                backupsDirectory = full;
-                return true;
-            }
-            catch (Exception exception)
-            {
-                error = exception.Message;
+                error = string.IsNullOrEmpty(pathError)
+                    ? "Backup directory is not a direct child of the fixed OrderedWork folder."
+                    : pathError;
                 return false;
             }
+            backupsDirectory = full;
+            return true;
         }
 
         public static string SanitizeSaveToken(string? saveName)
@@ -197,15 +182,10 @@ namespace OrderedWork.Core
         public static string BackupFileName(string? saveName, DateTime utcNow,
             int counter, string extension)
         {
-            DateTime stamp = utcNow.Kind == DateTimeKind.Local
-                ? utcNow.ToUniversalTime()
-                : utcNow;
-            int suffix = counter < 0 ? 0 : counter;
             string token = SanitizeSaveToken(saveName);
             string normalizedExtension = NormalizeExtension(extension);
             return BackupPrefix + token + "-"
-                + stamp.ToString(TimestampFormat, CultureInfo.InvariantCulture)
-                + "-" + suffix.ToString(CultureInfo.InvariantCulture)
+                + CleanupNameRules.FormatTimestampCounter(utcNow, counter)
                 + normalizedExtension;
         }
 
@@ -227,21 +207,11 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            string full;
-            try
-            {
-                full = Path.GetFullPath(path!);
-            }
-            catch
+            if (!CleanupPathRules.TryGetDirectChildPath(normalizedBackups, path,
+                    out _, out string name, out _))
             {
                 return false;
             }
-            string? parent = Path.GetDirectoryName(full);
-            if (parent == null || !string.Equals(parent, normalizedBackups, PathComparison))
-            {
-                return false;
-            }
-            string name = Path.GetFileName(full);
             string normalizedExtension = NormalizeExtension(extension);
             if (!name.StartsWith(BackupPrefix, StringComparison.Ordinal)
                 || !name.EndsWith(normalizedExtension, StringComparison.Ordinal))
@@ -267,13 +237,11 @@ namespace OrderedWork.Core
             if (token.Length == 0 || token.Length > MaxSaveTokenLength
                 || !string.Equals(token, SanitizeSaveToken(token),
                     StringComparison.Ordinal)
-                || stamp.Length != TimestampFormat.Length
-                || !AllDigits(stamp) || !AllDigits(counter))
+                || !CleanupNameRules.IsValidTimestampCounter(stamp, counter))
             {
                 return false;
             }
-            return DateTime.TryParseExact(stamp, TimestampFormat,
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+            return true;
         }
 
         public static bool ConfigHasData(SaveEquipmentConfig? config)
@@ -482,39 +450,12 @@ namespace OrderedWork.Core
         private static bool TryNormalizeAbsoluteDirectory(string? path,
             out string normalized, out string error)
         {
-            normalized = "";
-            error = "";
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                error = "Directory is empty.";
-                return false;
-            }
-            if (path!.Contains('\0'))
-            {
-                error = "Directory contains invalid characters.";
-                return false;
-            }
-            try
-            {
-                if (!Path.IsPathRooted(path))
-                {
-                    error = "Directory must be absolute.";
-                    return false;
-                }
-                string full = Path.GetFullPath(path);
-                if (full.Length == 0)
-                {
-                    error = "Directory is invalid.";
-                    return false;
-                }
-                normalized = Path.TrimEndingDirectorySeparator(full);
-                return true;
-            }
-            catch (Exception exception)
-            {
-                error = exception.Message;
-                return false;
-            }
+            return CleanupPathRules.TryNormalizeRootedDirectory(path,
+                "Directory is empty.",
+                "Directory contains invalid characters.",
+                "Directory must be absolute.",
+                "Directory is invalid.",
+                out normalized, out error);
         }
 
         private static string NormalizeExtension(string? extension)
@@ -525,22 +466,6 @@ namespace OrderedWork.Core
                 return SaveCopyExtension;
             }
             return SnapshotExtension;
-        }
-
-        private static bool AllDigits(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return false;
-            }
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (text[i] < '0' || text[i] > '9')
-                {
-                    return false;
-                }
-            }
-            return true;
         }
     }
 }

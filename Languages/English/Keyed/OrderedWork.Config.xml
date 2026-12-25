@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <OrderedWork.Config.General.RestartNotice>Ordered Work (Core) - changes apply on restart.</OrderedWork.Config.General.RestartNotice>
   <OrderedWork.Config.General.Version>Mod version: {0}</OrderedWork.Config.General.Version>
   <OrderedWork.Config.General.AutoRecommend>Auto recommend new colony</OrderedWork.Config.General.AutoRecommend>
   <OrderedWork.Config.General.AutoRecommendTip>On: new/default colonies and new pawns get a skill recommendation applied. Off: copy the current vanilla order instead; the top Recommend button still works.</OrderedWork.Config.General.AutoRecommendTip>
   <OrderedWork.Config.General.KeepDestroyed>Keep orders for destroyed pawns</OrderedWork.Config.General.KeepDestroyed>
   <OrderedWork.Config.General.KeepDestroyedTip>Off: remove the pawn entry when the game no longer remembers it. On: keep it for mods that can return fully deleted pawns.</OrderedWork.Config.General.KeepDestroyedTip>
-  <OrderedWork.Config.General.ProfilesSection>Profiles</OrderedWork.Config.General.ProfilesSection>
   <OrderedWork.Config.General.DiagnosticsSection>Diagnostics</OrderedWork.Config.General.DiagnosticsSection>
   <OrderedWork.Config.General.DenseInfo>Technical spike: writes dense rank 1..N to free colonists and logs the result.</OrderedWork.Config.General.DenseInfo>
   <OrderedWork.Config.General.LoadColony>Load a colony to run the dense-rank test.</OrderedWork.Config.General.LoadColony>
@@ -22,7 +20,6 @@
   <OrderedWork.Config.General.CancelReset>Cancel reset</OrderedWork.Config.General.CancelReset>
   <OrderedWork.Config.General.CancelResetTip>Cancel the pending configuration reset.</OrderedWork.Config.General.CancelResetTip>
   <OrderedWork.Config.General.BackupWarning>No work type or giver is ever deleted. Back up your save before applying.</OrderedWork.Config.General.BackupWarning>
-  <OrderedWork.Config.Rules.RestartNotice>Ordered Work (Core) - changes apply on restart.</OrderedWork.Config.Rules.RestartNotice>
   <OrderedWork.Config.Rules.SplitNotice>Split copies work tags, skills, life stages and mech availability.</OrderedWork.Config.Rules.SplitNotice>
   <OrderedWork.Config.Rules.WorkOrderSection>Work types and order</OrderedWork.Config.Rules.WorkOrderSection>
   <OrderedWork.Config.Rules.WorkOrderInfo>Work type order (top = first). Drag rows to reorder:</OrderedWork.Config.Rules.WorkOrderInfo>
@@ -45,7 +42,6 @@
   <OrderedWork.Config.Rules.AllowEmpty>Allow empty origin (Rules-wide)</OrderedWork.Config.Rules.AllowEmpty>
   <OrderedWork.Config.Rules.AllowEmptyTip>Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin.</OrderedWork.Config.Rules.AllowEmptyTip>
   <OrderedWork.Config.Rules.NoDelete>No work type or giver is ever deleted. Back up your save before applying.</OrderedWork.Config.Rules.NoDelete>
-  <OrderedWork.Config.Rules.RestartApply>Split/Merge changes take effect after a restart.</OrderedWork.Config.Rules.RestartApply>
   <OrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults.</OrderedWork.Config.Rules.WorkTypeColorSwatchTip>
   <OrderedWork.Config.Rules.ResetWorkTypeColors>Reset WorkType colors</OrderedWork.Config.Rules.ResetWorkTypeColors>
   <OrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restore every WorkType color override to its default deterministic color.</OrderedWork.Config.Rules.ResetWorkTypeColorsTip>

@@ -659,6 +659,10 @@ namespace OrderedWork.Tests
                 TestSaveCleanupUiWiring);
             Run("Save cleanup localization keeps EN ES and ES-LatAm parity for every key",
                 TestSaveCleanupLocalizationParity);
+            Run("Cleanup path helpers preserve rooted directory validation and direct-child checks",
+                TestCleanupPathRules);
+            Run("Cleanup name helpers preserve timestamp counter formatting and validation",
+                TestCleanupNameRules);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -25489,6 +25493,87 @@ namespace OrderedWork.Tests
             Assert(textSource.IndexOf("using Verse", StringComparison.Ordinal) < 0
                     && textSource.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
                 "cleanup text keys stay pure Core");
+        }
+
+        private static void TestCleanupPathRules()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "orderedwork-cleanup-path-rules");
+            Assert(CleanupPathRules.TryNormalizeRootedDirectory(root,
+                    "empty", "chars", "rooted", "invalid",
+                    out string normalized, out string error),
+                "rooted directory normalizes: " + error);
+            AssertEqual(Path.GetFullPath(root), normalized);
+            AssertEqual("", error);
+            Assert(!CleanupPathRules.TryNormalizeRootedDirectory(null,
+                    "empty", "chars", "rooted", "invalid", out _, out error),
+                "null directory rejected");
+            AssertEqual("empty", error);
+            Assert(!CleanupPathRules.TryNormalizeRootedDirectory("   ",
+                    "empty", "chars", "rooted", "invalid", out _, out error),
+                "blank directory rejected");
+            AssertEqual("empty", error);
+            Assert(!CleanupPathRules.TryNormalizeRootedDirectory("relative\\dir",
+                    "empty", "chars", "rooted", "invalid", out _, out error),
+                "relative directory rejected");
+            AssertEqual("rooted", error);
+            Assert(!CleanupPathRules.TryNormalizeRootedDirectory(root + "\0bad",
+                    "empty", "chars", "rooted", "invalid", out _, out error),
+                "invalid path characters rejected");
+            AssertEqual("chars", error);
+
+            Assert(CleanupPathRules.TryGetDirectChildPath(normalized,
+                    Path.Combine(normalized, "OrderedWork"),
+                    out string childFull, out string childName, out string childError),
+                "direct child resolves: " + childError);
+            AssertEqual(Path.Combine(normalized, "OrderedWork"), childFull);
+            AssertEqual("OrderedWork", childName);
+            Assert(!CleanupPathRules.TryGetDirectChildPath(normalized,
+                    Path.Combine(normalized, "OrderedWork", "profiles", "default.json"),
+                    out _, out _, out _),
+                "nested path is not a direct child");
+            Assert(!CleanupPathRules.TryGetDirectChildPath(normalized,
+                    "relative\\OrderedWork", out _, out _, out _),
+                "relative child rejected");
+            Assert(!CleanupPathRules.TryGetDirectChildPath(normalized,
+                    Path.Combine(normalized, "..", "OrderedWork"),
+                    out _, out _, out _),
+                "traversal outside parent rejected");
+        }
+
+        private static void TestCleanupNameRules()
+        {
+            DateTime stamp = new DateTime(2026, 12, 24, 10, 20, 30, 456,
+                DateTimeKind.Utc);
+            AssertEqual("20261224102030456-0",
+                CleanupNameRules.FormatTimestampCounter(stamp, 0));
+            AssertEqual("20261224102030456-12",
+                CleanupNameRules.FormatTimestampCounter(stamp, 12));
+            AssertEqual("20261224102030456-0",
+                CleanupNameRules.FormatTimestampCounter(stamp, -3));
+            DateTime unspecified = new DateTime(2026, 12, 24, 10, 20, 30, 456,
+                DateTimeKind.Unspecified);
+            AssertEqual("20261224102030456-0",
+                CleanupNameRules.FormatTimestampCounter(unspecified, 0));
+            DateTime local = new DateTime(2026, 12, 24, 10, 20, 30, 456,
+                DateTimeKind.Local);
+            AssertEqual(local.ToUniversalTime().ToString("yyyyMMddHHmmssfff",
+                    System.Globalization.CultureInfo.InvariantCulture) + "-0",
+                CleanupNameRules.FormatTimestampCounter(local, 0));
+            Assert(CleanupNameRules.IsValidTimestampCounter("20261224102030456", "0"),
+                "valid timestamp and counter accepted");
+            Assert(!CleanupNameRules.IsValidTimestampCounter("2026122410203045", "0"),
+                "short timestamp rejected");
+            Assert(!CleanupNameRules.IsValidTimestampCounter("2026122410203045a", "0"),
+                "non-digit timestamp rejected");
+            Assert(!CleanupNameRules.IsValidTimestampCounter("20261224102030456", "-1"),
+                "non-digit counter rejected");
+            Assert(!CleanupNameRules.IsValidTimestampCounter("20261332102030456", "0"),
+                "invalid calendar timestamp rejected");
+            Assert(CleanupNameRules.AllDigits("0123456789"),
+                "digits accepted");
+            Assert(!CleanupNameRules.AllDigits("12a") && !CleanupNameRules.AllDigits("")
+                    && !CleanupNameRules.AllDigits(null),
+                "non-digits empty and null rejected");
         }
 
         private static string Between(string text, string startMarker, string endMarker)

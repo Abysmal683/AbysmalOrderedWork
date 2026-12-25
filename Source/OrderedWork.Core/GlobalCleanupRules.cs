@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 
 namespace OrderedWork.Core
@@ -61,11 +60,6 @@ namespace OrderedWork.Core
             "OrderedWork-cleanup-backup-<yyyyMMddHHmmssfff>-<counter>";
         public const int MaxBackupCollisions = 10000;
 
-        private static StringComparison PathComparison =>
-            OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-
         public static bool IsEligible(bool hasActiveGame)
         {
             return !hasActiveGame;
@@ -74,39 +68,12 @@ namespace OrderedWork.Core
         public static bool TryNormalizeConfigFolder(string? configFolder,
             out string normalized, out string error)
         {
-            normalized = "";
-            error = "";
-            if (string.IsNullOrWhiteSpace(configFolder))
-            {
-                error = "Config folder is empty.";
-                return false;
-            }
-            if (configFolder!.Contains('\0'))
-            {
-                error = "Config folder contains invalid characters.";
-                return false;
-            }
-            try
-            {
-                if (!Path.IsPathRooted(configFolder))
-                {
-                    error = "Config folder must be absolute.";
-                    return false;
-                }
-                string full = Path.GetFullPath(configFolder);
-                if (full.Length == 0)
-                {
-                    error = "Config folder is invalid.";
-                    return false;
-                }
-                normalized = Path.TrimEndingDirectorySeparator(full);
-                return true;
-            }
-            catch (Exception exception)
-            {
-                error = exception.Message;
-                return false;
-            }
+            return CleanupPathRules.TryNormalizeRootedDirectory(configFolder,
+                "Config folder is empty.",
+                "Config folder contains invalid characters.",
+                "Config folder must be absolute.",
+                "Config folder is invalid.",
+                out normalized, out error);
         }
 
         public static string OrderedWorkDirectory(string configFolder)
@@ -144,13 +111,8 @@ namespace OrderedWork.Core
 
         public static string BackupDirectoryName(DateTime utcNow, int counter)
         {
-            DateTime stamp = utcNow.Kind == DateTimeKind.Local
-                ? utcNow.ToUniversalTime()
-                : utcNow;
-            int suffix = counter < 0 ? 0 : counter;
             return BackupPrefix
-                + stamp.ToString(TimestampFormat, CultureInfo.InvariantCulture)
-                + "-" + suffix.ToString(CultureInfo.InvariantCulture);
+                + CleanupNameRules.FormatTimestampCounter(utcNow, counter);
         }
 
         public static string BackupDirectoryPath(string configFolder, DateTime utcNow,
@@ -176,8 +138,8 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            return string.Equals(full, ordered, PathComparison)
-                || string.Equals(full, settings, PathComparison);
+            return string.Equals(full, ordered, CleanupPathRules.PathComparison)
+                || string.Equals(full, settings, CleanupPathRules.PathComparison);
         }
 
         public static bool IsValidBackupDirectoryPath(string? configFolder, string? backupPath)
@@ -187,21 +149,11 @@ namespace OrderedWork.Core
             {
                 return false;
             }
-            string full;
-            try
-            {
-                full = Path.GetFullPath(backupPath!);
-            }
-            catch
+            if (!CleanupPathRules.TryGetDirectChildPath(normalized, backupPath,
+                    out _, out string name, out _))
             {
                 return false;
             }
-            string parent = Path.GetDirectoryName(full) ?? "";
-            if (!string.Equals(parent, normalized, PathComparison))
-            {
-                return false;
-            }
-            string name = Path.GetFileName(full);
             if (!name.StartsWith(BackupPrefix, StringComparison.Ordinal))
             {
                 return false;
@@ -214,14 +166,7 @@ namespace OrderedWork.Core
             }
             string stamp = suffix.Substring(0, dash);
             string counter = suffix.Substring(dash + 1);
-            if (stamp.Length != TimestampFormat.Length
-                || !AllDigits(stamp)
-                || !AllDigits(counter))
-            {
-                return false;
-            }
-            return DateTime.TryParseExact(stamp, TimestampFormat,
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+            return CleanupNameRules.IsValidTimestampCounter(stamp, counter);
         }
 
         public static GlobalCleanupPlan BuildPlan(string? configFolder, bool hasActiveGame,
@@ -250,39 +195,13 @@ namespace OrderedWork.Core
 
         private static bool IsDirectChild(string normalizedParent, string child)
         {
-            try
-            {
-                string full = Path.GetFullPath(child);
-                string? parent = Path.GetDirectoryName(full);
-                if (parent == null || !string.Equals(parent, normalizedParent,
-                        StringComparison.Ordinal))
-                {
-                    return false;
-                }
-                string name = Path.GetFileName(full);
-                return string.Equals(name, RootFolderName, StringComparison.Ordinal)
-                    || string.Equals(name, ModSettingsFileName, StringComparison.Ordinal);
-            }
-            catch
+            if (!CleanupPathRules.TryGetDirectChildPath(normalizedParent, child,
+                    out _, out string name, out _))
             {
                 return false;
             }
-        }
-
-        private static bool AllDigits(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return false;
-            }
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (text[i] < '0' || text[i] > '9')
-                {
-                    return false;
-                }
-            }
-            return true;
+            return string.Equals(name, RootFolderName, StringComparison.Ordinal)
+                || string.Equals(name, ModSettingsFileName, StringComparison.Ordinal);
         }
     }
 }
