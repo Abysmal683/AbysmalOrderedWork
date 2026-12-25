@@ -1,6 +1,6 @@
 # Config profiles consolidation (Option A)
 
-Status: `Implemented (suite 491/491, build 0 warnings/0 errors, localization 0/0; pending in-game runtime validation). User approved Option A ("perfecto procede entonces"). Restart-required warning labels were added across structural Config Mod panels/sections/confirmations; uninstall safety audit/proposal is documented in odd/tasks/uninstall-cleanup.md pending user approval; no cleanup code/button implemented.`
+Status: `Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). User approved Option A ("perfecto procede entonces"). Restart-required warning labels were added across structural Config Mod panels/sections/confirmations; uninstall safety audit/proposal is documented in odd/tasks/uninstall-cleanup.md and cleanup Proposals A/B are complete and user-confirmed in-game (2026-12-24).`
 
 Date: 2026-12-24
 
@@ -25,11 +25,11 @@ Source: `odd/tasks/config-ui-refinement.md` R4 profiles audit/consolidation prop
 - [x] Relabel General → WorkType structure (`SettingsTabs.GeneralWorkTypeStructureSection = "general-worktype-structure"`, `OrderedWorkMod.GeneralTab.cs`, `ProfilesPanel.cs`, EN/ES/ES-LatAm copy) while preserving structural behavior/startup path.
 - [x] Tests first: `TestGlobalConfigReviewDiffSummary`, `TestGlobalConfigDeleteBackupAndConfirm`, `TestConfigProfilesManagerAndActionsWiring`, `TestWorkTypeStructurePanelRelabel`; updated `TestSettingsTabMapping`; observed RED (missing review/delete types and section key) then GREEN 485→489.
 - [x] Docs/task updates: new task doc, R4 pointer in `config-ui-refinement.md`, reference/how-to docs, README/STATUS/CHECKLIST/CHANGELOG/docs README counts 485→489.
-- [ ] In-game runtime validation (pending): open Advanced → Config profiles manager; Save/Update/Apply/Review/Delete/Import/Export a profile; verify review lines + restart notice before apply, backup files created on update/delete, fixed-folder isolation, save-local state untouched, split WorkType survives restart, and General → WorkType structure still edits/saves/writes pending and applies on startup.
+- [x] In-game runtime validation (user-confirmed at runtime 2026-12-24; no issues observed): open Advanced → Config profiles manager; Save/Update/Apply/Review/Delete/Import/Export a profile; verify review lines + restart notice before apply, backup files created on update/delete, fixed-folder isolation, save-local state untouched, split WorkType survives restart, and General → WorkType structure still edits/saves/writes pending and applies on startup.
 - [x] Add restart-required warning labels (S6): `Source/OrderedWork.Core/ConfigTextRestart.cs` pure format/join helper, `Source/UI/Layout/UiRestartNotice.cs` warning-colored label/tooltip, localized format/item/tooltip keys in EN/ES/ES-LatAm `OrderedWork.xml`, warnings at ProfilesPanel/General Danger, SplitMergePanel, WorkOrderRulesPanel, OrderEditorPanel, Advanced Config profiles section, Dialog_GlobalConfigProfiles, Dialog_GlobalConfigConfirm warning-colored line; remove broad General/Rules restart notices so live settings stay unlabelled; update structural info copy.
 - [x] Tests first: `TestRestartNoticeFormatAndLocalization`, `TestRestartWarningPlacementAndLiveSettingsExclusion`; observed RED (missing `ConfigTextRestart`) then GREEN 489→491; all 489 previous tests preserved.
-- [x] Uninstall safety audit + cleanup proposal docs only (`odd/tasks/uninstall-cleanup.md`, `docs/reference/save-and-config.md` uninstall-safety section) with proposed outside-save `Clean global files` and in-save `Remove Ordered Work data from this save`; no cleanup button/file deletion implemented, pending user approval.
-- [ ] Separate next step (not this batch, pending user approval): implement uninstall cleanup actions per proposal after approval.
+- [x] Uninstall safety audit + cleanup proposal docs only (`odd/tasks/uninstall-cleanup.md`, `docs/reference/save-and-config.md` uninstall-safety section) with proposed outside-save `Clean global files` and in-save `Remove Ordered Work data from this save`; no cleanup button/file deletion implemented in this batch (history preserved).
+- [x] Separate next step: uninstall cleanup actions implemented per proposal in `odd/tasks/uninstall-cleanup.md` (Proposals A/B complete; user confirmed cleanup functional in-game 2026-12-24).
 
 ## Log
 

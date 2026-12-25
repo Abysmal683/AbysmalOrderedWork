@@ -4,8 +4,8 @@ Goal: remove the native scrollbar from reusable draggable lists.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime two-visible-lists check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime check with two visible lists remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -14,7 +14,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] It draws the track outside the content viewport.
 - [x] Existing vertical callers pass an owner.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check with two visible lists.
+- [x] Runtime check with two visible lists (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

@@ -4,8 +4,8 @@ Goal: separate path layout, JSON IO and profile resolution while preserving the 
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime profile save/load and pending promotion check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime profile save/load and pending promotion check remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -16,7 +16,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Reduce `WorkConfigStore` to a compatibility facade.
 - [x] Preserve profile schema, backup policy and active/pending fallback.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime profile save/load and pending promotion check.
+- [x] Runtime profile save/load and pending promotion check (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

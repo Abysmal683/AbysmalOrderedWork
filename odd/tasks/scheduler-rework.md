@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation. Old pending Zone 2-panel unification notes in the historical logs are stale: zones-unification landed.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation remains; Zone 2-panel unification landed via zones-unification.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). Old pending Zone 2-panel unification notes in the historical logs are stale: zones-unification landed.
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; Zone 2-panel unification landed via zones-unification.
 
 ## Specs
 

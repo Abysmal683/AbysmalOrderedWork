@@ -1,5 +1,9 @@
 # Inventory groups: alternatives + hand mark (reform of primary/inventory)
 
+## Status
+
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+
 ## Specs
 
 S1. Inventory is a list of groups. Each group: stable Id, Count (group total), EquipInHand mark, Alternatives (priority-ordered local OR list of defs).
@@ -114,5 +118,5 @@ Decision:
 
 ## Status
 
-Implemented in code/tests — v3 `InventoryGroup`/alternatives model, destructive migration, services, UI and tests complete (ab6c515, 71cd07f, 15c9381); open decisions resolved R1–R18; pending only user in-game runtime validation (linked workspace runtime checks remain in `pawns-inventory-interface.md`).
-Audited 2026-12-24 (current suite 370, build/localization clean): v3 InventoryGroup/alternatives implementation complete; no implementation pending; runtime validation remains.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). v3 `InventoryGroup`/alternatives model, destructive migration, services, UI and tests complete (ab6c515, 71cd07f, 15c9381); open decisions resolved R1–R18; linked workspace runtime checks user-confirmed (see `pawns-inventory-interface.md`).
+Audited 2026-12-24 (suite 510, build/localization clean): v3 InventoryGroup/alternatives implementation complete and user-confirmed at runtime; history preserved.

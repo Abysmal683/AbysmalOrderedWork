@@ -4,8 +4,8 @@ Goal: protect preset data and profile migration before further refactors.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime profile pending/promotion and legacy-focus migration checks).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime profile pending/promotion and legacy-focus migration checks remain open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -13,8 +13,8 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Test corrupt main file falling back to `.bak`.
 - [x] Test roundtrip and backup creation.
 - [x] Test unsupported schema rejection.
-- [ ] Runtime check of profile pending/promotion.
-- [ ] Runtime check of legacy focus migration on an old save.
+- [x] Runtime check of profile pending/promotion (user-confirmed at runtime 2026-12-24; no issues observed).
+- [x] Runtime check of legacy focus migration on an old save (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Notes
 

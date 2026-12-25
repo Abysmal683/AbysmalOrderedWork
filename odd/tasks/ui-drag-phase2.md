@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented in code/tests — T1–T7 implemented; pending only user in-game runtime/manual drag checks.
-Audited 2026-12-24 (current suite 370, build/localization clean): T1–T7 complete; runtime/manual drag checks remain.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). T1–T7 implemented.
+Audited 2026-12-24 (suite 510, build/localization clean): T1–T7 complete and user-confirmed at runtime; historical notes preserved.
 
 ## Order
 1. **Standardize where Ui drag is already used** (consistency, no new abstraction):

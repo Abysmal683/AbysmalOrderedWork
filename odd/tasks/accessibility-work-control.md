@@ -1,7 +1,7 @@
 # Accessibility: Work Control filter dropdown
 
-Status: Implemented in code/tests — pending only user in-game runtime validation (T7 runtime visual/input checks).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; only user in-game runtime T7 visual/input validation remains.
+Status: Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes below preserved.
 
 ## Specs
 
@@ -34,8 +34,8 @@ S6. Preserve existing behavior: filter scope (Line/Palette/Both), Not toggle, an
   - Done: `DrawPickerRow` draws `UiZebra.Draw` alternating row backgrounds and `UiBorder.Draw` only on hover/selected; color standardization touched `e57630b7` and `4051b574`.
 - [x] T6. Increase row height slightly for readability.
   - Done: `WorkTypeComboWindow.RowRect` uses `PresetDialogMetrics.RowHeight` (32) and `PresetDialogMetrics.RowGap` (4).
-- [ ] T7. Verify in-game; run verify.ps1 + sync DLL.
-  - Pending: runtime visual verification in-game remains explicitly pending; `verify.ps1` passed (343/343, localization 0/0), but DLL sync/copy was not performed in this docs-only pass.
+- [x] T7. Verify in-game; run verify.ps1 + sync DLL (user-confirmed at runtime 2026-12-24; no issues observed).
+  - Confirmed: runtime visual verification user-confirmed in-game 2026-12-24 with no issues observed; `verify.ps1` passed (343/343 at the time, localization 0/0); DLL sync/copy remains parent-owned.
 
 ## Implementation evidence
 
@@ -51,7 +51,7 @@ Current state reference: `Source/UI/MainTab/MainTabWindow_WorkControl.Search.cs`
 - T2: implemented and verified against current code (`WorkTypeComboWindow` above).
 - T3: verified with `pwsh scripts/verify.ps1` (suite 343/343, localization 0 errors / 0 warnings).
 - T4-T6: verified against `UiPresetDialog.DrawPickerRow` padding/border/zebra behavior and `WorkTypeComboWindow.RowRect` row height.
-- T7: in-game runtime visual verification and DLL sync remain pending (not claimed as tested).
+- T7: in-game runtime visual verification user-confirmed 2026-12-24 with no issues observed; DLL sync remains parent-owned.
 
 ## Log
 

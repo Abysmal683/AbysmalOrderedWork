@@ -1,11 +1,11 @@
-# Worktype and quality color customization tool (implemented pending runtime validation)
+# Worktype and quality color customization tool
 
 ## Status
 
-Implemented in code/tests — quality/WorkType/skill color configuration and painted quality cards/cells complete; equipment cell color result explicitly user-approved; pending only user in-game runtime validation for remaining configuration color UI checks.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime configuration color UI checks remain; equipment cell color result user-approved.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). Quality/WorkType/skill color configuration and painted quality cards/cells complete; equipment cell color result explicitly user-approved.
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; equipment cell color result user-approved.
 
-Implemented — the Mod Config color editors for WorkType colors, skill capacity colors and quality colors are complete, and quality colors now drive card/cell backgrounds in the pawn Details equipment views. Config color polish (L6) fixed the quality slot label runtime exception, moved `Reset WorkType colors` into the WorkOrderRulesPanel action row and made both swatch mouse buttons open the shared picker with resets only through the reset buttons. The user explicitly approved the latest equipment cell color result (“aprobado se ve muy lindo”), so quality/equipment cell color runtime validation is approved; other config color UI runtime checks remain pending in T7. Originally requested while switching worktype cards from left accent strip to color fill; preserved below.
+Implemented — the Mod Config color editors for WorkType colors, skill capacity colors and quality colors are complete, and quality colors now drive card/cell backgrounds in the pawn Details equipment views. Config color polish (L6) fixed the quality slot label runtime exception, moved `Reset WorkType colors` into the WorkOrderRulesPanel action row and made both swatch mouse buttons open the shared picker with resets only through the reset buttons. The user explicitly approved the latest equipment cell color result (“aprobado se ve muy lindo”), so quality/equipment cell color runtime validation is approved; remaining config color UI runtime checks were user-confirmed at runtime 2026-12-24 with no issues observed (T7). Originally requested while switching worktype cards from left accent strip to color fill; preserved below.
 
 **T5 hook:** `OrderedWorkSettings.qualityColors` (`List<QualityColorEntry>`, Scribe key `qualityColors`, entry fields `quality`/`r`/`g`/`b`, non-negative slot and RGB clamped on load, missing key loads as empty overrides = default palette) and `QualityColorRegistry` exist; the quality config UI is implemented in Config Mod → Equipment → `Quality colors`.
 

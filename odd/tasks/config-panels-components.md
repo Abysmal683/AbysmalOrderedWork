@@ -6,8 +6,8 @@ Related: module-tab reorganization of the Mod settings window is tracked in [con
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime profile/work order/giver/SplitMerge panels).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation of the profile, work order, giver-order and SplitMerge panels remains.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Done
 
@@ -25,4 +25,4 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Split tab lists existing splits with edit/delete/metadata/revert draft.
 - [x] Merge tab lists WorkTypes with giver differences against reference.json.
 - [x] Order tab lists WorkTypes with out-of-order Givers against reference.json.
-- [ ] Runtime check of profile, work order, giver-order and SplitMerge panels.
+- [x] Runtime check of profile, work order, giver-order and SplitMerge panels (user-confirmed at runtime 2026-12-24; no issues observed).

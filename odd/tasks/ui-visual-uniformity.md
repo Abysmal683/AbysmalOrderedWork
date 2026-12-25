@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented in code/tests — pending only user in-game visual verification.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; in-game visual verification remains.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Specs
 

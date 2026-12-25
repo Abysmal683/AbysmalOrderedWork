@@ -1,5 +1,9 @@
 # Pawn Equipment: Required / Personal inventory interface
 
+## Status
+
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+
 ## Specs (proposed, to confirm)
 
 P1. Pawn workspace Addable: category filter buttons use expressive, context-aware text (same logic as the editor Addable per cell/context), e.g. "Hand weapons", "Apparel", "Other items"; localized.
@@ -43,8 +47,8 @@ A5 (Personal view feedback). Personal (Actual) inventory: hover is useful; state
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete (including rounds 3–9); runtime validation remains.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete (including rounds 3–9) and user-confirmed at runtime; history preserved.
 
 Implemented (commit 80c322a): Required two-view panel (Group / Local | Overrides), single-click select/deselect, double-click removed, Edit group, "+" draft group + workspace Addable candidate defs, Personal read-only with hover/state, expressive category chips, 36 new keys EN/ES/ES-LatAm. Docs updated (use-pawn-equipment-tab.md, addable.md).
 

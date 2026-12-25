@@ -3,8 +3,8 @@
 Branch: `feat/equipment-v1` (current)
 Source of truth: `docs/explanation/clothing-equipment-design.md`
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
-Status: Implemented in code/tests — v1 implementation, post-work restore (`PendingWorkRestore`, policy schema 10), session-end inventory cleanup/trim and clothing lifecycle T1–T5 complete; pending only user in-game runtime validation (see `## Pending runtime validation`).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete through the reconciled logs; runtime validation remains the only pending work.
+Status: Closed — implemented and user-confirmed at runtime (2026-12-24; no issues observed). Deferred ideas retained for the future; no runtime validation pending.
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete through the reconciled logs; user confirmed runtime validation broadly with no issues observed (2026-12-24, verbatim: "varios pendientes d validacion en este punto se consideraria validados. no e notado ningun problema de los que as listado. el de clothin equipment no lo habiamos ya evaluado? que esta cerrado, actualizalo y cierralo").
 Historical baseline: build 0/0; 39 tests passing; no code changes yet.
 
 ## Specs
@@ -137,17 +137,19 @@ Historical baseline: build 0/0; 39 tests passing; no code changes yet.
   - Acceptance: selected set shown, blue substitutes shown as worn, no live pawn, no per-frame loads, per-item fallback, Detail/Compare unaffected.
   - Future: weapon slot, holes/yellow legend, exact stuff color.
 
-- T15: Pawn equipment Detail uses the real pawn plan. Done — implemented in L159–L188.
+- T15: Pawn equipment Detail uses the real pawn plan. Done — implemented in L159–L188; user-confirmed at runtime 2026-12-24 (no issues observed).
   - Implemented: real pawn plan default (`EquipmentPlanBuilder.Build` + `EquipmentEffectivePlan.FromResolvedPlan`), multi-set union analysis, Summary using plan items/primary/inventory, real pawn portrait, `Pawn plan | Set preview` toggle and cache invalidation. The pawn Equipment workspace, Cells/Addable/Weapons/Summary/inventory views, assigned-only Role sets, map-only exact-copy add/force/lock/release/remove/cancel flows and tests landed in L159–L188.
-  - Remaining: runtime visual/behavior validation only; no feature code is pending for T15.
+  - Remaining: runtime visual/behavior validation only (user-confirmed at runtime 2026-12-24; no issues observed); no feature code is pending for T15.
   - P1 (implemented): real plan view (`EquipmentEffectivePlan.FromResolvedPlan`), analysis over the union of active sets, Summary weight/features/sources, status holes/stock; default Pawn plan.
   - P2 (implemented): source toggle Pawn/Selected set; in Pawn plan use the real pawn portrait for the preview (existing pawn, no new Pawn); synthetic mannequin remains for set preview.
-  - P3 (implemented; runtime validation pending): expected vs worn mismatch, Equip now polish, overrides/stock status, cache invalidation per pawn/orderVersion/tick.
+  - P3 (implemented; user-confirmed at runtime 2026-12-24): expected vs worn mismatch, Equip now polish, overrides/stock status, cache invalidation per pawn/orderVersion/tick.
   - Core tests: union active-set analysis, plan view mapping, source/primary/inventory. UI manual: roles, stock, mismatch, portrait, modes.
   - Decisions: exact Thing forced (option A); identical-copy rebind; no silent quality/durability downgrade; no hard UI reservation (the equip job reserves; show reserved/conflict); search text + quality + durability + cell compatibility; group identical copies; map floor/storage only; Quitar/Cancelar unequips or cancels but leaves the lock, Desbloquear releases; missing exact Thing keeps the lock and shows red. The cell module reuses the editor grid as a shared component; no cell-rule editing in the pawn tab.
   - UI contract (user): actual pawn portrait; assigned-only role lists (Emergency/Primary/Mandatory/Job, Job only when an active WorkType set exists); interactions instead of buttons: `+` beside the role header, drag to reorder, left-click select, right-click menu for modify/unassign, one Modificar button, never a literal delete. The cell module reuses the editor grid design and content (onion/layers + rows) so cells relate visually; no separate RPG redesign. Right-click cell: Bloquear/Desbloquear only; Quitar/Cancelar is one contextual action (pending order cancels, otherwise unequips the worn item without destroying). Adding from the map is forced by default and locks the cell; release with Desbloquear. Selecting a cell refreshes a **searchable** add panel with map floor/storage apparel only (no other pawn inventories, no already-worn items), showing quality, durability and stuff. Search must find the exact requested copy, not just one representative: identical copies grouped with count, different quality/durability/stuff separate. Adding sends the pawn to wear the selected **exact Thing** like a manual order; icon semi-transparent until worn, cancelable. No open-set action here and no overrides view; the editor owns set editing. Current-benefits summary for what is equipped right now.
 
 ## Pending runtime validation
+
+**Status: confirmed closed by user 2026-12-24** (no issues observed).
 
 Reconciled as implemented per the logs, not pending code:
 
@@ -157,9 +159,9 @@ Reconciled as implemented per the logs, not pending code:
 - Post-work restore and session-end inventory cleanup/trim (equipment-next-batches L322).
 - Clothing lifecycle T1–T5 runtime checks (`odd/tasks/clothing-lifecycle-simplification.md`): pre-work local release and restore search origin, vanilla-drop swaps, local cleanup drops, container extraction job drivers and reach/reserve gates, queued container-take pending card, `equipmentAutoPrimary` with and without Simple Sidearms and the conflict warning text.
 
-Genuine remaining work is runtime-only: in-game validation of Harmony equipment hooks, pre-work/interruption, post-work restore (sleep/eat grace, map/anchor discard, PUAH/vanilla cleanup), anchor configuration/UI, gizmo/palette and the T15 visual/interaction workspace. Fix any Fase 5 residual polish if a runtime defect appears.
+Runtime validation was confirmed broadly by the user on 2026-12-24 with no issues observed; the historical items above are closed, and deferred ideas below remain non-pending future ideas. The earlier runtime-only scope covered Harmony equipment hooks, pre-work/interruption, post-work restore (sleep/eat grace, map/anchor discard, PUAH/vanilla cleanup), anchor configuration/UI, gizmo/palette and the T15 visual/interaction workspace.
 
-## Deferred
+## Deferred (future ideas — not pending work)
 
 - Advanced layout presets/editor.
 - Material/quality pickers and comparison cards.
@@ -403,3 +405,5 @@ Genuine remaining work is runtime-only: in-game validation of Harmony equipment 
 - L192 (docs pass, 2026-12-16, no code change): documented the implemented rounds outside this file's log — pawn Equipment tab rounds 8-9 and the editor empty-group/group-count work in `pawns-inventory-interface.md`, the static mannequin refinement and burqa fix in `mannequin-live-pawn-study.md`, the drag destination body gap/config and Work Control + palette migration in `ui-drag-phase2.md`/`drag-ui-standardization.md`, and the R1-R4 cleanup in `ui-inventory-refactor.md`. Synced `use-pawn-equipment-tab.md`, `edit-equipment-sets.md`, `equipment-drag-model.md`, `equipment-technical-debt.md`, `equipment-metadata-panel.md`, `equipment-settings.md`, `ui-gadgets.md`, `features/equipment/README.md`, `README.md`, `STATUS.md` and `CHANGELOG.md`. Test count recorded as 140 (README); DLL not rebuilt or copied in this pass.
 
 - Next task (prepared, not implemented): clothing/equipment lifecycle simplification and Simple Sidearms coordination — specs and tasks in `odd/tasks/clothing-lifecycle-simplification.md`.
+
+- L193 (2026-12-24, docs-only closeout): Closed the clothing/equipment task after the user confirmed runtime validation broadly with no issues observed (2026-12-24, verbatim: "varios pendientes d validacion en este punto se consideraria validados. no e notado ningun problema de los que as listado. el de clothin equipment no lo habiamos ya evaluado? que esta cerrado, actualizalo y cierralo"). Status set to Closed; `## Pending runtime validation` marked confirmed; deferred ideas retained as future non-pending ideas. No code/tests/localization changes; suite remains 510.

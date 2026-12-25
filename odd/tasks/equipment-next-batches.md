@@ -2,8 +2,8 @@
 
 Last updated: **2026-12-22**
 Branch: `feat/equipment-drag-reset`
-Status: Implemented in code/tests — B2–B5/B7/B8/B10 and related batches complete (including B6.2.3 anchors, pre-work loop/backoff, outfit-stand store, post-work restore `PendingWorkRestore` policy schema 10, session-end inventory cleanup/trim, and clothing lifecycle T1–T5); pending only user in-game runtime validation.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime in-game verification remains (older historical pending notes below are not current TODOs).
+Status: Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). B2–B5/B7/B8/B10 and related batches complete (including B6.2.3 anchors, pre-work loop/backoff, outfit-stand store, post-work restore `PendingWorkRestore` policy schema 10, session-end inventory cleanup/trim, and clothing lifecycle T1–T5).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; older historical notes below are not current TODOs.
 
 > Status reconciliation (2026-12-22): older sections below still contain historical
 > “pending/no code” design notes (for example B6 rollback and pre-work/cleanup

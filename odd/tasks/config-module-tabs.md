@@ -2,8 +2,8 @@
 
 Goal: split the monolithic General config page into module-centered tabs (General, Equipment, WorkType, Focus, Zones, Advanced) so each disable-able or dedicated module is centralized, less information is shown at once, and the user finds exactly what is needed. (Tab labels were later shortened to one keyword in `odd/tasks/module-master-switches.md` T1 with keys/sections unchanged.)
 
-Status: Implemented in code/tests — pending only user in-game runtime validation (runtime tab navigation/scroll).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime tab navigation/scroll validation remains.
+Status: Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 Test runner: `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
 Related: `odd/tasks/config-panels-components.md` (panel extraction), `odd/tasks/config-localization.md` (Config text keys), `odd/tasks/schedule-focus.md`, `odd/tasks/zones-unification.md`, `odd/tasks/log-categories.md`
 
@@ -95,7 +95,7 @@ Out of the settings tabs: `skillFilter*` are read by WorkPanel (not rendered in 
 - T1: Settings inventory + tab mapping spec table (every GeneralTab/Rules setting to its tab and master switch, verify no duplicates; no behavior change). Route hints: `Source/Config/OrderedWorkSettings.cs`, `Source/Mod/OrderedWorkMod.GeneralTab.cs`, `Source/Mod/OrderedWorkMod.RulesTab.cs`, `docs/how-to/configure-work-rules.md`. Commit cb80e7d9. [Implemented: mapping table above, commit cb80e7d9.]
 - T2: Tab framework + move all GeneralTab/Rules sections into module tabs with module master switches at top, per-tab scrolling and scroll state, consistent section headers, preserving keys/defaults/Reset semantics. Route hints: `Source/OrderedWorkMod.cs`, `Source/Mod/OrderedWorkMod.RulesUI.cs`, `Source/Mod/OrderedWorkMod.GeneralTab.cs`, optional `Source/Mod/OrderedWorkMod.SettingsTabs.cs`, `Source/UI/Shared/OrderedTabStrip.cs`. Commit cb80e7d9. [Implemented: commit cb80e7d9.]
 - T3: Localization EN/ES/ES-LatAm for tab labels/section titles/tooltips + docs (`docs/how-to/configure-work-rules.md`, `docs/reference/save-and-config.md`, features docs) + pure tests for tab mapping/ordering if extracted to `OrderedWork.Core` (`Tests/OrderedWork.Tests/Program.cs`, `Languages/*/Keyed/OrderedWork.Config.xml`). Commit cb80e7d9. [Implemented: commit cb80e7d9.]
-- T4: `pwsh scripts/verify.ps1`, runtime tab navigation/scroll/reset check, docs sync (test counts, review doc pointers). Route hints: `scripts/verify.ps1`, `odd/tasks/config-module-tabs.md`, `docs/how-to/configure-work-rules.md`. Commit cb80e7d9. [Implemented automated verification + docs; runtime navigation/scroll/reset pending in-game validation; commit cb80e7d9.]
+- T4: `pwsh scripts/verify.ps1`, runtime tab navigation/scroll/reset check, docs sync (test counts, review doc pointers). Route hints: `scripts/verify.ps1`, `odd/tasks/config-module-tabs.md`, `docs/how-to/configure-work-rules.md`. Commit cb80e7d9. [Implemented automated verification + docs; runtime navigation/scroll/reset user-confirmed in-game 2026-12-24 with no issues observed; commit cb80e7d9.]
 
 ## Log
 

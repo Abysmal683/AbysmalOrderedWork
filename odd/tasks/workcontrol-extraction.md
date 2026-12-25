@@ -4,8 +4,8 @@ Goal: separate matrix layout, row rendering and drag/selection state.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime selection, palette drag and card reorder check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime selection, palette drag and card reorder check remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] `WorkControlInteraction` owns palette/card drag, drop and add menu.
 - [x] `MainTabWindow_WorkControl` reduced to orchestration and top controls.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check of selection, palette drag and card reorder.
+- [x] Runtime check of selection, palette drag and card reorder (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

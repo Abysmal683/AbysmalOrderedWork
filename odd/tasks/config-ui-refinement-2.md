@@ -1,6 +1,6 @@
 # Config UI refinement — Round 2 (R6)
 
-Status: `Implemented — R6.1–R6.2 UI visually approved by user; R6.3 global-config named snapshot runtime interaction remains optional validation pending`
+Status: `Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). R6.1–R6.2 UI visually approved by user; R6.3 global-config named snapshot runtime interaction confirmed at runtime.`
 
 Date: 2026-12-24 (R6.1–R6.4 implemented; R6.4 docs closeout).
 

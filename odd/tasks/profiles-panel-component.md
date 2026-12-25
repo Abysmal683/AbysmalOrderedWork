@@ -4,8 +4,8 @@ Goal: move profile list/save/pending state out of `OrderedWorkMod`.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime select/save/write-pending check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime select/save/write-pending check remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -14,7 +14,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Remove the old profile partial and `newProfileName` from the mod.
 - [x] Preserve profile selection, save, pending and reference display.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check of select/save/write-pending.
+- [x] Runtime check of select/save/write-pending (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

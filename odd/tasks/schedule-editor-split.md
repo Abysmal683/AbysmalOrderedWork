@@ -4,8 +4,8 @@ Goal: isolate Schedule draft state, brush, persistence and drawing.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime paint/erase/load/save/apply check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime paint, erase, load, save and apply check remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -16,7 +16,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] `ScheduleVisuals` owns labels and assignment colors.
 - [x] `Dialog_WorkControlDetails.Schedule` reduced to wiring.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check of paint, erase, load, save and apply.
+- [x] Runtime check of paint, erase, load, save and apply (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

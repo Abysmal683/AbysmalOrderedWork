@@ -4,8 +4,8 @@ Goal: isolate optional VSE/Alpha Skills discovery, metadata and textures.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime VSE/Alpha Skills check).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime check with and without VSE/Alpha Skills remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] `PassionSource` remains a compatibility facade.
 - [x] Existing callers compile without signature changes.
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check with and without VSE/Alpha Skills.
+- [x] Runtime check with and without VSE/Alpha Skills (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

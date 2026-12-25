@@ -1,8 +1,8 @@
 # Frame optimization
 
 Goal: remove per-frame profile IO and lane rebuilding.
-Status: Implemented in code/tests — pending only user in-game runtime frame-time validation on a large colony.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime frame-time validation on a large colony remains.
+Status: Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Applied
 
@@ -23,7 +23,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Details Overview snapshot.
 - [x] Optional UI refresh interval.
 - [x] Stopwatch logging under the WorkControl category.
-- [ ] Runtime frame-time check with a large colony.
+- [x] Runtime frame-time check with a large colony (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

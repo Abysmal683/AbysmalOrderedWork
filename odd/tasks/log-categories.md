@@ -4,8 +4,8 @@ Goal: replace one global verbose switch with subsystem-specific diagnostics.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime category toggles).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime check with one category enabled at a time remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] Tag Work Control, Schedule, Passion and Config diagnostics.
 - [x] Keep technical warnings/errors unchanged.
 - [x] Document the categories.
-- [ ] Runtime check with one category enabled at a time.
+- [x] Runtime check with one category enabled at a time (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Log
 

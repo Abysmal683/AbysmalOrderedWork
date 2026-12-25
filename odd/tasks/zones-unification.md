@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented in code/tests — S1–S4 and safe-zone Phase B implemented; pending only user in-game runtime validation.
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation complete; runtime validation remains.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). S1–S4 and safe-zone Phase B implemented.
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Specs
 S1. Unify zones in ONE compact tab with two aligned panels: left = map zones management (search, create, rename, safe delete), right = selected pawn assignment + bulk actions. Single surface, aligned visual style (UiSpacing/UiBorder/UiCard, hover/selected, search field), no separate screens for zone management vs assignment.

@@ -1,7 +1,7 @@
 # Measures & Aesthetics
 
-Status: Implemented in code/tests — T1–T3/T5 (commits `ccbc77bf`, `884661b1`, `dd971419`), T4 (shared `PanelSizeRules`; see [panel-size-audit.md](panel-size-audit.md)) and T6 (quality config UI, quality backgrounds including covered pawn Equipment cells, WorkType + skill capacity colors; config color polish L8/L9) complete; equipment cell colors explicitly user-approved; no implementation pending; pending only user in-game runtime validation for T7 runtime visual/input checks (including 1x/2x screen-fit and remaining config color UI runtime checks).
-Audited 2026-12-24 (current suite 370, build/localization clean): T4 implemented; only T7 runtime visual/input checks remain.
+Status: Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed). T1–T3/T5 (commits `ccbc77bf`, `884661b1`, `dd971419`), T4 (shared `PanelSizeRules`; see [panel-size-audit.md](panel-size-audit.md)) and T6 (quality config UI, quality backgrounds including covered pawn Equipment cells, WorkType + skill capacity colors; config color polish L8/L9) complete; equipment cell colors explicitly user-approved; T7 runtime visual/input checks confirmed at runtime.
+Audited 2026-12-24 (suite 510, build/localization clean): T4 implemented and T7 runtime checks user-confirmed; historical notes preserved.
 
 Goal: remove the remaining Work Control scroll exception and standardize input, panel sizing/content fit, quality colors and Mod Config color customization across the mod.
 
@@ -25,35 +25,35 @@ Related:
 
 ## Tasks
 
-- T1: Remove dynamic auto-hide scrollbar option/behavior and close scroll unification. Done (this work; runtime visual check remains in T7).
+- T1: Remove dynamic auto-hide scrollbar option/behavior and close scroll unification. Done (runtime visual check confirmed in T7, user-confirmed 2026-12-24; no issues observed).
   - Spec: S1, S2, S8 (auto-hide slice).
   - Route: `Source/Config/OrderedWorkSettings.cs`, `Source/OrderedWorkMod.cs`, `Source/Mod/OrderedWorkMod.GeneralTab.cs`, `Source/OrderedWork.Core/UiScrollRules.cs`, `Source/UI/Layout/UiScrollPane.cs`, `Source/UI/WorkPanel/WorkGridScrollView.cs`, `Source/UI/MainTab/MainTabWindow_WorkControl.cs`, `Source/UI/MainTab/WorkControlGrid.cs`, `Source/UI/Palette/WorkTypePaletteView.cs`, `Languages/{English,Spanish,SpanishLatin}/Keyed/OrderedWork.Config.xml`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
   - Commit: `ccbc77bf` (suite 352).
-- T2: Standardize key capture and camera/time/movement input across active panels. Done (this work; runtime visual check in T7).
+- T2: Standardize key capture and camera/time/movement input across active panels. Done (runtime visual check confirmed in T7, user-confirmed 2026-12-24; no issues observed).
   - Spec: S3.
   - Route: mod/window/dialog input handling (`Source/Mod/OrderedWorkMod*.cs`, `Source/UI/Dialogs/Dialog_*.cs`, `Source/UI/MainTab/*.cs`, `Source/UI/Layout/*.cs`), docs and tests.
   - Commit: `884661b1` (shared with T3; suite 356).
-- T3: Detail Find button font size and PawnPicker pawn portraits. Done (this work; runtime visual check in T7).
+- T3: Detail Find button font size and PawnPicker pawn portraits. Done (runtime visual check confirmed in T7, user-confirmed 2026-12-24; no issues observed).
   - Spec: S4.
   - Route: `Source/UI/Dialogs/Dialog_WorkControlDetails*.cs`, `Source/UI/Dialogs/Dialog_PawnPicker.cs`, docs and tests.
   - Commit: `884661b1` (shared with T2; suite 356).
-- T4: Panel size/content-fit audit and shared sizing rule (10 visible rows large/wide, 5 small/compact; clamp windows to screen). Implemented (suite 370); runtime 1x/2x check remains T7.
+- T4: Panel size/content-fit audit and shared sizing rule (10 visible rows large/wide, 5 small/compact; clamp windows to screen). Implemented (suite 370); runtime 1x/2x check confirmed at T7 (user-confirmed 2026-12-24; no issues observed).
   - Spec: S5.
   - Implementation: `Source/OrderedWork.Core/PanelSizeRules.cs` (pure `LargeRows` 10, `CompactRows` 5, `ResolveRowCap(availableHeight, rowHeight, rowGap, chromeHeight)`, `IsCompact`, `ResolveVisibleRows`, screen-margin `UsableExtent`, `ClampWindowWidth`/`ClampWindowHeight`/`ClampWindowSize` with minimums bounded to the screen) backs `PresetDialogMetrics` screen-height overloads and every picker/dialog sizing path. `WorkPanelAddTypeWindow` drops its private 12-row cap; `WorkTypeDropdownWindow`, `Dialog_SearchableStuff`, `Dialog_AnchorConfig`, `Dialog_EquipmentEditor`, `Dialog_WorkControlDetails`, `Dialog_ZoneManager`, `Dialog_ZonePicker` and `Dialog_SafeZoneScopePicker` use shared row caps/row metrics and screen-bounded sizes/minimums. Tests `TestPanelSizeRules`, `TestPickerWindowScreenHeightMetrics` and `TestPanelSizeMigrationGuards` cover 1080p/720p/2x-like heights, row counts, screen clamps and source migration guards. Full catalog/status in `odd/tasks/panel-size-audit.md` (L3).
   - Route: `Source/OrderedWork.Core/PanelSizeRules.cs`, `Source/UI/Layout/UiPresetDialog.cs`, `Source/UI/Layout/WorkPanelLayout.cs`, picker/dialog sources, docs and tests.
   - Commit: `<pending>`
-- T5: Quality color system for clothing/equipment. Done (runtime visual check remains in T7).
+- T5: Quality color system for clothing/equipment. Done (runtime visual check confirmed in T7, user-confirmed 2026-12-24; no issues observed).
   - Spec: S6.
   - Route: `Source/OrderedWork.Core/QualityColorRules.cs`, `Source/Config/OrderedWorkSettings.cs`, `Source/UI/Layout/QualityColorRegistry.cs`, `Source/UI/Layout/QualityUi.cs`, `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.{Worn,Weapons,Addable.View,Inventory}.cs`, `Source/UI/Equipment/EquipmentMetadataPanel.cs`, `Source/UI/Equipment/EquipmentItemDetails.cs`, `Tests/OrderedWork.Tests/Program.cs`, task/reference/how-to docs.
   - Commit: `dd971419` (suite 359).
 - T6: Mod Config color customization for quality colors and WorkType colors. Done — quality color config UI (`Equipment → Quality colors`), dynamic non-negative quality slots + merge helper, quality-colored opaque card/cell backgrounds replacing dots (including covered pawn Equipment cells via `QualityUi.CardBackground(UiColors.Card, shown)` with no green fill, reserved yellow and empty default; L9), WorkType colors + skill capacity colors all implemented (shared `Dialog_ColorWheelPicker`, registries, resets; config color polish L8; suite 366, refinement L9 suite 367, T4 suite 370).
   - Spec: S7 (tracked in [worktype-color-tool.md](worktype-color-tool.md)).
-  - Runtime: equipment cell color result explicitly approved by the user (“aprobado se ve muy lindo”); remaining runtime visual/input checks of config color rows/swatches, WorkType swatches, skill tint swatches and live border updates stay listed in T7.
+  - Runtime: equipment cell color result explicitly approved by the user (“aprobado se ve muy lindo”); remaining runtime visual/input checks of config color rows/swatches, WorkType swatches, skill tint swatches and live border updates confirmed at runtime 2026-12-24 (no issues observed).
   - Route: `OrderedWorkSettings` persistence/defaults, Mod Config color section/picker UI, existing WorkType/quality color rules, localization, docs and tests.
   - Commit: `<pending>`
-- T7: Final docs, localization, tests, build and runtime verification. Planned — remaining runtime visual/input checks and final sync.
+- T7: Final docs, localization, tests, build and runtime verification. Complete — user-confirmed at runtime 2026-12-24 (no issues observed); final `pwsh scripts/verify.ps1` passed (suite 510).
   - Spec: S8 (all specs) plus in-game runtime checks.
-  - Remaining: runtime visual/input checks for T1–T5 and T6 config color editors (always-visible overflow tracks; workspace camera/time/movement keys and text-focus guard; Details Find/step font and PawnPicker portraits; T4 10/5 row fit and screen clamping at 1x/2x UI scale including default/minimum sizes; config color rows/swatches and live border updates). The equipment cell color result is explicitly approved by the user (“aprobado se ve muy lindo”); final `pwsh scripts/verify.ps1` after any remaining runtime fixes.
+  - Confirmed at runtime 2026-12-24 (no issues observed): T1–T5 and T6 config color editor visual/input checks (always-visible overflow tracks; workspace camera/time/movement keys and text-focus guard; Details Find/step font and PawnPicker portraits; T4 10/5 row fit and screen clamping at 1x/2x UI scale including default/minimum sizes; config color rows/swatches and live border updates). The equipment cell color result was explicitly approved earlier by the user (“aprobado se ve muy lindo”).
   - Route: `docs/`, `odd/tasks/`, `Tests/OrderedWork.Tests/Program.cs`, `scripts/verify.ps1`; user runtime check.
   - Commit: `<pending>`
 

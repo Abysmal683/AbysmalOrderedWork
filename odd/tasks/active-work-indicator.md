@@ -4,8 +4,8 @@ Goal: show which WorkType a pawn is doing without adding a new subsystem.
 
 ## Status
 
-Implemented in code/tests — pending only user in-game runtime validation (runtime sleep/food/joy/work jobs).
-Audited 2026-12-24 (current suite 370, build/localization clean): implementation checklist complete; runtime check with sleep, food, joy and work jobs remains open.
+Complete — implemented and user-confirmed at runtime (2026-12-24; no issues observed).
+Audited 2026-12-24 (suite 510, build/localization clean): implementation complete and user-confirmed at runtime; historical notes preserved.
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Audited 2026-12-24 (current suite 370, build/localization clean): implementation
 - [x] WorkControl tooltip reports "Active now".
 - [x] No indicator in the global palette (multiple pawns).
 - [x] Build 0/0 and tests pass.
-- [ ] Runtime check with sleep, food, joy and work jobs.
+- [x] Runtime check with sleep, food, joy and work jobs (user-confirmed at runtime 2026-12-24; no issues observed).
 
 ## Notes
 
