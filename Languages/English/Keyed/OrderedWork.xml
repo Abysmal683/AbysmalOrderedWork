@@ -1081,27 +1081,27 @@
   <OrderedWork.Focus.Transfer.Error.BackupFailed>The pre-import backup could not be written.</OrderedWork.Focus.Transfer.Error.BackupFailed>
   <OrderedWork.Focus.Transfer.Error.Failed>The operation failed.</OrderedWork.Focus.Transfer.Error.Failed>
   <OrderedWork.Config.GlobalConfig.Section>Global configuration</OrderedWork.Config.GlobalConfig.Section>
-  <OrderedWork.Config.GlobalConfig.Info>Global configuration for this installation only, not the current save. Export writes one portable perfect-copy JSON with every global setting, profile and global library. Import replaces all global configuration after confirmation, keeps a backup and applies the imported profile after restart.</OrderedWork.Config.GlobalConfig.Info>
-  <OrderedWork.Config.GlobalConfig.Path>Fixed file: {0}</OrderedWork.Config.GlobalConfig.Path>
+  <OrderedWork.Config.GlobalConfig.Info>Global configuration for this installation only, not the current save. Export writes named portable perfect-copy snapshots in the fixed folder with every global setting, profile and global library. Import lists every snapshot found there and replaces all global configuration from the chosen valid snapshot after confirmation, keeps a backup and applies the imported profile after restart.</OrderedWork.Config.GlobalConfig.Info>
+  <OrderedWork.Config.GlobalConfig.Path>Fixed folder: {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.Path>
   <OrderedWork.Config.GlobalConfig.Export>Export global config</OrderedWork.Config.GlobalConfig.Export>
-  <OrderedWork.Config.GlobalConfig.ExportTip>Write every global setting, WorkType profile and global equipment, schedule, focus and work preset library to the fixed global config file. It never changes live settings or save-local libraries.</OrderedWork.Config.GlobalConfig.ExportTip>
+  <OrderedWork.Config.GlobalConfig.ExportTip>Choose a snapshot name prefilled as global-config and write every global setting, WorkType profile and global equipment, schedule, focus and work preset library to that named .owconfig.json file in the fixed folder. Overwriting an existing snapshot asks first. It never changes live settings or save-local libraries.</OrderedWork.Config.GlobalConfig.ExportTip>
   <OrderedWork.Config.GlobalConfig.Import>Import global config</OrderedWork.Config.GlobalConfig.Import>
-  <OrderedWork.Config.GlobalConfig.ImportTip>Replace all global configuration from the fixed global config file after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.</OrderedWork.Config.GlobalConfig.ImportTip>
+  <OrderedWork.Config.GlobalConfig.ImportTip>List every global config snapshot found in the fixed folder, choose a valid one and replace all global configuration after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.</OrderedWork.Config.GlobalConfig.ImportTip>
   <OrderedWork.Config.GlobalConfig.ExportSuccess>Global config exported to {0}.</OrderedWork.Config.GlobalConfig.ExportSuccess>
   <OrderedWork.Config.GlobalConfig.ImportSuccess>Global config imported.</OrderedWork.Config.GlobalConfig.ImportSuccess>
   <OrderedWork.Config.GlobalConfig.RestartRequired>Restart the game to apply the imported WorkType profile.</OrderedWork.Config.GlobalConfig.RestartRequired>
   <OrderedWork.Config.GlobalConfig.ImportWarnings>Global config import warnings: {0}</OrderedWork.Config.GlobalConfig.ImportWarnings>
   <OrderedWork.Config.GlobalConfig.ExportConfirmTitle>Overwrite global config export</OrderedWork.Config.GlobalConfig.ExportConfirmTitle>
-  <OrderedWork.Config.GlobalConfig.ExportConfirmMessage>A global config export already exists at {0}. Overwrite it with the current global configuration?</OrderedWork.Config.GlobalConfig.ExportConfirmMessage>
+  <OrderedWork.Config.GlobalConfig.ExportConfirmMessage>A global config snapshot already exists at {0}. Overwrite it with the current global configuration?</OrderedWork.Config.GlobalConfig.ExportConfirmMessage>
   <OrderedWork.Config.GlobalConfig.ExportConfirmButton>Overwrite export</OrderedWork.Config.GlobalConfig.ExportConfirmButton>
   <OrderedWork.Config.GlobalConfig.ImportConfirmTitle>Import global config (destructive)</OrderedWork.Config.GlobalConfig.ImportConfirmTitle>
   <OrderedWork.Config.GlobalConfig.ImportConfirmMessage>Importing replaces ALL global configuration from {0}: every ModSettings value, the global WorkType profiles and the global equipment, schedule, focus and work libraries. The current save and its save-local libraries are never changed. A backup of the current global config is written first. The imported WorkType profile applies after restarting the game.</OrderedWork.Config.GlobalConfig.ImportConfirmMessage>
   <OrderedWork.Config.GlobalConfig.ImportConfirmButton>Import global config</OrderedWork.Config.GlobalConfig.ImportConfirmButton>
   <OrderedWork.Config.GlobalConfig.MissingDefs>Missing defs kept as text: {0}</OrderedWork.Config.GlobalConfig.MissingDefs>
   <OrderedWork.Config.GlobalConfig.MissingMods>Missing mods kept as references: {0}</OrderedWork.Config.GlobalConfig.MissingMods>
-  <OrderedWork.Config.GlobalConfig.Error.MissingFile>The global config export file was not found at the fixed path.</OrderedWork.Config.GlobalConfig.Error.MissingFile>
-  <OrderedWork.Config.GlobalConfig.Error.Unreadable>The global config export file could not be read; nothing changed.</OrderedWork.Config.GlobalConfig.Error.Unreadable>
-  <OrderedWork.Config.GlobalConfig.Error.InvalidFormat>The global config export is not a valid Ordered Work global config file; nothing changed.</OrderedWork.Config.GlobalConfig.Error.InvalidFormat>
+  <OrderedWork.Config.GlobalConfig.Error.MissingFile>The global config snapshot was not found at the fixed folder; nothing changed.</OrderedWork.Config.GlobalConfig.Error.MissingFile>
+  <OrderedWork.Config.GlobalConfig.Error.Unreadable>The global config snapshot could not be read; nothing changed.</OrderedWork.Config.GlobalConfig.Error.Unreadable>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidFormat>The file is not a valid Ordered Work global config snapshot; nothing changed.</OrderedWork.Config.GlobalConfig.Error.InvalidFormat>
   <OrderedWork.Config.GlobalConfig.Error.FutureSchema>The global config export was written by a newer schema version; nothing changed.</OrderedWork.Config.GlobalConfig.Error.FutureSchema>
   <OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>The global config export schema version is not supported; nothing changed.</OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>
   <OrderedWork.Config.GlobalConfig.Error.MissingSection>The global config export is missing a required section; nothing changed.</OrderedWork.Config.GlobalConfig.Error.MissingSection>
@@ -1111,6 +1111,24 @@
   <OrderedWork.Config.GlobalConfig.Error.ExportFailed>The global config could not be exported. Check the log.</OrderedWork.Config.GlobalConfig.Error.ExportFailed>
   <OrderedWork.Config.GlobalConfig.Error.ImportFailed>The global config could not be imported. Check the log.</OrderedWork.Config.GlobalConfig.Error.ImportFailed>
   <OrderedWork.Config.GlobalConfig.Error.Failed>The global config operation failed.</OrderedWork.Config.GlobalConfig.Error.Failed>
+  <OrderedWork.Config.GlobalConfig.Error.InvalidName>The global config snapshot name is not valid; nothing changed.</OrderedWork.Config.GlobalConfig.Error.InvalidName>
+  <OrderedWork.Config.GlobalConfig.Error.ListFailed>The fixed global config snapshots folder could not be read. Check the log.</OrderedWork.Config.GlobalConfig.Error.ListFailed>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.Title>Export global config</OrderedWork.Config.GlobalConfig.ExportDialog.Title>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>Config name</OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>The snapshot file is the validated config name plus .owconfig.json in the fixed folder.</OrderedWork.Config.GlobalConfig.ExportDialog.NameHint>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.Action>Export</OrderedWork.Config.GlobalConfig.ExportDialog.Action>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.Existing>Existing snapshots in {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.ExportDialog.Existing>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>No snapshots found in {0} yet.</OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>A snapshot named "{0}" already exists. Exporting will ask to confirm overwrite.</OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>
+  <OrderedWork.Config.GlobalConfig.ExportDialog.NewHint>Will write {0}.</OrderedWork.Config.GlobalConfig.ExportDialog.NewHint>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.Title>Import global config</OrderedWork.Config.GlobalConfig.ImportPicker.Title>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>Files in {0} (*.owconfig.json). Invalid files are marked and abort import without changes.</OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.Empty>No global config snapshots found in {0}.</OrderedWork.Config.GlobalConfig.ImportPicker.Empty>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Click or press Enter to import this snapshot.</OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
+  <OrderedWork.Config.GlobalConfig.ImportPicker.Invalid>Invalid: {0}</OrderedWork.Config.GlobalConfig.ImportPicker.Invalid>
+  <OrderedWork.Config.GlobalConfig.Snapshot.Invalid>Invalid: {0}</OrderedWork.Config.GlobalConfig.Snapshot.Invalid>
+  <OrderedWork.Config.GlobalConfig.Snapshot.Meta>{0} · {1} profiles · {2} sets · {3} schedules · {4} focus · {5} work</OrderedWork.Config.GlobalConfig.Snapshot.Meta>
+  <OrderedWork.Config.GlobalConfig.Snapshot.NoDate>No date</OrderedWork.Config.GlobalConfig.Snapshot.NoDate>
   <OrderedWork.Schedule.Transfer.Error.DeleteFailed>The global schedule preset could not be deleted.</OrderedWork.Schedule.Transfer.Error.DeleteFailed>
   <OrderedWork.Focus.Transfer.Error.DeleteFailed>The global focus preset could not be deleted.</OrderedWork.Focus.Transfer.Error.DeleteFailed>
   <OrderedWork.Config.General.SchedulerGlobalPresetsSection>Global schedule presets</OrderedWork.Config.General.SchedulerGlobalPresetsSection>

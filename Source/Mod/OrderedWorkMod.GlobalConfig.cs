@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Services;
@@ -30,16 +29,16 @@ namespace OrderedWork
         internal void DrawGlobalConfigSection(Listing_Standard list)
         {
             list.Label(ConfigText("OrderedWork.Config.GlobalConfig.Info",
-                "Global configuration for this installation only, not the current save. Export writes one portable perfect-copy JSON with every global setting, profile and global library. Import replaces all global configuration after confirmation, keeps a backup and applies the imported profile after restart."));
+                "Global configuration for this installation only, not the current save. Export writes one named portable perfect-copy JSON snapshot per config in the fixed folder with every global setting, profile and global library. Import lists every snapshot found there and replaces all global configuration from the chosen valid snapshot after confirmation, keeps a backup and applies the imported profile after restart."));
             list.Label(string.Format(ConfigText(
                     "OrderedWork.Config.GlobalConfig.Path",
-                    "Fixed file: {0}"),
-                WorkConfigPaths.GlobalConfigPath));
+                    "Fixed folder: {0} (*.owconfig.json)"),
+                WorkConfigPaths.GlobalConfigDirectory));
             if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
                 ConfigText("OrderedWork.Config.GlobalConfig.Export",
                     "Export global config"), true,
                 ConfigText("OrderedWork.Config.GlobalConfig.ExportTip",
-                    "Write every global setting, WorkType profile and global equipment, schedule, focus and work preset library to the fixed global config file. It never changes live settings or save-local libraries.")))
+                    "Choose a snapshot name prefilled as global-config and write every global setting, WorkType profile and global equipment, schedule, focus and work preset library to that named .owconfig.json file in the fixed folder. Overwriting an existing snapshot asks first. It never changes live settings or save-local libraries.")))
             {
                 RequestExportGlobalConfig();
             }
@@ -47,7 +46,7 @@ namespace OrderedWork
                 ConfigText("OrderedWork.Config.GlobalConfig.Import",
                     "Import global config"), true,
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportTip",
-                    "Replace all global configuration from the fixed global config file after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.")))
+                    "List every global config snapshot found in the fixed folder, choose a valid one and replace all global configuration after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.")))
             {
                 RequestImportGlobalConfig();
             }
@@ -55,50 +54,90 @@ namespace OrderedWork
 
         private void RequestExportGlobalConfig()
         {
-            if (!GlobalConfigService.SnapshotFileExists)
+            GlobalConfigListResult list = GlobalConfigService.ListGlobalConfigSnapshots();
+            if (!list.Success)
             {
-                ConfirmExportGlobalConfig();
+                Log.Warning("[Ordered Work] Global config export cancelled ("
+                    + list.ErrorCode + "): " + list.Message);
+                Messages.Message(GlobalConfigUi.ErrorMessage(list.ErrorCode),
+                    MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
-                ConfigText("OrderedWork.Config.GlobalConfig.ExportConfirmTitle",
-                    "Overwrite global config export"),
-                string.Format(ConfigText(
-                        "OrderedWork.Config.GlobalConfig.ExportConfirmMessage",
-                        "A global config export already exists at {0}. Overwrite it with the current global configuration?"),
-                    WorkConfigPaths.GlobalConfigPath),
-                ConfigText("OrderedWork.Config.GlobalConfig.ExportConfirmButton",
-                    "Overwrite export"),
-                ConfirmExportGlobalConfig));
+            Find.WindowStack.Add(new Dialog_GlobalConfigExport(
+                ConfigText("OrderedWork.Config.GlobalConfig.ExportDialog.Title",
+                    "Export global config"),
+                WorkConfigPaths.GlobalConfigDirectory,
+                list.Entries,
+                GlobalConfigService.SnapshotExists,
+                ExportGlobalConfigTo));
         }
 
-        private void ConfirmExportGlobalConfig()
+        private GlobalConfigExportResult ExportGlobalConfigTo(string name,
+            bool overwriteConfirmed)
         {
             GlobalConfigExportResult result =
-                GlobalConfigService.ExportGlobalConfig(confirmOverwrite: true);
+                GlobalConfigService.ExportGlobalConfig(name, overwriteConfirmed);
             if (result.Success)
             {
                 Messages.Message(string.Format(ConfigText(
                         "OrderedWork.Config.GlobalConfig.ExportSuccess",
                         "Global config exported to {0}."),
                     result.Path), MessageTypeDefOf.TaskCompletion, false);
-                return;
+                return result;
             }
             Log.Warning("[Ordered Work] Global config export failed ("
                 + result.ErrorCode + "): " + result.Message);
-            Messages.Message(GlobalConfigErrorMessage(result.ErrorCode),
+            Messages.Message(GlobalConfigUi.ErrorMessage(result.ErrorCode),
                 MessageTypeDefOf.RejectInput, false);
+            return result;
         }
 
         private void RequestImportGlobalConfig()
         {
+            GlobalConfigListResult list = GlobalConfigService.ListGlobalConfigSnapshots();
+            if (!list.Success)
+            {
+                Log.Warning("[Ordered Work] Global config import cancelled ("
+                    + list.ErrorCode + "): " + list.Message);
+                Messages.Message(GlobalConfigUi.ErrorMessage(list.ErrorCode),
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            Find.WindowStack.Add(new Dialog_GlobalConfigImportPicker(
+                ConfigText("OrderedWork.Config.GlobalConfig.ImportPicker.Title",
+                    "Import global config"),
+                WorkConfigPaths.GlobalConfigDirectory,
+                list.Entries,
+                RequestImportSnapshotConfirm,
+                ReportInvalidImportSnapshot));
+        }
+
+        private void ReportInvalidImportSnapshot(GlobalConfigSnapshotEntry entry)
+        {
+            string code = entry == null || string.IsNullOrEmpty(entry.ErrorCode)
+                ? GlobalConfigCode.InvalidFormat
+                : entry.ErrorCode;
+            string path = entry == null ? "" : entry.Path;
+            string message = entry == null ? "" : entry.Message;
+            Log.Warning("[Ordered Work] Global config import aborted (" + code
+                + "): " + message + " [" + path + "]");
+            Messages.Message(GlobalConfigUi.ErrorMessage(code),
+                MessageTypeDefOf.RejectInput, false);
+        }
+
+        private void RequestImportSnapshotConfirm(GlobalConfigSnapshotEntry entry)
+        {
+            if (entry == null)
+            {
+                return;
+            }
             GlobalConfigReadResult read =
-                GlobalConfigService.ReadGlobalConfigSnapshot();
+                GlobalConfigService.ReadGlobalConfigSnapshot(entry.Name);
             if (!read.Success)
             {
                 Log.Warning("[Ordered Work] Global config import cancelled ("
                     + read.ErrorCode + "): " + read.Message);
-                Messages.Message(GlobalConfigErrorMessage(read.ErrorCode),
+                Messages.Message(GlobalConfigUi.ErrorMessage(read.ErrorCode),
                     MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -108,21 +147,21 @@ namespace OrderedWork
                 string.Format(ConfigText(
                         "OrderedWork.Config.GlobalConfig.ImportConfirmMessage",
                         "Importing replaces ALL global configuration from {0}: every ModSettings value, the global WorkType profiles and the global equipment, schedule, focus and work libraries. The current save and its save-local libraries are never changed. A backup of the current global config is written first. The imported WorkType profile applies after restarting the game."),
-                    WorkConfigPaths.GlobalConfigPath),
+                    entry.Path),
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportConfirmButton",
                     "Import global config"),
-                ConfirmImportGlobalConfig));
+                delegate { ConfirmImportGlobalConfig(entry.Name); }));
         }
 
-        private void ConfirmImportGlobalConfig()
+        private void ConfirmImportGlobalConfig(string name)
         {
             GlobalConfigImportResult result =
-                GlobalConfigService.ImportGlobalConfig(confirmImport: true);
+                GlobalConfigService.ImportGlobalConfig(name, confirmImport: true);
             if (!result.Success)
             {
                 Log.Warning("[Ordered Work] Global config import failed ("
                     + result.ErrorCode + "): " + result.Message);
-                Messages.Message(GlobalConfigErrorMessage(result.ErrorCode),
+                Messages.Message(GlobalConfigUi.ErrorMessage(result.ErrorCode),
                     MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -187,61 +226,6 @@ namespace OrderedWork
                     string.Join(", ", missingMods)));
             }
             return string.Join("; ", parts);
-        }
-
-        private static string GlobalConfigErrorMessage(string? code)
-        {
-            switch (code ?? "")
-            {
-                case GlobalConfigCode.MissingFile:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.MissingFile",
-                        "The global config export file was not found at the fixed path.");
-                case GlobalConfigCode.Unreadable:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.Unreadable",
-                        "The global config export file could not be read; nothing changed.");
-                case GlobalConfigCode.InvalidFormat:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.InvalidFormat",
-                        "The global config export is not a valid Ordered Work global config file; nothing changed.");
-                case GlobalConfigCode.FutureSchema:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.FutureSchema",
-                        "The global config export was written by a newer schema version; nothing changed.");
-                case GlobalConfigCode.UnsupportedSchema:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema",
-                        "The global config export schema version is not supported; nothing changed.");
-                case GlobalConfigCode.MissingSection:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.MissingSection",
-                        "The global config export is missing a required section; nothing changed.");
-                case GlobalConfigCode.InvalidSection:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.InvalidSection",
-                        "A section of the global config export is empty or invalid; nothing changed.");
-                case GlobalConfigCode.ConfirmationRequired:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired",
-                        "Confirmation is required before overwriting or importing the global config.");
-                case GlobalConfigCode.BackupFailed:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.BackupFailed",
-                        "The pre-import backup could not be written; nothing changed.");
-                case GlobalConfigCode.ExportFailed:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.ExportFailed",
-                        "The global config could not be exported. Check the log.");
-                case GlobalConfigCode.ImportFailed:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.ImportFailed",
-                        "The global config could not be imported. Check the log.");
-                default:
-                    return ConfigText(
-                        "OrderedWork.Config.GlobalConfig.Error.Failed",
-                        "The global config operation failed.");
-            }
         }
     }
 }

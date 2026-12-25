@@ -214,6 +214,10 @@ namespace OrderedWork.Tests
             Run("Global config profile-defined synthetic WorkTypes merge into validation context", TestGlobalConfigProfileDefinedWorkTypeContext);
             Run("Global config same-environment synthetic profile export-import emits no false missing-def warning", TestGlobalConfigSyntheticWorkTypeExportImportWarnings);
             Run("Global config UI wiring fixed path and localization stay connected", TestGlobalConfigUiWiringAndLocalization);
+            Run("Global config named snapshot catalog rules validation and refresh", TestGlobalConfigNamedSnapshotCatalogAndRules);
+            Run("Global config named export overwrite isolation and traversal rejection", TestGlobalConfigNamedExportOverwriteAndIsolation);
+            Run("Global config named import selection invalid files and legacy default", TestGlobalConfigNamedImportSelectionAndLegacy);
+            Run("Global config named snapshot UI wiring and localization stay connected", TestGlobalConfigNamedSnapshotUiWiringAndLocalization);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -20660,15 +20664,16 @@ namespace OrderedWork.Tests
                 Guid.NewGuid().ToString("N"));
             string path = Path.Combine(root, "global-config.owconfig.json");
             string backups = Path.Combine(root, "backups");
-            string missingPath = Path.Combine(root, "missing", "global-config.owconfig.json");
-            string missingBackups = Path.Combine(root, "missing", "backups");
+            string missingDirectory = Path.Combine(root, "missing");
+            string missingPath = Path.Combine(missingDirectory, "global-config.owconfig.json");
+            string missingBackups = Path.Combine(missingDirectory, "backups");
             try
             {
                 DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
                 GlobalConfigSnapshot fixture = BuildSyntheticProfileGlobalConfigSnapshot();
                 GlobalConfigValidationContext context = SyntheticProfileGlobalConfigContext();
                 GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
-                    path, backups, null, null, () => fixedTime);
+                    root, backups, null, null, () => fixedTime);
                 GlobalConfigExportResult exported = service.Export(fixture, true);
                 Assert(exported.Success, "same-profile snapshot exports: " + exported.Message);
 
@@ -20731,7 +20736,7 @@ namespace OrderedWork.Tests
                     Name = "Missing Mod"
                 });
                 GlobalConfigSnapshotService missingService = new GlobalConfigSnapshotService(
-                    missingPath, missingBackups, null, null, () => fixedTime);
+                    missingDirectory, missingBackups, null, null, () => fixedTime);
                 Assert(missingService.Export(withMissing, true).Success,
                     "snapshot with real missing def and mod exports");
                 GlobalConfigReadResult missingRead = missingService.Read(context);
@@ -20963,7 +20968,7 @@ namespace OrderedWork.Tests
             try
             {
                 GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
-                    path, backups, null, null,
+                    root, backups, null, null,
                     () => new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc));
                 GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
 
@@ -21226,7 +21231,7 @@ namespace OrderedWork.Tests
             {
                 Directory.CreateDirectory(root);
                 GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
-                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(path, backups);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(root, backups);
                 int mutations = 0;
                 GlobalConfigImportOptions options = new GlobalConfigImportOptions
                 {
@@ -21318,7 +21323,7 @@ namespace OrderedWork.Tests
             string backups = Path.Combine(root, "backups");
             try
             {
-                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(path, backups);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(root, backups);
                 Assert(service.Export(BuildGlobalConfigFixture(), true).Success,
                     "fixture exports");
 
@@ -21384,7 +21389,7 @@ namespace OrderedWork.Tests
             {
                 DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56, DateTimeKind.Utc);
                 GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
-                    path, backups, null, null, () => fixedTime);
+                    root, backups, null, null, () => fixedTime);
                 Assert(service.Export(BuildGlobalConfigFixture(), true).Success,
                     "incoming snapshot exports");
                 GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
@@ -21452,7 +21457,7 @@ namespace OrderedWork.Tests
                 string secondPath = Path.Combine(secondBackupRoot, "global-config.owconfig.json");
                 string secondBackups = Path.Combine(secondBackupRoot, "backups");
                 GlobalConfigSnapshotService successService = new GlobalConfigSnapshotService(
-                    secondPath, secondBackups, null, null, () => fixedTime);
+                    secondBackupRoot, secondBackups, null, null, () => fixedTime);
                 Assert(successService.Export(BuildGlobalConfigFixture(), true).Success,
                     "incoming snapshot exports for success path");
                 GlobalConfigImportResult success = successService.Import(options);
@@ -21473,7 +21478,7 @@ namespace OrderedWork.Tests
                 string blockedPath = Path.Combine(blockedRoot, "global-config.owconfig.json");
                 string blockedBackups = Path.Combine(blockedRoot, "backups");
                 GlobalConfigSnapshotService blockedService = new GlobalConfigSnapshotService(
-                    blockedPath, blockedBackups, null, null, () => fixedTime);
+                    blockedRoot, blockedBackups, null, null, () => fixedTime);
                 Assert(blockedService.Export(BuildGlobalConfigFixture(), true).Success,
                     "incoming snapshot exports for backup failure path");
                 Directory.CreateDirectory(blockedRoot);
@@ -21543,7 +21548,9 @@ namespace OrderedWork.Tests
             string paths = File.ReadAllText(pathsPath);
             foreach (string marker in new[]
             {
-                "GlobalConfigFile = \"global-config.owconfig.json\"",
+                "GlobalConfigFile",
+                "GlobalConfigExtension",
+                "GlobalConfigDirectory",
                 "GlobalConfigPath",
                 "BackupsDirectory"
             })
@@ -21578,7 +21585,7 @@ namespace OrderedWork.Tests
             string adapter = File.ReadAllText(adapterPath);
             foreach (string marker in new[]
             {
-                "WorkConfigPaths.GlobalConfigPath",
+                "WorkConfigPaths.GlobalConfigDirectory",
                 "WorkConfigPaths.BackupsDirectory",
                 "EquipmentSetStore.LoadLibraryAll",
                 "EquipmentSetStore.SaveLibrary",
@@ -21645,7 +21652,6 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.GlobalConfig.Import",
                 "GlobalConfigService.ExportGlobalConfig",
                 "GlobalConfigService.ImportGlobalConfig",
-                "confirmOverwrite: true",
                 "confirmImport: true",
                 "Dialog_GlobalConfigConfirm",
                 "Messages.Message",
@@ -21742,6 +21748,663 @@ namespace OrderedWork.Tests
             {
                 Assert(dtoKeys.Contains(key),
                     "global config settings snapshot covers persisted key: " + key);
+            }
+        }
+
+        private static void TestGlobalConfigNamedSnapshotCatalogAndRules()
+        {
+            AssertEqual("global-config", GlobalConfigNameRules.DefaultName);
+            AssertEqual(".owconfig.json", GlobalConfigNameRules.FileSuffix);
+            AssertEqual("*.owconfig.json", GlobalConfigNameRules.SearchPattern);
+            SaveNameValidation trimmed = GlobalConfigNameRules.Validate("  my-config  ");
+            Assert(trimmed.IsValid && trimmed.NormalizedName == "my-config",
+                "named snapshot validation trims outer whitespace");
+            SaveNameValidation upper = GlobalConfigNameRules.Validate("Config");
+            SaveNameValidation lower = GlobalConfigNameRules.Validate("config");
+            Assert(upper.IsValid && lower.IsValid
+                    && !string.Equals(upper.NormalizedName, lower.NormalizedName,
+                        StringComparison.Ordinal),
+                "case-sensitive exact name variants stay allowed and unfolded");
+            foreach (string invalid in new[]
+            {
+                "", "   ", "../escape", "..\\escape", "a/b", "a\\b", "bad:name",
+                "bad*name", "bad?name", "bad\"name", "bad<name>", "bad|name",
+                "CON", "COM1", "name.", "name. ", "a\tb", "a\nb"
+            })
+            {
+                Assert(!GlobalConfigNameRules.Validate(invalid).IsValid,
+                    "named snapshot validation rejects: " + invalid);
+            }
+            Assert(GlobalConfigNameRules.TryGetFileName("  my-config ", out string normalized,
+                    out string fileName)
+                    && normalized == "my-config"
+                    && fileName == "my-config.owconfig.json",
+                "snapshot file name is validated name plus the fixed suffix");
+            Assert(GlobalConfigNameRules.TryGetDisplayName("my-config.owconfig.json",
+                    out string display)
+                    && display == "my-config",
+                "snapshot file name maps back to its display name");
+            Assert(!GlobalConfigNameRules.TryGetDisplayName("my-config.owconfig.json.bak",
+                    out _)
+                    && !GlobalConfigNameRules.TryGetDisplayName("my-config.owconfig.json.tmp",
+                        out _),
+                "backup and temporary files never count as snapshots");
+
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string directory = Path.Combine(root, "snapshots");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56,
+                    DateTimeKind.Utc);
+                List<string> warnings = new List<string>();
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    directory, backups, message => warnings.Add(message), null,
+                    () => fixedTime);
+                GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+                Assert(service.PathForName("../escape") == null
+                        && service.PathForName("a/b") == null
+                        && service.PathForName("") == null,
+                    "path resolution rejects traversal and invalid names");
+                Assert(service.Export(fixture, confirmOverwrite: false).Success,
+                    "default legacy snapshot exports to the fixed folder");
+                Assert(service.Export(fixture, "my-config", false).Success,
+                    "named snapshot exports beside the default");
+                Assert(File.Exists(Path.Combine(directory, "global-config.owconfig.json"))
+                        && File.Exists(Path.Combine(directory, "my-config.owconfig.json")),
+                    "both config files live directly in the fixed folder");
+
+                File.WriteAllText(Path.Combine(directory, "notes.txt"), "ignored");
+                File.WriteAllText(Path.Combine(directory, "notes.owconfig.json.bak"),
+                    "ignored");
+                File.WriteAllText(Path.Combine(directory, "notes.owconfig.json.tmp"),
+                    "ignored");
+                Directory.CreateDirectory(Path.Combine(directory, "backups"));
+                File.WriteAllText(Path.Combine(directory, "backups", "nested.owconfig.json"),
+                    "ignored");
+                File.WriteAllText(Path.Combine(directory, "broken.owconfig.json"),
+                    "{ not valid json");
+                File.WriteAllText(Path.Combine(directory, "future.owconfig.json"),
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":999,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                File.WriteAllText(Path.Combine(directory, "bad .owconfig.json"), "{}");
+
+                string before = SnapshotDirectoryFingerprint(directory);
+                GlobalConfigListResult listed = service.List();
+                string after = SnapshotDirectoryFingerprint(directory);
+                Assert(listed.Success, "listing snapshots succeeds: " + listed.Message);
+                Assert(before == after, "listing snapshots never mutates any file");
+                AssertSequence(
+                    new[] { "bad ", "broken", "future", "global-config", "my-config" },
+                    listed.Entries.Select(entry => entry.Name));
+                GlobalConfigSnapshotEntry valid = listed.Entries.First(entry =>
+                    entry.Name == "global-config");
+                Assert(valid.Valid && valid.FileName == "global-config.owconfig.json"
+                        && valid.Path == Path.Combine(directory, "global-config.owconfig.json")
+                        && valid.ProfileCount == 2 && valid.EquipmentSetCount == 1
+                        && valid.SchedulePresetCount == 1 && valid.FocusPresetCount == 1
+                        && valid.WorkPresetCount == 1
+                        && valid.ExportedUtc == "2026-12-24T12:34:56.0000000Z",
+                    "valid snapshot entries expose file name path metadata and counts");
+                GlobalConfigSnapshotEntry badName = listed.Entries.First(entry =>
+                    entry.Name == "bad ");
+                Assert(!badName.Valid && badName.ErrorCode == GlobalConfigCode.InvalidName,
+                    "non-canonical file names are listed as invalid name entries");
+                Assert(listed.Entries.First(entry => entry.Name == "broken").ErrorCode
+                        == GlobalConfigCode.InvalidFormat
+                        && listed.Entries.First(entry => entry.Name == "future").ErrorCode
+                            == GlobalConfigCode.FutureSchema,
+                    "malformed and future-schema snapshots are detected as invalid");
+                Assert(warnings.Count >= 3
+                        && warnings.Any(message => message.IndexOf("broken",
+                            StringComparison.Ordinal) >= 0)
+                        && warnings.Any(message => message.IndexOf("future",
+                            StringComparison.Ordinal) >= 0)
+                        && warnings.Any(message => message.IndexOf("bad ",
+                            StringComparison.Ordinal) >= 0),
+                    "invalid snapshot diagnostics are logged while listing");
+
+                File.Delete(Path.Combine(directory, "my-config.owconfig.json"));
+                GlobalConfigListResult refreshed = service.List();
+                Assert(refreshed.Success
+                        && !refreshed.Entries.Any(entry => entry.Name == "my-config")
+                        && refreshed.Entries.Any(entry => entry.Name == "global-config"),
+                    "listing refreshes on demand after file changes");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static string SnapshotDirectoryFingerprint(string directory)
+        {
+            if (!Directory.Exists(directory))
+            {
+                return "";
+            }
+            return string.Join("|", Directory.GetFiles(directory)
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .Select(path => Path.GetFileName(path) + ":" + File.ReadAllText(path)));
+        }
+
+        private static void TestGlobalConfigNamedExportOverwriteAndIsolation()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string directory = Path.Combine(root, "snapshots");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56,
+                    DateTimeKind.Utc);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    directory, backups, null, null, () => fixedTime);
+                GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+                GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
+                string firstPath = Path.Combine(directory, "first.owconfig.json");
+                string secondPath = Path.Combine(directory, "second.owconfig.json");
+
+                GlobalConfigExportResult first = service.Export(fixture, "first", false);
+                Assert(first.Success && !first.ReplacedExisting && first.Path == firstPath,
+                    "exporting a new named snapshot succeeds: " + first.Message);
+                GlobalConfigExportResult second = service.Export(previous, "second", false);
+                Assert(second.Success && !second.ReplacedExisting && second.Path == secondPath,
+                    "a second named snapshot coexists without losing the first");
+                string firstJson = File.ReadAllText(firstPath);
+                string secondJson = File.ReadAllText(secondPath);
+                Assert(firstJson.IndexOf("Field", StringComparison.Ordinal) >= 0
+                        && secondJson.IndexOf("Old Set", StringComparison.Ordinal) >= 0,
+                    "each named export contains its own snapshot");
+
+                GlobalConfigExportResult blocked = service.Export(previous, "first", false);
+                Assert(!blocked.Success
+                        && blocked.ErrorCode == GlobalConfigCode.ConfirmationRequired
+                        && !blocked.ReplacedExisting,
+                    "overwriting an existing named snapshot without confirmation is blocked");
+                Assert(firstJson == File.ReadAllText(firstPath),
+                    "a blocked named overwrite leaves the target untouched");
+                Assert(!File.Exists(firstPath + ".bak"),
+                    "a blocked named overwrite writes no backup");
+
+                GlobalConfigExportResult overwritten = service.Export(previous, "first", true);
+                Assert(overwritten.Success && overwritten.ReplacedExisting
+                        && overwritten.Path == firstPath,
+                    "confirmed named overwrite succeeds: " + overwritten.Message);
+                Assert(File.Exists(firstPath + ".bak")
+                        && File.ReadAllText(firstPath + ".bak") == firstJson
+                        && File.ReadAllText(firstPath).IndexOf("Old Set",
+                            StringComparison.Ordinal) >= 0,
+                    "confirmed overwrite backs up the old target and writes the new snapshot");
+                Assert(secondJson == File.ReadAllText(secondPath),
+                    "overwriting one named snapshot keeps other configs untouched");
+                Assert(!File.Exists(Path.Combine(directory, "global-config.owconfig.json")),
+                    "named export never writes the legacy default file");
+                Assert(!Directory.Exists(backups),
+                    "export never writes a pre-import backup into the backups folder");
+
+                foreach (string invalid in new[]
+                {
+                    "", "   ", "../escape", "..\\escape", "a/b", "a\\b",
+                    "bad:name", "CON", "name.", "name. ", "a\tb"
+                })
+                {
+                    GlobalConfigExportResult rejected = service.Export(fixture,
+                        invalid, true);
+                    Assert(!rejected.Success
+                            && rejected.ErrorCode == GlobalConfigCode.InvalidName,
+                        "named export rejects invalid or traversal name: " + invalid);
+                }
+                Assert(!File.Exists(Path.Combine(root, "escape.owconfig.json"))
+                        && !File.Exists(Path.Combine(root, "snapshots", "escape.owconfig.json"))
+                        && File.ReadAllText(secondPath) == secondJson
+                        && File.ReadAllText(firstPath).IndexOf("Old Set",
+                            StringComparison.Ordinal) >= 0,
+                    "invalid names never write outside the fixed folder or alter configs");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalConfigNamedImportSelectionAndLegacy()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "OrderedWork-GlobalConfigTests",
+                Guid.NewGuid().ToString("N"));
+            string directory = Path.Combine(root, "snapshots");
+            string backups = Path.Combine(root, "backups");
+            try
+            {
+                DateTime fixedTime = new DateTime(2026, 12, 24, 12, 34, 56,
+                    DateTimeKind.Utc);
+                GlobalConfigSnapshotService service = new GlobalConfigSnapshotService(
+                    directory, backups, null, null, () => fixedTime);
+                GlobalConfigSnapshot fixture = BuildGlobalConfigFixture();
+                GlobalConfigSnapshot previous = BuildPreviousGlobalConfigSnapshot();
+                Assert(service.Export(previous, confirmOverwrite: false).Success,
+                    "legacy default global-config.owconfig.json exports at the fixed folder");
+                Assert(service.Export(fixture, "chosen", false).Success,
+                    "chosen named snapshot exports");
+                GlobalConfigListResult listed = service.List();
+                Assert(listed.Success
+                        && listed.Entries.Any(entry => entry.Name == "global-config"
+                            && entry.Valid)
+                        && listed.Entries.Any(entry => entry.Name == "chosen"
+                            && entry.Valid),
+                    "listing discovers both the legacy default and chosen named snapshots");
+
+                int mutations = 0;
+                List<string> applied = new List<string>();
+                List<bool> autoRecommendHistory = new List<bool>();
+                GlobalConfigImportOptions options = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = false,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = data =>
+                    {
+                        mutations++;
+                        applied.Add("settings");
+                        autoRecommendHistory.Add(data.AutoRecommendNewColony);
+                        return true;
+                    },
+                    ApplyProfiles = _ => { mutations++; applied.Add("profiles"); return true; },
+                    ApplyEquipmentSets = _ => { mutations++; applied.Add("equipment"); return true; },
+                    ApplySchedulePresets = _ => { mutations++; applied.Add("schedule"); return true; },
+                    ApplyFocusPresets = _ => { mutations++; applied.Add("focus"); return true; },
+                    ApplyWorkPresets = _ => { mutations++; applied.Add("work"); return true; }
+                };
+                GlobalConfigImportResult unconfirmed = service.Import("chosen", options);
+                Assert(!unconfirmed.Success
+                        && unconfirmed.ErrorCode == GlobalConfigCode.ConfirmationRequired
+                        && mutations == 0 && applied.Count == 0
+                        && !Directory.Exists(backups),
+                    "importing a chosen snapshot still requires confirmation and mutates nothing");
+
+                options.ConfirmImport = true;
+                GlobalConfigImportResult chosen = service.Import("chosen", options);
+                Assert(chosen.Success, "chosen snapshot imports: " + chosen.Message);
+                Assert(chosen.ProfileCount == 2 && chosen.EquipmentSetCount == 1
+                        && chosen.SchedulePresetCount == 1 && chosen.FocusPresetCount == 1
+                        && chosen.WorkPresetCount == 1
+                        && autoRecommendHistory.Count == 1
+                        && autoRecommendHistory[0] == false
+                        && chosen.BackupPath.Length > 0 && File.Exists(chosen.BackupPath),
+                    "import by name applies the chosen snapshot with backup and counts");
+                AssertSequence(
+                    new[] { "settings", "profiles", "equipment", "schedule", "focus", "work" },
+                    applied);
+
+                applied.Clear();
+                autoRecommendHistory.Clear();
+                int backupCountBefore = Directory.GetFiles(backups).Length;
+                GlobalConfigImportOptions legacyOptions = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = true,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = data =>
+                    {
+                        mutations++;
+                        applied.Add("settings");
+                        autoRecommendHistory.Add(data.AutoRecommendNewColony);
+                        return true;
+                    },
+                    ApplyProfiles = _ => { mutations++; applied.Add("profiles"); return true; },
+                    ApplyEquipmentSets = _ => { mutations++; applied.Add("equipment"); return true; },
+                    ApplySchedulePresets = _ => { mutations++; applied.Add("schedule"); return true; },
+                    ApplyFocusPresets = _ => { mutations++; applied.Add("focus"); return true; },
+                    ApplyWorkPresets = _ => { mutations++; applied.Add("work"); return true; }
+                };
+                GlobalConfigImportResult legacy = service.Import(legacyOptions);
+                Assert(legacy.Success && autoRecommendHistory.Count == 1
+                        && autoRecommendHistory[0] == true,
+                    "import without a name keeps using the legacy default snapshot");
+
+                int failedMutations = 0;
+                GlobalConfigImportOptions failing = new GlobalConfigImportOptions
+                {
+                    ConfirmImport = true,
+                    CurrentSnapshot = previous,
+                    Context = AllKnownGlobalConfigContext(),
+                    ApplySettings = _ => { failedMutations++; return true; },
+                    ApplyProfiles = _ => { failedMutations++; return true; },
+                    ApplyEquipmentSets = _ => { failedMutations++; return true; },
+                    ApplySchedulePresets = _ => { failedMutations++; return true; },
+                    ApplyFocusPresets = _ => { failedMutations++; return true; },
+                    ApplyWorkPresets = _ => { failedMutations++; return true; }
+                };
+                int backupsBeforeFailures = Directory.GetFiles(backups).Length;
+                GlobalConfigReadResult traversalRead = service.Read("../escape",
+                    AllKnownGlobalConfigContext());
+                GlobalConfigImportResult traversal = service.Import("../escape", failing);
+                Assert(!traversalRead.Success
+                        && traversalRead.ErrorCode == GlobalConfigCode.InvalidName
+                        && !traversal.Success
+                        && traversal.ErrorCode == GlobalConfigCode.InvalidName,
+                    "read and import reject traversal names before touching files");
+                GlobalConfigImportResult missing = service.Import("missing", failing);
+                Assert(!missing.Success && missing.ErrorCode == GlobalConfigCode.MissingFile,
+                    "importing a missing named snapshot aborts with missing-file");
+                File.WriteAllText(Path.Combine(directory, "broken.owconfig.json"),
+                    "{ not valid json");
+                GlobalConfigImportResult malformed = service.Import("broken", failing);
+                Assert(!malformed.Success
+                        && malformed.ErrorCode == GlobalConfigCode.InvalidFormat,
+                    "importing a malformed named snapshot aborts with invalid-format");
+                File.WriteAllText(Path.Combine(directory, "future.owconfig.json"),
+                    "{\"format\":\"orderedwork.globalconfig\",\"schemaVersion\":999,\"settings\":{},\"profiles\":{\"activeProfile\":\"default\",\"profiles\":[]},\"equipmentSets\":[],\"schedulePresets\":[],\"focusPresets\":[],\"workPresets\":[]}");
+                GlobalConfigImportResult future = service.Import("future", failing);
+                Assert(!future.Success && future.ErrorCode == GlobalConfigCode.FutureSchema,
+                    "importing a future-schema named snapshot aborts with future-schema");
+                Directory.CreateDirectory(Path.Combine(directory, "blocked.owconfig.json"));
+                GlobalConfigImportResult unreadable = service.Import("blocked", failing);
+                Assert(!unreadable.Success
+                        && (unreadable.ErrorCode == GlobalConfigCode.MissingFile
+                            || unreadable.ErrorCode == GlobalConfigCode.Unreadable),
+                    "unreadable named snapshot aborts without mutation");
+                Assert(failedMutations == 0
+                        && Directory.GetFiles(backups).Length == backupsBeforeFailures,
+                    "invalid missing or unreadable imports never mutate state or write backups");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalConfigNamedSnapshotUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string pathsPath = Path.Combine(root, "Source", "Config", "WorkConfigPaths.cs");
+            string coreCatalogPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshotCatalog.cs");
+            string coreServicePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalConfigSnapshotService.cs");
+            string adapterPath = Path.Combine(root, "Source", "Services",
+                "GlobalConfigService.cs");
+            string sectionPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GlobalConfig.cs");
+            string exportDialogPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigExport.cs");
+            string importPickerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigImportPicker.cs");
+            string uiHelperPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigUi.cs");
+            string confirmPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigConfirm.cs");
+            foreach (string path in new[]
+            {
+                pathsPath, coreCatalogPath, coreServicePath, adapterPath, sectionPath,
+                exportDialogPath, importPickerPath, uiHelperPath, confirmPath
+            })
+            {
+                Assert(File.Exists(path), "named snapshot source file exists: " + path);
+            }
+            AssertEqual("global-config.owconfig.json", WorkConfigPaths.GlobalConfigFile);
+            AssertEqual(".owconfig.json", WorkConfigPaths.GlobalConfigExtension);
+            string pathsText = File.ReadAllText(pathsPath);
+            foreach (string marker in new[]
+            {
+                "GlobalConfigNameRules",
+                "GlobalConfigExtension",
+                "GlobalConfigDirectory",
+                "GlobalConfigFile",
+                "GlobalConfigPath",
+                "BackupsDirectory"
+            })
+            {
+                Assert(pathsText.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "fixed named snapshot path marker exists: " + marker);
+            }
+            string settingsPath = Path.Combine(root, "Source", "Config", "OrderedWorkSettings.cs");
+            string settingsText = File.ReadAllText(settingsPath);
+            Assert(settingsText.IndexOf("globalConfigPath", StringComparison.Ordinal) < 0
+                    && settingsText.IndexOf("globalConfigDirectory", StringComparison.Ordinal) < 0,
+                "global config folder and name pattern stay fixed and not configurable");
+
+            string catalogText = File.ReadAllText(coreCatalogPath);
+            string coreServiceText = File.ReadAllText(coreServicePath);
+            foreach (string text in new[] { catalogText, coreServiceText })
+            {
+                Assert(text.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                        && text.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                        && text.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0,
+                    "named snapshot catalog and service stay in pure Core");
+            }
+            foreach (string marker in new[]
+            {
+                "DefaultName = \"global-config\"",
+                "FileSuffix = \".owconfig.json\"",
+                "SearchPattern = \"*.owconfig.json\"",
+                "SaveNameRules.Validate",
+                "TryGetFileName",
+                "TryGetDisplayName",
+                "GlobalConfigSnapshotEntry",
+                "GlobalConfigListResult",
+                "TryGetPath"
+            })
+            {
+                Assert(catalogText.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "named snapshot catalog marker exists: " + marker);
+            }
+            foreach (string marker in new[]
+            {
+                "GlobalConfigNameRules",
+                "SaveNameRules",
+                "Lists all",
+                "List(GlobalConfigValidationContext? context = null)",
+                "PathForName",
+                "Export(GlobalConfigSnapshot? snapshot, string? name, bool confirmOverwrite)",
+                "Import(string? name, GlobalConfigImportOptions? options)",
+                "Read(string? name, GlobalConfigValidationContext? context = null)",
+                "InvalidName",
+                "ListFailed",
+                "global-config-"
+            })
+            {
+                Assert(coreServiceText.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "named snapshot service marker exists: " + marker);
+            }
+
+            string adapterText = File.ReadAllText(adapterPath);
+            foreach (string marker in new[]
+            {
+                "WorkConfigPaths.GlobalConfigDirectory",
+                "WorkConfigPaths.BackupsDirectory",
+                "ListGlobalConfigSnapshots",
+                "SnapshotExists",
+                "ReadGlobalConfigSnapshot(string? name)",
+                "ExportGlobalConfig(string? name, bool confirmOverwrite)",
+                "ImportGlobalConfig(string? name, bool confirmImport)",
+                "Log.Warning",
+                "Log.ErrorOnce",
+                "InvalidateAfterImport",
+                "GlobalConfigSnapshotRules.WithProfileDefinedWorkTypes"
+            })
+            {
+                Assert(adapterText.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "named snapshot adapter marker exists: " + marker);
+            }
+            foreach (string forbidden in new[]
+            {
+                "TryGetLocalEquipmentConfig", "TryGetLocalScheduleConfig",
+                "TryGetLocalFocusConfig", "PawnWorkOrder", "Current.Game",
+                "WorkConfigPaths.GlobalConfigPath"
+            })
+            {
+                Assert(adapterText.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "named snapshot adapter never touches save-local state or the old fixed file: "
+                    + forbidden);
+            }
+
+            string section = File.ReadAllText(sectionPath);
+            foreach (string marker in new[]
+            {
+                "DrawGlobalConfigSection",
+                "WorkConfigPaths.GlobalConfigDirectory",
+                "ListGlobalConfigSnapshots",
+                "Dialog_GlobalConfigExport",
+                "Dialog_GlobalConfigImportPicker",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.Title",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.Title",
+                "GlobalConfigService.ExportGlobalConfig",
+                "GlobalConfigService.ImportGlobalConfig",
+                "confirmImport: true",
+                "Dialog_GlobalConfigConfirm",
+                "Messages.Message",
+                "Log.Warning",
+                "OrderedWork.Config.GlobalConfig.RestartRequired"
+            })
+            {
+                Assert(section.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config settings section marker exists: " + marker);
+            }
+            Assert(section.IndexOf("Overwrite export", StringComparison.Ordinal) < 0,
+                "global config section no longer hardcodes old export confirmation copy");
+
+            string exportDialog = File.ReadAllText(exportDialogPath);
+            foreach (string marker in new[]
+            {
+                "absorbInputAroundWindow = true",
+                "doCloseButton = false",
+                "GlobalConfigNameRules.DefaultName",
+                "SaveNameFieldRules.Evaluate",
+                "UiPresetDialog.DrawNameField",
+                "invalid: !state.IsValid",
+                "UiNameField.ShowTemporaryNameError",
+                "Dialog_GlobalConfigConfirm",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmButton",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.Action",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting",
+                "GlobalConfigSnapshotEntry",
+                "UiPresetDialog.DrawActionRow"
+            })
+            {
+                Assert(exportDialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config export dialog marker exists: " + marker);
+            }
+            Assert(exportDialog.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) < 0,
+                "global config export dialog has no footer Cancel button");
+
+            string importPicker = File.ReadAllText(importPickerPath);
+            foreach (string marker in new[]
+            {
+                "absorbInputAroundWindow = true",
+                "doCloseButton = false",
+                "UiPresetDialog.DrawFrame",
+                "UiPresetDialog.DrawPickerRow",
+                "UiPresetDialog.TryConsumeConfirm",
+                "UiPresetDialog.HandleListKeys",
+                "UiPresetDialog.DrawEmptyState",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.Empty",
+                "onInvalid",
+                "GlobalConfigSnapshotEntry",
+                "Close()"
+            })
+            {
+                Assert(importPicker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config import picker marker exists: " + marker);
+            }
+            Assert(importPicker.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) < 0
+                    && importPicker.IndexOf("DrawActionRow", StringComparison.Ordinal) < 0,
+                "global config import picker has no footer Cancel or Select buttons");
+
+            string helper = File.ReadAllText(uiHelperPath);
+            foreach (string marker in new[]
+            {
+                "GlobalConfigUi",
+                "ErrorMessage",
+                "SnapshotDetail",
+                "EntryTooltip",
+                "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
+                "OrderedWork.Config.GlobalConfig.Snapshot.Invalid"
+            })
+            {
+                Assert(helper.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "global config UI helper marker exists: " + marker);
+            }
+
+            string confirm = File.ReadAllText(confirmPath);
+            Assert(confirm.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
+                    && confirm.IndexOf("UiPresetDialog.DrawActionRow", StringComparison.Ordinal) >= 0
+                    && confirm.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) >= 0,
+                "global config destructive confirmation stays blocking with explicit Cancel");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.GlobalConfig.Section",
+                "OrderedWork.Config.GlobalConfig.Info",
+                "OrderedWork.Config.GlobalConfig.Path",
+                "OrderedWork.Config.GlobalConfig.Export",
+                "OrderedWork.Config.GlobalConfig.ExportTip",
+                "OrderedWork.Config.GlobalConfig.Import",
+                "OrderedWork.Config.GlobalConfig.ImportTip",
+                "OrderedWork.Config.GlobalConfig.ExportSuccess",
+                "OrderedWork.Config.GlobalConfig.ImportSuccess",
+                "OrderedWork.Config.GlobalConfig.RestartRequired",
+                "OrderedWork.Config.GlobalConfig.ImportWarnings",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.ExportConfirmButton",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmTitle",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmMessage",
+                "OrderedWork.Config.GlobalConfig.ImportConfirmButton",
+                "OrderedWork.Config.GlobalConfig.MissingDefs",
+                "OrderedWork.Config.GlobalConfig.MissingMods",
+                "OrderedWork.Config.GlobalConfig.Error.MissingFile",
+                "OrderedWork.Config.GlobalConfig.Error.Unreadable",
+                "OrderedWork.Config.GlobalConfig.Error.InvalidFormat",
+                "OrderedWork.Config.GlobalConfig.Error.FutureSchema",
+                "OrderedWork.Config.GlobalConfig.Error.UnsupportedSchema",
+                "OrderedWork.Config.GlobalConfig.Error.MissingSection",
+                "OrderedWork.Config.GlobalConfig.Error.InvalidSection",
+                "OrderedWork.Config.GlobalConfig.Error.ConfirmationRequired",
+                "OrderedWork.Config.GlobalConfig.Error.BackupFailed",
+                "OrderedWork.Config.GlobalConfig.Error.ExportFailed",
+                "OrderedWork.Config.GlobalConfig.Error.ImportFailed",
+                "OrderedWork.Config.GlobalConfig.Error.Failed",
+                "OrderedWork.Config.GlobalConfig.Error.InvalidName",
+                "OrderedWork.Config.GlobalConfig.Error.ListFailed",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.Title",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.NameHint",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.Action",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.Existing",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
+                "OrderedWork.Config.GlobalConfig.ExportDialog.NewHint",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.Title",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.Empty",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.RowHint",
+                "OrderedWork.Config.GlobalConfig.ImportPicker.Invalid",
+                "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
+                "OrderedWork.Config.GlobalConfig.Snapshot.Invalid",
+                "OrderedWork.Config.GlobalConfig.Snapshot.NoDate"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "localization " + language + " defines " + key);
+                }
             }
         }
 

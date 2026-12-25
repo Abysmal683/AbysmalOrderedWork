@@ -21,6 +21,8 @@ namespace OrderedWork.Core
         public const string BackupFailed = "backup-failed";
         public const string ExportFailed = "export-failed";
         public const string ImportFailed = "import-failed";
+        public const string InvalidName = "invalid-name";
+        public const string ListFailed = "list-failed";
         public const string MissingMod = "missing-mod";
         public const string MissingActiveProfile = "missing-active-profile";
         public const string UnknownSection = "unknown-section";
@@ -75,9 +77,11 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
-    /// Full global config perfect-copy export/import over one fixed JSON file
-    /// and the fixed backups folder. No RimWorld references and no static
-    /// caches; the adapter supplies settings/profile/library wiring.
+    /// Full global config perfect-copy export/import over the fixed named
+    /// snapshot folder and the fixed backups folder. Lists all snapshot files,
+    /// returns structured options and never mutates files while listing. No
+    /// RimWorld references and no static caches; the adapter supplies
+    /// settings/profile/library wiring.
     /// </summary>
     public sealed class GlobalConfigSnapshotService
     {
@@ -87,20 +91,20 @@ namespace OrderedWork.Core
             PropertyNameCaseInsensitive = true
         };
 
-        private readonly string snapshotPath;
+        private readonly string snapshotsDirectory;
         private readonly string backupsDirectory;
         private readonly Action<string>? warning;
         private readonly Action<string>? error;
         private readonly Func<DateTime>? utcNow;
 
         public GlobalConfigSnapshotService(
-            string snapshotPath,
+            string snapshotsDirectory,
             string backupsDirectory,
             Action<string>? warning = null,
             Action<string>? error = null,
             Func<DateTime>? utcNow = null)
         {
-            this.snapshotPath = snapshotPath ?? "";
+            this.snapshotsDirectory = snapshotsDirectory ?? "";
             this.backupsDirectory = backupsDirectory ?? "";
             this.warning = warning;
             this.error = error;
@@ -109,7 +113,13 @@ namespace OrderedWork.Core
 
         public string SnapshotPath
         {
-            get { return snapshotPath; }
+            get
+            {
+                return GlobalConfigNameRules.TryGetPath(snapshotsDirectory,
+                    GlobalConfigNameRules.DefaultName, out _, out string path)
+                    ? path
+                    : "";
+            }
         }
 
         public string BackupsDirectoryPath
@@ -117,24 +127,156 @@ namespace OrderedWork.Core
             get { return backupsDirectory; }
         }
 
+        public string? PathForName(string? name)
+        {
+            return GlobalConfigNameRules.TryGetPath(snapshotsDirectory, name,
+                out _, out string path)
+                ? path
+                : null;
+        }
+
+        public bool SnapshotExists(string? name)
+        {
+            string? path = PathForName(name);
+            return path != null && File.Exists(path);
+        }
+
+        /// <summary>
+        /// Lists all snapshot files found in the fixed folder, validates every
+        /// one strictly without mutating it, sorts them deterministically and
+        /// marks invalid or unreadable entries with their strict result code.
+        /// </summary>
+        public GlobalConfigListResult List(GlobalConfigValidationContext? context = null)
+        {
+            GlobalConfigListResult result = new GlobalConfigListResult
+            {
+                Directory = snapshotsDirectory,
+                Path = snapshotsDirectory
+            };
+            if (snapshotsDirectory.Length == 0)
+            {
+                return Fail(result, GlobalConfigCode.ListFailed,
+                    "The fixed global config snapshots folder is not available.");
+            }
+            string[] files;
+            try
+            {
+                if (!Directory.Exists(snapshotsDirectory))
+                {
+                    result.Success = true;
+                    result.ErrorCode = GlobalConfigCode.None;
+                    result.Message = "";
+                    return result;
+                }
+                files = Directory.GetFiles(snapshotsDirectory);
+            }
+            catch (Exception exception)
+            {
+                return Fail(result, GlobalConfigCode.ListFailed,
+                    "Could not list the fixed global config snapshots folder: "
+                    + exception.Message);
+            }
+            for (int index = 0; index < files.Length; index++)
+            {
+                string path = files[index];
+                string fileName = System.IO.Path.GetFileName(path) ?? "";
+                if (!GlobalConfigNameRules.TryGetDisplayName(fileName,
+                    out string displayName))
+                {
+                    continue;
+                }
+                GlobalConfigSnapshotEntry entry = new GlobalConfigSnapshotEntry
+                {
+                    Name = displayName,
+                    FileName = fileName,
+                    Path = path
+                };
+                SaveNameValidation validation = SaveNameRules.Validate(displayName);
+                bool canonical = validation.IsValid
+                    && string.Equals(validation.NormalizedName, displayName,
+                        StringComparison.Ordinal);
+                if (!canonical)
+                {
+                    entry.Valid = false;
+                    entry.ErrorCode = GlobalConfigCode.InvalidName;
+                    entry.Message = validation.IsValid
+                        ? "Global config snapshot file name is not a canonical validated name."
+                        : "Global config snapshot name is not valid ("
+                            + validation.Reason + ").";
+                }
+                else
+                {
+                    GlobalConfigReadResult read = ReadPath(path, context,
+                        logDiagnostics: false);
+                    entry.Valid = read.Success && read.Snapshot != null;
+                    entry.ErrorCode = read.ErrorCode;
+                    entry.Message = read.Message;
+                    if (entry.Valid && read.Snapshot != null)
+                    {
+                        GlobalConfigSnapshot snapshot = read.Snapshot;
+                        entry.ExportedUtc = snapshot.ExportedUtc ?? "";
+                        entry.ProfileCount = snapshot.Profiles?.Profiles?.Count ?? 0;
+                        entry.EquipmentSetCount = snapshot.EquipmentSets?.Count ?? 0;
+                        entry.SchedulePresetCount = snapshot.SchedulePresets?.Count ?? 0;
+                        entry.FocusPresetCount = snapshot.FocusPresets?.Count ?? 0;
+                        entry.WorkPresetCount = snapshot.WorkPresets?.Count ?? 0;
+                    }
+                }
+                result.Entries.Add(entry);
+            }
+            result.Entries.Sort(delegate(GlobalConfigSnapshotEntry left,
+                GlobalConfigSnapshotEntry right)
+            {
+                int byName = StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
+                return byName != 0
+                    ? byName
+                    : StringComparer.Ordinal.Compare(left.FileName, right.FileName);
+            });
+            for (int index = 0; index < result.Entries.Count; index++)
+            {
+                GlobalConfigSnapshotEntry entry = result.Entries[index];
+                if (!entry.Valid)
+                {
+                    warning?.Invoke("[Ordered Work] Global config snapshot '"
+                        + entry.FileName + "' is invalid (" + entry.ErrorCode
+                        + "): " + entry.Message);
+                }
+            }
+            result.Success = true;
+            result.ErrorCode = GlobalConfigCode.None;
+            result.Message = "";
+            return result;
+        }
+
         public GlobalConfigExportResult Export(GlobalConfigSnapshot? snapshot,
             bool confirmOverwrite = true)
         {
-            GlobalConfigExportResult result = new GlobalConfigExportResult
-            {
-                Path = snapshotPath
-            };
+            return Export(snapshot, GlobalConfigNameRules.DefaultName, confirmOverwrite);
+        }
+
+        public GlobalConfigExportResult Export(GlobalConfigSnapshot? snapshot, string? name, bool confirmOverwrite)
+        {
+            GlobalConfigExportResult result = new GlobalConfigExportResult();
             if (snapshot == null)
             {
                 return Fail(result, GlobalConfigCode.InvalidSection,
                     "No global config snapshot was provided to export.");
             }
-            if (snapshotPath.Length == 0)
+            if (!GlobalConfigNameRules.TryGetPath(snapshotsDirectory, name,
+                out _, out string targetPath))
             {
-                return Fail(result, GlobalConfigCode.ExportFailed,
-                    "The fixed global config snapshot path is not available.");
+                if (snapshotsDirectory.Length == 0)
+                {
+                    return Fail(result, GlobalConfigCode.ExportFailed,
+                        "The fixed global config snapshots folder is not available.");
+                }
+                SaveNameValidation validation = GlobalConfigNameRules.Validate(name);
+                return Fail(result, GlobalConfigCode.InvalidName,
+                    "Global config snapshot name is not valid ("
+                    + validation.Reason + ").");
             }
-            bool exists = File.Exists(snapshotPath);
+            result.Path = targetPath;
+            bool exists = File.Exists(targetPath);
             if (exists && !confirmOverwrite)
             {
                 return Fail(result, GlobalConfigCode.ConfirmationRequired,
@@ -150,25 +292,21 @@ namespace OrderedWork.Core
 
             try
             {
-                string? directory = System.IO.Path.GetDirectoryName(snapshotPath);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
+                Directory.CreateDirectory(snapshotsDirectory);
                 if (exists)
                 {
-                    File.Copy(snapshotPath, snapshotPath + ".bak", true);
+                    File.Copy(targetPath, targetPath + ".bak", true);
                 }
                 string json = JsonSerializer.Serialize(normalized, JsonOptions);
-                string temp = snapshotPath + ".tmp";
+                string temp = targetPath + ".tmp";
                 File.WriteAllText(temp, json);
                 if (exists)
                 {
-                    File.Replace(temp, snapshotPath, null);
+                    File.Replace(temp, targetPath, null);
                 }
                 else
                 {
-                    File.Move(temp, snapshotPath);
+                    File.Move(temp, targetPath);
                 }
                 result.Success = true;
                 result.ErrorCode = GlobalConfigCode.None;
@@ -187,25 +325,54 @@ namespace OrderedWork.Core
 
         public GlobalConfigReadResult Read(GlobalConfigValidationContext? context = null)
         {
+            return ReadPath(SnapshotPath, context, logDiagnostics: true);
+        }
+
+        public GlobalConfigReadResult Read(string? name, GlobalConfigValidationContext? context = null)
+        {
+            SaveNameValidation validation = GlobalConfigNameRules.Validate(name);
+            if (!validation.IsValid)
+            {
+                GlobalConfigReadResult invalid = new GlobalConfigReadResult();
+                return Fail(invalid, GlobalConfigCode.InvalidName,
+                    "Global config snapshot name is not valid ("
+                    + validation.Reason + ").");
+            }
+            string? path = PathForName(validation.NormalizedName);
+            if (path == null)
+            {
+                GlobalConfigReadResult missing = new GlobalConfigReadResult();
+                return Fail(missing, GlobalConfigCode.Unreadable,
+                    "The fixed global config snapshots folder is not available.");
+            }
+            return ReadPath(path, context, logDiagnostics: true);
+        }
+
+        private GlobalConfigReadResult ReadPath(string path,
+            GlobalConfigValidationContext? context, bool logDiagnostics)
+        {
             GlobalConfigReadResult result = new GlobalConfigReadResult
             {
-                Path = snapshotPath
+                Path = path
             };
-            if (snapshotPath.Length == 0 || !File.Exists(snapshotPath))
+            if (path.Length == 0 || !File.Exists(path))
             {
                 return Fail(result, GlobalConfigCode.MissingFile,
-                    "Global config snapshot was not found: " + snapshotPath);
+                    "Global config snapshot was not found: " + path);
             }
             string json;
             try
             {
-                json = File.ReadAllText(snapshotPath);
+                json = File.ReadAllText(path);
             }
             catch (Exception exception)
             {
                 string message = "Could not read the global config snapshot: "
                     + exception.Message;
-                warning?.Invoke("[Ordered Work] " + message);
+                if (logDiagnostics)
+                {
+                    warning?.Invoke("[Ordered Work] " + message);
+                }
                 return Fail(result, GlobalConfigCode.Unreadable, message);
             }
 
@@ -394,30 +561,52 @@ namespace OrderedWork.Core
             {
                 string message = "Could not parse the global config snapshot: "
                     + exception.Message;
-                warning?.Invoke("[Ordered Work] " + message);
+                if (logDiagnostics)
+                {
+                    warning?.Invoke("[Ordered Work] " + message);
+                }
                 return Fail(result, GlobalConfigCode.InvalidFormat, message);
             }
             catch (Exception exception)
             {
                 string message = "Could not validate the global config snapshot: "
                     + exception.Message;
-                warning?.Invoke("[Ordered Work] " + message);
+                if (logDiagnostics)
+                {
+                    warning?.Invoke("[Ordered Work] " + message);
+                }
                 return Fail(result, GlobalConfigCode.Unreadable, message);
             }
         }
 
         public GlobalConfigImportResult Import(GlobalConfigImportOptions? options)
         {
-            GlobalConfigImportResult result = new GlobalConfigImportResult
-            {
-                Path = snapshotPath
-            };
+            return Import(GlobalConfigNameRules.DefaultName, options);
+        }
+
+        public GlobalConfigImportResult Import(string? name, GlobalConfigImportOptions? options)
+        {
+            GlobalConfigImportResult result = new GlobalConfigImportResult();
             if (options == null)
             {
                 return Fail(result, GlobalConfigCode.InvalidSection,
                     "No global config import options were provided.");
             }
-            GlobalConfigReadResult read = Read(options.Context);
+            SaveNameValidation validation = GlobalConfigNameRules.Validate(name);
+            if (!validation.IsValid)
+            {
+                return Fail(result, GlobalConfigCode.InvalidName,
+                    "Global config snapshot name is not valid ("
+                    + validation.Reason + ").");
+            }
+            string? path = PathForName(validation.NormalizedName);
+            if (path == null)
+            {
+                return Fail(result, GlobalConfigCode.Unreadable,
+                    "The fixed global config snapshots folder is not available.");
+            }
+            result.Path = path;
+            GlobalConfigReadResult read = Read(validation.NormalizedName, options.Context);
             result.Warnings.AddRange(read.Warnings);
             if (!read.Success || read.Snapshot == null)
             {

@@ -24,18 +24,47 @@ namespace OrderedWork.Services
 
         public static string SnapshotPath
         {
-            get { return WorkConfigPaths.GlobalConfigPath; }
+            get
+            {
+                return Path.Combine(WorkConfigPaths.GlobalConfigDirectory,
+                    WorkConfigPaths.GlobalConfigFile);
+            }
         }
 
         public static bool SnapshotFileExists
         {
-            get { return File.Exists(WorkConfigPaths.GlobalConfigPath); }
+            get { return File.Exists(SnapshotPath); }
+        }
+
+        public static GlobalConfigListResult ListGlobalConfigSnapshots()
+        {
+            GlobalConfigSnapshotService service = CreateService(
+                message => Log.Warning(message));
+            GlobalConfigListResult result = service.List();
+            if (!result.Success)
+            {
+                LogFailure("list", result.ErrorCode, result.Message);
+            }
+            return result;
+        }
+
+        public static bool SnapshotExists(string? name)
+        {
+            GlobalConfigSnapshotService service = CreateService();
+            return service.SnapshotExists(name);
         }
 
         public static GlobalConfigReadResult ReadGlobalConfigSnapshot()
         {
+            return ReadGlobalConfigSnapshot(null);
+        }
+
+        public static GlobalConfigReadResult ReadGlobalConfigSnapshot(string? name)
+        {
             GlobalConfigSnapshotService service = CreateService();
-            GlobalConfigReadResult result = service.Read(BuildContext());
+            GlobalConfigReadResult result = name == null
+                ? service.Read(BuildContext())
+                : service.Read(name, BuildContext());
             if (!result.Success)
             {
                 LogFailure("read", result.ErrorCode, result.Message);
@@ -45,8 +74,13 @@ namespace OrderedWork.Services
 
         public static GlobalConfigExportResult ExportGlobalConfig(bool confirmOverwrite)
         {
+            return ExportGlobalConfig(GlobalConfigNameRules.DefaultName, confirmOverwrite);
+        }
+
+        public static GlobalConfigExportResult ExportGlobalConfig(string? name, bool confirmOverwrite)
+        {
             GlobalConfigSnapshotService service = CreateService();
-            GlobalConfigExportResult result = service.Export(CaptureSnapshot(),
+            GlobalConfigExportResult result = service.Export(CaptureSnapshot(), name,
                 confirmOverwrite);
             if (!result.Success)
             {
@@ -56,6 +90,11 @@ namespace OrderedWork.Services
         }
 
         public static GlobalConfigImportResult ImportGlobalConfig(bool confirmImport)
+        {
+            return ImportGlobalConfig(GlobalConfigNameRules.DefaultName, confirmImport);
+        }
+
+        public static GlobalConfigImportResult ImportGlobalConfig(string? name, bool confirmImport)
         {
             GlobalConfigSnapshotService service = CreateService();
             GlobalConfigImportOptions options = new GlobalConfigImportOptions
@@ -70,7 +109,7 @@ namespace OrderedWork.Services
                 ApplyFocusPresets = ApplyFocusPresetsSection,
                 ApplyWorkPresets = ApplyWorkPresetsSection
             };
-            GlobalConfigImportResult result = service.Import(options);
+            GlobalConfigImportResult result = service.Import(name, options);
             if (result.Success)
             {
                 InvalidateAfterImport();
@@ -82,11 +121,12 @@ namespace OrderedWork.Services
             return result;
         }
 
-        private static GlobalConfigSnapshotService CreateService()
+        private static GlobalConfigSnapshotService CreateService(
+            Action<string>? warning = null)
         {
             return new GlobalConfigSnapshotService(
-                WorkConfigPaths.GlobalConfigPath,
-                WorkConfigPaths.BackupsDirectory);
+                WorkConfigPaths.GlobalConfigDirectory,
+                WorkConfigPaths.BackupsDirectory, warning);
         }
 
         private static GlobalConfigValidationContext BuildContext()

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using OrderedWork.Core;
 using RimWorld;
 using Verse;
 
@@ -13,7 +14,9 @@ namespace OrderedWork.Config
     {
         public const string ActiveProfileFile = "active-profile.txt";
         public const string ReferenceFile = "reference.json";
-        public const string GlobalConfigFile = "global-config.owconfig.json";
+        public const string GlobalConfigExtension = GlobalConfigNameRules.FileSuffix;
+        public const string GlobalConfigFile = GlobalConfigNameRules.DefaultName
+            + GlobalConfigNameRules.FileSuffix;
 
         public static string RootDirectory
         {
@@ -36,12 +39,22 @@ namespace OrderedWork.Config
         }
 
         /// <summary>
-        /// Fixed portable perfect-copy location of the global configuration
-        /// snapshot. The path is never configurable.
+        /// Fixed folder holding every named portable perfect-copy global
+        /// configuration snapshot (name + ".owconfig.json"). The folder and the
+        /// legacy default file name are never configurable.
+        /// </summary>
+        public static string GlobalConfigDirectory
+        {
+            get { return RootDirectory; }
+        }
+
+        /// <summary>
+        /// Fixed default/legacy portable perfect-copy snapshot path. Named
+        /// snapshots live beside it in <see cref="GlobalConfigDirectory"/>.
         /// </summary>
         public static string GlobalConfigPath
         {
-            get { return Path.Combine(RootDirectory, GlobalConfigFile); }
+            get { return Path.Combine(GlobalConfigDirectory, GlobalConfigFile); }
         }
 
         public static string ReferencePath
