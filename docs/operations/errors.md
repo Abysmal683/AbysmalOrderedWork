@@ -1,6 +1,6 @@
 ---
 title: Error catalog
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Config/OrderedWorkLogCategory.cs
 verified: 9ba4402

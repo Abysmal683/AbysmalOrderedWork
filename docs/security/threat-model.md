@@ -1,6 +1,6 @@
 ---
 title: Threat model
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - docs/security/data-classification.md
 verified: 9ba4402

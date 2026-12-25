@@ -23,7 +23,7 @@ namespace OrderedWork
             WorkConfigProfile? profile = LoadEditingProfile();
             string mod = host.Content != null && host.Content.ModMetaData != null
                 ? host.Content.PackageId
-                : "nightmare123487.OrderedWork";
+                : "Abysmal683.OrderedWork";
             if (profile == null || !WorkConfigReconciler.CreateSplit(profile, SplitOrigin, newDefName, SplitDraft,
                 SplitName.Trim(), SplitActionWord.Trim(), SplitDescription.Trim(), mod, out _))
             {

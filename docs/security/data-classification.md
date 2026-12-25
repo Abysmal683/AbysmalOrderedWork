@@ -1,6 +1,6 @@
 ---
 title: Data classification
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Config/WorkConfigPaths.cs
   - Source/Config/WorkConfigStore.cs

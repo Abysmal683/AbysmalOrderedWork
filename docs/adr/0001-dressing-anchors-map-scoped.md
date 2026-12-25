@@ -1,6 +1,6 @@
 ---
 title: ADR 0001 — Dressing anchors as map-scoped storage references
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Services/DressingAnchorService.cs
   - docs/explanation/clothing-equipment-design.md

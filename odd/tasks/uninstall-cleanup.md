@@ -75,7 +75,7 @@ No permanent vanilla installation files are mutated. During gameplay the mod int
 
 - `DynamicWorkTypeFactory` (`[StaticConstructorOnStartup]` via `OrderedWorkStartup`) creates runtime `WorkTypeDef` / `PawnColumnDef` entries for `OrderedWork_*` split WorkTypes from the active/pending structural profile (`ApplyProfile`/`ApplyProfileNow`). They are **not** XML defs on disk; they are recreated from JSON at startup and disappear when the profile is not applied. Split names can still be referenced as text in saved per-pawn entries/orders/profile JSON.
 - `OrderedWorkStartup` also patches WorkType labels/descriptions/visibility/naturalPriority and giver WorkType/priorityInType at startup; structural changes are therefore restart-backed.
-- Harmony patches are applied at startup under Harmony id `nightmare123487.OrderedWork`; removing the mod unloads them.
+- Harmony patches are applied at startup under Harmony id `Abysmal683.OrderedWork`; removing the mod unloads them.
 
 ## 2. Risk assessment for removing the mod
 

@@ -358,7 +358,7 @@ Immutable-ish snapshot of the original vanilla/modded state used by reset and di
       "hidden": false,
       "equipmentSetId": "",
       "order": 24,
-      "mod": "nightmare123487.OrderedWork",
+      "mod": "Abysmal683.OrderedWork",
       "givers": [
         { "defName": "DoctorTendEmergency", "order": 1, "mod": "Ludeon.RimWorld" }
       ]

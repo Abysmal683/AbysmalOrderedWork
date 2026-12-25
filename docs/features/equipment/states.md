@@ -1,6 +1,6 @@
 ---
 title: Equipment — states
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Services/EquipmentExecutionService.cs
   - Source/Services/EquipmentPreWorkService.cs

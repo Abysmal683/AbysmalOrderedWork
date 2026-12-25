@@ -1,6 +1,6 @@
 ---
 title: ADR 0003 — Hourly focus as an overlay, not a rewriter
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - docs/explanation/schedule-focus.md
   - Source/Services/HourFocusService.cs

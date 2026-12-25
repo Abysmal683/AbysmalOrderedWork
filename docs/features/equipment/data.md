@@ -1,6 +1,6 @@
 ---
 title: Equipment — data
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Services/Equipment*.cs
   - Source/OrderedWork.Core/Equipment*.cs

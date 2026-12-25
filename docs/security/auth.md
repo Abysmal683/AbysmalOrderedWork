@@ -1,6 +1,6 @@
 ---
 title: Authentication
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Mod/OrderedWorkMod.cs
 verified: 9ba4402

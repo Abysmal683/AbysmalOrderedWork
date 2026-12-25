@@ -1,6 +1,6 @@
 ---
 title: ADR 0002 — Dense ranks for per-pawn work orders
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Services/WorkOrderService.cs
   - docs/reference/policy-data.md

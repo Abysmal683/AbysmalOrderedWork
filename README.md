@@ -93,4 +93,4 @@ Historical material lives under [docs/explanation/archive](docs/explanation/arch
 
 ## License and contributing
 
-Ordered Work is released under the [MIT License](LICENSE) (code and assets), copyright 2026 nightmare123487. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). The public repository is [Abysmal683/OrderedWork](https://github.com/Abysmal683/OrderedWork).
+Ordered Work is released under the [MIT License](LICENSE) (code and assets), copyright 2026 Abysmal683. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). The public repository is [Abysmal683/OrderedWork](https://github.com/Abysmal683/OrderedWork).

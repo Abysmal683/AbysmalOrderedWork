@@ -1,6 +1,6 @@
 ---
 title: Non-functional requirements
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - docs/explanation/performance.md
   - AGENTS.md

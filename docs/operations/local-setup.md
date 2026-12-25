@@ -1,6 +1,6 @@
 ---
 title: Local setup
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - scripts/verify.ps1
   - Source/OrderedWork.csproj

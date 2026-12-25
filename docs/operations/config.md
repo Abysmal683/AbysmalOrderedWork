@@ -1,6 +1,6 @@
 ---
 title: Configuration
-owner: nightmare123487
+owner: Abysmal683
 sources:
   - Source/Config/OrderedWorkSettings.cs
   - Source/Config/WorkConfigPaths.cs

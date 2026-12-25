@@ -17,7 +17,7 @@ namespace OrderedWork.Patches
         {
             try
             {
-                HarmonyLib.Harmony harmony = new HarmonyLib.Harmony("nightmare123487.OrderedWork");
+                HarmonyLib.Harmony harmony = new HarmonyLib.Harmony("Abysmal683.OrderedWork");
                 harmony.PatchAll(typeof(OrderedWorkHarmony).Assembly);
                 Log.Message("[Ordered Work] Harmony patches applied (manual Work-tab priority above 4 enabled).");
             }
