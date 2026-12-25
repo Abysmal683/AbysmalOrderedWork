@@ -12,14 +12,13 @@ namespace OrderedWork
 {
     public partial class OrderedWorkMod : Mod
     {
+        private readonly WorkTypeClothingClearConfirmState clearAllWorkTypeTagsConfirm =
+            new WorkTypeClothingClearConfirmState();
+
         internal void DrawWorkTypeClothingCompatibility(Listing_Standard list)
         {
             list.Label(ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.Info",
-                "Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically."));
-            list.Label(ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
-                "Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save."));
-            list.Gap(UiSpacing.RowPadding);
-
+                "Global template: assigns at most one clothing tag per WorkType. While Include tags assigned to WorkTypes is on, each WorkType row shows its tag button beside the color swatch. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save."));
             bool canApply = Current.Game != null
                 && EquipmentSetStore.UsingLocalEquipmentConfig;
             string applyTip = canApply
@@ -27,16 +26,74 @@ namespace OrderedWork
                     "Apply the template once to the open save: copy referenced global tags when needed and set or replace the covered WorkType assignments. Non-template WorkTypes stay untouched.")
                 : ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip",
                     "Load an active save to apply the template to the current game.");
-            if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
-                ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.Apply",
-                    "Apply to current save"), canApply, applyTip))
+            bool hasAssignments = WorkTypeClothingTagRules.HasAssignments(
+                GetWorkTypeClothingTemplate());
+            float now = Time.realtimeSinceStartup;
+            if (!hasAssignments)
             {
+                clearAllWorkTypeTagsConfirm.Reset();
+            }
+            bool clearArmed = hasAssignments && clearAllWorkTypeTagsConfirm.IsArmed(now);
+            string clearLabel = clearArmed
+                ? ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm",
+                    "Confirm clear all tags")
+                : ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ClearAll",
+                    "Clear all WorkType tags");
+            string clearTip = !hasAssignments
+                ? ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip",
+                    "No WorkType has a clothing tag assigned in the global template.")
+                : clearArmed
+                    ? ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip",
+                        "Click again within 5 seconds to clear every WorkType clothing tag assignment from the global template.")
+                    : ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip",
+                        "Clear every WorkType clothing tag assignment from the global template. Global tag files and existing saves are not changed; use Apply to current save to change an open save. Requires confirmation.");
+            string applyLabel = ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.Apply",
+                "Apply to current save");
+            PresetDialogButton applyButton = UiPresetDialog.Button(applyLabel, applyTip,
+                canApply, null, UiPresetDialog.MeasureActionButtonWidth(applyLabel, 120f, 200f));
+            PresetDialogButton clearButton = UiPresetDialog.Button(clearLabel, clearTip,
+                hasAssignments, clearArmed ? UiColors.ConfirmDanger : (Color?)null,
+                UiPresetDialog.MeasureActionButtonWidth(clearLabel, 140f, 220f));
+            Rect actionRow = list.GetRect(PresetDialogMetrics.ActionRowHeight);
+            int action = UiPresetDialog.DrawActionRow(actionRow,
+                new[] { applyButton, clearButton });
+            if (action == 0)
+            {
+                clearAllWorkTypeTagsConfirm.Reset();
                 ApplyWorkTypeClothingTemplateToCurrentSave();
             }
+            else if (action == 1)
+            {
+                if (clearAllWorkTypeTagsConfirm.TryConsume(now))
+                {
+                    ClearAllWorkTypeClothingTags();
+                }
+                else if (hasAssignments)
+                {
+                    clearAllWorkTypeTagsConfirm.Arm(now);
+                }
+            }
+            else if (clearArmed && Event.current != null
+                && Event.current.type == EventType.MouseDown
+                && !actionRow.Contains(Event.current.mousePosition))
+            {
+                clearAllWorkTypeTagsConfirm.Reset();
+            }
+        }
+
+        private void ClearAllWorkTypeClothingTags()
+        {
+            SetWorkTypeClothingTemplate(WorkTypeClothingTagRules.ClearAllTags(
+                GetWorkTypeClothingTemplate()));
+            EnsureGlobalTagNamesLoaded(force: true);
+            Messages.Message(ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.Cleared",
+                    "Cleared all WorkType clothing tag assignments from the global template."),
+                MessageTypeDefOf.TaskCompletion, false);
         }
 
         internal void OpenWorkTypeClothingTagPicker(WorkTypeDef type, string? currentTag)
         {
+            clearAllWorkTypeTagsConfirm.Reset();
             Find.WindowStack.Add(new Dialog_WorkTypeClothingTagPicker(
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle",
                     "Choose clothing tag"),
@@ -76,6 +133,7 @@ namespace OrderedWork
 
         internal void SetWorkTypeClothingTemplate(IEnumerable<WorkTypeClothingTag?>? entries)
         {
+            clearAllWorkTypeTagsConfirm.Reset();
             if (Settings == null)
             {
                 return;

@@ -22,7 +22,7 @@ namespace OrderedWork
         private const float RowHandleReserve = 28f;
         private const float RowActionGap = 4f;
         private const float ChangedLabelWidth = 60f;
-        private const float RowLabelReserve = RowHandleReserve + ColorSwatchSize + RowActionGap;
+        private const float RowLabelReserve = RowHandleReserve + ColorSwatchSize + RowActionGap + UiSpacing.Pad;
 
         private readonly List<string> draft = new List<string>();
         private readonly List<string> baseline = new List<string>();

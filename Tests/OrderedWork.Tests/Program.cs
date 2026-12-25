@@ -522,6 +522,10 @@ namespace OrderedWork.Tests
                 TestAutoImportSelectedOnlyPickerWiring);
             Run("WorkType tab merges clothing tag buttons into color rows behind the include checkbox",
                 TestWorkTypeTabClothingRowIntegration);
+            Run("WorkType clothing clear-all rules track assignments, arming and timeout",
+                TestWorkTypeClothingClearAllRules);
+            Run("WorkType clothing cleanup and clear-all wiring keep template-only behavior",
+                TestWorkTypeClothingCleanupAndClearAllWiring);
             Run("Global focus and schedule editor state rules add move remove paint reset and preserve unknown defs",
                 TestGlobalPresetEditorStateRules);
             Run("Global focus editor uses drag ordering right-click remove name-only rows colored hours and footer-free picker",
@@ -1283,7 +1287,6 @@ namespace OrderedWork.Tests
                 "WorkTypeClothingTagRules.SetTag",
                 "WorkTypeClothingTagRules.ClearTag",
                 "WorkTypeClothingTagRules.ApplyTemplateToSave",
-                "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "EquipmentSetStore.LoadLibraryAll",
                 "Dialog_WorkTypeClothingTagPicker",
                 "Current.Game != null",
@@ -1291,7 +1294,6 @@ namespace OrderedWork.Tests
                 "EquipmentSetStore.NotifyLocalChanged",
                 "Messages.Message",
                 "Log.Warning",
-                "UiButtonBar.Button",
                 "canApply"
             })
             {
@@ -1343,7 +1345,6 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.AutoImport.EmptyList",
                 "OrderedWork.Config.AutoImport.ListLabel",
                 "OrderedWork.Config.Rules.WorkTypeClothing.Info",
-                "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "OrderedWork.Config.Rules.WorkTypeClothing.None",
                 "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
                 "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
@@ -1986,13 +1987,202 @@ namespace OrderedWork.Tests
                 "ApplyWorkTypeClothingTemplateToCurrentSave",
                 "Current.Game != null",
                 "EquipmentSetStore.UsingLocalEquipmentConfig",
-                "WorkTypeClothing.AutoImportNotice",
                 "WorkTypeClothing.Info",
                 "Dialog_WorkTypeClothingTagPicker"
             })
             {
                 Assert(clothing.IndexOf(kept, StringComparison.Ordinal) >= 0,
                     "WorkType clothing apply and notice behavior stays: " + kept);
+            }
+            Assert(clothing.IndexOf("AutoImportNotice", StringComparison.Ordinal) < 0,
+                "WorkType clothing integration removed the obsolete separate-list advance notice label");
+        }
+
+        private static void TestWorkTypeClothingClearAllRules()
+        {
+            Assert(!WorkTypeClothingTagRules.HasAssignments(null),
+                "null template has no clothing assignments to clear");
+            Assert(!WorkTypeClothingTagRules.HasAssignments(new List<WorkTypeClothingTag?>()),
+                "empty template has no clothing assignments to clear");
+            Assert(!WorkTypeClothingTagRules.HasAssignments(new[]
+                {
+                    new WorkTypeClothingTag("", "Formal"),
+                    new WorkTypeClothingTag("Cook", "   ")
+                }),
+                "blank template entries do not enable clear all");
+            List<WorkTypeClothingTag> template = new List<WorkTypeClothingTag>
+            {
+                new WorkTypeClothingTag("Doctor", "Formal"),
+                new WorkTypeClothingTag("Cook", "Casual")
+            };
+            Assert(WorkTypeClothingTagRules.HasAssignments(template),
+                "a tagged WorkType enables clear all");
+            List<WorkTypeClothingTag> cleared =
+                WorkTypeClothingTagRules.ClearAllTags(template);
+            AssertEqual(0, cleared.Count);
+            AssertEqual(2, template.Count);
+            AssertEqual("Formal", template[0].tagName);
+            AssertEqual(0, WorkTypeClothingTagRules.ClearAllTags(null).Count);
+
+            WorkTypeClothingClearConfirmState confirm =
+                new WorkTypeClothingClearConfirmState();
+            Assert(!confirm.Armed, "clear-all confirmation starts disarmed");
+            Assert(!confirm.IsArmed(10f), "disarmed clear-all is not armed");
+            Assert(!confirm.TryConsume(10f), "an unarmed click never consumes clear-all");
+            Assert(WorkTypeClothingClearConfirmState.DefaultConfirmSeconds == 5f,
+                "clear-all confirmation timeout is five seconds");
+            confirm.Arm(10f);
+            Assert(confirm.Armed, "first click arms clear-all");
+            Assert(confirm.IsArmed(14.9f),
+                "armed clear-all stays active before the timeout");
+            Assert(!confirm.IsArmed(15f),
+                "armed clear-all expires at the timeout");
+            Assert(!confirm.Armed, "expired clear-all disarms itself");
+            confirm.Arm(20f);
+            Assert(confirm.TryConsume(24f),
+                "second click inside the timeout consumes clear-all");
+            Assert(!confirm.Armed, "consumed clear-all disarms");
+            Assert(!confirm.TryConsume(24f),
+                "a consumed clear-all cannot clear twice");
+            confirm.Arm(30f);
+            confirm.Reset();
+            Assert(!confirm.Armed, "reset disarms clear-all");
+            Assert(!confirm.TryConsume(31f),
+                "a reset clear-all cannot consume on the next click");
+        }
+
+        private static void TestWorkTypeClothingCleanupAndClearAllWiring()
+        {
+            string root = FindRepoRoot();
+            string clothing = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.WorkTypeClothing.cs"));
+            string panel = File.ReadAllText(Path.Combine(root, "Source", "Mod", "Panels",
+                "WorkOrderRulesPanel.cs"));
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs"));
+
+            foreach (string marker in new[]
+            {
+                "WorkTypeClothingTagRules.HasAssignments",
+                "WorkTypeClothingTagRules.ClearAllTags",
+                "WorkTypeClothingClearConfirmState",
+                "UiPresetDialog.DrawActionRow",
+                "PresetDialogMetrics.ActionRowHeight",
+                "Time.realtimeSinceStartup",
+                "UiColors.ConfirmDanger",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAll",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Cleared",
+                "ClearAllWorkTypeClothingTags",
+                "EnsureGlobalTagNamesLoaded(force: true)",
+                "clearAllWorkTypeTagsConfirm.Reset();"
+            })
+            {
+                Assert(clothing.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing cleanup/clear-all wiring exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "AutoImportNotice",
+                "list.Gap(UiSpacing.RowPadding)",
+                "WorkConfigStore.GetOrderedVisibleWorkTypes",
+                "UiZebra.Draw",
+                "DrawRowText",
+                "CompactTagButtonWidth"
+            })
+            {
+                Assert(clothing.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "WorkType clothing obsolete integration code is removed: " + retired);
+            }
+            int clearStart = clothing.IndexOf("private void ClearAllWorkTypeClothingTags",
+                StringComparison.Ordinal);
+            int clearEnd = clothing.IndexOf("private void ApplyWorkTypeClothingTemplateToCurrentSave",
+                clearStart, StringComparison.Ordinal);
+            Assert(clearStart >= 0 && clearEnd > clearStart,
+                "clear-all helper has a bounded implementation");
+            string clearBody = clothing.Substring(clearStart, clearEnd - clearStart);
+            foreach (string forbidden in new[]
+            {
+                "EquipmentSetStore",
+                "Current.Game",
+                "DeleteLibrary",
+                "SaveLibrary",
+                "DeleteGlobalTag",
+                "NotifyLocalChanged"
+            })
+            {
+                Assert(clearBody.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "clear-all only clears template assignments and never touches global tags or saves: " + forbidden);
+            }
+
+            foreach (string marker in new[]
+            {
+                "RowLabelReserve = RowHandleReserve + ColorSwatchSize + RowActionGap + UiSpacing.Pad",
+                "bool showClothingTags = OrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;",
+                "(showClothingTags ? tagWidth + RowActionGap : 0f)",
+                "swatch.x - RowActionGap - tagWidth",
+                "if (showClothingTags)",
+                "OrderedWorkMod.DrawReorderRowSurface(row, rowLabel"
+            })
+            {
+                Assert(panel.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType row alignment/conditional clothing marker exists: " + marker);
+            }
+            Assert(panel.IndexOf("UiButtonBar.Button(tagRect", StringComparison.Ordinal) >= 0
+                    && panel.IndexOf("UiButtonBar.Button(tagRect", StringComparison.Ordinal)
+                        == panel.LastIndexOf("UiButtonBar.Button(tagRect",
+                            StringComparison.Ordinal),
+                "WorkType rows draw one embedded clothing button per row");
+
+            Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection",
+                        StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                        StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("OrderedWork.Config.Rules.WorkTypeClothingSection",
+                        StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("\"WorkTypes and clothing\"",
+                        StringComparison.Ordinal) >= 0
+                    && rulesTab.IndexOf("WorkType clothing compatibility",
+                        StringComparison.Ordinal) < 0,
+                "WorkType tab keeps the stable clothing section key with the unified WorkTypes and clothing title");
+
+            string[] newKeys =
+            {
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAll",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.Cleared"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in newKeys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "R7.2 localization " + language + " defines " + key);
+                }
+                Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>",
+                        StringComparison.Ordinal) < 0,
+                    "R7.2 localization " + language + " removes the obsolete auto-import notice key");
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            Assert(english.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothingSection>WorkTypes and clothing</OrderedWork.Config.Rules.WorkTypeClothingSection>",
+                    StringComparison.Ordinal) >= 0,
+                "English WorkType group title reflects unified WorkTypes and clothing purpose");
+            foreach (string language in new[] { "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothingSection>WorkTypes y ropa</OrderedWork.Config.Rules.WorkTypeClothingSection>",
+                        StringComparison.Ordinal) >= 0,
+                    "R7.2 localization " + language + " uses the coherent unified WorkType clothing title");
             }
         }
 

@@ -51,6 +51,52 @@ namespace OrderedWork.Core
     }
 
     /// <summary>
+    /// Pure two-phase confirmation state for clearing all WorkType clothing
+    /// template assignments: the first click arms it and a second click within
+    /// <see cref="DefaultConfirmSeconds"/> consumes it; expiry, reset or an
+    /// outside click disarms it again.
+    /// </summary>
+    public sealed class WorkTypeClothingClearConfirmState
+    {
+        public const float DefaultConfirmSeconds = 5f;
+
+        private float armedUntil;
+
+        public bool Armed { get; private set; }
+
+        public bool IsArmed(float now)
+        {
+            if (Armed && now >= armedUntil)
+            {
+                Reset();
+            }
+            return Armed;
+        }
+
+        public void Arm(float now, float duration = DefaultConfirmSeconds)
+        {
+            Armed = true;
+            armedUntil = now + (duration > 0f ? duration : DefaultConfirmSeconds);
+        }
+
+        public bool TryConsume(float now)
+        {
+            if (!IsArmed(now))
+            {
+                return false;
+            }
+            Reset();
+            return true;
+        }
+
+        public void Reset()
+        {
+            Armed = false;
+            armedUntil = 0f;
+        }
+    }
+
+    /// <summary>
     /// Pure rules for the one-tag-per-WorkType global clothing template and the
     /// save-local assignment reconnection: exact names, deterministic one entry
     /// per WorkType, missing global tag names preserved and reported.
@@ -95,6 +141,22 @@ namespace OrderedWork.Core
                 result.Add(new WorkTypeClothingTag(workType, tag));
             }
             return result;
+        }
+
+        /// <summary>True when the normalized template contains at least one assignment.</summary>
+        public static bool HasAssignments(IEnumerable<WorkTypeClothingTag?>? entries)
+        {
+            return Normalize(entries).Count > 0;
+        }
+
+        /// <summary>
+        /// Returns an empty normalized template; the input entries are never
+        /// mutated and global tag libraries or save-local maps are untouched.
+        /// </summary>
+        public static List<WorkTypeClothingTag> ClearAllTags(
+            IEnumerable<WorkTypeClothingTag?>? entries)
+        {
+            return Normalize(null);
         }
 
         /// <summary>Exact WorkType defName lookup; returns the trimmed tag name or null.</summary>

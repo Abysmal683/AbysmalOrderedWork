@@ -920,7 +920,7 @@
   <OrderedWork.Config.AutoImport.TagsSection>Importación automática de tags en partida nueva</OrderedWork.Config.AutoImport.TagsSection>
   <OrderedWork.Config.AutoImport.SchedulerSection>Importación automática del horario en partida nueva</OrderedWork.Config.AutoImport.SchedulerSection>
   <OrderedWork.Config.AutoImport.FocusSection>Importación automática del foco en partida nueva</OrderedWork.Config.AutoImport.FocusSection>
-  <OrderedWork.Config.Rules.WorkTypeClothingSection>Compatibilidad de ropa por WorkType</OrderedWork.Config.Rules.WorkTypeClothingSection>
+  <OrderedWork.Config.Rules.WorkTypeClothingSection>WorkTypes y ropa</OrderedWork.Config.Rules.WorkTypeClothingSection>
   <OrderedWork.Config.AutoImport.Info>Configuración global para toda la instalación; aplica solo a partidas nuevas. Elige qué importa automáticamente cada sistema desde las bibliotecas globales. La importación manual y Aplicar a la partida actual siguen disponibles.</OrderedWork.Config.AutoImport.Info>
   <OrderedWork.Config.AutoImport.TagsTitle>Tags (ropa)</OrderedWork.Config.AutoImport.TagsTitle>
   <OrderedWork.Config.AutoImport.SchedulerTitle>Presets de horario</OrderedWork.Config.AutoImport.SchedulerTitle>
@@ -944,8 +944,7 @@
   <OrderedWork.Config.AutoImport.PickerTitle>Añadir elemento a la selección de Lista</OrderedWork.Config.AutoImport.PickerTitle>
   <OrderedWork.Config.AutoImport.PickerEmpty>No hay elementos sin seleccionar disponibles en la biblioteca global.</OrderedWork.Config.AutoImport.PickerEmpty>
   <OrderedWork.Config.AutoImport.PickerHint>Haz clic en una fila o pulsa Intro para añadirlo; Esc cierra sin cambios.</OrderedWork.Config.AutoImport.PickerHint>
-  <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
-  <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
+  <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Mientras Incluir tags asignados a WorkTypes esté activo, cada fila de WorkType muestra su botón de tag junto al swatch de color. Las partidas nuevas usan la importación automática de Tags Lista (con la opción de incluir) o Todo; usa Aplicar a la partida actual para escribir la plantilla en una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>
   <OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>Haz clic para elegir un tag global para este WorkType o quitarlo.</OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>no se encontró archivo con dicho nombre</OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>
@@ -954,6 +953,12 @@
   <OrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip>Carga una partida activa para aplicar la plantilla al juego actual.</OrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip>
   <OrderedWork.Config.Rules.WorkTypeClothing.Applied>Plantilla de ropa de WorkType aplicada: {0} WorkType(s) actualizados.</OrderedWork.Config.Rules.WorkTypeClothing.Applied>
   <OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>Plantilla de ropa de WorkType aplicada; los tags globales faltantes no se asignaron: {0}</OrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>
+  <OrderedWork.Config.Rules.WorkTypeClothing.ClearAll>Quitar todos los tags de WorkType</OrderedWork.Config.Rules.WorkTypeClothing.ClearAll>
+  <OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm>Confirmar quitar todos los tags</OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm>
+  <OrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip>Quita todas las asignaciones de tags de ropa por WorkType de la plantilla global. Los archivos de tags globales y las partidas existentes no cambian; usa Aplicar a la partida actual para cambiar una partida abierta. Requiere confirmación.</OrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip>
+  <OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip>Haz clic de nuevo en 5 segundos para quitar todas las asignaciones de tags de ropa por WorkType de la plantilla global.</OrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip>
+  <OrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip>Ningún WorkType tiene un tag de ropa asignado en la plantilla global.</OrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip>
+  <OrderedWork.Config.Rules.WorkTypeClothing.Cleared>Se quitaron todas las asignaciones de tags de ropa por WorkType de la plantilla global.</OrderedWork.Config.Rules.WorkTypeClothing.Cleared>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Elegir tag de ropa</OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No hay tags globales legibles. Usa Ninguno para limpiar.</OrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
   <OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Haz clic en una fila o pulsa Intro para elegir; Esc cierra sin cambios.</OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>

@@ -63,7 +63,7 @@ namespace OrderedWork
 
             if (DrawSettingsSection(list, SettingsTabs.WorkTypeClothingSection,
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothingSection",
-                    "WorkType clothing compatibility")))
+                    "WorkTypes and clothing")))
             {
                 DrawWorkTypeClothingCompatibility(list);
             }
