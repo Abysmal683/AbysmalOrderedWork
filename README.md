@@ -28,6 +28,7 @@ R6.3 implements named global config snapshots (S7, suite 479): global config fil
 
 R7.2 implements the WorkType clothing integration cleanup (suite 485): the WorkType clothing group title is `WorkTypes and clothing` (ES/ES-LatAm `WorkTypes y ropa`), the obsolete separate-list advance notice/gap and localization key are removed, the work-order row reserve keeps clean gaps between the WorkType name, the conditional clothing tag button and the color swatch with no empty column when the include checkbox is off, and the clothing action row adds `Clear all WorkType tags` beside `Apply to current save` (disabled when no WorkType tag is assigned; tooltip states it clears only the global template and never global tag files or existing saves; first click arms red `Confirm clear all tags` for 5 seconds or until an outside click/reset, and only a second click clears template assignments via `WorkTypeClothingTagRules.ClearAllTags`); see `odd/tasks/config-ui-polish.md`.
 R7.1 implements the config UI polish cleanup (suite 483): global Tag/Schedule/Focus library managers and pickers plus global config export/import lists show only name + date (no content previews or content tooltips; invalid config snapshots keep a minimal marker), shared pure `LibraryRowRules` formats dates/labels with localized fallback, and the global Focus/Schedule editors drop their bottom summary/context labels while keeping concise hour labels; see `odd/tasks/config-ui-polish.md`.
+R7.3 closes the R7 documentation (docs-only, suite 485): audits the JSON persistence structure as sound and consistent with no refactor (aggregate `GlobalConfigSnapshot` envelope vs per-record `AtomicJsonRecordStore` libraries with independent schema versions, Scribe for save-local/settings, profile-defined synthetic `OrderedWork_*` WorkTypes), records the review in `odd/tasks/config-ui-polish.md` and `docs/reference/save-and-config.md`, reconciles suite counts/status, and consolidates the pending R7 runtime validation checklist.
 
 R6.2 implements the second Round 2 batch (suite 475): the global Focus editor is simplified to WorkType-name-only drag rows with right-click hour-only removal, an 8-column stacked 24-hour grid colored for occupied hours using existing WorkType colors, a dedicated hour label row below the name with compact Add work, and a footer-free picker; the global Schedule editor reuses `ScheduleBrush`/`UiPaintGesture` and current assignment colors over an 8-column stacked paint grid (click/drag paint, right-click reset, footer-free brush picker); global library pickers and editor pickers drop footer Cancel/Select buttons, choose on click/Enter and fit at least five rows; standalone X dialogs drop Cancel while destructive confirmations keep it.
 
@@ -35,7 +36,7 @@ R6.1 implements the first Round 2 batch (suite 471): Config Mod apparel tooltips
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **483/483 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **485/485 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -71,7 +72,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 483 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 485 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 
