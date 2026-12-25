@@ -49,6 +49,21 @@ namespace OrderedWork.UI
             RefreshLibrary();
         }
 
+        private static string NoDate()
+        {
+            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+        }
+
+        private static string RowDate(EquipmentSet source)
+        {
+            return LibraryRowRules.FormatDate(source.ModifiedUtc, NoDate());
+        }
+
+        private static string RowText(EquipmentSet source)
+        {
+            return LibraryRowRules.RowText(source.Name, source.ModifiedUtc, NoDate());
+        }
+
         public override Vector2 InitialSize
         {
             get
@@ -61,7 +76,7 @@ namespace OrderedWork.UI
                         sources.Count,
                         PresetDialogMetrics.PickerRowWidth(
                             UiPresetDialog.MeasureMaxLabelWidth(
-                                sources.Select(source => source.Name)),
+                                sources.Select(RowText)),
                             null),
                         false,
                         footer,
@@ -113,10 +128,11 @@ namespace OrderedWork.UI
                             Rect row = new Rect(0f,
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
-                            string tooltip = (source.Name ?? "") + "\n" + hint;
+                            string tooltip = LibraryRowRules.Tooltip(source.Name,
+                                source.ModifiedUtc, NoDate(), hint);
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
-                                source.Name ?? "", null, i == selectedIndex, tooltip,
-                                null, null);
+                                source.Name ?? "", RowDate(source), i == selectedIndex,
+                                tooltip, null, null);
                             if (hit.Kind == PresetRowHitKind.Select
                                 || hit.Kind == PresetRowHitKind.Activate)
                             {

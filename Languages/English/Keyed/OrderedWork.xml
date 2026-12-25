@@ -1125,10 +1125,8 @@
   <OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>Files in {0} (*.owconfig.json). Invalid files are marked and abort import without changes.</OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>
   <OrderedWork.Config.GlobalConfig.ImportPicker.Empty>No global config snapshots found in {0}.</OrderedWork.Config.GlobalConfig.ImportPicker.Empty>
   <OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Click or press Enter to import this snapshot.</OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
-  <OrderedWork.Config.GlobalConfig.ImportPicker.Invalid>Invalid: {0}</OrderedWork.Config.GlobalConfig.ImportPicker.Invalid>
-  <OrderedWork.Config.GlobalConfig.Snapshot.Invalid>Invalid: {0}</OrderedWork.Config.GlobalConfig.Snapshot.Invalid>
-  <OrderedWork.Config.GlobalConfig.Snapshot.Meta>{0} · {1} profiles · {2} sets · {3} schedules · {4} focus · {5} work</OrderedWork.Config.GlobalConfig.Snapshot.Meta>
-  <OrderedWork.Config.GlobalConfig.Snapshot.NoDate>No date</OrderedWork.Config.GlobalConfig.Snapshot.NoDate>
+  <OrderedWork.Library.NoDate>No date</OrderedWork.Library.NoDate>
+  <OrderedWork.Config.GlobalConfig.Snapshot.Invalid>Invalid</OrderedWork.Config.GlobalConfig.Snapshot.Invalid>
   <OrderedWork.Schedule.Transfer.Error.DeleteFailed>The global schedule preset could not be deleted.</OrderedWork.Schedule.Transfer.Error.DeleteFailed>
   <OrderedWork.Focus.Transfer.Error.DeleteFailed>The global focus preset could not be deleted.</OrderedWork.Focus.Transfer.Error.DeleteFailed>
   <OrderedWork.Config.General.SchedulerGlobalPresetsSection>Global schedule presets</OrderedWork.Config.General.SchedulerGlobalPresetsSection>
@@ -1208,7 +1206,7 @@
   <OrderedWork.GlobalFocus.Editor.Saved>Saved global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Saved>
   <OrderedWork.GlobalFocus.Editor.Created>Created global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Created>
   <OrderedWork.GlobalFocus.Editor.Hint>Click an hour to edit its ordered WorkType list. Drag rows to reorder; right click removes from that hour.</OrderedWork.GlobalFocus.Editor.Hint>
-  <OrderedWork.GlobalFocus.Editor.HourTip>Hour {0}: {1}</OrderedWork.GlobalFocus.Editor.HourTip>
+  <OrderedWork.GlobalFocus.Editor.HourTip>Hour {0}</OrderedWork.GlobalFocus.Editor.HourTip>
   <OrderedWork.GlobalFocus.Editor.HourEmpty>No focus entries for this hour.</OrderedWork.GlobalFocus.Editor.HourEmpty>
   <OrderedWork.GlobalFocus.Editor.AddWork>Add work</OrderedWork.GlobalFocus.Editor.AddWork>
   <OrderedWork.GlobalFocus.Editor.AddTip>Choose a WorkType to append to the selected hour.</OrderedWork.GlobalFocus.Editor.AddTip>

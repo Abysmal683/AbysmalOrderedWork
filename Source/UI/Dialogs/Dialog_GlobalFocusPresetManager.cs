@@ -99,11 +99,19 @@ namespace OrderedWork.UI
             return cached;
         }
 
+        private static string NoDate()
+        {
+            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+        }
+
+        private static string RowDate(FocusPresetData preset)
+        {
+            return LibraryRowRules.FormatDate(preset.ModifiedUtc, NoDate());
+        }
+
         private static string RowText(FocusPresetData preset)
         {
-            string name = preset.Name ?? "";
-            string preview = FocusPresetPreview.Describe(preset);
-            return preview.Length > 0 ? name + " · " + preview : name;
+            return LibraryRowRules.RowText(preset.Name, preset.ModifiedUtc, NoDate());
         }
 
         private bool HasSelection
@@ -153,13 +161,11 @@ namespace OrderedWork.UI
                                 i * (PresetDialogMetrics.RowHeight
                                     + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
-                            string preview = FocusPresetPreview.Describe(item);
-                            string tooltip = (item.Name ?? "") + "\n"
-                                + (preview.Length > 0 ? preview + "\n" : "")
-                                + hint;
+                            string tooltip = LibraryRowRules.Tooltip(item.Name,
+                                item.ModifiedUtc, NoDate(), hint);
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
-                                item.Name ?? "", preview, i == selectedIndex, tooltip,
-                                null, null);
+                                item.Name ?? "", RowDate(item), i == selectedIndex,
+                                tooltip, null, null);
                             if (hit.Kind == PresetRowHitKind.Select)
                             {
                                 selectedIndex = i;

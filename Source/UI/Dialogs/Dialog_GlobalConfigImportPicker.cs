@@ -10,7 +10,7 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Footer-free modal single-select picker listing every global config
-    /// snapshot found in the fixed folder (valid and invalid, with metadata).
+    /// snapshot found in the fixed folder (valid and invalid, name + date only).
     /// Single click or Enter chooses, Esc/X closes; selecting an invalid or
     /// unreadable entry invokes the diagnostic callback and aborts with no
     /// state change while keeping the picker open.
@@ -62,10 +62,8 @@ namespace OrderedWork.UI
                     for (int index = 0; index < entries.Count; index++)
                     {
                         GlobalConfigSnapshotEntry entry = entries[index];
-                        string text = entry.Name + " · "
-                            + (entry.Valid
-                                ? GlobalConfigUi.SnapshotDetail(entry)
-                                : GlobalConfigUi.InvalidRowLabel(entry));
+                        string text = LibraryRowRules.RowText(entry.Name,
+                            entry.ExportedUtc, GlobalConfigUi.NoDate());
                         maxLabelWidth = Math.Max(maxLabelWidth,
                             UiPresetDialog.MeasureTextWidth(text));
                     }
@@ -123,9 +121,7 @@ namespace OrderedWork.UI
                             index * (PresetDialogMetrics.RowHeight
                                 + PresetDialogMetrics.RowGap),
                             view.width, PresetDialogMetrics.RowHeight);
-                        string detail = entry.Valid
-                            ? GlobalConfigUi.SnapshotDetail(entry)
-                            : GlobalConfigUi.InvalidRowLabel(entry);
+                        string detail = GlobalConfigUi.SnapshotDetail(entry);
                         PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, index,
                             entry.Name, detail, index == selectedIndex,
                             GlobalConfigUi.ImportTooltip(entry), null, null);

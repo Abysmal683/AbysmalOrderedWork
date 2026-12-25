@@ -530,6 +530,14 @@ namespace OrderedWork.Tests
                 TestScheduleGlobalEditorPainterWiring);
             Run("Global pickers fit five rows and standalone dialogs drop Cancel while confirmations keep it",
                 TestGlobalPickerProportionsAndCancelPolicy);
+            Run("Library row rules format dates and labels with deterministic fallback",
+                TestLibraryRowRulesDateFormattingAndLabels);
+            Run("Global library managers and pickers show only name and date without previews",
+                TestGlobalLibraryRowsNameAndDateOnly);
+            Run("Global config export and import rows show only snapshot name and date",
+                TestGlobalConfigRowsNameAndDateOnly);
+            Run("Global focus and schedule editors drop bottom summary labels and hour context preview",
+                TestGlobalEditorsDropSummaryLabels);
             Run("Config Mod R2 renames the Scheduler tab and colocates unique auto-import sections",
                 TestConfigModR2TabsAndPlacement);
             Run("Config Mod checkbox row geometry, hover, leader line and source guard",
@@ -2360,6 +2368,309 @@ namespace OrderedWork.Tests
                     Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
                         "R6.2 localization " + language + " defines " + key);
                 }
+            }
+        }
+
+        private static void TestLibraryRowRulesDateFormattingAndLabels()
+        {
+            string local = new DateTime(2026, 12, 24, 8, 5, 0, DateTimeKind.Utc)
+                .ToLocalTime().ToString("yyyy-MM-dd HH:mm",
+                    System.Globalization.CultureInfo.InvariantCulture);
+            AssertEqual(local,
+                LibraryRowRules.FormatDate("2026-12-24 08:05", "No date"));
+            AssertEqual(local,
+                LibraryRowRules.FormatDate("  2026-12-24 08:05  ", "No date"));
+            AssertEqual("No date", LibraryRowRules.FormatDate("", "No date"));
+            AssertEqual("No date", LibraryRowRules.FormatDate(null, "No date"));
+            AssertEqual("No date", LibraryRowRules.FormatDate("not-a-date", "No date"));
+            DateTime utc = new DateTime(2026, 12, 24, 10, 15, 0, DateTimeKind.Utc);
+            AssertEqual(utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm",
+                    System.Globalization.CultureInfo.InvariantCulture),
+                LibraryRowRules.FormatDate("2026-12-24T10:15:00Z", "No date"));
+            AssertEqual("Name · " + local,
+                LibraryRowRules.RowText("Name", "2026-12-24 08:05", "No date"));
+            AssertEqual("Name · No date",
+                LibraryRowRules.RowText("Name", "", "No date"));
+            AssertEqual("Name", LibraryRowRules.RowText("Name", "", ""));
+            AssertEqual(local,
+                LibraryRowRules.RowText("", "2026-12-24 08:05", "No date"));
+            AssertEqual("Name\n" + local + "\nClick",
+                LibraryRowRules.Tooltip("Name", "2026-12-24 08:05", "No date",
+                    "Click"));
+            AssertEqual("Name\nNo date\nClick",
+                LibraryRowRules.Tooltip("Name", null, "No date", "Click"));
+            AssertEqual("Name\nNo date",
+                LibraryRowRules.Tooltip("Name", null, "No date", null));
+        }
+
+        private static void TestGlobalLibraryRowsNameAndDateOnly()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string[] managers =
+            {
+                "Dialog_GlobalEquipmentTagManager.cs",
+                "Dialog_GlobalSchedulePresetManager.cs",
+                "Dialog_GlobalFocusPresetManager.cs"
+            };
+            foreach (string file in managers)
+            {
+                string text = File.ReadAllText(Path.Combine(dialogs, file));
+                foreach (string marker in new[]
+                {
+                    "LibraryRowRules.FormatDate",
+                    "LibraryRowRules.Tooltip",
+                    "OrderedWork.Library.NoDate",
+                    "ModifiedUtc",
+                    "PresetRowHitKind.Select",
+                    "PresetRowHitKind.Activate",
+                    "EditSelected"
+                })
+                {
+                    Assert(text.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "manager name+date row marker exists in " + file + ": " + marker);
+                }
+                foreach (string retired in new[]
+                {
+                    "FocusPresetPreview",
+                    "SchedulePresetPreview",
+                    "DrawPickerRow(row, i,\n                                item.Name ?? \"\", preview"
+                })
+                {
+                    Assert(text.IndexOf(retired, StringComparison.Ordinal) < 0,
+                        "manager drops content preview in " + file + ": " + retired);
+                }
+            }
+
+            string[] pickers =
+            {
+                "Dialog_EquipmentGlobalTagPicker.cs",
+                "Dialog_ScheduleGlobalPresetPicker.cs",
+                "Dialog_FocusGlobalPresetPicker.cs"
+            };
+            foreach (string file in pickers)
+            {
+                string text = File.ReadAllText(Path.Combine(dialogs, file));
+                foreach (string marker in new[]
+                {
+                    "LibraryRowRules.FormatDate",
+                    "LibraryRowRules.Tooltip",
+                    "OrderedWork.Library.NoDate",
+                    "ModifiedUtc",
+                    "PresetRowHitKind.Select",
+                    "PresetRowHitKind.Activate",
+                    "Pick(",
+                    "DrawPickerRow"
+                })
+                {
+                    Assert(text.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "picker name+date row marker exists in " + file + ": " + marker);
+                }
+            }
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf("<OrderedWork.Library.NoDate>",
+                        StringComparison.Ordinal) >= 0,
+                    "library date fallback localization exists in " + language);
+            }
+        }
+
+        private static void TestGlobalConfigRowsNameAndDateOnly()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string helper = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalConfigUi.cs"));
+            foreach (string marker in new[]
+            {
+                "LibraryRowRules.FormatDate",
+                "OrderedWork.Library.NoDate",
+                "SnapshotDetail",
+                "EntryTooltip",
+                "OrderedWork.Config.GlobalConfig.Snapshot.Invalid"
+            })
+            {
+                Assert(helper.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config UI name+date marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "Snapshot.Meta",
+                "ProfileCount",
+                "EquipmentSetCount",
+                "SchedulePresetCount",
+                "FocusPresetCount",
+                "WorkPresetCount",
+                "InvalidRowLabel"
+            })
+            {
+                Assert(helper.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "config UI drops content summary helper: " + retired);
+            }
+
+            string importPicker = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalConfigImportPicker.cs"));
+            foreach (string marker in new[]
+            {
+                "GlobalConfigUi.SnapshotDetail(entry)",
+                "GlobalConfigUi.ImportTooltip(entry)",
+                "LibraryRowRules.RowText",
+                "onInvalid",
+                "chosenValid",
+                "Pick(chosen)"
+            })
+            {
+                Assert(importPicker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config import picker name+date/abort marker exists: " + marker);
+            }
+            Assert(importPicker.IndexOf("InvalidRowLabel", StringComparison.Ordinal) < 0,
+                "config import picker no longer renders long invalid content previews");
+
+            string export = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalConfigExport.cs"));
+            foreach (string marker in new[]
+            {
+                "GlobalConfigUi.SnapshotDetail(entry)",
+                "GlobalConfigUi.EntryTooltip(entry)",
+                "LibraryRowRules.RowText"
+            })
+            {
+                Assert(export.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "config export name+date marker exists: " + marker);
+            }
+            Assert(export.IndexOf("InvalidRowLabel", StringComparison.Ordinal) < 0,
+                "config export no longer renders long invalid content previews");
+
+            string section = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GlobalConfig.cs"));
+            string requestImport = Between(section, "private void RequestImportGlobalConfig()",
+                "private void ReportInvalidImportSnapshot");
+            Assert(requestImport.IndexOf("ListGlobalConfigSnapshots()",
+                        StringComparison.Ordinal) >= 0
+                    && requestImport.IndexOf("ListGlobalConfigSnapshots()",
+                        StringComparison.Ordinal)
+                        < requestImport.IndexOf("new Dialog_GlobalConfigImportPicker",
+                            StringComparison.Ordinal),
+                "global config import picker receives a freshly listed snapshot set on each open");
+            string reportInvalid = Between(section,
+                "private void ReportInvalidImportSnapshot",
+                "private void RequestImportSnapshotConfirm");
+            Assert(reportInvalid.IndexOf("Log.Warning", StringComparison.Ordinal) >= 0
+                    && reportInvalid.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0
+                    && reportInvalid.IndexOf("ImportGlobalConfig", StringComparison.Ordinal) < 0,
+                "invalid global config selection logs and alerts then aborts without import");
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf("<OrderedWork.Library.NoDate>",
+                            StringComparison.Ordinal) >= 0
+                        && loc.IndexOf("<OrderedWork.Config.GlobalConfig.Snapshot.Invalid>",
+                            StringComparison.Ordinal) >= 0,
+                    "config name+date localization exists in " + language);
+                foreach (string retired in new[]
+                {
+                    "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
+                    "OrderedWork.Config.GlobalConfig.Snapshot.NoDate",
+                    "OrderedWork.Config.GlobalConfig.ImportPicker.Invalid"
+                })
+                {
+                    Assert(loc.IndexOf("<" + retired + ">", StringComparison.Ordinal) < 0,
+                        "config content preview key retired in " + language + ": " + retired);
+                }
+            }
+        }
+
+        private static void TestGlobalEditorsDropSummaryLabels()
+        {
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string scheduleEditor = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalSchedulePresetEditor.cs"));
+            string scheduleWindow = Between(scheduleEditor,
+                "public sealed class Dialog_GlobalSchedulePresetEditor : Window",
+                "internal sealed class Dialog_GlobalScheduleAssignmentPicker : Window");
+            foreach (string marker in new[]
+            {
+                "DrawHourGrid",
+                "DrawBrushRow",
+                "UiPresetDialog.DrawActionRow",
+                "OrderedWork.Common.Save",
+                "SchedulePresetEditorRules.Paint",
+                "UiNameField.ShowTemporaryNameError"
+            })
+            {
+                Assert(scheduleWindow.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule editor preserved functional marker: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "SchedulePresetPreview",
+                "messageRow",
+                "UiPresetDialog.DrawMessage",
+                "MessageRowHeight",
+                "notice"
+            })
+            {
+                Assert(scheduleWindow.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "schedule editor drops bottom summary label and reserved message area: "
+                        + retired);
+            }
+
+            string focusEditor = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalFocusPresetEditor.cs"));
+            string focusWindow = Between(focusEditor,
+                "public sealed class Dialog_GlobalFocusPresetEditor : Window",
+                "internal sealed class Dialog_GlobalFocusWorkTypePicker : Window");
+            foreach (string marker in new[]
+            {
+                "DrawHourGrid",
+                "DrawHourList",
+                "DrawHourLabelRow",
+                "FocusPresetEditorRules",
+                "OrderedWork.GlobalFocus.Editor.HourTip",
+                "OrderedWork.GlobalFocus.Editor.HourEmpty",
+                "UiPresetDialog.DrawActionRow",
+                "OrderedWork.Common.Save",
+                "UiNameField.ShowTemporaryNameError"
+            })
+            {
+                Assert(focusWindow.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus editor preserved functional marker: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "FocusPresetPreview",
+                "HourDescribe",
+                "messageRow",
+                "UiPresetDialog.DrawMessage",
+                "MessageRowHeight",
+                "notice"
+            })
+            {
+                Assert(focusWindow.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "focus editor drops preview/context label and reserved message area: "
+                        + retired);
+            }
+            string hourLabel = Between(focusWindow, "private void DrawHourLabelRow(",
+                "private void DrawHourGrid(");
+            Assert(hourLabel.IndexOf("HourDescribe", StringComparison.Ordinal) < 0
+                    && hourLabel.IndexOf("HourTip", StringComparison.Ordinal) >= 0,
+                "focus hour label row keeps a concise hour label without context preview");
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                string expected = language == "English"
+                    ? "<OrderedWork.GlobalFocus.Editor.HourTip>Hour {0}</OrderedWork.GlobalFocus.Editor.HourTip>"
+                    : "<OrderedWork.GlobalFocus.Editor.HourTip>Hora {0}</OrderedWork.GlobalFocus.Editor.HourTip>";
+                Assert(loc.IndexOf(expected, StringComparison.Ordinal) >= 0,
+                    "concise focus hour label localization exists in " + language);
             }
         }
 
@@ -19701,7 +20012,8 @@ namespace OrderedWork.Tests
                 "ScheduleConfigSnapshotService.ReplaceGlobalPresetContent",
                 "confirmReplace: true",
                 "Dialog_GlobalLibraryConfirm",
-                "SchedulePresetPreview.Describe",
+                "LibraryRowRules.FormatDate",
+                "LibraryRowRules.Tooltip",
                 "ScheduleTransferUi.MissingDefWarning",
                 "ScheduleTransferUi.NotifyGlobalLibraryChanged",
                 "ScheduleTransferUi.ReportGlobalLibraryRead",
@@ -19777,7 +20089,8 @@ namespace OrderedWork.Tests
                 "FocusConfigSnapshotService.ReplaceGlobalPresetContent",
                 "confirmReplace: true",
                 "Dialog_GlobalLibraryConfirm",
-                "FocusPresetPreview.Describe",
+                "LibraryRowRules.FormatDate",
+                "LibraryRowRules.Tooltip",
                 "FocusTransferUi.MissingDefWarning",
                 "FocusTransferUi.NotifyGlobalLibraryChanged",
                 "FocusTransferUi.ShowFailure",
@@ -19860,7 +20173,6 @@ namespace OrderedWork.Tests
                 "UiPresetDialog.DrawNameField",
                 "invalid: !state.IsValid",
                 "UiNameField.ShowTemporaryNameError",
-                "SchedulePresetPreview.Describe",
                 "UiScrollPane.Draw",
                 "UiPresetDialog.DrawPickerRow",
                 "Dialog_GlobalScheduleAssignmentPicker",
@@ -19902,8 +20214,6 @@ namespace OrderedWork.Tests
                 "UiPresetDialog.DrawNameField",
                 "invalid: !state.IsValid",
                 "UiNameField.ShowTemporaryNameError",
-                "FocusPresetPreview.Describe",
-                "FocusPresetPreview.HourDescribe",
                 "UiScrollPane.Draw",
                 "UiPresetDialog.DrawPickerRow",
                 "Dialog_GlobalFocusWorkTypePicker",
@@ -22330,7 +22640,6 @@ namespace OrderedWork.Tests
                 "ErrorMessage",
                 "SnapshotDetail",
                 "EntryTooltip",
-                "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
                 "OrderedWork.Config.GlobalConfig.Snapshot.Invalid"
             })
             {
@@ -22391,10 +22700,8 @@ namespace OrderedWork.Tests
                 "OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint",
                 "OrderedWork.Config.GlobalConfig.ImportPicker.Empty",
                 "OrderedWork.Config.GlobalConfig.ImportPicker.RowHint",
-                "OrderedWork.Config.GlobalConfig.ImportPicker.Invalid",
-                "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
                 "OrderedWork.Config.GlobalConfig.Snapshot.Invalid",
-                "OrderedWork.Config.GlobalConfig.Snapshot.NoDate"
+                "OrderedWork.Library.NoDate"
             };
             foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
             {

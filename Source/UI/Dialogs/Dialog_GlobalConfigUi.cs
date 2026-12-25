@@ -1,5 +1,3 @@
-using System;
-using System.Globalization;
 using OrderedWork.Core;
 using OrderedWork.Localization;
 
@@ -74,27 +72,30 @@ namespace OrderedWork.UI
             }
         }
 
+        public static string NoDate()
+        {
+            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+        }
+
+        public static string SnapshotDate(GlobalConfigSnapshotEntry entry)
+        {
+            return LibraryRowRules.FormatDate(entry == null ? "" : entry.ExportedUtc,
+                NoDate());
+        }
+
         public static string SnapshotDetail(GlobalConfigSnapshotEntry entry)
         {
             if (entry == null)
             {
                 return "";
             }
+            string date = SnapshotDate(entry);
             if (!entry.Valid)
             {
-                string code = string.IsNullOrEmpty(entry.ErrorCode)
-                    ? GlobalConfigCode.InvalidFormat
-                    : entry.ErrorCode;
-                return string.Format(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Snapshot.Invalid",
-                        "Invalid: {0}"),
-                    ErrorMessage(code));
+                return date + " · " + OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Snapshot.Invalid", "Invalid");
             }
-            return string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Snapshot.Meta",
-                    "{0} · {1} profiles · {2} sets · {3} schedules · {4} focus · {5} work"),
-                FormatDate(entry.ExportedUtc), entry.ProfileCount, entry.EquipmentSetCount,
-                entry.SchedulePresetCount, entry.FocusPresetCount, entry.WorkPresetCount);
+            return date;
         }
 
         public static string EntryTooltip(GlobalConfigSnapshotEntry entry)
@@ -103,14 +104,16 @@ namespace OrderedWork.UI
             {
                 return "";
             }
-            string tip = (entry.Name ?? "") + "\n" + SnapshotDetail(entry);
+            string tip = LibraryRowRules.Tooltip(entry.Name, entry.ExportedUtc,
+                NoDate(), null);
+            if (!entry.Valid)
+            {
+                tip += "\n" + OrderedWorkText.T(
+                    "OrderedWork.Config.GlobalConfig.Snapshot.Invalid", "Invalid");
+            }
             if (!string.IsNullOrEmpty(entry.Path))
             {
                 tip += "\n" + entry.Path;
-            }
-            if (!entry.Valid && !string.IsNullOrEmpty(entry.Message))
-            {
-                tip += "\n" + entry.Message;
             }
             return tip;
         }
@@ -120,31 +123,6 @@ namespace OrderedWork.UI
             return EntryTooltip(entry) + "\n" + OrderedWorkText.T(
                 "OrderedWork.Config.GlobalConfig.ImportPicker.RowHint",
                 "Click or press Enter to import this snapshot.");
-        }
-
-        public static string InvalidRowLabel(GlobalConfigSnapshotEntry entry)
-        {
-            string code = entry == null || string.IsNullOrEmpty(entry.ErrorCode)
-                ? GlobalConfigCode.InvalidFormat
-                : entry.ErrorCode;
-            return string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.ImportPicker.Invalid",
-                    "Invalid: {0}"),
-                ErrorMessage(code));
-        }
-
-        private static string FormatDate(string? exportedUtc)
-        {
-            string raw = (exportedUtc ?? "").Trim();
-            if (raw.Length > 0
-                && DateTime.TryParse(raw, CultureInfo.InvariantCulture,
-                    DateTimeStyles.RoundtripKind, out DateTime parsed))
-            {
-                return parsed.ToLocalTime().ToString("yyyy-MM-dd HH:mm",
-                    CultureInfo.InvariantCulture);
-            }
-            return OrderedWorkText.T(
-                "OrderedWork.Config.GlobalConfig.Snapshot.NoDate", "No date");
         }
     }
 }

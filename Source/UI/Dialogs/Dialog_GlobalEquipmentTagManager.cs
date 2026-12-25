@@ -50,7 +50,7 @@ namespace OrderedWork.UI
                         sets.Count,
                         PresetDialogMetrics.PickerRowWidth(
                             UiPresetDialog.MeasureMaxLabelWidth(
-                                sets.Select(set => set.Name)), null),
+                                sets.Select(RowText)), null),
                         false,
                         FooterHeight(),
                         StandardMargin,
@@ -66,6 +66,21 @@ namespace OrderedWork.UI
             return PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap
                 + PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap
                 + PresetDialogMetrics.MessageRowHeight;
+        }
+
+        private static string NoDate()
+        {
+            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+        }
+
+        private static string RowDate(EquipmentSet set)
+        {
+            return LibraryRowRules.FormatDate(set.ModifiedUtc, NoDate());
+        }
+
+        private static string RowText(EquipmentSet set)
+        {
+            return LibraryRowRules.RowText(set.Name, set.ModifiedUtc, NoDate());
         }
 
         private bool HasSelection
@@ -114,9 +129,11 @@ namespace OrderedWork.UI
                             Rect row = new Rect(0f,
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
-                            string tooltip = (item.Name ?? "") + "\n" + hint;
+                            string tooltip = LibraryRowRules.Tooltip(item.Name,
+                                item.ModifiedUtc, NoDate(), hint);
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
-                                item.Name ?? "", null, i == selectedIndex, tooltip, null, null);
+                                item.Name ?? "", RowDate(item), i == selectedIndex,
+                                tooltip, null, null);
                             if (hit.Kind == PresetRowHitKind.Select)
                             {
                                 selectedIndex = i;

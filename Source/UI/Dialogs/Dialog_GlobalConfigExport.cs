@@ -72,7 +72,8 @@ namespace OrderedWork.UI
                     {
                         GlobalConfigSnapshotEntry entry = existing[index];
                         maxText = Math.Max(maxText, UiPresetDialog.MeasureTextWidth(
-                            entry.Name + " · " + GlobalConfigUi.SnapshotDetail(entry)));
+                            LibraryRowRules.RowText(entry.Name, entry.ExportedUtc,
+                                GlobalConfigUi.NoDate())));
                     }
                     int visibleRows = existing.Count > 5 ? 5 : existing.Count;
                     float listHeight = existing.Count == 0
@@ -223,9 +224,7 @@ namespace OrderedWork.UI
                             view.width, PresetDialogMetrics.RowHeight);
                         UiZebra.Draw(row, index);
                         string text = entry.Name + " · "
-                            + (entry.Valid
-                                ? GlobalConfigUi.SnapshotDetail(entry)
-                                : GlobalConfigUi.InvalidRowLabel(entry));
+                            + GlobalConfigUi.SnapshotDetail(entry);
                         Color previousColor = GUI.color;
                         if (!entry.Valid)
                         {

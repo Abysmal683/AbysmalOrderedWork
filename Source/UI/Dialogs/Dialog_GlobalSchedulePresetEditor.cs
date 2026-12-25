@@ -36,7 +36,6 @@ namespace OrderedWork.UI
         private string validationName = "";
         private bool stateInitialized;
         private string error = "";
-        private string notice = "";
         private Vector2 gridScroll;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
@@ -94,7 +93,6 @@ namespace OrderedWork.UI
                         + PresetDialogMetrics.ErrorRowHeight + PresetDialogMetrics.Gap
                         + BrushRowHeight + PresetDialogMetrics.Gap
                         + HourGridHeight() + PresetDialogMetrics.Gap
-                        + PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap
                         + PresetDialogMetrics.ActionRowHeight;
                     float height = contentHeight
                         + PresetDialogMetrics.HeaderHeight
@@ -190,14 +188,6 @@ namespace OrderedWork.UI
             Rect actionRow = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
-            Rect messageRow = new Rect(content.x,
-                actionRow.y - PresetDialogMetrics.Gap - PresetDialogMetrics.MessageRowHeight,
-                content.width, PresetDialogMetrics.MessageRowHeight);
-            string preview = SchedulePresetPreview.Describe(data);
-            string message = string.IsNullOrEmpty(notice)
-                ? (preview.Length > 0 ? preview : hint)
-                : notice;
-            UiPresetDialog.DrawMessage(messageRow, message);
 
             float saveWidth = UiPresetDialog.MeasureActionButtonWidth(
                 OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
@@ -299,12 +289,9 @@ namespace OrderedWork.UI
                             TooltipHandler.TipRegion(cell, tooltip);
                             paint.HandleCell(cell, hour, delegate(int index, bool erase)
                             {
-                                if (SchedulePresetEditorRules.Paint(data, index,
+                                SchedulePresetEditorRules.Paint(data, index,
                                     erase ? null : brush.Selected?.defName, erase,
-                                    SchedulePolicyResolver.FallbackAssignmentDefName()))
-                                {
-                                    notice = "";
-                                }
+                                    SchedulePolicyResolver.FallbackAssignmentDefName());
                             });
                         }
                     }
@@ -327,7 +314,6 @@ namespace OrderedWork.UI
                     if (def != null)
                     {
                         brush.Selected = def;
-                        notice = "";
                     }
                 }));
         }

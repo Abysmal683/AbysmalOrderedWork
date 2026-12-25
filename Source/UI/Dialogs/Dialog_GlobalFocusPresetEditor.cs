@@ -35,7 +35,6 @@ namespace OrderedWork.UI
         private string validationName = "";
         private bool stateInitialized;
         private string error = "";
-        private string notice = "";
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
 
@@ -93,7 +92,6 @@ namespace OrderedWork.UI
                         + HourLabelRowHeight + PresetDialogMetrics.Gap
                         + HourGridHeight() + PresetDialogMetrics.Gap
                         + HourFocusStack.MaxFocus * UiDragList.RowHeight
-                        + PresetDialogMetrics.Gap + PresetDialogMetrics.MessageRowHeight
                         + PresetDialogMetrics.Gap + PresetDialogMetrics.ActionRowHeight;
                     float height = contentHeight
                         + PresetDialogMetrics.HeaderHeight
@@ -137,9 +135,7 @@ namespace OrderedWork.UI
                     "Edit global focus preset");
             string hint = OrderedWorkText.T("OrderedWork.GlobalFocus.Editor.Hint",
                 "Click an hour to edit its ordered WorkType list. Drag rows to reorder; right click removes from that hour.");
-            string preview = FocusPresetPreview.Describe(data);
-            string titleTip = string.IsNullOrEmpty(preview) ? hint : hint + "\n" + preview;
-            UiPresetDialog.DrawFrame(inRect, title, titleTip, out Rect content);
+            UiPresetDialog.DrawFrame(inRect, title, hint, out Rect content);
 
             Rect nameRow = new Rect(content.x, content.y, content.width,
                 PresetDialogMetrics.SaveRowHeight);
@@ -185,22 +181,11 @@ namespace OrderedWork.UI
             Rect actionRow = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
-            Rect messageRow = new Rect(content.x,
-                actionRow.y - PresetDialogMetrics.Gap - PresetDialogMetrics.MessageRowHeight,
-                content.width, PresetDialogMetrics.MessageRowHeight);
             Rect listRect = new Rect(content.x,
                 gridRect.yMax + PresetDialogMetrics.Gap, content.width,
-                Mathf.Max(0f, messageRow.y - PresetDialogMetrics.Gap
+                Mathf.Max(0f, actionRow.y - PresetDialogMetrics.Gap
                     - (gridRect.yMax + PresetDialogMetrics.Gap)));
             DrawHourList(listRect);
-
-            string message = string.IsNullOrEmpty(notice)
-                ? (preview.Length > 0
-                    ? preview
-                    : OrderedWorkText.T("OrderedWork.GlobalFocus.Editor.HourEmpty",
-                        "No focus entries for this hour."))
-                : notice;
-            UiPresetDialog.DrawMessage(messageRow, message);
 
             float saveWidth = UiPresetDialog.MeasureActionButtonWidth(
                 OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
@@ -220,10 +205,8 @@ namespace OrderedWork.UI
         private void DrawHourLabelRow(Rect area)
         {
             string hourText = selectedHour.ToString("00") + ":00";
-            string description = FocusPresetPreview.HourDescribe(data, selectedHour);
             string label = string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Editor.HourTip", "Hour {0}: {1}"),
-                hourText, description);
+                "OrderedWork.GlobalFocus.Editor.HourTip", "Hour {0}"), hourText);
             float addWidth = Mathf.Min(Mathf.Max(96f,
                     UiPresetDialog.MeasureTextWidth(OrderedWorkText.T(
                         "OrderedWork.GlobalFocus.Editor.AddWork", "Add work"))
@@ -290,14 +273,12 @@ namespace OrderedWork.UI
                     Text.Font = GameFont.Small;
                     WorkPanel.DrawCellText(cell, label, TextAnchor.MiddleCenter);
                     string tooltip = string.Format(OrderedWorkText.T(
-                            "OrderedWork.GlobalFocus.Editor.HourTip", "Hour {0}: {1}"),
-                        hour.ToString("00") + ":00",
-                        FocusPresetPreview.HourDescribe(data, hour));
+                            "OrderedWork.GlobalFocus.Editor.HourTip", "Hour {0}"),
+                        hour.ToString("00") + ":00");
                     TooltipHandler.TipRegion(cell, tooltip);
                     if (Widgets.ButtonInvisible(cell))
                     {
                         selectedHour = hour;
-                        notice = "";
                     }
                 }
             }
@@ -353,10 +334,7 @@ namespace OrderedWork.UI
                 null,
                 delegate(int from, int to)
                 {
-                    if (FocusPresetEditorRules.Move(data, selectedHour, from, to))
-                    {
-                        notice = "";
-                    }
+                    FocusPresetEditorRules.Move(data, selectedHour, from, to);
                 },
                 delegate { },
                 delegate(int index)
@@ -367,10 +345,9 @@ namespace OrderedWork.UI
                 {
                     DrawHourFocusRow(card, index, current[index]);
                 });
-            if (pendingRemove >= 0
-                && FocusPresetEditorRules.RemoveAt(data, selectedHour, pendingRemove))
+            if (pendingRemove >= 0)
             {
-                notice = "";
+                FocusPresetEditorRules.RemoveAt(data, selectedHour, pendingRemove);
             }
         }
 
@@ -442,10 +419,7 @@ namespace OrderedWork.UI
                 focus,
                 delegate(string defName)
                 {
-                    if (FocusPresetEditorRules.Add(data, selectedHour, defName))
-                    {
-                        notice = "";
-                    }
+                    FocusPresetEditorRules.Add(data, selectedHour, defName);
                 }));
         }
 
