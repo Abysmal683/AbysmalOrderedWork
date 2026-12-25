@@ -58,6 +58,7 @@ namespace OrderedWork
                 initialized = true;
             }
 
+            UiRestartNotice.Draw(list, UiRestartNotice.WorkTypeOrder);
             host.BeginReorderDragFrame();
             bool showClothingTags = OrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;
             List<string> clothingGlobalNames = showClothingTags

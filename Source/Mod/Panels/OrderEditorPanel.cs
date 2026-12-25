@@ -35,6 +35,7 @@ namespace OrderedWork
             Func<string> getSelected, Action<string> setSelected, Action<string> setStatus)
         {
             string selected = getSelected();
+            UiRestartNotice.Draw(list, UiRestartNotice.GiverOrder);
             WorkConfigLoadResult active = WorkConfigStore.LoadCachedActive();
             if (active == null || active.ResolvedProfile != activeProfile)
             {

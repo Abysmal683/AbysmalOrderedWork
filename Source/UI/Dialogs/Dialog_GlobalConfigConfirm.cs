@@ -20,6 +20,7 @@ namespace OrderedWork.UI
         private readonly string confirmLabel;
         private readonly Action onConfirm;
         private readonly List<string> reviewLines;
+        private readonly bool warnRestartLine;
         private Vector2 reviewScroll;
         private bool sizeComputed;
         private Vector2 computedSize;
@@ -33,6 +34,8 @@ namespace OrderedWork.UI
             this.confirmLabel = confirmLabel ?? "";
             this.onConfirm = onConfirm;
             reviewLines = GlobalConfigUi.ReviewLines(review, restartNotice);
+            warnRestartLine = (review != null && review.RestartRequired)
+                || !string.IsNullOrEmpty(restartNotice);
             doCloseX = true;
             doCloseButton = false;
             resizeable = false;
@@ -112,7 +115,14 @@ namespace OrderedWork.UI
                         {
                             Rect lineRect = new Rect(0f, index * rowHeight,
                                 view.width, rowHeight);
-                            UiPresetDialog.DrawMessage(lineRect, current[index]);
+                            if (warnRestartLine && index == current.Count - 1)
+                            {
+                                UiRestartNotice.DrawMessage(lineRect, current[index]);
+                            }
+                            else
+                            {
+                                UiPresetDialog.DrawMessage(lineRect, current[index]);
+                            }
                         }
                     });
             }

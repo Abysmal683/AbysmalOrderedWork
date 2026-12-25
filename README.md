@@ -2,6 +2,8 @@
 
 Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and WorkGivers, supports split/merge editing, and adds per-pawn Work Control, schedule presets, hourly focus, zones and an Equipment system.
 
+Restart-required structural warning labels (suite 491): Config Mod structural controls (WorkType structure panel/info, WorkTypes order/visibility, giver order, Split/Merge header/all tabs, Danger structural reset, Advanced → Config profiles section/manager, and apply/import confirmation) show the shared warning-colored `Restart required to apply configuration: {0}.` / `Necesario Reiniciar para aplicar la configuración: {0}.` label with localized item names and tooltip; live settings (colors, equipment policies, auto-import new-save modes, clothing template, zones gates, libraries, schedule/focus/work presets) carry no restart warning. Uninstall safety is audited in [odd/tasks/uninstall-cleanup.md](odd/tasks/uninstall-cleanup.md) with manual safe steps in [docs/reference/save-and-config.md](docs/reference/save-and-config.md); no cleanup button/command is implemented (proposal pending approval).
+
 Mod Settings is organized into six module-centered tabs: **General**, **Equipment**, **WorkType**, **Scheduler**, **Zones** and **Advanced** (the Focus tab was renamed Scheduler). Tab selection and per-tab scroll state are session-only. Config Mod checkbox rows use the shared left-aligned `UiCheckboxRow` helper (checkbox before the label, full-row hover highlight, subtle theme-aware leader/separator line, disabled/tooltip support and whole-row/label click toggling). The pawn Details window follows colonist selection bidirectionally: switching colonists with the vanilla hotkeys updates the open detail pane, Details Find/step buttons still select that pawn in the world, and the `<`/`>` button tooltips name the currently bound vanilla hotkeys.
 
 Clothing and equipment views use a shared quality color system: opaque quality-tinted card/cell backgrounds plus colored quality labels, with seven readable palette slots, deterministic extras for higher slots and optional Mod Settings overrides. Covered pawn Equipment cells use the worn piece's quality-tinted background (no green fill; reserved cells stay yellow and empty cells default), and the legend describes quality color instead of green. Config Mod → Equipment → `Quality colors` lets you customize any quality slot (either mouse button on a swatch opens the shared color wheel, reset-all when overrides exist); Config Mod → WorkType lets you customize WorkType colors (row swatches; `Reset WorkType colors` sits in the work-order action row) and the five skill capacity border colors (Lowest, Low, Mid, High, Above cap). Panels, pickers and dialogs share the 10-visible-row large / 5-row compact rule based on usable screen height (`PanelSizeRules`), and their windows clamp to the screen bounds (including at 2x UI scale).
@@ -36,7 +38,7 @@ R6.1 implements the first Round 2 batch (suite 471): Config Mod apparel tooltips
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **489/489 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **491/491 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -72,7 +74,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 489 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 491 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

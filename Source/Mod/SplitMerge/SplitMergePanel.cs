@@ -166,6 +166,7 @@ namespace OrderedWork
                 ResetDrag();
             }
             list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
+            UiRestartNotice.Draw(list, UiRestartNotice.SplitMerge);
             list.Gap(UiSpacing.RowHeight);
 
             Rect modeRect = list.GetRect(UiSpacing.RowHeight);

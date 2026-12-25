@@ -32,7 +32,8 @@ namespace OrderedWork
         {
             list.Gap(UiSpacing.Small);
             list.Label(OrderedWorkText.T("OrderedWork.Config.WorkTypeStructure.Info",
-                "Internal/expert WorkType structure only: splits, merges, labels, action words, descriptions, order, givers and reference (pending edits apply on restart). Full mod configuration profiles (settings + WorkType structure + global libraries) live in Advanced → Config profiles."));
+                "Internal/expert WorkType structure only: splits, merges, labels, action words, descriptions, order, givers and reference. Restart is required/essential for this configuration; pending edits apply on next startup. Full mod configuration profiles (settings + WorkType structure + global libraries) live in Advanced → Config profiles."));
+            UiRestartNotice.Draw(list, UiRestartNotice.WorkTypeStructure);
             if (!initialized)
             {
                 newProfileName = activeProfile;

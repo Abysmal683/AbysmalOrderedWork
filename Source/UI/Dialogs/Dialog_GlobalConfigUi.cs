@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OrderedWork.Core;
 using OrderedWork.Localization;
+using OrderedWork.UI.Layout;
 
 namespace OrderedWork.UI
 {
@@ -216,9 +217,8 @@ namespace OrderedWork.UI
             }
             else if (review.RestartRequired)
             {
-                lines.Add(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Review.RestartRequired",
-                    "Restart the game to apply the imported WorkType structure."));
+                lines.Add(UiRestartNotice.FormatText(
+                    UiRestartNotice.WorkTypeStructureProfile));
             }
             else
             {

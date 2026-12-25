@@ -212,8 +212,6 @@ namespace OrderedWork
             if (DrawSettingsSection(list, SettingsTabs.GeneralCoreSection,
                 ConfigText("OrderedWork.Config.General.GeneralSection", "General")))
             {
-                list.Label(ConfigText("OrderedWork.Config.General.RestartNotice",
-                    "Ordered Work (Core) - changes apply on restart."));
                 string version = Content != null && Content.ModMetaData != null
                     ? Content.ModMetaData.ModVersion
                     : ConfigText("OrderedWork.Config.General.Unknown", "unknown");
@@ -274,6 +272,7 @@ namespace OrderedWork
             if (DrawSettingsSection(list, SettingsTabs.GeneralDangerSection,
                 ConfigText("OrderedWork.Config.General.DangerSection", "Danger zone")))
             {
+                UiRestartNotice.Draw(list, UiRestartNotice.WorkTypeStructure);
                 list.Label(ConfigText("OrderedWork.Config.General.ResetInfo", "Reset the whole mod configuration across all tabs without touching pawn 1..N priorities."));
                 if (!confirmResetAll)
                 {

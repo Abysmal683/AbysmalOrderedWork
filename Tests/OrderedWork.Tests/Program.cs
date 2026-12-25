@@ -222,6 +222,8 @@ namespace OrderedWork.Tests
             Run("Global config delete requires confirmation writes recoverable backup and rejects invalid", TestGlobalConfigDeleteBackupAndConfirm);
             Run("Config profiles manager actions wiring review flow and localization stay connected", TestConfigProfilesManagerAndActionsWiring);
             Run("General WorkType structure relabel and structural behavior wiring stay connected", TestWorkTypeStructurePanelRelabel);
+            Run("Restart notice format helper and localization parity stay connected", TestRestartNoticeFormatAndLocalization);
+            Run("Restart warning covers structural controls and excludes live settings", TestRestartWarningPlacementAndLiveSettingsExclusion);
             Run("Equipment view layout keeps slot identity through rename and reorder", TestEquipmentViewLayout);
             Run("Equipment assignment rules normalize ids and override keys", TestEquipmentAssignmentRules);
             Run("Equipment pre-work allowlist excludes forced, utility and emergency jobs", TestEquipmentPreWorkRules);
@@ -23499,6 +23501,281 @@ namespace OrderedWork.Tests
             Assert(info.IndexOf("splits", StringComparison.Ordinal) >= 0
                     && info.IndexOf("Config profiles", StringComparison.Ordinal) >= 0,
                 "English WorkType structure info explains structural scope and Config profiles location");
+        }
+
+        private static void TestRestartNoticeFormatAndLocalization()
+        {
+            AssertEqual("Restart required to apply configuration: WorkType structure.",
+                ConfigTextRestart.Format(
+                    "Restart required to apply configuration: {0}.",
+                    "WorkType structure"));
+            AssertEqual("Necesario Reiniciar para aplicar la configuración: División/Fusión.",
+                ConfigTextRestart.Format(
+                    "Necesario Reiniciar para aplicar la configuración: {0}.",
+                    "División/Fusión"));
+            AssertEqual("Restart required to apply configuration.",
+                ConfigTextRestart.Format(
+                    "Restart required to apply configuration: {0}.", ""));
+            AssertEqual("Without placeholder", ConfigTextRestart.Format("Without placeholder", "Item"));
+            AssertEqual("WorkType structure, Split/Merge",
+                ConfigTextRestart.JoinItems(" WorkType structure ", "", null, "Split/Merge",
+                    "WorkType structure"));
+            AssertEqual("Restart required to apply configuration: WorkType structure, Split/Merge.",
+                ConfigTextRestart.Format(
+                    "Restart required to apply configuration: {0}.",
+                    ConfigTextRestart.JoinItems("WorkType structure", "Split/Merge")));
+            AssertEqual("OrderedWork.Config.RestartNotice.Format", ConfigTextRestart.FormatKey);
+
+            string root = FindRepoRoot();
+            string[] keys =
+            {
+                "OrderedWork.Config.RestartNotice.Format",
+                "OrderedWork.Config.RestartNotice.Tooltip",
+                "OrderedWork.Config.RestartNotice.Item.WorkTypeStructure",
+                "OrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile",
+                "OrderedWork.Config.RestartNotice.Item.SplitMerge",
+                "OrderedWork.Config.RestartNotice.Item.WorkTypeOrder",
+                "OrderedWork.Config.RestartNotice.Item.GiverOrder"
+            };
+            Dictionary<string, string> english = new Dictionary<string, string>();
+            Dictionary<string, string> spanish = new Dictionary<string, string>();
+            Dictionary<string, string> latin = new Dictionary<string, string>();
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Dictionary<string, string> target = language == "English"
+                    ? english
+                    : language == "Spanish" ? spanish : latin;
+                foreach (string key in keys)
+                {
+                    string start = "<" + key + ">";
+                    string end = "</" + key + ">";
+                    Assert(loc.IndexOf(start, StringComparison.Ordinal) >= 0,
+                        "restart localization " + language + " defines " + key);
+                    target[key] = Between(loc, start, end).Substring(start.Length);
+                    Assert(target[key].Trim().Length > 0,
+                        "restart localization " + language + " is non-empty for " + key);
+                }
+            }
+            AssertEqual("Restart required to apply configuration: {0}.",
+                english["OrderedWork.Config.RestartNotice.Format"]);
+            AssertEqual("Necesario Reiniciar para aplicar la configuración: {0}.",
+                spanish["OrderedWork.Config.RestartNotice.Format"]);
+            AssertEqual(spanish["OrderedWork.Config.RestartNotice.Format"],
+                latin["OrderedWork.Config.RestartNotice.Format"]);
+            AssertEqual("WorkType structure",
+                english["OrderedWork.Config.RestartNotice.Item.WorkTypeStructure"]);
+            AssertEqual("WorkType structure profile",
+                english["OrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile"]);
+            AssertEqual("Split/Merge",
+                english["OrderedWork.Config.RestartNotice.Item.SplitMerge"]);
+            AssertEqual("WorkType order and visibility",
+                english["OrderedWork.Config.RestartNotice.Item.WorkTypeOrder"]);
+            AssertEqual("WorkType giver order",
+                english["OrderedWork.Config.RestartNotice.Item.GiverOrder"]);
+
+            string englishLoc = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            string spanishLoc = File.ReadAllText(Path.Combine(root, "Languages", "Spanish",
+                "Keyed", "OrderedWork.xml"));
+            string structureInfo = Between(englishLoc,
+                "<OrderedWork.Config.WorkTypeStructure.Info>",
+                "</OrderedWork.Config.WorkTypeStructure.Info>");
+            Assert(structureInfo.IndexOf("restart", StringComparison.OrdinalIgnoreCase) >= 0,
+                "WorkType structure info states restart is required");
+            string profilesInfo = Between(englishLoc,
+                "<OrderedWork.Config.GlobalConfig.Profiles.Info>",
+                "</OrderedWork.Config.GlobalConfig.Profiles.Info>");
+            Assert(profilesInfo.IndexOf("restart", StringComparison.OrdinalIgnoreCase) >= 0,
+                "Config profiles manager info states restart is required");
+            string globalInfo = Between(englishLoc,
+                "<OrderedWork.Config.GlobalConfig.Info>",
+                "</OrderedWork.Config.GlobalConfig.Info>");
+            Assert(globalInfo.IndexOf("restart", StringComparison.OrdinalIgnoreCase) >= 0,
+                "Config profiles section info states restart is required");
+            string structureInfoEs = Between(spanishLoc,
+                "<OrderedWork.Config.WorkTypeStructure.Info>",
+                "</OrderedWork.Config.WorkTypeStructure.Info>");
+            Assert(structureInfoEs.IndexOf("reiniciar", StringComparison.OrdinalIgnoreCase) >= 0,
+                "Spanish WorkType structure info states restart is required");
+        }
+
+        private static void TestRestartWarningPlacementAndLiveSettingsExclusion()
+        {
+            string root = FindRepoRoot();
+            string helperPath = Path.Combine(root, "Source", "UI", "Layout",
+                "UiRestartNotice.cs");
+            string coreHelperPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "ConfigTextRestart.cs");
+            string generalTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GeneralTab.cs");
+            string profilesPanelPath = Path.Combine(root, "Source", "Mod", "Panels",
+                "ProfilesPanel.cs");
+            string splitMergePath = Path.Combine(root, "Source", "Mod", "SplitMerge",
+                "SplitMergePanel.cs");
+            string workOrderPath = Path.Combine(root, "Source", "Mod", "Panels",
+                "WorkOrderRulesPanel.cs");
+            string orderEditorPath = Path.Combine(root, "Source", "Mod", "Panels",
+                "OrderEditorPanel.cs");
+            string rulesTabPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.RulesTab.cs");
+            string globalConfigPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.GlobalConfig.cs");
+            string profilesDialogPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigProfiles.cs");
+            string confirmPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigConfirm.cs");
+            string globalUiPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalConfigUi.cs");
+            foreach (string path in new[]
+            {
+                helperPath, coreHelperPath, generalTabPath, profilesPanelPath,
+                splitMergePath, workOrderPath, orderEditorPath, rulesTabPath,
+                globalConfigPath, profilesDialogPath, confirmPath, globalUiPath
+            })
+            {
+                Assert(File.Exists(path), "restart notice source file exists: " + path);
+            }
+
+            string coreHelper = File.ReadAllText(coreHelperPath);
+            foreach (string markerText in new[]
+            {
+                "ConfigTextRestart",
+                "OrderedWork.Config.RestartNotice.Format",
+                "OrderedWork.Config.RestartNotice.Item.WorkTypeStructure",
+                "OrderedWork.Config.RestartNotice.Item.SplitMerge",
+                "OrderedWork.Config.RestartNotice.Item.WorkTypeOrder",
+                "OrderedWork.Config.RestartNotice.Item.GiverOrder",
+                "Format(",
+                "JoinItems(",
+                "namespace OrderedWork.Core"
+            })
+            {
+                Assert(coreHelper.IndexOf(markerText, StringComparison.Ordinal) >= 0,
+                    "restart format helper marker exists: " + markerText);
+            }
+            Assert(coreHelper.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && coreHelper.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && coreHelper.IndexOf("using UnityEngine", StringComparison.Ordinal) < 0,
+                "restart format helper stays pure Core");
+
+            string helper = File.ReadAllText(helperPath);
+            foreach (string markerText in new[]
+            {
+                "UiRestartNotice",
+                "UiColors.WarningText",
+                "TooltipHandler.TipRegion",
+                "OrderedWorkText.T",
+                "ConfigTextRestart.FormatKey",
+                "ConfigTextRestart.TooltipKey",
+                "WorkTypeStructure",
+                "WorkTypeStructureProfile",
+                "SplitMerge",
+                "WorkTypeOrder",
+                "GiverOrder",
+                "Draw(",
+                "DrawMessage("
+            })
+            {
+                Assert(helper.IndexOf(markerText, StringComparison.Ordinal) >= 0,
+                    "shared restart warning marker exists: " + markerText);
+            }
+
+            string generalTab = File.ReadAllText(generalTabPath);
+            Assert(generalTab.IndexOf("SettingsTabs.GeneralWorkTypeStructureSection",
+                        StringComparison.Ordinal) >= 0
+                    && generalTab.IndexOf("profilesPanel.Draw", StringComparison.Ordinal) >= 0
+                    && generalTab.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0,
+                "General WorkType structure and Danger sections show the restart warning");
+            Assert(generalTab.IndexOf("OrderedWork.Config.General.RestartNotice",
+                        StringComparison.Ordinal) < 0,
+                "General tab no longer labels every live setting as restart-backed");
+
+            string profilesPanel = File.ReadAllText(profilesPanelPath);
+            Assert(profilesPanel.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0
+                    && profilesPanel.IndexOf("UiRestartNotice.WorkTypeStructure",
+                        StringComparison.Ordinal) >= 0
+                    && profilesPanel.IndexOf("OrderedWork.Config.WorkTypeStructure.Info",
+                        StringComparison.Ordinal) >= 0,
+                "ProfilesPanel status/info shows the WorkType structure restart warning");
+
+            string splitMerge = File.ReadAllText(splitMergePath);
+            Assert(splitMerge.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0
+                    && splitMerge.IndexOf("UiRestartNotice.SplitMerge",
+                        StringComparison.Ordinal) >= 0
+                    && splitMerge.IndexOf("OrderedWork.Config.SplitMerge.Info",
+                        StringComparison.Ordinal) >= 0,
+                "Split/Merge panel header shows the Split/Merge restart warning");
+            foreach (string markerText in new[]
+            {
+                "SplitMergePanel.Split.cs",
+                "SplitMergePanel.Merge.cs",
+                "SplitMergePanel.Persistence.cs"
+            })
+            {
+                Assert(File.Exists(Path.Combine(root, "Source", "Mod", "SplitMerge", markerText)),
+                    "Split/Merge partial stays present: " + markerText);
+            }
+
+            string workOrder = File.ReadAllText(workOrderPath);
+            Assert(workOrder.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0
+                    && workOrder.IndexOf("UiRestartNotice.WorkTypeOrder",
+                        StringComparison.Ordinal) >= 0,
+                "WorkOrderRulesPanel shows the WorkType order/visibility restart warning");
+
+            string orderEditor = File.ReadAllText(orderEditorPath);
+            Assert(orderEditor.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0
+                    && orderEditor.IndexOf("UiRestartNotice.GiverOrder",
+                        StringComparison.Ordinal) >= 0,
+                "OrderEditorPanel shows the giver order restart warning");
+
+            string rulesTab = File.ReadAllText(rulesTabPath);
+            Assert(rulesTab.IndexOf("OrderedWork.Config.Rules.RestartNotice",
+                        StringComparison.Ordinal) < 0
+                    && rulesTab.IndexOf("OrderedWork.Config.Rules.RestartApply",
+                        StringComparison.Ordinal) < 0,
+                "WorkType tab removes broad restart notices from live settings");
+
+            string globalConfig = File.ReadAllText(globalConfigPath);
+            Assert(globalConfig.IndexOf("UiRestartNotice.Draw", StringComparison.Ordinal) >= 0
+                    && globalConfig.IndexOf("UiRestartNotice.WorkTypeStructureProfile",
+                        StringComparison.Ordinal) >= 0
+                    && globalConfig.IndexOf("UiRestartNotice.FormatText",
+                        StringComparison.Ordinal) >= 0
+                    && globalConfig.IndexOf("OrderedWork.Config.GlobalConfig.RestartRequired",
+                        StringComparison.Ordinal) >= 0,
+                "Advanced Config profiles section and confirmation show the restart warning");
+
+            string profilesDialog = File.ReadAllText(profilesDialogPath);
+            Assert(profilesDialog.IndexOf("UiRestartNotice.Draw",
+                        StringComparison.Ordinal) >= 0
+                    && profilesDialog.IndexOf("UiRestartNotice.WorkTypeStructureProfile",
+                        StringComparison.Ordinal) >= 0,
+                "Config profiles manager shows the WorkType structure profile restart warning");
+
+            string confirm = File.ReadAllText(confirmPath);
+            Assert(confirm.IndexOf("UiRestartNotice.DrawMessage", StringComparison.Ordinal) >= 0,
+                "Global config confirmation renders the restart notice as a warning-colored line");
+
+            string globalUi = File.ReadAllText(globalUiPath);
+            Assert(globalUi.IndexOf("UiRestartNotice.FormatText", StringComparison.Ordinal) >= 0,
+                "Global config review fallback uses the shared restart warning format");
+
+            foreach (string liveRelative in new[]
+            {
+                Path.Combine("Source", "Mod", "OrderedWorkMod.Equipment.cs"),
+                Path.Combine("Source", "Mod", "OrderedWorkMod.WorkTypeClothing.cs"),
+                Path.Combine("Source", "UI", "Dialogs", "Dialog_SchedulePreset.cs"),
+                Path.Combine("Source", "UI", "Dialogs", "Dialog_FocusPreset.cs"),
+                Path.Combine("Source", "UI", "Dialogs", "Dialog_WorkPreset.cs"),
+                Path.Combine("Source", "Mod", "OrderedWorkMod.SettingsTabs.cs")
+            })
+            {
+                string liveText = File.ReadAllText(Path.Combine(root, liveRelative));
+                Assert(liveText.IndexOf("UiRestartNotice", StringComparison.Ordinal) < 0,
+                    "live settings surface has no restart warning: " + liveRelative);
+            }
         }
 
         private static string Between(string text, string startMarker, string endMarker)

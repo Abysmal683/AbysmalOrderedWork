@@ -34,6 +34,7 @@ namespace OrderedWork
                     "OrderedWork.Config.GlobalConfig.Path",
                     "Fixed folder: {0} (*.owconfig.json)"),
                 WorkConfigPaths.GlobalConfigDirectory));
+            UiRestartNotice.Draw(list, UiRestartNotice.WorkTypeStructureProfile);
             if (UiButtonBar.Button(list.GetRect(UiSpacing.ControlHeight),
                 ConfigText("OrderedWork.Config.GlobalConfig.OpenProfiles",
                     "Open config profile manager"), true,
@@ -54,7 +55,9 @@ namespace OrderedWork
                 ConfigText("OrderedWork.Config.GlobalConfig.Import",
                     "Import config profile"), true,
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportTip",
-                    "List every global config snapshot found in the fixed folder, choose a valid one and replace all global configuration after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.")))
+                    "List every global config snapshot found in the fixed folder, choose a valid one and replace all global configuration after a destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.")
+                + " " + ConfigText("OrderedWork.Config.GlobalConfig.RestartRequired",
+                    "Restart the game to apply the imported WorkType structure.")))
             {
                 RequestImportGlobalConfig();
             }
@@ -201,11 +204,9 @@ namespace OrderedWork
             }
             GlobalConfigReview review =
                 GlobalConfigService.BuildGlobalConfigReview(read, entry.Name);
-            string restartNotice = review.RestartRequired
-                ? ConfigText("OrderedWork.Config.GlobalConfig.RestartRequired",
-                    "Restart the game to apply the imported WorkType structure.")
-                : ConfigText("OrderedWork.Config.GlobalConfig.Review.LiveApply",
-                    "Settings and libraries apply live; structural WorkType changes apply after restart.");
+            string? restartNotice = review.RestartRequired
+                ? UiRestartNotice.FormatText(UiRestartNotice.WorkTypeStructureProfile)
+                : null;
             Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
                 ConfigText("OrderedWork.Config.GlobalConfig.ImportConfirmTitle",
                     "Apply configuration profile (destructive)"),
@@ -234,8 +235,7 @@ namespace OrderedWork
             }
             Messages.Message(ConfigText("OrderedWork.Config.GlobalConfig.ImportSuccess",
                     "Global config imported.") + " "
-                + ConfigText("OrderedWork.Config.GlobalConfig.RestartRequired",
-                    "Restart the game to apply the imported WorkType profile."),
+                + UiRestartNotice.FormatText(UiRestartNotice.WorkTypeStructureProfile),
                 MessageTypeDefOf.TaskCompletion, false);
             string warnings = BuildGlobalConfigWarningSummary(result.Warnings);
             if (warnings.Length > 0)

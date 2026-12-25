@@ -98,9 +98,8 @@ namespace OrderedWork.UI
         private static float FooterHeight()
         {
             return PresetDialogMetrics.ActionRowHeight * 2f
-                + PresetDialogMetrics.Gap * 2f
-                + PresetDialogMetrics.MessageRowHeight * 2f
-                + PresetDialogMetrics.Gap;
+                + PresetDialogMetrics.Gap * 4f
+                + PresetDialogMetrics.MessageRowHeight * 3f;
         }
 
         private static string SelectRequiredText()
@@ -243,6 +242,12 @@ namespace OrderedWork.UI
                 infoRow.y - PresetDialogMetrics.Gap
                     - PresetDialogMetrics.MessageRowHeight,
                 content.width, PresetDialogMetrics.MessageRowHeight);
+            Rect warningRow = new Rect(content.x,
+                noticeRow.y - PresetDialogMetrics.Gap
+                    - PresetDialogMetrics.MessageRowHeight,
+                content.width, PresetDialogMetrics.MessageRowHeight);
+            UiRestartNotice.Draw(warningRow,
+                UiRestartNotice.WorkTypeStructureProfile);
             UiPresetDialog.DrawMessage(infoRow, info);
             string selectRequired = SelectRequiredText();
             string displayNotice = notice;

@@ -1,0 +1,139 @@
+# Safe mod uninstall / cleanup audit and proposal
+
+Status: Audit complete — findings and cleanup proposal pending user approval; no cleanup code implemented.
+
+Date: 2026-12-24
+
+Source: Follow-up to `odd/tasks/config-profiles-consolidation.md` (Option A config profiles). This batch is docs/audit only: it adds restart-required warning labels and records the uninstall safety audit plus a proposed two-stage cleanup design. It does **not** implement any cleanup button, command, file deletion or save mutation.
+
+## 1. Audit — what Ordered Work persists or patches
+
+### 1.1 Global installation files (`Config/OrderedWork`, fixed folder)
+
+Resolved from `GenFilePaths.ConfigFolderPath` by `WorkConfigPaths.RootDirectory` (`Source/Config/WorkConfigPaths.cs`):
+
+```text
+<Config folder>/OrderedWork/
+  active-profile.txt              selected structural WorkType profile name
+  reference.json                  captured vanilla/original WorkType structure reference
+  *.owconfig.json                 named full global configuration profiles (schema 1)
+                                  (default/legacy slot: global-config.owconfig.json)
+  profiles/
+    <name>.json                   structural WorkType profiles (splits/merges/labels/order/givers)
+    <name>.pending.json           pending structural edits applied at next startup
+  EquipmentSets/                  global equipment set library (schema 3 records + .bak files)
+  schedules/                      global schedule preset library (schema 1..2 records)
+  focus/                          global hourly focus preset library (schema 1 records)
+  WorkPresets/                    global work preset library (schema 1..2 records)
+  backups/
+    global-config-<stamp>.owconfig.json           pre-import full global config backups
+    global-config-deleted-<name>-<stamp>.owconfig.json  pre-delete recoverable profile backups
+    import-<stamp>.owcfg.json                     pre-import library transfer backups
+    <name>.<stamp>.json                           profile overwrite backups
+  zones/                          legacy folder; no longer read or written (Round 50 removed
+                                  ZoneDefinitionStore). Leftovers are harmless.
+  *.bak / *.tmp                   atomic-write recovery files beside their records
+```
+
+All these files are installation-global, never per-save. They are plain JSON/text and contain no secrets, credentials or absolute paths.
+
+### 1.2 ModSettings XML
+
+`Mod_OrderedWork_OrderedWorkMod.xml` in the RimWorld Config folder (written by RimWorld for `OrderedWorkSettings : ModSettings`). Persists live/global settings:
+
+- General/UI: `autoRecommendNewColony`, `keepDestroyedPawnOrders`, `allowEmptyOrigin`, `workControlHeight`, `workControlDragSlotBody`, `workControlZoneColumn`, `workControlZoneColumnVersion`, `uiRefreshIntervalTicks`, log categories.
+- Schedule/focus: `focusPlanningEnabled`, `focusPriorityColumns`, pins/passion weights, `autoImportSchedulerMode`/`List`, `autoImportFocusMode`/`List`.
+- Equipment: `equipmentEnabled`, search radius/whole map/anchor settings/overlap warning/debug overlay/drag slot body, `equipmentPrimaryMode`, `huntingWeaponMode`, `lockManualPrimary`, `qualityColors`, Tags auto-import mode/list/include-WorkTypes, `workTypeClothingTags` template.
+- WorkType/UI: `prioritizeLowSkillPassion`, `workTypeColors`, `skillTintColors`.
+- Zones: `zoneSystemEnabled`, `safeZoneModuleEnabled`, `safeZonesEnabled`, five safe-zone weights.
+
+Unknown/absent legacy keys are ignored; current writes only current keys. Deleting this XML resets all mod settings to defaults on next start.
+
+### 1.3 Save data (`OrderedWorkGameComponent`, Scribe)
+
+Scribed inside the colony `.rws` save as the `OrderedWorkGameComponent` `GameComponent` and nested `IExposable` records (`Source/Game/OrderedWorkGameComponent.cs`, `PawnWorkOrder.cs`, `DressingAnchorSettings.cs`, `PolicyModels.cs`, `SaveEquipmentConfig.cs`, `SaveScheduleConfig.cs`, `SaveFocusConfig.cs`):
+
+- `entries[]`: one `PawnWorkOrder` per edited pawn (policy schema 10): pawn reference/id, per-pawn `workTypeOrder`, `workOverrides`, `workGiverOrders`, `schedulePresetId`, `scheduleOverrides`, `hourFocusOverrides`, normal-zone shared/per-map fields (`zones`, `hasSharedNormalZone`, `sharedNormalZoneUnrestricted`, `sharedNormalZoneArea`), per-map safe-zone own lists (`safeZoneMapLists`) and restore memory (`safeZoneRestore`), equipment role set ids (`mandatoryEquipmentSetIds`/`emergencyEquipmentSetIds`/`principalEquipmentSetIds`), `equipmentOverrides`, `inventoryOrder`, `inventoryGroups`, and additive `pendingWorkRestore`.
+- `dressingAnchors[]`: anchor map id, thing id, radius, WorkType list.
+- Shared safe-zone config: `safeZoneNames`, `safeZoneDefaultEnabled`, per-map `safeZoneMapOverrides`.
+- Save-local `initialized` marker and additive config blocks:
+  - `saveEquipmentConfig`: `schemaVersion`, `initialized`, local `equipmentSets[]`, `workTypeEquipmentSetMap[]`, `workTypeClothingTagFallbacks[]`.
+  - `saveScheduleConfig`: `schemaVersion`, `initialized`, local `schedulePresets[]`.
+  - `saveFocusConfig`: `schemaVersion`, `initialized`, local `focusPresets[]`.
+
+### 1.4 Vanilla-owned data touched
+
+No permanent vanilla installation files are mutated. During gameplay the mod intentionally drives vanilla game state through public/patched APIs:
+
+- **Vanilla zones/areas**: `Map.areaManager` Home and player `Area_Allowed` areas are the zone identity. The Zone Manager creates/renames/recolors/deletes allowed areas through vanilla `AreaManager`/`Area` APIs and writes the area's cells/color/label into normal vanilla map data. These areas remain vanilla data in the save and stay visible/usable after removing the mod.
+- **Vanilla timetable**: `ScheduleAdapter` writes `Pawn.timetable` slots/presets directly; manual/preset timetable edits persist in the save as vanilla timetable state.
+- **Vanilla work priorities**: Harmony patches and `WorkOrderService` read/apply `Pawn_WorkSettings` priorities and reorder WorkGivers in the vanilla work cache; priorities remain vanilla pawn state. The mod's own per-pawn order/overrides are the `OrderedWorkGameComponent` data above.
+- **Vanilla apparel/inventory/things and jobs**: equipment execution queues vanilla jobs (`Wear`, `Equip`, `RemoveApparel`, `TakeInventory`, containers/outfit stands) and therefore changes worn apparel, pawn inventory, dropped/stored items and job queues as normal vanilla game state. No custom equipment inventory is hidden from vanilla saves beyond the mod's config records.
+- **Vanilla UI/patch surfaces**: Harmony patches (`OrderedWorkHarmony`, hidden WorkType patches, Work tab/giver order/column generator, equipment gizmo/pre-work/autonomy/optimize-apparel safety/hunting melee, Simple Sidearms lock, inspect tab, dressing anchor gizmo, preview map/finalize close patches) are runtime only and disappear with the assembly.
+
+### 1.5 Runtime dynamic WorkTypes and Harmony patches
+
+- `DynamicWorkTypeFactory` (`[StaticConstructorOnStartup]` via `OrderedWorkStartup`) creates runtime `WorkTypeDef` / `PawnColumnDef` entries for `OrderedWork_*` split WorkTypes from the active/pending structural profile (`ApplyProfile`/`ApplyProfileNow`). They are **not** XML defs on disk; they are recreated from JSON at startup and disappear when the profile is not applied. Split names can still be referenced as text in saved per-pawn entries/orders/profile JSON.
+- `OrderedWorkStartup` also patches WorkType labels/descriptions/visibility/naturalPriority and giver WorkType/priorityInType at startup; structural changes are therefore restart-backed.
+- Harmony patches are applied at startup under Harmony id `nightmare123487.OrderedWork`; removing the mod unloads them.
+
+## 2. Risk assessment for removing the mod
+
+| Area | Removing mod without cleanup | Risk level |
+|---|---|---|
+| `Config/OrderedWork` global files | Harmless leftovers on disk. Reinstalling the mod later reuses old profiles/config/libraries/backups; stale `active-profile.txt`/`reference.json` may silently restore old structural settings on reinstall. | Low (disk space trivial; stale config surprise on reinstall) |
+| ModSettings XML `Mod_OrderedWork_OrderedWorkMod.xml` | Harmless leftover; reinstall reuses old settings. Deleting it resets settings to defaults. | Low |
+| Colony save loading without mod | RimWorld may warn about the missing mod/`OrderedWorkGameComponent` and unresolved defNames/WorkTypeDefs for split `OrderedWork_*` WorkTypes and any mod-owned references. Vanilla pawn work settings/timetable/areas remain, but split WorkType columns/orders may be missing or show unknown entries. | Medium |
+| Vanilla zones/areas | Remain in the map and are visible/editable in vanilla after removal; no deletion needed. Previously assigned pawn zones remain vanilla restrictions. | Low |
+| Vanilla timetable/work priorities/apparel/inventory | Remain as ordinary vanilla save state; equipment/timetable changes already applied stay applied. | Low |
+| Vanilla installation files | None are permanently mutated; no vanilla defs/XML/assemblies are edited. | None |
+| Harmony patches | Unload with the mod; no persistent patch files. | None |
+
+**Conclusion:** removing the mod does not corrupt vanilla installation files or delete saves/maps. The main risk is save-load warnings/dangling references when a save used split `OrderedWork_*` WorkTypes or mod-owned per-pawn data, plus stale global config on reinstall. Recommended before removal:
+
+1. Back up the colony save(s) and the whole `Config/OrderedWork` folder (and optionally `Mod_OrderedWork_OrderedWorkMod.xml`).
+2. In-game, revert structural changes before removing the mod: use `General → Danger zone → Reset config mod all` or Split/Merge revert/delete actions so the active WorkType structure matches `reference.json`/vanilla (no `OrderedWork_*` splits or custom givers/order), save, and restart so startup applies the reference structure. Keep a global config profile export if you want to restore custom configuration later.
+3. Close RimWorld, then remove/disable the mod folder.
+4. Optionally delete only the leftover mod files manually while the game is closed (never delete saves or maps):
+   - `<RimWorld Config folder>/OrderedWork/` (the whole `Config/OrderedWork` folder: profiles, reference, active-profile, `*.owconfig.json`, libraries, backups, legacy `zones/`).
+   - `<RimWorld Config folder>/Mod_OrderedWork_OrderedWorkMod.xml`.
+5. Do not delete `.rws` saves or map files. If a clean save is needed, load the cleaned save once without the mod, review the vanilla Work tab/timetable/zones, and save a copy.
+
+## 3. Cleanup proposal (not implemented — requires user approval)
+
+No cleanup button, command or destructive file deletion is implemented in this task. If approved, propose two explicit actions, each requiring blocking confirmation and a recoverable backup, with preview/disabled-state safety and no silent cleanup:
+
+### Proposal A — Outside save / main menu: `Clean global files`
+
+- Location: Config Mod → **Advanced → Config profiles** (or a dedicated safe-cleanup sub-section), enabled only when no colony save is loaded (main menu/outside game).
+- Disabled/inactive while a save is loaded with a clear tooltip ("Unload the colony save before cleaning global files to avoid live configuration inconsistency").
+- Scope: backs up and then removes only the mod's global installation files: the fixed `Config/OrderedWork` tree and `Mod_OrderedWork_OrderedWorkMod.xml`. It must never touch saves, vanilla config, other mods or the RimWorld installation.
+- Behavior:
+  1. Show exact paths/targets and counts (profiles, libraries, backups) in a review line; require a blocking destructive confirmation naming the targets.
+  2. Write a recoverable backup first (proposal: sibling fixed folder `<Config folder>/OrderedWork-cleanup-backup-<yyyyMMddHHmmss>/` containing the copied `OrderedWork` tree and ModSettings XML; collision-free suffix; backup failure aborts with zero deletion). Keep backup retained (no automatic pruning) or let the user delete it manually later.
+  3. Delete/clear only after successful backup; reset in-memory config caches; report result. Failure part-way must report exactly what was backed up/removed and never claim full success.
+  4. Reinstall behavior: with backups outside `OrderedWork`, a fresh install starts with defaults; the user can manually restore the backup folder if desired.
+- Prerequisites/risks: fixed folder only; no arbitrary paths/traversal; safe outside game only; must invalidate caches; must not delete `.rws` saves or map data; must not run during a loaded save.
+
+### Proposal B — Inside save: `Remove Ordered Work data from this save`
+
+- Location: Config Mod → **General → Danger zone** (or Advanced cleanup section), enabled only when a colony save is loaded.
+- Scope: clears only this save's Ordered Work `GameComponent` data and restores mod-owned structures to vanilla/reference; never deletes the save file, vanilla zones/areas, vanilla timetable, pawns, items or map data.
+- Behavior:
+  1. Show a destructive review naming the current save and exactly what will be cleared: per-pawn entries (orders, overrides, anchors, equipment/inventory groups and overrides, pending restore), shared/per-map safe-zone config and restore memory, save-local equipment/schedule/focus libraries/fallbacks, and active structural profile back to vanilla/reference (no `OrderedWork_*` splits/givers/order/visibility).
+  2. Require a blocking confirmation and write a recoverable backup first: copy the save file or write a backup snapshot of the mod component/settings/profile under the fixed `Config/OrderedWork/backups/` with a timestamped collision-free name; backup failure aborts with zero mutation. Recommend saving a copy and restarting after cleanup so runtime-generated `OrderedWork_*` WorkTypes and Work tab columns disappear and vanilla structure is rebuilt.
+  3. Clear the `OrderedWorkGameComponent` entries/local configs/anchors/safe overrides and write/apply the reference profile (or select reference-backed profile) so the next startup does not recreate split WorkTypes; release/restore managed safe-zone restrictions to valid vanilla/normal areas without deleting any vanilla zone/area; leave vanilla timetable/work priorities/areas valid (restore from `safeZoneRestore` where present, otherwise clear mod override only).
+  4. Keep the save file and vanilla areas; after cleanup, advise saving a copy and restarting RimWorld to drop runtime dynamic defs. A second cleanup run must be idempotent/no-op.
+- Risks to document: in-progress jobs/queued mod intents may be cancelled; split WorkType references in existing save data need normalization/removal before restart; running cleanup while the game is active leaves runtime defs until restart; backup location must be outside the live config tree or clearly named; rollback on partial failure must preserve data.
+
+### Implementation plan for approval (tests/config/localization first)
+
+1. **Pure Core rules/tests first** (no RimWorld/IO): cleanup eligibility (outside save vs loaded save), confirmation requirement, fixed target list/validation (no traversal), backup naming/collision, zero mutation on invalid/unconfirmed/backup failure, save cleanup plan enumerating exact component fields and preserving vanilla zones/save file, idempotent second run, reference/profile revert plan.
+2. **Adapters/UI**: outside-save action disabled while `Current.Game != null`; in-save action disabled outside save; blocking confirmations naming targets/save; backup success/failure alerts/logs; no per-frame work; cache invalidation after success; no cleanup code until approved.
+3. **Tests/source guards**: RED/GREEN Core tests, UI wiring/disabled-state/confirmation/backup-failure tests, source guards proving no `File.Delete`/save deletion outside allowed cleanup paths and no vanilla area deletion.
+4. **Config/localization**: EN/ES/ES-LatAm parity for section titles, buttons, disabled tooltips, confirmation titles/messages/buttons, backup/success/failure/restart notices; update docs/tasks/test counts.
+5. **Runtime validation**: unload/load save transitions, backup files present/inspectable, reinstall behavior, save copy still loadable, vanilla zones/areas visible and intact, split WorkTypes gone after restart.
+
+## Approval requested
+
+Please approve, decline or narrow Proposal A and/or Proposal B before any cleanup implementation. No cleanup code will be added until the user approves the destructive scope, backup location/naming, confirmation copy and save/global cleanup boundaries.

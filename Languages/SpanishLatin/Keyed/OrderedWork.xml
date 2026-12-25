@@ -1086,7 +1086,7 @@
   <OrderedWork.Focus.Transfer.Error.BackupFailed>No se pudo escribir la copia de seguridad previa a la importación.</OrderedWork.Focus.Transfer.Error.BackupFailed>
   <OrderedWork.Focus.Transfer.Error.Failed>La operación falló.</OrderedWork.Focus.Transfer.Error.Failed>
   <OrderedWork.Config.GlobalConfig.Section>Perfiles de configuración</OrderedWork.Config.GlobalConfig.Section>
-  <OrderedWork.Config.GlobalConfig.Info>Los perfiles de configuración son copias portátiles completas de toda la configuración global de Ordered Work para esta instalación, nunca de la partida actual: ModSettings, perfiles de estructura de WorkTypes y las bibliotecas globales de equipamiento, horarios, foco y trabajo. Guardar/Actualizar/Exportar escribe un perfil .owconfig.json con nombre en la carpeta fija; Aplicar/Cargar muestra primero una revisión/diff, pide confirmación destructiva, guarda una copia de seguridad y reemplaza toda la configuración global de forma todo-o-nada. La partida actual y sus bibliotecas locales nunca cambian; los cambios estructurales de WorkTypes se aplican tras reiniciar el juego.</OrderedWork.Config.GlobalConfig.Info>
+  <OrderedWork.Config.GlobalConfig.Info>Los perfiles de configuración son copias portátiles completas de toda la configuración global de Ordered Work para esta instalación, nunca de la partida actual: ModSettings, perfiles de estructura de WorkTypes y las bibliotecas globales de equipamiento, horarios, foco y trabajo. Guardar/Actualizar/Exportar escribe un perfil .owconfig.json con nombre en la carpeta fija; Aplicar/Cargar muestra primero una revisión/diff, pide confirmación destructiva, guarda una copia de seguridad y reemplaza toda la configuración global de forma todo-o-nada. La partida actual y sus bibliotecas locales nunca cambian; es necesario reiniciar para aplicar cambios estructurales de WorkTypes.</OrderedWork.Config.GlobalConfig.Info>
   <OrderedWork.Config.GlobalConfig.Path>Carpeta fija: {0} (*.owconfig.json)</OrderedWork.Config.GlobalConfig.Path>
   <OrderedWork.Config.GlobalConfig.OpenProfiles>Abrir gestor de perfiles de configuración</OrderedWork.Config.GlobalConfig.OpenProfiles>
   <OrderedWork.Config.GlobalConfig.OpenProfilesTip>Lista todos los perfiles de configuración con nombre en la carpeta fija y permite Guardar, Actualizar, Revisar/Aplicar, Eliminar, Importar o Exportar. Aplicar siempre muestra una revisión/diff y pide confirmación; la partida actual nunca se toca.</OrderedWork.Config.GlobalConfig.OpenProfilesTip>
@@ -1134,7 +1134,7 @@
   <OrderedWork.Config.GlobalConfig.ImportPicker.Empty>No se encontraron perfiles de configuración en {0}.</OrderedWork.Config.GlobalConfig.ImportPicker.Empty>
   <OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Haz clic o pulsa Intro para revisar y aplicar este perfil.</OrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
   <OrderedWork.Config.GlobalConfig.Profiles.Title>Perfiles de configuración</OrderedWork.Config.GlobalConfig.Profiles.Title>
-  <OrderedWork.Config.GlobalConfig.Profiles.Info>Perfiles completos de configuración global (ModSettings, perfiles de estructura de WorkTypes y bibliotecas globales) solo en la carpeta fija; la partida actual y las bibliotecas locales nunca cambian. Aplicar muestra primero una revisión/diff y pide confirmación; los cambios estructurales de WorkTypes se aplican tras reiniciar.</OrderedWork.Config.GlobalConfig.Profiles.Info>
+  <OrderedWork.Config.GlobalConfig.Profiles.Info>Perfiles completos de configuración global (ModSettings, perfiles de estructura de WorkTypes y bibliotecas globales) solo en la carpeta fija; la partida actual y las bibliotecas locales nunca cambian. Aplicar muestra primero una revisión/diff y pide confirmación; es necesario reiniciar para aplicar cambios estructurales de WorkTypes, mientras el resto de ajustes y bibliotecas se aplican en vivo.</OrderedWork.Config.GlobalConfig.Profiles.Info>
   <OrderedWork.Config.GlobalConfig.Profiles.Empty>No se encontraron perfiles de configuración en la carpeta fija.</OrderedWork.Config.GlobalConfig.Profiles.Empty>
   <OrderedWork.Config.GlobalConfig.Profiles.Hint>Haz clic para seleccionar; doble clic para revisar y aplicar.</OrderedWork.Config.GlobalConfig.Profiles.Hint>
   <OrderedWork.Config.GlobalConfig.Profiles.SelectRequired>Selecciona primero un perfil de configuración.</OrderedWork.Config.GlobalConfig.Profiles.SelectRequired>
@@ -1273,7 +1273,7 @@
   <OrderedWork.GlobalFocus.Editor.PickChoose>Elegir</OrderedWork.GlobalFocus.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Editor.PickFull>Esta hora ya tiene el máximo de {0} entradas.</OrderedWork.GlobalFocus.Editor.PickFull>
   <OrderedWork.Config.General.WorkTypeStructureSection>Estructura de WorkTypes</OrderedWork.Config.General.WorkTypeStructureSection>
-  <OrderedWork.Config.WorkTypeStructure.Info>Solo estructura interna/experta de WorkTypes: divisiones, fusiones, etiquetas, palabras de acción, descripciones, orden, WorkGivers y referencia (los cambios pendientes se aplican al reiniciar). Los perfiles completos de configuración del mod (ajustes + estructura de WorkTypes + bibliotecas globales) están en Avanzado → Perfiles de configuración.</OrderedWork.Config.WorkTypeStructure.Info>
+  <OrderedWork.Config.WorkTypeStructure.Info>Solo estructura interna/experta de WorkTypes: divisiones, fusiones, etiquetas, palabras de acción, descripciones, orden, WorkGivers y referencia. Reiniciar es obligatorio para esta configuración; los cambios pendientes se aplican en el próximo arranque. Los perfiles completos de configuración del mod (ajustes + estructura de WorkTypes + bibliotecas globales) están en Avanzado → Perfiles de configuración.</OrderedWork.Config.WorkTypeStructure.Info>
   <OrderedWork.Config.WorkTypeStructure.Active>Estructura de WorkTypes activa: {0}</OrderedWork.Config.WorkTypeStructure.Active>
   <OrderedWork.Config.WorkTypeStructure.ListError>No se pudieron listar las estructuras de WorkTypes: {0}</OrderedWork.Config.WorkTypeStructure.ListError>
   <OrderedWork.Config.WorkTypeStructure.Selected>Seleccionado {0}. Se aplicará al próximo arranque.</OrderedWork.Config.WorkTypeStructure.Selected>
@@ -1288,4 +1288,11 @@
   <OrderedWork.Config.WorkTypeStructure.Saved>Guardado {0}.json</OrderedWork.Config.WorkTypeStructure.Saved>
   <OrderedWork.Config.WorkTypeStructure.FailedSave>No se pudo guardar {0}.json</OrderedWork.Config.WorkTypeStructure.FailedSave>
   <OrderedWork.Config.WorkTypeStructure.Empty>No hay estructuras de WorkTypes guardadas.</OrderedWork.Config.WorkTypeStructure.Empty>
+  <OrderedWork.Config.RestartNotice.Format>Necesario Reiniciar para aplicar la configuración: {0}.</OrderedWork.Config.RestartNotice.Format>
+  <OrderedWork.Config.RestartNotice.Tooltip>Es necesario reiniciar para aplicar esta configuración estructural (estructura de WorkTypes, divisiones/fusiones, orden, visibilidad, WorkGivers o perfiles de configuración). Los ajustes en vivo se aplican de inmediato.</OrderedWork.Config.RestartNotice.Tooltip>
+  <OrderedWork.Config.RestartNotice.Item.WorkTypeStructure>estructura de WorkTypes</OrderedWork.Config.RestartNotice.Item.WorkTypeStructure>
+  <OrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile>perfil de estructura de WorkTypes</OrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile>
+  <OrderedWork.Config.RestartNotice.Item.SplitMerge>División/Fusión</OrderedWork.Config.RestartNotice.Item.SplitMerge>
+  <OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>orden y visibilidad de WorkTypes</OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>
+  <OrderedWork.Config.RestartNotice.Item.GiverOrder>orden de WorkGivers</OrderedWork.Config.RestartNotice.Item.GiverOrder>
 </LanguageData>
