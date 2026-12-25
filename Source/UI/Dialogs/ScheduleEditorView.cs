@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OrderedWork.Config;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -91,6 +92,15 @@ namespace OrderedWork.UI
             {
                 controller.OpenSave();
             }
+            if (slots.ClipboardWidth > 0f && UiButtonBar.ButtonEllipsis(
+                new Rect(slots.ClipboardX, controlsY, slots.ClipboardWidth, line),
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.Clipboard", "Clipboard"),
+                true,
+                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.ClipboardTip",
+                    "Copy or paste this pawn's complete 24-hour schedule.")))
+            {
+                OpenScheduleClipboardMenu();
+            }
             if (slots.BrushWidth > 0f)
             {
                 brush.Draw(new Rect(slots.BrushX, controlsY, slots.BrushWidth, line));
@@ -125,6 +135,20 @@ namespace OrderedWork.UI
                 y += UiSpacing.Pad + UiSpacing.Micro;
                 drawFocusRow!(content, y, labelColumn, hourWidth);
             }
+        }
+
+        private void OpenScheduleClipboardMenu()
+        {
+            List<FloatMenuOption> options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.ScheduleClipboard.CopySchedule", "Copy schedule"),
+                    delegate { controller.CopySchedule(); }),
+                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T(
+                        "OrderedWork.ScheduleClipboard.PasteSchedule", "Paste schedule"),
+                    delegate { controller.PasteSchedule(); })
+            };
+            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         private static float MeasureLabelColumn(string first, string second, string third)

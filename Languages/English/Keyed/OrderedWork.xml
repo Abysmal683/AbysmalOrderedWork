@@ -390,6 +390,17 @@
   <OrderedWork.Equipment.None>None</OrderedWork.Equipment.None>
   <OrderedWork.Equipment.NoSummary>No summary rows.</OrderedWork.Equipment.NoSummary>
   <OrderedWork.Equipment.SetsReadHint>Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment.</OrderedWork.Equipment.SetsReadHint>
+  <OrderedWork.Equipment.Clipboard>Clipboard</OrderedWork.Equipment.Clipboard>
+  <OrderedWork.Equipment.ClipboardTip>Copy or paste this pawn's assigned equipment sets (Mandatory, Emergency and Default).</OrderedWork.Equipment.ClipboardTip>
+  <OrderedWork.Equipment.ClipboardCopy>Copy sets</OrderedWork.Equipment.ClipboardCopy>
+  <OrderedWork.Equipment.ClipboardPaste>Paste sets</OrderedWork.Equipment.ClipboardPaste>
+  <OrderedWork.Equipment.ClipboardEmpty>No copied equipment sets.</OrderedWork.Equipment.ClipboardEmpty>
+  <OrderedWork.Equipment.ClipboardCopyFailed>Could not copy equipment sets.</OrderedWork.Equipment.ClipboardCopyFailed>
+  <OrderedWork.Equipment.ClipboardCopied>Equipment sets copied from {0}.</OrderedWork.Equipment.ClipboardCopied>
+  <OrderedWork.Equipment.ClipboardCopiedOmitted>Equipment sets copied from {0}; skipped {1} missing set(s).</OrderedWork.Equipment.ClipboardCopiedOmitted>
+  <OrderedWork.Equipment.ClipboardPasteFailed>Could not paste equipment sets.</OrderedWork.Equipment.ClipboardPasteFailed>
+  <OrderedWork.Equipment.ClipboardPasted>Equipment sets pasted from {0} to {1}.</OrderedWork.Equipment.ClipboardPasted>
+  <OrderedWork.Equipment.ClipboardPastedOmitted>Equipment sets pasted from {0} to {1}; skipped {2} missing set(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
   <OrderedWork.Equipment.RoleReadHint>Sets in this role are read top to bottom. Drag to reorder; right-click removes; + assigns another.</OrderedWork.Equipment.RoleReadHint>
   <OrderedWork.Equipment.JobSetHint>The active WorkType set is global; edit it from the WorkType palette.</OrderedWork.Equipment.JobSetHint>
   <OrderedWork.Equipment.Forced>Forced / locked</OrderedWork.Equipment.Forced>

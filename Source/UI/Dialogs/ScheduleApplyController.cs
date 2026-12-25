@@ -1,5 +1,6 @@
 using OrderedWork.Config;
 using OrderedWork.Services;
+using RimWorld;
 using Verse;
 
 namespace OrderedWork.UI
@@ -43,6 +44,46 @@ namespace OrderedWork.UI
             string initialName = string.IsNullOrWhiteSpace(state.Name) ? target.LabelShort : state.Name;
             Find.WindowStack.Add(new Dialog_SchedulePreset(false,
                 delegate { return ScheduleAdapter.CaptureCurrent(target, state.Name)!; }, null, initialName));
+        }
+
+        internal void CopySchedule()
+        {
+            Pawn? target = pawn;
+            if (!ScheduleClipboard.Copy(target!))
+            {
+                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.ScheduleClipboard.CopyFailed",
+                    "No timetable schedule to copy."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            Messages.Message(string.Format(OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.ScheduleClipboard.Copied",
+                    "Schedule copied from {0}."), target?.LabelShort ?? ""),
+                MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        internal void PasteSchedule()
+        {
+            Pawn? target = pawn;
+            if (!ScheduleClipboard.HasSchedule)
+            {
+                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.ScheduleClipboard.ClipboardEmpty",
+                    "No copied schedule."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (!ScheduleClipboard.Paste(target!))
+            {
+                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.ScheduleClipboard.PasteFailed",
+                    "Could not paste the schedule."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            Messages.Message(string.Format(OrderedWork.Localization.OrderedWorkText.T(
+                    "OrderedWork.ScheduleClipboard.Pasted",
+                    "Schedule pasted from {0} to {1}."),
+                ScheduleClipboard.SourceLabel, target?.LabelShort ?? ""),
+                MessageTypeDefOf.TaskCompletion, false);
         }
     }
 }

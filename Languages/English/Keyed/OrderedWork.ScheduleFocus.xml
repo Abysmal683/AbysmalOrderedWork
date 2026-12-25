@@ -44,4 +44,13 @@
   <OrderedWork.ScheduleFocus.ClearedHour>Hour cleared: </OrderedWork.ScheduleFocus.ClearedHour>
   <OrderedWork.ScheduleFocus.ClearedAll>All focus cleared: </OrderedWork.ScheduleFocus.ClearedAll>
   <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} hours, {1} entries</OrderedWork.ScheduleFocus.ClearedAllFormat>
+  <OrderedWork.ScheduleClipboard.Clipboard>Clipboard</OrderedWork.ScheduleClipboard.Clipboard>
+  <OrderedWork.ScheduleClipboard.ClipboardTip>Copy or paste this pawn's complete 24-hour schedule.</OrderedWork.ScheduleClipboard.ClipboardTip>
+  <OrderedWork.ScheduleClipboard.CopySchedule>Copy schedule</OrderedWork.ScheduleClipboard.CopySchedule>
+  <OrderedWork.ScheduleClipboard.PasteSchedule>Paste schedule</OrderedWork.ScheduleClipboard.PasteSchedule>
+  <OrderedWork.ScheduleClipboard.CopyFailed>No timetable schedule to copy.</OrderedWork.ScheduleClipboard.CopyFailed>
+  <OrderedWork.ScheduleClipboard.Copied>Schedule copied from {0}.</OrderedWork.ScheduleClipboard.Copied>
+  <OrderedWork.ScheduleClipboard.ClipboardEmpty>No copied schedule.</OrderedWork.ScheduleClipboard.ClipboardEmpty>
+  <OrderedWork.ScheduleClipboard.PasteFailed>Could not paste the schedule.</OrderedWork.ScheduleClipboard.PasteFailed>
+  <OrderedWork.ScheduleClipboard.Pasted>Schedule pasted from {0} to {1}.</OrderedWork.ScheduleClipboard.Pasted>
 </LanguageData>

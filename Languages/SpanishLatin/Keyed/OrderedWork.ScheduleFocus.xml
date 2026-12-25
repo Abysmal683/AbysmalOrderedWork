@@ -44,4 +44,13 @@
   <OrderedWork.ScheduleFocus.ClearedHour>Hora limpiada: </OrderedWork.ScheduleFocus.ClearedHour>
   <OrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </OrderedWork.ScheduleFocus.ClearedAll>
   <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} horas, {1} trabajos</OrderedWork.ScheduleFocus.ClearedAllFormat>
+  <OrderedWork.ScheduleClipboard.Clipboard>Portapapeles</OrderedWork.ScheduleClipboard.Clipboard>
+  <OrderedWork.ScheduleClipboard.ClipboardTip>Copia o pega el horario completo de 24 horas de este peón.</OrderedWork.ScheduleClipboard.ClipboardTip>
+  <OrderedWork.ScheduleClipboard.CopySchedule>Copiar horario</OrderedWork.ScheduleClipboard.CopySchedule>
+  <OrderedWork.ScheduleClipboard.PasteSchedule>Pegar horario</OrderedWork.ScheduleClipboard.PasteSchedule>
+  <OrderedWork.ScheduleClipboard.CopyFailed>No hay horario que copiar.</OrderedWork.ScheduleClipboard.CopyFailed>
+  <OrderedWork.ScheduleClipboard.Copied>Horario copiado de {0}.</OrderedWork.ScheduleClipboard.Copied>
+  <OrderedWork.ScheduleClipboard.ClipboardEmpty>No hay horario copiado.</OrderedWork.ScheduleClipboard.ClipboardEmpty>
+  <OrderedWork.ScheduleClipboard.PasteFailed>No se pudo pegar el horario.</OrderedWork.ScheduleClipboard.PasteFailed>
+  <OrderedWork.ScheduleClipboard.Pasted>Horario pegado de {0} a {1}.</OrderedWork.ScheduleClipboard.Pasted>
 </LanguageData>

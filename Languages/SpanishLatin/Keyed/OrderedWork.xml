@@ -390,6 +390,17 @@
   <OrderedWork.Equipment.None>Ninguno</OrderedWork.Equipment.None>
   <OrderedWork.Equipment.NoSummary>Sin filas de resumen.</OrderedWork.Equipment.NoSummary>
   <OrderedWork.Equipment.SetsReadHint>Los conjuntos se aplican de arriba a abajo dentro de cada rol. Obligatorio gana sobre Emergencia y luego Predeterminado; Trabajo es el conjunto global del WorkType activo. Arrastra para reordenar; clic derecho quita una asignación.</OrderedWork.Equipment.SetsReadHint>
+  <OrderedWork.Equipment.Clipboard>Portapapeles</OrderedWork.Equipment.Clipboard>
+  <OrderedWork.Equipment.ClipboardTip>Copia o pega los conjuntos de equipo asignados de este peón (Obligatorio, Emergencia y Predeterminado).</OrderedWork.Equipment.ClipboardTip>
+  <OrderedWork.Equipment.ClipboardCopy>Copiar conjuntos</OrderedWork.Equipment.ClipboardCopy>
+  <OrderedWork.Equipment.ClipboardPaste>Pegar conjuntos</OrderedWork.Equipment.ClipboardPaste>
+  <OrderedWork.Equipment.ClipboardEmpty>No hay conjuntos de equipo copiados.</OrderedWork.Equipment.ClipboardEmpty>
+  <OrderedWork.Equipment.ClipboardCopyFailed>No se pudieron copiar los conjuntos de equipo.</OrderedWork.Equipment.ClipboardCopyFailed>
+  <OrderedWork.Equipment.ClipboardCopied>Conjuntos de equipo copiados desde {0}.</OrderedWork.Equipment.ClipboardCopied>
+  <OrderedWork.Equipment.ClipboardCopiedOmitted>Conjuntos de equipo copiados desde {0}; se omitieron {1} conjunto(s) inexistente(s).</OrderedWork.Equipment.ClipboardCopiedOmitted>
+  <OrderedWork.Equipment.ClipboardPasteFailed>No se pudieron pegar los conjuntos de equipo.</OrderedWork.Equipment.ClipboardPasteFailed>
+  <OrderedWork.Equipment.ClipboardPasted>Conjuntos de equipo pegados de {0} a {1}.</OrderedWork.Equipment.ClipboardPasted>
+  <OrderedWork.Equipment.ClipboardPastedOmitted>Conjuntos de equipo pegados de {0} a {1}; se omitieron {2} conjunto(s) inexistente(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
   <OrderedWork.Equipment.RoleReadHint>Los conjuntos de este rol se leen de arriba a abajo. Arrastra para reordenar; clic derecho quita; + asigna otro.</OrderedWork.Equipment.RoleReadHint>
   <OrderedWork.Equipment.JobSetHint>El conjunto del WorkType activo es global; edítalo desde la paleta de WorkType.</OrderedWork.Equipment.JobSetHint>
   <OrderedWork.Equipment.Forced>Forzado / bloqueado</OrderedWork.Equipment.Forced>

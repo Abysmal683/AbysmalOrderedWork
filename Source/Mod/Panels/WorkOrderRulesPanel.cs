@@ -40,7 +40,9 @@ namespace OrderedWork
             WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(activeProfile);
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             List<string> referenceOrder = BuildReferenceOrder(profile, reference, draft);
-            bool canRestore = reference != null && referenceOrder.Count > 0 && !draft.SequenceEqual(referenceOrder);
+            bool hasHidden = HasHiddenWorkType(profile);
+            bool canRestore = reference != null && referenceOrder.Count > 0
+                && (!draft.SequenceEqual(referenceOrder) || hasHidden);
             if (!canRestore && restorePending)
             {
                 restorePending = false;
@@ -278,9 +280,9 @@ namespace OrderedWork
                         : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrder", "Restore reference order"),
                     canRestore
                         ? (restorePending
-                            ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip", "Click again to restore the order from reference.json.")
-                            : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderTip", "Restore WorkType order from reference.json."))
-                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order already matches reference.json."),
+                            ? OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip", "Click again to restore the order and visibility from reference.json.")
+                            : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderTip", "Restore WorkType order and visibility from reference.json."))
+                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order and visibility already match reference.json."),
                     canRestore,
                     restorePending ? UiColors.ConfirmDanger : (Color?)null, 170f)
             };
@@ -324,6 +326,12 @@ namespace OrderedWork
             string hiddenHint = OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.HiddenHint",
                 "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
             list.Label(hiddenHint);
+        }
+
+        private static bool HasHiddenWorkType(WorkConfigProfile? profile)
+        {
+            return profile != null && profile.WorkTypes != null
+                && profile.WorkTypes.Values.Any(config => config != null && config.Hidden);
         }
 
         private static Rect RowSwatchRect(Rect row)
@@ -375,6 +383,17 @@ namespace OrderedWork
                 if (profile.WorkTypes.TryGetValue(restored[i], out WorkTypeConfig? config) && config != null)
                 {
                     config.Order = i;
+                    if (reference.WorkTypes != null
+                        && reference.WorkTypes.TryGetValue(restored[i], out WorkTypeConfig? referenceConfig)
+                        && referenceConfig != null)
+                    {
+                        config.Hidden = referenceConfig.Hidden;
+                        config.Visible = referenceConfig.Visible;
+                    }
+                    else
+                    {
+                        config.Hidden = false;
+                    }
                 }
             }
 
@@ -384,7 +403,7 @@ namespace OrderedWork
             baseline.Clear();
             baseline.AddRange(restored);
             Messages.Message(OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.OrderRestored",
-                "Work type order restored from reference."), MessageTypeDefOf.TaskCompletion, false);
+                "Work type order and visibility restored from reference."), MessageTypeDefOf.TaskCompletion, false);
         }
 
         private static List<string> BuildReferenceOrder(WorkConfigProfile profile, WorkConfigProfile? reference, List<string>? current)

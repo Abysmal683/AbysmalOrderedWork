@@ -570,6 +570,8 @@ namespace OrderedWork.UI.Layout
         public float LoadWidth;
         public float SaveX;
         public float SaveWidth;
+        public float ClipboardX;
+        public float ClipboardWidth;
         public float BrushX;
         public float BrushWidth;
     }
@@ -672,6 +674,7 @@ namespace OrderedWork.UI.Layout
 
         // Schedule hours title row controls (R26 S25).
         public const float HoursButtonWidth = 64f;
+        public const float HoursClipboardWidth = 96f;
         public const float HoursBrushMinWidth = 96f;
         public const float HoursBrushMaxWidth = 240f;
 
@@ -705,9 +708,10 @@ namespace OrderedWork.UI.Layout
 
         /// <summary>
         /// Measures the Schedule hours title row: the title sits left with the Load/Save
-        /// buttons and the brush beside it. The title keeps its measured width plus the
-        /// ellipsis slack while there is room; otherwise it yields width (eliding) so the
-        /// controls never overlap, and the brush is dropped before the buttons.
+        /// buttons, the schedule Clipboard button and the brush beside it. The title keeps
+        /// its measured width plus the ellipsis slack while there is room; otherwise it
+        /// yields width (eliding) so the controls never overlap. The brush drops first,
+        /// then the Clipboard button, then Load/Save when the row is too narrow.
         /// </summary>
         public static ScheduleHoursTitleSlots HoursTitleRow(float contentWidth, float measuredTitleWidth)
         {
@@ -717,17 +721,27 @@ namespace OrderedWork.UI.Layout
                 return slots;
             }
             float titleGap = UiSpacing.Small;
-            float buttonsWidth = HoursButtonWidth * 2f + UiSpacing.Pad;
+            float loadSaveWidth = HoursButtonWidth * 2f + UiSpacing.Pad;
+            float allButtonsWidth = loadSaveWidth + UiSpacing.Pad + HoursClipboardWidth;
+            bool showClipboard = true;
+            float buttonsWidth = allButtonsWidth;
             float titleMax = contentWidth - (titleGap + buttonsWidth + titleGap + HoursBrushMinWidth);
             if (titleMax <= 0f)
             {
-                // Not enough room for title + buttons + brush: drop the brush first.
-                titleMax = contentWidth - (titleGap + buttonsWidth);
+                // Not enough room for title + all buttons + brush: drop the brush first.
+                titleMax = contentWidth - (titleGap + allButtonsWidth);
                 if (titleMax <= 0f)
                 {
-                    // Not even title + buttons fit: keep only the fitted title.
-                    slots.TitleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, contentWidth);
-                    return slots;
+                    // Still not enough room: drop the Clipboard button before Load/Save.
+                    showClipboard = false;
+                    buttonsWidth = loadSaveWidth;
+                    titleMax = contentWidth - (titleGap + buttonsWidth);
+                    if (titleMax <= 0f)
+                    {
+                        // Not even title + Load/Save fit: keep only the fitted title.
+                        slots.TitleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, contentWidth);
+                        return slots;
+                    }
                 }
             }
             float titleWidth = UiSpacing.FitLabelWidth(measuredTitleWidth, titleMax);
@@ -748,7 +762,14 @@ namespace OrderedWork.UI.Layout
             slots.LoadWidth = HoursButtonWidth;
             slots.SaveX = x + HoursButtonWidth + UiSpacing.Pad;
             slots.SaveWidth = HoursButtonWidth;
-            float brushX = slots.SaveX + HoursButtonWidth + titleGap;
+            float nextX = slots.SaveX + HoursButtonWidth + UiSpacing.Pad;
+            if (showClipboard)
+            {
+                slots.ClipboardX = nextX;
+                slots.ClipboardWidth = HoursClipboardWidth;
+                nextX += HoursClipboardWidth;
+            }
+            float brushX = nextX + titleGap;
             float brushSpace = contentWidth - brushX;
             if (brushSpace >= HoursBrushMinWidth)
             {

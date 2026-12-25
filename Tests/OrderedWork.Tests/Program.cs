@@ -314,6 +314,14 @@ namespace OrderedWork.Tests
             Run("Schedule rules normalize preset slots to 24 non-empty entries", TestSchedulePresetNormalization);
             Run("Schedule hour gradient is night blue/violet at midnight and yellow at noon", TestScheduleHourGradient);
             Run("Schedule hour gradient wraps and interpolates smoothly by hour", TestScheduleHourGradientWrapAndInterpolation);
+            Run("Schedule clipboard rules capture sanitized 24-hour timetables safely", TestScheduleClipboardCapture);
+            Run("Schedule clipboard rules validate complete 24-hour snapshots", TestScheduleClipboardValidation);
+            Run("Schedule clipboard rules resolve paste hours with fallback definitions", TestScheduleClipboardApply);
+            Run("Schedule clipboard wiring source guards and localization stay connected", TestScheduleClipboardWiringAndLocalization);
+            Run("Equipment set clipboard rules capture role lists in order safely", TestEquipmentSetClipboardCapture);
+            Run("Equipment set clipboard rules filter missing local sets and keep order", TestEquipmentSetClipboardFilter);
+            Run("Equipment set clipboard rules replace role lists and clear empty roles", TestEquipmentSetClipboardReplace);
+            Run("Equipment set clipboard wiring source guards and localization stay connected", TestEquipmentSetClipboardWiringAndLocalization);
             Run("Zone target matches by area id or unique id", TestZoneTargetMatching);
             Run("Zone binding upsert replaces one map and preserves others", TestZoneBindingUpsert);
             Run("Zone binding normal-zone logic treats map 0 as a valid unique id", TestZoneBindingMapZero);
@@ -606,6 +614,8 @@ namespace OrderedWork.Tests
                 TestQualityColorSlotLabelGuard);
             Run("WorkType color reset lives in the rules action row",
                 TestWorkTypeResetActionRowGuard);
+            Run("Work order restore detects hidden WorkTypes and restores reference visibility",
+                TestWorkOrderRestoreVisibilityGuard);
             Run("Missing def required inventory groups stay visible", TestMissingDefRequiredGroupSourceGuard);
             Run("Missing def addable and reorder source guards", TestMissingDefToleranceSourceGuards);
             Run("Missing def execution and def rule source guards", TestMissingDefExecutionSourceGuards);
@@ -9166,9 +9176,13 @@ namespace OrderedWork.Tests
                 "The title keeps its measured width with the ellipsis slack");
             AssertEqualFloat(ScheduleTabMetrics.HoursButtonWidth, row.LoadWidth);
             AssertEqualFloat(ScheduleTabMetrics.HoursButtonWidth, row.SaveWidth);
+            AssertEqualFloat(ScheduleTabMetrics.HoursClipboardWidth, row.ClipboardWidth);
             Assert(row.LoadX >= row.TitleWidth, "Load starts beside the title");
             Assert(row.LoadX + row.LoadWidth <= row.SaveX, "Load and Save do not overlap");
+            Assert(row.SaveX + row.SaveWidth <= row.ClipboardX, "Clipboard starts after Save");
             Assert(row.SaveX + row.SaveWidth <= row.BrushX, "The brush starts after Save");
+            Assert(row.ClipboardX + row.ClipboardWidth <= row.BrushX,
+                "The brush starts after the Clipboard button");
             Assert(row.BrushWidth >= ScheduleTabMetrics.HoursBrushMinWidth
                     && row.BrushWidth <= ScheduleTabMetrics.HoursBrushMaxWidth,
                 "The brush keeps a usable width and caps at its maximum");
@@ -9176,9 +9190,18 @@ namespace OrderedWork.Tests
             AssertEqualFloat(ScheduleTabMetrics.HoursBrushMaxWidth,
                 ScheduleTabMetrics.HoursTitleRow(2000f, 60f).BrushWidth);
 
+            ScheduleHoursTitleSlots compact = ScheduleTabMetrics.HoursTitleRow(320f, 60f);
+            Assert(compact.LoadWidth > 0f && compact.SaveWidth > 0f
+                    && compact.ClipboardWidth > 0f,
+                "All three buttons stay available while the row is compact");
+            AssertEqualFloat(0f, compact.BrushWidth);
+            Assert(compact.ClipboardX + compact.ClipboardWidth <= 320f,
+                "Compact row keeps Clipboard inside the module");
+
             ScheduleHoursTitleSlots narrow = ScheduleTabMetrics.HoursTitleRow(230f, 60f);
             Assert(narrow.LoadWidth > 0f && narrow.SaveWidth > 0f,
                 "Buttons stay available when the row narrows");
+            AssertEqualFloat(0f, narrow.ClipboardWidth);
             Assert(narrow.LoadX + narrow.LoadWidth <= narrow.SaveX,
                 "Narrow row keeps Load and Save apart");
             Assert(narrow.SaveX + narrow.SaveWidth <= 230f,
@@ -9188,6 +9211,7 @@ namespace OrderedWork.Tests
             ScheduleHoursTitleSlots tiny = ScheduleTabMetrics.HoursTitleRow(120f, 60f);
             AssertEqualFloat(0f, tiny.LoadWidth);
             AssertEqualFloat(0f, tiny.SaveWidth);
+            AssertEqualFloat(0f, tiny.ClipboardWidth);
             Assert(tiny.TitleWidth <= 120f, "Tiny row keeps the title inside the module");
 
             ScheduleHoursTitleSlots empty = ScheduleTabMetrics.HoursTitleRow(0f, 60f);
@@ -9195,6 +9219,492 @@ namespace OrderedWork.Tests
             AssertEqualFloat(0f, empty.LoadWidth);
             ScheduleHoursTitleSlots negative = ScheduleTabMetrics.HoursTitleRow(-40f, 60f);
             AssertEqualFloat(0f, negative.TitleWidth);
+        }
+
+        private static void TestScheduleClipboardCapture()
+        {
+            string[] available = { "Anything", "Work", "Sleep", "Joy" };
+            List<string> source = new List<string>();
+            for (int hour = 0; hour < 24; hour++)
+            {
+                source.Add("Work");
+            }
+            source[0] = null;
+            source[1] = "RemovedModAssignment";
+            source[2] = "";
+            source[23] = "Sleep";
+
+            List<string> captured = ScheduleClipboardRules.Capture(source, available, "Anything");
+            AssertEqual(24, captured.Count);
+            AssertEqual("Anything", captured[0]);
+            AssertEqual("Anything", captured[1]);
+            AssertEqual("Anything", captured[2]);
+            AssertEqual("Work", captured[3]);
+            AssertEqual("Sleep", captured[23]);
+            Assert(source[0] == null && source[1] == "RemovedModAssignment",
+                "Capture never mutates the source timetable snapshot");
+            captured[0] = "Sleep";
+            Assert(source[0] == null, "Captured slots are an independent list");
+            AssertEqual(0, ScheduleClipboardRules.Capture(null, available, "Anything").Count);
+            AssertEqual(0, ScheduleClipboardRules.Capture(new List<string>(), available, "Anything").Count);
+            AssertEqual(0, ScheduleClipboardRules.Capture(new string[0], available, "Anything").Count);
+
+            List<string> fallbackCapture = ScheduleClipboardRules.Capture(
+                new string[] { null }, new[] { "Work", "Sleep" }, "Work");
+            AssertEqual(24, fallbackCapture.Count);
+            AssertEqual("Work", fallbackCapture[0]);
+            AssertEqual("Work", fallbackCapture[23]);
+
+            List<string> firstAvailable = ScheduleClipboardRules.Capture(
+                new string[] { "Gone" }, new[] { "Joy", "Sleep" }, "Missing");
+            AssertEqual(24, firstAvailable.Count);
+            AssertEqual("Joy", firstAvailable[0]);
+            AssertEqual("Joy", firstAvailable[23]);
+        }
+
+        private static void TestScheduleClipboardValidation()
+        {
+            List<string> valid = new List<string>();
+            for (int hour = 0; hour < 24; hour++)
+            {
+                valid.Add("Work");
+            }
+            Assert(ScheduleClipboardRules.IsValid(valid),
+                "Twenty-four non-empty assignments form a valid snapshot");
+            Assert(!ScheduleClipboardRules.IsValid(null), "Null snapshot is invalid");
+            Assert(!ScheduleClipboardRules.IsValid(new List<string>()),
+                "Empty snapshot is invalid");
+            Assert(!ScheduleClipboardRules.IsValid(valid.GetRange(0, 23)),
+                "Short snapshot is invalid");
+            List<string> tooLong = new List<string>(valid) { "Work" };
+            Assert(!ScheduleClipboardRules.IsValid(tooLong), "Long snapshot is invalid");
+            List<string> nullSlot = new List<string>(valid);
+            nullSlot[5] = null;
+            Assert(!ScheduleClipboardRules.IsValid(nullSlot), "Null slot is invalid");
+            List<string> blankSlot = new List<string>(valid);
+            blankSlot[5] = " ";
+            Assert(!ScheduleClipboardRules.IsValid(blankSlot), "Blank slot is invalid");
+            List<string> unknownSlot = new List<string>(valid);
+            unknownSlot[5] = "RemovedModAssignment";
+            Assert(ScheduleClipboardRules.IsValid(unknownSlot),
+                "Unknown non-empty defs stay structurally valid for fallback resolution");
+        }
+
+        private static void TestScheduleClipboardApply()
+        {
+            string[] available = { "Anything", "Work", "Sleep" };
+            List<string> clipboard = new List<string>();
+            for (int hour = 0; hour < 24; hour++)
+            {
+                clipboard.Add("Work");
+            }
+            clipboard[3] = "RemovedModAssignment";
+            clipboard[23] = "Sleep";
+
+            List<string> resolved = ScheduleClipboardRules.ResolveForApply(
+                clipboard, available, "Anything");
+            Assert(resolved != null && resolved.Count == 24,
+                "ResolveForApply returns 24 assignments for a valid snapshot");
+            AssertEqual("Work", resolved[0]);
+            AssertEqual("Anything", resolved[3]);
+            AssertEqual("Sleep", resolved[23]);
+            AssertEqual("RemovedModAssignment", clipboard[3]);
+
+            Assert(ScheduleClipboardRules.ResolveForApply(null, available, "Anything") == null,
+                "Null clipboard cannot be applied");
+            Assert(ScheduleClipboardRules.ResolveForApply(
+                    clipboard.GetRange(0, 23), available, "Anything") == null,
+                "Short clipboard cannot be applied");
+            List<string> blank = new List<string>(clipboard);
+            blank[0] = "";
+            Assert(ScheduleClipboardRules.ResolveForApply(blank, available, "Anything") == null,
+                "Blank clipboard slot cannot be applied");
+
+            List<string> fallback = ScheduleClipboardRules.ResolveForApply(
+                clipboard, new[] { "Work", "Sleep" }, "Work");
+            Assert(fallback != null && fallback[3] == "Work",
+                "Missing Anything resolves to the configured fallback");
+            List<string> first = ScheduleClipboardRules.ResolveForApply(
+                clipboard, new[] { "Sleep", "Work" }, "");
+            Assert(first != null && first[3] == "Sleep",
+                "Missing fallback resolves to the first available assignment");
+        }
+
+        private static void TestScheduleClipboardWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string corePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "ScheduleClipboardRules.cs");
+            string clipboardPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "ScheduleClipboard.cs");
+            string viewPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "ScheduleEditorView.cs");
+            string controllerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "ScheduleApplyController.cs");
+            string layoutPath = Path.Combine(root, "Source", "UI", "Layout",
+                "WorkPanelLayout.cs");
+            foreach (string path in new[]
+            {
+                corePath, clipboardPath, viewPath, controllerPath, layoutPath
+            })
+            {
+                Assert(File.Exists(path), "schedule clipboard source file exists: " + path);
+            }
+
+            string core = File.ReadAllText(corePath);
+            Assert(core.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && core.IndexOf("using Verse", StringComparison.Ordinal) < 0,
+                "Schedule clipboard rules stay pure Core");
+            string clipboard = File.ReadAllText(clipboardPath);
+            foreach (string marker in new[]
+            {
+                "internal static class ScheduleClipboard",
+                "ScheduleClipboardRules.Capture",
+                "ScheduleClipboardRules.ResolveForApply",
+                "ScheduleClipboardRules.IsValid",
+                "ScheduleAdapter.SetHour",
+                "HasSchedule",
+                "SourceLabel"
+            })
+            {
+                Assert(clipboard.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule clipboard marker exists: " + marker);
+            }
+            Assert(clipboard.IndexOf("Scribe", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("hourFocusOverrides", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("schedulePresetId", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("SafeZone", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("WorkType", StringComparison.Ordinal) < 0,
+                "schedule clipboard stays session-only and touches no focus presets zones or work types");
+
+            string view = File.ReadAllText(viewPath);
+            foreach (string marker in new[]
+            {
+                "slots.ClipboardWidth",
+                "slots.ClipboardX",
+                "OpenScheduleClipboardMenu",
+                "OrderedWork.ScheduleClipboard.CopySchedule",
+                "OrderedWork.ScheduleClipboard.PasteSchedule",
+                "Find.WindowStack.Add(new FloatMenu(options))"
+            })
+            {
+                Assert(view.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule hours clipboard UI marker exists: " + marker);
+            }
+            string controller = File.ReadAllText(controllerPath);
+            foreach (string marker in new[]
+            {
+                "internal void CopySchedule",
+                "internal void PasteSchedule",
+                "ScheduleClipboard.Copy",
+                "ScheduleClipboard.Paste",
+                "ScheduleClipboard.HasSchedule",
+                "OrderedWork.ScheduleClipboard.CopyFailed",
+                "OrderedWork.ScheduleClipboard.ClipboardEmpty",
+                "OrderedWork.ScheduleClipboard.PasteFailed"
+            })
+            {
+                Assert(controller.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule clipboard controller marker exists: " + marker);
+            }
+            string layout = File.ReadAllText(layoutPath);
+            Assert(layout.IndexOf("HoursClipboardWidth", StringComparison.Ordinal) >= 0
+                    && layout.IndexOf("slots.ClipboardX", StringComparison.Ordinal) >= 0
+                    && layout.IndexOf("slots.ClipboardWidth", StringComparison.Ordinal) >= 0,
+                "Schedule hours title row allocates Clipboard slots");
+
+            string[] keys =
+            {
+                "OrderedWork.ScheduleClipboard.Clipboard",
+                "OrderedWork.ScheduleClipboard.ClipboardTip",
+                "OrderedWork.ScheduleClipboard.CopySchedule",
+                "OrderedWork.ScheduleClipboard.PasteSchedule",
+                "OrderedWork.ScheduleClipboard.CopyFailed",
+                "OrderedWork.ScheduleClipboard.Copied",
+                "OrderedWork.ScheduleClipboard.ClipboardEmpty",
+                "OrderedWork.ScheduleClipboard.PasteFailed",
+                "OrderedWork.ScheduleClipboard.Pasted"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.ScheduleFocus.xml"));
+                foreach (string key in keys)
+                {
+                    string start = "<" + key + ">";
+                    string end = "</" + key + ">";
+                    int index = loc.IndexOf(start, StringComparison.Ordinal);
+                    Assert(index >= 0, "schedule clipboard localization " + language
+                        + " defines " + key);
+                    string value = Between(loc, start, end).Substring(start.Length);
+                    Assert(value.Trim().Length > 0, "schedule clipboard localization "
+                        + language + " is non-empty for " + key);
+                }
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.ScheduleFocus.xml"));
+            AssertEqual("Copy schedule", Between(english,
+                "<OrderedWork.ScheduleClipboard.CopySchedule>",
+                "</OrderedWork.ScheduleClipboard.CopySchedule>").Substring(
+                    "<OrderedWork.ScheduleClipboard.CopySchedule>".Length));
+            AssertEqual("Paste schedule", Between(english,
+                "<OrderedWork.ScheduleClipboard.PasteSchedule>",
+                "</OrderedWork.ScheduleClipboard.PasteSchedule>").Substring(
+                    "<OrderedWork.ScheduleClipboard.PasteSchedule>".Length));
+        }
+
+        private static void TestEquipmentSetClipboardCapture()
+        {
+            List<string> mandatory = new List<string> { " SetB ", "SetA", "SetB", "", "  " };
+            List<string> emergency = new List<string> { "E2", "SetA", "E1" };
+            List<string> principal = new List<string> { "P1" };
+            EquipmentSetClipboardSnapshot snapshot =
+                EquipmentSetClipboardRules.Capture(mandatory, emergency, principal);
+            AssertSequence(new[] { "SetB", "SetA" }, snapshot.Mandatory);
+            AssertSequence(new[] { "E2", "SetA", "E1" }, snapshot.Emergency);
+            AssertSequence(new[] { "P1" }, snapshot.Principal);
+            Assert(mandatory[0] == " SetB " && mandatory.Count == 5
+                    && emergency.Count == 3 && principal.Count == 1,
+                "Capture never mutates the source role lists");
+            snapshot.Mandatory.Add("AddedLater");
+            Assert(mandatory.Count == 5,
+                "Captured role lists are independent from the source lists");
+
+            EquipmentSetClipboardSnapshot empty = EquipmentSetClipboardRules.Capture(
+                null, new string[0], null);
+            Assert(empty != null, "Capture always returns a snapshot");
+            AssertEqual(0, empty.Mandatory.Count);
+            AssertEqual(0, empty.Emergency.Count);
+            AssertEqual(0, empty.Principal.Count);
+        }
+
+        private static void TestEquipmentSetClipboardFilter()
+        {
+            EquipmentSetClipboardSnapshot snapshot = new EquipmentSetClipboardSnapshot
+            {
+                Mandatory = new List<string> { "SetB", "Missing", "SetA", " SetB " },
+                Emergency = new List<string> { "E1", "SetB", "" },
+                Principal = new List<string>()
+            };
+            string[] existing = { " SetB ", "P1", "P2", "" };
+            EquipmentSetClipboardApplyResult result =
+                EquipmentSetClipboardRules.Filter(snapshot, existing);
+            AssertSequence(new[] { "SetB" }, result.Mandatory);
+            AssertSequence(new[] { "SetB" }, result.Emergency);
+            AssertEqual(0, result.Principal.Count);
+            AssertEqual(3, result.OmittedCount);
+            AssertSequence(new[] { "SetB", "Missing", "SetA", " SetB " },
+                snapshot.Mandatory);
+            AssertSequence(new[] { "E1", "SetB", "" }, snapshot.Emergency);
+
+            EquipmentSetClipboardApplyResult nullSnapshot =
+                EquipmentSetClipboardRules.Filter(null, existing);
+            Assert(nullSnapshot != null, "Filter always returns a result");
+            AssertEqual(0, nullSnapshot.Mandatory.Count);
+            AssertEqual(0, nullSnapshot.Emergency.Count);
+            AssertEqual(0, nullSnapshot.Principal.Count);
+            AssertEqual(0, nullSnapshot.OmittedCount);
+
+            EquipmentSetClipboardApplyResult noExisting =
+                EquipmentSetClipboardRules.Filter(
+                    EquipmentSetClipboardRules.Capture(
+                        new[] { "M1", "M2" }, new[] { "E1" }, new string[0]),
+                    null);
+            AssertEqual(0, noExisting.Mandatory.Count);
+            AssertEqual(0, noExisting.Emergency.Count);
+            AssertEqual(3, noExisting.OmittedCount);
+        }
+
+        private static void TestEquipmentSetClipboardReplace()
+        {
+            List<string> targetMandatory = new List<string> { "OldMandatory", "OldShared" };
+            List<string> targetEmergency = new List<string> { "OldEmergency" };
+            List<string> targetPrincipal = new List<string> { "OldPrincipal", "OldPrincipal2" };
+            EquipmentSetClipboardSnapshot snapshot = EquipmentSetClipboardRules.Capture(
+                new[] { "M2", "Missing", "M1" }, new string[0], new[] { "P1" });
+            int omitted = EquipmentSetClipboardRules.Replace(
+                targetMandatory, targetEmergency, targetPrincipal, snapshot,
+                new[] { "M1", "M2", "P1" });
+            AssertEqual(1, omitted);
+            AssertSequence(new[] { "M2", "M1" }, targetMandatory);
+            AssertEqual(0, targetEmergency.Count);
+            AssertSequence(new[] { "P1" }, targetPrincipal);
+            AssertSequence(new[] { "M2", "Missing", "M1" }, snapshot.Mandatory);
+            AssertEqual(0, snapshot.Emergency.Count);
+
+            EquipmentSetClipboardSnapshot empty = EquipmentSetClipboardRules.Capture(
+                null, null, null);
+            int emptyOmitted = EquipmentSetClipboardRules.Replace(
+                targetMandatory, targetEmergency, targetPrincipal, empty,
+                new[] { "M1", "P1" });
+            AssertEqual(0, emptyOmitted);
+            AssertEqual(0, targetMandatory.Count);
+            AssertEqual(0, targetEmergency.Count);
+            AssertEqual(0, targetPrincipal.Count);
+
+            List<string> keepMandatory = new List<string> { "KeepM" };
+            List<string> keepEmergency = new List<string> { "KeepE" };
+            List<string> keepPrincipal = new List<string> { "KeepP" };
+            int nullOmitted = EquipmentSetClipboardRules.Replace(
+                keepMandatory, keepEmergency, keepPrincipal, null,
+                new[] { "KeepM" });
+            AssertEqual(0, nullOmitted);
+            AssertSequence(new[] { "KeepM" }, keepMandatory);
+            AssertSequence(new[] { "KeepE" }, keepEmergency);
+            AssertSequence(new[] { "KeepP" }, keepPrincipal);
+        }
+
+        private static void TestEquipmentSetClipboardWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string corePath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "EquipmentSetClipboardRules.cs");
+            string clipboardPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "EquipmentSetClipboard.cs");
+            string equipmentPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.cs");
+            string helpersPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_WorkControlDetails.Equipment.Helpers.cs");
+            foreach (string path in new[]
+            {
+                corePath, clipboardPath, equipmentPath, helpersPath
+            })
+            {
+                Assert(File.Exists(path), "equipment clipboard source file exists: " + path);
+            }
+
+            string core = File.ReadAllText(corePath);
+            Assert(core.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && core.IndexOf("using Verse", StringComparison.Ordinal) < 0,
+                "Equipment set clipboard rules stay pure Core");
+            foreach (string marker in new[]
+            {
+                "public static class EquipmentSetClipboardRules",
+                "public static EquipmentSetClipboardSnapshot Capture",
+                "Filter",
+                "Replace"
+            })
+            {
+                Assert(core.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "equipment clipboard core marker exists: " + marker);
+            }
+            Assert(core.IndexOf("Scribe", StringComparison.Ordinal) < 0
+                    && core.IndexOf("EquipmentSetStore", StringComparison.Ordinal) < 0
+                    && core.IndexOf("equipmentOverrides", StringComparison.Ordinal) < 0
+                    && core.IndexOf("workTypeEquipmentSetMap", StringComparison.Ordinal) < 0,
+                "Equipment set clipboard rules never persist or touch WorkType overrides or the library");
+
+            string clipboard = File.ReadAllText(clipboardPath);
+            foreach (string marker in new[]
+            {
+                "internal static class EquipmentSetClipboard",
+                "EquipmentSetClipboardRules.Capture",
+                "EquipmentSetClipboardRules.Filter",
+                "EquipmentSetClipboardRules.Replace",
+                "HasValue",
+                "SourceLabel"
+            })
+            {
+                Assert(clipboard.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "equipment clipboard session marker exists: " + marker);
+            }
+            Assert(clipboard.IndexOf("Scribe", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("static Pawn", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("static Thing", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("EquipmentSetStore", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("equipmentOverrides", StringComparison.Ordinal) < 0
+                    && clipboard.IndexOf("workTypeEquipmentSetMap", StringComparison.Ordinal) < 0,
+                "equipment clipboard stays session-only and never retains pawns or touches shared state");
+
+            string equipment = File.ReadAllText(equipmentPath);
+            foreach (string marker in new[]
+            {
+                "DrawEquipmentSets",
+                "WorkPanelMetrics.ClipboardButtonWidth",
+                "OrderedWork.Equipment.Clipboard",
+                "OpenEquipmentSetClipboardMenu",
+                "UiFlex.Columns"
+            })
+            {
+                Assert(equipment.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "equipment sets clipboard UI marker exists: " + marker);
+            }
+            string helpers = File.ReadAllText(helpersPath);
+            foreach (string marker in new[]
+            {
+                "OpenEquipmentSetClipboardMenu",
+                "CopyEquipmentSets",
+                "PasteEquipmentSets",
+                "EquipmentSetClipboard.Copy",
+                "EquipmentSetClipboard.Paste",
+                "EquipmentSetClipboard.HasValue",
+                "OrderedWork.Equipment.ClipboardCopy",
+                "OrderedWork.Equipment.ClipboardPaste",
+                "Find.WindowStack.Add(new FloatMenu(options))",
+                "OrderedWork.Equipment.ClipboardEmpty",
+                "OrderedWork.Equipment.ClipboardCopied",
+                "OrderedWork.Equipment.ClipboardCopiedOmitted",
+                "OrderedWork.Equipment.ClipboardPasted",
+                "OrderedWork.Equipment.ClipboardPastedOmitted",
+                "entry.NormalizePolicy()",
+                "entry.orderVersion++"
+            })
+            {
+                Assert(helpers.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "equipment clipboard UI marker exists: " + marker);
+            }
+            Assert(helpers.IndexOf("EquipmentSetStore.Save", StringComparison.Ordinal) < 0
+                    && helpers.IndexOf("EquipmentSetStore.Delete", StringComparison.Ordinal) < 0
+                    && helpers.IndexOf("workTypeEquipmentSetMap", StringComparison.Ordinal) < 0
+                    && helpers.IndexOf("equipmentOverrides", StringComparison.Ordinal) < 0,
+                "equipment clipboard UI never edits definitions WorkType map or inventory overrides");
+
+            string[] keys =
+            {
+                "OrderedWork.Equipment.Clipboard",
+                "OrderedWork.Equipment.ClipboardTip",
+                "OrderedWork.Equipment.ClipboardCopy",
+                "OrderedWork.Equipment.ClipboardPaste",
+                "OrderedWork.Equipment.ClipboardEmpty",
+                "OrderedWork.Equipment.ClipboardCopyFailed",
+                "OrderedWork.Equipment.ClipboardCopied",
+                "OrderedWork.Equipment.ClipboardCopiedOmitted",
+                "OrderedWork.Equipment.ClipboardPasteFailed",
+                "OrderedWork.Equipment.ClipboardPasted",
+                "OrderedWork.Equipment.ClipboardPastedOmitted"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in keys)
+                {
+                    string start = "<" + key + ">";
+                    string end = "</" + key + ">";
+                    int index = loc.IndexOf(start, StringComparison.Ordinal);
+                    Assert(index >= 0, "equipment clipboard localization " + language
+                        + " defines " + key);
+                    string value = Between(loc, start, end).Substring(start.Length);
+                    Assert(value.Trim().Length > 0, "equipment clipboard localization "
+                        + language + " is non-empty for " + key);
+                }
+            }
+            string english = File.ReadAllText(Path.Combine(root, "Languages", "English",
+                "Keyed", "OrderedWork.xml"));
+            AssertEqual("Clipboard", Between(english,
+                "<OrderedWork.Equipment.Clipboard>",
+                "</OrderedWork.Equipment.Clipboard>").Substring(
+                    "<OrderedWork.Equipment.Clipboard>".Length));
+            AssertEqual("Copy sets", Between(english,
+                "<OrderedWork.Equipment.ClipboardCopy>",
+                "</OrderedWork.Equipment.ClipboardCopy>").Substring(
+                    "<OrderedWork.Equipment.ClipboardCopy>".Length));
+            AssertEqual("Paste sets", Between(english,
+                "<OrderedWork.Equipment.ClipboardPaste>",
+                "</OrderedWork.Equipment.ClipboardPaste>").Substring(
+                    "<OrderedWork.Equipment.ClipboardPaste>".Length));
         }
 
         private static void TestPresetDialogWindowMetrics()
@@ -14540,6 +15050,55 @@ namespace OrderedWork.Tests
             Assert(rulesTab.IndexOf("WorkTypeColorRegistry.ClearAllOverrides",
                     StringComparison.Ordinal) < 0,
                 "the WorkType reset action moved into the rules panel action row");
+        }
+
+        private static void TestWorkOrderRestoreVisibilityGuard()
+        {
+            string root = FindRepoRoot();
+            string rulesPanel = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "Panels", "WorkOrderRulesPanel.cs"));
+            Assert(rulesPanel.IndexOf(
+                    "profile.WorkTypes.Values.Any(config => config != null && config.Hidden)",
+                    StringComparison.Ordinal) >= 0,
+                "WorkOrderRulesPanel detects any hidden editable profile WorkType");
+            Assert(rulesPanel.IndexOf(
+                    "!draft.SequenceEqual(referenceOrder) || hasHidden",
+                    StringComparison.Ordinal) >= 0,
+                "hidden WorkTypes enable the reference restore action");
+            Assert(rulesPanel.IndexOf("config.Hidden = referenceConfig.Hidden;",
+                        StringComparison.Ordinal) >= 0
+                    && rulesPanel.IndexOf("config.Visible = referenceConfig.Visible;",
+                        StringComparison.Ordinal) >= 0,
+                "restore resets Hidden and Visible from the reference entry");
+            Assert(rulesPanel.IndexOf("config.Hidden = false;",
+                    StringComparison.Ordinal) >= 0,
+                "restore clears Hidden for custom WorkTypes absent from reference");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.Rules.RestoreWorkOrderTip",
+                "OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip",
+                "OrderedWork.Config.Rules.RestoreWorkOrderNoChanges",
+                "OrderedWork.Config.Rules.OrderRestored"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.Config.xml"));
+                foreach (string key in keys)
+                {
+                    int start = loc.IndexOf("<" + key + ">", StringComparison.Ordinal);
+                    Assert(start >= 0, "localization " + language + " defines " + key);
+                    int close = loc.IndexOf("</" + key + ">", start, StringComparison.Ordinal);
+                    Assert(close > start, "localization " + language + " closes " + key);
+                    string value = loc.Substring(start + key.Length + 2,
+                        close - start - key.Length - 2);
+                    string marker = language == "English" ? "visibility" : "visibilidad";
+                    Assert(value.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0,
+                        "localization " + language + " " + key
+                        + " mentions order and visibility");
+                }
+            }
         }
 
         private static void TestColorSwatchRightClickGuard()

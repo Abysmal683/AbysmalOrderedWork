@@ -195,12 +195,12 @@
   <OrderedWork.Config.SplitMerge.CancelDraftTip>Clear the unsaved draft only.</OrderedWork.Config.SplitMerge.CancelDraftTip>
   <OrderedWork.Config.Rules.HiddenSuffix>hidden</OrderedWork.Config.Rules.HiddenSuffix>
   <OrderedWork.Config.Rules.RestoreWorkOrder>Restore reference order</OrderedWork.Config.Rules.RestoreWorkOrder>
-  <OrderedWork.Config.Rules.RestoreWorkOrderTip>Restore WorkType order from reference.json.</OrderedWork.Config.Rules.RestoreWorkOrderTip>
-  <OrderedWork.Config.Rules.OrderRestored>Work type order restored from reference.</OrderedWork.Config.Rules.OrderRestored>
+  <OrderedWork.Config.Rules.RestoreWorkOrderTip>Restore WorkType order and visibility from reference.json.</OrderedWork.Config.Rules.RestoreWorkOrderTip>
+  <OrderedWork.Config.Rules.OrderRestored>Work type order and visibility restored from reference.</OrderedWork.Config.Rules.OrderRestored>
   <OrderedWork.Config.Rules.HiddenHint>Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.</OrderedWork.Config.Rules.HiddenHint>
   <OrderedWork.Config.Rules.ConfirmRestoreWorkOrder>Confirm restore</OrderedWork.Config.Rules.ConfirmRestoreWorkOrder>
-  <OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>Click again to restore the order from reference.json.</OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>
-  <OrderedWork.Config.Rules.RestoreWorkOrderNoChanges>The current order already matches reference.json.</OrderedWork.Config.Rules.RestoreWorkOrderNoChanges>
+  <OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>Click again to restore the order and visibility from reference.json.</OrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>
+  <OrderedWork.Config.Rules.RestoreWorkOrderNoChanges>The current order and visibility already match reference.json.</OrderedWork.Config.Rules.RestoreWorkOrderNoChanges>
   <OrderedWork.Config.Common.ProfileSaveFailed>The profile could not be saved. Your current game state was not changed.</OrderedWork.Config.Common.ProfileSaveFailed>
   <OrderedWork.Config.Common.ProfileApplyFailed>The profile was not applied. Check Player.log and restart RimWorld.</OrderedWork.Config.Common.ProfileApplyFailed>
   <OrderedWork.Config.Common.ResetFailed>Configuration reset failed. Profiles and reference files were not deleted.</OrderedWork.Config.Common.ResetFailed>

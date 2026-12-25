@@ -140,12 +140,26 @@ namespace OrderedWork.UI
                 assignedSetDragRole = null;
             }
             UiRows headerRows = new UiRows(area, 22f, UiSpacing.RowGap);
-            Rect setsTitle = headerRows.Next(22f);
+            Rect setsHeader = headerRows.Next(22f);
+            float clipboardWidth = Mathf.Min(WorkPanelMetrics.ClipboardButtonWidth,
+                Mathf.Max(0f, setsHeader.width * 0.5f));
+            Rect setsTitle = new Rect(setsHeader.x, setsHeader.y,
+                Mathf.Max(0f, setsHeader.width - clipboardWidth - UiSpacing.RowGap),
+                setsHeader.height);
+            Rect setsClipboard = new Rect(setsTitle.xMax + UiSpacing.RowGap, setsHeader.y,
+                clipboardWidth, setsHeader.height);
             WorkPanel.DrawBoldRowText(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.Sets", "Sets"));
             TooltipHandler.TipRegion(setsTitle,
                 OrderedWorkText.T("OrderedWork.Equipment.SetsReadHint",
                     "Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment."));
+            if (clipboardWidth > 0f && UiButtonBar.ButtonEllipsis(setsClipboard,
+                OrderedWorkText.T("OrderedWork.Equipment.Clipboard", "Clipboard"), true,
+                OrderedWorkText.T("OrderedWork.Equipment.ClipboardTip",
+                    "Copy or paste this pawn's assigned equipment sets (Mandatory, Emergency and Default).")))
+            {
+                OpenEquipmentSetClipboardMenu();
+            }
             Rect[] actions = UiFlex.Columns(headerRows.Next(UiSpacing.ControlHeight), UiSpacing.RowGap, 1.2f, 0.85f, 1.05f);
             if (UiButtonBar.ButtonEllipsis(actions[0],
                 OrderedWorkText.T("OrderedWork.Equipment.EquipNow", "Equip now"), entry != null,

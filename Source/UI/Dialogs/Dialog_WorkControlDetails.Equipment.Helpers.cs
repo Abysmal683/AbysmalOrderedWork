@@ -60,6 +60,91 @@ namespace OrderedWork.UI
                 .ToList();
         }
 
+        private void OpenEquipmentSetClipboardMenu()
+        {
+            List<FloatMenuOption> options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopy",
+                    "Copy sets"), delegate { CopyEquipmentSets(); }),
+                new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPaste",
+                    "Paste sets"), delegate { PasteEquipmentSets(); })
+            };
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private void CopyEquipmentSets()
+        {
+            if (pawn == null)
+            {
+                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopyFailed",
+                    "Could not copy equipment sets."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            List<EquipmentSet> sets = GetEquipmentSets();
+            int omitted = EquipmentSetClipboard.Copy(pawn.LabelShort,
+                GetAssignedIds(entry, EquipmentSetRole.Mandatory),
+                GetAssignedIds(entry, EquipmentSetRole.Emergency),
+                GetAssignedIds(entry, EquipmentSetRole.Principal),
+                sets.Select(value => value.Id));
+            string message = omitted > 0
+                ? string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopiedOmitted",
+                        "Equipment sets copied from {0}; skipped {1} missing set(s)."),
+                    pawn.LabelShort, omitted)
+                : string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopied",
+                    "Equipment sets copied from {0}."), pawn.LabelShort);
+            Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void PasteEquipmentSets()
+        {
+            if (pawn == null)
+            {
+                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (!EquipmentSetClipboard.HasValue)
+            {
+                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardEmpty",
+                    "No copied equipment sets."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
+            if (entry == null)
+            {
+                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            assignedSetDrag.Cancel();
+            assignedSetDragRole = null;
+            List<EquipmentSet> sets = GetEquipmentSets();
+            int omitted = EquipmentSetClipboard.Paste(
+                entry.mandatoryEquipmentSetIds,
+                entry.emergencyEquipmentSetIds,
+                entry.principalEquipmentSetIds,
+                sets.Select(value => value.Id));
+            if (omitted < 0)
+            {
+                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            entry.NormalizePolicy();
+            entry.orderVersion++;
+            equipmentPawnPlanCache = null;
+            InvalidateAddableCache();
+            string message = omitted > 0
+                ? string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPastedOmitted",
+                        "Equipment sets pasted from {0} to {1}; skipped {2} missing set(s)."),
+                    EquipmentSetClipboard.SourceLabel, pawn.LabelShort, omitted)
+                : string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasted",
+                    "Equipment sets pasted from {0} to {1}."),
+                    EquipmentSetClipboard.SourceLabel, pawn.LabelShort);
+            Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
+        }
+
         private EquipmentEffectivePlan? GetPawnPlan(PawnWorkOrder? entry, EquipmentCatalogSnapshot catalog, List<EquipmentSet> sets)
         {
             if (entry == null)
