@@ -1,6 +1,6 @@
 # Hide Work / Schedule main tabs (optional switches)
 
-Status: Planned — not implemented. Documentation-only planning task; no code changes yet.
+Status: Planned — design approved, Config Mod → General placement confirmed; not started, pending user go-ahead.
 Test runner (when implemented): `scripts/verify.ps1` and `Tests/OrderedWork.Tests`
 Related: `odd/tasks/mod-suite-roadmap.md` (suite split and next modules), `odd/tasks/module-master-switches.md` (existing persisted switches and hidden-module pattern), `odd/tasks/config-module-tabs.md` (Config Mod settings tabs)
 
@@ -20,7 +20,7 @@ algo que se me olvido pedirte, es meter 1 task mas, que es la opcion de ocultar 
 - S7: Evaluate and explicitly define hotkey behavior when a vanilla tab is hidden (the vanilla F1/F2 main-tab hotkeys / any `MainButtonDef` hotkey binding), so hidden tabs cannot be opened accidentally or crash via hotkey; document the chosen behavior and whether it is per-tab or global. Follow existing RimWorld main-tab input behavior where safe.
 - S8: No impact on the Work Control Details dialog's own Work and Schedule tabs (`Dialog_WorkControlDetails`). Those are internal editor modules, not the vanilla main tabs, and must remain fully functional and visible.
 - S9: Tests: pure rule tests for the new switches/defaults/visibility mapping/resolution and source-guard tests proving no vanilla def replacement/deletion, no `WorkControl` hiding, and reversible application. Localization EN/ES/ES-LatAm keys for labels/tooltips (and Config Mod placement matching the existing one-keyword tab layout). Verification: build 0 warnings/0 errors, tests pass, localization parity, and a runtime manual checklist.
-- S10: Keep the switch controls in the existing Config Mod settings structure (for example General or a module section consistent with `module-master-switches.md`); reuse existing helpers (`DrawSettingsSection`, `ConfigText`, existing tab/scroll architecture) and add no per-frame work, logs or disk reads.
+- S10: Keep the switch controls in the existing Config Mod settings structure (confirmed placement: Config Mod → General); reuse existing helpers (`DrawSettingsSection`, `ConfigText`, existing tab/scroll architecture) and add no per-frame work, logs or disk reads.
 
 ## Current relevant facts
 
@@ -29,6 +29,7 @@ algo que se me olvido pedirte, es meter 1 task mas, que es la opcion de ocultar 
 - `Source/Harmony/WorkTabViewPatch.cs` currently only postfixes `MainTabWindow_Work.DoWindowContents` to add the "View: Draw" button that opens `WorkControl`; it does not hide or replace tabs.
 - Existing persisted settings live in `Source/Config/OrderedWorkSettings.cs`; Config Mod tabs/settings live under `Source/Mod/OrderedWorkMod.SettingsTabs.cs` / related General tab partials.
 - Persisted switch conventions and hidden-module behavior precedent: `odd/tasks/module-master-switches.md`.
+- Design decision (user): the two tab-visibility switches belong in Config Mod → General (general setting view). Implementation approach approved in plan; work is not started until the user gives the go-ahead.
 
 ## Tasks (planned, not implemented)
 
@@ -62,3 +63,11 @@ con esto dicho entonces seria ver que sera el core a extraer aprovechable y en o
 ```
 
 - L2: Planning only. Status Planned — not implemented. Scope recorded as two independent Config Mod switches default OFF (do not hide) for vanilla `Work` and `Schedule`; presentation-only visibility toggle preserving vanilla defs and other mods' patches; `WorkControl` always visible; reversible live and on uninstall; missing-def safety; no save changes; hotkey behavior to evaluate/define; tests and localization required; Work Control Details tabs unaffected. See `odd/tasks/mod-suite-roadmap.md` for suite context and ordering.
+
+- L3: User approved the plan and confirmed placement (verbatim, 2026-12-25):
+
+```
+y sobre el task de ocultar, me parece buena el planteamiento. es una config general para mi forma de ver. te indico cuando empezarlo
+```
+
+  Recorded: switches live in Config Mod → General; implementation approved in plan but not started until the user says go. Status updated accordingly; specs/plan otherwise unchanged.
