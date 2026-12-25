@@ -576,6 +576,7 @@
   <OrderedWork.Equipment.Editor.CellEmpty>No apparel in this cell.</OrderedWork.Equipment.Editor.CellEmpty>
   <OrderedWork.Equipment.Editor.Footprint>Covers: </OrderedWork.Equipment.Editor.Footprint>
   <OrderedWork.Equipment.Editor.Insulation>Cold </OrderedWork.Equipment.Editor.Insulation>
+  <OrderedWork.Equipment.Editor.StatsUnavailable>Armor and insulation stats are shown while an active game map is loaded.</OrderedWork.Equipment.Editor.StatsUnavailable>
   <OrderedWork.Equipment.Editor.Heat>Heat </OrderedWork.Equipment.Editor.Heat>
   <OrderedWork.Equipment.Editor.LocalCount>Alternatives: </OrderedWork.Equipment.Editor.LocalCount>
   <OrderedWork.Equipment.Editor.AddedActions>Left-click pin; drag ≡ to reorder; right-click or double-click remove.</OrderedWork.Equipment.Editor.AddedActions>
@@ -928,15 +929,21 @@
   <OrderedWork.Config.AutoImport.ModeList>List</OrderedWork.Config.AutoImport.ModeList>
   <OrderedWork.Config.AutoImport.ModeAll>All</OrderedWork.Config.AutoImport.ModeAll>
   <OrderedWork.Config.AutoImport.ModeNoneTip>No automatic import for new saves.</OrderedWork.Config.AutoImport.ModeNoneTip>
-  <OrderedWork.Config.AutoImport.ModeListTip>Import only the checked list items; WorkType tags can be included under Tags.</OrderedWork.Config.AutoImport.ModeListTip>
+  <OrderedWork.Config.AutoImport.ModeListTip>Import only the selected Lista items; WorkType tags can be included under Tags.</OrderedWork.Config.AutoImport.ModeListTip>
   <OrderedWork.Config.AutoImport.ModeAllTip>Import every global library item automatically.</OrderedWork.Config.AutoImport.ModeAllTip>
   <OrderedWork.Config.AutoImport.IncludeWorkTypeTags>Include tags assigned to WorkTypes</OrderedWork.Config.AutoImport.IncludeWorkTypeTags>
   <OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>Under Lista, also import the exact global tags referenced by the WorkType clothing template and seed their assignments on a new save.</OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>
   <OrderedWork.Config.AutoImport.WorkTypeNotice>WorkType clothing tags are auto-imported and applied on a new save only with Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno nothing automatic enters the save; use Apply to current save in the WorkType tab for an open save.</OrderedWork.Config.AutoImport.WorkTypeNotice>
   <OrderedWork.Config.AutoImport.NoneWorkTypeNotice>The WorkType tag option requires Lista or Todo. With Ninguno, no tags or WorkType assignments are imported automatically.</OrderedWork.Config.AutoImport.NoneWorkTypeNotice>
-  <OrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; checked marks are kept.</OrderedWork.Config.AutoImport.ListDisabledTip>
-  <OrderedWork.Config.AutoImport.EmptyList>No items in the global library.</OrderedWork.Config.AutoImport.EmptyList>
+  <OrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; selected items are kept.</OrderedWork.Config.AutoImport.ListDisabledTip>
+  <OrderedWork.Config.AutoImport.EmptyList>No items selected. Use Add to choose from the global library.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Items imported in Lista:</OrderedWork.Config.AutoImport.ListLabel>
+  <OrderedWork.Config.AutoImport.Add>Add...</OrderedWork.Config.AutoImport.Add>
+  <OrderedWork.Config.AutoImport.AddTip>Add an item from the global library to this Lista selection.</OrderedWork.Config.AutoImport.AddTip>
+  <OrderedWork.Config.AutoImport.RemoveTip>Right-click to remove this item from the Lista selection only. It does not delete the global library item.</OrderedWork.Config.AutoImport.RemoveTip>
+  <OrderedWork.Config.AutoImport.PickerTitle>Add item to Lista selection</OrderedWork.Config.AutoImport.PickerTitle>
+  <OrderedWork.Config.AutoImport.PickerEmpty>No unselected items are available in the global library.</OrderedWork.Config.AutoImport.PickerEmpty>
+  <OrderedWork.Config.AutoImport.PickerHint>Click a row or press Enter to add it; Esc closes without changes.</OrderedWork.Config.AutoImport.PickerHint>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>None</OrderedWork.Config.Rules.WorkTypeClothing.None>

@@ -482,6 +482,10 @@ namespace OrderedWork.UI
             {
                 Find.WindowStack.Add(new Dialog_InfoCard(thing));
             }
+            else
+            {
+                Find.WindowStack.Add(new Dialog_InfoCard(def, stuff, null));
+            }
         }
 
         private static Thing? CreatePreviewThing(ThingDef def, EquipmentItemPreview preview)
@@ -495,7 +499,11 @@ namespace OrderedWork.UI
                     ? DefDatabase<ThingDef>.GetNamedSilentFail(preview.StuffDefName)
                     : GenStuff.DefaultStuffFor(def))
                 : null;
-            Thing thing = ThingMaker.MakeThing(def, stuff);
+            Thing? thing = EquipmentThingSafety.TryMakeThing(def, stuff);
+            if (thing == null)
+            {
+                return null;
+            }
             CompQuality? quality = thing.TryGetComp<CompQuality>();
             if (quality != null)
             {

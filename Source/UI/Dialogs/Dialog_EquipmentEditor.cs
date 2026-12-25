@@ -405,13 +405,23 @@ namespace OrderedWork.UI
 
             if (def != null && def.apparel != null)
             {
-                Thing thing = ThingMaker.MakeThing(def, def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
-                text.AppendLine();
-                text.AppendLine("S " + thing.GetStatValue(StatDefOf.ArmorRating_Sharp).ToStringPercent()
-                    + " · B " + thing.GetStatValue(StatDefOf.ArmorRating_Blunt).ToStringPercent()
-                    + " · H " + thing.GetStatValue(StatDefOf.ArmorRating_Heat).ToStringPercent());
-                text.AppendLine(T("OrderedWork.Equipment.Editor.Insulation", "Cold ") + thing.GetStatValue(StatDefOf.Insulation_Cold).ToStringTemperature()
-                    + " · " + T("OrderedWork.Equipment.Editor.Heat", "Heat ") + thing.GetStatValue(StatDefOf.Insulation_Heat).ToStringTemperature());
+                Thing? thing = EquipmentThingSafety.TryMakeThing(def,
+                    def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
+                if (thing != null)
+                {
+                    text.AppendLine();
+                    text.AppendLine("S " + thing.GetStatValue(StatDefOf.ArmorRating_Sharp).ToStringPercent()
+                        + " · B " + thing.GetStatValue(StatDefOf.ArmorRating_Blunt).ToStringPercent()
+                        + " · H " + thing.GetStatValue(StatDefOf.ArmorRating_Heat).ToStringPercent());
+                    text.AppendLine(T("OrderedWork.Equipment.Editor.Insulation", "Cold ") + thing.GetStatValue(StatDefOf.Insulation_Cold).ToStringTemperature()
+                        + " · " + T("OrderedWork.Equipment.Editor.Heat", "Heat ") + thing.GetStatValue(StatDefOf.Insulation_Heat).ToStringTemperature());
+                }
+                else
+                {
+                    text.AppendLine();
+                    text.AppendLine(T("OrderedWork.Equipment.Editor.StatsUnavailable",
+                        "Armor and insulation stats are shown while an active game map is loaded."));
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(cellName))

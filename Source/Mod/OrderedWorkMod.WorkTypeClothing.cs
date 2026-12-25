@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.UI;
@@ -19,63 +18,8 @@ namespace OrderedWork
                 "Global template: assigns at most one clothing tag per WorkType. It applies to new saves when Tags auto-import is Lista or Todo, or explicitly with Apply to current save. Editing it never rewrites an open save automatically."));
             list.Label(ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "Advance notice: automatic WorkType clothing assignment requires Tags auto-import mode Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno no tag is assigned automatically; use Apply to current save."));
-
-            List<string> globalNames = EnsureGlobalTagNamesLoaded();
-            List<WorkTypeClothingTag> template = GetWorkTypeClothingTemplate();
-            List<WorkTypeDef> types = WorkConfigStore.GetOrderedVisibleWorkTypes(
-                WorkConfigStore.LoadEditingProfile(activeProfileName));
-            for (int index = 0; index < types.Count; index++)
-            {
-                WorkTypeDef type = types[index];
-                if (type == null)
-                {
-                    continue;
-                }
-                Rect row = list.GetRect(UiSpacing.ControlHeight);
-                UiZebra.Draw(row, index);
-                float labelWidth = Mathf.Max(80f, row.width * 0.45f);
-                Rect labelRect = new Rect(row.x + UiSpacing.Pad, row.y,
-                    Mathf.Max(0f, labelWidth - UiSpacing.Pad), row.height);
-                WorkPanel.DrawRowText(labelRect, type.labelShort);
-                TooltipHandler.TipRegion(labelRect, WorkTypeTooltip(type.defName));
-
-                string? tagName = WorkTypeClothingTagRules.LookupTagName(template, type.defName);
-                bool missing = tagName != null
-                    && !WorkTypeClothingTagRules.TagExists(globalNames, tagName);
-                string tagLabel = tagName ?? ConfigText(
-                    "OrderedWork.Config.Rules.WorkTypeClothing.None", "None");
-                string tagTip = missing
-                    ? ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
-                        WorkTypeClothingTagRules.MissingTagTooltipText)
-                    : ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
-                        "Click to choose one global tag for this WorkType or clear it.");
-                Color? tint = missing ? UiColors.WarningText : (Color?)null;
-                float maxTagWidth = Mathf.Max(0f, Mathf.Min(
-                    WorkTypeClothingTagRules.CompactTagButtonMaxWidth,
-                    row.width - labelWidth - UiSpacing.Pad));
-                float minTagWidth = Mathf.Min(
-                    WorkTypeClothingTagRules.CompactTagButtonMinWidth, maxTagWidth);
-                float tagWidth = WorkTypeClothingTagRules.CompactTagButtonWidth(
-                    UiPresetDialog.MeasureTextWidth(tagLabel), minTagWidth, maxTagWidth);
-                Rect tagRect = new Rect(row.x + labelWidth, row.y, tagWidth, row.height);
-                string shownLabel = WorkTypeClothingTagRules.FitCompactTagButtonLabel(
-                    tagLabel,
-                    Mathf.Max(0f,
-                        tagWidth - WorkTypeClothingTagRules.CompactTagButtonPadding),
-                    delegate(string text)
-                    {
-                        return UiPresetDialog.MeasureTextWidth(text);
-                    });
-                string fullTagTip = shownLabel == tagLabel
-                    ? tagTip
-                    : tagTip + "\n" + tagLabel;
-                if (UiButtonBar.Button(tagRect, shownLabel, true, fullTagTip, tint))
-                {
-                    OpenWorkTypeClothingTagPicker(type, tagName);
-                }
-            }
-
             list.Gap(UiSpacing.RowPadding);
+
             bool canApply = Current.Game != null
                 && EquipmentSetStore.UsingLocalEquipmentConfig;
             string applyTip = canApply
@@ -91,7 +35,7 @@ namespace OrderedWork
             }
         }
 
-        private void OpenWorkTypeClothingTagPicker(WorkTypeDef type, string? currentTag)
+        internal void OpenWorkTypeClothingTagPicker(WorkTypeDef type, string? currentTag)
         {
             Find.WindowStack.Add(new Dialog_WorkTypeClothingTagPicker(
                 ConfigText("OrderedWork.Config.Rules.WorkTypeClothing.PickerTitle",
@@ -113,7 +57,7 @@ namespace OrderedWork
                 }));
         }
 
-        private List<WorkTypeClothingTag> GetWorkTypeClothingTemplate()
+        internal List<WorkTypeClothingTag> GetWorkTypeClothingTemplate()
         {
             List<WorkTypeClothingTag> entries = new List<WorkTypeClothingTag>();
             if (Settings?.workTypeClothingTags != null)
@@ -130,7 +74,7 @@ namespace OrderedWork
             return WorkTypeClothingTagRules.Normalize(entries);
         }
 
-        private void SetWorkTypeClothingTemplate(IEnumerable<WorkTypeClothingTag?>? entries)
+        internal void SetWorkTypeClothingTemplate(IEnumerable<WorkTypeClothingTag?>? entries)
         {
             if (Settings == null)
             {

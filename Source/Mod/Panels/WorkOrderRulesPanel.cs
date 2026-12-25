@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -58,6 +59,13 @@ namespace OrderedWork
             }
 
             host.BeginReorderDragFrame();
+            bool showClothingTags = OrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;
+            List<string> clothingGlobalNames = showClothingTags
+                ? host.EnsureGlobalTagNamesLoaded()
+                : new List<string>();
+            List<WorkTypeClothingTag> clothingTemplate = showClothingTags
+                ? host.GetWorkTypeClothingTemplate()
+                : new List<WorkTypeClothingTag>();
             List<int> existing = new List<int>();
             for (int i = 0; i < draft.Count; i++)
             {
@@ -101,9 +109,58 @@ namespace OrderedWork
                 UiZebra.Draw(row, i);
                 string rowLabel = RowLabel(draft, profile, i);
                 bool dragging = host.IsReorderDragging(1);
-                OrderedWorkMod.DrawReorderRowSurface(row, rowLabel, !dragging && Mouse.IsOver(row), false,
-                    RowLabelReserve);
                 Rect swatch = RowSwatchRect(row);
+                bool changed = i >= baseline.Count || draft[i] != baseline[i];
+                string? tagName = showClothingTags
+                    ? WorkTypeClothingTagRules.LookupTagName(clothingTemplate, type.defName)
+                    : null;
+                float tagWidth = 0f;
+                Rect tagRect = default(Rect);
+                string tagLabel = "";
+                string shownTagLabel = "";
+                string tagTip = "";
+                Color? tagTint = null;
+                if (showClothingTags)
+                {
+                    bool missing = tagName != null
+                        && !WorkTypeClothingTagRules.TagExists(clothingGlobalNames, tagName);
+                    tagLabel = tagName ?? OrderedWorkMod.ConfigText(
+                        "OrderedWork.Config.Rules.WorkTypeClothing.None", "None");
+                    tagTip = missing
+                        ? OrderedWorkMod.ConfigText(
+                            "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                            WorkTypeClothingTagRules.MissingTagTooltipText)
+                        : OrderedWorkMod.ConfigText(
+                            "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
+                            "Click to choose one global tag for this WorkType or clear it.");
+                    tagTint = missing ? UiColors.WarningText : (Color?)null;
+                    float maxTagWidth = Mathf.Max(0f, Mathf.Min(
+                        WorkTypeClothingTagRules.CompactTagButtonMaxWidth,
+                        swatch.x - RowActionGap - row.x));
+                    float minTagWidth = Mathf.Min(
+                        WorkTypeClothingTagRules.CompactTagButtonMinWidth, maxTagWidth);
+                    tagWidth = WorkTypeClothingTagRules.CompactTagButtonWidth(
+                        UiPresetDialog.MeasureTextWidth(tagLabel), minTagWidth, maxTagWidth);
+                    tagRect = new Rect(swatch.x - RowActionGap - tagWidth,
+                        row.y, tagWidth, row.height);
+                    shownTagLabel = WorkTypeClothingTagRules.FitCompactTagButtonLabel(
+                        tagLabel,
+                        Mathf.Max(0f,
+                            tagWidth - WorkTypeClothingTagRules.CompactTagButtonPadding),
+                        delegate(string text)
+                        {
+                            return UiPresetDialog.MeasureTextWidth(text);
+                        });
+                    if (shownTagLabel != tagLabel)
+                    {
+                        tagTip += "\n" + tagLabel;
+                    }
+                }
+                float labelReserve = RowLabelReserve
+                    + (showClothingTags ? tagWidth + RowActionGap : 0f)
+                    + (changed ? ChangedLabelWidth + RowActionGap : 0f);
+                OrderedWorkMod.DrawReorderRowSurface(row, rowLabel, !dragging && Mouse.IsOver(row), false,
+                    labelReserve);
                 Widgets.DrawBoxSolid(swatch, WorkTypeColorRegistry.GetColor(type));
                 UiBorder.Draw(swatch, UiBorderStyle.Standard, false,
                     !dragging && Mouse.IsOver(swatch));
@@ -125,6 +182,16 @@ namespace OrderedWork
                     Event.current.Use();
                 }
                 bool swatchHandled = swatchClicked || swatchRightClick;
+                bool tagHandled = false;
+                if (showClothingTags)
+                {
+                    if (UiButtonBar.Button(tagRect, shownTagLabel, true, tagTip, tagTint))
+                    {
+                        host.OpenWorkTypeClothingTagPicker(type, tagName);
+                    }
+                    tagHandled = tagRect.Contains(Event.current.mousePosition);
+                }
+                bool rowControlHandled = swatchHandled || tagHandled;
                 if (!dragging)
                 {
                     TooltipHandler.TipRegion(row, OrderedWorkMod.WorkTypeTooltip(type.defName));
@@ -132,14 +199,16 @@ namespace OrderedWork
                         "OrderedWork.Config.Rules.WorkTypeColorSwatchTip",
                         "Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults."));
                 }
-                bool changed = i >= baseline.Count || draft[i] != baseline[i];
                 if (changed)
                 {
-                    Widgets.Label(new Rect(swatch.x - RowActionGap - ChangedLabelWidth,
+                    float changedRight = showClothingTags
+                        ? tagRect.x - RowActionGap
+                        : swatch.x - RowActionGap;
+                    Widgets.Label(new Rect(Mathf.Max(row.x, changedRight - ChangedLabelWidth),
                             row.y, ChangedLabelWidth, UiSpacing.CompactRowHeight),
                         OrderedWorkMod.ConfigText("OrderedWork.Config.Rules.Changed", "Changed"));
                 }
-                if (!swatchHandled && Mouse.IsOver(row)
+                if (!rowControlHandled && Mouse.IsOver(row)
                     && Event.current.type == EventType.MouseDown && Event.current.button == 1
                     && profile.WorkTypes.TryGetValue(type.defName, out WorkTypeConfig? hiddenConfig)
                     && hiddenConfig != null)
@@ -150,7 +219,7 @@ namespace OrderedWork
                     initialized = false;
                     Event.current.Use();
                 }
-                if (!swatchHandled)
+                if (!rowControlHandled)
                 {
                     host.HandleReorderRowInput(1, i, draft[i], row);
                 }

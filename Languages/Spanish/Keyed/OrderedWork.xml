@@ -576,6 +576,7 @@
   <OrderedWork.Equipment.Editor.CellEmpty>No hay ropa en esta celda.</OrderedWork.Equipment.Editor.CellEmpty>
   <OrderedWork.Equipment.Editor.Footprint>Cubre: </OrderedWork.Equipment.Editor.Footprint>
   <OrderedWork.Equipment.Editor.Insulation>Frío </OrderedWork.Equipment.Editor.Insulation>
+  <OrderedWork.Equipment.Editor.StatsUnavailable>Las estadísticas de armadura y aislamiento se muestran con un mapa de partida activo cargado.</OrderedWork.Equipment.Editor.StatsUnavailable>
   <OrderedWork.Equipment.Editor.Heat>Calor </OrderedWork.Equipment.Editor.Heat>
   <OrderedWork.Equipment.Editor.LocalCount>Alternativas: </OrderedWork.Equipment.Editor.LocalCount>
   <OrderedWork.Equipment.Editor.AddedActions>Click izquierdo fija; arrastra ≡ para ordenar; click derecho o doble click elimina.</OrderedWork.Equipment.Editor.AddedActions>
@@ -928,15 +929,21 @@
   <OrderedWork.Config.AutoImport.ModeList>Lista</OrderedWork.Config.AutoImport.ModeList>
   <OrderedWork.Config.AutoImport.ModeAll>Todo</OrderedWork.Config.AutoImport.ModeAll>
   <OrderedWork.Config.AutoImport.ModeNoneTip>Sin importación automática para partidas nuevas.</OrderedWork.Config.AutoImport.ModeNoneTip>
-  <OrderedWork.Config.AutoImport.ModeListTip>Importa solo los elementos marcados en la lista; los tags de WorkType pueden incluirse en Tags.</OrderedWork.Config.AutoImport.ModeListTip>
+  <OrderedWork.Config.AutoImport.ModeListTip>Importa solo los elementos seleccionados en Lista; los tags de WorkType pueden incluirse en Tags.</OrderedWork.Config.AutoImport.ModeListTip>
   <OrderedWork.Config.AutoImport.ModeAllTip>Importa automáticamente todos los elementos de las bibliotecas globales.</OrderedWork.Config.AutoImport.ModeAllTip>
   <OrderedWork.Config.AutoImport.IncludeWorkTypeTags>Incluir tags asignados a WorkTypes</OrderedWork.Config.AutoImport.IncludeWorkTypeTags>
   <OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>En Lista, importa también los tags globales exactos referenciados por la plantilla de ropa de WorkType y siembra sus asignaciones en una partida nueva.</OrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>
   <OrderedWork.Config.AutoImport.WorkTypeNotice>Los tags de ropa de WorkType solo se importan y aplican automáticamente en una partida nueva con Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no entra nada automático en la partida; usa Aplicar a la partida actual en la pestaña WorkType para una partida abierta.</OrderedWork.Config.AutoImport.WorkTypeNotice>
   <OrderedWork.Config.AutoImport.NoneWorkTypeNotice>La opción de tags de WorkType requiere Lista o Todo. Con Ninguno no se importan automáticamente tags ni asignaciones de WorkType.</OrderedWork.Config.AutoImport.NoneWorkTypeNotice>
-  <OrderedWork.Config.AutoImport.ListDisabledTip>Cambia este sistema a Lista para editar los elementos seleccionados; las marcas se conservan.</OrderedWork.Config.AutoImport.ListDisabledTip>
-  <OrderedWork.Config.AutoImport.EmptyList>No hay elementos en la biblioteca global.</OrderedWork.Config.AutoImport.EmptyList>
+  <OrderedWork.Config.AutoImport.ListDisabledTip>Cambia este sistema a Lista para editar los elementos seleccionados; los seleccionados se conservan.</OrderedWork.Config.AutoImport.ListDisabledTip>
+  <OrderedWork.Config.AutoImport.EmptyList>No hay elementos seleccionados. Usa Añadir para elegir de la biblioteca global.</OrderedWork.Config.AutoImport.EmptyList>
   <OrderedWork.Config.AutoImport.ListLabel>Elementos importados en Lista:</OrderedWork.Config.AutoImport.ListLabel>
+  <OrderedWork.Config.AutoImport.Add>Añadir...</OrderedWork.Config.AutoImport.Add>
+  <OrderedWork.Config.AutoImport.AddTip>Añade un elemento de la biblioteca global a esta selección de Lista.</OrderedWork.Config.AutoImport.AddTip>
+  <OrderedWork.Config.AutoImport.RemoveTip>Haz clic derecho para quitar este elemento solo de la selección de Lista. No elimina el elemento de la biblioteca global.</OrderedWork.Config.AutoImport.RemoveTip>
+  <OrderedWork.Config.AutoImport.PickerTitle>Añadir elemento a la selección de Lista</OrderedWork.Config.AutoImport.PickerTitle>
+  <OrderedWork.Config.AutoImport.PickerEmpty>No hay elementos sin seleccionar disponibles en la biblioteca global.</OrderedWork.Config.AutoImport.PickerEmpty>
+  <OrderedWork.Config.AutoImport.PickerHint>Haz clic en una fila o pulsa Intro para añadirlo; Esc cierra sin cambios.</OrderedWork.Config.AutoImport.PickerHint>
   <OrderedWork.Config.Rules.WorkTypeClothing.Info>Plantilla global: asigna como máximo un tag de ropa por WorkType. Se aplica a partidas nuevas cuando la importación automática de Tags está en Lista o Todo, o de forma explícita con Aplicar a la partida actual. Editarla nunca reescribe automáticamente una partida abierta.</OrderedWork.Config.Rules.WorkTypeClothing.Info>
   <OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>Aviso previo: la asignación automática de ropa por WorkType requiere el modo de importación automática de Tags Lista (Incluir tags asignados a WorkTypes) o Todo. Con Ninguno no se asigna ningún tag automáticamente; usa Aplicar a la partida actual.</OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice>
   <OrderedWork.Config.Rules.WorkTypeClothing.None>Ninguno</OrderedWork.Config.Rules.WorkTypeClothing.None>

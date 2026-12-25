@@ -512,6 +512,12 @@ namespace OrderedWork.Tests
                 TestWorkTypeClothingPickerRules);
             Run("WorkType clothing picker uses standard compact rows, no footer and localized copy",
                 TestWorkTypeClothingPickerRefinementWiring);
+            Run("Equipment tooltip and metadata preview guard ThingMaker outside a loaded game",
+                TestEquipmentThingSafetyGuards);
+            Run("Auto-import selected-only lists add through a footer-free picker and remove on right-click",
+                TestAutoImportSelectedOnlyPickerWiring);
+            Run("WorkType tab merges clothing tag buttons into color rows behind the include checkbox",
+                TestWorkTypeTabClothingRowIntegration);
             Run("Config Mod R2 renames the Scheduler tab and colocates unique auto-import sections",
                 TestConfigModR2TabsAndPlacement);
             Run("Config Mod checkbox row geometry, hover, leader line and source guard",
@@ -1180,10 +1186,12 @@ namespace OrderedWork.Tests
                 "OrderedWorkMod.RulesTab.cs");
             string settingsTabsPath = Path.Combine(root, "Source", "Mod",
                 "OrderedWorkMod.SettingsTabs.cs");
+            string autoImportPickerPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_AutoImportItemPicker.cs");
             foreach (string path in new[]
             {
                 autoImportPath, clothingPath, pickerPath, generalTabPath,
-                rulesTabPath, settingsTabsPath
+                rulesTabPath, settingsTabsPath, autoImportPickerPath
             })
             {
                 Assert(File.Exists(path), "Batch 3a UI source file exists: " + path);
@@ -1198,14 +1206,14 @@ namespace OrderedWork.Tests
                 "UiButtonBar.Button",
                 "UiColors.SelectionGreen",
                 "AutoImportRules.ToggleSelectedName",
-                "AutoImportRules.ContainsExact",
+                "AutoImportRules.NormalizeNames",
+                "AutoImportItemPickerRules.AvailableToAdd",
                 "UiCheckboxRow.Draw",
                 "DrawTagsAutoImportSection",
                 "DrawSchedulerAutoImportSection",
                 "DrawFocusAutoImportSection",
                 "if (mode == AutoImportMode.List)",
                 "bool editable = mode == AutoImportMode.List",
-                "bool disabled = !editable",
                 "IncludeWorkTypeTags",
                 "autoImportTagsMode",
                 "autoImportSchedulerMode",
@@ -1254,11 +1262,7 @@ namespace OrderedWork.Tests
                 "Settings.workTypeClothingTags",
                 "WorkTypeClothingTagRules.SetTag",
                 "WorkTypeClothingTagRules.ClearTag",
-                "WorkTypeClothingTagRules.TagExists",
-                "WorkTypeClothingTagRules.LookupTagName",
                 "WorkTypeClothingTagRules.ApplyTemplateToSave",
-                "WorkTypeClothingTagRules.MissingTagTooltipText",
-                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
                 "OrderedWork.Config.Rules.WorkTypeClothing.AutoImportNotice",
                 "EquipmentSetStore.LoadLibraryAll",
                 "Dialog_WorkTypeClothingTagPicker",
@@ -1679,10 +1683,13 @@ namespace OrderedWork.Tests
                 "Dialog_WorkTypeClothingTagPicker.cs");
             string clothing = File.ReadAllText(clothingPath);
             string picker = File.ReadAllText(pickerPath);
+            string rulesPanelPath = Path.Combine(root, "Source", "Mod", "Panels",
+                "WorkOrderRulesPanel.cs");
+            string rulesPanel = File.ReadAllText(rulesPanelPath);
 
             foreach (string marker in new[]
             {
-                "UiZebra.Draw(row, index)",
+                "UiZebra.Draw(row, i)",
                 "UiPresetDialog.MeasureTextWidth",
                 "WorkTypeClothingTagRules.CompactTagButtonWidth",
                 "WorkTypeClothingTagRules.CompactTagButtonMinWidth",
@@ -1690,16 +1697,30 @@ namespace OrderedWork.Tests
                 "WorkTypeClothingTagRules.FitCompactTagButtonLabel",
                 "UiButtonBar.Button(tagRect",
                 "UiColors.WarningText",
-                "WorkTypeClothingTagRules.MissingTagTooltipText"
+                "WorkTypeClothingTagRules.MissingTagTooltipText",
+                "Settings.autoImportTagsIncludeWorkTypes",
+                "OpenWorkTypeClothingTagPicker"
             })
             {
-                Assert(clothing.IndexOf(marker, StringComparison.Ordinal) >= 0,
-                    "WorkType clothing row refinement marker exists: " + marker);
+                Assert(rulesPanel.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing row refinement marker exists in the rules panel: " + marker);
             }
-            Assert(clothing.IndexOf("UiButtonBar.ButtonEllipsis", StringComparison.Ordinal) < 0,
+            Assert(rulesPanel.IndexOf("UiButtonBar.ButtonEllipsis", StringComparison.Ordinal) < 0,
                 "WorkType clothing row no longer uses the full-width ellipsis button");
-            Assert(clothing.IndexOf("WorkTypeClothing.Select", StringComparison.Ordinal) < 0,
+            Assert(rulesPanel.IndexOf("WorkTypeClothing.Select", StringComparison.Ordinal) < 0,
                 "WorkType clothing row no longer passes a Select footer label");
+            foreach (string retired in new[]
+            {
+                "UiZebra.Draw(row, index)",
+                "WorkTypeClothingTagRules.CompactTagButtonWidth",
+                "WorkTypeClothingTagRules.FitCompactTagButtonLabel",
+                "UiColors.WarningText",
+                "UiButtonBar.Button(tagRect"
+            })
+            {
+                Assert(clothing.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "WorkType clothing standalone row drawing is retired: " + retired);
+            }
 
             foreach (string marker in new[]
             {
@@ -1761,6 +1782,197 @@ namespace OrderedWork.Tests
                 Assert(loc.IndexOf("<OrderedWork.Config.Rules.WorkTypeClothing.PickerHint>",
                             StringComparison.Ordinal) >= 0,
                     "refined picker localization keeps a picker hint in " + language);
+            }
+        }
+
+        private static void TestEquipmentThingSafetyGuards()
+        {
+            Assert(!EquipmentThingSafety.CanCreateThing(false, false),
+                "no game and no map cannot create a Thing");
+            Assert(!EquipmentThingSafety.CanCreateThing(true, false),
+                "no current map cannot create a Thing");
+            Assert(!EquipmentThingSafety.CanCreateThing(false, true),
+                "no active game cannot create a Thing");
+            Assert(EquipmentThingSafety.CanCreateThing(true, true),
+                "active game and current map can create a Thing");
+
+            string root = FindRepoRoot();
+            string safety = File.ReadAllText(Path.Combine(root, "Source", "UI", "Equipment",
+                "EquipmentThingSafety.cs"));
+            foreach (string marker in new[]
+            {
+                "Current.Game != null",
+                "Find.CurrentMap != null",
+                "ThingMaker.MakeThing"
+            })
+            {
+                Assert(safety.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "equipment Thing safety guard marker exists: " + marker);
+            }
+            string editor = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_EquipmentEditor.cs"));
+            Assert(editor.IndexOf("EquipmentThingSafety.TryMakeThing", StringComparison.Ordinal) >= 0,
+                "apparel tooltip creates stats through the guarded Thing helper");
+            Assert(editor.IndexOf("ThingMaker.MakeThing", StringComparison.Ordinal) < 0,
+                "apparel tooltip no longer calls ThingMaker directly");
+            Assert(editor.IndexOf("OrderedWork.Equipment.Editor.StatsUnavailable",
+                        StringComparison.Ordinal) >= 0,
+                "no-game apparel tooltip uses a safe localized fallback");
+            Assert(editor.IndexOf("EquipmentThingSafety.TryMakeThing", StringComparison.Ordinal)
+                    < editor.IndexOf("OrderedWork.Equipment.Editor.StatsUnavailable",
+                        StringComparison.Ordinal),
+                "safe fallback follows the guarded stat attempt");
+            string metadata = File.ReadAllText(Path.Combine(root, "Source", "UI", "Equipment",
+                "EquipmentMetadataPanel.cs"));
+            Assert(metadata.IndexOf("EquipmentThingSafety.TryMakeThing", StringComparison.Ordinal) >= 0,
+                "metadata preview creates Things through the guarded helper");
+            Assert(metadata.IndexOf("ThingMaker.MakeThing", StringComparison.Ordinal) < 0,
+                "metadata preview no longer calls ThingMaker directly");
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Assert(loc.IndexOf("<OrderedWork.Equipment.Editor.StatsUnavailable>",
+                            StringComparison.Ordinal) >= 0,
+                    "equipment tooltip fallback is localized in " + language);
+            }
+        }
+
+        private static void TestAutoImportSelectedOnlyPickerWiring()
+        {
+            AssertSequence(new[] { "Beta", "Gamma" },
+                AutoImportItemPickerRules.AvailableToAdd(
+                    new[] { " Alpha ", "Beta", "Beta", "", "Gamma" },
+                    new[] { "Alpha" }));
+            AssertSequence(new[] { "Alpha", "beta" },
+                AutoImportItemPickerRules.AvailableToAdd(
+                    new[] { "Alpha", "beta" }, new[] { " Beta ", "Gamma" }));
+            AssertEqual(0, AutoImportItemPickerRules.AvailableToAdd(null, new[] { "Alpha" }).Count);
+            AssertSequence(new[] { "Alpha" },
+                AutoImportItemPickerRules.AvailableToAdd(new[] { "Alpha" }, null));
+            AssertEqual(0,
+                AutoImportItemPickerRules.AvailableToAdd(new[] { "Alpha" }, new[] { "Alpha" }).Count);
+
+            string root = FindRepoRoot();
+            string autoImport = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.AutoImport.cs"));
+            string picker = File.ReadAllText(Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_AutoImportItemPicker.cs"));
+            foreach (string marker in new[]
+            {
+                "List<string> items = AutoImportRules.NormalizeNames(selected)",
+                "AutoImportItemPickerRules.AvailableToAdd",
+                "new Dialog_AutoImportItemPicker",
+                "UiPresetDialog.DrawPickerRow",
+                "Event.current.button == 1",
+                "AutoImportRules.ToggleSelectedName(selected, item, false)",
+                "AutoImportRules.ToggleSelectedName(selected, added, true)",
+                "OrderedWork.Config.AutoImport.Add",
+                "OrderedWork.Config.AutoImport.EmptyList",
+                "if (mode == AutoImportMode.List)",
+                "autoImportTagsIncludeWorkTypes",
+                "UiCheckboxRow.Draw"
+            })
+            {
+                Assert(autoImport.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "selected-only auto-import wiring marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "BuildAutoImportItems",
+                "DrawAutoImportCheckbox",
+                "UiDrag",
+                "HandleReorderRowInput"
+            })
+            {
+                Assert(autoImport.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "show-all checkbox auto-import list is retired: " + retired);
+            }
+            foreach (string marker in new[]
+            {
+                "internal sealed class Dialog_AutoImportItemPicker : Window",
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawFrame",
+                "UiPresetDialog.HandleListKeys",
+                "UiPresetDialog.TryConsumeConfirm",
+                "UiPresetDialog.DrawEmptyState",
+                "doCloseX = true",
+                "closeOnCancel = true"
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "auto-import picker marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "DrawActionRow",
+                "OrderedWork.Common.Cancel",
+                "OrderedWork.Common.Select",
+                "OrderedWork.Config.Rules.WorkTypeClothing.None"
+            })
+            {
+                Assert(picker.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "auto-import picker has no footer actions: " + retired);
+            }
+        }
+
+        private static void TestWorkTypeTabClothingRowIntegration()
+        {
+            string root = FindRepoRoot();
+            string panel = File.ReadAllText(Path.Combine(root, "Source", "Mod", "Panels",
+                "WorkOrderRulesPanel.cs"));
+            string clothing = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.WorkTypeClothing.cs"));
+            foreach (string marker in new[]
+            {
+                "Settings.autoImportTagsIncludeWorkTypes",
+                "WorkTypeClothingTagRules.LookupTagName",
+                "WorkTypeClothingTagRules.TagExists",
+                "WorkTypeClothingTagRules.CompactTagButtonWidth",
+                "WorkTypeClothingTagRules.FitCompactTagButtonLabel",
+                "WorkTypeClothingTagRules.MissingTagTooltipText",
+                "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                "OrderedWork.Config.Rules.WorkTypeClothing.None",
+                "OrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
+                "OpenWorkTypeClothingTagPicker",
+                "UiColors.WarningText",
+                "UiButtonBar.Button(tagRect",
+                "swatch.x - RowActionGap - tagWidth",
+                "RowLabelReserve"
+            })
+            {
+                Assert(panel.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType color row clothing integration marker exists: " + marker);
+            }
+            Assert(panel.IndexOf("if (showClothingTags)", StringComparison.Ordinal) >= 0,
+                "clothing tag buttons are conditional on the include checkbox");
+            foreach (string retired in new[]
+            {
+                "UiZebra.Draw(row, index)",
+                "WorkTypeClothingTagRules.LookupTagName",
+                "WorkTypeClothingTagRules.TagExists",
+                "WorkTypeClothingTagRules.CompactTagButtonWidth",
+                "WorkTypeClothingTagRules.FitCompactTagButtonLabel",
+                "UiButtonBar.Button(tagRect"
+            })
+            {
+                Assert(clothing.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "standalone WorkType clothing row list is retired: " + retired);
+            }
+            foreach (string kept in new[]
+            {
+                "ApplyWorkTypeClothingTemplateToCurrentSave",
+                "Current.Game != null",
+                "EquipmentSetStore.UsingLocalEquipmentConfig",
+                "WorkTypeClothing.AutoImportNotice",
+                "WorkTypeClothing.Info",
+                "Dialog_WorkTypeClothingTagPicker"
+            })
+            {
+                Assert(clothing.IndexOf(kept, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing apply and notice behavior stays: " + kept);
             }
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
 using OrderedWork.Core;
+using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
@@ -18,6 +19,9 @@ namespace OrderedWork
         private List<string> cachedFocusPresetNames = new List<string>();
         private int globalTagNamesLoadedAt = int.MinValue;
         private int presetNamesLoadedAt = int.MinValue;
+        private int autoImportTagsSelectedIndex = -1;
+        private int autoImportSchedulerSelectedIndex = -1;
+        private int autoImportFocusSelectedIndex = -1;
 
         internal void InvalidateAutoImportUiCaches()
         {
@@ -25,7 +29,7 @@ namespace OrderedWork
             presetNamesLoadedAt = int.MinValue;
         }
 
-        private List<string> EnsureGlobalTagNamesLoaded(bool force = false)
+        internal List<string> EnsureGlobalTagNamesLoaded(bool force = false)
         {
             int now = Environment.TickCount;
             if (!force
@@ -92,7 +96,8 @@ namespace OrderedWork
             AutoImportMode tagsMode = AutoImportRules.NormalizeMode(Settings.autoImportTagsMode);
             DrawAutoImportSystem(list,
                 ConfigText("OrderedWork.Config.AutoImport.TagsTitle", "Tags (clothes)"),
-                ref tagsMode, Settings.autoImportTagsList, cachedGlobalTagNames, true);
+                ref tagsMode, Settings.autoImportTagsList, cachedGlobalTagNames, true,
+                ref autoImportTagsSelectedIndex);
             Settings.autoImportTagsMode = AutoImportRules.NormalizeMode(tagsMode);
             list.Gap(UiSpacing.RowPadding);
         }
@@ -106,7 +111,7 @@ namespace OrderedWork
             DrawAutoImportSystem(list,
                 ConfigText("OrderedWork.Config.AutoImport.SchedulerTitle", "Scheduler presets"),
                 ref schedulerMode, Settings.autoImportSchedulerList,
-                cachedSchedulerPresetNames, false);
+                cachedSchedulerPresetNames, false, ref autoImportSchedulerSelectedIndex);
             Settings.autoImportSchedulerMode = AutoImportRules.NormalizeMode(schedulerMode);
             list.Gap(UiSpacing.RowPadding);
         }
@@ -119,14 +124,15 @@ namespace OrderedWork
                 AutoImportRules.NormalizeMode(Settings.autoImportFocusMode);
             DrawAutoImportSystem(list,
                 ConfigText("OrderedWork.Config.AutoImport.FocusTitle", "Focus presets"),
-                ref focusMode, Settings.autoImportFocusList, cachedFocusPresetNames, false);
+                ref focusMode, Settings.autoImportFocusList, cachedFocusPresetNames, false,
+                ref autoImportFocusSelectedIndex);
             Settings.autoImportFocusMode = AutoImportRules.NormalizeMode(focusMode);
             list.Gap(UiSpacing.RowPadding);
         }
 
         private void DrawAutoImportSystem(Listing_Standard list, string title,
             ref AutoImportMode mode, List<string> selected,
-            IReadOnlyList<string> available, bool tagsSystem)
+            IReadOnlyList<string> available, bool tagsSystem, ref int selectedIndex)
         {
             list.Label(title);
             Rect row = list.GetRect(UiSpacing.ControlHeight);
@@ -176,66 +182,87 @@ namespace OrderedWork
                 }
             }
 
-            list.Label(ConfigText("OrderedWork.Config.AutoImport.ListLabel",
-                "Items imported in Lista:"));
             bool editable = mode == AutoImportMode.List;
             string disabledTip = ConfigText("OrderedWork.Config.AutoImport.ListDisabledTip",
-                "Switch this system to Lista to edit the selected items; checked marks are kept.");
-            List<string> items = BuildAutoImportItems(available, selected);
+                "Switch this system to Lista to edit the selected items; selected items are kept.");
+            string listLabel = ConfigText("OrderedWork.Config.AutoImport.ListLabel",
+                "Items imported in Lista:");
+            string addLabel = ConfigText("OrderedWork.Config.AutoImport.Add", "Add...");
+            Rect headerRow = list.GetRect(UiSpacing.ControlHeight);
+            float addWidth = Mathf.Min(headerRow.width,
+                Mathf.Max(72f,
+                    UiPresetDialog.MeasureTextWidth(addLabel) + UiSpacing.Medium * 2f));
+            Rect addRect = new Rect(headerRow.xMax - addWidth, headerRow.y,
+                addWidth, headerRow.height);
+            WorkPanel.DrawRowText(new Rect(headerRow.x, headerRow.y,
+                Mathf.Max(0f, headerRow.width - addWidth - UiSpacing.Pad),
+                headerRow.height), listLabel);
+            string addTip = editable
+                ? ConfigText("OrderedWork.Config.AutoImport.AddTip",
+                    "Add an item from the global library to this Lista selection.")
+                : disabledTip;
+            if (UiButtonBar.Button(addRect, addLabel, editable, addTip))
+            {
+                List<string> candidates =
+                    AutoImportItemPickerRules.AvailableToAdd(available, selected);
+                Find.WindowStack.Add(new Dialog_AutoImportItemPicker(
+                    ConfigText("OrderedWork.Config.AutoImport.PickerTitle",
+                        "Add item to Lista selection"),
+                    ConfigText("OrderedWork.Config.AutoImport.PickerEmpty",
+                        "No unselected items are available in the global library."),
+                    ConfigText("OrderedWork.Config.AutoImport.PickerHint",
+                        "Click a row or press Enter to add it; Esc closes without changes."),
+                    candidates,
+                    delegate(string added)
+                    {
+                        List<string> updated = AutoImportRules.ToggleSelectedName(selected, added, true);
+                        selected.Clear();
+                        selected.AddRange(updated);
+                    }));
+            }
+
+            List<string> items = AutoImportRules.NormalizeNames(selected);
             if (items.Count == 0)
             {
                 list.Label(ConfigText("OrderedWork.Config.AutoImport.EmptyList",
-                    "No items in the global library."));
+                    "No items selected. Use Add to choose from the global library."));
+                selectedIndex = -1;
                 return;
             }
-            foreach (string item in items)
+            if (selectedIndex >= items.Count)
             {
-                bool isSelected = AutoImportRules.ContainsExact(selected, item);
-                bool next = DrawAutoImportCheckbox(list, item, isSelected, editable,
-                    editable ? null : disabledTip);
-                if (editable && next != isSelected)
+                selectedIndex = items.Count - 1;
+            }
+            string rowTip = editable
+                ? ConfigText("OrderedWork.Config.AutoImport.RemoveTip",
+                    "Right-click to remove this item from the Lista selection only. It does not delete the global library item.")
+                : disabledTip;
+            int removeIndex = -1;
+            for (int index = 0; index < items.Count; index++)
+            {
+                string item = items[index];
+                Rect itemRow = list.GetRect(PresetDialogMetrics.RowHeight);
+                PresetRowHit hit = UiPresetDialog.DrawPickerRow(itemRow, index, item,
+                    null, index == selectedIndex, rowTip, null, null);
+                if (hit.Kind == PresetRowHitKind.Select)
                 {
-                    List<string> updated = AutoImportRules.ToggleSelectedName(selected,
-                        item, next);
+                    selectedIndex = index;
+                }
+                if (editable && Event.current.type == EventType.MouseDown
+                    && Event.current.button == 1 && Mouse.IsOver(itemRow))
+                {
+                    List<string> updated = AutoImportRules.ToggleSelectedName(selected, item, false);
                     selected.Clear();
                     selected.AddRange(updated);
+                    Event.current.Use();
+                    removeIndex = index;
+                    break;
                 }
             }
-        }
-
-        private static bool DrawAutoImportCheckbox(Listing_Standard list, string label,
-            bool value, bool editable, string? tooltip)
-        {
-            bool disabled = !editable;
-            bool displayed = value;
-            UiCheckboxRow.Draw(list, label, ref displayed, disabled, tooltip);
-            return editable && displayed != value ? displayed : value;
-        }
-
-        private static List<string> BuildAutoImportItems(IReadOnlyList<string>? available,
-            IEnumerable<string>? selected)
-        {
-            List<string> result = new List<string>();
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            if (available != null)
+            if (removeIndex >= 0)
             {
-                foreach (string raw in available)
-                {
-                    string name = (raw ?? "").Trim();
-                    if (name.Length > 0 && seen.Add(name))
-                    {
-                        result.Add(name);
-                    }
-                }
+                selectedIndex = Mathf.Min(selectedIndex, selected.Count - 1);
             }
-            foreach (string name in AutoImportRules.NormalizeNames(selected))
-            {
-                if (seen.Add(name))
-                {
-                    result.Add(name);
-                }
-            }
-            return result;
         }
 
         private static string AutoImportModeLabel(AutoImportMode mode)
@@ -257,7 +284,7 @@ namespace OrderedWork
             {
                 case AutoImportMode.List:
                     return ConfigText("OrderedWork.Config.AutoImport.ModeListTip",
-                        "Import only the checked list items; WorkType tags can be included under Tags.");
+                        "Import only the selected Lista items; WorkType tags can be included under Tags.");
                 case AutoImportMode.All:
                     return ConfigText("OrderedWork.Config.AutoImport.ModeAllTip",
                         "Import every global library item automatically.");
