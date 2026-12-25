@@ -22,6 +22,8 @@ R3 part 2 adds dedicated global library managers for Scheduler and Focus presets
 
 R4 fixes the false global-config missing-def warning for profile-defined synthetic WorkTypes (`OrderedWork_*`, e.g. `OrderedWork_ds_1`): global config validation now merges synthetic profile WorkTypes from the active/pending profile and the imported snapshot's own profiles as defined by the configuration itself, while genuinely unknown external defs and missing mods still warn and remain preserved as text. A profiles audit/consolidation proposal (recommended Option A: full global config as the user-facing config profile with named slots and review/safety, structural WorkType profiles internal) is documented in `odd/tasks/config-ui-refinement.md` and remains pending user decision; no profile system rewrite yet.
 
+R5 docs closeout reconciles R1–R4 documentation, counts and status (suite 468, build 0/0, localization 0/0) and tracks the pending in-game runtime validation checklist (WorkType compact picker + None zebra row, renamed Scheduler tab and per-tab auto-import, Config Mod checkbox rows, explicit Update global across Tags/Scheduler/Focus, Scheduler/Focus global managers and editors, same-environment global config import with split WorkType, restart/profile behavior, missing-mod tolerance) in `odd/tasks/config-ui-refinement.md` L8 and `CHECKLIST.md`; R4 consolidation options A/B/C remain pending user decision and no runtime validation has been observed yet.
+
 It does not delete WorkTypes or WorkGivers.
 
 > Current build: **0.3.0-alpha.340**. Automated state: **468/468 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
