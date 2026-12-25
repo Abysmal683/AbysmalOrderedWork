@@ -59,6 +59,15 @@ namespace OrderedWork.UI.Layout
             }
         }
 
+        public static string SaveCleanup
+        {
+            get
+            {
+                return OrderedWorkText.T(ConfigTextCleanup.SaveRestartItemKey,
+                    "Uninstall save cleanup");
+            }
+        }
+
         public static string FormatText(string itemName)
         {
             string template = OrderedWorkText.T(ConfigTextRestart.FormatKey,

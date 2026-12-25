@@ -643,6 +643,22 @@ namespace OrderedWork.Tests
                 TestGlobalCleanupSettingsResetAndWriteSuppressionSourceGuard);
             Run("Global cleanup UI gates outside saves opens a blocking confirm and keeps localization parity",
                 TestGlobalCleanupUiWiringAndLocalization);
+            Run("Save cleanup rules validate eligibility plan backup names and clean markers",
+                TestSaveCleanupRulesEligibilityPlanAndBackupNaming);
+            Run("Save cleanup backup fixture writes collision-free files and aborts cleanly on failure",
+                TestSaveCleanupBackupFixtureOrderingAndFailure);
+            Run("Save cleanup local config fixture clears libraries maps fallbacks and keeps initialized markers",
+                TestSaveCleanupClearLocalConfigsFixture);
+            Run("Save cleanup restriction rules restore remembered vanilla areas or clear managed restrictions",
+                TestSaveCleanupRestrictionReleasePlanFixture);
+            Run("Save cleanup profile rules and file fixture revert to reference and preserve named configs",
+                TestSaveCleanupProfileRulesAndFixtureRevert);
+            Run("Save cleanup service source guards pin backup-first restore invalidation and scope boundaries",
+                TestSaveCleanupServiceSourceGuards);
+            Run("Save cleanup UI adds the second gated button blocking review confirm messages and restart notice",
+                TestSaveCleanupUiWiring);
+            Run("Save cleanup localization keeps EN ES and ES-LatAm parity for every key",
+                TestSaveCleanupLocalizationParity);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -24586,6 +24602,893 @@ namespace OrderedWork.Tests
             {
                 AssertEqual(spanish[key], latin[key]);
             }
+        }
+
+        private static void TestSaveCleanupRulesEligibilityPlanAndBackupNaming()
+        {
+            Assert(SaveCleanupRules.IsEligible(true),
+                "save cleanup is eligible inside a loaded colony save");
+            Assert(!SaveCleanupRules.IsEligible(false),
+                "save cleanup is ineligible outside a loaded save");
+            AssertEqual("backups", SaveCleanupRules.BackupFolderName);
+            AssertEqual("save-cleanup-", SaveCleanupRules.BackupPrefix);
+            AssertEqual(".json", SaveCleanupRules.SnapshotExtension);
+            AssertEqual(".rws", SaveCleanupRules.SaveCopyExtension);
+            AssertEqual("yyyyMMddHHmmssfff", SaveCleanupRules.TimestampFormat);
+            Assert(SaveCleanupRules.BackupPolicyPattern.IndexOf("save-cleanup-<save>",
+                        StringComparison.Ordinal) >= 0
+                    && SaveCleanupRules.BackupPolicyPattern.IndexOf("<counter>",
+                        StringComparison.Ordinal) >= 0,
+                "backup policy names the collision-free timestamp/counter pattern");
+
+            string root = Path.Combine(Path.GetTempPath(), "orderedwork-savecleanup-rules");
+            Assert(SaveCleanupRules.TryNormalizeBackupsDirectory(Path.Combine(root, "OrderedWork"),
+                    out string backupsDirectory, out string error),
+                "rooted OrderedWork folder normalizes: " + error);
+            AssertEqual(Path.Combine(Path.GetFullPath(root), "OrderedWork", "backups"),
+                backupsDirectory);
+            Assert(!SaveCleanupRules.TryNormalizeBackupsDirectory(null, out _, out _),
+                "null OrderedWork folder rejected");
+            Assert(!SaveCleanupRules.TryNormalizeBackupsDirectory("   ", out _, out _),
+                "blank OrderedWork folder rejected");
+            Assert(!SaveCleanupRules.TryNormalizeBackupsDirectory("relative\\OrderedWork",
+                    out _, out _),
+                "relative OrderedWork folder rejected");
+            Assert(!SaveCleanupRules.TryNormalizeBackupsDirectory(root + "\0bad",
+                    out _, out _),
+                "invalid path characters rejected");
+
+            AssertEqual("save", SaveCleanupRules.SanitizeSaveToken(null));
+            AssertEqual("save", SaveCleanupRules.SanitizeSaveToken("   "));
+            AssertEqual("save", SaveCleanupRules.SanitizeSaveToken(".."));
+            AssertEqual("My Colony_1", SaveCleanupRules.SanitizeSaveToken("  My Colony/1  "));
+            string sanitized = SaveCleanupRules.SanitizeSaveToken(
+                new string('a', 80) + "/bad");
+            Assert(sanitized.Length <= SaveCleanupRules.MaxSaveTokenLength,
+                "save token is capped for collision-free file names");
+            Assert(sanitized.IndexOf('/') < 0 && sanitized.IndexOf('\\') < 0
+                    && sanitized != "." && sanitized != "..",
+                "save token is safe for the fixed backups folder");
+
+            DateTime stamp = new DateTime(2026, 12, 24, 10, 20, 30, 456,
+                DateTimeKind.Utc);
+            AssertEqual("save-cleanup-MyColony-20261224102030456-0.json",
+                SaveCleanupRules.BackupFileName("MyColony", stamp, 0,
+                    SaveCleanupRules.SnapshotExtension));
+            AssertEqual("save-cleanup-MyColony-20261224102030456-12.rws",
+                SaveCleanupRules.BackupFileName("MyColony", stamp, 12,
+                    SaveCleanupRules.SaveCopyExtension));
+            string snapshotPath = SaveCleanupRules.BackupFilePath(backupsDirectory,
+                "MyColony", stamp, 3, SaveCleanupRules.SnapshotExtension);
+            AssertEqual(Path.Combine(backupsDirectory,
+                    "save-cleanup-MyColony-20261224102030456-3.json"), snapshotPath);
+            Assert(SaveCleanupRules.IsValidBackupFilePath(backupsDirectory,
+                    snapshotPath, SaveCleanupRules.SnapshotExtension),
+                "generated snapshot backup path is valid");
+            Assert(SaveCleanupRules.IsValidBackupFilePath(backupsDirectory,
+                    SaveCleanupRules.BackupFilePath(backupsDirectory, "MyColony", stamp,
+                        3, SaveCleanupRules.SaveCopyExtension),
+                    SaveCleanupRules.SaveCopyExtension),
+                "generated save-copy backup path is valid");
+            Assert(!SaveCleanupRules.IsValidBackupFilePath(backupsDirectory,
+                    Path.Combine(backupsDirectory, "other.json"),
+                    SaveCleanupRules.SnapshotExtension),
+                "non-cleanup backup names are rejected");
+            Assert(!SaveCleanupRules.IsValidBackupFilePath(backupsDirectory,
+                    Path.Combine(backupsDirectory, "..",
+                        "save-cleanup-MyColony-20261224102030456-0.json"),
+                    SaveCleanupRules.SnapshotExtension),
+                "backup traversal is rejected");
+            Assert(!SaveCleanupRules.IsValidBackupFilePath(backupsDirectory,
+                    snapshotPath, SaveCleanupRules.SaveCopyExtension),
+                "snapshot path is not a save-copy backup path");
+
+            string orderedRoot = Path.Combine(root, "OrderedWork");
+            SaveCleanupPlan plan = SaveCleanupRules.BuildPlan(new SaveCleanupPlanInputs
+            {
+                HasActiveGame = true,
+                SaveName = "My Colony",
+                ColonyName = "My Colony",
+                OrderedWorkRoot = orderedRoot,
+                EntryCount = 2,
+                AnchorCount = 1,
+                SafeZoneNameCount = 3,
+                SafeZoneDefaultEnabled = true,
+                SafeZoneMapOverrideCount = 1,
+                RestoreMemoryCount = 2,
+                EquipmentConfigPresent = true,
+                EquipmentInitialized = true,
+                EquipmentSetCount = 1,
+                EquipmentAssignmentCount = 2,
+                EquipmentFallbackCount = 1,
+                ScheduleConfigPresent = true,
+                ScheduleInitialized = true,
+                SchedulePresetCount = 1,
+                FocusConfigPresent = true,
+                FocusInitialized = false,
+                FocusPresetCount = 0,
+                ProfileNeedsRevert = true,
+                PendingProfileExists = true
+            });
+            Assert(plan.Eligible && plan.HasModData && plan.ProfileNeedsRevert
+                    && plan.HasWork && !plan.IsNoOp,
+                "plan reports eligible save data and profile revert work");
+            AssertEqual("My Colony", plan.SaveName);
+            AssertEqual("My Colony", plan.ColonyName);
+            AssertEqual(orderedRoot, plan.OrderedWorkRoot);
+            AssertEqual(backupsDirectory, plan.BackupsDirectory);
+            AssertEqual(2, plan.EntryCount);
+            AssertEqual(1, plan.AnchorCount);
+            AssertEqual(3, plan.SafeZoneNameCount);
+            AssertEqual(1, plan.SafeZoneMapOverrideCount);
+            AssertEqual(2, plan.RestoreMemoryCount);
+            AssertEqual(1, plan.EquipmentSetCount);
+            AssertEqual(2, plan.EquipmentAssignmentCount);
+            AssertEqual(1, plan.EquipmentFallbackCount);
+            AssertEqual(1, plan.SchedulePresetCount);
+            AssertEqual(0, plan.FocusPresetCount);
+
+            SaveCleanupPlan clean = SaveCleanupRules.BuildPlan(new SaveCleanupPlanInputs
+            {
+                HasActiveGame = true,
+                SaveName = "My Colony",
+                OrderedWorkRoot = orderedRoot,
+                EquipmentConfigPresent = true,
+                EquipmentInitialized = true,
+                ScheduleConfigPresent = true,
+                ScheduleInitialized = true,
+                FocusConfigPresent = true,
+                FocusInitialized = true
+            });
+            Assert(clean.Eligible && !clean.HasModData && !clean.ProfileNeedsRevert
+                    && !clean.HasWork && clean.IsNoOp,
+                "clean initialized save with vanilla profile is a no-op plan");
+            SaveCleanupPlan outside = SaveCleanupRules.BuildPlan(new SaveCleanupPlanInputs
+            {
+                HasActiveGame = false,
+                SaveName = "My Colony",
+                OrderedWorkRoot = orderedRoot,
+                EntryCount = 3
+            });
+            Assert(!outside.Eligible && outside.HasModData,
+                "plan blocks save cleanup outside a loaded colony save");
+            SaveCleanupPlan invalidRoot = SaveCleanupRules.BuildPlan(new SaveCleanupPlanInputs
+            {
+                HasActiveGame = true,
+                SaveName = "My Colony",
+                OrderedWorkRoot = "relative",
+                EntryCount = 1
+            });
+            Assert(!invalidRoot.Eligible && invalidRoot.BackupsDirectory == "",
+                "plan rejects an invalid backup root");
+        }
+
+        private static void TestSaveCleanupBackupFixtureOrderingAndFailure()
+        {
+            string root = CreateTempCleanupRoot("savebackup");
+            try
+            {
+                string ordered = Path.Combine(root, "OrderedWork");
+                string backups = Path.Combine(ordered, "backups");
+                DateTime stamp = new DateTime(2026, 12, 24, 11, 22, 33, 444,
+                    DateTimeKind.Utc);
+                const string snapshot = "{\"format\":\"orderedwork.savecleanupbackup\",\"schemaVersion\":1}";
+                SaveCleanupBackend backend = new SaveCleanupBackend();
+                SaveCleanupBackupResult first = backend.CreateBackup(ordered,
+                    "My Colony", snapshot, null, stamp);
+                Assert(first.Success && first.Error == SaveCleanupError.None,
+                    "snapshot backup succeeds: " + first.ErrorMessage);
+                string expectedFirst = SaveCleanupRules.BackupFilePath(backups,
+                    "My Colony", stamp, 0, SaveCleanupRules.SnapshotExtension);
+                AssertEqual(expectedFirst, first.SnapshotPath);
+                AssertEqual(expectedFirst, first.BackupPath);
+                AssertEqual("", first.SaveCopyPath);
+                AssertEqual(snapshot, File.ReadAllText(expectedFirst));
+                Assert(!File.Exists(expectedFirst + ".tmp"),
+                    "snapshot backup leaves no temp file");
+
+                string saves = Path.Combine(root, "Saves");
+                Directory.CreateDirectory(saves);
+                string savePath = Path.Combine(saves, "My Colony.rws");
+                File.WriteAllText(savePath, "RWS-CONTENT");
+                SaveCleanupBackupResult second = backend.CreateBackup(ordered,
+                    "My Colony", snapshot, savePath, stamp);
+                Assert(second.Success, "save copy + snapshot backup succeeds: "
+                    + second.ErrorMessage);
+                string expectedSecondJson = SaveCleanupRules.BackupFilePath(backups,
+                    "My Colony", stamp, 1, SaveCleanupRules.SnapshotExtension);
+                string expectedSecondRws = SaveCleanupRules.BackupFilePath(backups,
+                    "My Colony", stamp, 1, SaveCleanupRules.SaveCopyExtension);
+                AssertEqual(expectedSecondJson, second.SnapshotPath);
+                AssertEqual(expectedSecondRws, second.SaveCopyPath);
+                AssertEqual(expectedSecondRws, second.BackupPath);
+                AssertEqual(snapshot, File.ReadAllText(expectedSecondJson));
+                AssertEqual("RWS-CONTENT", File.ReadAllText(expectedSecondRws));
+                AssertEqual("RWS-CONTENT", File.ReadAllText(savePath));
+                AssertEqual(snapshot, File.ReadAllText(expectedFirst));
+                Assert(!File.Exists(expectedSecondJson + ".tmp")
+                        && !File.Exists(expectedSecondRws + ".tmp"),
+                    "save copy backup leaves no temp files");
+                AssertEqual(3, Directory.GetFiles(backups,
+                    "save-cleanup-My Colony-20261224112233444-*").Length);
+
+                string root2 = CreateTempCleanupRoot("savebackupfail");
+                try
+                {
+                    string ordered2 = Path.Combine(root2, "OrderedWork");
+                    SaveCleanupBackend failing = new SaveCleanupBackend(
+                        writeText: delegate(string path, string content)
+                        {
+                            throw new IOException("backup denied");
+                        });
+                    SaveCleanupBackupResult failed = failing.CreateBackup(ordered2,
+                        "My Colony", snapshot, null, stamp);
+                    Assert(!failed.Success && failed.Error == SaveCleanupError.BackupFailed,
+                        "snapshot write failure aborts backup");
+                    Assert(failed.ErrorMessage.IndexOf("backup denied",
+                            StringComparison.Ordinal) >= 0,
+                        "backup failure reports its cause");
+                    AssertEqual("", failed.BackupPath);
+                    string backups2 = Path.Combine(ordered2, "backups");
+                    Assert(!Directory.Exists(backups2)
+                            || Directory.GetFiles(backups2, "*", SearchOption.AllDirectories).Length == 0,
+                        "failed backup leaves no files or temp artifacts");
+
+                    SaveCleanupBackend copyFailing = new SaveCleanupBackend(
+                        copyFile: delegate(string source, string destination)
+                        {
+                            throw new IOException("save copy denied");
+                        });
+                    string savePath2 = Path.Combine(root2, "colony.rws");
+                    File.WriteAllText(savePath2, "SAVE");
+                    SaveCleanupBackupResult copyFailed = copyFailing.CreateBackup(
+                        ordered2, "My Colony", snapshot, savePath2, stamp);
+                    Assert(!copyFailed.Success
+                            && copyFailed.Error == SaveCleanupError.BackupFailed,
+                        "save-copy failure aborts the whole backup");
+                    Assert(copyFailed.ErrorMessage.IndexOf("save copy denied",
+                            StringComparison.Ordinal) >= 0,
+                        "save-copy failure reports its cause");
+                    Assert(!Directory.Exists(backups2)
+                            || Directory.GetFiles(backups2, "*", SearchOption.AllDirectories).Length == 0,
+                        "partial backup is removed when the save copy fails");
+                    AssertEqual("SAVE", File.ReadAllText(savePath2));
+                }
+                finally
+                {
+                    if (Directory.Exists(root2))
+                    {
+                        Directory.Delete(root2, true);
+                    }
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestSaveCleanupClearLocalConfigsFixture()
+        {
+            SaveEquipmentConfig equipment = new SaveEquipmentConfig { Initialized = false };
+            equipment.EquipmentSets.Add(new EquipmentSet { Id = "set-a", Name = "Set A" });
+            equipment.WorkTypeEquipmentSetMap["Doctor"] = "set-a";
+            equipment.WorkTypeClothingTagFallbackMap["Cook"] = "Fallback";
+            SaveScheduleConfig schedule = new SaveScheduleConfig { Initialized = false };
+            schedule.Presets.Add(new SchedulePresetData { Id = "sched-a", Name = "Schedule A" });
+            SaveFocusConfig focus = new SaveFocusConfig { Initialized = false };
+            focus.Presets.Add(new FocusPresetData { Id = "focus-a", Name = "Focus A" });
+            Assert(SaveCleanupRules.HasModData(new SaveCleanupPlanInputs
+            {
+                EquipmentConfigPresent = true,
+                EquipmentInitialized = false,
+                EquipmentSetCount = 1,
+                EquipmentAssignmentCount = 1,
+                EquipmentFallbackCount = 1,
+                ScheduleConfigPresent = true,
+                ScheduleInitialized = false,
+                SchedulePresetCount = 1,
+                FocusConfigPresent = true,
+                FocusInitialized = false,
+                FocusPresetCount = 1
+            }), "uninitialized local configs count as mod save data");
+            Assert(SaveCleanupRules.ClearLocalConfigs(equipment, schedule, focus),
+                "clearing populated local configs reports a change");
+            Assert(equipment.Initialized && schedule.Initialized && focus.Initialized,
+                "cleared local configs keep initialized markers to block one-load re-import");
+            AssertEqual(SaveEquipmentConfig.CurrentSchemaVersion, equipment.SchemaVersion);
+            AssertEqual(SaveScheduleConfig.CurrentSchemaVersion, schedule.SchemaVersion);
+            AssertEqual(SaveFocusConfig.CurrentSchemaVersion, focus.SchemaVersion);
+            AssertEqual(0, equipment.EquipmentSets.Count);
+            AssertEqual(0, equipment.WorkTypeEquipmentSetMap.Count);
+            AssertEqual(0, equipment.WorkTypeClothingTagFallbackMap.Count);
+            AssertEqual(0, schedule.Presets.Count);
+            AssertEqual(0, focus.Presets.Count);
+            int equipmentRevision = equipment.Revision;
+            int scheduleRevision = schedule.Revision;
+            int focusRevision = focus.Revision;
+            Assert(equipmentRevision > 0 && scheduleRevision > 0 && focusRevision > 0,
+                "clearing local configs bumps revisions for cache invalidation");
+            Assert(!SaveCleanupRules.ClearLocalConfigs(equipment, schedule, focus),
+                "second local config clear is an idempotent no-op");
+            AssertEqual(equipmentRevision, equipment.Revision);
+            AssertEqual(scheduleRevision, schedule.Revision);
+            AssertEqual(focusRevision, focus.Revision);
+            Assert(!SaveCleanupRules.HasModData(new SaveCleanupPlanInputs
+            {
+                EquipmentConfigPresent = true,
+                EquipmentInitialized = equipment.Initialized,
+                EquipmentSetCount = equipment.EquipmentSets.Count,
+                EquipmentAssignmentCount = equipment.WorkTypeEquipmentSetMap.Count,
+                EquipmentFallbackCount = equipment.WorkTypeClothingTagFallbackMap.Count,
+                ScheduleConfigPresent = true,
+                ScheduleInitialized = schedule.Initialized,
+                SchedulePresetCount = schedule.Presets.Count,
+                FocusConfigPresent = true,
+                FocusInitialized = focus.Initialized,
+                FocusPresetCount = focus.Presets.Count
+            }), "cleared initialized configs no longer count as mod data");
+
+            string root = FindRepoRoot();
+            string componentPath = Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs");
+            string component = File.ReadAllText(componentPath);
+            string clearMethod = Between(component,
+                "public void ClearSaveDataForCleanup()", "private void LoadEquipmentConfigFromScribe");
+            foreach (string marker in new[]
+            {
+                "entries.Clear()",
+                "dressingAnchors.Clear()",
+                "safeZoneNames = new List<string>()",
+                "safeZoneDefaultEnabled = false",
+                "safeZoneMapOverrides.Clear()",
+                "initialized = true",
+                "ClearSaveEquipmentConfig(LocalEquipmentConfig)",
+                "ClearSaveScheduleConfig(LocalScheduleConfig)",
+                "ClearSaveFocusConfig(LocalFocusConfig)",
+                "SyncEquipmentConfigToScribe()",
+                "SyncScheduleConfigToScribe()",
+                "SyncFocusConfigToScribe()"
+            })
+            {
+                Assert(clearMethod.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "component cleanup clears: " + marker);
+            }
+        }
+
+        private static void TestSaveCleanupRestrictionReleasePlanFixture()
+        {
+            Assert(SaveCleanupRules.DecideRestrictionRelease(true, true, true, false)
+                    == SaveCleanupRestrictionAction.RestoreRememberedArea,
+                "valid remembered vanilla area is restored");
+            Assert(SaveCleanupRules.DecideRestrictionRelease(true, true, false, false)
+                    == SaveCleanupRestrictionAction.ClearUnrestricted,
+                "missing remembered area restores unrestricted");
+            Assert(SaveCleanupRules.DecideRestrictionRelease(true, false, false, false)
+                    == SaveCleanupRestrictionAction.ClearUnrestricted,
+                "remembered unrestricted memory restores unrestricted");
+            Assert(SaveCleanupRules.DecideRestrictionRelease(true, false, false, true)
+                    == SaveCleanupRestrictionAction.ClearUnrestricted,
+                "safe-zone memory without previous area releases to unrestricted");
+            Assert(SaveCleanupRules.DecideRestrictionRelease(false, false, false, true)
+                    == SaveCleanupRestrictionAction.ClearUnrestricted,
+                "managed restriction without memory is cleared to unrestricted");
+            Assert(SaveCleanupRules.DecideRestrictionRelease(false, false, false, false)
+                    == SaveCleanupRestrictionAction.Keep,
+                "unmanaged vanilla restriction is preserved");
+
+            string root = FindRepoRoot();
+            string lifecyclePath = Path.Combine(root, "Source", "Services",
+                "SafeZoneService.Lifecycle.cs");
+            string lifecycle = File.ReadAllText(lifecyclePath);
+            int start = lifecycle.IndexOf(
+                "internal static int ReleaseManagedRestrictionsForSaveCleanup",
+                StringComparison.Ordinal);
+            Assert(start >= 0, "save cleanup restriction release method exists");
+            int end = lifecycle.IndexOf("private static Area? ResolveMemoryRestoreArea",
+                start, StringComparison.Ordinal);
+            Assert(end > start, "restriction release method has a bounded body");
+            string release = lifecycle.Substring(start, end - start);
+            foreach (string marker in new[]
+            {
+                "SaveCleanupRules.DecideRestrictionRelease",
+                "ZoneAssignmentService.ResolveRememberedArea",
+                "ResolveCandidates",
+                "ZoneAssignmentService.ResolveEffectiveNormalArea",
+                "SetReleasedArea",
+                "AreaRestrictionInPawnCurrentMap"
+            })
+            {
+                Assert(release.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "restriction release uses existing service marker: " + marker);
+            }
+            foreach (string forbidden in new[]
+            {
+                "DeleteArea",
+                "RemoveArea",
+                "AllAreas.Remove",
+                "TryDelete",
+                "Destroy("
+            })
+            {
+                Assert(release.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "restriction release never deletes vanilla areas: " + forbidden);
+            }
+        }
+
+        private static void TestSaveCleanupProfileRulesAndFixtureRevert()
+        {
+            WorkConfigProfile reference = new WorkConfigProfile
+            {
+                Profile = "reference",
+                WorkTypes = new Dictionary<string, WorkTypeConfig>(StringComparer.Ordinal)
+                {
+                    ["Doctor"] = new WorkTypeConfig
+                    {
+                        Vanilla = true,
+                        Label = "Doctor",
+                        ActionWord = "Doctoring",
+                        Description = "doctor",
+                        Visible = true,
+                        Order = 0,
+                        Mod = "Ludeon.RimWorld",
+                        Givers = new List<GiverConfig>
+                        {
+                            new GiverConfig { DefName = "Doctoring", Order = 0, Mod = "Ludeon.RimWorld" }
+                        }
+                    },
+                    ["Cook"] = new WorkTypeConfig
+                    {
+                        Vanilla = true,
+                        Label = "Cook",
+                        ActionWord = "Cooking",
+                        Description = "cook",
+                        Visible = true,
+                        Order = 1,
+                        Mod = "Ludeon.RimWorld",
+                        Givers = new List<GiverConfig>
+                        {
+                            new GiverConfig { DefName = "Cooking", Order = 0, Mod = "Ludeon.RimWorld" }
+                        }
+                    }
+                }
+            };
+            WorkConfigProfile active = WorkConfigProfileService.CloneForProfile(reference,
+                "default");
+            active.WorkTypes["OrderedWork_Doctor"] = new WorkTypeConfig
+            {
+                Vanilla = false,
+                Base = "Doctor",
+                Label = "Doctor split",
+                ActionWord = "Splitting",
+                Description = "split",
+                Visible = true,
+                Order = 2,
+                Mod = "OrderedWork"
+            };
+            active.WorkTypes["Doctor"].Order = 5;
+            active.WorkTypes["Doctor"].Givers.Add(new GiverConfig
+            {
+                DefName = "CustomDoctorGiver",
+                Order = 2,
+                Mod = "OtherMod"
+            });
+            Assert(!WorkConfigCleanupRules.MatchesReferenceBaseline(active, reference),
+                "split/custom active profile differs from reference baseline");
+            Assert(WorkConfigCleanupRules.NeedsRevert(active, reference, true),
+                "split/custom active profile or pending edit requires revert");
+            WorkConfigProfile vanilla = WorkConfigCleanupRules.BuildVanillaProfile(
+                reference, "default");
+            Assert(vanilla != null, "vanilla profile builds from reference");
+            AssertEqual("default", vanilla!.Profile);
+            Assert(!vanilla.WorkTypes.ContainsKey("OrderedWork_Doctor"),
+                "vanilla profile removes OrderedWork splits");
+            AssertEqual(1, vanilla.WorkTypes["Doctor"].Givers.Count);
+            Assert(WorkConfigCleanupRules.MatchesReferenceBaseline(vanilla, reference),
+                "built vanilla profile matches the reference baseline");
+            Assert(!WorkConfigCleanupRules.NeedsRevert(vanilla, reference, false),
+                "vanilla profile with no pending edit needs no revert");
+
+            string root = CreateTempCleanupRoot("saveprofile");
+            try
+            {
+                string ordered = Path.Combine(root, "Config", "OrderedWork");
+                string profiles = Path.Combine(ordered, "profiles");
+                string activePath = Path.Combine(profiles, "default.json");
+                string pendingPath = Path.Combine(profiles, "default.pending.json");
+                string customStructural = Path.Combine(profiles, "custom.json");
+                string fullConfig = Path.Combine(ordered, "custom.owconfig.json");
+                string library = Path.Combine(ordered, "EquipmentSets", "set.json");
+                Directory.CreateDirectory(profiles);
+                Directory.CreateDirectory(Path.Combine(ordered, "EquipmentSets"));
+                Assert(WorkConfigCleanupStore.WriteProfileFile(activePath, active),
+                    "fixture active profile writes");
+                File.WriteAllText(pendingPath, "{\"profile\":\"default\"}");
+                File.WriteAllText(customStructural, "KEEP-STRUCTURAL");
+                File.WriteAllText(fullConfig, "KEEP-FULL-CONFIG");
+                File.WriteAllText(library, "KEEP-LIBRARY");
+                WorkConfigCleanupResult result = WorkConfigCleanupStore.RevertActiveProfile(
+                    reference, "default", profiles);
+                Assert(result.Success && result.ProfileReverted && result.PendingCleared,
+                    "profile revert succeeds and clears pending: " + result.ErrorMessage);
+                Assert(!File.Exists(pendingPath), "active pending structural edit is cleared");
+                WorkConfigProfile? reloaded = WorkConfigCleanupStore.LoadProfileFile(activePath);
+                Assert(reloaded != null
+                        && WorkConfigCleanupRules.MatchesReferenceBaseline(reloaded, reference)
+                        && !reloaded.WorkTypes.ContainsKey("OrderedWork_Doctor"),
+                    "active profile is replaced with the vanilla reference baseline");
+                AssertEqual("KEEP-STRUCTURAL", File.ReadAllText(customStructural));
+                AssertEqual("KEEP-FULL-CONFIG", File.ReadAllText(fullConfig));
+                AssertEqual("KEEP-LIBRARY", File.ReadAllText(library));
+                WorkConfigCleanupResult second = WorkConfigCleanupStore.RevertActiveProfile(
+                    reference, "default", profiles);
+                Assert(second.Success && second.NoOp && !second.ProfileReverted
+                        && !second.PendingCleared,
+                    "second profile revert is an idempotent no-op");
+                File.WriteAllText(Path.Combine(root, "blocked"), "not a directory");
+                WorkConfigCleanupResult blocked = WorkConfigCleanupStore.RevertActiveProfile(
+                    reference, "default", Path.Combine(root, "blocked", "profiles"));
+                Assert(!blocked.Success && blocked.ErrorMessage.Length > 0,
+                    "invalid profile folder path fails safely without exceptions");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+
+            string repo = FindRepoRoot();
+            string storePath = Path.Combine(repo, "Source", "Config", "WorkConfigStore.cs");
+            string store = File.ReadAllText(storePath);
+            foreach (string marker in new[]
+            {
+                "BuildSaveCleanupPlan",
+                "RevertActiveProfileForSaveCleanup",
+                "LoadReference",
+                "EnsureReference",
+                "WorkConfigCleanupStore.RevertActiveProfile",
+                "SaveSelectedProfileName",
+                "InvalidateCache"
+            })
+            {
+                Assert(store.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkConfigStore save cleanup API marker: " + marker);
+            }
+            string profileFile = File.ReadAllText(Path.Combine(repo, "Source", "Game",
+                "SaveCleanupProfile.cs"));
+            Assert(profileFile.IndexOf("File.Delete(pendingPath)", StringComparison.Ordinal) >= 0
+                    && profileFile.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && profileFile.IndexOf(".owconfig.json\",", StringComparison.Ordinal) < 0,
+                "profile revert only removes the validated pending structural file");
+        }
+
+        private static void TestSaveCleanupServiceSourceGuards()
+        {
+            string root = FindRepoRoot();
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "SaveCleanupService.cs");
+            string rulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveCleanupRules.cs");
+            string backendPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "SaveCleanupBackend.cs");
+            string globalServicePath = Path.Combine(root, "Source", "Services",
+                "GlobalCleanupService.cs");
+            string globalRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalCleanupRules.cs");
+            string componentPath = Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs");
+            string systemsPath = Path.Combine(root, "Source", "Services",
+                "SafeZoneService.Lifecycle.cs");
+            foreach (string path in new[]
+            {
+                servicePath, rulesPath, backendPath, globalServicePath, globalRulesPath,
+                componentPath, systemsPath
+            })
+            {
+                Assert(File.Exists(path), "save cleanup source exists: " + path);
+            }
+            string service = File.ReadAllText(servicePath);
+            foreach (string marker in new[]
+            {
+                "SaveCleanupRules.IsEligible(Current.Game != null)",
+                "Current.Game == null",
+                "SaveCleanupError.NoActiveGame",
+                "SaveCleanupRules.BuildPlan",
+                "SaveCleanupBackend",
+                "CreateBackup",
+                "SaveCleanupError.BackupFailed",
+                "ClearSaveDataForCleanup",
+                "ReleaseManagedRestrictionsForSaveCleanup",
+                "WorkConfigStore.RevertActiveProfileForSaveCleanup",
+                "SaveCleanupError.ProfileRevertFailed",
+                "EquipmentDressTracker.ResetAll",
+                "EquipmentTransferTracker.Clear",
+                "SafeZoneService.Reset",
+                "SafeZoneStore.NotifyGameContextChanged",
+                "EquipmentSetStore.NotifyGameContextChanged",
+                "SchedulePresetStore.NotifyGameContextChanged",
+                "WorkFocusPresetStore.NotifyGameContextChanged",
+                "WorkOrderService.InvalidateAvailableWorkTypes",
+                "HiddenWorkTypeService.Invalidate",
+                "Log.Message",
+                "Log.Warning",
+                "orderedwork.savecleanupbackup",
+                "restoreGuidance",
+                "saveEquipmentConfig",
+                "saveScheduleConfig",
+                "saveFocusConfig",
+                "dressingAnchors",
+                "safeZoneNames",
+                "safeZoneDefaultEnabled",
+                "safeZoneMapOverrides",
+                "settings",
+                "profile"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "save cleanup service marker exists: " + marker);
+            }
+            int backupAt = service.IndexOf("CreateBackup", StringComparison.Ordinal);
+            int profileAt = service.IndexOf(
+                "WorkConfigStore.RevertActiveProfileForSaveCleanup",
+                StringComparison.Ordinal);
+            int clearAt = service.IndexOf("ClearSaveDataForCleanup", StringComparison.Ordinal);
+            int releaseAt = service.IndexOf(
+                "ReleaseManagedRestrictionsForSaveCleanup", StringComparison.Ordinal);
+            Assert(backupAt >= 0 && profileAt > backupAt && clearAt > profileAt
+                    && releaseAt > backupAt,
+                "backup runs before profile revert, restriction release and component clear");
+            Assert(service.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && service.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0,
+                "save cleanup service never deletes files or directories directly");
+            Assert(service.IndexOf("areaManager", StringComparison.Ordinal) < 0
+                    && service.IndexOf("DeleteArea", StringComparison.Ordinal) < 0
+                    && service.IndexOf("RemoveArea", StringComparison.Ordinal) < 0,
+                "save cleanup service never mutates or deletes map areas");
+            Assert(service.IndexOf("GlobalCleanupService", StringComparison.Ordinal) < 0,
+                "save cleanup service does not call outside-save global cleanup");
+            Assert(service.IndexOf(".rws", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("AllSavedGameFiles", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("FileNameNoExtension", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("SavedGamesFolderPath", StringComparison.Ordinal) >= 0,
+                "save backup resolves the current save through RimWorld saved-game APIs only");
+
+            string backend = File.ReadAllText(backendPath);
+            Assert(backend.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && backend.IndexOf("File.Delete(saveSourcePath", StringComparison.Ordinal) < 0
+                    && backend.IndexOf("File.Delete(source", StringComparison.Ordinal) < 0,
+                "save cleanup backend never deletes save files");
+            Assert(backend.IndexOf("SaveCleanupRules.IsValidBackupFilePath", StringComparison.Ordinal) >= 0
+                    && backend.IndexOf("SaveCleanupError.BackupFailed", StringComparison.Ordinal) >= 0
+                    && backend.IndexOf("SaveCleanupRules.MaxBackupCollisions", StringComparison.Ordinal) >= 0,
+                "save cleanup backend validates fixed backup paths and reports failure honestly");
+
+            string globalService = File.ReadAllText(globalServicePath);
+            string globalRules = File.ReadAllText(globalRulesPath);
+            Assert(globalService.IndexOf("SaveCleanupService", StringComparison.Ordinal) < 0
+                    && globalService.IndexOf("Current.Game != null", StringComparison.Ordinal) >= 0
+                    && globalRules.IndexOf("return !hasActiveGame;", StringComparison.Ordinal) >= 0,
+                "global cleanup remains outside-save-only and independent of save cleanup");
+
+            string rules = File.ReadAllText(rulesPath);
+            Assert(rules.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using UnityEngine", StringComparison.Ordinal) < 0,
+                "save cleanup core rules stay pure Core without RimWorld or Unity");
+            Assert(backend.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && backend.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && backend.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                "save cleanup backend stays pure Core");
+        }
+
+        private static void TestSaveCleanupUiWiring()
+        {
+            string root = FindRepoRoot();
+            string cleanupUiPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.Cleanup.cs");
+            string saveUiPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SaveCleanup.cs");
+            string dialogPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_SaveCleanupConfirm.cs");
+            string restartPath = Path.Combine(root, "Source", "UI", "Layout",
+                "UiRestartNotice.cs");
+            string textPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "ConfigTextCleanup.cs");
+            foreach (string path in new[]
+            {
+                cleanupUiPath, saveUiPath, dialogPath, restartPath, textPath
+            })
+            {
+                Assert(File.Exists(path), "save cleanup UI source exists: " + path);
+            }
+            string cleanupUi = File.ReadAllText(cleanupUiPath);
+            Assert(cleanupUi.IndexOf("DrawSaveCleanupSection(list)", StringComparison.Ordinal) >= 0,
+                "Uninstall cleanup section hosts the second save cleanup button");
+            Assert(cleanupUi.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && cleanupUi.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && cleanupUi.IndexOf(".rws", StringComparison.Ordinal) < 0,
+                "global cleanup UI remains free of deletion and save code");
+
+            string saveUi = File.ReadAllText(saveUiPath);
+            foreach (string marker in new[]
+            {
+                "DrawSaveCleanupSection",
+                "SaveCleanupService.IsEligible",
+                "UiButtonBar.Button",
+                "ConfigTextCleanup.SaveInfoKey",
+                "ConfigTextCleanup.SaveButtonKey",
+                "ConfigTextCleanup.SaveButtonTipKey",
+                "ConfigTextCleanup.SaveDisabledTipKey",
+                "RequestCleanSave",
+                "new Dialog_SaveCleanupConfirm",
+                "SaveCleanupService.BuildPlan",
+                "ConfigTextCleanup.SaveConfirmTitleKey",
+                "ConfigTextCleanup.SaveConfirmMessageKey",
+                "ConfigTextCleanup.SaveConfirmButtonKey",
+                "ConfirmSaveCleanup",
+                "SaveCleanupService.CleanCurrentSave",
+                "Messages.Message",
+                "ConfigTextCleanup.SaveSuccessKey",
+                "ConfigTextCleanup.SaveNoOpKey",
+                "ConfigTextCleanup.SaveBackupFailedKey",
+                "ConfigTextCleanup.SaveProfileFailedKey",
+                "ConfigTextCleanup.SaveFailedKey",
+                "ConfigTextCleanup.SaveNoActiveGameKey",
+                "ConfigTextCleanup.SaveInvalidBackupKey",
+                "result.BackupPath",
+                "UiRestartNotice.Draw",
+                "UiRestartNotice.FormatText",
+                "UiRestartNotice.SaveCleanup"
+            })
+            {
+                Assert(saveUi.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "save cleanup UI marker exists: " + marker);
+            }
+            string request = Between(saveUi, "private void RequestCleanSave",
+                "private void ConfirmSaveCleanup");
+            Assert(request.IndexOf("SaveCleanupService.CleanCurrentSave",
+                        StringComparison.Ordinal) < 0,
+                "single click opens the blocking review instead of cleaning");
+            Assert(request.IndexOf("new Dialog_SaveCleanupConfirm",
+                        StringComparison.Ordinal) >= 0,
+                "save cleanup click opens the blocking confirmation");
+            Assert(saveUi.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && saveUi.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && saveUi.IndexOf("GlobalCleanupService", StringComparison.Ordinal) < 0,
+                "save cleanup UI never deletes files or invokes outside-save cleanup");
+
+            string dialog = File.ReadAllText(dialogPath);
+            foreach (string marker in new[]
+            {
+                "internal sealed class Dialog_SaveCleanupConfirm : Window",
+                "absorbInputAroundWindow = true",
+                "closeOnClickedOutside = false",
+                "doCloseButton = false",
+                "UiPresetDialog.DrawFrame",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawActionRow",
+                "UiColors.ConfirmDanger",
+                "OrderedWork.Common.Cancel",
+                "ConfigTextCleanup.SaveReviewSaveKey",
+                "ConfigTextCleanup.SaveReviewEntriesKey",
+                "ConfigTextCleanup.SaveReviewAnchorsKey",
+                "ConfigTextCleanup.SaveReviewSafeZoneKey",
+                "ConfigTextCleanup.SaveReviewLocalConfigsKey",
+                "ConfigTextCleanup.SaveReviewRestrictionsKey",
+                "ConfigTextCleanup.SaveReviewProfileKey",
+                "ConfigTextCleanup.SaveReviewBackupKey",
+                "ConfigTextCleanup.SaveReviewUnchangedKey",
+                "ConfigTextCleanup.SaveReviewNoOpKey",
+                "SaveCleanupPlan"
+            })
+            {
+                Assert(dialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "save cleanup confirmation marker exists: " + marker);
+            }
+            Assert(dialog.IndexOf("SaveCleanupService", StringComparison.Ordinal) < 0
+                    && dialog.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && dialog.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0,
+                "save cleanup confirmation never runs cleanup or deletes files");
+
+            string restart = File.ReadAllText(restartPath);
+            Assert(restart.IndexOf("SaveCleanup", StringComparison.Ordinal) >= 0
+                    && restart.IndexOf("ConfigTextCleanup.SaveRestartItemKey",
+                        StringComparison.Ordinal) >= 0,
+                "shared restart notice exposes the save cleanup item");
+        }
+
+        private static void TestSaveCleanupLocalizationParity()
+        {
+            string root = FindRepoRoot();
+            string[] keys =
+            {
+                "OrderedWork.Config.SaveCleanup.Info",
+                "OrderedWork.Config.SaveCleanup.Button",
+                "OrderedWork.Config.SaveCleanup.ButtonTip",
+                "OrderedWork.Config.SaveCleanup.DisabledTip",
+                "OrderedWork.Config.SaveCleanup.NoActiveGame",
+                "OrderedWork.Config.SaveCleanup.ConfirmTitle",
+                "OrderedWork.Config.SaveCleanup.ConfirmMessage",
+                "OrderedWork.Config.SaveCleanup.ConfirmButton",
+                "OrderedWork.Config.SaveCleanup.Unnamed",
+                "OrderedWork.Config.SaveCleanup.ActiveProfile",
+                "OrderedWork.Config.SaveCleanup.Review.Save",
+                "OrderedWork.Config.SaveCleanup.Review.Entries",
+                "OrderedWork.Config.SaveCleanup.Review.Anchors",
+                "OrderedWork.Config.SaveCleanup.Review.SafeZone",
+                "OrderedWork.Config.SaveCleanup.Review.LocalConfigs",
+                "OrderedWork.Config.SaveCleanup.Review.Restrictions",
+                "OrderedWork.Config.SaveCleanup.Review.Profile",
+                "OrderedWork.Config.SaveCleanup.Review.Backup",
+                "OrderedWork.Config.SaveCleanup.Review.Unchanged",
+                "OrderedWork.Config.SaveCleanup.Review.NoOp",
+                "OrderedWork.Config.SaveCleanup.Success",
+                "OrderedWork.Config.SaveCleanup.NoOp",
+                "OrderedWork.Config.SaveCleanup.BackupFailed",
+                "OrderedWork.Config.SaveCleanup.ProfileFailed",
+                "OrderedWork.Config.SaveCleanup.Failed",
+                "OrderedWork.Config.SaveCleanup.InvalidBackup",
+                "OrderedWork.Config.RestartNotice.Item.SaveCleanup"
+            };
+            Dictionary<string, string> english = new Dictionary<string, string>();
+            Dictionary<string, string> spanish = new Dictionary<string, string>();
+            Dictionary<string, string> latin = new Dictionary<string, string>();
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Dictionary<string, string> target = language == "English"
+                    ? english : language == "Spanish" ? spanish : latin;
+                foreach (string key in keys)
+                {
+                    string start = "<" + key + ">";
+                    string end = "</" + key + ">";
+                    Assert(loc.IndexOf(start, StringComparison.Ordinal) >= 0,
+                        "save cleanup localization " + language + " defines " + key);
+                    string value = Between(loc, start, end).Substring(start.Length);
+                    Assert(value.Trim().Length > 0,
+                        "save cleanup localization " + language + " is non-empty for " + key);
+                    target[key] = value;
+                }
+            }
+            AssertEqual("Remove Ordered Work data from this save",
+                english["OrderedWork.Config.SaveCleanup.Button"]);
+            AssertEqual("Uninstall save cleanup",
+                english["OrderedWork.Config.RestartNotice.Item.SaveCleanup"]);
+            foreach (string key in keys)
+            {
+                AssertEqual(spanish[key], latin[key]);
+            }
+            string textSource = File.ReadAllText(Path.Combine(root, "Source",
+                "OrderedWork.Core", "ConfigTextCleanup.cs"));
+            foreach (string constant in new[]
+            {
+                "SaveInfoKey",
+                "SaveButtonKey",
+                "SaveConfirmMessageKey",
+                "SaveReviewBackupKey",
+                "SaveReviewNoOpKey",
+                "SaveSuccessKey",
+                "SaveNoOpKey",
+                "SaveBackupFailedKey",
+                "SaveProfileFailedKey",
+                "SaveFailedKey",
+                "SaveInvalidBackupKey",
+                "SaveRestartItemKey"
+            })
+            {
+                Assert(textSource.IndexOf(constant, StringComparison.Ordinal) >= 0,
+                    "ConfigTextCleanup defines " + constant);
+            }
+            Assert(textSource.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && textSource.IndexOf("using RimWorld", StringComparison.Ordinal) < 0,
+                "cleanup text keys stay pure Core");
         }
 
         private static string Between(string text, string startMarker, string endMarker)

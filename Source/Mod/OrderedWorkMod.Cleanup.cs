@@ -80,6 +80,7 @@ namespace OrderedWork
             {
                 RequestCleanGlobalFiles();
             }
+            DrawSaveCleanupSection(list);
         }
 
         private void RequestCleanGlobalFiles()

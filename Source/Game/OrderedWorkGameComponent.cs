@@ -297,6 +297,38 @@ namespace OrderedWork.Data
             }
         }
 
+        /// <summary>
+        /// Inside-save cleanup: clears this save's mod-owned component data, safe-zone
+        /// configuration and save-local config blocks, marks local configs initialized
+        /// so the one-load migration cannot re-import global libraries, and syncs the
+        /// Scribe DTOs. Vanilla areas, pawn state, timetable and work priorities are
+        /// never touched here.
+        /// </summary>
+        public void ClearSaveDataForCleanup()
+        {
+            if (entries != null)
+            {
+                entries.Clear();
+            }
+            if (dressingAnchors != null)
+            {
+                dressingAnchors.Clear();
+            }
+            safeZoneNames = new List<string>();
+            safeZoneDefaultEnabled = false;
+            if (safeZoneMapOverrides != null)
+            {
+                safeZoneMapOverrides.Clear();
+            }
+            initialized = true;
+            SaveCleanupRules.ClearSaveEquipmentConfig(LocalEquipmentConfig);
+            SaveCleanupRules.ClearSaveScheduleConfig(LocalScheduleConfig);
+            SaveCleanupRules.ClearSaveFocusConfig(LocalFocusConfig);
+            SyncEquipmentConfigToScribe();
+            SyncScheduleConfigToScribe();
+            SyncFocusConfigToScribe();
+        }
+
         private void LoadEquipmentConfigFromScribe()
         {
             if (scribedEquipmentConfig == null)

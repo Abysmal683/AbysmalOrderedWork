@@ -658,5 +658,13 @@ namespace OrderedWork.Services
                 Version++;
             }
         }
+
+        /// <summary>Clears every runtime dress/plan-tracker cache without touching pawns or jobs.</summary>
+        public static void ResetAll()
+        {
+            states.Clear();
+            planCycles.Clear();
+            Version++;
+        }
     }
 }

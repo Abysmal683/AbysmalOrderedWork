@@ -119,6 +119,91 @@ namespace OrderedWork.Services
             return released;
         }
 
+        /// <summary>
+        /// Inside-save cleanup restriction release: restores each pawn's valid
+        /// remembered vanilla area from safeZoneRestore when available, otherwise
+        /// clears mod-managed safe/normal-zone restrictions to unrestricted and
+        /// leaves unmanaged vanilla restrictions untouched. Never mutates or
+        /// deletes Area_Allowed/Area_Home zones or map data.
+        /// </summary>
+        internal static int ReleaseManagedRestrictionsForSaveCleanup()
+        {
+            OrderedWorkGameComponent? component = Current.Game != null
+                ? Current.Game.GetComponent<OrderedWorkGameComponent>()
+                : null;
+            if (component?.entries == null)
+            {
+                return 0;
+            }
+            int released = 0;
+            List<string>? globalNames = null;
+            for (int i = 0; i < component.entries.Count; i++)
+            {
+                PawnWorkOrder? entry = component.entries[i];
+                Pawn? pawn = entry?.pawn;
+                if (entry == null || pawn == null || pawn.Destroyed
+                    || pawn.Map == null || pawn.playerSettings == null)
+                {
+                    continue;
+                }
+                Map map = pawn.Map;
+                Area? current = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
+                PawnSafeZoneMemory? memory = FindMemory(entry, map.uniqueID);
+                Area? remembered = memory != null && memory.hadArea
+                    ? ZoneAssignmentService.ResolveRememberedArea(map, memory)
+                    : null;
+                bool currentMatchesManaged = false;
+                if (current != null)
+                {
+                    if (memory == null)
+                    {
+                        globalNames ??= SafeZoneStore.CopyEffectiveNames();
+                        List<string> names = SafeZoneStore.CopyEffectivePawnNames(
+                            component, entry, map.uniqueID, globalNames);
+                        List<CandidateArea> candidates = ResolveCandidates(names, map);
+                        for (int c = 0; c < candidates.Count; c++)
+                        {
+                            if (SameArea(current, candidates[c].Area))
+                            {
+                                currentMatchesManaged = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!currentMatchesManaged)
+                    {
+                        Area? normal = ZoneAssignmentService.ResolveEffectiveNormalArea(
+                            map, entry, out bool hasResolution);
+                        if (hasResolution && normal != null
+                            && SameArea(current, normal))
+                        {
+                            currentMatchesManaged = true;
+                        }
+                    }
+                }
+                SaveCleanupRestrictionAction action =
+                    SaveCleanupRules.DecideRestrictionRelease(memory != null,
+                        memory?.hadArea == true, remembered != null,
+                        currentMatchesManaged);
+                if (action == SaveCleanupRestrictionAction.RestoreRememberedArea)
+                {
+                    Area? before = current;
+                    SetReleasedArea(pawn, map, remembered, current);
+                    if (!SameArea(before, remembered))
+                    {
+                        released++;
+                    }
+                }
+                else if (action == SaveCleanupRestrictionAction.ClearUnrestricted
+                    && current != null)
+                {
+                    SetReleasedArea(pawn, map, null, current);
+                    released++;
+                }
+            }
+            return released;
+        }
+
         private static Area? ResolveMemoryRestoreArea(Map map,
             PawnSafeZoneMemory memory)
         {

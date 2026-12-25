@@ -29,5 +29,33 @@ namespace OrderedWork.Core
         public const string InvalidTargetKey = "OrderedWork.Config.Cleanup.InvalidTarget";
         public const string ErrorKey = "OrderedWork.Config.Cleanup.Error";
         public const string NoneKey = "OrderedWork.Config.Cleanup.None";
+
+        // Approved Proposal B inside-save cleanup keys (same key namespace family).
+        public const string SaveInfoKey = "OrderedWork.Config.SaveCleanup.Info";
+        public const string SaveButtonKey = "OrderedWork.Config.SaveCleanup.Button";
+        public const string SaveButtonTipKey = "OrderedWork.Config.SaveCleanup.ButtonTip";
+        public const string SaveDisabledTipKey = "OrderedWork.Config.SaveCleanup.DisabledTip";
+        public const string SaveNoActiveGameKey = "OrderedWork.Config.SaveCleanup.NoActiveGame";
+        public const string SaveConfirmTitleKey = "OrderedWork.Config.SaveCleanup.ConfirmTitle";
+        public const string SaveConfirmMessageKey = "OrderedWork.Config.SaveCleanup.ConfirmMessage";
+        public const string SaveConfirmButtonKey = "OrderedWork.Config.SaveCleanup.ConfirmButton";
+        public const string SaveReviewSaveKey = "OrderedWork.Config.SaveCleanup.Review.Save";
+        public const string SaveReviewEntriesKey = "OrderedWork.Config.SaveCleanup.Review.Entries";
+        public const string SaveReviewAnchorsKey = "OrderedWork.Config.SaveCleanup.Review.Anchors";
+        public const string SaveReviewSafeZoneKey = "OrderedWork.Config.SaveCleanup.Review.SafeZone";
+        public const string SaveReviewLocalConfigsKey = "OrderedWork.Config.SaveCleanup.Review.LocalConfigs";
+        public const string SaveReviewRestrictionsKey = "OrderedWork.Config.SaveCleanup.Review.Restrictions";
+        public const string SaveReviewProfileKey = "OrderedWork.Config.SaveCleanup.Review.Profile";
+        public const string SaveReviewBackupKey = "OrderedWork.Config.SaveCleanup.Review.Backup";
+        public const string SaveReviewUnchangedKey = "OrderedWork.Config.SaveCleanup.Review.Unchanged";
+        public const string SaveReviewNoOpKey = "OrderedWork.Config.SaveCleanup.Review.NoOp";
+        public const string SaveSuccessKey = "OrderedWork.Config.SaveCleanup.Success";
+        public const string SaveNoOpKey = "OrderedWork.Config.SaveCleanup.NoOp";
+        public const string SaveBackupFailedKey = "OrderedWork.Config.SaveCleanup.BackupFailed";
+        public const string SaveProfileFailedKey = "OrderedWork.Config.SaveCleanup.ProfileFailed";
+        public const string SaveFailedKey = "OrderedWork.Config.SaveCleanup.Failed";
+        public const string SaveInvalidBackupKey = "OrderedWork.Config.SaveCleanup.InvalidBackup";
+        public const string SaveRestartItemKey =
+            "OrderedWork.Config.RestartNotice.Item.SaveCleanup";
     }
 }

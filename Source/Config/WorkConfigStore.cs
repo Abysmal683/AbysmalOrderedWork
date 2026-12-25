@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using RimWorld;
 using Verse;
 
@@ -155,6 +156,59 @@ namespace OrderedWork.Config
             InvalidateCache();
             cachedSelectedProfile = profile;
             selectedProfileCached = true;
+        }
+
+        /// <summary>
+        /// Read-only plan for the approved inside-save cleanup: resolves the
+        /// selected structural profile, its pending edit and the vanilla
+        /// reference without writing any file or touching named profiles,
+        /// full config profiles or global libraries.
+        /// </summary>
+        public static WorkConfigCleanupPlan BuildSaveCleanupPlan()
+        {
+            string selected = LoadSelectedProfileName();
+            WorkConfigProfile? active = TryLoad(WorkConfigPaths.ProfilePath(selected));
+            WorkConfigProfile? reference = LoadReference();
+            bool pending = File.Exists(WorkConfigPaths.PendingPath(selected));
+            return WorkConfigCleanupRules.BuildPlan(selected, active, reference,
+                pending, WorkConfigPaths.ProfilesDirectory);
+        }
+
+        /// <summary>
+        /// Save cleanup profile revert through the existing profile APIs: loads
+        /// the reference (bootstrapping only when missing), rewrites only the
+        /// selected structural profile to the vanilla reference, clears only its
+        /// pending structural edit, re-saves the selected profile name and
+        /// invalidates profile caches. Named profiles, full config profiles and
+        /// libraries stay untouched. Restart applies the vanilla structure.
+        /// </summary>
+        public static WorkConfigCleanupResult RevertActiveProfileForSaveCleanup()
+        {
+            string selected = LoadSelectedProfileName();
+            WorkConfigProfile? reference = LoadReference();
+            if (reference == null)
+            {
+                EnsureReference();
+                reference = LoadReference();
+            }
+            if (reference == null)
+            {
+                return new WorkConfigCleanupResult
+                {
+                    Success = false,
+                    ProfileName = selected,
+                    ErrorMessage = "Reference profile is missing."
+                };
+            }
+            WorkConfigCleanupResult result = WorkConfigCleanupStore.RevertActiveProfile(
+                reference, selected, WorkConfigPaths.ProfilesDirectory);
+            if (!result.Success || result.NoOp)
+            {
+                return result;
+            }
+            SaveSelectedProfileName(selected);
+            InvalidateCache();
+            return result;
         }
     }
 }
