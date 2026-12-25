@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <OrderedWork.Tab.Profile>Profile</OrderedWork.Tab.Profile>
   <OrderedWork.Profile.Title>Ordered Work</OrderedWork.Profile.Title>
@@ -1151,12 +1151,13 @@
   <OrderedWork.GlobalSchedule.Editor.NewDefaultName>New schedule</OrderedWork.GlobalSchedule.Editor.NewDefaultName>
   <OrderedWork.GlobalSchedule.Editor.Saved>Saved global schedule preset "{0}".</OrderedWork.GlobalSchedule.Editor.Saved>
   <OrderedWork.GlobalSchedule.Editor.Created>Created global schedule preset "{0}".</OrderedWork.GlobalSchedule.Editor.Created>
-  <OrderedWork.GlobalSchedule.Editor.Hint>Click an hour row to choose its assignment.</OrderedWork.GlobalSchedule.Editor.Hint>
-  <OrderedWork.GlobalSchedule.Editor.RowTip>Hour {0}: {1}. Click to change the assignment.</OrderedWork.GlobalSchedule.Editor.RowTip>
+  <OrderedWork.GlobalSchedule.Editor.Hint>Choose an assignment brush, then click or drag over hours to paint. Right click resets an hour to the default assignment.</OrderedWork.GlobalSchedule.Editor.Hint>
+  <OrderedWork.GlobalSchedule.Editor.RowTip>Hour {0}: {1}. Left click paints the brush; right click resets to the default assignment.</OrderedWork.GlobalSchedule.Editor.RowTip>
   <OrderedWork.GlobalSchedule.Editor.MissingDef>Missing TimeAssignmentDef kept as text: {0}</OrderedWork.GlobalSchedule.Editor.MissingDef>
   <OrderedWork.GlobalSchedule.Editor.PickTitle>Choose time assignment</OrderedWork.GlobalSchedule.Editor.PickTitle>
   <OrderedWork.GlobalSchedule.Editor.PickEmpty>No time assignment defs.</OrderedWork.GlobalSchedule.Editor.PickEmpty>
-  <OrderedWork.GlobalSchedule.Editor.PickHint>Click to select; double-click or Choose to confirm.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.PickHint>Click a row to choose the brush.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.Brush>Brush: {0}</OrderedWork.GlobalSchedule.Editor.Brush>
   <OrderedWork.GlobalSchedule.Editor.PickChoose>Choose</OrderedWork.GlobalSchedule.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Manager.Title>Global focus presets</OrderedWork.GlobalFocus.Manager.Title>
   <OrderedWork.GlobalFocus.Manager.Info>Global library only: these actions edit global focus preset files and never change the current save. Import or export from the preset dialogs to affect a save.</OrderedWork.GlobalFocus.Manager.Info>
@@ -1188,7 +1189,7 @@
   <OrderedWork.GlobalFocus.Editor.NewDefaultName>New focus</OrderedWork.GlobalFocus.Editor.NewDefaultName>
   <OrderedWork.GlobalFocus.Editor.Saved>Saved global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Saved>
   <OrderedWork.GlobalFocus.Editor.Created>Created global focus preset "{0}".</OrderedWork.GlobalFocus.Editor.Created>
-  <OrderedWork.GlobalFocus.Editor.Hint>Click an hour to edit its ordered WorkType list.</OrderedWork.GlobalFocus.Editor.Hint>
+  <OrderedWork.GlobalFocus.Editor.Hint>Click an hour to edit its ordered WorkType list. Drag rows to reorder; right click removes from that hour.</OrderedWork.GlobalFocus.Editor.Hint>
   <OrderedWork.GlobalFocus.Editor.HourTip>Hour {0}: {1}</OrderedWork.GlobalFocus.Editor.HourTip>
   <OrderedWork.GlobalFocus.Editor.HourEmpty>No focus entries for this hour.</OrderedWork.GlobalFocus.Editor.HourEmpty>
   <OrderedWork.GlobalFocus.Editor.AddWork>Add work</OrderedWork.GlobalFocus.Editor.AddWork>
@@ -1205,7 +1206,7 @@
   <OrderedWork.GlobalFocus.Editor.MissingDef>Missing WorkTypeDef kept as text: {0}</OrderedWork.GlobalFocus.Editor.MissingDef>
   <OrderedWork.GlobalFocus.Editor.PickTitle>Choose WorkType</OrderedWork.GlobalFocus.Editor.PickTitle>
   <OrderedWork.GlobalFocus.Editor.PickEmpty>No WorkTypes available.</OrderedWork.GlobalFocus.Editor.PickEmpty>
-  <OrderedWork.GlobalFocus.Editor.PickHint>Click to select; double-click or Choose to add.</OrderedWork.GlobalFocus.Editor.PickHint>
+  <OrderedWork.GlobalFocus.Editor.PickHint>Click a row to add it to this hour.</OrderedWork.GlobalFocus.Editor.PickHint>
   <OrderedWork.GlobalFocus.Editor.PickChoose>Choose</OrderedWork.GlobalFocus.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Editor.PickFull>This hour already has the maximum of {0} entries.</OrderedWork.GlobalFocus.Editor.PickFull>
 </LanguageData>

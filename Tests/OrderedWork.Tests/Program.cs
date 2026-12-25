@@ -518,6 +518,14 @@ namespace OrderedWork.Tests
                 TestAutoImportSelectedOnlyPickerWiring);
             Run("WorkType tab merges clothing tag buttons into color rows behind the include checkbox",
                 TestWorkTypeTabClothingRowIntegration);
+            Run("Global focus and schedule editor state rules add move remove paint reset and preserve unknown defs",
+                TestGlobalPresetEditorStateRules);
+            Run("Global focus editor uses drag ordering right-click remove name-only rows colored hours and footer-free picker",
+                TestFocusGlobalEditorRedesignWiring);
+            Run("Global schedule editor uses the painter brush grid stacked hours and footer-free assignment picker",
+                TestScheduleGlobalEditorPainterWiring);
+            Run("Global pickers fit five rows and standalone dialogs drop Cancel while confirmations keep it",
+                TestGlobalPickerProportionsAndCancelPolicy);
             Run("Config Mod R2 renames the Scheduler tab and colocates unique auto-import sections",
                 TestConfigModR2TabsAndPlacement);
             Run("Config Mod checkbox row geometry, hover, leader line and source guard",
@@ -1973,6 +1981,381 @@ namespace OrderedWork.Tests
             {
                 Assert(clothing.IndexOf(kept, StringComparison.Ordinal) >= 0,
                     "WorkType clothing apply and notice behavior stays: " + kept);
+            }
+        }
+
+        private static void TestGlobalPresetEditorStateRules()
+        {
+            FocusPresetData focus = new FocusPresetData();
+            Assert(!FocusPresetEditorRules.IsHourOccupied(focus, 8),
+                "new focus preset starts with empty hours");
+            Assert(FocusPresetEditorRules.Add(focus, 8, " Cook "),
+                "add appends a trimmed WorkType to the selected hour");
+            Assert(FocusPresetEditorRules.Add(focus, 8, "Doctor"),
+                "add appends a second WorkType");
+            Assert(!FocusPresetEditorRules.Add(focus, 8, "Cook"),
+                "add rejects a duplicate already in the hour");
+            Assert(!FocusPresetEditorRules.Add(focus, 8, "  "),
+                "add ignores blank defNames");
+            Assert(!FocusPresetEditorRules.Add(focus, 24, "Cook"),
+                "add ignores out-of-range hours");
+            AssertSequence(new[] { "Cook", "Doctor" },
+                FocusPresetEditorRules.HourFocus(focus, 8));
+            Assert(FocusPresetEditorRules.IsHourOccupied(focus, 8),
+                "occupied hour is reported for colors");
+            AssertEqual("Cook", FocusPresetEditorRules.FirstFocus(focus, 8));
+            Assert(!FocusPresetEditorRules.IsHourOccupied(focus, 9),
+                "other hours stay empty");
+            Assert(FocusPresetEditorRules.Move(focus, 8, 0, 1),
+                "move reorders an item inside the hour");
+            AssertSequence(new[] { "Doctor", "Cook" },
+                FocusPresetEditorRules.HourFocus(focus, 8));
+            Assert(!FocusPresetEditorRules.Move(focus, 8, 0, 0),
+                "move to the same index is a no-op");
+            Assert(FocusPresetEditorRules.RemoveAt(focus, 8, 0),
+                "remove drops one item only from that hour");
+            AssertSequence(new[] { "Cook" },
+                FocusPresetEditorRules.HourFocus(focus, 8));
+            Assert(!FocusPresetEditorRules.RemoveAt(focus, 8, 4),
+                "remove ignores invalid indices");
+            Assert(FocusPresetEditorRules.Add(focus, 8, "Unknown.MissingWork"),
+                "unknown defNames stay stored as text");
+            AssertSequence(new[] { "Cook", "Unknown.MissingWork" },
+                FocusPresetEditorRules.HourFocus(focus, 8));
+            for (int index = 0; index < HourFocusStack.MaxFocus; index++)
+            {
+                FocusPresetEditorRules.Add(focus, 10, "Work" + index);
+            }
+            AssertEqual(HourFocusStack.MaxFocus,
+                FocusPresetEditorRules.HourFocus(focus, 10).Count);
+            Assert(!FocusPresetEditorRules.Add(focus, 10, "Overflow"),
+                "add respects the max focus cap");
+            Assert(FocusPresetEditorRules.ClearHour(focus, 8),
+                "clear removes all entries of one hour");
+            Assert(!FocusPresetEditorRules.IsHourOccupied(focus, 8),
+                "cleared hour is empty");
+            Assert(!FocusPresetEditorRules.ClearHour(focus, 8),
+                "clearing an empty hour is a no-op");
+            Assert(!FocusPresetEditorRules.IsHourOccupied(null, 0),
+                "null preset is safe");
+            AssertEqual(0, FocusPresetEditorRules.HourFocus(null, 0).Count);
+
+            SchedulePresetData schedule = new SchedulePresetData();
+            AssertEqual("", SchedulePresetEditorRules.SlotName(schedule, 8));
+            Assert(SchedulePresetEditorRules.Paint(schedule, 8, "Work", false, "Anything"),
+                "paint writes the brush defName into the hour");
+            AssertEqual("Work", SchedulePresetEditorRules.SlotName(schedule, 8));
+            Assert(!SchedulePresetEditorRules.Paint(schedule, 8, "Work", false, "Anything"),
+                "painting the same defName is a no-op");
+            Assert(SchedulePresetEditorRules.Paint(schedule, 8, null, true, "Anything"),
+                "erase resets the hour to the fallback assignment");
+            AssertEqual("Anything", SchedulePresetEditorRules.SlotName(schedule, 8));
+            Assert(SchedulePresetEditorRules.Paint(schedule, 9, "Unknown.MissingAssign",
+                    false, "Anything"),
+                "paint keeps an unknown assignment defName as stored text");
+            AssertEqual("Unknown.MissingAssign", SchedulePresetEditorRules.SlotName(schedule, 9));
+            Assert(!SchedulePresetEditorRules.Paint(schedule, 9, null, true, ""),
+                "erase without a fallback leaves the slot unchanged");
+            AssertEqual("Unknown.MissingAssign", SchedulePresetEditorRules.SlotName(schedule, 9));
+            Assert(!SchedulePresetEditorRules.Paint(schedule, 24, "Work", false, "Anything"),
+                "paint ignores out-of-range hours");
+            Assert(!SchedulePresetEditorRules.Paint(null, 0, "Work", false, "Anything"),
+                "paint ignores a null preset");
+            AssertEqual("", SchedulePresetEditorRules.SlotName(null, 0));
+        }
+
+        private static void TestFocusGlobalEditorRedesignWiring()
+        {
+            string root = FindRepoRoot();
+            string focusEditorPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalFocusPresetEditor.cs");
+            string focusEditor = File.ReadAllText(focusEditorPath);
+            foreach (string marker in new[]
+            {
+                "private const int HourColumns = 8;",
+                "private readonly UiDragList hourDragList = new UiDragList();",
+                "hourDragList.Draw",
+                "FocusPresetEditorRules.RemoveAt",
+                "FocusPresetEditorRules.Move",
+                "FocusPresetEditorRules.Add",
+                "FocusPresetEditorRules.IsHourOccupied",
+                "private static Color FocusColor(",
+                "WorkTypeColorRegistry.GetColor",
+                "WorkTypeColorRegistry.HashColor",
+                "UiColors.EmptyColumn",
+                "Color.Lerp(UiColors.EmptyColumn",
+                "UiZebra.Draw",
+                "private void DrawHourLabelRow(",
+                "DrawHourLabelRow(hourLabelRect)",
+                "OrderedWork.GlobalFocus.Editor.HourTip",
+                "OrderedWork.GlobalFocus.Editor.AddWork",
+                "OrderedWork.GlobalFocus.Editor.AddTip",
+                "OrderedWork.GlobalFocus.Editor.PickFull",
+                "doCloseX = true",
+                "closeOnCancel = true"
+            })
+            {
+                Assert(focusEditor.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus global editor redesign marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "DrawHourActions",
+                "OrderedWork.Common.Cancel",
+                "OrderedWork.GlobalFocus.Editor.Up",
+                "OrderedWork.GlobalFocus.Editor.Down",
+                "OrderedWork.GlobalFocus.Editor.Remove",
+                "OrderedWork.GlobalFocus.Editor.ClearHour",
+                "PresetRowAction",
+                "RowButton(",
+                "FocusRowNumbers",
+                "SafeBestSkill",
+                "WorkTypePaletteView.Passion"
+            })
+            {
+                Assert(focusEditor.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "focus global editor retired clutter is gone: " + retired);
+            }
+            int nameRowIndex = focusEditor.IndexOf("Rect nameRow = new Rect", StringComparison.Ordinal);
+            int hourLabelIndex = focusEditor.IndexOf("Rect hourLabelRect = new Rect",
+                StringComparison.Ordinal);
+            int gridIndex = focusEditor.IndexOf("DrawHourGrid(gridRect)", StringComparison.Ordinal);
+            Assert(nameRowIndex >= 0 && hourLabelIndex > nameRowIndex && gridIndex > hourLabelIndex,
+                "hour label row has its own space below the name and above the hour grid");
+            string listMethod = Between(focusEditor, "private void DrawHourList(",
+                "private List<string> HourFocus(");
+            Assert(listMethod.IndexOf("Event.current.button == 1", StringComparison.Ordinal) >= 0,
+                "focus hour list removes on right click");
+            Assert(listMethod.IndexOf("detail", StringComparison.Ordinal) < 0
+                    && listMethod.IndexOf("defName", StringComparison.Ordinal) >= 0
+                    && listMethod.IndexOf("DisplayFocus", StringComparison.Ordinal) >= 0,
+                "focus hour rows draw only the WorkType display name");
+            string picker = Between(focusEditor,
+                "internal sealed class Dialog_GlobalFocusWorkTypePicker : Window",
+                "private void Pick(WorkTypeOption option)");
+            foreach (string marker in new[]
+            {
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "PresetDialogMetrics.PickerWindowSize",
+                "hit.Kind == PresetRowHitKind.Select",
+                "hit.Kind == PresetRowHitKind.Activate",
+                "Pick("
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "focus WorkType picker standard footer-free marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "DrawActionRow",
+                "OrderedWork.Common.Cancel",
+                "PickChoose"
+            })
+            {
+                Assert(picker.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "focus WorkType picker has no footer selection buttons: " + retired);
+            }
+        }
+
+        private static void TestScheduleGlobalEditorPainterWiring()
+        {
+            string root = FindRepoRoot();
+            string scheduleEditorPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalSchedulePresetEditor.cs");
+            string scheduleEditor = File.ReadAllText(scheduleEditorPath);
+            Assert(scheduleEditor.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) < 0,
+                "schedule global editor has no Cancel footer button");
+            string editor = Between(scheduleEditor,
+                "public sealed class Dialog_GlobalSchedulePresetEditor : Window",
+                "internal sealed class Dialog_GlobalScheduleAssignmentPicker : Window");
+            foreach (string marker in new[]
+            {
+                "private const int HourColumns = 8;",
+                "UiPaintGesture",
+                "new UiPaintGesture(",
+                "ScheduleBrush",
+                "new ScheduleBrush()",
+                "brush.Ensure()",
+                "paint.PollReleased()",
+                "paint.End()",
+                "paint.HandleCell(",
+                "SchedulePresetEditorRules.Paint",
+                "ScheduleVisuals.AssignmentColor",
+                "ScheduleVisuals.ShortLabel",
+                "SchedulePolicyResolver.ResolveDef",
+                "SchedulePolicyResolver.FallbackAssignmentDefName",
+                "UiScrollPane.Draw",
+                "Dialog_GlobalScheduleAssignmentPicker",
+                "OpenBrushPicker",
+                "UiColors.EmptyColumn",
+                "OrderedWork.GlobalSchedule.Editor.Brush",
+                "OrderedWork.GlobalSchedule.Editor.RowTip",
+                "OrderedWork.GlobalSchedule.Editor.MissingDef",
+                "UiPresetDialog.DrawActionRow",
+                "doCloseX = true",
+                "closeOnCancel = true"
+            })
+            {
+                Assert(editor.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "schedule global editor painter marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "DrawPickerRow",
+                "PresetRowAction",
+                "OpenAssignmentPicker(int",
+                "SlotAt("
+            })
+            {
+                Assert(editor.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "schedule global editor crowded row picker is retired: " + retired);
+            }
+            string picker = Between(scheduleEditor,
+                "internal sealed class Dialog_GlobalScheduleAssignmentPicker : Window",
+                "private void Pick(AssignmentOption option)");
+            foreach (string marker in new[]
+            {
+                "UiPresetDialog.DrawPickerRow",
+                "UiScrollPane.Draw",
+                "PresetDialogMetrics.PickerWindowSize",
+                "hit.Kind == PresetRowHitKind.Select",
+                "hit.Kind == PresetRowHitKind.Activate",
+                "Pick("
+            })
+            {
+                Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "assignment brush picker standard footer-free marker exists: " + marker);
+            }
+            foreach (string retired in new[]
+            {
+                "DrawActionRow",
+                "OrderedWork.Common.Cancel",
+                "PickChoose"
+            })
+            {
+                Assert(picker.IndexOf(retired, StringComparison.Ordinal) < 0,
+                    "assignment brush picker has no footer selection buttons: " + retired);
+            }
+        }
+
+        private static void TestGlobalPickerProportionsAndCancelPolicy()
+        {
+            float rowWidth = PresetDialogMetrics.PickerRowWidth(180f, null);
+            float fiveRows = PresetDialogMetrics.ListContentHeight(5);
+            foreach (float screenHeight in new[] { 1080f, 720f })
+            {
+                PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
+                    5, rowWidth, false, 0f, 18f, 1920f, screenHeight);
+                float listHeight = size.Height - 18f * 2f
+                    - PresetDialogMetrics.HeaderHeight
+                    - PresetDialogMetrics.BodyPadding * 2f;
+                Assert(listHeight >= fiveRows - 0.01f,
+                    "footer-free picker shows five rows at screen height "
+                        + screenHeight + " (list " + listHeight + ")");
+            }
+            float warningFooter = PresetDialogMetrics.MessageRowHeight
+                + PresetDialogMetrics.Gap;
+            PresetDialogSize warningSize = PresetDialogMetrics.PickerWindowSize(
+                8, rowWidth, false, warningFooter, 18f, 1920f, 1080f);
+            float warningListHeight = warningSize.Height - 18f * 2f
+                - PresetDialogMetrics.HeaderHeight
+                - PresetDialogMetrics.BodyPadding * 2f - warningFooter;
+            Assert(warningListHeight >= fiveRows - 0.01f,
+                "warning picker still shows five rows at normal height");
+
+            string root = FindRepoRoot();
+            string dialogs = Path.Combine(root, "Source", "UI", "Dialogs");
+            string[] pickers =
+            {
+                "Dialog_EquipmentGlobalTagPicker.cs",
+                "Dialog_ScheduleGlobalPresetPicker.cs",
+                "Dialog_FocusGlobalPresetPicker.cs"
+            };
+            foreach (string file in pickers)
+            {
+                string text = File.ReadAllText(Path.Combine(dialogs, file));
+                foreach (string marker in new[]
+                {
+                    "PresetDialogMetrics.PickerWindowSize",
+                    "Verse.UI.screenHeight",
+                    "UiPresetDialog.DrawPickerRow",
+                    "UiScrollPane.Draw",
+                    "PresetRowHitKind.Select",
+                    "PresetRowHitKind.Activate",
+                    "activated = source",
+                    "Pick(",
+                    "doCloseX = true",
+                    "closeOnCancel = true"
+                })
+                {
+                    Assert(text.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                        "global picker proportions marker exists in " + file + ": " + marker);
+                }
+                foreach (string retired in new[]
+                {
+                    "DrawActionRow",
+                    "OrderedWork.Common.Cancel",
+                    "PresetDialogMetrics.FooterButtonWidth",
+                    "PickChoose"
+                })
+                {
+                    Assert(text.IndexOf(retired, StringComparison.Ordinal) < 0,
+                        "global picker drops footer selection buttons in " + file + ": " + retired);
+                }
+            }
+
+            foreach (string file in new[]
+            {
+                "Dialog_GlobalFocusPresetEditor.cs",
+                "Dialog_GlobalSchedulePresetEditor.cs",
+                "Dialog_GlobalFocusPresetManager.cs",
+                "Dialog_GlobalSchedulePresetManager.cs"
+            })
+            {
+                string text = File.ReadAllText(Path.Combine(dialogs, file));
+                Assert(text.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) < 0,
+                    "standalone X dialog has no Cancel footer: " + file);
+            }
+            string equipmentManager = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalEquipmentTagManager.cs"));
+            string manager = Between(equipmentManager,
+                "public sealed class Dialog_GlobalEquipmentTagManager : Window",
+                "internal sealed class Dialog_GlobalEquipmentTagDeleteConfirm : Window");
+            Assert(manager.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) < 0,
+                "global equipment tag manager itself has no Cancel footer");
+            string deleteConfirm = Between(equipmentManager,
+                "internal sealed class Dialog_GlobalEquipmentTagDeleteConfirm : Window",
+                "internal sealed class Dialog_GlobalEquipmentTagReplaceConfirm : Window");
+            string replaceConfirm = Between(equipmentManager,
+                "internal sealed class Dialog_GlobalEquipmentTagReplaceConfirm : Window",
+                "private string Message()");
+            string libraryConfirm = File.ReadAllText(Path.Combine(dialogs,
+                "Dialog_GlobalLibraryConfirm.cs"));
+            foreach (string confirm in new[] { deleteConfirm, replaceConfirm, libraryConfirm })
+            {
+                Assert(confirm.IndexOf("OrderedWork.Common.Cancel", StringComparison.Ordinal) >= 0,
+                    "destructive confirmation keeps explicit Cancel safety");
+            }
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                foreach (string key in new[]
+                {
+                    "OrderedWork.GlobalSchedule.Editor.Brush",
+                    "OrderedWork.GlobalSchedule.Editor.Hint",
+                    "OrderedWork.GlobalSchedule.Editor.RowTip",
+                    "OrderedWork.GlobalSchedule.Editor.PickHint",
+                    "OrderedWork.GlobalFocus.Editor.HourTip",
+                    "OrderedWork.GlobalFocus.Editor.AddWork",
+                    "OrderedWork.GlobalFocus.Editor.PickHint"
+                })
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "R6.2 localization " + language + " defines " + key);
+                }
             }
         }
 
@@ -18701,7 +19084,7 @@ namespace OrderedWork.Tests
                     "DrawEmptyState",
                     "UiPresetDialog.DrawPickerRow",
                     "UiScrollPane.Draw",
-                    "canPick = selectedIndex >= 0 && selectedIndex < sources.Count"
+                    "hit.Kind == PresetRowHitKind.Select"
                 })
                 {
                     Assert(picker.IndexOf(marker, StringComparison.Ordinal) >= 0,
@@ -19533,9 +19916,6 @@ namespace OrderedWork.Tests
                 "OrderedWork.GlobalFocus.Editor.Hint",
                 "OrderedWork.GlobalFocus.Editor.HourEmpty",
                 "OrderedWork.GlobalFocus.Editor.AddWork",
-                "OrderedWork.GlobalFocus.Editor.Up",
-                "OrderedWork.GlobalFocus.Editor.Down",
-                "OrderedWork.GlobalFocus.Editor.Remove",
                 "OrderedWork.GlobalFocus.Editor.MissingDef",
                 "OrderedWork.GlobalFocus.Editor.PickTitle"
             })

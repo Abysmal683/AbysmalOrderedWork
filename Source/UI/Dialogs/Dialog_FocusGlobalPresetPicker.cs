@@ -20,7 +20,6 @@ namespace OrderedWork.UI
     internal sealed class Dialog_FocusGlobalPresetPicker : Window
     {
         private readonly string title;
-        private readonly string confirmLabel;
         private readonly Action<FocusPresetData> onPick;
         private readonly bool strictLibrary;
         private bool blocked;
@@ -37,7 +36,6 @@ namespace OrderedWork.UI
             Action<FocusPresetData> onPick, bool strictLibrary = false)
         {
             this.title = title ?? "";
-            this.confirmLabel = confirmLabel ?? "";
             this.onPick = onPick;
             this.strictLibrary = strictLibrary;
             doCloseX = true;
@@ -120,12 +118,10 @@ namespace OrderedWork.UI
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
                                 source.Name ?? "", null, i == selectedIndex, tooltip,
                                 null, null);
-                            if (hit.Kind == PresetRowHitKind.Select)
+                            if (hit.Kind == PresetRowHitKind.Select
+                                || hit.Kind == PresetRowHitKind.Activate)
                             {
                                 selectedIndex = i;
-                            }
-                            else if (hit.Kind == PresetRowHitKind.Activate)
-                            {
                                 activated = source;
                                 break;
                             }
@@ -141,41 +137,17 @@ namespace OrderedWork.UI
             if (!string.IsNullOrEmpty(warning))
             {
                 Rect warningRect = new Rect(content.x,
-                    content.yMax - PresetDialogMetrics.ActionRowHeight
-                        - PresetDialogMetrics.MessageRowHeight - PresetDialogMetrics.Gap,
+                    content.yMax - PresetDialogMetrics.MessageRowHeight,
                     content.width, PresetDialogMetrics.MessageRowHeight);
                 UiPresetDialog.DrawMessage(warningRect, warning);
-            }
-
-            Rect buttons = new Rect(content.x,
-                content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
-                PresetDialogMetrics.ActionRowHeight);
-            bool canPick = selectedIndex >= 0 && selectedIndex < sources.Count;
-            int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
-            {
-                UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
-                    null, true, null, PresetDialogMetrics.FooterButtonWidth),
-                UiPresetDialog.Button(confirmLabel, null, canPick, null, 118f)
-            });
-            if (clicked == 0)
-            {
-                Close();
-            }
-            else if (clicked == 1 && canPick)
-            {
-                Pick(sources[selectedIndex]);
             }
         }
 
         private float FooterHeight()
         {
-            float height = PresetDialogMetrics.ActionRowHeight;
-            if (!string.IsNullOrEmpty(warning))
-            {
-                height += PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap;
-            }
-            return height;
+            return string.IsNullOrEmpty(warning)
+                ? 0f
+                : PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap;
         }
 
         private void RefreshLibrary()

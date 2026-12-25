@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <OrderedWork.Tab.Profile>Perfil</OrderedWork.Tab.Profile>
   <OrderedWork.Profile.Title>Ordered Work</OrderedWork.Profile.Title>
@@ -1151,12 +1151,13 @@
   <OrderedWork.GlobalSchedule.Editor.NewDefaultName>Nuevo horario</OrderedWork.GlobalSchedule.Editor.NewDefaultName>
   <OrderedWork.GlobalSchedule.Editor.Saved>Preset de horario global "{0}" guardado.</OrderedWork.GlobalSchedule.Editor.Saved>
   <OrderedWork.GlobalSchedule.Editor.Created>Preset de horario global "{0}" creado.</OrderedWork.GlobalSchedule.Editor.Created>
-  <OrderedWork.GlobalSchedule.Editor.Hint>Haz clic en una fila de hora para elegir su asignación.</OrderedWork.GlobalSchedule.Editor.Hint>
-  <OrderedWork.GlobalSchedule.Editor.RowTip>Hora {0}: {1}. Haz clic para cambiar la asignación.</OrderedWork.GlobalSchedule.Editor.RowTip>
+  <OrderedWork.GlobalSchedule.Editor.Hint>Elige un pincel de asignación y haz clic o arrastra sobre las horas para pintar. Clic derecho restablece una hora a la asignación predeterminada.</OrderedWork.GlobalSchedule.Editor.Hint>
+  <OrderedWork.GlobalSchedule.Editor.RowTip>Hora {0}: {1}. Clic izquierdo pinta el pincel; clic derecho restablece a la asignación predeterminada.</OrderedWork.GlobalSchedule.Editor.RowTip>
   <OrderedWork.GlobalSchedule.Editor.MissingDef>TimeAssignmentDef faltante conservada como texto: {0}</OrderedWork.GlobalSchedule.Editor.MissingDef>
   <OrderedWork.GlobalSchedule.Editor.PickTitle>Elegir asignación de tiempo</OrderedWork.GlobalSchedule.Editor.PickTitle>
   <OrderedWork.GlobalSchedule.Editor.PickEmpty>No hay definiciones de asignación de tiempo.</OrderedWork.GlobalSchedule.Editor.PickEmpty>
-  <OrderedWork.GlobalSchedule.Editor.PickHint>Haz clic para seleccionar; doble clic o Elegir para confirmar.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.PickHint>Haz clic en una fila para elegir el pincel.</OrderedWork.GlobalSchedule.Editor.PickHint>
+  <OrderedWork.GlobalSchedule.Editor.Brush>Pincel: {0}</OrderedWork.GlobalSchedule.Editor.Brush>
   <OrderedWork.GlobalSchedule.Editor.PickChoose>Elegir</OrderedWork.GlobalSchedule.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Manager.Title>Presets de foco globales</OrderedWork.GlobalFocus.Manager.Title>
   <OrderedWork.GlobalFocus.Manager.Info>Solo biblioteca global: estas acciones editan archivos de presets de foco globales y nunca cambian la partida actual. Importa o exporta desde los diálogos de presets para afectar a una partida.</OrderedWork.GlobalFocus.Manager.Info>
@@ -1188,7 +1189,7 @@
   <OrderedWork.GlobalFocus.Editor.NewDefaultName>Nuevo foco</OrderedWork.GlobalFocus.Editor.NewDefaultName>
   <OrderedWork.GlobalFocus.Editor.Saved>Preset de foco global "{0}" guardado.</OrderedWork.GlobalFocus.Editor.Saved>
   <OrderedWork.GlobalFocus.Editor.Created>Preset de foco global "{0}" creado.</OrderedWork.GlobalFocus.Editor.Created>
-  <OrderedWork.GlobalFocus.Editor.Hint>Haz clic en una hora para editar su lista ordenada de WorkTypes.</OrderedWork.GlobalFocus.Editor.Hint>
+  <OrderedWork.GlobalFocus.Editor.Hint>Haz clic en una hora para editar su lista ordenada de WorkTypes. Arrastra las filas para reordenar; clic derecho quita de esa hora.</OrderedWork.GlobalFocus.Editor.Hint>
   <OrderedWork.GlobalFocus.Editor.HourTip>Hora {0}: {1}</OrderedWork.GlobalFocus.Editor.HourTip>
   <OrderedWork.GlobalFocus.Editor.HourEmpty>No hay entradas de foco para esta hora.</OrderedWork.GlobalFocus.Editor.HourEmpty>
   <OrderedWork.GlobalFocus.Editor.AddWork>Añadir trabajo</OrderedWork.GlobalFocus.Editor.AddWork>
@@ -1205,7 +1206,7 @@
   <OrderedWork.GlobalFocus.Editor.MissingDef>WorkTypeDef faltante conservado como texto: {0}</OrderedWork.GlobalFocus.Editor.MissingDef>
   <OrderedWork.GlobalFocus.Editor.PickTitle>Elegir WorkType</OrderedWork.GlobalFocus.Editor.PickTitle>
   <OrderedWork.GlobalFocus.Editor.PickEmpty>No hay WorkTypes disponibles.</OrderedWork.GlobalFocus.Editor.PickEmpty>
-  <OrderedWork.GlobalFocus.Editor.PickHint>Haz clic para seleccionar; doble clic o Elegir para añadir.</OrderedWork.GlobalFocus.Editor.PickHint>
+  <OrderedWork.GlobalFocus.Editor.PickHint>Haz clic en una fila para añadirla a esta hora.</OrderedWork.GlobalFocus.Editor.PickHint>
   <OrderedWork.GlobalFocus.Editor.PickChoose>Elegir</OrderedWork.GlobalFocus.Editor.PickChoose>
   <OrderedWork.GlobalFocus.Editor.PickFull>Esta hora ya tiene el máximo de {0} entradas.</OrderedWork.GlobalFocus.Editor.PickFull>
 </LanguageData>

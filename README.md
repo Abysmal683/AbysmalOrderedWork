@@ -24,11 +24,13 @@ R4 fixes the false global-config missing-def warning for profile-defined synthet
 
 R5 docs closeout reconciles R1–R4 documentation, counts and status (suite 468, build 0/0, localization 0/0) and tracks the pending in-game runtime validation checklist (WorkType compact picker + None zebra row, renamed Scheduler tab and per-tab auto-import, Config Mod checkbox rows, explicit Update global across Tags/Scheduler/Focus, Scheduler/Focus global managers and editors, same-environment global config import with split WorkType, restart/profile behavior, missing-mod tolerance) in `odd/tasks/config-ui-refinement.md` L8 and `CHECKLIST.md`; R4 consolidation options A/B/C remain pending user decision and no runtime validation has been observed yet.
 
+R6.2 implements the second Round 2 batch (suite 475): the global Focus editor is simplified to WorkType-name-only drag rows with right-click hour-only removal, an 8-column stacked 24-hour grid colored for occupied hours using existing WorkType colors, a dedicated hour label row below the name with compact Add work, and a footer-free picker; the global Schedule editor reuses `ScheduleBrush`/`UiPaintGesture` and current assignment colors over an 8-column stacked paint grid (click/drag paint, right-click reset, footer-free brush picker); global library pickers and editor pickers drop footer Cancel/Select buttons, choose on click/Enter and fit at least five rows; standalone X dialogs drop Cancel while destructive confirmations keep it.
+
 R6.1 implements the first Round 2 batch (suite 471): Config Mod apparel tooltips and metadata previews guard `ThingMaker` behind an active game and current map with a localized safe fallback (`EquipmentThingSafety`); all three auto-import systems show only the selected names in selectable non-draggable rows, add through a compact `Add...` button opening the footer-free standard picker, and remove only from the selection on right-click; WorkType clothing tag buttons sit between each WorkType row's color swatch and name only while `Include tags assigned to WorkTypes` is on, preserving the compact picker, missing-tag tooltip and Apply to current save.
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **471/471 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **475/475 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -64,7 +66,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 471 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 475 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

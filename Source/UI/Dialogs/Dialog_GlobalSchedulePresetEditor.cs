@@ -13,15 +13,23 @@ namespace OrderedWork.UI
 {
     /// <summary>
     /// Practical editor for one global scheduler preset: exact validated name plus
-    /// all 24 TimeAssignmentDef defName slots. Unknown defNames are preserved as
-    /// stored text and reported as warnings through the global library backend.
+    /// a 24-hour stacked paint grid using the shared schedule brush, paint gesture
+    /// and assignment colors. Left click paints the selected brush, drag paints
+    /// across hours and right click resets an hour to the default assignment.
+    /// Unknown defNames are preserved as stored text and reported as warnings.
     /// Writes only the fixed global library, never the active save.
     /// </summary>
     public sealed class Dialog_GlobalSchedulePresetEditor : Window
     {
+        private const int HourColumns = 8;
+        private const float BrushRowHeight = UiSpacing.RowHeight;
+        private const float HourCellHeight = 38f;
+
         private readonly bool isNew;
         private readonly Action? onLibraryChanged;
         private readonly HashSet<string> otherNames;
+        private readonly ScheduleBrush brush = new ScheduleBrush();
+        private readonly UiPaintGesture paint = new UiPaintGesture("global-schedule-paint");
         private SchedulePresetData data;
         private string name;
         private SaveNameFieldState state;
@@ -29,10 +37,9 @@ namespace OrderedWork.UI
         private bool stateInitialized;
         private string error = "";
         private string notice = "";
-        private Vector2 scroll;
+        private Vector2 gridScroll;
         private bool initialSizeComputed;
         private Vector2 computedInitialSize;
-        private float[]? actionWidths;
 
         public Dialog_GlobalSchedulePresetEditor(SchedulePresetData? source, bool isNew,
             Action? onLibraryChanged = null, IEnumerable<string>? existingNames = null)
@@ -71,44 +78,48 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    float rowWidth = Math.Max(320f,
-                        PresetDialogMetrics.ActionRowWidth(ActionWidths(),
-                            PresetDialogMetrics.Gap));
-                    PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
-                        SchedulePresetData.SlotCount, rowWidth, false, FooterHeight(),
-                        StandardMargin, Verse.UI.screenWidth, Verse.UI.screenHeight);
-                    computedInitialSize = new Vector2(size.Width, size.Height);
+                    const float desiredWidth = 560f;
+                    float maxWidth = PresetDialogMetrics.MaxWindowWidthForScreen(
+                        Verse.UI.screenWidth, PresetDialogMetrics.MaxWindowWidth);
+                    float width = PresetDialogMetrics.WindowWidth(desiredWidth,
+                        StandardMargin, PresetDialogMetrics.MinWindowWidth, maxWidth);
+                    if (Verse.UI.screenWidth > 0f)
+                    {
+                        width = PanelSizeRules.ClampWindowWidth(width,
+                            PresetDialogMetrics.MinWindowWidth, Verse.UI.screenWidth,
+                            PresetDialogMetrics.ScreenMargin);
+                    }
+                    float contentHeight = PresetDialogMetrics.SaveRowHeight
+                        + PresetDialogMetrics.Gap
+                        + PresetDialogMetrics.ErrorRowHeight + PresetDialogMetrics.Gap
+                        + BrushRowHeight + PresetDialogMetrics.Gap
+                        + HourGridHeight() + PresetDialogMetrics.Gap
+                        + PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap
+                        + PresetDialogMetrics.ActionRowHeight;
+                    float height = contentHeight
+                        + PresetDialogMetrics.HeaderHeight
+                        + PresetDialogMetrics.BodyPadding * 2f
+                        + StandardMargin * 2f;
+                    height = PanelSizeRules.ClampWindowHeight(height, 340f,
+                        Verse.UI.screenHeight, PresetDialogMetrics.ScreenMargin);
+                    computedInitialSize = new Vector2(width, height);
                 }
                 return computedInitialSize;
             }
         }
 
-        private static float FooterHeight()
+        private static int HourRows
         {
-            return PresetDialogMetrics.SaveRowHeight + PresetDialogMetrics.Gap
-                + PresetDialogMetrics.ErrorRowHeight + PresetDialogMetrics.Gap
-                + PresetDialogMetrics.MessageRowHeight + PresetDialogMetrics.Gap
-                + PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap;
+            get
+            {
+                return (SchedulePresetData.SlotCount + HourColumns - 1) / HourColumns;
+            }
         }
 
-        private float[] ActionWidths()
+        private static float HourGridHeight()
         {
-            float[]? cached = actionWidths;
-            if (cached != null)
-            {
-                return cached;
-            }
-            cached = new[]
-            {
-                UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
-                    PresetDialogMetrics.FooterButtonWidth, 160f),
-                UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                    PresetDialogMetrics.FooterButtonWidth, 160f)
-            };
-            actionWidths = cached;
-            return cached;
+            int rows = HourRows;
+            return rows * HourCellHeight + Mathf.Max(0, rows - 1) * UiSpacing.Pad;
         }
 
         public override void DoWindowContents(Rect inRect)
@@ -118,6 +129,12 @@ namespace OrderedWork.UI
                 SavePreset();
                 return;
             }
+            paint.PollReleased();
+            if (Event.current != null && Event.current.type == EventType.MouseUp)
+            {
+                paint.End();
+            }
+            brush.Ensure();
 
             Text.Font = GameFont.Small;
             string title = isNew
@@ -125,18 +142,16 @@ namespace OrderedWork.UI
                     "New global schedule preset")
                 : OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Title",
                     "Edit global schedule preset");
-            UiPresetDialog.DrawFrame(inRect, title,
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Hint",
-                    "Click an hour row to choose its assignment."), out Rect content);
+            string hint = OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Hint",
+                "Choose an assignment brush, then click or drag over hours to paint. Right click resets an hour to Anything.");
+            UiPresetDialog.DrawFrame(inRect, title, hint, out Rect content);
 
             Rect nameRow = new Rect(content.x, content.y, content.width,
                 PresetDialogMetrics.SaveRowHeight);
             string previousName = name;
             UiPresetDialog.DrawNameField(nameRow, ref name,
                 OrderedWorkText.T("OrderedWork.Schedule.NameLabel", "Name"),
-                PresetDialogMetrics.LabelColumnWidth,
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Hint",
-                    "Click an hour row to choose its assignment."),
+                PresetDialogMetrics.LabelColumnWidth, hint,
                 invalid: !state.IsValid);
             if (!string.Equals(previousName, name, StringComparison.Ordinal))
             {
@@ -162,93 +177,159 @@ namespace OrderedWork.UI
                 GUI.color = previousColor;
             }
 
+            Rect brushRow = new Rect(content.x,
+                errorRow.yMax + PresetDialogMetrics.Gap, content.width,
+                BrushRowHeight);
+            DrawBrushRow(brushRow);
+
+            float gridTop = brushRow.yMax + PresetDialogMetrics.Gap;
+            Rect gridRect = new Rect(content.x, gridTop, content.width,
+                HourGridHeight());
+            DrawHourGrid(gridRect);
+
             Rect actionRow = new Rect(content.x,
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
             Rect messageRow = new Rect(content.x,
                 actionRow.y - PresetDialogMetrics.Gap - PresetDialogMetrics.MessageRowHeight,
                 content.width, PresetDialogMetrics.MessageRowHeight);
-            Rect listRect = new Rect(content.x,
-                errorRow.yMax + PresetDialogMetrics.Gap, content.width,
-                Mathf.Max(0f, messageRow.y - PresetDialogMetrics.Gap
-                    - (errorRow.yMax + PresetDialogMetrics.Gap)));
+            string preview = SchedulePresetPreview.Describe(data);
+            string message = string.IsNullOrEmpty(notice)
+                ? (preview.Length > 0 ? preview : hint)
+                : notice;
+            UiPresetDialog.DrawMessage(messageRow, message);
 
-            int pendingHour = -1;
-            if (listRect.height > 0f)
+            float saveWidth = UiPresetDialog.MeasureActionButtonWidth(
+                OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                PresetDialogMetrics.FooterButtonWidth, 160f);
+            int clicked = UiPresetDialog.DrawActionRow(actionRow, new[]
             {
-                UiScrollPane.Draw(listRect, ref scroll,
-                    Mathf.Max(listRect.height,
-                        PresetDialogMetrics.ListContentHeight(SchedulePresetData.SlotCount)),
-                    this, delegate(Rect view)
+                UiPresetDialog.Button(
+                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    null, state.IsValid, null, saveWidth)
+            });
+            if (clicked == 0)
+            {
+                SavePreset();
+            }
+        }
+
+        private void DrawBrushRow(Rect area)
+        {
+            TimeAssignmentDef? selected = brush.Selected;
+            string selectedLabel = selected != null
+                ? selected.LabelCap.ToString()
+                : OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickEmpty",
+                    "No time assignment defs.");
+            string brushLabel = string.Format(OrderedWorkText.T(
+                    "OrderedWork.GlobalSchedule.Editor.Brush", "Brush: {0}"),
+                selectedLabel);
+            float swatch = UiSpacing.IconSmall;
+            Rect swatchRect = new Rect(area.x, area.y + (area.height - swatch) * 0.5f,
+                swatch, swatch);
+            Widgets.DrawBoxSolid(swatchRect, selected != null
+                ? ScheduleVisuals.AssignmentColor(selected)
+                : UiColors.EmptyColumn);
+            float buttonWidth = Mathf.Min(220f,
+                Mathf.Max(swatch + UiSpacing.Pad + 120f, area.width * 0.5f));
+            Rect buttonRect = new Rect(area.x + swatch + UiSpacing.Pad, area.y,
+                Mathf.Max(0f, buttonWidth - swatch - UiSpacing.Pad), area.height);
+            if (UiButtonBar.ButtonEllipsis(buttonRect, brushLabel, selected != null,
+                OrderedWorkText.T("OrderedWork.Schedule.BrushTip",
+                    "Active schedule brush. Click or drag over a cell to paint this assignment.")))
+            {
+                OpenBrushPicker();
+            }
+        }
+
+        private void DrawHourGrid(Rect area)
+        {
+            UiScrollPane.Draw(area, ref gridScroll, HourGridHeight(), this,
+                delegate(Rect view)
+                {
+                    float gap = UiSpacing.Pad;
+                    float cellWidth = Mathf.Max(1f,
+                        (view.width - gap * (HourColumns - 1)) / HourColumns);
+                    GameFont previousFont = Text.Font;
+                    try
                     {
                         for (int hour = 0; hour < SchedulePresetData.SlotCount; hour++)
                         {
-                            Rect row = new Rect(0f,
-                                hour * (PresetDialogMetrics.RowHeight
-                                    + PresetDialogMetrics.RowGap),
-                                view.width, PresetDialogMetrics.RowHeight);
-                            string hourLabel = hour.ToString("00") + ":00";
-                            string raw = SlotAt(hour);
+                            int column = hour % HourColumns;
+                            int row = hour / HourColumns;
+                            Rect cell = new Rect(column * (cellWidth + gap),
+                                row * (HourCellHeight + gap), cellWidth, HourCellHeight);
+                            string raw = SchedulePresetEditorRules.SlotName(data, hour);
                             TimeAssignmentDef? def = SchedulePolicyResolver.ResolveDef(raw);
-                            string assignment = def != null
+                            Color fill = def != null
+                                ? ScheduleVisuals.AssignmentColor(def)
+                                : UiColors.EmptyColumn;
+                            if ((row & 1) == 1)
+                            {
+                                fill = new Color(fill.r * 0.86f, fill.g * 0.86f,
+                                    fill.b * 0.86f, fill.a);
+                            }
+                            Widgets.DrawBoxSolid(cell, fill);
+                            UiBorder.Draw(cell, UiBorderStyle.Standard, false,
+                                Mouse.IsOver(cell));
+                            Text.Font = GameFont.Tiny;
+                            WorkPanel.DrawRowText(new Rect(cell.x + UiSpacing.Micro,
+                                cell.y, Mathf.Max(0f, cell.width - UiSpacing.Pad),
+                                UiSpacing.CompactRowHeight), hour.ToString("00"));
+                            Text.Font = GameFont.Small;
+                            string label = def != null
+                                ? ScheduleVisuals.ShortLabel(def, cell.width)
+                                : (raw.Length > 0 ? raw : "—");
+                            WorkPanel.DrawCellText(new Rect(cell.x, cell.y + 10f,
+                                cell.width, Mathf.Max(0f, cell.height - 10f)), label,
+                                TextAnchor.MiddleCenter);
+                            string shown = def != null
                                 ? def.LabelCap.ToString()
                                 : (raw.Length > 0 ? raw : "—");
                             string tooltip = string.Format(OrderedWorkText.T(
                                     "OrderedWork.GlobalSchedule.Editor.RowTip",
-                                    "Hour {0}: {1}. Click to change the assignment."),
-                                hourLabel, assignment);
+                                    "Hour {0}: {1}. Left click paints the brush; right click resets to the default assignment."),
+                                hour.ToString("00") + ":00", shown);
                             if (raw.Length > 0 && def == null)
                             {
                                 tooltip += "\n" + string.Format(OrderedWorkText.T(
                                     "OrderedWork.GlobalSchedule.Editor.MissingDef",
                                     "Missing TimeAssignmentDef kept as text: {0}"), raw);
                             }
-                            PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, hour,
-                                hourLabel, assignment, false, tooltip, null, null);
-                            if (hit.Kind == PresetRowHitKind.Select
-                                || hit.Kind == PresetRowHitKind.Activate)
+                            TooltipHandler.TipRegion(cell, tooltip);
+                            paint.HandleCell(cell, hour, delegate(int index, bool erase)
                             {
-                                pendingHour = hour;
-                                break;
-                            }
+                                if (SchedulePresetEditorRules.Paint(data, index,
+                                    erase ? null : brush.Selected?.defName, erase,
+                                    SchedulePolicyResolver.FallbackAssignmentDefName()))
+                                {
+                                    notice = "";
+                                }
+                            });
                         }
-                    });
-            }
-            if (pendingHour >= 0)
-            {
-                OpenAssignmentPicker(pendingHour);
-                return;
-            }
-
-            string message = string.IsNullOrEmpty(notice)
-                ? SchedulePresetPreview.Describe(data)
-                : notice;
-            UiPresetDialog.DrawMessage(messageRow, message);
-
-            int clicked = UiPresetDialog.DrawActionRow(actionRow, new[]
-            {
-                UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
-                    null, true, null, ActionWidths()[0]),
-                UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
-                    null, state.IsValid, null, ActionWidths()[1])
-            });
-            if (clicked == 0)
-            {
-                Close();
-            }
-            else if (clicked == 1)
-            {
-                SavePreset();
-            }
+                    }
+                    finally
+                    {
+                        Text.Font = previousFont;
+                    }
+                });
         }
 
-        private string SlotAt(int hour)
+        private void OpenBrushPicker()
         {
-            return data.Slots != null && hour >= 0 && hour < data.Slots.Count
-                ? (data.Slots[hour] ?? "").Trim()
-                : "";
+            Find.WindowStack.Add(new Dialog_GlobalScheduleAssignmentPicker(
+                OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickTitle",
+                    "Choose time assignment"),
+                brush.Selected != null ? brush.Selected.defName : "",
+                delegate(string defName)
+                {
+                    TimeAssignmentDef? def = SchedulePolicyResolver.ResolveDef(defName);
+                    if (def != null)
+                    {
+                        brush.Selected = def;
+                        notice = "";
+                    }
+                }));
         }
 
         private void RefreshValidation()
@@ -272,32 +353,6 @@ namespace OrderedWork.UI
                     "A global schedule preset with that name already exists."));
             error = message;
             UiNameField.ShowTemporaryNameError(message);
-        }
-
-        private void OpenAssignmentPicker(int hour)
-        {
-            Find.WindowStack.Add(new Dialog_GlobalScheduleAssignmentPicker(
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickTitle",
-                    "Choose time assignment"),
-                SlotAt(hour),
-                delegate(string defName)
-                {
-                    if (string.IsNullOrWhiteSpace(defName))
-                    {
-                        return;
-                    }
-                    if (data.Slots == null)
-                    {
-                        data.Slots = SchedulePresetData.NewSlots();
-                    }
-                    while (data.Slots.Count < SchedulePresetData.SlotCount)
-                    {
-                        data.Slots.Add("");
-                    }
-                    data.Slots[hour] = defName.Trim();
-                    data.Normalize();
-                    notice = "";
-                }));
         }
 
         private void SavePreset()
@@ -337,9 +392,10 @@ namespace OrderedWork.UI
     }
 
     /// <summary>
-    /// Assignment picker for one global schedule hour. Lists live
-    /// TimeAssignmentDef defs with the shared picker contract; closing leaves the
-    /// stored slot (including unknown defNames) unchanged.
+    /// Assignment picker for the global schedule brush. Lists live
+    /// TimeAssignmentDef defs with the shared picker contract; clicking a row or
+    /// pressing Enter chooses and closes while Esc/X closes unchanged. Closing
+    /// leaves the stored slots (including unknown defNames) unchanged.
     /// </summary>
     internal sealed class Dialog_GlobalScheduleAssignmentPicker : Window
     {
@@ -412,8 +468,8 @@ namespace OrderedWork.UI
                         PresetDialogMetrics.PickerRowWidth(
                             UiPresetDialog.MeasureMaxLabelWidth(
                                 options.Select(option => option.Label)), null),
-                        false, PresetDialogMetrics.ActionRowHeight + PresetDialogMetrics.Gap,
-                        StandardMargin, Verse.UI.screenWidth, Verse.UI.screenHeight);
+                        false, 0f, StandardMargin, Verse.UI.screenWidth,
+                        Verse.UI.screenHeight);
                     computedInitialSize = new Vector2(size.Width, size.Height);
                 }
                 return computedInitialSize;
@@ -431,9 +487,7 @@ namespace OrderedWork.UI
             Text.Font = GameFont.Small;
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             UiPresetDialog.HandleListKeys(options.Count, ref selectedIndex);
-            Rect listRect = new Rect(content.x, content.y, content.width,
-                Mathf.Max(0f, content.height - PresetDialogMetrics.ActionRowHeight
-                    - PresetDialogMetrics.Gap));
+            Rect listRect = content;
             AssignmentOption? activated = null;
             if (options.Count == 0)
             {
@@ -445,7 +499,7 @@ namespace OrderedWork.UI
             {
                 string hint = OrderedWorkText.T(
                     "OrderedWork.GlobalSchedule.Editor.PickHint",
-                    "Click to select; double-click or Choose to confirm.");
+                    "Click a row to choose the brush.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,
                         PresetDialogMetrics.ListContentHeight(options.Count)),
@@ -465,8 +519,10 @@ namespace OrderedWork.UI
                             if (hit.Kind == PresetRowHitKind.Select)
                             {
                                 selectedIndex = i;
+                                activated = option;
+                                break;
                             }
-                            else if (hit.Kind == PresetRowHitKind.Activate)
+                            if (hit.Kind == PresetRowHitKind.Activate)
                             {
                                 activated = option;
                                 break;
@@ -477,29 +533,6 @@ namespace OrderedWork.UI
             if (activated.HasValue)
             {
                 Pick(activated.Value);
-                return;
-            }
-            Rect buttons = new Rect(content.x,
-                content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
-                PresetDialogMetrics.ActionRowHeight);
-            bool canPick = selectedIndex >= 0 && selectedIndex < options.Count;
-            int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
-            {
-                UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
-                    null, true, null, PresetDialogMetrics.FooterButtonWidth),
-                UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickChoose",
-                        "Choose"),
-                    null, canPick, null, PresetDialogMetrics.FooterButtonWidth)
-            });
-            if (clicked == 0)
-            {
-                Close();
-            }
-            else if (clicked == 1 && canPick)
-            {
-                Pick(options[selectedIndex]);
             }
         }
 
