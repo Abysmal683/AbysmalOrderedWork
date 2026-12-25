@@ -1295,4 +1295,27 @@
   <OrderedWork.Config.RestartNotice.Item.SplitMerge>División/Fusión</OrderedWork.Config.RestartNotice.Item.SplitMerge>
   <OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>orden y visibilidad de WorkTypes</OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>
   <OrderedWork.Config.RestartNotice.Item.GiverOrder>orden de WorkGivers</OrderedWork.Config.RestartNotice.Item.GiverOrder>
+  <OrderedWork.Config.Cleanup.Section>Limpieza de desinstalación</OrderedWork.Config.Cleanup.Section>
+  <OrderedWork.Config.Cleanup.Info>Solo fuera de una partida. Limpia únicamente los archivos globales de instalación del mod en la carpeta de configuración de RimWorld tras crear una copia recuperable. Nunca se tocan partidas, mapas, configuración vanilla ni otros mods. Desactiva o elimina el mod y reinicia tras limpiar.</OrderedWork.Config.Cleanup.Info>
+  <OrderedWork.Config.Cleanup.Targets>Objetivos fijos: {0} y {1}</OrderedWork.Config.Cleanup.Targets>
+  <OrderedWork.Config.Cleanup.BackupPolicy>Primero copia recuperable: carpeta hermana {0} en la carpeta de configuración de RimWorld (marca de tiempo y contador sin colisiones); si falla la copia se cancela sin borrar nada.</OrderedWork.Config.Cleanup.BackupPolicy>
+  <OrderedWork.Config.Cleanup.Button>Limpiar archivos globales</OrderedWork.Config.Cleanup.Button>
+  <OrderedWork.Config.Cleanup.ButtonTip>Abre una revisión/confirmación bloqueante que nombra los objetivos fijos, la política de la carpeta de copia y que nunca se tocan partidas, configuración vanilla ni otros mods. No se borra nada hasta confirmar.</OrderedWork.Config.Cleanup.ButtonTip>
+  <OrderedWork.Config.Cleanup.DisabledTip>Descarga la partida de colonia antes de limpiar archivos globales para evitar inconsistencias de configuración en vivo.</OrderedWork.Config.Cleanup.DisabledTip>
+  <OrderedWork.Config.Cleanup.ConfirmTitle>Limpiar archivos globales (destructivo)</OrderedWork.Config.Cleanup.ConfirmTitle>
+  <OrderedWork.Config.Cleanup.ConfirmMessage>Confirma la limpieza destructiva. Solo se copian y luego se eliminan estos objetivos fijos: {0} y {1}. Nunca se tocan partidas, mapas, configuración vanilla ni otros mods. Primero se escribe una copia recuperable en una carpeta hermana sin colisiones dentro de la carpeta de configuración de RimWorld; si falla la copia se cancela sin borrar nada. Tras limpiar, la configuración en memoria vuelve a valores predeterminados, las cachés se refrescan y debes desactivar o eliminar el mod y salir/reiniciar RimWorld. Si Mod_OrderedWork_OrderedWorkMod.xml se vuelve a crear mientras el mod sigue cargado es inofensivo, pero los archivos ya se limpiaron.</OrderedWork.Config.Cleanup.ConfirmMessage>
+  <OrderedWork.Config.Cleanup.ConfirmButton>Limpiar archivos globales</OrderedWork.Config.Cleanup.ConfirmButton>
+  <OrderedWork.Config.Cleanup.Review.Targets>Objetivos (fijos): {0} ; {1}</OrderedWork.Config.Cleanup.Review.Targets>
+  <OrderedWork.Config.Cleanup.Review.Backup>Primero copia (si existen objetivos): {0} (sufijo sin colisiones; se conserva, fuera del árbol borrado); si falla la copia se cancela sin borrar nada.</OrderedWork.Config.Cleanup.Review.Backup>
+  <OrderedWork.Config.Cleanup.Review.Counts>Encontrados: {0} archivo(s) global(es), {1} perfil(es), {2} archivo(s) de biblioteca, {3} copia(s) de seguridad.</OrderedWork.Config.Cleanup.Review.Counts>
+  <OrderedWork.Config.Cleanup.Review.Unchanged>Nunca se tocan: partidas y mapas (.rws), configuración vanilla, otros mods ni rutas arbitrarias.</OrderedWork.Config.Cleanup.Review.Unchanged>
+  <OrderedWork.Config.Cleanup.Review.NoTargets>No se encontraron archivos globales de Ordered Work; confirmar no hace nada y no escribe copia.</OrderedWork.Config.Cleanup.Review.NoTargets>
+  <OrderedWork.Config.Cleanup.Success>Archivos globales limpiados. Copia: {0}. Configuración restablecida a valores predeterminados; desactiva o elimina el mod y sal/reinicia RimWorld. Si Mod_OrderedWork_OrderedWorkMod.xml se vuelve a crear mientras el mod sigue cargado es inofensivo.</OrderedWork.Config.Cleanup.Success>
+  <OrderedWork.Config.Cleanup.NoOp>No se encontraron archivos globales de Ordered Work para limpiar.</OrderedWork.Config.Cleanup.NoOp>
+  <OrderedWork.Config.Cleanup.BackupFailed>Limpieza cancelada: no se pudo escribir la copia recuperable ({0}). No se borró nada.</OrderedWork.Config.Cleanup.BackupFailed>
+  <OrderedWork.Config.Cleanup.DeleteFailed>Limpieza incompleta. Copia: {0}. Eliminado: {1}. Falló: {2}. Cierra RimWorld y elimina manualmente el objetivo fijo restante; las partidas y vanilla no se tocaron.</OrderedWork.Config.Cleanup.DeleteFailed>
+  <OrderedWork.Config.Cleanup.ActiveGame>Limpieza cancelada: descarga la partida de colonia antes de limpiar archivos globales.</OrderedWork.Config.Cleanup.ActiveGame>
+  <OrderedWork.Config.Cleanup.InvalidTarget>Limpieza cancelada: los objetivos globales fijos no son válidos o no son compatibles. No se borró nada.</OrderedWork.Config.Cleanup.InvalidTarget>
+  <OrderedWork.Config.Cleanup.Error>La limpieza falló ({0}): {1}</OrderedWork.Config.Cleanup.Error>
+  <OrderedWork.Config.Cleanup.None>ninguno</OrderedWork.Config.Cleanup.None>
 </LanguageData>

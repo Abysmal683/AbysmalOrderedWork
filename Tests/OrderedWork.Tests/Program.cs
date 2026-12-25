@@ -625,6 +625,24 @@ namespace OrderedWork.Tests
                 TestDetailNavigationHotkeyTooltips);
             Run("Ui spacing standard keeps constants, shared defaults and audit markers",
                 TestUiSpacingContractGuard);
+            Run("Global cleanup rules validate fixed paths backup naming eligibility and plan",
+                TestGlobalCleanupRulesAndPaths);
+            Run("Global cleanup backs up the tree and settings then deletes only fixed targets",
+                TestGlobalCleanupBackupAndDeleteOnlyTargets);
+            Run("Global cleanup backup failure aborts with zero deletion and no partial backup",
+                TestGlobalCleanupBackupFailureZeroDeletion);
+            Run("Global cleanup with missing targets is a successful no-op without backup",
+                TestGlobalCleanupMissingTargetsNoOp);
+            Run("Global cleanup backup directory naming skips collisions and keeps existing backups",
+                TestGlobalCleanupBackupCollisionNaming);
+            Run("Global cleanup rejects an active game with zero mutation",
+                TestGlobalCleanupActiveGameRejected);
+            Run("Global cleanup partial deletion reports removed targets backup and failure honestly",
+                TestGlobalCleanupPartialDeleteHonest);
+            Run("Global cleanup resets settings in memory and suppresses settings writes",
+                TestGlobalCleanupSettingsResetAndWriteSuppressionSourceGuard);
+            Run("Global cleanup UI gates outside saves opens a blocking confirm and keeps localization parity",
+                TestGlobalCleanupUiWiringAndLocalization);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -1394,7 +1412,7 @@ namespace OrderedWork.Tests
             AssertEqual("OrderedWork.Config.SettingsTab.Scheduler",
                 SettingsTabs.LabelKey((int)SettingsModuleTab.SchedulerFocus));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(22, allSections.Length);
+            AssertEqual(23, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             Assert(allSections.Contains("equipment-auto-import-tags"),
@@ -1413,6 +1431,7 @@ namespace OrderedWork.Tests
             AssertEqual(1, allSections.Count(key => key == "equipment-global-tags"));
             AssertEqual(1, allSections.Count(key => key == "work-type-clothing-tags"));
             AssertEqual(1, allSections.Count(key => key == "general-global-config"));
+            AssertEqual(1, allSections.Count(key => key == "advanced-cleanup"));
 
             string settingsTabsPath = Path.Combine(root, "Source", "Mod",
                 "OrderedWorkMod.SettingsTabs.cs");
@@ -1484,8 +1503,12 @@ namespace OrderedWork.Tests
                     && advancedTab.IndexOf("SettingsTabs.GlobalConfigSection",
                         StringComparison.Ordinal) >= 0
                     && advancedTab.IndexOf("DrawGlobalConfigSection(list)",
+                        StringComparison.Ordinal) >= 0
+                    && advancedTab.IndexOf("SettingsTabs.AdvancedCleanupSection",
+                        StringComparison.Ordinal) >= 0
+                    && advancedTab.IndexOf("DrawCleanupSection(list)",
                         StringComparison.Ordinal) >= 0,
-                "Advanced tab keeps diagnostics plus full global configuration");
+                "Advanced tab keeps diagnostics plus full global configuration and cleanup");
 
             Assert(generalTab.IndexOf("SettingsTabs.AutoImportSection", StringComparison.Ordinal) < 0
                     && generalTab.IndexOf("DrawAutoImportSection", StringComparison.Ordinal) < 0,
@@ -12856,10 +12879,10 @@ namespace OrderedWork.Tests
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.SchedulerFocus));
             AssertSequence(new[] { "general-safezones" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.ZonesSafeZones));
-            AssertSequence(new[] { "general-diagnostics", "general-global-config" },
+            AssertSequence(new[] { "general-diagnostics", "general-global-config", "advanced-cleanup" },
                 SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
             string[] allSections = SettingsTabs.AllSectionKeys();
-            AssertEqual(22, allSections.Length);
+            AssertEqual(23, allSections.Length);
             AssertEqual(allSections.Length,
                 allSections.Distinct(StringComparer.Ordinal).Count());
             AssertEqual(0, SettingsTabs.ClampTab(-5));
@@ -23395,7 +23418,7 @@ namespace OrderedWork.Tests
                 "general-worktype-structure",
                 "general-danger"
             }, SettingsTabs.SectionKeys((int)SettingsModuleTab.General));
-            AssertEqual(22, SettingsTabs.AllSectionKeys().Length);
+            AssertEqual(23, SettingsTabs.AllSectionKeys().Length);
             AssertEqual(SettingsTabs.AllSectionKeys().Length,
                 SettingsTabs.AllSectionKeys().Distinct(StringComparer.Ordinal).Count());
 
@@ -23775,6 +23798,793 @@ namespace OrderedWork.Tests
                 string liveText = File.ReadAllText(Path.Combine(root, liveRelative));
                 Assert(liveText.IndexOf("UiRestartNotice", StringComparison.Ordinal) < 0,
                     "live settings surface has no restart warning: " + liveRelative);
+            }
+        }
+
+        private static string CreateTempCleanupRoot(string label)
+        {
+            string root = Path.Combine(Path.GetTempPath(),
+                "orderedwork-cleanup-" + label + "-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            return root;
+        }
+
+        private static void CreateCleanupTargetFixture(string configFolder)
+        {
+            string ordered = Path.Combine(configFolder, GlobalCleanupRules.RootFolderName);
+            Directory.CreateDirectory(Path.Combine(ordered, "profiles"));
+            Directory.CreateDirectory(Path.Combine(ordered, "backups"));
+            Directory.CreateDirectory(Path.Combine(ordered, "EquipmentSets"));
+            Directory.CreateDirectory(Path.Combine(ordered, "zones"));
+            Directory.CreateDirectory(Path.Combine(ordered, "empty", "nested"));
+            File.WriteAllText(Path.Combine(ordered, "active-profile.txt"), "default");
+            File.WriteAllText(Path.Combine(ordered, "profiles", "default.json"),
+                "{\"profile\":\"default\"}");
+            File.WriteAllText(Path.Combine(ordered, "profiles", "default.pending.json"),
+                "{\"profile\":\"pending\"}");
+            File.WriteAllText(Path.Combine(ordered, "reference.json"), "{\"schemaVersion\":3}");
+            File.WriteAllText(Path.Combine(ordered, "EquipmentSets", "set.json"),
+                "{\"schemaVersion\":3}");
+            File.WriteAllText(Path.Combine(ordered, "EquipmentSets", "set.json.bak"),
+                "{\"schemaVersion\":2}");
+            File.WriteAllText(Path.Combine(ordered, "backups",
+                    "global-config-20261224000000.owconfig.json"),
+                "{\"format\":\"orderedwork.globalconfig\"}");
+            File.WriteAllText(Path.Combine(ordered, "zones", "legacy.json"), "{}");
+            File.WriteAllText(Path.Combine(ordered, "global-config.owconfig.json"), "{}");
+            File.WriteAllText(Path.Combine(configFolder, GlobalCleanupRules.ModSettingsFileName),
+                "<SettingsBlock><ModSettings /></SettingsBlock>");
+        }
+
+        private static void TestGlobalCleanupRulesAndPaths()
+        {
+            AssertEqual("OrderedWork", GlobalCleanupRules.RootFolderName);
+            AssertEqual("Mod_OrderedWork_OrderedWorkMod.xml",
+                GlobalCleanupRules.ModSettingsFileName);
+            AssertEqual("OrderedWork-cleanup-backup-", GlobalCleanupRules.BackupPrefix);
+            AssertEqual("OrderedWork-cleanup-backup-<yyyyMMddHHmmssfff>-<counter>",
+                GlobalCleanupRules.BackupPolicyPattern);
+            Assert(GlobalCleanupRules.IsEligible(false),
+                "cleanup is eligible outside a loaded game");
+            Assert(!GlobalCleanupRules.IsEligible(true),
+                "cleanup is ineligible while a game or colony save is loaded");
+
+            string root = Path.Combine(Path.GetTempPath(), "orderedwork-cleanup-rules");
+            Assert(GlobalCleanupRules.TryNormalizeConfigFolder(root, out string normalized,
+                    out string error),
+                "rooted temp config folder normalizes: " + error);
+            AssertEqual(Path.GetFullPath(root), normalized);
+            Assert(!GlobalCleanupRules.TryNormalizeConfigFolder(null, out _, out _),
+                "null config folder rejected");
+            Assert(!GlobalCleanupRules.TryNormalizeConfigFolder("   ", out _, out _),
+                "blank config folder rejected");
+            Assert(!GlobalCleanupRules.TryNormalizeConfigFolder("relative\\config", out _, out _),
+                "relative config folder rejected");
+            Assert(!GlobalCleanupRules.TryNormalizeConfigFolder(root + "\0bad", out _, out _),
+                "invalid path characters rejected");
+
+            Assert(GlobalCleanupRules.TryResolveFixedTargets(root, out string orderedWork,
+                    out string modSettings, out string targetError),
+                "fixed targets resolve: " + targetError);
+            AssertEqual(Path.Combine(normalized, "OrderedWork"), orderedWork);
+            AssertEqual(Path.Combine(normalized, "Mod_OrderedWork_OrderedWorkMod.xml"),
+                modSettings);
+            Assert(GlobalCleanupRules.IsFixedCleanupTarget(normalized, orderedWork),
+                "OrderedWork tree is a fixed cleanup target");
+            Assert(GlobalCleanupRules.IsFixedCleanupTarget(normalized, modSettings),
+                "ModSettings XML is a fixed cleanup target");
+            Assert(!GlobalCleanupRules.IsFixedCleanupTarget(normalized,
+                    Path.Combine(normalized, "Mod_OtherMod_Other.xml")),
+                "other mod files are not cleanup targets");
+            Assert(!GlobalCleanupRules.IsFixedCleanupTarget(normalized,
+                    Path.Combine(normalized, Path.Combine("OrderedWork", "profiles", "default.json"))),
+                "only the fixed root tree is a cleanup target");
+            Assert(!GlobalCleanupRules.IsFixedCleanupTarget(normalized,
+                    Path.Combine(normalized, "..", "OrderedWork")),
+                "traversal outside config folder is rejected");
+            Assert(!GlobalCleanupRules.IsFixedCleanupTarget(normalized,
+                    Path.Combine(normalized, "Saves", "colony.rws")),
+                "save files are never cleanup targets");
+
+            DateTime stamp = new DateTime(2026, 12, 24, 10, 20, 30, 456, DateTimeKind.Utc);
+            AssertEqual("OrderedWork-cleanup-backup-20261224102030456-0",
+                GlobalCleanupRules.BackupDirectoryName(stamp, 0));
+            AssertEqual("OrderedWork-cleanup-backup-20261224102030456-12",
+                GlobalCleanupRules.BackupDirectoryName(stamp, 12));
+            string backup = GlobalCleanupRules.BackupDirectoryPath(normalized, stamp, 3);
+            AssertEqual(Path.Combine(normalized,
+                    "OrderedWork-cleanup-backup-20261224102030456-3"), backup);
+            Assert(GlobalCleanupRules.IsValidBackupDirectoryPath(normalized, backup),
+                "generated sibling backup directory is valid");
+            Assert(!GlobalCleanupRules.IsValidBackupDirectoryPath(normalized,
+                    Path.Combine(normalized, "OrderedWork")),
+                "cleanup target is not a backup directory");
+            Assert(!GlobalCleanupRules.IsValidBackupDirectoryPath(normalized,
+                    Path.Combine(normalized, "OrderedWork-cleanup-backup-bad")),
+                "unordered backup name is rejected");
+            Assert(!GlobalCleanupRules.IsValidBackupDirectoryPath(normalized,
+                    Path.Combine(normalized, "..", "OrderedWork-cleanup-backup-20261224102030456-0")),
+                "backup traversal is rejected");
+
+            GlobalCleanupPlan plan = GlobalCleanupRules.BuildPlan(normalized, false, true,
+                true, 5, 2, 2, 1);
+            Assert(plan.Eligible && plan.HasTargets && plan.OrderedWorkExists
+                    && plan.ModSettingsExists,
+                "plan reports eligible existing targets");
+            AssertEqual(5, plan.GlobalFileCount);
+            AssertEqual(2, plan.ProfileCount);
+            AssertEqual(2, plan.LibraryFileCount);
+            AssertEqual(1, plan.BackupCount);
+            AssertEqual(orderedWork, plan.OrderedWorkPath);
+            AssertEqual(modSettings, plan.ModSettingsPath);
+            GlobalCleanupPlan blocked = GlobalCleanupRules.BuildPlan(normalized, true, true,
+                true, 5, 2, 2, 1);
+            Assert(!blocked.Eligible, "plan blocks cleanup during an active game");
+            GlobalCleanupPlan empty = GlobalCleanupRules.BuildPlan(normalized, false, false,
+                false, 0, 0, 0, 0);
+            Assert(empty.Eligible && !empty.HasTargets,
+                "empty plan is eligible and reports no targets");
+        }
+
+        private static void TestGlobalCleanupBackupAndDeleteOnlyTargets()
+        {
+            string root = CreateTempCleanupRoot("backup");
+            try
+            {
+                string config = Path.Combine(root, "Config");
+                Directory.CreateDirectory(config);
+                CreateCleanupTargetFixture(config);
+                File.WriteAllText(Path.Combine(config, "Mod_OtherMod_Other.xml"), "other");
+                File.WriteAllText(Path.Combine(config, "vanilla-config.xml"), "vanilla");
+                string saveDir = Path.Combine(root, "Saves");
+                Directory.CreateDirectory(saveDir);
+                File.WriteAllText(Path.Combine(saveDir, "colony.rws"), "save");
+                string otherMod = Path.Combine(root, "Mods", "Other");
+                Directory.CreateDirectory(otherMod);
+                File.WriteAllText(Path.Combine(otherMod, "About.xml"), "other mod");
+
+                DateTime stamp = new DateTime(2026, 12, 24, 1, 2, 3, 456,
+                    DateTimeKind.Utc);
+                GlobalCleanupBackend backend = new GlobalCleanupBackend(() => stamp);
+                GlobalCleanupResult result = backend.Clean(config, hasActiveGame: false);
+                Assert(result.Success && !result.NoOp
+                        && result.Error == GlobalCleanupError.None,
+                    "cleanup succeeds outside a game: " + result.ErrorMessage);
+                string expectedBackup = Path.Combine(config,
+                    "OrderedWork-cleanup-backup-20261224010203456-0");
+                AssertEqual(expectedBackup, result.BackupPath);
+                Assert(!Directory.Exists(Path.Combine(config, "OrderedWork")),
+                    "fixed OrderedWork tree is removed");
+                Assert(!File.Exists(Path.Combine(config,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "fixed ModSettings XML is removed");
+                string backupTree = Path.Combine(expectedBackup, "OrderedWork");
+                AssertEqual("{\"profile\":\"default\"}", File.ReadAllText(
+                    Path.Combine(backupTree, "profiles", "default.json")));
+                AssertEqual("{\"profile\":\"pending\"}", File.ReadAllText(
+                    Path.Combine(backupTree, "profiles", "default.pending.json")));
+                AssertEqual("default", File.ReadAllText(
+                    Path.Combine(backupTree, "active-profile.txt")));
+                AssertEqual("{\"schemaVersion\":3}", File.ReadAllText(
+                    Path.Combine(backupTree, "reference.json")));
+                Assert(File.Exists(Path.Combine(backupTree, "EquipmentSets",
+                        "set.json.bak")),
+                    "backup preserves .bak files inside the tree");
+                Assert(File.Exists(Path.Combine(backupTree, "zones", "legacy.json")),
+                    "backup preserves legacy folders inside the tree");
+                Assert(Directory.Exists(Path.Combine(backupTree, "empty", "nested")),
+                    "backup preserves empty nested folders");
+                AssertEqual("<SettingsBlock><ModSettings /></SettingsBlock>",
+                    File.ReadAllText(Path.Combine(expectedBackup,
+                        GlobalCleanupRules.ModSettingsFileName)));
+                AssertEqual("other", File.ReadAllText(Path.Combine(config,
+                    "Mod_OtherMod_Other.xml")));
+                AssertEqual("vanilla", File.ReadAllText(Path.Combine(config,
+                    "vanilla-config.xml")));
+                AssertEqual("save", File.ReadAllText(Path.Combine(saveDir, "colony.rws")));
+                AssertEqual("other mod", File.ReadAllText(Path.Combine(otherMod,
+                    "About.xml")));
+                AssertEqual(1, Directory.GetDirectories(config,
+                    "OrderedWork-cleanup-backup-*").Length);
+                AssertEqual(2, result.RemovedTargets.Count);
+                Assert(result.RemovedTargets.Contains(Path.Combine(config, "OrderedWork")),
+                    "result reports the removed OrderedWork tree");
+                Assert(result.RemovedTargets.Contains(Path.Combine(config,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "result reports the removed ModSettings XML");
+                Assert(result.OrderedWorkDeleted && result.ModSettingsDeleted,
+                    "result reports both targets deleted");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupBackupFailureZeroDeletion()
+        {
+            string root = CreateTempCleanupRoot("backupfail");
+            try
+            {
+                string config = Path.Combine(root, "Config");
+                Directory.CreateDirectory(config);
+                CreateCleanupTargetFixture(config);
+                GlobalCleanupBackend backend = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 2, 0, 0, 0, DateTimeKind.Utc),
+                    copyFile: delegate(string source, string destination)
+                    {
+                        if (destination.EndsWith(GlobalCleanupRules.ModSettingsFileName,
+                                StringComparison.Ordinal))
+                        {
+                            throw new IOException("backup denied");
+                        }
+                        File.Copy(source, destination, false);
+                    });
+                GlobalCleanupResult result = backend.Clean(config, hasActiveGame: false);
+                Assert(!result.Success && result.Error == GlobalCleanupError.BackupFailed,
+                    "backup failure aborts cleanup");
+                Assert(result.ErrorMessage.IndexOf("backup denied",
+                        StringComparison.Ordinal) >= 0,
+                    "backup failure reports the cause");
+                Assert(Directory.Exists(Path.Combine(config, "OrderedWork")),
+                    "OrderedWork tree is untouched after backup failure");
+                Assert(File.Exists(Path.Combine(config,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "ModSettings XML is untouched after backup failure");
+                Assert(Directory.GetDirectories(config,
+                        "OrderedWork-cleanup-backup-*").Length == 0,
+                    "partial backup directory is removed after backup failure");
+                AssertEqual(0, result.RemovedTargets.Count);
+                Assert(!result.OrderedWorkDeleted && !result.ModSettingsDeleted,
+                    "nothing is reported deleted after backup failure");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupMissingTargetsNoOp()
+        {
+            string root = CreateTempCleanupRoot("noop");
+            try
+            {
+                string config = Path.Combine(root, "Config");
+                Directory.CreateDirectory(config);
+                GlobalCleanupBackend backend = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 3, 0, 0, 0, DateTimeKind.Utc));
+                GlobalCleanupResult empty = backend.Clean(config, hasActiveGame: false);
+                Assert(empty.Success && empty.NoOp
+                        && empty.Error == GlobalCleanupError.None,
+                    "missing targets are a successful no-op");
+                AssertEqual("", empty.BackupPath);
+                AssertEqual(0, empty.RemovedTargets.Count);
+                AssertEqual(0, Directory.GetDirectories(config,
+                    "OrderedWork-cleanup-backup-*").Length);
+
+                File.WriteAllText(Path.Combine(config,
+                    GlobalCleanupRules.ModSettingsFileName), "<SettingsBlock />");
+                GlobalCleanupResult settingsOnly = backend.Clean(config,
+                    hasActiveGame: false);
+                Assert(settingsOnly.Success && !settingsOnly.NoOp,
+                    "settings-only cleanup succeeds");
+                Assert(Directory.Exists(settingsOnly.BackupPath),
+                    "settings-only cleanup writes the backup");
+                Assert(!Directory.Exists(Path.Combine(settingsOnly.BackupPath,
+                        GlobalCleanupRules.RootFolderName)),
+                    "settings-only backup has no OrderedWork directory");
+                AssertEqual("<SettingsBlock />", File.ReadAllText(Path.Combine(
+                    settingsOnly.BackupPath, GlobalCleanupRules.ModSettingsFileName)));
+                Assert(!File.Exists(Path.Combine(config,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "ModSettings XML is removed by settings-only cleanup");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupBackupCollisionNaming()
+        {
+            string root = CreateTempCleanupRoot("collision");
+            try
+            {
+                string config = Path.Combine(root, "Config");
+                Directory.CreateDirectory(config);
+                CreateCleanupTargetFixture(config);
+                string first = Path.Combine(config,
+                    "OrderedWork-cleanup-backup-20261224040000000-0");
+                string second = Path.Combine(config,
+                    "OrderedWork-cleanup-backup-20261224040000000-1");
+                Directory.CreateDirectory(first);
+                Directory.CreateDirectory(second);
+                File.WriteAllText(Path.Combine(first, "keep.txt"), "keep0");
+                File.WriteAllText(Path.Combine(second, "keep.txt"), "keep1");
+                GlobalCleanupBackend backend = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 4, 0, 0, 0, DateTimeKind.Utc));
+                GlobalCleanupResult result = backend.Clean(config, hasActiveGame: false);
+                Assert(result.Success && !result.NoOp,
+                    "cleanup succeeds despite existing backup directories");
+                string expected = Path.Combine(config,
+                    "OrderedWork-cleanup-backup-20261224040000000-2");
+                AssertEqual(expected, result.BackupPath);
+                AssertEqual("keep0", File.ReadAllText(Path.Combine(first, "keep.txt")));
+                AssertEqual("keep1", File.ReadAllText(Path.Combine(second, "keep.txt")));
+                Assert(File.Exists(Path.Combine(expected, "OrderedWork", "profiles",
+                        "default.json")),
+                    "new backup stores the copied tree");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupActiveGameRejected()
+        {
+            string root = CreateTempCleanupRoot("activegame");
+            try
+            {
+                string config = Path.Combine(root, "Config");
+                Directory.CreateDirectory(config);
+                CreateCleanupTargetFixture(config);
+                GlobalCleanupBackend backend = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 5, 0, 0, 0, DateTimeKind.Utc));
+                GlobalCleanupResult result = backend.Clean(config, hasActiveGame: true);
+                Assert(!result.Success && result.Error == GlobalCleanupError.ActiveGame,
+                    "active game guard rejects cleanup");
+                AssertEqual("", result.BackupPath);
+                Assert(Directory.Exists(Path.Combine(config, "OrderedWork")),
+                    "OrderedWork tree stays during an active game");
+                Assert(File.Exists(Path.Combine(config,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "ModSettings XML stays during an active game");
+                AssertEqual(0, Directory.GetDirectories(config,
+                    "OrderedWork-cleanup-backup-*").Length);
+                AssertEqual(0, result.RemovedTargets.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupPartialDeleteHonest()
+        {
+            string root = CreateTempCleanupRoot("partial");
+            try
+            {
+                string config1 = Path.Combine(root, "Config1");
+                Directory.CreateDirectory(config1);
+                CreateCleanupTargetFixture(config1);
+                GlobalCleanupBackend fileFailure = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 6, 0, 0, 0, DateTimeKind.Utc),
+                    deleteFile: delegate(string path)
+                    {
+                        throw new IOException("settings locked");
+                    });
+                GlobalCleanupResult partial = fileFailure.Clean(config1,
+                    hasActiveGame: false);
+                Assert(!partial.Success && partial.Error == GlobalCleanupError.DeleteFailed,
+                    "partial deletion is reported as failure, not success");
+                Assert(partial.OrderedWorkDeleted && !partial.ModSettingsDeleted,
+                    "result reports which fixed target was removed");
+                Assert(!Directory.Exists(Path.Combine(config1, "OrderedWork")),
+                    "OrderedWork tree was removed before the failed delete");
+                Assert(File.Exists(Path.Combine(config1,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "failed ModSettings target remains");
+                Assert(Directory.Exists(partial.BackupPath),
+                    "backup remains available for recovery");
+                Assert(File.Exists(Path.Combine(partial.BackupPath, "OrderedWork",
+                        "profiles", "default.json")),
+                    "partial deletion backup keeps the deleted tree");
+                Assert(File.Exists(Path.Combine(partial.BackupPath,
+                        GlobalCleanupRules.ModSettingsFileName)),
+                    "partial deletion backup keeps the remaining settings file");
+                AssertEqual(1, partial.RemovedTargets.Count);
+                AssertEqual(Path.Combine(config1, "OrderedWork"),
+                    partial.RemovedTargets[0]);
+                AssertEqual(Path.Combine(config1, GlobalCleanupRules.ModSettingsFileName),
+                    partial.FailedTarget);
+
+                string config2 = Path.Combine(root, "Config2");
+                Directory.CreateDirectory(config2);
+                CreateCleanupTargetFixture(config2);
+                GlobalCleanupBackend directoryFailure = new GlobalCleanupBackend(
+                    () => new DateTime(2026, 12, 24, 6, 0, 1, 0, DateTimeKind.Utc),
+                    deleteDirectory: delegate(string path)
+                    {
+                        throw new IOException("tree locked");
+                    });
+                GlobalCleanupResult blocked = directoryFailure.Clean(config2,
+                    hasActiveGame: false);
+                Assert(!blocked.Success && blocked.Error == GlobalCleanupError.DeleteFailed,
+                    "first target deletion failure is reported honestly");
+                Assert(!blocked.OrderedWorkDeleted && !blocked.ModSettingsDeleted,
+                    "no target is reported deleted when the first delete fails");
+                Assert(Directory.Exists(Path.Combine(config2, "OrderedWork"))
+                        && File.Exists(Path.Combine(config2,
+                            GlobalCleanupRules.ModSettingsFileName)),
+                    "both targets remain when the first delete fails");
+                AssertEqual(0, blocked.RemovedTargets.Count);
+                AssertEqual(Path.Combine(config2, "OrderedWork"), blocked.FailedTarget);
+                Assert(Directory.Exists(blocked.BackupPath),
+                    "backup remains after first target delete failure");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static void TestGlobalCleanupSettingsResetAndWriteSuppressionSourceGuard()
+        {
+            string root = FindRepoRoot();
+            string settingsPath = Path.Combine(root, "Source", "Config",
+                "OrderedWorkSettings.cs");
+            string cleanupUiPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.Cleanup.cs");
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "GlobalCleanupService.cs");
+            string coreRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalCleanupRules.cs");
+            string coreBackendPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalCleanupBackend.cs");
+            string coreTextPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "ConfigTextCleanup.cs");
+            foreach (string path in new[]
+            {
+                settingsPath, cleanupUiPath, servicePath, coreRulesPath,
+                coreBackendPath, coreTextPath
+            })
+            {
+                Assert(File.Exists(path), "cleanup source file exists: " + path);
+            }
+
+            string settings = File.ReadAllText(settingsPath);
+            foreach (string marker in new[]
+            {
+                "public void ResetToDefaults()",
+                "autoRecommendNewColony = true;",
+                "keepDestroyedPawnOrders = false;",
+                "allowEmptyOrigin = false;",
+                "workControlHeight = 0f;",
+                "workControlDragSlotBody = true;",
+                "uiRefreshIntervalTicks = UiRefreshRules.DefaultIntervalTicks;",
+                "focusPlanningEnabled = DefaultFocusPlanningEnabled;",
+                "focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;",
+                "equipmentPrimaryMode = PrimaryControlMode.Secondary;",
+                "huntingWeaponMode = HuntingWeaponMode.SearchRanged;",
+                "recommendationPins.Clear();",
+                "passionWeights.Clear();",
+                "workTypeColors.Clear();",
+                "skillTintColors.Clear();",
+                "qualityColors.Clear();",
+                "autoImportTagsMode = AutoImportRules.DefaultMode;",
+                "autoImportTagsList.Clear();",
+                "autoImportTagsIncludeWorkTypes = false;",
+                "autoImportSchedulerMode = AutoImportRules.DefaultMode;",
+                "autoImportSchedulerList.Clear();",
+                "autoImportFocusMode = AutoImportRules.DefaultMode;",
+                "autoImportFocusList.Clear();",
+                "workTypeClothingTags.Clear();",
+                "zoneSystemEnabled = DefaultZoneSystemEnabled;",
+                "safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;",
+                "safeZonesEnabled = false;",
+                "safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;",
+                "safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;",
+                "safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;",
+                "safeZoneDistanceWeight = SafeZoneWeights.DefaultDistance;",
+                "safeZoneComfortWeight = SafeZoneWeights.DefaultComfort;"
+            })
+            {
+                Assert(settings.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "settings cleanup reset covers: " + marker);
+            }
+
+            string cleanupUi = File.ReadAllText(cleanupUiPath);
+            foreach (string marker in new[]
+            {
+                "public override void WriteSettings()",
+                "if (suppressSettingsWrite)",
+                "base.WriteSettings();",
+                "internal void ResetSettingsAfterGlobalCleanup()",
+                "suppressSettingsWrite = true;",
+                "Settings.ResetToDefaults();",
+                "InvalidateAutoImportUiCaches();",
+                "WorkConfigStore.InvalidateCache();",
+                "EquipmentSetStore.InvalidateCache();",
+                "EquipmentCatalogBuilder.Invalidate();",
+                "SchedulePresetStore.InvalidateCache();",
+                "WorkFocusPresetStore.InvalidateCache();",
+                "WorkTypeColorRegistry.Invalidate();",
+                "WorkTypeTintRegistry.Invalidate();",
+                "QualityColorRegistry.Invalidate();",
+                "PassionWeightPolicy.ResetToDefaults(Settings);"
+            })
+            {
+                Assert(cleanupUi.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup settings/cache reset marker exists: " + marker);
+            }
+            Assert(cleanupUi.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && cleanupUi.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0,
+                "cleanup UI module contains no filesystem deletion");
+
+            string service = File.ReadAllText(servicePath);
+            foreach (string marker in new[]
+            {
+                "Current.Game != null",
+                "GlobalCleanupRules.IsEligible(",
+                "WorkConfigPaths.ConfigFolderPath",
+                "GlobalCleanupBackend",
+                ".Clean(WorkConfigPaths.ConfigFolderPath",
+                "ResetSettingsAfterGlobalCleanup",
+                "Log.Message",
+                "Log.Warning",
+                "BackupPath"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup service adapter marker exists: " + marker);
+            }
+            Assert(service.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && service.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && service.IndexOf(".rws", StringComparison.Ordinal) < 0
+                    && service.IndexOf("PawnWorkOrder", StringComparison.Ordinal) < 0,
+                "cleanup service adapter performs no deletion and never touches saves or pawn data");
+        }
+
+        private static void TestGlobalCleanupUiWiringAndLocalization()
+        {
+            string root = FindRepoRoot();
+            string tabsPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.SettingsTabs.cs");
+            string cleanupUiPath = Path.Combine(root, "Source", "Mod",
+                "OrderedWorkMod.Cleanup.cs");
+            string dialogPath = Path.Combine(root, "Source", "UI", "Dialogs",
+                "Dialog_GlobalCleanupConfirm.cs");
+            string coreRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalCleanupRules.cs");
+            string coreBackendPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "GlobalCleanupBackend.cs");
+            string coreTextPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "ConfigTextCleanup.cs");
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "GlobalCleanupService.cs");
+            string pathsPath = Path.Combine(root, "Source", "Config", "WorkConfigPaths.cs");
+            foreach (string path in new[]
+            {
+                tabsPath, cleanupUiPath, dialogPath, coreRulesPath, coreBackendPath,
+                coreTextPath, servicePath, pathsPath
+            })
+            {
+                Assert(File.Exists(path), "cleanup wiring source exists: " + path);
+            }
+            AssertEqual("advanced-cleanup", SettingsTabs.AdvancedCleanupSection);
+            AssertSequence(new[] { "general-diagnostics", "general-global-config", "advanced-cleanup" },
+                SettingsTabs.SectionKeys((int)SettingsModuleTab.AdvancedDiagnostics));
+
+            string tabs = File.ReadAllText(tabsPath);
+            Assert(tabs.IndexOf("AdvancedCleanupSection = \"advanced-cleanup\"",
+                        StringComparison.Ordinal) >= 0
+                    && tabs.IndexOf("DrawCleanupSection(list)", StringComparison.Ordinal) >= 0
+                    && tabs.IndexOf("SettingsTabs.AdvancedCleanupSection",
+                        StringComparison.Ordinal) >= 0
+                    && tabs.IndexOf("ConfigText(ConfigTextCleanup.SectionKey",
+                        StringComparison.Ordinal) >= 0,
+                "Advanced tab hosts the uninstall cleanup section with its localized title");
+
+            string cleanupUi = File.ReadAllText(cleanupUiPath);
+            string drawSection = Between(cleanupUi, "internal void DrawCleanupSection",
+                "private void RequestCleanGlobalFiles");
+            foreach (string marker in new[]
+            {
+                "ConfigText(ConfigTextCleanup.InfoKey",
+                "ConfigText(ConfigTextCleanup.TargetsKey",
+                "ConfigText(ConfigTextCleanup.BackupPolicyKey",
+                "GlobalCleanupService.IsEligible",
+                "UiButtonBar.Button",
+                "ConfigTextCleanup.DisabledTipKey",
+                "ConfigTextCleanup.ButtonTipKey"
+            })
+            {
+                Assert(drawSection.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup section marker exists: " + marker);
+            }
+            Assert(drawSection.IndexOf(", eligible,", StringComparison.Ordinal) >= 0
+                    || drawSection.IndexOf(", eligible, ", StringComparison.Ordinal) >= 0,
+                "cleanup button enabled state follows outside-save eligibility");
+            Assert(drawSection.IndexOf("GlobalCleanupService.CleanGlobalFiles",
+                        StringComparison.Ordinal) < 0,
+                "cleanup section single click never invokes cleanup directly");
+
+            string request = Between(cleanupUi, "private void RequestCleanGlobalFiles",
+                "private void ConfirmGlobalCleanup");
+            foreach (string marker in new[]
+            {
+                "new Dialog_GlobalCleanupConfirm",
+                "GlobalCleanupService.BuildPlan",
+                "ConfigTextCleanup.ConfirmTitleKey",
+                "ConfigTextCleanup.ConfirmMessageKey",
+                "ConfigTextCleanup.ConfirmButtonKey"
+            })
+            {
+                Assert(request.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup click opens the blocking review/confirmation marker: "
+                        + marker);
+            }
+            Assert(request.IndexOf("GlobalCleanupService.CleanGlobalFiles",
+                        StringComparison.Ordinal) < 0,
+                "cleanup click opens the blocking review/confirmation instead of deleting");
+            string confirm = cleanupUi.Substring(cleanupUi.IndexOf(
+                "private void ConfirmGlobalCleanup", StringComparison.Ordinal));
+            foreach (string marker in new[]
+            {
+                "GlobalCleanupService.CleanGlobalFiles()",
+                "Messages.Message",
+                "result.BackupPath",
+                "ConfigTextCleanup.SuccessKey",
+                "ConfigTextCleanup.NoOpKey",
+                "ConfigTextCleanup.BackupFailedKey",
+                "ConfigTextCleanup.DeleteFailedKey",
+                "ConfigTextCleanup.ActiveGameKey",
+                "ConfigTextCleanup.InvalidTargetKey"
+            })
+            {
+                Assert(confirm.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup confirmation result marker exists: " + marker);
+            }
+            Assert(cleanupUi.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && cleanupUi.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0
+                    && cleanupUi.IndexOf(".rws", StringComparison.Ordinal) < 0,
+                "cleanup UI module never deletes files or saves");
+
+            string dialog = File.ReadAllText(dialogPath);
+            foreach (string marker in new[]
+            {
+                "internal sealed class Dialog_GlobalCleanupConfirm : Window",
+                "absorbInputAroundWindow = true",
+                "closeOnClickedOutside = false",
+                "doCloseButton = false",
+                "UiPresetDialog.DrawFrame",
+                "UiScrollPane.Draw",
+                "UiPresetDialog.DrawActionRow",
+                "UiColors.ConfirmDanger",
+                "OrderedWork.Common.Cancel",
+                "ConfigTextCleanup.ReviewTargetsKey",
+                "ConfigTextCleanup.ReviewBackupKey",
+                "ConfigTextCleanup.ReviewCountsKey",
+                "ConfigTextCleanup.ReviewUnchangedKey",
+                "GlobalCleanupPlan"
+            })
+            {
+                Assert(dialog.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "blocking cleanup confirmation marker exists: " + marker);
+            }
+            Assert(dialog.IndexOf("GlobalCleanupService", StringComparison.Ordinal) < 0
+                    && dialog.IndexOf("File.Delete", StringComparison.Ordinal) < 0
+                    && dialog.IndexOf("Directory.Delete", StringComparison.Ordinal) < 0,
+                "cleanup confirmation dialog never invokes cleanup or filesystem deletion directly");
+
+            string coreRules = File.ReadAllText(coreRulesPath);
+            string coreBackend = File.ReadAllText(coreBackendPath);
+            string coreText = File.ReadAllText(coreTextPath);
+            foreach (string text in new[] { coreRules, coreBackend, coreText })
+            {
+                Assert(text.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                        && text.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                        && text.IndexOf("using UnityEngine", StringComparison.Ordinal) < 0
+                        && text.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0,
+                    "cleanup core stays pure without RimWorld or Unity");
+            }
+            foreach (string marker in new[]
+            {
+                "GlobalCleanupRules.RootFolderName",
+                "GlobalCleanupRules.ModSettingsFileName",
+                "GlobalCleanupRules.IsFixedCleanupTarget",
+                "IsReparsePoint",
+                "BackupFailed",
+                "DeleteFailed",
+                "NoOp"
+            })
+            {
+                Assert(coreBackend.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "cleanup backend marker exists: " + marker);
+            }
+            Assert(coreBackend.IndexOf(".rws", StringComparison.Ordinal) < 0
+                    && coreBackend.IndexOf("SaveGames", StringComparison.Ordinal) < 0
+                    && coreBackend.IndexOf("Pawn", StringComparison.Ordinal) < 0
+                    && coreBackend.IndexOf("Map", StringComparison.Ordinal) < 0,
+                "cleanup backend only touches fixed config targets, saves and maps are never referenced");
+
+            string paths = File.ReadAllText(pathsPath);
+            Assert(paths.IndexOf("ConfigFolderPath", StringComparison.Ordinal) >= 0
+                    && paths.IndexOf("ModSettingsFile", StringComparison.Ordinal) >= 0
+                    && paths.IndexOf("ModSettingsPath", StringComparison.Ordinal) >= 0,
+                "WorkConfigPaths exposes the RimWorld config folder and fixed ModSettings file name");
+
+            string[] keys =
+            {
+                "OrderedWork.Config.Cleanup.Section",
+                "OrderedWork.Config.Cleanup.Info",
+                "OrderedWork.Config.Cleanup.Targets",
+                "OrderedWork.Config.Cleanup.BackupPolicy",
+                "OrderedWork.Config.Cleanup.Button",
+                "OrderedWork.Config.Cleanup.ButtonTip",
+                "OrderedWork.Config.Cleanup.DisabledTip",
+                "OrderedWork.Config.Cleanup.ConfirmTitle",
+                "OrderedWork.Config.Cleanup.ConfirmMessage",
+                "OrderedWork.Config.Cleanup.ConfirmButton",
+                "OrderedWork.Config.Cleanup.Review.Targets",
+                "OrderedWork.Config.Cleanup.Review.Backup",
+                "OrderedWork.Config.Cleanup.Review.Counts",
+                "OrderedWork.Config.Cleanup.Review.Unchanged",
+                "OrderedWork.Config.Cleanup.Review.NoTargets",
+                "OrderedWork.Config.Cleanup.Success",
+                "OrderedWork.Config.Cleanup.NoOp",
+                "OrderedWork.Config.Cleanup.BackupFailed",
+                "OrderedWork.Config.Cleanup.DeleteFailed",
+                "OrderedWork.Config.Cleanup.ActiveGame",
+                "OrderedWork.Config.Cleanup.InvalidTarget",
+                "OrderedWork.Config.Cleanup.Error",
+                "OrderedWork.Config.Cleanup.None"
+            };
+            Dictionary<string, string> english = new Dictionary<string, string>();
+            Dictionary<string, string> spanish = new Dictionary<string, string>();
+            Dictionary<string, string> latin = new Dictionary<string, string>();
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "OrderedWork.xml"));
+                Dictionary<string, string> target = language == "English"
+                    ? english
+                    : language == "Spanish" ? spanish : latin;
+                foreach (string key in keys)
+                {
+                    string start = "<" + key + ">";
+                    string end = "</" + key + ">";
+                    Assert(loc.IndexOf(start, StringComparison.Ordinal) >= 0,
+                        "cleanup localization " + language + " defines " + key);
+                    string value = Between(loc, start, end).Substring(start.Length);
+                    Assert(value.Trim().Length > 0,
+                        "cleanup localization " + language + " is non-empty for " + key);
+                    target[key] = value;
+                }
+            }
+            AssertEqual("OrderedWork.Config.Cleanup.Section", ConfigTextCleanup.SectionKey);
+            AssertEqual("OrderedWork.Config.Cleanup.ConfirmButton",
+                ConfigTextCleanup.ConfirmButtonKey);
+            AssertEqual("OrderedWork.Config.Cleanup.Review.Targets",
+                ConfigTextCleanup.ReviewTargetsKey);
+            AssertEqual("OrderedWork.Config.Cleanup.BackupFailed",
+                ConfigTextCleanup.BackupFailedKey);
+            AssertEqual("Uninstall cleanup",
+                english["OrderedWork.Config.Cleanup.Section"]);
+            AssertEqual("Clean global files",
+                english["OrderedWork.Config.Cleanup.Button"]);
+            foreach (string key in keys)
+            {
+                AssertEqual(spanish[key], latin[key]);
             }
         }
 

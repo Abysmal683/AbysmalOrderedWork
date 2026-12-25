@@ -172,6 +172,69 @@ namespace OrderedWork
             }
         }
 
+        /// <summary>
+        /// Resets every persisted ModSettings value in place to its documented
+        /// default. Used by uninstall cleanup so no old in-memory settings can be
+        /// rewritten over the cleaned global state. No files are touched here.
+        /// </summary>
+        public void ResetToDefaults()
+        {
+            autoRecommendNewColony = true;
+            keepDestroyedPawnOrders = false;
+            allowEmptyOrigin = false;
+            workControlHeight = 0f;
+            workControlDragSlotBody = true;
+            workControlZoneColumn = ZonePolicyRules.DefaultWorkControlZoneColumn;
+            workControlZoneColumnVersion = 0;
+            uiRefreshIntervalTicks = UiRefreshRules.DefaultIntervalTicks;
+            focusPlanningEnabled = DefaultFocusPlanningEnabled;
+            focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
+            prioritizeLowSkillPassion = true;
+            equipmentEnabled = true;
+            equipmentIdleWholeMap = false;
+            equipmentSearchRadius = DefaultEquipmentSearchRadius;
+            equipmentAnchorSearchMarginPercent = 0;
+            equipmentAnchorSearchCount = 3;
+            equipmentPrimaryMode = PrimaryControlMode.Secondary;
+            equipmentAutoPrimary = true;
+            equipmentDeferWeaponsToSidearms = true;
+            allowMeleeUnarmedHunting = false;
+            huntingWeaponMode = HuntingWeaponMode.SearchRanged;
+            equipmentAnchorOverlapWarning = true;
+            equipmentDebugSearchAreas = false;
+            equipmentApparelDragGap = true;
+            lockManualPrimary = false;
+            logCategories = 0;
+            skillFilterLevel = true;
+            skillFilterPassion = true;
+            skillFilterExpertise = false;
+            skillFilterMods = true;
+            recommendationPins.Clear();
+            recommendationPins.Add("Patient");
+            recommendationPins.Add("PatientBedRest");
+            recommendationPins.Add("Firefighter");
+            passionWeights.Clear();
+            workTypeColors.Clear();
+            skillTintColors.Clear();
+            qualityColors.Clear();
+            autoImportTagsMode = AutoImportRules.DefaultMode;
+            autoImportTagsList.Clear();
+            autoImportTagsIncludeWorkTypes = false;
+            autoImportSchedulerMode = AutoImportRules.DefaultMode;
+            autoImportSchedulerList.Clear();
+            autoImportFocusMode = AutoImportRules.DefaultMode;
+            autoImportFocusList.Clear();
+            workTypeClothingTags.Clear();
+            zoneSystemEnabled = DefaultZoneSystemEnabled;
+            safeZoneModuleEnabled = DefaultSafeZoneModuleEnabled;
+            safeZonesEnabled = false;
+            safeZoneDangerWeight = SafeZoneWeights.DefaultDanger;
+            safeZoneTemperatureWeight = SafeZoneWeights.DefaultTemperature;
+            safeZoneEnvironmentWeight = SafeZoneWeights.DefaultEnvironment;
+            safeZoneDistanceWeight = SafeZoneWeights.DefaultDistance;
+            safeZoneComfortWeight = SafeZoneWeights.DefaultComfort;
+        }
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref autoRecommendNewColony, "autoRecommendNewColony", true);

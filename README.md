@@ -2,7 +2,9 @@
 
 Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and WorkGivers, supports split/merge editing, and adds per-pawn Work Control, schedule presets, hourly focus, zones and an Equipment system.
 
-Restart-required structural warning labels (suite 491): Config Mod structural controls (WorkType structure panel/info, WorkTypes order/visibility, giver order, Split/Merge header/all tabs, Danger structural reset, Advanced → Config profiles section/manager, and apply/import confirmation) show the shared warning-colored `Restart required to apply configuration: {0}.` / `Necesario Reiniciar para aplicar la configuración: {0}.` label with localized item names and tooltip; live settings (colors, equipment policies, auto-import new-save modes, clothing template, zones gates, libraries, schedule/focus/work presets) carry no restart warning. Uninstall safety is audited in [odd/tasks/uninstall-cleanup.md](odd/tasks/uninstall-cleanup.md) with manual safe steps in [docs/reference/save-and-config.md](docs/reference/save-and-config.md); no cleanup button/command is implemented (proposal pending approval).
+Uninstall cleanup Proposal A (suite 500): Config Mod → **Advanced → Uninstall cleanup** adds an outside-save-only `Clean global files` action (disabled with a tooltip while a colony save is loaded). It opens a blocking review/confirmation naming the fixed targets — the `Config/OrderedWork` tree and `Mod_OrderedWork_OrderedWorkMod.xml` — and writes a full recoverable sibling backup `OrderedWork-cleanup-backup-<yyyyMMddHHmmssfff>-<counter>` first (backup failure aborts with zero deletion); only then does it delete those fixed targets, reporting partial failures honestly with backup/removed/failed paths. It never touches saves/maps, vanilla config or other mods; after success it resets in-memory settings to defaults, invalidates caches and suppresses settings writes, and the result message explains the backup path and to disable/remove the mod and exit/restart. Proposal B (inside-save component cleanup) is the next batch and is not implemented yet. Full record and pending runtime checks: [odd/tasks/uninstall-cleanup.md](odd/tasks/uninstall-cleanup.md) and [docs/reference/save-and-config.md](docs/reference/save-and-config.md).
+
+Restart-required structural warning labels (suite 491): Config Mod structural controls (WorkType structure panel/info, WorkTypes order/visibility, giver order, Split/Merge header/all tabs, Danger structural reset, Advanced → Config profiles section/manager, and apply/import confirmation) show the shared warning-colored `Restart required to apply configuration: {0}.` / `Necesario Reiniciar para aplicar la configuración: {0}.` label with localized item names and tooltip; live settings (colors, equipment policies, auto-import new-save modes, clothing template, zones gates, libraries, schedule/focus/work presets) carry no restart warning. Uninstall cleanup Proposal A is implemented as above (backup/delete outside save only); Proposal B remains next batch. Manual safe steps remain in [docs/reference/save-and-config.md](docs/reference/save-and-config.md).
 
 Mod Settings is organized into six module-centered tabs: **General**, **Equipment**, **WorkType**, **Scheduler**, **Zones** and **Advanced** (the Focus tab was renamed Scheduler). Tab selection and per-tab scroll state are session-only. Config Mod checkbox rows use the shared left-aligned `UiCheckboxRow` helper (checkbox before the label, full-row hover highlight, subtle theme-aware leader/separator line, disabled/tooltip support and whole-row/label click toggling). The pawn Details window follows colonist selection bidirectionally: switching colonists with the vanilla hotkeys updates the open detail pane, Details Find/step buttons still select that pawn in the world, and the `<`/`>` button tooltips name the currently bound vanilla hotkeys.
 
@@ -38,7 +40,7 @@ R6.1 implements the first Round 2 batch (suite 471): Config Mod apparel tooltips
 
 It does not delete WorkTypes or WorkGivers.
 
-> Current build: **0.3.0-alpha.340**. Automated state: **491/491 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
+> Current build: **0.3.0-alpha.340**. Automated state: **500/500 tests**, 0 warnings, EN/ES/ES-LatAm parity. Test in a throwaway colony; do not use it in a main save.
 
 **Documentation reviewed:** 2026-12-24.
 
@@ -74,7 +76,7 @@ Full documentation map: [docs/README.md](docs/README.md).
 pwsh scripts/verify.ps1
 ```
 
-The script builds, runs the 491 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
+The script builds, runs the 500 tests and checks keyed localization parity. Build paths can be overridden with `RimWorldDir` and `HarmonyDir`; see [verification.md](docs/reference/verification.md).
 
 Install both `OrderedWork.dll` and `OrderedWork.Core.dll` from `Assemblies`.
 

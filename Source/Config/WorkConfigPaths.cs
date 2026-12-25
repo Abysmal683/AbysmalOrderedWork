@@ -14,13 +14,30 @@ namespace OrderedWork.Config
     {
         public const string ActiveProfileFile = "active-profile.txt";
         public const string ReferenceFile = "reference.json";
+        public const string RootDirectoryName = "OrderedWork";
+        public const string ModSettingsFile = "Mod_OrderedWork_OrderedWorkMod.xml";
         public const string GlobalConfigExtension = GlobalConfigNameRules.FileSuffix;
         public const string GlobalConfigFile = GlobalConfigNameRules.DefaultName
             + GlobalConfigNameRules.FileSuffix;
 
+        public static string ConfigFolderPath
+        {
+            get { return GenFilePaths.ConfigFolderPath; }
+        }
+
         public static string RootDirectory
         {
-            get { return Path.Combine(GenFilePaths.ConfigFolderPath, "OrderedWork"); }
+            get { return Path.Combine(ConfigFolderPath, RootDirectoryName); }
+        }
+
+        /// <summary>
+        /// Fixed ModSettings XML name RimWorld writes for this Mod type
+        /// (LoadedModManager.GetSettingsFilename uses the content folder name
+        /// and the Mod class name). Never configurable and never a directory.
+        /// </summary>
+        public static string ModSettingsPath
+        {
+            get { return Path.Combine(ConfigFolderPath, ModSettingsFile); }
         }
 
         public static string ProfilesDirectory

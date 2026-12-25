@@ -53,6 +53,7 @@ namespace OrderedWork
         public const string SafeZonesSection = "general-safezones";
         public const string DiagnosticsSection = "general-diagnostics";
         public const string GlobalConfigSection = "general-global-config";
+        public const string AdvancedCleanupSection = "advanced-cleanup";
 
         public static readonly string[] LabelKeys =
         {
@@ -108,7 +109,7 @@ namespace OrderedWork
                 FocusGlobalPresetsSection
             },
             new[] { SafeZonesSection },
-            new[] { DiagnosticsSection, GlobalConfigSection }
+            new[] { DiagnosticsSection, GlobalConfigSection, AdvancedCleanupSection }
         };
 
         public static int ClampTab(int tab)
@@ -659,6 +660,13 @@ namespace OrderedWork
                     "Global configuration")))
             {
                 DrawGlobalConfigSection(list);
+            }
+            list.Gap(UiSpacing.MediumLarge);
+
+            if (DrawSettingsSection(list, SettingsTabs.AdvancedCleanupSection,
+                ConfigText(ConfigTextCleanup.SectionKey, "Uninstall cleanup")))
+            {
+                DrawCleanupSection(list);
             }
             list.Gap(UiSpacing.MediumLarge);
         }

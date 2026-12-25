@@ -1295,4 +1295,27 @@
   <OrderedWork.Config.RestartNotice.Item.SplitMerge>Split/Merge</OrderedWork.Config.RestartNotice.Item.SplitMerge>
   <OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>WorkType order and visibility</OrderedWork.Config.RestartNotice.Item.WorkTypeOrder>
   <OrderedWork.Config.RestartNotice.Item.GiverOrder>WorkType giver order</OrderedWork.Config.RestartNotice.Item.GiverOrder>
+  <OrderedWork.Config.Cleanup.Section>Uninstall cleanup</OrderedWork.Config.Cleanup.Section>
+  <OrderedWork.Config.Cleanup.Info>Outside a save only. Cleans only the mod's global installation files in the RimWorld config folder after a recoverable backup. Saves, maps, vanilla config and other mods are never touched. Disable or remove the mod and restart after cleaning.</OrderedWork.Config.Cleanup.Info>
+  <OrderedWork.Config.Cleanup.Targets>Fixed targets: {0} and {1}</OrderedWork.Config.Cleanup.Targets>
+  <OrderedWork.Config.Cleanup.BackupPolicy>Recoverable backup first: sibling folder {0} in the RimWorld config folder (collision-free timestamp and counter); backup failure aborts with zero deletion.</OrderedWork.Config.Cleanup.BackupPolicy>
+  <OrderedWork.Config.Cleanup.Button>Clean global files</OrderedWork.Config.Cleanup.Button>
+  <OrderedWork.Config.Cleanup.ButtonTip>Open a blocking review/confirmation naming the fixed targets, backup folder policy and that saves, vanilla config and other mods are never touched. Nothing is deleted until you confirm.</OrderedWork.Config.Cleanup.ButtonTip>
+  <OrderedWork.Config.Cleanup.DisabledTip>Unload the colony save before cleaning global files to avoid live configuration inconsistency.</OrderedWork.Config.Cleanup.DisabledTip>
+  <OrderedWork.Config.Cleanup.ConfirmTitle>Clean global files (destructive)</OrderedWork.Config.Cleanup.ConfirmTitle>
+  <OrderedWork.Config.Cleanup.ConfirmMessage>Confirm destructive cleanup. Only these fixed targets are backed up and then removed: {0} and {1}. Saves, maps, vanilla config and other mods are never touched. A recoverable backup is written first to a collision-free sibling folder under the RimWorld config folder; backup failure aborts with zero deletion. After cleanup, in-memory settings reset to defaults, caches refresh, and you should disable or remove the mod and exit/restart RimWorld. If Mod_OrderedWork_OrderedWorkMod.xml is recreated while the mod remains loaded it is harmless, but the files were already cleaned.</OrderedWork.Config.Cleanup.ConfirmMessage>
+  <OrderedWork.Config.Cleanup.ConfirmButton>Clean global files</OrderedWork.Config.Cleanup.ConfirmButton>
+  <OrderedWork.Config.Cleanup.Review.Targets>Targets (fixed): {0} ; {1}</OrderedWork.Config.Cleanup.Review.Targets>
+  <OrderedWork.Config.Cleanup.Review.Backup>Backup first (if targets exist): {0} (collision-free suffix; retained, not in the deleted tree); backup failure aborts with zero deletion.</OrderedWork.Config.Cleanup.Review.Backup>
+  <OrderedWork.Config.Cleanup.Review.Counts>Found: {0} global file(s), {1} profile(s), {2} library file(s), {3} backup(s).</OrderedWork.Config.Cleanup.Review.Counts>
+  <OrderedWork.Config.Cleanup.Review.Unchanged>Never touched: colony saves and maps (.rws), vanilla config, other mods, or arbitrary paths.</OrderedWork.Config.Cleanup.Review.Unchanged>
+  <OrderedWork.Config.Cleanup.Review.NoTargets>No global Ordered Work files were found; confirming is a harmless no-op and writes no backup.</OrderedWork.Config.Cleanup.Review.NoTargets>
+  <OrderedWork.Config.Cleanup.Success>Global files cleaned. Backup: {0}. Settings reset to defaults; disable or remove the mod and exit/restart RimWorld. If Mod_OrderedWork_OrderedWorkMod.xml is recreated while the mod remains loaded it is harmless.</OrderedWork.Config.Cleanup.Success>
+  <OrderedWork.Config.Cleanup.NoOp>No global Ordered Work files were found to clean.</OrderedWork.Config.Cleanup.NoOp>
+  <OrderedWork.Config.Cleanup.BackupFailed>Cleanup aborted: the recoverable backup could not be written ({0}). Nothing was deleted.</OrderedWork.Config.Cleanup.BackupFailed>
+  <OrderedWork.Config.Cleanup.DeleteFailed>Cleanup incomplete. Backup: {0}. Removed: {1}. Failed: {2}. Close RimWorld and remove the remaining fixed target manually; saves and vanilla are untouched.</OrderedWork.Config.Cleanup.DeleteFailed>
+  <OrderedWork.Config.Cleanup.ActiveGame>Cleanup aborted: unload the colony save before cleaning global files.</OrderedWork.Config.Cleanup.ActiveGame>
+  <OrderedWork.Config.Cleanup.InvalidTarget>Cleanup aborted: the fixed global cleanup targets are invalid or unsupported. Nothing was deleted.</OrderedWork.Config.Cleanup.InvalidTarget>
+  <OrderedWork.Config.Cleanup.Error>Cleanup failed ({0}): {1}</OrderedWork.Config.Cleanup.Error>
+  <OrderedWork.Config.Cleanup.None>none</OrderedWork.Config.Cleanup.None>
 </LanguageData>

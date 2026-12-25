@@ -1,10 +1,10 @@
 # Safe mod uninstall / cleanup audit and proposal
 
-Status: Audit complete — findings and cleanup proposal pending user approval; no cleanup code implemented.
+Status: User approved both cleanup proposals ("ambas procede", 2026-12-24). **Proposal A (outside-save `Clean global files`) is implemented** (suite 500; runtime validation pending). **Proposal B (inside-save `Remove Ordered Work data from this save`) is the next batch and is not implemented yet.**
 
 Date: 2026-12-24
 
-Source: Follow-up to `odd/tasks/config-profiles-consolidation.md` (Option A config profiles). This batch is docs/audit only: it adds restart-required warning labels and records the uninstall safety audit plus a proposed two-stage cleanup design. It does **not** implement any cleanup button, command, file deletion or save mutation.
+Source: Follow-up to `odd/tasks/config-profiles-consolidation.md` (Option A config profiles). The original audit recorded the uninstall safety findings plus a proposed two-stage cleanup design; Proposal A was then implemented in a separate code/test/docs batch. No save file, map, vanilla config or other mod is ever mutated.
 
 ## 1. Audit — what Ordered Work persists or patches
 
@@ -99,9 +99,9 @@ No permanent vanilla installation files are mutated. During gameplay the mod int
    - `<RimWorld Config folder>/Mod_OrderedWork_OrderedWorkMod.xml`.
 5. Do not delete `.rws` saves or map files. If a clean save is needed, load the cleaned save once without the mod, review the vanilla Work tab/timetable/zones, and save a copy.
 
-## 3. Cleanup proposal (not implemented — requires user approval)
+## 3. Cleanup proposal (approved 2026-12-24; Proposal A implemented, Proposal B next batch)
 
-No cleanup button, command or destructive file deletion is implemented in this task. If approved, propose two explicit actions, each requiring blocking confirmation and a recoverable backup, with preview/disabled-state safety and no silent cleanup:
+Both proposals were approved by the user ("ambas procede", 2026-12-24). Proposal A (outside-save `Clean global files`) is implemented — see `## Implementation record — Proposal A` below. Proposal B (inside-save `Remove Ordered Work data from this save`) remains the next batch and is not implemented; both designs require blocking confirmation and a recoverable backup, with preview/disabled-state safety and no silent cleanup:
 
 ### Proposal A — Outside save / main menu: `Clean global files`
 
@@ -129,11 +129,26 @@ No cleanup button, command or destructive file deletion is implemented in this t
 ### Implementation plan for approval (tests/config/localization first)
 
 1. **Pure Core rules/tests first** (no RimWorld/IO): cleanup eligibility (outside save vs loaded save), confirmation requirement, fixed target list/validation (no traversal), backup naming/collision, zero mutation on invalid/unconfirmed/backup failure, save cleanup plan enumerating exact component fields and preserving vanilla zones/save file, idempotent second run, reference/profile revert plan.
-2. **Adapters/UI**: outside-save action disabled while `Current.Game != null`; in-save action disabled outside save; blocking confirmations naming targets/save; backup success/failure alerts/logs; no per-frame work; cache invalidation after success; no cleanup code until approved.
+2. **Adapters/UI**: outside-save action disabled while `Current.Game != null` (implemented for Proposal A); in-save action disabled outside save (Proposal B next batch); blocking confirmations naming targets/save; backup success/failure alerts/logs; no per-frame work; cache invalidation after success.
 3. **Tests/source guards**: RED/GREEN Core tests, UI wiring/disabled-state/confirmation/backup-failure tests, source guards proving no `File.Delete`/save deletion outside allowed cleanup paths and no vanilla area deletion.
 4. **Config/localization**: EN/ES/ES-LatAm parity for section titles, buttons, disabled tooltips, confirmation titles/messages/buttons, backup/success/failure/restart notices; update docs/tasks/test counts.
 5. **Runtime validation**: unload/load save transitions, backup files present/inspectable, reinstall behavior, save copy still loadable, vanilla zones/areas visible and intact, split WorkTypes gone after restart.
 
-## Approval requested
+## Approval log
 
-Please approve, decline or narrow Proposal A and/or Proposal B before any cleanup implementation. No cleanup code will be added until the user approves the destructive scope, backup location/naming, confirmation copy and save/global cleanup boundaries.
+- **2026-12-24 — user approved both proposals** with the reply "ambas procede" (approved scope, backup location/naming, confirmation copy and save/global cleanup boundaries).
+- **Proposal A — implemented** in this batch; evidence below.
+- **Proposal B — next batch** (inside-save component cleanup); not implemented here. Shared layout/placeholder only if needed later; no in-save destructive action or save-component mutation exists yet.
+
+## Implementation record — Proposal A (2026-12-24, suite 500)
+
+Implemented the approved outside-save `Clean global files` action only.
+
+- **Pure Core rules/path validation** (`Source/OrderedWork.Core/GlobalCleanupRules.cs`): fixed targets `Config/OrderedWork` tree and `Mod_OrderedWork_OrderedWorkMod.xml` only; eligibility (`Current.Game == null` / `IsEligible(false)`); absolute rooted config-folder normalization; fixed-target validation as direct children (no traversal/arbitrary paths); collision-free sibling backup naming `OrderedWork-cleanup-backup-<yyyyMMddHHmmssfff>-<counter>` (counter starts at 0, invariant timestamp); backup path validation; plan model/counts. Localization keys live in pure `ConfigTextCleanup.cs`.
+- **Core filesystem backend** (`Source/OrderedWork.Core/GlobalCleanupBackend.cs`): rejects active game with zero mutation; validates fixed targets and rejects wrong target types/reparse points; treats missing targets as success no-op without backup; selects the first free collision-free sibling backup path under the config folder; copies the complete `OrderedWork` tree (preserving directories, empty nested dirs, `.bak` and legacy files) plus the ModSettings XML into `OrderedWork-cleanup-backup-<stamp>-<counter>/`; backup failure/partial copy removes the partial backup and aborts with **zero deletion**; deletes only the fixed targets after a verified backup; reports partial deletion honestly with `BackupPath`, `RemovedTargets`, `FailedTarget` and failure error (never false success). Save files/maps, vanilla config and other mods are never referenced.
+- **RimWorld adapter** (`Source/Services/GlobalCleanupService.cs`): uses `WorkConfigPaths.ConfigFolderPath` and exact `WorkConfigPaths.ModSettingsFile`/`ModSettingsPath` (`Mod_OrderedWork_OrderedWorkMod.xml`, verified from RimWorld `LoadedModManager.GetSettingsFilename` format `Mod_{FolderName}_{ModTypeName}.xml`), passes `Current.Game != null` to the guard, logs success/failure with backup path and reason, and after successful non-no-op cleanup calls `OrderedWorkMod.ResetSettingsAfterGlobalCleanup()`.
+- **Settings reset/write suppression** (`Source/Config/OrderedWorkSettings.cs`, `Source/Mod/OrderedWorkMod.Cleanup.cs`): `ResetToDefaults()` resets every persisted ModSettings value in place (including auto-import modes/lists/include-WorkTypes, clothing template, colors, zones gates/weights, focus planning, equipment policies, UI preferences); cleanup resets drafts/session state and invalidates `WorkConfigStore`, `EquipmentSetStore`, `EquipmentCatalogBuilder`, `SchedulePresetStore`, `WorkFocusPresetStore`, `WorkTypeColorRegistry`, `WorkTypeTintRegistry`, `QualityColorRegistry`, `HiddenWorkTypeService` and auto-import UI caches. `OrderedWorkMod.WriteSettings` override suppresses RimWorld settings rewrites after cleanup so old in-memory settings are not written back over the cleaned state; if a default ModSettings XML is later recreated while the mod remains loaded it is harmless (user message explains backing up, cleaned files, and disabling/removing the mod/exit/restart).
+- **Config Mod UI** (`Source/Mod/OrderedWorkMod.SettingsTabs.cs`, `Source/Mod/OrderedWorkMod.Cleanup.cs`, `Source/UI/Dialogs/Dialog_GlobalCleanupConfirm.cs`): Advanced tab adds fixed section `AdvancedCleanupSection = "advanced-cleanup"` titled `Uninstall cleanup` (EN/ES/ES-LatAm). The `Clean global files` button is disabled with a clear tooltip while a colony save/game is loaded (`Current.Game != null`), enabled outside save with a review tooltip, and single click never deletes: it builds the plan once on click and opens blocking `Dialog_GlobalCleanupConfirm` (`absorbInputAroundWindow`, no outside close, explicit Cancel + danger Confirm) naming the fixed targets, backup policy, counts and that saves/vanilla/other mods are never touched. Confirm runs the service and shows a temporary success/no-op/failure/partial message with backup path; logs include the backup path/reason.
+- **Localization**: EN/ES/ES-LatAm parity 0/0 for all 23 new `OrderedWork.Config.Cleanup.*` keys; no raw user-facing strings.
+- **Tests/source guards first**: added 9 focused tests (suite 491→500; all 491 previous tests preserved): `TestGlobalCleanupRulesAndPaths`, `TestGlobalCleanupBackupAndDeleteOnlyTargets`, `TestGlobalCleanupBackupFailureZeroDeletion`, `TestGlobalCleanupMissingTargetsNoOp`, `TestGlobalCleanupBackupCollisionNaming`, `TestGlobalCleanupActiveGameRejected`, `TestGlobalCleanupPartialDeleteHonest`, `TestGlobalCleanupSettingsResetAndWriteSuppressionSourceGuard`, `TestGlobalCleanupUiWiringAndLocalization`, plus updated `TestSettingsTabMapping`/`TestConfigModR2TabsAndPlacement` for 23 unique sections and `advanced-cleanup`. Observed RED (compile errors from missing rules/backend/types), then GREEN. `pwsh scripts/verify.ps1` passed: build 0 warnings/0 errors, tests 500/500, localization 0 errors/0 warnings. No commit/DLL copy.
+- **Runtime validation pending**: outside-save button enabled / in-save disabled tooltip, blocking modal copy/confirm path, backup folder content/inspectability, no-op with no files, successful delete leaves saves/vanilla/other mods untouched, reinstall default state, and default ModSettings XML rewrite behavior.
