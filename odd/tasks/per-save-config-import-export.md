@@ -1,6 +1,7 @@
 # Per-save configuration + import/export (future task)
 
 ## Status
+Current status (2026-12-24; suite 485/485, build 0 warnings/0 errors, localization 0/0; latest config UI polish user-approved): implementation complete through Batch 6 — pending only manual in-game runtime validation where tracked in CHECKLIST.md Runtime pending; historical status lines below preserved.
 Decisions locked from L4 — implementation starting with tags; design updated (docs-only; no code changed).
 Design refined with user answers — planning open items remain; not implemented.
 Evaluation / design proposal — pending user decision; not implemented.

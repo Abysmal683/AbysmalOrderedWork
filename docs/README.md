@@ -17,6 +17,7 @@ Last reviewed: **2026-12-24** (config UI refinement R7.3 docs closeout + JSON st
 R7.2 config UI polish (`odd/tasks/config-ui-polish.md`): `WorkTypes and clothing` group title and cleanup, clean conditional WorkType row reserve, template-only `Clear all WorkType tags` two-step action with 5-second timeout/outside-click reset, suite 485.
 R7.1 config UI polish (`odd/tasks/config-ui-polish.md`): shared name + date-only library rows, no editor summary/context labels, suite 483.
 R7.3 config UI polish closeout (`odd/tasks/config-ui-polish.md`): JSON persistence structure review (sound, no refactor needed) with note in `docs/reference/save-and-config.md`, reconciled suite 485 counts/status, consolidated pending R7 runtime checklist, suite 485.
+R7.1–R7.3 runtime visual checklist accepted (2026-12-24): user visually approved the latest DLL and declared the UI ready; R6.1–R6.2 visual UI items approved with the R6.3 named-snapshot runtime interaction optional pending; R4 profile consolidation decision and R4 false-warning runtime check remain pending.
 
 ## How-to
 
