@@ -35,17 +35,17 @@ namespace OrderedWork.UI
             };
             if (WorkClipboard.HasWorkTypes)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteWorkTypes", "Paste WorkTypes"),
+                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteWorkTypes", "Replace WorkTypes"),
                     delegate { PasteClipboard(true, false); }));
             }
             if (WorkClipboard.HasGivers)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteGivers", "Paste givers"),
+                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteGivers", "Replace givers"),
                     delegate { PasteClipboard(false, true); }));
             }
             if (WorkClipboard.HasWorkTypes && WorkClipboard.HasGivers)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteBoth", "Paste WorkTypes + givers"),
+                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteBoth", "Replace WorkTypes + givers"),
                     delegate { PasteClipboard(true, true); }));
             }
             Find.WindowStack.Add(new FloatMenu(options));
@@ -83,7 +83,7 @@ namespace OrderedWork.UI
                 if (paste == null || paste.Count == 0)
                 {
                     Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteCompatibleNone",
-                        "No compatible WorkTypes to paste."), MessageTypeDefOf.RejectInput, false);
+                        "No compatible WorkTypes to replace."), MessageTypeDefOf.RejectInput, false);
                     return;
                 }
                 WorkOrderService.SaveAndApply(pawn, paste);
@@ -95,7 +95,7 @@ namespace OrderedWork.UI
                 if (count == 0)
                 {
                     Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteGiversNone",
-                        "No compatible giver orders to paste."), MessageTypeDefOf.RejectInput, false);
+                        "No compatible giver orders to replace."), MessageTypeDefOf.RejectInput, false);
                 }
             }
             workDraft = WorkOrderService.GetOrder(pawn) ?? new List<string>();
@@ -107,7 +107,7 @@ namespace OrderedWork.UI
             giverBaselines.Clear();
             LoadAllGiverDrafts();
             InvalidateTooltips();
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardPasted", "Work clipboard pasted."),
+            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardPasted", "Work clipboard replaced."),
                 MessageTypeDefOf.TaskCompletion, false);
         }
 

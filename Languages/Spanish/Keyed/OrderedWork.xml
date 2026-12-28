@@ -9,17 +9,17 @@
   <OrderedWork.Profile.Open>Abrir detalles</OrderedWork.Profile.Open>
   <OrderedWork.Profile.OpenTip>Abrir el editor completo de Ordered Work.</OrderedWork.Profile.OpenTip>
   <OrderedWork.Common.Clipboard>Portapapeles</OrderedWork.Common.Clipboard>
-  <OrderedWork.Common.ClipboardTip>Copia o pega WorkTypes y orden de givers de forma independiente.</OrderedWork.Common.ClipboardTip>
+  <OrderedWork.Common.ClipboardTip>Copia o reemplaza WorkTypes y orden de givers de forma independiente.</OrderedWork.Common.ClipboardTip>
   <OrderedWork.Common.CopyWorkTypes>Copiar WorkTypes</OrderedWork.Common.CopyWorkTypes>
   <OrderedWork.Common.CopyGivers>Copiar givers</OrderedWork.Common.CopyGivers>
   <OrderedWork.Common.CopyBoth>Copiar WorkTypes + givers</OrderedWork.Common.CopyBoth>
-  <OrderedWork.Common.PasteWorkTypes>Pegar WorkTypes</OrderedWork.Common.PasteWorkTypes>
-  <OrderedWork.Common.PasteGivers>Pegar givers</OrderedWork.Common.PasteGivers>
-  <OrderedWork.Common.PasteBoth>Pegar WorkTypes + givers</OrderedWork.Common.PasteBoth>
+  <OrderedWork.Common.PasteWorkTypes>Reemplazar WorkTypes</OrderedWork.Common.PasteWorkTypes>
+  <OrderedWork.Common.PasteGivers>Reemplazar givers</OrderedWork.Common.PasteGivers>
+  <OrderedWork.Common.PasteBoth>Reemplazar WorkTypes + givers</OrderedWork.Common.PasteBoth>
   <OrderedWork.Common.ClipboardCopied>Portapapeles de trabajo actualizado.</OrderedWork.Common.ClipboardCopied>
-  <OrderedWork.Common.PasteCompatibleNone>No hay WorkTypes compatibles para pegar.</OrderedWork.Common.PasteCompatibleNone>
-  <OrderedWork.Common.PasteGiversNone>No hay órdenes de givers compatibles para pegar.</OrderedWork.Common.PasteGiversNone>
-  <OrderedWork.Common.ClipboardPasted>Portapapeles de trabajo pegado.</OrderedWork.Common.ClipboardPasted>
+  <OrderedWork.Common.PasteCompatibleNone>No hay WorkTypes compatibles para reemplazar.</OrderedWork.Common.PasteCompatibleNone>
+  <OrderedWork.Common.PasteGiversNone>No hay órdenes de givers compatibles para reemplazar.</OrderedWork.Common.PasteGiversNone>
+  <OrderedWork.Common.ClipboardPasted>Portapapeles de trabajo reemplazado.</OrderedWork.Common.ClipboardPasted>
   <OrderedWork.Common.Load>Cargar</OrderedWork.Common.Load>
   <OrderedWork.Common.Save>Guardar</OrderedWork.Common.Save>
   <OrderedWork.Common.Delete>Eliminar</OrderedWork.Common.Delete>
@@ -94,7 +94,7 @@
   <OrderedWork.Zone.ReassignTip>Los peones que usan esta zona se reasignan a este destino antes de eliminarla.</OrderedWork.Zone.ReassignTip>
   <OrderedWork.Zone.ReassignDisabledTip>Ningún peón usa esta zona, así que no hace falta reasignar.</OrderedWork.Zone.ReassignDisabledTip>
   <OrderedWork.Zone.Clipboard>Portapapeles</OrderedWork.Zone.Clipboard>
-  <OrderedWork.Zone.ClipboardTip>Copia o pega la configuración completa de zonas de este peón: asignación compartida de zona normal, anulaciones de zona normal por mapa, listas propias de zonas seguras por mapa y anulaciones de activado por mapa.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.ClipboardTip>Copia o reemplaza la configuración completa de zonas de este peón: asignación compartida de zona normal, anulaciones de zona normal por mapa, listas propias de zonas seguras por mapa y anulaciones de activado por mapa.</OrderedWork.Zone.ClipboardTip>
   <OrderedWork.Zone.LinkedZone>Vinculado: {0}</OrderedWork.Zone.LinkedZone>
   <OrderedWork.Zone.LinkedZoneTip>Vinculado a la zona normal compartida de este peón: resuelve el área compartida por nombre en este mapa. Haz clic para asignar una anulación única para este mapa.</OrderedWork.Zone.LinkedZoneTip>
   <OrderedWork.Zone.OverrideZone>Único para este mapa: {0}</OrderedWork.Zone.OverrideZone>
@@ -111,9 +111,9 @@
   <OrderedWork.Zone.ResetDone>Se restablecieron {0} anulación(es) de zona de {1}.</OrderedWork.Zone.ResetDone>
   <OrderedWork.Zone.NormalLinkSwitch>Único para este mapa: {0}</OrderedWork.Zone.NormalLinkSwitch>
   <OrderedWork.Zone.CopyConfig>Copiar configuración de zonas</OrderedWork.Zone.CopyConfig>
-  <OrderedWork.Zone.PasteConfig>Pegar configuración de zonas</OrderedWork.Zone.PasteConfig>
+  <OrderedWork.Zone.PasteConfig>Reemplazar configuración de zonas</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Configuración de zonas copiada de {0}.</OrderedWork.Zone.CopyDone>
-  <OrderedWork.Zone.PasteDone>Configuración de zonas pegada en {0}.</OrderedWork.Zone.PasteDone>
+  <OrderedWork.Zone.PasteDone>Configuración de zonas reemplazada en {0}.</OrderedWork.Zone.PasteDone>
   <OrderedWork.Zone.ClipboardEmpty>No hay configuración de zonas copiada.</OrderedWork.Zone.ClipboardEmpty>
   <OrderedWork.Zone.Picker.Title>Elegir zona</OrderedWork.Zone.Picker.Title>
   <OrderedWork.Zone.Picker.ApplyAllTitle>Aplicar a todos los colonos</OrderedWork.Zone.Picker.ApplyAllTitle>
@@ -233,12 +233,12 @@
   <OrderedWork.WorkControl.Level>Nivel: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Cargar una colonia</OrderedWork.WorkControl.LoadColony>
   <OrderedWork.WorkControl.WorkCopied>Portapapeles de trabajo copiado de {0}.</OrderedWork.WorkControl.WorkCopied>
-  <OrderedWork.WorkControl.PasteClipboard>Pegar portapapeles de {0} a {1}</OrderedWork.WorkControl.PasteClipboard>
-  <OrderedWork.WorkControl.PasteGivers>Pegar givers de {0} a {1}</OrderedWork.WorkControl.PasteGivers>
-  <OrderedWork.WorkControl.PasteBoth>Pegar WorkTypes + givers de {0} a {1}</OrderedWork.WorkControl.PasteBoth>
+  <OrderedWork.WorkControl.PasteClipboard>Reemplazar portapapeles de {0} a {1}</OrderedWork.WorkControl.PasteClipboard>
+  <OrderedWork.WorkControl.PasteGivers>Reemplazar givers de {0} a {1}</OrderedWork.WorkControl.PasteGivers>
+  <OrderedWork.WorkControl.PasteBoth>Reemplazar WorkTypes + givers de {0} a {1}</OrderedWork.WorkControl.PasteBoth>
   <OrderedWork.WorkControl.PastePawnCount>{0} peones</OrderedWork.WorkControl.PastePawnCount>
-  <OrderedWork.WorkControl.PasteCompatibleNone>No hay WorkTypes compatibles para pegar.</OrderedWork.WorkControl.PasteCompatibleNone>
-  <OrderedWork.WorkControl.WorkPasted>Portapapeles de trabajo pegado de {0} a {1}.</OrderedWork.WorkControl.WorkPasted>
+  <OrderedWork.WorkControl.PasteCompatibleNone>No hay WorkTypes compatibles para reemplazar.</OrderedWork.WorkControl.PasteCompatibleNone>
+  <OrderedWork.WorkControl.WorkPasted>Portapapeles de trabajo reemplazado de {0} a {1}.</OrderedWork.WorkControl.WorkPasted>
   <OrderedWork.WorkControl.NoColonists>No hay colonos libres</OrderedWork.WorkControl.NoColonists>
   <OrderedWork.WorkControl.NoMatch>Ningún peón coincide</OrderedWork.WorkControl.NoMatch>
   <OrderedWork.WorkControl.NothingAdd>No hay nada disponible para añadir</OrderedWork.WorkControl.NothingAdd>
@@ -391,16 +391,16 @@
   <OrderedWork.Equipment.NoSummary>Sin filas de resumen.</OrderedWork.Equipment.NoSummary>
   <OrderedWork.Equipment.SetsReadHint>Los conjuntos se aplican de arriba a abajo dentro de cada rol. Obligatorio gana sobre Emergencia y luego Predeterminado; Trabajo es el conjunto global del WorkType activo. Arrastra para reordenar; clic derecho quita una asignación.</OrderedWork.Equipment.SetsReadHint>
   <OrderedWork.Equipment.Clipboard>Portapapeles</OrderedWork.Equipment.Clipboard>
-  <OrderedWork.Equipment.ClipboardTip>Copia o pega los conjuntos de equipo asignados de este peón (Obligatorio, Emergencia y Predeterminado).</OrderedWork.Equipment.ClipboardTip>
+  <OrderedWork.Equipment.ClipboardTip>Copia o reemplaza los conjuntos de equipo asignados de este peón (Obligatorio, Emergencia y Predeterminado).</OrderedWork.Equipment.ClipboardTip>
   <OrderedWork.Equipment.ClipboardCopy>Copiar conjuntos</OrderedWork.Equipment.ClipboardCopy>
-  <OrderedWork.Equipment.ClipboardPaste>Pegar conjuntos</OrderedWork.Equipment.ClipboardPaste>
+  <OrderedWork.Equipment.ClipboardPaste>Reemplazar conjuntos</OrderedWork.Equipment.ClipboardPaste>
   <OrderedWork.Equipment.ClipboardEmpty>No hay conjuntos de equipo copiados.</OrderedWork.Equipment.ClipboardEmpty>
   <OrderedWork.Equipment.ClipboardCopyFailed>No se pudieron copiar los conjuntos de equipo.</OrderedWork.Equipment.ClipboardCopyFailed>
   <OrderedWork.Equipment.ClipboardCopied>Conjuntos de equipo copiados desde {0}.</OrderedWork.Equipment.ClipboardCopied>
   <OrderedWork.Equipment.ClipboardCopiedOmitted>Conjuntos de equipo copiados desde {0}; se omitieron {1} conjunto(s) inexistente(s).</OrderedWork.Equipment.ClipboardCopiedOmitted>
-  <OrderedWork.Equipment.ClipboardPasteFailed>No se pudieron pegar los conjuntos de equipo.</OrderedWork.Equipment.ClipboardPasteFailed>
-  <OrderedWork.Equipment.ClipboardPasted>Conjuntos de equipo pegados de {0} a {1}.</OrderedWork.Equipment.ClipboardPasted>
-  <OrderedWork.Equipment.ClipboardPastedOmitted>Conjuntos de equipo pegados de {0} a {1}; se omitieron {2} conjunto(s) inexistente(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
+  <OrderedWork.Equipment.ClipboardPasteFailed>No se pudieron reemplazar los conjuntos de equipo.</OrderedWork.Equipment.ClipboardPasteFailed>
+  <OrderedWork.Equipment.ClipboardPasted>Conjuntos de equipo reemplazados de {0} a {1}.</OrderedWork.Equipment.ClipboardPasted>
+  <OrderedWork.Equipment.ClipboardPastedOmitted>Conjuntos de equipo reemplazados de {0} a {1}; se omitieron {2} conjunto(s) inexistente(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
   <OrderedWork.Equipment.RoleReadHint>Los conjuntos de este rol se leen de arriba a abajo. Arrastra para reordenar; clic derecho quita; + asigna otro.</OrderedWork.Equipment.RoleReadHint>
   <OrderedWork.Equipment.JobSetHint>El conjunto del WorkType activo es global; edítalo desde la paleta de WorkType.</OrderedWork.Equipment.JobSetHint>
   <OrderedWork.Equipment.Forced>Forzado / bloqueado</OrderedWork.Equipment.Forced>
@@ -641,8 +641,8 @@
   <OrderedWork.Equipment.DressingAnchorOverlaps>Se superpone con: {0}</OrderedWork.Equipment.DressingAnchorOverlaps>
   <OrderedWork.Equipment.DressingAnchorConfigure>Configurar ancla...</OrderedWork.Equipment.DressingAnchorConfigure>
   <OrderedWork.Equipment.DressingAnchorCopyPage>Copiar página del ancla</OrderedWork.Equipment.DressingAnchorCopyPage>
-  <OrderedWork.Equipment.DressingAnchorPastePage>Pegar página del ancla</OrderedWork.Equipment.DressingAnchorPastePage>
-  <OrderedWork.Equipment.DressingAnchorPasteFailed>No se pudo pegar la página del ancla.</OrderedWork.Equipment.DressingAnchorPasteFailed>
+  <OrderedWork.Equipment.DressingAnchorPastePage>Reemplazar página del ancla</OrderedWork.Equipment.DressingAnchorPastePage>
+  <OrderedWork.Equipment.DressingAnchorPasteFailed>No se pudo reemplazar la página del ancla.</OrderedWork.Equipment.DressingAnchorPasteFailed>
   <OrderedWork.Equipment.DressingAnchorConfigTitle>Configuración del ancla de vestir</OrderedWork.Equipment.DressingAnchorConfigTitle>
   <OrderedWork.Equipment.DressingAnchorAccept>Aceptar</OrderedWork.Equipment.DressingAnchorAccept>
   <OrderedWork.Equipment.DressingAnchorDefault>Default</OrderedWork.Equipment.DressingAnchorDefault>

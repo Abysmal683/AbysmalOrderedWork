@@ -9,17 +9,17 @@
   <OrderedWork.Profile.Open>Open details</OrderedWork.Profile.Open>
   <OrderedWork.Profile.OpenTip>Open the full Ordered Work editor.</OrderedWork.Profile.OpenTip>
   <OrderedWork.Common.Clipboard>Clipboard</OrderedWork.Common.Clipboard>
-  <OrderedWork.Common.ClipboardTip>Copy or paste WorkTypes and giver order independently.</OrderedWork.Common.ClipboardTip>
+  <OrderedWork.Common.ClipboardTip>Copy or replace WorkTypes and giver order independently.</OrderedWork.Common.ClipboardTip>
   <OrderedWork.Common.CopyWorkTypes>Copy WorkTypes</OrderedWork.Common.CopyWorkTypes>
   <OrderedWork.Common.CopyGivers>Copy givers</OrderedWork.Common.CopyGivers>
   <OrderedWork.Common.CopyBoth>Copy WorkTypes + givers</OrderedWork.Common.CopyBoth>
-  <OrderedWork.Common.PasteWorkTypes>Paste WorkTypes</OrderedWork.Common.PasteWorkTypes>
-  <OrderedWork.Common.PasteGivers>Paste givers</OrderedWork.Common.PasteGivers>
-  <OrderedWork.Common.PasteBoth>Paste WorkTypes + givers</OrderedWork.Common.PasteBoth>
+  <OrderedWork.Common.PasteWorkTypes>Replace WorkTypes</OrderedWork.Common.PasteWorkTypes>
+  <OrderedWork.Common.PasteGivers>Replace givers</OrderedWork.Common.PasteGivers>
+  <OrderedWork.Common.PasteBoth>Replace WorkTypes + givers</OrderedWork.Common.PasteBoth>
   <OrderedWork.Common.ClipboardCopied>Work clipboard updated.</OrderedWork.Common.ClipboardCopied>
-  <OrderedWork.Common.PasteCompatibleNone>No compatible WorkTypes to paste.</OrderedWork.Common.PasteCompatibleNone>
-  <OrderedWork.Common.PasteGiversNone>No compatible giver orders to paste.</OrderedWork.Common.PasteGiversNone>
-  <OrderedWork.Common.ClipboardPasted>Work clipboard pasted.</OrderedWork.Common.ClipboardPasted>
+  <OrderedWork.Common.PasteCompatibleNone>No compatible WorkTypes to replace.</OrderedWork.Common.PasteCompatibleNone>
+  <OrderedWork.Common.PasteGiversNone>No compatible giver orders to replace.</OrderedWork.Common.PasteGiversNone>
+  <OrderedWork.Common.ClipboardPasted>Work clipboard replaced.</OrderedWork.Common.ClipboardPasted>
   <OrderedWork.Common.Load>Load</OrderedWork.Common.Load>
   <OrderedWork.Common.Save>Save</OrderedWork.Common.Save>
   <OrderedWork.Common.Delete>Delete</OrderedWork.Common.Delete>
@@ -94,7 +94,7 @@
   <OrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</OrderedWork.Zone.ReassignTip>
   <OrderedWork.Zone.ReassignDisabledTip>No pawns use this zone, so reassignment is not needed.</OrderedWork.Zone.ReassignDisabledTip>
   <OrderedWork.Zone.Clipboard>Clipboard</OrderedWork.Zone.Clipboard>
-  <OrderedWork.Zone.ClipboardTip>Copy or paste the full zone configuration of this pawn: shared normal zone assignment, per-map normal zone overrides, per-map own safe-zone lists and per-map enabled overrides.</OrderedWork.Zone.ClipboardTip>
+  <OrderedWork.Zone.ClipboardTip>Copy or replace the full zone configuration of this pawn: shared normal zone assignment, per-map normal zone overrides, per-map own safe-zone lists and per-map enabled overrides.</OrderedWork.Zone.ClipboardTip>
   <OrderedWork.Zone.LinkedZone>Linked: {0}</OrderedWork.Zone.LinkedZone>
   <OrderedWork.Zone.LinkedZoneTip>Linked to this pawn's shared normal zone: resolves the shared area by name on this map. Click to assign a unique override for this map.</OrderedWork.Zone.LinkedZoneTip>
   <OrderedWork.Zone.OverrideZone>Unique for this map: {0}</OrderedWork.Zone.OverrideZone>
@@ -111,9 +111,9 @@
   <OrderedWork.Zone.ResetDone>Reset {0} zone override(s) for {1}.</OrderedWork.Zone.ResetDone>
   <OrderedWork.Zone.NormalLinkSwitch>Unique for this map: {0}</OrderedWork.Zone.NormalLinkSwitch>
   <OrderedWork.Zone.CopyConfig>Copy zone config</OrderedWork.Zone.CopyConfig>
-  <OrderedWork.Zone.PasteConfig>Paste zone config</OrderedWork.Zone.PasteConfig>
+  <OrderedWork.Zone.PasteConfig>Replace zone config</OrderedWork.Zone.PasteConfig>
   <OrderedWork.Zone.CopyDone>Zone configuration copied from {0}.</OrderedWork.Zone.CopyDone>
-  <OrderedWork.Zone.PasteDone>Zone configuration pasted to {0}.</OrderedWork.Zone.PasteDone>
+  <OrderedWork.Zone.PasteDone>Zone configuration replaced on {0}.</OrderedWork.Zone.PasteDone>
   <OrderedWork.Zone.ClipboardEmpty>No copied zone configuration.</OrderedWork.Zone.ClipboardEmpty>
   <OrderedWork.Zone.Picker.Title>Choose zone</OrderedWork.Zone.Picker.Title>
   <OrderedWork.Zone.Picker.ApplyAllTitle>Apply to all colonists</OrderedWork.Zone.Picker.ApplyAllTitle>
@@ -233,12 +233,12 @@
   <OrderedWork.WorkControl.Level>Level: </OrderedWork.WorkControl.Level>
   <OrderedWork.WorkControl.LoadColony>Load a colony</OrderedWork.WorkControl.LoadColony>
   <OrderedWork.WorkControl.WorkCopied>Work clipboard copied from {0}.</OrderedWork.WorkControl.WorkCopied>
-  <OrderedWork.WorkControl.PasteClipboard>Paste clipboard from {0} to {1}</OrderedWork.WorkControl.PasteClipboard>
-  <OrderedWork.WorkControl.PasteGivers>Paste givers from {0} to {1}</OrderedWork.WorkControl.PasteGivers>
-  <OrderedWork.WorkControl.PasteBoth>Paste WorkTypes + givers from {0} to {1}</OrderedWork.WorkControl.PasteBoth>
+  <OrderedWork.WorkControl.PasteClipboard>Replace clipboard from {0} to {1}</OrderedWork.WorkControl.PasteClipboard>
+  <OrderedWork.WorkControl.PasteGivers>Replace givers from {0} to {1}</OrderedWork.WorkControl.PasteGivers>
+  <OrderedWork.WorkControl.PasteBoth>Replace WorkTypes + givers from {0} to {1}</OrderedWork.WorkControl.PasteBoth>
   <OrderedWork.WorkControl.PastePawnCount>{0} pawns</OrderedWork.WorkControl.PastePawnCount>
-  <OrderedWork.WorkControl.PasteCompatibleNone>No compatible WorkTypes to paste.</OrderedWork.WorkControl.PasteCompatibleNone>
-  <OrderedWork.WorkControl.WorkPasted>Pasted work clipboard from {0} to {1}.</OrderedWork.WorkControl.WorkPasted>
+  <OrderedWork.WorkControl.PasteCompatibleNone>No compatible WorkTypes to replace.</OrderedWork.WorkControl.PasteCompatibleNone>
+  <OrderedWork.WorkControl.WorkPasted>Replaced work clipboard from {0} to {1}.</OrderedWork.WorkControl.WorkPasted>
   <OrderedWork.WorkControl.NoColonists>No free colonists</OrderedWork.WorkControl.NoColonists>
   <OrderedWork.WorkControl.NoMatch>No pawns match</OrderedWork.WorkControl.NoMatch>
   <OrderedWork.WorkControl.NothingAdd>Nothing available to add</OrderedWork.WorkControl.NothingAdd>
@@ -391,16 +391,16 @@
   <OrderedWork.Equipment.NoSummary>No summary rows.</OrderedWork.Equipment.NoSummary>
   <OrderedWork.Equipment.SetsReadHint>Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment.</OrderedWork.Equipment.SetsReadHint>
   <OrderedWork.Equipment.Clipboard>Clipboard</OrderedWork.Equipment.Clipboard>
-  <OrderedWork.Equipment.ClipboardTip>Copy or paste this pawn's assigned equipment sets (Mandatory, Emergency and Default).</OrderedWork.Equipment.ClipboardTip>
+  <OrderedWork.Equipment.ClipboardTip>Copy or replace this pawn's assigned equipment sets (Mandatory, Emergency and Default).</OrderedWork.Equipment.ClipboardTip>
   <OrderedWork.Equipment.ClipboardCopy>Copy sets</OrderedWork.Equipment.ClipboardCopy>
-  <OrderedWork.Equipment.ClipboardPaste>Paste sets</OrderedWork.Equipment.ClipboardPaste>
+  <OrderedWork.Equipment.ClipboardPaste>Replace sets</OrderedWork.Equipment.ClipboardPaste>
   <OrderedWork.Equipment.ClipboardEmpty>No copied equipment sets.</OrderedWork.Equipment.ClipboardEmpty>
   <OrderedWork.Equipment.ClipboardCopyFailed>Could not copy equipment sets.</OrderedWork.Equipment.ClipboardCopyFailed>
   <OrderedWork.Equipment.ClipboardCopied>Equipment sets copied from {0}.</OrderedWork.Equipment.ClipboardCopied>
   <OrderedWork.Equipment.ClipboardCopiedOmitted>Equipment sets copied from {0}; skipped {1} missing set(s).</OrderedWork.Equipment.ClipboardCopiedOmitted>
-  <OrderedWork.Equipment.ClipboardPasteFailed>Could not paste equipment sets.</OrderedWork.Equipment.ClipboardPasteFailed>
-  <OrderedWork.Equipment.ClipboardPasted>Equipment sets pasted from {0} to {1}.</OrderedWork.Equipment.ClipboardPasted>
-  <OrderedWork.Equipment.ClipboardPastedOmitted>Equipment sets pasted from {0} to {1}; skipped {2} missing set(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
+  <OrderedWork.Equipment.ClipboardPasteFailed>Could not replace equipment sets.</OrderedWork.Equipment.ClipboardPasteFailed>
+  <OrderedWork.Equipment.ClipboardPasted>Equipment sets replaced from {0} to {1}.</OrderedWork.Equipment.ClipboardPasted>
+  <OrderedWork.Equipment.ClipboardPastedOmitted>Equipment sets replaced from {0} to {1}; skipped {2} missing set(s).</OrderedWork.Equipment.ClipboardPastedOmitted>
   <OrderedWork.Equipment.RoleReadHint>Sets in this role are read top to bottom. Drag to reorder; right-click removes; + assigns another.</OrderedWork.Equipment.RoleReadHint>
   <OrderedWork.Equipment.JobSetHint>The active WorkType set is global; edit it from the WorkType palette.</OrderedWork.Equipment.JobSetHint>
   <OrderedWork.Equipment.Forced>Forced / locked</OrderedWork.Equipment.Forced>
@@ -641,8 +641,8 @@
   <OrderedWork.Equipment.DressingAnchorOverlaps>Overlaps with: {0}</OrderedWork.Equipment.DressingAnchorOverlaps>
   <OrderedWork.Equipment.DressingAnchorConfigure>Configure anchor...</OrderedWork.Equipment.DressingAnchorConfigure>
   <OrderedWork.Equipment.DressingAnchorCopyPage>Copy anchor page</OrderedWork.Equipment.DressingAnchorCopyPage>
-  <OrderedWork.Equipment.DressingAnchorPastePage>Paste anchor page</OrderedWork.Equipment.DressingAnchorPastePage>
-  <OrderedWork.Equipment.DressingAnchorPasteFailed>Could not paste the anchor page.</OrderedWork.Equipment.DressingAnchorPasteFailed>
+  <OrderedWork.Equipment.DressingAnchorPastePage>Replace anchor page</OrderedWork.Equipment.DressingAnchorPastePage>
+  <OrderedWork.Equipment.DressingAnchorPasteFailed>Could not replace the anchor page.</OrderedWork.Equipment.DressingAnchorPasteFailed>
   <OrderedWork.Equipment.DressingAnchorConfigTitle>Dressing anchor configuration</OrderedWork.Equipment.DressingAnchorConfigTitle>
   <OrderedWork.Equipment.DressingAnchorAccept>Accept</OrderedWork.Equipment.DressingAnchorAccept>
   <OrderedWork.Equipment.DressingAnchorDefault>Default</OrderedWork.Equipment.DressingAnchorDefault>

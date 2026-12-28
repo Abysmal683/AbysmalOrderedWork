@@ -67,7 +67,7 @@ namespace OrderedWork.UI
                 new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopy",
                     "Copy sets"), delegate { CopyEquipmentSets(); }),
                 new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPaste",
-                    "Paste sets"), delegate { PasteEquipmentSets(); })
+                    "Replace sets"), delegate { PasteEquipmentSets(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -101,7 +101,7 @@ namespace OrderedWork.UI
             if (pawn == null)
             {
                 Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
-                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                    "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             if (!EquipmentSetClipboard.HasValue)
@@ -114,7 +114,7 @@ namespace OrderedWork.UI
             if (entry == null)
             {
                 Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
-                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                    "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             assignedSetDrag.Cancel();
@@ -128,7 +128,7 @@ namespace OrderedWork.UI
             if (omitted < 0)
             {
                 Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
-                    "Could not paste equipment sets."), MessageTypeDefOf.RejectInput, false);
+                    "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             entry.NormalizePolicy();
@@ -137,10 +137,10 @@ namespace OrderedWork.UI
             InvalidateAddableCache();
             string message = omitted > 0
                 ? string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPastedOmitted",
-                        "Equipment sets pasted from {0} to {1}; skipped {2} missing set(s)."),
+                        "Equipment sets replaced from {0} to {1}; skipped {2} missing set(s)."),
                     EquipmentSetClipboard.SourceLabel, pawn.LabelShort, omitted)
                 : string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasted",
-                    "Equipment sets pasted from {0} to {1}."),
+                    "Equipment sets replaced from {0} to {1}."),
                     EquipmentSetClipboard.SourceLabel, pawn.LabelShort);
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
         }

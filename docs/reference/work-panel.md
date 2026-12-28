@@ -65,7 +65,7 @@ way to fix the specialized stats.
   deselects it.
 - Adding a WorkType from the add popup selects it.
 - Opening the panel selects nothing, so the specialized stats follow hover from
-  the first frame instead of freezing on the first WorkType. Pasting a clipboard
+  the first frame instead of freezing on the first WorkType. Replacing a clipboard
   order (`PasteClipboard`) or applying a preset (`ApplyPreset`) also clears the
   selection and hover; `Recom.` selects the first recommended WorkType.
 - Rows reorder through the shared `UiDragList` drag model: body gap or insertion

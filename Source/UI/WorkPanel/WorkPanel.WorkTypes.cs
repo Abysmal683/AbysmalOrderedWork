@@ -86,7 +86,7 @@ namespace OrderedWork.UI
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
                 true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardTip",
-                    "Copy or paste WorkType order and giver order independently.")))
+                    "Copy or replace WorkType order and giver order independently.")))
             {
                 OpenClipboardMenu();
             }

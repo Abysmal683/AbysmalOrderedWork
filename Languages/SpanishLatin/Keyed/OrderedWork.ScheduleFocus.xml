@@ -4,9 +4,9 @@
   <OrderedWork.ScheduleFocus.Title>Foco</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.Info>El foco hace que el colono haga primero los tipos de trabajo priorizados durante la hora seleccionada y luego siga el orden de trabajo normal. Solo cambia el orden de trabajo de esa hora y nunca edita las prioridades de trabajo originales.</OrderedWork.ScheduleFocus.Info>
   <OrderedWork.ScheduleFocus.CopyHour>Copiar hora</OrderedWork.ScheduleFocus.CopyHour>
-  <OrderedWork.ScheduleFocus.PasteHour>Pegar hora</OrderedWork.ScheduleFocus.PasteHour>
+  <OrderedWork.ScheduleFocus.PasteHour>Reemplazar hora</OrderedWork.ScheduleFocus.PasteHour>
   <OrderedWork.ScheduleFocus.Clipboard>Portapapeles</OrderedWork.ScheduleFocus.Clipboard>
-  <OrderedWork.ScheduleFocus.ClipboardTip>Copia o pega el foco de la hora seleccionada.</OrderedWork.ScheduleFocus.ClipboardTip>
+  <OrderedWork.ScheduleFocus.ClipboardTip>Copia o reemplaza el foco de la hora seleccionada.</OrderedWork.ScheduleFocus.ClipboardTip>
   <OrderedWork.ScheduleFocus.ClearHour>Limpiar hora</OrderedWork.ScheduleFocus.ClearHour>
   <OrderedWork.ScheduleFocus.ClearHourTip>Elimina todo el foco de la hora seleccionada (igual que hacer clic derecho en su celda de hora).</OrderedWork.ScheduleFocus.ClearHourTip>
   <OrderedWork.ScheduleFocus.PrioritiesTip>Arrastra las filas para reordenar prioridades · Clic derecho en una fila: quitar foco · Clic derecho en una celda de hora: limpiar hora</OrderedWork.ScheduleFocus.PrioritiesTip>
@@ -26,8 +26,8 @@
   <OrderedWork.ScheduleFocus.NoCandidates>No hay tipos de trabajo elegibles en la lista de este peón.</OrderedWork.ScheduleFocus.NoCandidates>
   <OrderedWork.ScheduleFocus.Copied>Hora copiada: </OrderedWork.ScheduleFocus.Copied>
   <OrderedWork.ScheduleFocus.ClipboardEmpty>No hay una hora copiada.</OrderedWork.ScheduleFocus.ClipboardEmpty>
-  <OrderedWork.ScheduleFocus.PasteCancelled>No se pegó: ningún tipo de trabajo copiado es válido para este peón.</OrderedWork.ScheduleFocus.PasteCancelled>
-  <OrderedWork.ScheduleFocus.Pasted>Hora pegada: </OrderedWork.ScheduleFocus.Pasted>
+  <OrderedWork.ScheduleFocus.PasteCancelled>Nada reemplazado: ningún tipo de trabajo copiado es válido para este peón.</OrderedWork.ScheduleFocus.PasteCancelled>
+  <OrderedWork.ScheduleFocus.Pasted>Hora reemplazada: </OrderedWork.ScheduleFocus.Pasted>
   <OrderedWork.ScheduleFocus.Omitted>omitidos: </OrderedWork.ScheduleFocus.Omitted>
   <OrderedWork.ScheduleFocus.SavePreset>Guardar preset</OrderedWork.ScheduleFocus.SavePreset>
   <OrderedWork.ScheduleFocus.LoadPreset>Cargar preset de foco</OrderedWork.ScheduleFocus.LoadPreset>
@@ -45,12 +45,12 @@
   <OrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </OrderedWork.ScheduleFocus.ClearedAll>
   <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} horas, {1} trabajos</OrderedWork.ScheduleFocus.ClearedAllFormat>
   <OrderedWork.ScheduleClipboard.Clipboard>Portapapeles</OrderedWork.ScheduleClipboard.Clipboard>
-  <OrderedWork.ScheduleClipboard.ClipboardTip>Copia o pega el horario completo de 24 horas de este peón.</OrderedWork.ScheduleClipboard.ClipboardTip>
+  <OrderedWork.ScheduleClipboard.ClipboardTip>Copia o reemplaza el horario completo de 24 horas de este peón.</OrderedWork.ScheduleClipboard.ClipboardTip>
   <OrderedWork.ScheduleClipboard.CopySchedule>Copiar horario</OrderedWork.ScheduleClipboard.CopySchedule>
-  <OrderedWork.ScheduleClipboard.PasteSchedule>Pegar horario</OrderedWork.ScheduleClipboard.PasteSchedule>
+  <OrderedWork.ScheduleClipboard.PasteSchedule>Reemplazar horario</OrderedWork.ScheduleClipboard.PasteSchedule>
   <OrderedWork.ScheduleClipboard.CopyFailed>No hay horario que copiar.</OrderedWork.ScheduleClipboard.CopyFailed>
   <OrderedWork.ScheduleClipboard.Copied>Horario copiado de {0}.</OrderedWork.ScheduleClipboard.Copied>
   <OrderedWork.ScheduleClipboard.ClipboardEmpty>No hay horario copiado.</OrderedWork.ScheduleClipboard.ClipboardEmpty>
-  <OrderedWork.ScheduleClipboard.PasteFailed>No se pudo pegar el horario.</OrderedWork.ScheduleClipboard.PasteFailed>
-  <OrderedWork.ScheduleClipboard.Pasted>Horario pegado de {0} a {1}.</OrderedWork.ScheduleClipboard.Pasted>
+  <OrderedWork.ScheduleClipboard.PasteFailed>No se pudo reemplazar el horario.</OrderedWork.ScheduleClipboard.PasteFailed>
+  <OrderedWork.ScheduleClipboard.Pasted>Horario reemplazado de {0} a {1}.</OrderedWork.ScheduleClipboard.Pasted>
 </LanguageData>

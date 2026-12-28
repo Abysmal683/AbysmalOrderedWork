@@ -30,21 +30,21 @@ namespace OrderedWork.UI
             {
                 options.Add(new FloatMenuOption(
                     string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteClipboard",
-                        "Paste clipboard from {0} to {1}"), WorkClipboard.SourceLabel, destination),
+                        "Replace clipboard from {0} to {1}"), WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, true, false); }));
             }
             if (WorkClipboard.HasGivers)
             {
                 options.Add(new FloatMenuOption(
                     string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteGivers",
-                        "Paste givers from {0} to {1}"), WorkClipboard.SourceLabel, destination),
+                        "Replace givers from {0} to {1}"), WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, false, true); }));
             }
             if (WorkClipboard.HasWorkTypes && WorkClipboard.HasGivers)
             {
                 options.Add(new FloatMenuOption(
                     string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteBoth",
-                        "Paste WorkTypes + givers from {0} to {1}"),
+                        "Replace WorkTypes + givers from {0} to {1}"),
                         WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, true, true); }));
             }
@@ -112,7 +112,7 @@ namespace OrderedWork.UI
             if (applied == 0)
             {
                 Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteCompatibleNone",
-                    "No compatible WorkTypes to paste."), MessageTypeDefOf.RejectInput, false);
+                    "No compatible WorkTypes to replace."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             string destination = applied == 1 && lastApplied != null
@@ -121,7 +121,7 @@ namespace OrderedWork.UI
                     "{0} pawns"), applied);
             Messages.Message(string.Format(
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.WorkPasted",
-                    "Pasted work clipboard from {0} to {1}."),
+                    "Replaced work clipboard from {0} to {1}."),
                 WorkClipboard.SourceLabel, destination),
                 MessageTypeDefOf.TaskCompletion, false);
         }

@@ -156,7 +156,7 @@ namespace OrderedWork.UI
             if (clipboardWidth > 0f && UiButtonBar.ButtonEllipsis(setsClipboard,
                 OrderedWorkText.T("OrderedWork.Equipment.Clipboard", "Clipboard"), true,
                 OrderedWorkText.T("OrderedWork.Equipment.ClipboardTip",
-                    "Copy or paste this pawn's assigned equipment sets (Mandatory, Emergency and Default).")))
+                    "Copy or replace this pawn's assigned equipment sets (Mandatory, Emergency and Default).")))
             {
                 OpenEquipmentSetClipboardMenu();
             }

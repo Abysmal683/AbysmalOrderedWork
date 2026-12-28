@@ -96,7 +96,7 @@ namespace OrderedWork.Harmony
                 yield return new FloatMenuOption(
                     OrderedWorkText.T(
                         "OrderedWork.Equipment.DressingAnchorPastePage",
-                        "Paste anchor page"),
+                        "Replace anchor page"),
                     delegate
                     {
                         if (!DressingAnchorService.IsAnchor(anchor))
@@ -107,7 +107,7 @@ namespace OrderedWork.Harmony
                         {
                             Messages.Message(OrderedWorkText.T(
                                 "OrderedWork.Equipment.DressingAnchorPasteFailed",
-                                "Could not paste the anchor page."),
+                                "Could not replace the anchor page."),
                                 MessageTypeDefOf.RejectInput, false);
                         }
                     });

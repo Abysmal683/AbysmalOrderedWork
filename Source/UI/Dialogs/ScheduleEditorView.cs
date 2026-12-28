@@ -97,7 +97,7 @@ namespace OrderedWork.UI
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.Clipboard", "Clipboard"),
                 true,
                 OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.ClipboardTip",
-                    "Copy or paste this pawn's complete 24-hour schedule.")))
+                    "Copy or replace this pawn's complete 24-hour schedule.")))
             {
                 OpenScheduleClipboardMenu();
             }
@@ -145,7 +145,7 @@ namespace OrderedWork.UI
                         "OrderedWork.ScheduleClipboard.CopySchedule", "Copy schedule"),
                     delegate { controller.CopySchedule(); }),
                 new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.ScheduleClipboard.PasteSchedule", "Paste schedule"),
+                        "OrderedWork.ScheduleClipboard.PasteSchedule", "Replace schedule"),
                     delegate { controller.PasteSchedule(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));

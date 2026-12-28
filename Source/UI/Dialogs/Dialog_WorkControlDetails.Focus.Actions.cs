@@ -224,12 +224,12 @@ namespace OrderedWork.UI
             if (valid.Count == 0)
             {
                 Messages.Message(T("OrderedWork.ScheduleFocus.PasteCancelled",
-                    "Nothing pasted: no copied WorkType is valid for this pawn."), MessageTypeDefOf.RejectInput, false);
+                    "Nothing replaced: no copied WorkType is valid for this pawn."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
 
             SetFocus(detailFocusHour, valid);
-            string message = T("OrderedWork.ScheduleFocus.Pasted", "Hour pasted: ")
+            string message = T("OrderedWork.ScheduleFocus.Pasted", "Hour replaced: ")
                 + detailFocusHour.ToString("00") + ":00";
             if (omitted > 0)
             {

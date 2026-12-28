@@ -283,7 +283,7 @@ namespace OrderedWork.UI
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
                 T("OrderedWork.ScheduleFocus.Clipboard", "Clipboard"), true,
                 T("OrderedWork.ScheduleFocus.ClipboardTip",
-                    "Copy or paste the selected hour's focus.")))
+                    "Copy or replace the selected hour's focus.")))
             {
                 OpenFocusClipboardMenu();
             }
@@ -326,7 +326,7 @@ namespace OrderedWork.UI
             {
                 new FloatMenuOption(T("OrderedWork.ScheduleFocus.CopyHour", "Copy hour"),
                     delegate { CopyFocusHour(); }),
-                new FloatMenuOption(T("OrderedWork.ScheduleFocus.PasteHour", "Paste hour"),
+                new FloatMenuOption(T("OrderedWork.ScheduleFocus.PasteHour", "Replace hour"),
                     delegate { PasteFocusHour(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));

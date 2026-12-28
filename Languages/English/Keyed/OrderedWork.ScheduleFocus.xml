@@ -4,9 +4,9 @@
   <OrderedWork.ScheduleFocus.Title>Focus</OrderedWork.ScheduleFocus.Title>
   <OrderedWork.ScheduleFocus.Info>Focus makes the colonist do the prioritized WorkTypes first during the selected hour, then follow the normal work order. It only changes that hour and never edits the colonist's vanilla work priorities.</OrderedWork.ScheduleFocus.Info>
   <OrderedWork.ScheduleFocus.CopyHour>Copy hour</OrderedWork.ScheduleFocus.CopyHour>
-  <OrderedWork.ScheduleFocus.PasteHour>Paste hour</OrderedWork.ScheduleFocus.PasteHour>
+  <OrderedWork.ScheduleFocus.PasteHour>Replace hour</OrderedWork.ScheduleFocus.PasteHour>
   <OrderedWork.ScheduleFocus.Clipboard>Clipboard</OrderedWork.ScheduleFocus.Clipboard>
-  <OrderedWork.ScheduleFocus.ClipboardTip>Copy or paste the selected hour's focus.</OrderedWork.ScheduleFocus.ClipboardTip>
+  <OrderedWork.ScheduleFocus.ClipboardTip>Copy or replace the selected hour's focus.</OrderedWork.ScheduleFocus.ClipboardTip>
   <OrderedWork.ScheduleFocus.ClearHour>Clear hour</OrderedWork.ScheduleFocus.ClearHour>
   <OrderedWork.ScheduleFocus.ClearHourTip>Clear all focus for the selected hour (same as right-clicking its hour cell).</OrderedWork.ScheduleFocus.ClearHourTip>
   <OrderedWork.ScheduleFocus.PrioritiesTip>Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour</OrderedWork.ScheduleFocus.PrioritiesTip>
@@ -26,8 +26,8 @@
   <OrderedWork.ScheduleFocus.NoCandidates>No eligible WorkTypes in this pawn's work list.</OrderedWork.ScheduleFocus.NoCandidates>
   <OrderedWork.ScheduleFocus.Copied>Hour copied: </OrderedWork.ScheduleFocus.Copied>
   <OrderedWork.ScheduleFocus.ClipboardEmpty>No copied hour focus.</OrderedWork.ScheduleFocus.ClipboardEmpty>
-  <OrderedWork.ScheduleFocus.PasteCancelled>Nothing pasted: no copied WorkType is valid for this pawn.</OrderedWork.ScheduleFocus.PasteCancelled>
-  <OrderedWork.ScheduleFocus.Pasted>Hour pasted: </OrderedWork.ScheduleFocus.Pasted>
+  <OrderedWork.ScheduleFocus.PasteCancelled>Nothing replaced: no copied WorkType is valid for this pawn.</OrderedWork.ScheduleFocus.PasteCancelled>
+  <OrderedWork.ScheduleFocus.Pasted>Hour replaced: </OrderedWork.ScheduleFocus.Pasted>
   <OrderedWork.ScheduleFocus.Omitted>omitted: </OrderedWork.ScheduleFocus.Omitted>
   <OrderedWork.ScheduleFocus.SavePreset>Save preset</OrderedWork.ScheduleFocus.SavePreset>
   <OrderedWork.ScheduleFocus.LoadPreset>Load focus preset</OrderedWork.ScheduleFocus.LoadPreset>
@@ -45,12 +45,12 @@
   <OrderedWork.ScheduleFocus.ClearedAll>All focus cleared: </OrderedWork.ScheduleFocus.ClearedAll>
   <OrderedWork.ScheduleFocus.ClearedAllFormat>{0} hours, {1} entries</OrderedWork.ScheduleFocus.ClearedAllFormat>
   <OrderedWork.ScheduleClipboard.Clipboard>Clipboard</OrderedWork.ScheduleClipboard.Clipboard>
-  <OrderedWork.ScheduleClipboard.ClipboardTip>Copy or paste this pawn's complete 24-hour schedule.</OrderedWork.ScheduleClipboard.ClipboardTip>
+  <OrderedWork.ScheduleClipboard.ClipboardTip>Copy or replace this pawn's complete 24-hour schedule.</OrderedWork.ScheduleClipboard.ClipboardTip>
   <OrderedWork.ScheduleClipboard.CopySchedule>Copy schedule</OrderedWork.ScheduleClipboard.CopySchedule>
-  <OrderedWork.ScheduleClipboard.PasteSchedule>Paste schedule</OrderedWork.ScheduleClipboard.PasteSchedule>
+  <OrderedWork.ScheduleClipboard.PasteSchedule>Replace schedule</OrderedWork.ScheduleClipboard.PasteSchedule>
   <OrderedWork.ScheduleClipboard.CopyFailed>No timetable schedule to copy.</OrderedWork.ScheduleClipboard.CopyFailed>
   <OrderedWork.ScheduleClipboard.Copied>Schedule copied from {0}.</OrderedWork.ScheduleClipboard.Copied>
   <OrderedWork.ScheduleClipboard.ClipboardEmpty>No copied schedule.</OrderedWork.ScheduleClipboard.ClipboardEmpty>
-  <OrderedWork.ScheduleClipboard.PasteFailed>Could not paste the schedule.</OrderedWork.ScheduleClipboard.PasteFailed>
-  <OrderedWork.ScheduleClipboard.Pasted>Schedule pasted from {0} to {1}.</OrderedWork.ScheduleClipboard.Pasted>
+  <OrderedWork.ScheduleClipboard.PasteFailed>Could not replace the schedule.</OrderedWork.ScheduleClipboard.PasteFailed>
+  <OrderedWork.ScheduleClipboard.Pasted>Schedule replaced from {0} to {1}.</OrderedWork.ScheduleClipboard.Pasted>
 </LanguageData>

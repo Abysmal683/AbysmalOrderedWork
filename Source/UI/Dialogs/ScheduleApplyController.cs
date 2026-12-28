@@ -76,12 +76,12 @@ namespace OrderedWork.UI
             {
                 Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
                     "OrderedWork.ScheduleClipboard.PasteFailed",
-                    "Could not paste the schedule."), MessageTypeDefOf.RejectInput, false);
+                    "Could not replace the schedule."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             Messages.Message(string.Format(OrderedWork.Localization.OrderedWorkText.T(
                     "OrderedWork.ScheduleClipboard.Pasted",
-                    "Schedule pasted from {0} to {1}."),
+                    "Schedule replaced from {0} to {1}."),
                 ScheduleClipboard.SourceLabel, target?.LabelShort ?? ""),
                 MessageTypeDefOf.TaskCompletion, false);
         }

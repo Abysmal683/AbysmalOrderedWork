@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-25** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367; the user approved the equipment cell color result (“aprobado se ve muy lindo”); measures-aesthetics T4 clamps Equipment Editor and picker/material dialogs to screen bounds with shared row caps; suite 370; clipboard-scheduler-equipment T2 adds the session-only `Clipboard` button beside the `Sets` title with `Copy sets`/`Paste sets`; suite 518).
+Last reviewed: **2026-12-25** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367; the user approved the equipment cell color result (“aprobado se ve muy lindo”); measures-aesthetics T4 clamps Equipment Editor and picker/material dialogs to screen bounds with shared row caps; suite 370; clipboard-scheduler-equipment T2 adds the session-only `Clipboard` button beside the `Sets` title with `Copy sets`/`Replace sets`; suite 518).
 
 ## Open it
 
@@ -38,23 +38,23 @@ Last reviewed: **2026-12-25** (measures-aesthetics T5/T6: quality color backgrou
 - **Summary**: effects of the currently worn apparel only.
 - **Sets**: assigned sets by role. `Job` lists every WorkType with an assigned
   set; the current WorkType is marked `Active`. A `Clipboard` button sits beside
-  the `Sets` title; open it to `Copy sets` from the current colonist or `Paste sets`
+  the `Sets` title; open it to `Copy sets` from the current colonist or `Replace sets`
   onto the current colonist (described below).
 - **Inventory**: Required and Personal (Actual) views, described below.
 
-## Copy and paste sets
+## Copy and replace sets
 
 1. Select the source colonist and open `Details` → `Equipment`.
 2. Click `Clipboard` beside `Sets` and choose `Copy sets`.
 3. Select the target colonist, open `Details` → `Equipment`, and choose
-   `Clipboard` → `Paste sets`.
+   `Clipboard` → `Replace sets`.
 
 Copy captures the Mandatory, Emergency and Default (Principal) role lists with
 their order; it does not copy WorkType assignments because that map is global and
-shared. Paste replaces those three role lists on the open colonist exactly,
+shared. Replace overwrites those three role lists on the open colonist exactly,
 including clearing a role when the copied role list is empty. Only set ids that
 still exist in the local set list are applied; missing/dangling ids are skipped
-in order and the localized copy/paste message names the source/target and the
+in order and the localized copy/replace message names the source/target and the
 omitted count when any were skipped. The clipboard lives only for the current
 session and never changes set definitions, the local library, inventory
 overrides, other pawns, or the shared WorkType→set map.

@@ -157,7 +157,7 @@ via `ResolveNormalZoneOverrideSwitch`/`ToggleNormalZoneLink`) laid out horizonta
 **Zones** button (`OrderedWork.Zone.Open`/`OpenTip`; `ZoneManagerMetrics.DetailsZoneRowWidths`,
 `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`) that opens `Dialog_ZoneManager(detailZoneMap)`
 for the selected/pawn map and is disabled without a map (B3 removed the Zones button from the
-Work Control top bar and the Equipment details action row), plus `Clipboard` copy/paste of the
+Work Control top bar and the Equipment details action row), plus `Clipboard` copy/replace of the
 shared normal zone + per-map overrides + safe per-map config, and the directly visible
 whole-pawn two-phase `Reset overrides` (resets every override of the pawn keeping the shared
 base). Normal zones use the linked model: one per-pawn shared assignment
@@ -614,7 +614,7 @@ Dressing anchor configuration and navigation:
 - `Default` applies the global default radius and an explicit standard all-WorkTypes set, then closes;
 - X/Esc discards the draft and restores the previous configuration;
 - right-click any anchor → `Configure anchor...`; on an inactive anchor it activates and opens the dialog;
-- right-click an active anchor → `Copy anchor page`; `Paste anchor page` applies radius and WorkTypes to another anchor;
+- right-click an active anchor → `Copy anchor page`; `Replace anchor page` replaces the target anchor's radius and WorkTypes with the copied page;
 - `Search anchors...` opens a searchable panel using the anchor label, WorkTypes and position; rows show the live building icon, a tooltip and a border, and selecting one jumps to it;
 - `Next active anchor` cycles through active anchors and wraps to the first.
 

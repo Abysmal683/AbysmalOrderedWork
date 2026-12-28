@@ -199,7 +199,7 @@ PawnWorkOrder (per-pawn linked model, schema 10)
   unrestricted), neutralized on area deletion and pruned on dead/destroyed pawns and removed
   maps. Effective enabled is per-pawn per-map `PawnSafeZoneList.enabledOverride` (Inherit
   follows effective map enabled: unlinked override `enabledDefault`, else shared default).
-  The Details `Clipboard` is session-only (`PawnZoneClipboard`) and copies/pastes a pawn's
+  The Details `Clipboard` is session-only (`PawnZoneClipboard`) and copies/replaces a pawn's
   full zone config (shared normal-zone assignment, per-map normal-zone overrides, per-map
   own safe lists with `enabledOverride`), keeping `safeZoneRestore` and applying the
   effective normal zone live; the Details whole-pawn `Reset overrides` button resets every

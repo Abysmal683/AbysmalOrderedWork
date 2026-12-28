@@ -158,7 +158,7 @@ namespace OrderedWork.UI
                 T("OrderedWork.Zone.Clipboard", "Clipboard"),
                 pawn != null,
                 T("OrderedWork.Zone.ClipboardTip",
-                    "Copy or paste the full zone configuration of this pawn: per-map normal zone bindings, per-map own safe-zone lists and per-map enabled overrides.")))
+                    "Copy or replace the full zone configuration of this pawn: per-map normal zone bindings, per-map own safe-zone lists and per-map enabled overrides.")))
             {
                 OpenZoneClipboardMenu();
             }

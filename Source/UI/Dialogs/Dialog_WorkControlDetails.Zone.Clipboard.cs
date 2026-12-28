@@ -23,12 +23,12 @@ namespace OrderedWork.UI
             if (PawnZoneClipboard.HasValue)
             {
                 options.Add(new FloatMenuOption(T("OrderedWork.Zone.PasteConfig",
-                    "Paste zone config"), delegate { PasteZoneConfig(); }));
+                    "Replace zone config"), delegate { PasteZoneConfig(); }));
             }
             else
             {
                 options.Add(new FloatMenuOption(T("OrderedWork.Zone.PasteConfig",
-                    "Paste zone config"), null));
+                    "Replace zone config"), null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -116,7 +116,7 @@ namespace OrderedWork.UI
             RefreshZoneAssignmentForMap();
             NotifyPawnSafeZoneChanged();
             Messages.Message(string.Format(T("OrderedWork.Zone.PasteDone",
-                "Zone configuration pasted to {0}."), pawn.LabelShort),
+                "Zone configuration replaced on {0}."), pawn.LabelShort),
                 MessageTypeDefOf.TaskCompletion, false);
         }
     }

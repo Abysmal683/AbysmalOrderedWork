@@ -9447,10 +9447,138 @@ namespace OrderedWork.Tests
                 "<OrderedWork.ScheduleClipboard.CopySchedule>",
                 "</OrderedWork.ScheduleClipboard.CopySchedule>").Substring(
                     "<OrderedWork.ScheduleClipboard.CopySchedule>".Length));
-            AssertEqual("Paste schedule", Between(english,
+            AssertEqual("Replace schedule", Between(english,
                 "<OrderedWork.ScheduleClipboard.PasteSchedule>",
                 "</OrderedWork.ScheduleClipboard.PasteSchedule>").Substring(
                     "<OrderedWork.ScheduleClipboard.PasteSchedule>".Length));
+            AssertClipboardWordingParity(root);
+        }
+
+        private static void AssertClipboardWordingParity(string root)
+        {
+            string[] orderedWorkKeys =
+            {
+                "OrderedWork.Common.ClipboardTip",
+                "OrderedWork.Common.PasteWorkTypes",
+                "OrderedWork.Common.PasteGivers",
+                "OrderedWork.Common.PasteBoth",
+                "OrderedWork.Common.PasteCompatibleNone",
+                "OrderedWork.Common.PasteGiversNone",
+                "OrderedWork.Common.ClipboardPasted",
+                "OrderedWork.WorkControl.WorkCopied",
+                "OrderedWork.WorkControl.PasteClipboard",
+                "OrderedWork.WorkControl.PasteGivers",
+                "OrderedWork.WorkControl.PasteBoth",
+                "OrderedWork.WorkControl.PastePawnCount",
+                "OrderedWork.WorkControl.PasteCompatibleNone",
+                "OrderedWork.WorkControl.WorkPasted",
+                "OrderedWork.Zone.Clipboard",
+                "OrderedWork.Zone.ClipboardTip",
+                "OrderedWork.Zone.CopyConfig",
+                "OrderedWork.Zone.PasteConfig",
+                "OrderedWork.Zone.CopyDone",
+                "OrderedWork.Zone.PasteDone",
+                "OrderedWork.Zone.ClipboardEmpty",
+                "OrderedWork.Equipment.Clipboard",
+                "OrderedWork.Equipment.ClipboardTip",
+                "OrderedWork.Equipment.ClipboardCopy",
+                "OrderedWork.Equipment.ClipboardPaste",
+                "OrderedWork.Equipment.ClipboardEmpty",
+                "OrderedWork.Equipment.ClipboardCopyFailed",
+                "OrderedWork.Equipment.ClipboardCopied",
+                "OrderedWork.Equipment.ClipboardCopiedOmitted",
+                "OrderedWork.Equipment.ClipboardPasteFailed",
+                "OrderedWork.Equipment.ClipboardPasted",
+                "OrderedWork.Equipment.ClipboardPastedOmitted",
+                "OrderedWork.Equipment.DressingAnchorCopyPage",
+                "OrderedWork.Equipment.DressingAnchorPastePage",
+                "OrderedWork.Equipment.DressingAnchorPasteFailed"
+            };
+            string[] scheduleFocusKeys =
+            {
+                "OrderedWork.ScheduleFocus.CopyHour",
+                "OrderedWork.ScheduleFocus.PasteHour",
+                "OrderedWork.ScheduleFocus.Clipboard",
+                "OrderedWork.ScheduleFocus.ClipboardTip",
+                "OrderedWork.ScheduleFocus.Copied",
+                "OrderedWork.ScheduleFocus.ClipboardEmpty",
+                "OrderedWork.ScheduleFocus.PasteCancelled",
+                "OrderedWork.ScheduleFocus.Pasted",
+                "OrderedWork.ScheduleFocus.CopyEmpty",
+                "OrderedWork.ScheduleClipboard.Clipboard",
+                "OrderedWork.ScheduleClipboard.ClipboardTip",
+                "OrderedWork.ScheduleClipboard.CopySchedule",
+                "OrderedWork.ScheduleClipboard.PasteSchedule",
+                "OrderedWork.ScheduleClipboard.CopyFailed",
+                "OrderedWork.ScheduleClipboard.Copied",
+                "OrderedWork.ScheduleClipboard.ClipboardEmpty",
+                "OrderedWork.ScheduleClipboard.PasteFailed",
+                "OrderedWork.ScheduleClipboard.Pasted"
+            };
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                Dictionary<string, string> files = new Dictionary<string, string>
+                {
+                    { "OrderedWork.xml", string.Join("\n", orderedWorkKeys) },
+                    { "OrderedWork.ScheduleFocus.xml", string.Join("\n", scheduleFocusKeys) }
+                };
+                foreach (KeyValuePair<string, string> file in files)
+                {
+                    string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                        "Keyed", file.Key));
+                    foreach (string key in file.Value.Split('\n'))
+                    {
+                        string start = "<" + key + ">";
+                        string end = "</" + key + ">";
+                        Assert(loc.IndexOf(start, StringComparison.Ordinal) >= 0,
+                            "clipboard wording parity " + language + " defines " + key);
+                        string value = Between(loc, start, end).Substring(start.Length);
+                        string legacy = language == "English" ? "paste" : "peg";
+                        Assert(value.IndexOf(legacy, StringComparison.OrdinalIgnoreCase) < 0,
+                            "clipboard wording " + language + " still says " + legacy
+                                + " for " + key + ": " + value);
+                    }
+                }
+            }
+            string[] sourceFiles =
+            {
+                "Source/UI/WorkPanel/WorkPanel.Actions.cs",
+                "Source/UI/WorkPanel/WorkPanel.WorkTypes.cs",
+                "Source/UI/MainTab/WorkControlRows.Clipboard.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Focus.Actions.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Zone.Normal.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Zone.Clipboard.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.cs",
+                "Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Helpers.cs",
+                "Source/UI/Dialogs/ScheduleEditorView.cs",
+                "Source/UI/Dialogs/ScheduleApplyController.cs",
+                "Source/Harmony/DressingAnchorGizmoPatch.cs"
+            };
+            string[] legacySourceFragments =
+            {
+                "\"Paste ",
+                "\"Pasted ",
+                "\"Copy or paste ",
+                "\"No compatible WorkTypes to paste.\"",
+                "\"No compatible giver orders to paste.\"",
+                "\"Could not paste ",
+                "\"Nothing pasted:",
+                "\"Hour pasted:",
+                "\"Work clipboard pasted.",
+                "\"Equipment sets pasted ",
+                "\"Schedule pasted ",
+                "\"Zone configuration pasted "
+            };
+            foreach (string relative in sourceFiles)
+            {
+                string source = File.ReadAllText(Path.Combine(root, relative));
+                foreach (string legacy in legacySourceFragments)
+                {
+                    Assert(source.IndexOf(legacy, StringComparison.Ordinal) < 0,
+                        "clipboard source fallback still says paste in " + relative + ": " + legacy);
+                }
+            }
         }
 
         private static void TestEquipmentSetClipboardCapture()
@@ -9701,7 +9829,7 @@ namespace OrderedWork.Tests
                 "<OrderedWork.Equipment.ClipboardCopy>",
                 "</OrderedWork.Equipment.ClipboardCopy>").Substring(
                     "<OrderedWork.Equipment.ClipboardCopy>".Length));
-            AssertEqual("Paste sets", Between(english,
+            AssertEqual("Replace sets", Between(english,
                 "<OrderedWork.Equipment.ClipboardPaste>",
                 "</OrderedWork.Equipment.ClipboardPaste>").Substring(
                     "<OrderedWork.Equipment.ClipboardPaste>".Length));
