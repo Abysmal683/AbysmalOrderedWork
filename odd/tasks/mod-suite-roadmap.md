@@ -2,6 +2,7 @@
 
 Status: Planning — decisions recorded; Security implementation next, Medical last; no code yet. Documentation-only planning task.
 Related: `odd/tasks/core-extraction-evaluation.md` (full Core extraction evaluation and module ownership table), `odd/tasks/hide-work-schedule-tabs.md` (new hide-vanilla-tabs task), `odd/tasks/defend-zone-assigner.md` (moved to future Security mod), `odd/tasks/safe-zone-assigner.md`, `odd/tasks/module-master-switches.md`, `docs/how-to/change-safety.md`
+Related plan: `odd/tasks/mod-suite-extraction-and-ui-plan.md` (SecuritySuite identity/scope, safe-zone extraction, UI tab hosting, Clothes evaluation, LFS compatibility, open decisions)
 
 ## Suite decisions
 
