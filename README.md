@@ -1,6 +1,8 @@
-# Ordered Work
+# Abysmal Ordered Work
 
-Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and WorkGivers, supports split/merge editing, and adds per-pawn Work Control, schedule presets, hourly focus, zones and an Equipment system.
+Abysmal Ordered Work is a RimWorld 1.7 work-management mod. It orders WorkTypes and WorkGivers, supports split/merge editing, and adds per-pawn Work Control, schedule presets, hourly focus, zones and an Equipment system.
+
+**Display name note:** public display name is **Abysmal Ordered Work**; the packageId `Abysmal683.OrderedWork`, assemblies, namespaces, save fields and `Config/OrderedWork` paths remain `OrderedWork`/`Abysmal683.OrderedWork` for compatibility. The stable baseline tag `v0.3.0` marks 0.3.0 before the rename/suite work.
 
 **Current state (2026-12-29):** version 0.3.0 is the first functional release version (alpha suffix dropped). All previously implemented features are runtime-confirmed by the user with no issues observed; on 2026-12-29 the owner explicitly confirmed the Scheduler and Equipment clipboards and the WorkType display-language fix working in-game, and confirmed the latest DLL validation generally (covering the hidden-WorkType reference reset and Emergency equipment intent API build compatibility; external-caller auto-dress remains a future Security-integration scenario, not an invented itemized test). `odd/tasks/clipboard-scheduler-equipment.md` is closed, `odd/tasks/worktype-label-language.md` is closed and `odd/tasks/emergency-equipment-intent-api.md` is recorded as implemented/owner-confirmed latest DLL with external-caller auto-dress verification deferred to the future Security integration; `odd/tasks/clothing-equipment.md` is closed. Remaining task docs are future/external only: [defend-zone-assigner.md](odd/tasks/defend-zone-assigner.md) (future idea, not planned) and `odd/tasks/steam-workshop-assets.md` (user-owned Steam Workshop assets). The missing `OrderedWork.Config.Common.Cancel` localization key (Config Mod → WorkTypes → Split → edit existing split → Cancel) is recorded as fixed in EN/ES/ES-LatAm, with localization verification extended to scan `ConfigText(...)`/local `T(...)` references. Automated state is now suite **524/524**, build 0 warnings / 0 errors, localization 0/0.
 
@@ -81,8 +83,8 @@ Full documentation map: [docs/README.md](docs/README.md).
 ## Quick install
 
 1. Install Abysmal Framework **0.2.0 or later** (`packageId` `Abysmal683.AbysmalFramework`) at `RimWorld/Mods/AbysmalFramework` with its own `Assemblies/Abysmal.Framework.dll` (Slice 2 requires 0.2.0+).
-2. Copy this folder to `RimWorld/Mods/OrderedWork`.
-3. Enable Abysmal Framework and Ordered Work, with Ordered Work after work-related mods (the framework is loaded first via `modDependencies` and `loadAfter`).
+2. Copy this folder to `RimWorld/Mods/AbysmalOrderedWork`.
+3. Enable Abysmal Framework and Abysmal Ordered Work, with Abysmal Ordered Work after work-related mods (the framework is loaded first via `modDependencies` and `loadAfter`).
 4. Back up the save before enabling.
 
 ## Build and test

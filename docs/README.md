@@ -7,7 +7,7 @@ verified: a783b58
 status: current
 ---
 
-# Ordered Work documentation map
+# Abysmal Ordered Work documentation map
 
 > Note: Documentation in this repository is AI-authored (el Gentleman) under the direction and review of the project owner (Abysmal683).
 
