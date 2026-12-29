@@ -2,6 +2,7 @@ using System;
 using OrderedWork.Core;
 using UnityEngine;
 using Verse;
+using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI.Layout
 {

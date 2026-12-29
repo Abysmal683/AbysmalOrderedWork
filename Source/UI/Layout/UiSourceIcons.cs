@@ -4,6 +4,7 @@ using System.Linq;
 using OrderedWork.Services;
 using UnityEngine;
 using Verse;
+using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI.Layout
 {

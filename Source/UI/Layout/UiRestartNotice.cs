@@ -3,6 +3,7 @@ using OrderedWork.Core;
 using OrderedWork.Localization;
 using UnityEngine;
 using Verse;
+using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI.Layout
 {

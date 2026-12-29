@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using OrderedWork.Core;
 using Verse;
+using Abysmal.Framework.Core;
 
 namespace OrderedWork.Config
 {

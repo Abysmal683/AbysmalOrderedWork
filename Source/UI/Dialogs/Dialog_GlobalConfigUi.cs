@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OrderedWork.Core;
 using OrderedWork.Localization;
 using OrderedWork.UI.Layout;
+using Abysmal.Framework.Core;
 
 namespace OrderedWork.UI
 {

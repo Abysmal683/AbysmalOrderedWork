@@ -10,4 +10,10 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <NoWarn>$(NoWarn);CA1711;CA1000</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Abysmal.Framework">
+      <HintPath>..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
 </Project>

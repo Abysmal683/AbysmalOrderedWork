@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Abysmal.Framework.Core;
+using Abysmal.Framework.UI.Layout;
 using OrderedWork.Core;
 using OrderedWork.Config;
 using OrderedWork.Data;
@@ -937,10 +939,12 @@ namespace OrderedWork.Tests
                 "SaveNameRules.cs");
             string tagRulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
                 "WorkTypeClothingTagRules.cs");
-            Assert(File.Exists(autoRulesPath) && File.Exists(saveNamePath)
-                    && File.Exists(tagRulesPath),
+            Assert(File.Exists(autoRulesPath) && File.Exists(tagRulesPath),
                 "Batch 1 pure Core rule files exist");
-            foreach (string path in new[] { autoRulesPath, saveNamePath, tagRulesPath })
+            Assert(!File.Exists(saveNamePath),
+                "SaveNameRules duplicate is deleted after framework move");
+            AssertEqual("Abysmal.Framework", typeof(SaveNameRules).Assembly.GetName().Name);
+            foreach (string path in new[] { autoRulesPath, tagRulesPath })
             {
                 string core = File.ReadAllText(path);
                 Assert(core.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
@@ -14557,38 +14561,32 @@ namespace OrderedWork.Tests
             Func<string, string> read = relative => File.ReadAllText(
                 Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
 
-            string spacing = read("Source/UI/Layout/UiSpacing.cs");
-            string[] constants =
-            {
-                "public const float Micro = 2f;",
-                "public const float Pad = 4f;",
-                "public const float Gap = 4f;",
-                "public const float RowPadding = 6f;",
-                "public const float PanelPadding = 6f;",
-                "public const float Small = 8f;",
-                "public const float Medium = 10f;",
-                "public const float MediumLarge = 12f;",
-                "public const float LargeGap = 14f;",
-                "public const float Large = 16f;",
-                "public const float XLarge = 18f;",
-                "public const float RowHeight = 28f;",
-                "public const float RowGap = 4f;",
-                "public const int MaxVisibleRows = 10;",
-                "public const float CompactRowHeight = 20f;",
-                "public const float SectionBodyOffset = 22f;",
-                "public const float ControlHeight = 24f;",
-                "public const float LeftColumnRatio = 0.22f;",
-                "public const float IconSmall = 16f;",
-                "public const float IconMedium = 20f;",
-                "public const float IconLarge = 24f;",
-                "public const float EllipsisSlack = 13f;",
-                "public static float FitLabelWidth(float measuredWidth, float maxWidth)"
-            };
-            foreach (string expected in constants)
-            {
-                Assert(spacing.IndexOf(expected, StringComparison.Ordinal) >= 0,
-                    "UiSpacing keeps: " + expected);
-            }
+            Assert(!File.Exists(Path.Combine(root, "Source", "UI", "Layout", "UiSpacing.cs")),
+                "UiSpacing duplicate is deleted after framework move");
+            AssertEqual("Abysmal.Framework", typeof(UiSpacing).Assembly.GetName().Name);
+            AssertEqualFloat(2f, UiSpacing.Micro);
+            AssertEqualFloat(4f, UiSpacing.Pad);
+            AssertEqualFloat(4f, UiSpacing.Gap);
+            AssertEqualFloat(6f, UiSpacing.RowPadding);
+            AssertEqualFloat(6f, UiSpacing.PanelPadding);
+            AssertEqualFloat(8f, UiSpacing.Small);
+            AssertEqualFloat(10f, UiSpacing.Medium);
+            AssertEqualFloat(12f, UiSpacing.MediumLarge);
+            AssertEqualFloat(14f, UiSpacing.LargeGap);
+            AssertEqualFloat(16f, UiSpacing.Large);
+            AssertEqualFloat(18f, UiSpacing.XLarge);
+            AssertEqualFloat(28f, UiSpacing.RowHeight);
+            AssertEqualFloat(4f, UiSpacing.RowGap);
+            AssertEqual(10, UiSpacing.MaxVisibleRows);
+            AssertEqualFloat(20f, UiSpacing.CompactRowHeight);
+            AssertEqualFloat(22f, UiSpacing.SectionBodyOffset);
+            AssertEqualFloat(24f, UiSpacing.ControlHeight);
+            AssertEqualFloat(0.22f, UiSpacing.LeftColumnRatio);
+            AssertEqualFloat(16f, UiSpacing.IconSmall);
+            AssertEqualFloat(20f, UiSpacing.IconMedium);
+            AssertEqualFloat(24f, UiSpacing.IconLarge);
+            AssertEqualFloat(13f, UiSpacing.EllipsisSlack);
+            AssertEqualFloat(24f, UiSpacing.FitLabelWidth(10f, 100f));
 
             Assert(read("Source/UI/Layout/UiRows.cs")
                     .IndexOf("gap = UiSpacing.RowGap", StringComparison.Ordinal) >= 0,
@@ -15014,8 +15012,11 @@ namespace OrderedWork.Tests
                 "worktype border color evaluation reads the live tint registry");
             Assert(colorRules.IndexOf("UiColors.Overcap", StringComparison.Ordinal) < 0,
                 "worktype border colors no longer bypass the tint palette");
-            string uiColors = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
-                "UiColors.cs"));
+            Assert(!File.Exists(Path.Combine(root, "Source", "UI", "Layout", "UiColors.cs")),
+                "UiColors duplicate is deleted after framework move");
+            string frameworkLayout = Path.Combine(Path.GetDirectoryName(root),
+                "AbysmalFramework", "Source", "UI", "Layout");
+            string uiColors = File.ReadAllText(Path.Combine(frameworkLayout, "UiColors.cs"));
             Assert(uiColors.IndexOf("Overcap", StringComparison.Ordinal) < 0,
                 "the replaced hardcoded overcap color constant is removed");
 
@@ -18229,15 +18230,15 @@ namespace OrderedWork.Tests
             Assert(!reserved.IsValid && reserved.Error == SaveNameError.ReservedDeviceName,
                 "reserved device name rejected");
 
-            AssertEqual("OrderedWork.Name.Error.Empty",
+            AssertEqual("Abysmal.Framework.Name.Error.Empty",
                 SaveNameFieldRules.ErrorKey(SaveNameError.Empty));
-            AssertEqual("OrderedWork.Name.Error.ControlCharacter",
+            AssertEqual("Abysmal.Framework.Name.Error.ControlCharacter",
                 SaveNameFieldRules.ErrorKey(SaveNameError.ControlCharacter));
-            AssertEqual("OrderedWork.Name.Error.InvalidCharacter",
+            AssertEqual("Abysmal.Framework.Name.Error.InvalidCharacter",
                 SaveNameFieldRules.ErrorKey(SaveNameError.InvalidCharacter));
-            AssertEqual("OrderedWork.Name.Error.ReservedDeviceName",
+            AssertEqual("Abysmal.Framework.Name.Error.ReservedDeviceName",
                 SaveNameFieldRules.ErrorKey(SaveNameError.ReservedDeviceName));
-            AssertEqual("OrderedWork.Name.Error.TrailingDotOrSpace",
+            AssertEqual("Abysmal.Framework.Name.Error.TrailingDotOrSpace",
                 SaveNameFieldRules.ErrorKey(SaveNameError.TrailingDotOrSpace));
             AssertEqual("", SaveNameFieldRules.ErrorKey(SaveNameError.None));
         }
@@ -18255,18 +18256,25 @@ namespace OrderedWork.Tests
             string exportConflictPath = Path.Combine(dialogs, "Dialog_EquipmentSetExportConflict.cs");
             string transferPath = Path.Combine(dialogs, "Dialog_EquipmentSetTransfer.cs");
             string editorPath = Path.Combine(dialogs, "Dialog_EquipmentEditor.cs");
-            string nameFieldPath = Path.Combine(layout, "UiNameField.cs");
-            string validationPath = Path.Combine(layout, "UiValidation.cs");
+            string frameworkLayout = Path.Combine(Path.GetDirectoryName(root),
+                "AbysmalFramework", "Source", "UI", "Layout");
+            string nameFieldPath = Path.Combine(frameworkLayout, "UiNameField.cs");
+            string validationPath = Path.Combine(frameworkLayout, "UiValidation.cs");
             string presetPath = Path.Combine(layout, "UiPresetDialog.cs");
             foreach (string path in new[]
             {
                 nameDialogPath, loadDialogPath, pickerPath, importNamePath,
                 replaceConfirmPath, exportConflictPath, transferPath, editorPath,
-                nameFieldPath, validationPath, presetPath
+                presetPath
             })
             {
                 Assert(File.Exists(path), "transfer UI file exists: " + path);
             }
+            Assert(File.Exists(nameFieldPath) && File.Exists(validationPath),
+                "framework shared name field sources exist");
+            Assert(!File.Exists(Path.Combine(layout, "UiNameField.cs"))
+                    && !File.Exists(Path.Combine(layout, "UiValidation.cs")),
+                "shared name field duplicates are deleted after framework move");
 
             string nameDialog = File.ReadAllText(nameDialogPath);
             string loadDialog = File.ReadAllText(loadDialogPath);
@@ -18299,13 +18307,17 @@ namespace OrderedWork.Tests
             Assert(exportConflict.IndexOf("absorbInputAroundWindow = true", StringComparison.Ordinal) >= 0
                     && exportConflict.IndexOf("OrderedWork.Equipment.Export.ConflictMessage", StringComparison.Ordinal) >= 0,
                 "export conflict modal blocks background input and names the conflict");
-            Assert(validation.IndexOf("SaveNameRules.Validate", StringComparison.Ordinal) >= 0
+            Assert(validation.IndexOf("namespace Abysmal.Framework.UI.Layout",
+                            StringComparison.Ordinal) >= 0
+                    && validation.IndexOf("SaveNameRules.Validate", StringComparison.Ordinal) >= 0
                     && validation.IndexOf("SaveNameFieldRules", StringComparison.Ordinal) >= 0,
-                "shared name validation widget rules call SaveNameRules");
-            Assert(nameField.IndexOf("UiColors.SafeZoneInvalid", StringComparison.Ordinal) >= 0
+                "shared framework name validation rules call SaveNameRules");
+            Assert(nameField.IndexOf("namespace Abysmal.Framework.UI.Layout",
+                            StringComparison.Ordinal) >= 0
+                    && nameField.IndexOf("UiColors.SafeZoneInvalid", StringComparison.Ordinal) >= 0
                     && nameField.IndexOf("UiBorder.Draw", StringComparison.Ordinal) >= 0
                     && nameField.IndexOf("Messages.Message", StringComparison.Ordinal) >= 0,
-                "shared name field draws a red invalid border and temporary message");
+                "shared framework name field draws a red invalid border and temporary message");
             Assert(preset.IndexOf("UiNameField.Draw", StringComparison.Ordinal) >= 0
                     && preset.IndexOf("bool invalid = false", StringComparison.Ordinal) >= 0,
                 "UiPresetDialog reuses the shared name field component");
