@@ -108,4 +108,4 @@ Historical material lives under [docs/explanation/archive](docs/explanation/arch
 
 ## License and contributing
 
-Abysmal Ordered Work is released under the [MIT License](LICENSE) (code and assets), copyright 2026 Abysmal683. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). The public repository is [Abysmal683/OrderedWork](https://github.com/Abysmal683/OrderedWork) (the GitHub repository has not been renamed; renaming it to `AbysmalOrderedWork` is pending owner decision).
+Abysmal Ordered Work is released under the [MIT License](LICENSE) (code and assets), copyright 2026 Abysmal683. Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). The public repository is [Abysmal683/AbysmalOrderedWork](https://github.com/Abysmal683/AbysmalOrderedWork) (the GitHub repository is named `AbysmalOrderedWork`; the local workspace folder rename is still pending the active-workspace lock).

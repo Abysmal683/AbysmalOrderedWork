@@ -8,7 +8,7 @@ English publish checklist for the Abysmal Ordered Work Workshop item. The paste-
 - Title: `Abysmal Ordered Work`
 - Version: 0.3.0 stable (annotated Git tag v0.3.0 at release commit 0d7167d2; About.xml, README.md and STATUS.md all report 0.3.0, no alpha suffix).
 - Suite public names: Abysmal Framework, Abysmal Ordered Work, Abysmal Security, Abysmal Equipment, Abysmal Medicine.
-- Technical identifiers: packageId `Abysmal683.AbysmalOrderedWork`; assemblies `AbysmalOrderedWork.dll` and `AbysmalOrderedWork.Core.dll`; install folder `RimWorld/Mods/AbysmalOrderedWork`; config folder `Config/AbysmalOrderedWork`; localization key prefix `AbysmalOrderedWork.*`; workspace folder `AbysmalOrderedWork`. The GitHub repository URL stays https://github.com/Abysmal683/OrderedWork (repository rename pending owner).
+- Technical identifiers: packageId `Abysmal683.AbysmalOrderedWork`; assemblies `AbysmalOrderedWork.dll` and `AbysmalOrderedWork.Core.dll`; install folder `RimWorld/Mods/AbysmalOrderedWork`; config folder `Config/AbysmalOrderedWork`; localization key prefix `AbysmalOrderedWork.*`; workspace folder `AbysmalOrderedWork`. The GitHub repository URL is https://github.com/Abysmal683/AbysmalOrderedWork (the repository was renamed to `Abysmal683/AbysmalOrderedWork`).
 - Breaking for pre-rename test installs: the old OrderedWork packageId, config folder, DLLs and localization keys are no longer read; the annotated tag v0.3.0 (commit 0d7167d2) preserves the previous baseline.
 - Item type: Mod
 - Game: RimWorld 1.7
@@ -34,7 +34,7 @@ uploaded gallery image, and no token stays in the published page.
 | `__05_ZONES_MANAGER_URL__` | `inline/05-zones-manager.png` | Zones and safe zones |
 | `__06_EQUIPMENT_TAB_URL__` | `inline/06-equipment-tab.png` | Equipment sets |
 
-Description budget: 5,872 UTF-8 bytes of the 8,000-byte Steam limit, before the 6 URLs are
+Description budget: 5,893 UTF-8 bytes of the 8,000-byte Steam limit, before the 6 URLs are
 substituted.
 
 ## Gallery

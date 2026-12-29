@@ -114,7 +114,7 @@ Guidance (not for the page): the removal sentence is published after the complet
 
 ```text
 [h2]Links[/h2]
-[url=https://github.com/Abysmal683/OrderedWork]Source code, issues and full history[/url] · [url=https://github.com/Abysmal683/OrderedWork/blob/main/CHANGELOG.md]Changelog[/url]
+[url=https://github.com/Abysmal683/AbysmalOrderedWork]Source code, issues and full history[/url] · [url=https://github.com/Abysmal683/AbysmalOrderedWork/blob/main/CHANGELOG.md]Changelog[/url]
 Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]Abysmal Framework[/url] on the Steam Workshop - [url=https://github.com/Abysmal683/AbysmalFramework]source and releases[/url]
 ```
 
@@ -144,7 +144,7 @@ The full reference list, including RimWorld 1.7, the decompiled reference (`josh
 
 ```text
 [h2]Transparency[/h2]
-[list][*]Source code, issues and full history: https://github.com/Abysmal683/OrderedWork
+[list][*]Source code, issues and full history: https://github.com/Abysmal683/AbysmalOrderedWork
 [*]Built by Abysmal683 with AI assistance (el Gentleman, Organic Driven Development: specification-first tasks, test-first changes and a verification suite); every decision and review is the maintainer's.
 [*]MIT licence for code and assets.
 [*]No telemetry, no network access, no runtime downloads. Settings live in your own Config/AbysmalOrderedWork folder, and per-save configuration travels with your save as JSON.
