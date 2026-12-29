@@ -131,7 +131,7 @@ Find.WindowStack.Add(new Dialog_ColorWheelPicker(initial, palette, delegate(Colo
 - Every scroll pane needs a distinct owner token; sharing `this` between sibling panes lets one scrollbar drag the other.
 - Use `UiZebra` for long rows.
 - Use `UiColors`; do not add literal colors in screens.
-- `UiSpacing.EllipsisSlack` (13) / `UiSpacing.EllipsisPadding` (1) / `UiSpacing.FitLabelWidth(measuredWidth, maxWidth)` (`Source/UI/Layout/UiSpacing.cs`) — size a label rect from its measured text: RimWorld's `Text.ClampTextWithEllipsis` keeps a label whole only when the rect is at least 13 px wider than the measured text, so a fitted rect is `measured + EllipsisSlack + EllipsisPadding` clamped to `maxWidth` (0 when either input is non-positive). Use it for measured titles, headers, index/level/number columns and label gutters instead of `Text.CalcSize` alone.
+- `UiSpacing.EllipsisSlack` (13) / `UiSpacing.EllipsisPadding` (1) / `UiSpacing.FitLabelWidth(measuredWidth, maxWidth)` (`../AbysmalFramework/Source/UI/Layout/UiSpacing.cs`) — size a label rect from its measured text: RimWorld's `Text.ClampTextWithEllipsis` keeps a label whole only when the rect is at least 13 px wider than the measured text, so a fitted rect is `measured + EllipsisSlack + EllipsisPadding` clamped to `maxWidth` (0 when either input is non-positive). Use it for measured titles, headers, index/level/number columns and label gutters instead of `Text.CalcSize` alone.
 - New repeated visual behavior must become a documented gadget instead of being copied.
 
 Related: `ui-layout-rules.md`.
