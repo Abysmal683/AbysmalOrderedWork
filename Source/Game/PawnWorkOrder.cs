@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Data
+namespace AbysmalOrderedWork.Data
 {
     /// <summary>
     /// One saved per-pawn policy record. <see cref="order"/> is the persisted

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Orders concrete jobs without mutating them.</summary>
     internal static class EquipmentJobOrderer

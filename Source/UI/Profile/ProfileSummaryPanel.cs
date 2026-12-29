@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>Read-only Profile tab body; the full editor stays in the dialog.</summary>
     public static class ProfileSummaryPanel
@@ -19,16 +19,16 @@ namespace OrderedWork.UI
             try
             {
                 Text.Font = GameFont.Medium;
-                Widgets.Label(new Rect(body.x, body.y, body.width, UiSpacing.ControlHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Title", "Ordered Work"));
+                Widgets.Label(new Rect(body.x, body.y, body.width, UiSpacing.ControlHeight), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.Title", "Abysmal Ordered Work"));
                 Text.Font = GameFont.Small;
 
                 List<string> order = WorkOrderService.GetOrder(pawn) ?? new List<string>();
                 float y = body.y + 30f;
-                Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Assigned", "Assigned work"));
+                Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.Assigned", "Assigned work"));
                 y += UiSpacing.CompactRowHeight;
                 if (order.Count == 0)
                 {
-                    Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.NoWorkTypes", "No active WorkTypes."));
+                    Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.NoWorkTypes", "No active WorkTypes."));
                     y += UiSpacing.XLarge;
                 }
                 else
@@ -51,7 +51,7 @@ namespace OrderedWork.UI
                 }
 
                 y += UiSpacing.Gap;
-                Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Schedule", "Schedule"));
+                Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.Schedule", "Schedule"));
                 y += UiSpacing.XLarge;
                 Text.Font = GameFont.Tiny;
                 Text.Anchor = TextAnchor.MiddleCenter;
@@ -68,14 +68,14 @@ namespace OrderedWork.UI
                             Widgets.DrawBoxSolid(cell, AssignmentColor(assignment));
                             Widgets.Label(cell, hour.ToString("00"));
                             TooltipHandler.TipRegion(cell,
-                                hour.ToString("00") + ": " + (assignment != null ? assignment.LabelCap : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoneShort", "None")));
+                                hour.ToString("00") + ": " + (assignment != null ? assignment.LabelCap : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.NoneShort", "None")));
                         }
                         y += 19f;
                     }
                 }
                 else
                 {
-                    Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.NoTimetable", "No timetable."));
+                    Widgets.Label(new Rect(body.x, y, body.width, UiSpacing.XLarge), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.NoTimetable", "No timetable."));
                 }
             }
             finally
@@ -85,9 +85,9 @@ namespace OrderedWork.UI
             }
 
             if (UiButtonBar.Button(new Rect(content.xMax - 150f, content.y + UiSpacing.Micro, 132f, UiSpacing.ControlHeight),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.Open", "Open details"), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Profile.OpenTip",
-                    "Open the full Ordered Work editor.")))
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.Open", "Open details"), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Profile.OpenTip",
+                    "Open the full Abysmal Ordered Work editor.")))
             {
                 openDetails?.Invoke();
             }

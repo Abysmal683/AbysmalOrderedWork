@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {        private WorkFocusPreset BuildFocusPreset()
@@ -67,7 +67,7 @@ namespace OrderedWork.UI
 
             if (total == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.LoadCancelled",
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.LoadCancelled",
                     "Focus preset not loaded: no entry is valid for this pawn."), MessageTypeDefOf.RejectInput, false);
                 return false;
             }
@@ -75,11 +75,11 @@ namespace OrderedWork.UI
             entry.hourFocusOverrides.Clear();
             entry.hourFocusOverrides.AddRange(next);
             entry.NormalizePolicy();
-            string message = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.PresetLoaded", "Focus preset loaded: ")
+            string message = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.PresetLoaded", "Focus preset loaded: ")
                 + preset.Name;
             if (omitted > 0)
             {
-                message += " · " + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
+                message += " · " + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
             }
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
             return true;

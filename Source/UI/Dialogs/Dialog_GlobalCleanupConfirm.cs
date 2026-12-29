@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Blocking destructive review/confirmation for the approved outside-save
@@ -120,7 +120,7 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(confirmLabel, null, true, UiColors.ConfirmDanger,
                     168f)
@@ -138,22 +138,22 @@ namespace OrderedWork.UI
         private static List<string> BuildReviewLines(GlobalCleanupPlan plan)
         {
             List<string> lines = new List<string>();
-            lines.Add(string.Format(OrderedWorkText.T(ConfigTextCleanup.ReviewTargetsKey,
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(ConfigTextCleanup.ReviewTargetsKey,
                     "Targets (fixed): {0} ; {1}"),
-                plan.OrderedWorkPath, plan.ModSettingsPath));
-            lines.Add(string.Format(OrderedWorkText.T(ConfigTextCleanup.ReviewBackupKey,
+                plan.AbysmalOrderedWorkPath, plan.ModSettingsPath));
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(ConfigTextCleanup.ReviewBackupKey,
                     "Backup first (if targets exist): {0} (collision-free suffix; retained, not in the deleted tree); backup failure aborts with zero deletion."),
                 GlobalCleanupRules.BackupPolicyPattern));
-            lines.Add(string.Format(OrderedWorkText.T(ConfigTextCleanup.ReviewCountsKey,
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(ConfigTextCleanup.ReviewCountsKey,
                     "Found: {0} global file(s), {1} profile(s), {2} library file(s), {3} backup(s)."),
                 plan.GlobalFileCount, plan.ProfileCount, plan.LibraryFileCount,
                 plan.BackupCount));
-            lines.Add(OrderedWorkText.T(ConfigTextCleanup.ReviewUnchangedKey,
+            lines.Add(AbysmalOrderedWorkText.T(ConfigTextCleanup.ReviewUnchangedKey,
                 "Never touched: colony saves and maps (.rws), vanilla config, other mods, or arbitrary paths."));
             if (!plan.HasTargets)
             {
-                lines.Add(OrderedWorkText.T(ConfigTextCleanup.ReviewNoTargetsKey,
-                    "No global Ordered Work files were found; confirming is a harmless no-op and writes no backup."));
+                lines.Add(AbysmalOrderedWorkText.T(ConfigTextCleanup.ReviewNoTargetsKey,
+                    "No global Abysmal Ordered Work files were found; confirming is a harmless no-op and writes no backup."));
             }
             return lines;
         }

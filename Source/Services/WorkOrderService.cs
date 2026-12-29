@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Reads and writes per-pawn work orders. Applying writes the dense rank straight
@@ -118,7 +118,7 @@ namespace OrderedWork.Services
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] GetManualMaxPriority failed; using 99: " + ex);
+                Log.Error("[Abysmal Ordered Work] GetManualMaxPriority failed; using 99: " + ex);
                 return 99;
             }
         }
@@ -150,12 +150,12 @@ namespace OrderedWork.Services
         /// </summary>
         public static List<string> GetRecommendation(Pawn pawn)
         {
-            PassionWeightPolicy.EnsureDefaults(OrderedWorkMod.Settings);
+            PassionWeightPolicy.EnsureDefaults(AbysmalOrderedWorkMod.Settings);
             List<string> pins = new List<string>();
-            List<string> pinNames = OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.recommendationPins != null
-                && OrderedWorkMod.Settings.recommendationPins.Count > 0
-                ? OrderedWorkMod.Settings.recommendationPins
+            List<string> pinNames = AbysmalOrderedWorkMod.Settings != null
+                && AbysmalOrderedWorkMod.Settings.recommendationPins != null
+                && AbysmalOrderedWorkMod.Settings.recommendationPins.Count > 0
+                ? AbysmalOrderedWorkMod.Settings.recommendationPins
                 : new List<string>(DefaultRecommendationPins);
             foreach (string defName in pinNames)
             {
@@ -178,7 +178,7 @@ namespace OrderedWork.Services
 
             List<string> result = new List<string>(pins);
             result.AddRange(scored
-                .OrderByDescending(w => RecommendationScorer.Score(pawn, w, OrderedWorkMod.Settings))
+                .OrderByDescending(w => RecommendationScorer.Score(pawn, w, AbysmalOrderedWorkMod.Settings))
                 .ThenByDescending(w => w.naturalPriority)
                 .Select(w => w.defName));
             return result;
@@ -191,7 +191,7 @@ namespace OrderedWork.Services
                 return new List<string>();
             }
 
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry != null)
             {
@@ -217,10 +217,10 @@ namespace OrderedWork.Services
                 return;
             }
 
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
-                Log.Error("[Ordered Work] No game component; cannot save the order for " + pawn.LabelShort + ".");
+                Log.Error("[Abysmal Ordered Work] No game component; cannot save the order for " + pawn.LabelShort + ".");
                 return;
             }
 
@@ -317,7 +317,7 @@ namespace OrderedWork.Services
         {
             get
             {
-                OrderedWorkSettings settings = OrderedWorkMod.Settings;
+                AbysmalOrderedWorkSettings settings = AbysmalOrderedWorkMod.Settings;
                 return settings == null || settings.autoRecommendNewColony;
             }
         }

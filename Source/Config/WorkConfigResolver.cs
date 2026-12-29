@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Profile selection and fallback. It chooses which profile is active/editing;
@@ -82,7 +82,7 @@ namespace OrderedWork.Config
             WorkConfigProfile? loaded = WorkConfigSerializer.TryLoad(pending);
             if (loaded == null)
             {
-                Log.Warning("[Ordered Work] Pending profile failed validation; keeping active profile.");
+                Log.Warning("[Abysmal Ordered Work] Pending profile failed validation; keeping active profile.");
                 return false;
             }
             loaded.Profile = WorkConfigPaths.SanitizeProfile(profile);
@@ -113,7 +113,7 @@ namespace OrderedWork.Config
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not save active profile: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] Could not save active profile: " + exception.Message);
             }
         }
     }

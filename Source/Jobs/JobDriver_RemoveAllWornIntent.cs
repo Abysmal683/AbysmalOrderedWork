@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>Deferred remove/store-all-worn intent.</summary>
     public class JobDriver_RemoveAllWornIntent : JobDriver
@@ -36,7 +36,7 @@ namespace OrderedWork.Jobs
                 EquipmentExecutionService.RemoveWornApparel(
                     pawn, apparel, Store, prioritize: false, enqueueFirst: true);
             }
-            EquipmentDiagnostics.Log("[OrderedWork][RemoveAllWorn] " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][RemoveAllWorn] " + pawn.LabelShort
                 + " replanned " + worn.Count + " removal(s).");
             EndJobWith(JobCondition.Succeeded);
         }

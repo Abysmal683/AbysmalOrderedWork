@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Weighted row columns: the IMGUI equivalent of 1fr / 2fr columns.</summary>
     public static class UiFlex

@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld adapter for the approved inside-save cleanup. It builds a
     /// read-only plan, writes a recoverable backup under the fixed
-    /// Config/OrderedWork/backups folder before any mutation, releases
+    /// Config/AbysmalOrderedWork/backups folder before any mutation, releases
     /// mod-managed pawn restrictions through the safe-zone service, reverts the
     /// active structural profile to the vanilla reference, clears only this
     /// save's mod-owned component data/local config blocks and invalidates all
@@ -43,7 +43,7 @@ namespace OrderedWork.Services
             SaveCleanupPlanInputs inputs = new SaveCleanupPlanInputs
             {
                 HasActiveGame = Current.Game != null,
-                OrderedWorkRoot = WorkConfigPaths.RootDirectory
+                AbysmalOrderedWorkRoot = WorkConfigPaths.RootDirectory
             };
             if (Current.Game != null)
             {
@@ -54,8 +54,8 @@ namespace OrderedWork.Services
                 }
                 inputs.SaveName = saveName;
                 inputs.ColonyName = colonyName;
-                OrderedWorkGameComponent? component =
-                    Current.Game.GetComponent<OrderedWorkGameComponent>();
+                AbysmalOrderedWorkGameComponent? component =
+                    Current.Game.GetComponent<AbysmalOrderedWorkGameComponent>();
                 if (component != null)
                 {
                     inputs.EntryCount = component.entries?.Count ?? 0;
@@ -92,7 +92,7 @@ namespace OrderedWork.Services
                 }
                 catch (Exception exception)
                 {
-                    Log.Warning("[Ordered Work] Save cleanup profile plan read failed: "
+                    Log.Warning("[Abysmal Ordered Work] Save cleanup profile plan read failed: "
                         + exception.Message);
                 }
             }
@@ -110,12 +110,12 @@ namespace OrderedWork.Services
             if (!plan.Eligible)
             {
                 return Failure(SaveCleanupError.InvalidBackupDirectory,
-                    "The fixed OrderedWork backups directory is invalid or the save is not loaded.",
+                    "The fixed AbysmalOrderedWork backups directory is invalid or the save is not loaded.",
                     plan.BackupsDirectory);
             }
             if (!plan.HasWork)
             {
-                Log.Message("[Ordered Work] Save cleanup found no mod save data or non-vanilla active profile; no-op.");
+                Log.Message("[Abysmal Ordered Work] Save cleanup found no mod save data or non-vanilla active profile; no-op.");
                 return new SaveCleanupResult
                 {
                     Success = true,
@@ -123,8 +123,8 @@ namespace OrderedWork.Services
                     BackupDirectory = plan.BackupsDirectory
                 };
             }
-            OrderedWorkGameComponent? component =
-                Current.Game.GetComponent<OrderedWorkGameComponent>();
+            AbysmalOrderedWorkGameComponent? component =
+                Current.Game.GetComponent<AbysmalOrderedWorkGameComponent>();
             string? savePath = TryResolveCurrentSaveFile();
             string snapshot;
             try
@@ -133,7 +133,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Save cleanup snapshot build failed: "
+                Log.Warning("[Abysmal Ordered Work] Save cleanup snapshot build failed: "
                     + exception.Message);
                 return Failure(SaveCleanupError.BackupFailed,
                     exception.Message, plan.BackupsDirectory);
@@ -161,7 +161,7 @@ namespace OrderedWork.Services
                 SaveCleanupError error = backup.Error == SaveCleanupError.InvalidBackupDirectory
                     ? SaveCleanupError.InvalidBackupDirectory
                     : SaveCleanupError.BackupFailed;
-                Log.Warning("[Ordered Work] Save cleanup backup failed ("
+                Log.Warning("[Abysmal Ordered Work] Save cleanup backup failed ("
                     + error + "): " + backup.ErrorMessage);
                 return Failure(error, backup.ErrorMessage, plan.BackupsDirectory);
             }
@@ -181,7 +181,7 @@ namespace OrderedWork.Services
             }
             if (!profileResult.Success)
             {
-                Log.Warning("[Ordered Work] Save cleanup profile revert failed: "
+                Log.Warning("[Abysmal Ordered Work] Save cleanup profile revert failed: "
                     + profileResult.ErrorMessage + " Backup: " + backup.BackupPath);
                 return FailureWithBackup(SaveCleanupError.ProfileRevertFailed,
                     profileResult.ErrorMessage, backup);
@@ -199,7 +199,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Save cleanup component mutation failed: "
+                Log.Warning("[Abysmal Ordered Work] Save cleanup component mutation failed: "
                     + exception.Message + " Backup: " + backup.BackupPath);
                 return FailureWithBackup(SaveCleanupError.CleanupFailed,
                     exception.Message, backup);
@@ -228,7 +228,7 @@ namespace OrderedWork.Services
                 LocalFallbacksCleared = plan.EquipmentFallbackCount,
                 RestrictionsReleased = released
             };
-            Log.Message("[Ordered Work] Save cleanup completed for '"
+            Log.Message("[Abysmal Ordered Work] Save cleanup completed for '"
                 + plan.SaveName + "' (" + plan.ColonyName + "): entries="
                 + plan.EntryCount + ", anchors=" + plan.AnchorCount
                 + ", restrictionsReleased=" + released + ", profile="
@@ -237,7 +237,7 @@ namespace OrderedWork.Services
             return result;
         }
 
-        private static int CountRestoreMemories(OrderedWorkGameComponent component)
+        private static int CountRestoreMemories(AbysmalOrderedWorkGameComponent component)
         {
             int count = 0;
             if (component.entries == null)
@@ -342,21 +342,21 @@ namespace OrderedWork.Services
         }
 
         private static string BuildSnapshotJson(SaveCleanupPlan plan,
-            OrderedWorkGameComponent? component, string? resolvedSavePath)
+            AbysmalOrderedWorkGameComponent? component, string? resolvedSavePath)
         {
             WorkConfigCleanupPlan profilePlan = WorkConfigStore.BuildSaveCleanupPlan();
             string selected = profilePlan.SelectedProfileName;
             var snapshot = new
             {
-                format = "orderedwork.savecleanupbackup",
+                format = "abysmalorderedwork.savecleanupbackup",
                 schemaVersion = 1,
                 createdUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
                 saveName = plan.SaveName,
                 colonyName = plan.ColonyName,
                 saveFileExposed = !string.IsNullOrEmpty(resolvedSavePath),
-                restoreGuidance = "If a .rws save copy was written beside this file, copy it into the RimWorld SavedGames folder under a new name and load it. Without a save copy, use this snapshot to restore OrderedWorkGameComponent fields, ModSettings values, active/reference profile and pending structural edits manually before loading with the mod.",
+                restoreGuidance = "If a .rws save copy was written beside this file, copy it into the RimWorld SavedGames folder under a new name and load it. Without a save copy, use this snapshot to restore AbysmalOrderedWorkGameComponent fields, ModSettings values, active/reference profile and pending structural edits manually before loading with the mod.",
                 component = SnapshotComponent(component),
-                settings = OrderedWorkMod.Settings,
+                settings = AbysmalOrderedWorkMod.Settings,
                 profile = new
                 {
                     selectedProfile = selected,
@@ -389,7 +389,7 @@ namespace OrderedWork.Services
             return JsonSerializer.Serialize(snapshot, SnapshotJsonOptions);
         }
 
-        private static object? SnapshotComponent(OrderedWorkGameComponent? component)
+        private static object? SnapshotComponent(AbysmalOrderedWorkGameComponent? component)
         {
             if (component == null)
             {

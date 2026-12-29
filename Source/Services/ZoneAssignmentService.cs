@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld adapter for zone policy: map area APIs, saved PawnZoneBinding updates

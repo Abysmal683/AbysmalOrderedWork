@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_ZoneManager
     {
@@ -19,22 +19,22 @@ namespace OrderedWork.UI
         private const float RowGap = ZoneManagerMetrics.RowGap;
         private const float SwatchSize = ZoneManagerMetrics.SwatchSize;
         private const float InlineButtonWidth = ZoneManagerMetrics.InlineButtonWidth;
-        private const string RenameFieldControl = "OrderedWork.ZoneManager.RenameField";
+        private const string RenameFieldControl = "AbysmalOrderedWork.ZoneManager.RenameField";
 
         /// <summary>Search field and New-zone button row of the header.</summary>
         private void DrawSearchRow(Rect searchRow)
         {
-            string newLabel = T("OrderedWork.Zone.New", "New");
+            string newLabel = T("AbysmalOrderedWork.Zone.New", "New");
             float newWidth = Mathf.Max(46f,
                 UiSpacing.FitLabelWidth(Text.CalcSize(newLabel).x, Mathf.Max(0f, searchRow.width * 0.35f)));
             Rect newRect = new Rect(searchRow.xMax - newWidth, searchRow.y, newWidth, searchRow.height);
             Rect searchRect = new Rect(searchRow.x, searchRow.y,
                 Mathf.Max(0f, searchRow.width - newWidth - UiSpacing.Pad), searchRow.height);
             search = UiSearchField.Draw(searchRect, search,
-                T("OrderedWork.Zone.SearchTip", "Search zones by name."));
+                T("AbysmalOrderedWork.Zone.SearchTip", "Search zones by name."));
             bool canCreate = CanCreate(search, selectedMap);
             string createTip = canCreate
-                ? T("OrderedWork.Zone.NewTip",
+                ? T("AbysmalOrderedWork.Zone.NewTip",
                     "Create a new allowed zone on this map. Empty text creates the next free default name (Area N); entered text uses that name when it is free on this map.")
                 : CreateDisabledTip(search, selectedMap);
             if (UiButtonBar.ButtonEllipsis(newRect, newLabel, canCreate, createTip))
@@ -68,9 +68,9 @@ namespace OrderedWork.UI
                     {
                         WorkPanel.DrawRowText(new Rect(0f, 0f, view.width, RowHeight),
                             entries.Count == 0
-                                ? T("OrderedWork.Zone.Manager.Empty",
+                                ? T("AbysmalOrderedWork.Zone.Manager.Empty",
                                     "No zones yet. Type a name and press New.")
-                                : T("OrderedWork.Common.NoMatches", "No matches"));
+                                : T("AbysmalOrderedWork.Common.NoMatches", "No matches"));
                         ClearZoneSelectionOnEmptyArea(view, 0f);
                         return;
                     }
@@ -137,7 +137,7 @@ namespace OrderedWork.UI
                     return;
                 }
                 if (Event.current.button == 0 && Event.current.clickCount == 2
-                    && OrderedWorkSettings.SafeZoneFeatureEnabled)
+                    && AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
                 {
                     selectedKey = entry.Key;
                     inlineRenameKey = null;
@@ -189,21 +189,21 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, countRect.x - UiSpacing.Pad - labelLeft), row.height);
             WorkPanel.DrawRowText(labelRect, entry.Label ?? "");
             string tooltip = entry.Label ?? "";
-            tooltip += "\n" + string.Format(T("OrderedWork.Zone.UsedByTip", "Used by {0} pawn(s)"),
+            tooltip += "\n" + string.Format(T("AbysmalOrderedWork.Zone.UsedByTip", "Used by {0} pawn(s)"),
                 used);
-            tooltip += "\n" + string.Format(T("OrderedWork.Zone.Manager.AreaSizeTip",
+            tooltip += "\n" + string.Format(T("AbysmalOrderedWork.Zone.Manager.AreaSizeTip",
                 "Area size on this map: {0} cell(s)"), entry.CellCount);
             if (canChangeColor)
             {
-                tooltip += "\n" + T("OrderedWork.Zone.Manager.ColorSwatchTip",
+                tooltip += "\n" + T("AbysmalOrderedWork.Zone.Manager.ColorSwatchTip",
                     "Click the color swatch to choose a color.");
             }
-            tooltip += "\n" + T("OrderedWork.Zone.Manager.SelectTip",
+            tooltip += "\n" + T("AbysmalOrderedWork.Zone.Manager.SelectTip",
                 "Click a zone to select it; selecting never assigns it to a pawn.");
-            tooltip += "\n" + (OrderedWorkSettings.SafeZoneFeatureEnabled
-                ? T("OrderedWork.Zone.Manager.RowActionsTip",
+            tooltip += "\n" + (AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled
+                ? T("AbysmalOrderedWork.Zone.Manager.RowActionsTip",
                     "Right-click for zone actions; double-click toggles safe-zone membership.")
-                : T("OrderedWork.Zone.Manager.RowActionsNoSafeTip",
+                : T("AbysmalOrderedWork.Zone.Manager.RowActionsNoSafeTip",
                     "Right-click for zone actions."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
@@ -225,7 +225,7 @@ namespace OrderedWork.UI
                 InlineButtonWidth, fieldHeight);
             Rect fieldRect = new Rect(textLeft, fieldY,
                 Mathf.Max(0f, saveRect.x - UiSpacing.Pad - textLeft), fieldHeight);
-            TooltipHandler.TipRegion(fieldRect, T("OrderedWork.Zone.Manager.RenameKeysTip",
+            TooltipHandler.TipRegion(fieldRect, T("AbysmalOrderedWork.Zone.Manager.RenameKeysTip",
                 "Enter saves the rename; Esc cancels it."));
             GUI.SetNextControlName(RenameFieldControl);
             inlineRenameText = Widgets.TextField(fieldRect, inlineRenameText);
@@ -235,13 +235,13 @@ namespace OrderedWork.UI
                 inlineRenameFocusPending = false;
             }
             if (UiButtonBar.ButtonEllipsis(saveRect,
-                T("OrderedWork.Common.Save", "Save"), true, null))
+                T("AbysmalOrderedWork.Common.Save", "Save"), true, null))
             {
                 CommitInlineRename(area);
                 return;
             }
             if (UiButtonBar.ButtonEllipsis(cancelRect,
-                T("OrderedWork.Common.Cancel", "Cancel"), true, null))
+                T("AbysmalOrderedWork.Common.Cancel", "Cancel"), true, null))
             {
                 CancelInlineRename();
             }
@@ -392,19 +392,19 @@ namespace OrderedWork.UI
             string trimmed = (search ?? "").Trim();
             if (map?.areaManager == null)
             {
-                return T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.");
+                return T("AbysmalOrderedWork.Zone.Manager.NoMapTip", "No map is available.");
             }
             if (trimmed.Length > 0 && !ZonePolicyRules.IsValidAreaLabel(trimmed))
             {
-                return T("OrderedWork.Zone.Manager.InvalidNameTip",
+                return T("AbysmalOrderedWork.Zone.Manager.InvalidNameTip",
                     "Enter a valid zone name.");
             }
             if (trimmed.Length > 0 && !ZoneAssignmentService.IsAreaLabelAvailable(map, trimmed, null))
             {
-                return T("OrderedWork.Zone.Manager.NameExistsTip",
+                return T("AbysmalOrderedWork.Zone.Manager.NameExistsTip",
                     "An area with that name already exists on this map.");
             }
-            return T("OrderedWork.Zone.MaxZonesTip",
+            return T("AbysmalOrderedWork.Zone.MaxZonesTip",
                 "This map has reached the maximum number of allowed zones.");
         }
 
@@ -413,18 +413,18 @@ namespace OrderedWork.UI
             switch (failure)
             {
                 case ZoneCreateFailure.NoMap:
-                    return T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.");
+                    return T("AbysmalOrderedWork.Zone.Manager.NoMapTip", "No map is available.");
                 case ZoneCreateFailure.InvalidLabel:
-                    return T("OrderedWork.Zone.Manager.InvalidNameTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.InvalidNameTip",
                         "Enter a valid zone name.");
                 case ZoneCreateFailure.DuplicateLabel:
-                    return T("OrderedWork.Zone.Manager.NameExistsTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.NameExistsTip",
                         "An area with that name already exists on this map.");
                 case ZoneCreateFailure.MaxZones:
-                    return T("OrderedWork.Zone.MaxZonesTip",
+                    return T("AbysmalOrderedWork.Zone.MaxZonesTip",
                         "This map has reached the maximum number of allowed zones.");
                 default:
-                    return T("OrderedWork.Zone.Manager.CreateFailedTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.CreateFailedTip",
                         "The zone could not be created.");
             }
         }
@@ -434,16 +434,16 @@ namespace OrderedWork.UI
             switch (failure)
             {
                 case ZoneRenameFailure.InvalidLabel:
-                    return T("OrderedWork.Zone.Manager.InvalidNameTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.InvalidNameTip",
                         "Enter a valid zone name.");
                 case ZoneRenameFailure.DuplicateLabel:
-                    return T("OrderedWork.Zone.Manager.NameExistsTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.NameExistsTip",
                         "An area with that name already exists on this map.");
                 case ZoneRenameFailure.NotFound:
-                    return T("OrderedWork.Zone.Manager.CreateFailedTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.CreateFailedTip",
                         "The operation could not be completed.");
                 default:
-                    return T("OrderedWork.Zone.Manager.CreateFailedTip",
+                    return T("AbysmalOrderedWork.Zone.Manager.CreateFailedTip",
                         "The zone could not be created.");
             }
         }

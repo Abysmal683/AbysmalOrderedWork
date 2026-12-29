@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class WorkPanel
     {        private void DrawStats(Rect rect, ref Vector2 scroll)
@@ -26,7 +26,7 @@ namespace OrderedWork.UI
                 if (selected == null)
                 {
                     DrawRowText(RowSlice(new Rect(0f, y, view.width, UiSpacing.CompactRowHeight), RowInset,
-                        view.width - RowInset * 2f), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
+                        view.width - RowInset * 2f), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.SelectType", "Select a WorkType."));
                 }
                 else
                 {
@@ -54,7 +54,7 @@ namespace OrderedWork.UI
                         Rect skillRow = new Rect(0f, y, view.width, UiSpacing.CompactRowHeight);
                         UiZebra.Draw(skillRow, stats.Count);
                         DrawRowText(RowSlice(skillRow, RowInset, skillRow.width - RowInset * 2f),
-                            OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.SkillLabel", "Skill ") + skill.label + ": " + record.Level);
+                            AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.SkillLabel", "Skill ") + skill.label + ": " + record.Level);
                         if (Mouse.IsOver(skillRow)) TooltipHandler.TipRegion(skillRow, skill.label + ": " + record.Level);
                     }
                 }
@@ -68,8 +68,8 @@ namespace OrderedWork.UI
         /// </summary>
         private void DrawStatsHeader(Rect rect)
         {
-            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Specialized", "Specialized stats");
-            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.SpecializedTip",
+            string title = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Specialized", "Specialized stats");
+            string titleTip = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.SpecializedTip",
                 "Stats that affect the selected or hovered WorkType.");
             const float buttonWidth = 80f;
             Rect deselect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, WorkPanelMetrics.ModuleHeaderHeight);
@@ -77,9 +77,9 @@ namespace OrderedWork.UI
                 WorkPanelMetrics.ModuleHeaderHeight);
             DrawModuleTitle(titleRect, title, titleTip);
             if (UiButtonBar.ButtonEllipsis(deselect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Deselect", "Deselect"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Deselect", "Deselect"),
                 state.HasSelection,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.DeselectTip", "Clear the selected WorkType so stats follow hover.")))
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.DeselectTip", "Clear the selected WorkType so stats follow hover.")))
             {
                 state.Deselect();
             }
@@ -96,8 +96,8 @@ namespace OrderedWork.UI
         private void DrawGenericStats(Rect rect)
         {
             statTooltips.Tick();
-            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Base", "Base stats");
-            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.BaseTip",
+            string title = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Base", "Base stats");
+            string titleTip = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.BaseTip",
                 "Base work-related stats and capacities for this pawn.");
             Rect titleRect = new Rect(rect.x, rect.y, rect.width, WorkPanelMetrics.ModuleHeaderHeight);
             DrawModuleTitle(titleRect, title, titleTip);
@@ -119,7 +119,7 @@ namespace OrderedWork.UI
         {
             Rect row = new Rect(0f, y, width, UiSpacing.CompactRowHeight);
             UiZebra.Draw(row, index);
-            string text = stat != null ? stat.label : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Stat", "Stat");
+            string text = stat != null ? stat.label : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Stat", "Stat");
             string amount = percent ? (value * 100f).ToString("0") + "%" : value.ToString("0.##");
             DrawRowText(RowSlice(row, RowInset, row.width - RowInset * 2f), text + ": " + amount);
             if (stat != null && Mouse.IsOver(row))
@@ -133,9 +133,9 @@ namespace OrderedWork.UI
         {
             Rect row = new Rect(0f, y, width, UiSpacing.CompactRowHeight);
             UiZebra.Draw(row, index);
-            string label = capacity != null ? capacity.LabelCap.ToString() : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Capacity", "Capacity");
+            string label = capacity != null ? capacity.LabelCap.ToString() : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Capacity", "Capacity");
             DrawRowText(RowSlice(row, RowInset, row.width - RowInset * 2f),
-                string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.PercentLine", "{0}: {1}%"),
+                string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.PercentLine", "{0}: {1}%"),
                 label, (value * 100f).ToString("0")));
             if (Mouse.IsOver(row))
             {
@@ -180,9 +180,9 @@ namespace OrderedWork.UI
         {
             if (capacity == null)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.Capacity", "Capacity");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.Capacity", "Capacity");
             }
-            return capacity.LabelCap + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Stats.BodyCapacity", "A body capacity affected by health, injuries, bionics and drugs.");
+            return capacity.LabelCap + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Stats.BodyCapacity", "A body capacity affected by health, injuries, bionics and drugs.");
         }
 
         private static StatDef RelevantWorkStat(WorkTypeDef workType)

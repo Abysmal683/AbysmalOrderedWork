@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static class DressingAnchorService
     {
@@ -17,8 +17,8 @@ namespace OrderedWork.Services
 
         private sealed class AnchorLogState
         {
-            public OrderedWorkLogThrottle Search = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle Selected = new OrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle Search = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle Selected = new AbysmalOrderedWorkLogThrottle();
         }
 
         private static readonly ConditionalWeakTable<Pawn, AnchorLogState> logStates =
@@ -30,7 +30,7 @@ namespace OrderedWork.Services
             {
                 return null;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             return component?.dressingAnchors?.FirstOrDefault(value =>
                 value != null
                 && value.thingId == thing.thingIDNumber
@@ -67,8 +67,8 @@ namespace OrderedWork.Services
             {
                 return settings.radius;
             }
-            return Math.Max(1, OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
+            return Math.Max(1, AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius);
         }
 
         internal static void Toggle(Thing thing)
@@ -77,7 +77,7 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return;
@@ -87,8 +87,8 @@ namespace OrderedWork.Services
             if (existing != null)
             {
                 component.dressingAnchors.Remove(existing);
-                Messages.Message(OrderedWorkText.T(
-                    "OrderedWork.Equipment.AnchorRemoved", "Dressing anchor removed."),
+                Messages.Message(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.AnchorRemoved", "Dressing anchor removed."),
                     MessageTypeDefOf.TaskCompletion, false);
                 return;
             }
@@ -97,8 +97,8 @@ namespace OrderedWork.Services
                 mapUniqueId = thing.Map.uniqueID,
                 thingId = thing.thingIDNumber
             });
-            Messages.Message(OrderedWorkText.T(
-                "OrderedWork.Equipment.AnchorAdded", "Dressing anchor added."),
+            Messages.Message(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Equipment.AnchorAdded", "Dressing anchor added."),
                 MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -124,10 +124,10 @@ namespace OrderedWork.Services
                 && destination.Value.IsValid
                 ? destination.Value : pawn.Position;
             int baseVisionRange = Math.Max(1,
-                OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
+                AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius);
             int marginPercent = Math.Max(0, Math.Min(100,
-                OrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
+                AbysmalOrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
             float visionRange = baseVisionRange * (100 + marginPercent) / 100f;
             PathCostCache costs = new PathCostCache();
             return FindAnchors(pawn.Map)
@@ -162,13 +162,13 @@ namespace OrderedWork.Services
             bool hasRoute = workCenter.IsValid && workCenter != pawn.Position;
             List<IntVec3>? route = hasRoute ? RouteNodes(pawn, workCenter) : null;
             int baseVisionRange = Math.Max(1,
-                OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
+                AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius);
             int marginPercent = Math.Max(0, Math.Min(100,
-                OrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
+                AbysmalOrderedWorkMod.Settings?.equipmentAnchorSearchMarginPercent ?? 0));
             float visionRange = baseVisionRange * (100 + marginPercent) / 100f;
             bool verboseCandidates = EquipmentDiagnostics.VerboseEnabled
-                && OrderedWorkMod.Settings?.equipmentDebugSearchAreas == true;
+                && AbysmalOrderedWorkMod.Settings?.equipmentDebugSearchAreas == true;
             List<Thing> anchors = FindAnchors(pawn.Map);
             AnchorLogState? logState = EquipmentDiagnostics.SearchEnabled
                 ? logStates.GetOrCreateValue(pawn) : null;
@@ -294,7 +294,7 @@ namespace OrderedWork.Services
                 destination = pawn.Position;
             }
             int count = Math.Max(1,
-                OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
+                AbysmalOrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
             PathCostCache costs = new PathCostCache();
             List<Thing> anchors = FindBest(pawn, workType, count, costs,
                 destination, wholeMap: false);
@@ -513,7 +513,7 @@ namespace OrderedWork.Services
         internal static List<Thing> FindAnchors(Map? onlyMap = null)
         {
             List<Thing> result = new List<Thing>();
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.dressingAnchors == null || Find.Maps == null)
             {
                 return result;
@@ -575,15 +575,15 @@ namespace OrderedWork.Services
             List<string>? workTypes = settings?.workTypes;
             if (workTypes == null || workTypes.Count == 0)
             {
-                return OrderedWorkText.T(
-                    "OrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
+                return AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
                     "all WorkTypes");
             }
             if (workTypes.Count >= DefDatabase<WorkTypeDef>
                 .AllDefsListForReading.Count)
             {
-                return OrderedWorkText.T(
-                    "OrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
+                return AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes",
                     "all WorkTypes");
             }
             return string.Join(", ", workTypes.Select(WorkTypeLabel));
@@ -641,9 +641,9 @@ namespace OrderedWork.Services
             return cell.GetRegion(anchor.Map, RegionType.Set_Passable);
         }
 
-        internal static void Reconcile(OrderedWorkGameComponent? component = null)
+        internal static void Reconcile(AbysmalOrderedWorkGameComponent? component = null)
         {
-            component ??= OrderedWorkGameComponent.GetOrCreate();
+            component ??= AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.dressingAnchors == null
                 || Find.Maps == null
                 || Find.Maps.Count == 0)
@@ -666,7 +666,7 @@ namespace OrderedWork.Services
 
         internal static void PruneMissingMaps()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.dressingAnchors == null
                 || Find.Maps == null
                 || Find.Maps.Count == 0)

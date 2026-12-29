@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkTypePaletteView
     {        internal static string? PassionText(Passion passion)
@@ -17,15 +17,15 @@ namespace OrderedWork.UI
             }
             if (passion == Passion.Major)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Passion.Major", "major");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Passion.Major", "major");
             }
             if (passion == Passion.Minor)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Passion.Minor", "minor");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Passion.Minor", "minor");
             }
             if (passion == Passion.None)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Passion.None", "none");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Passion.None", "none");
             }
             return passion.ToString();
         }

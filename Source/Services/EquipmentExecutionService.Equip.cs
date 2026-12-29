@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static partial class EquipmentExecutionService
     {
@@ -37,7 +37,7 @@ namespace OrderedWork.Services
                 activeJob);
             bool effectiveWholeMap = wholeMap
                 || (activeWork == null
-                    && OrderedWorkMod.Settings?.equipmentIdleWholeMap == true);
+                    && AbysmalOrderedWorkMod.Settings?.equipmentIdleWholeMap == true);
             if (queue)
             {
                 Job intent = EquipmentJobFactory.Intent();
@@ -59,7 +59,7 @@ namespace OrderedWork.Services
                 EquipmentJobScheduler.StopCurrentWork(pawn);
                 EquipmentDiagnostics.Summary("Equip now " + pawn.LabelShort + ": cancelled "
                     + cancelled + " previous ordered job(s).");
-                EquipmentDiagnostics.Verbose("[OrderedWork][EquipProbe] " + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][EquipProbe] " + pawn.LabelShort
                     + " activeWork=" + (activeWork?.defName ?? "-")
                     + " cancelled=" + cancelled
                     + " worn=" + (pawn.apparel?.WornApparel?.Count ?? 0)
@@ -119,7 +119,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Equip now failed: " + exception, 817237);
+                Log.ErrorOnce("[Abysmal Ordered Work] Equip now failed: " + exception, 817237);
                 return -1;
             }
         }
@@ -160,7 +160,7 @@ namespace OrderedWork.Services
                 List<Job> jobs = BuildDressJobs(pawn, entry, catalog, sets,
                     activeWorkOverride: null,
                     searchRadiusOverride: null,
-                    wholeMap: OrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
+                    wholeMap: AbysmalOrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
                     storeReplaced: false,
                     out plan,
                     anchorOverride: sessionAnchor,
@@ -201,12 +201,12 @@ namespace OrderedWork.Services
                     + " now=" + now;
                 if (PendingWorkRestoreRules.ShouldLogRestoreSummary(jobs.Count))
                 {
-                    EquipmentDiagnostics.Summary("[OrderedWork][PostWork] restore"
+                    EquipmentDiagnostics.Summary("[AbysmalOrderedWork][PostWork] restore"
                         + restoreDetails);
                 }
                 else
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] cleared"
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] cleared"
                         + restoreDetails);
                 }
                 return jobs.Count > 0
@@ -215,7 +215,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Post-work restore failed: " + exception,
+                Log.ErrorOnce("[Abysmal Ordered Work] Post-work restore failed: " + exception,
                     817250);
                 return PostWorkRestoreOutcome.None;
             }
@@ -271,7 +271,7 @@ namespace OrderedWork.Services
                 // buildings use vanilla JobDefOf.Wear directly (the same path
                 // vanilla uses for outfit stands), generic ThingOwner
                 // containers take-then-wear, and pawn/ground sources use the
-                // Ordered Work wear driver.
+                // Abysmal Ordered Work wear driver.
                 EquipmentItemSource source = EquipmentStockService.ClassifySource(
                     apparel, out Thing? container);
                 bool fromInventory = source == EquipmentItemSource.Inventory;
@@ -320,7 +320,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Direct apparel equip failed: " + exception, 817239);
+                Log.ErrorOnce("[Abysmal Ordered Work] Direct apparel equip failed: " + exception, 817239);
                 return false;
             }
         }
@@ -378,7 +378,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Direct equipment equip failed: " + exception, 817240);
+                Log.ErrorOnce("[Abysmal Ordered Work] Direct equipment equip failed: " + exception, 817240);
                 return false;
             }
         }
@@ -416,7 +416,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Stored primary equip failed: " + exception,
+                Log.ErrorOnce("[Abysmal Ordered Work] Stored primary equip failed: " + exception,
                     817241);
                 return false;
             }
@@ -445,7 +445,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Equip from inventory failed: " + exception, 817242);
+                Log.ErrorOnce("[Abysmal Ordered Work] Equip from inventory failed: " + exception, 817242);
                 return false;
             }
         }

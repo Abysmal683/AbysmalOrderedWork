@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
@@ -19,55 +19,55 @@ namespace OrderedWork.UI
             List<Pawn> selected = WorkControlInteraction.GetSelectedColonists();
             bool hasSelection = selected.Count > 0;
 
-            bool showEquipment = OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled;
+            bool showEquipment = AbysmalOrderedWorkMod.Settings == null || AbysmalOrderedWorkMod.Settings.equipmentEnabled;
             if (showEquipment)
             {
-                if (UiButtonBar.Button(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.Open", "Equipment")))
+                if (UiButtonBar.Button(clothesRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Open", "Equipment")))
                 {
-                    Find.WindowStack.Add(new Dialog_EquipmentEditor(LoadedModManager.GetMod<OrderedWorkMod>()));
+                    Find.WindowStack.Add(new Dialog_EquipmentEditor(LoadedModManager.GetMod<AbysmalOrderedWorkMod>()));
                 }
                 if (Mouse.IsOver(clothesRect))
                 {
-                    TooltipHandler.TipRegion(clothesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
+                    TooltipHandler.TipRegion(clothesRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.OpenTip", "Equipment sets and editor"));
                 }
             }
             WorkControlZoneColumnMetrics.TopBarZoneControlsLayout(
                 clothesRect.x, clothesRect.width, showEquipment,
                 clothesRect.width, ZoneColumnToggleWidth, UiSpacing.Gap,
-                OrderedWorkSettings.ZoneSystemEnabled,
+                AbysmalOrderedWorkSettings.ZoneSystemEnabled,
                 out float zonesX, out float zonesWidth,
                 out float zoneColumnX, out float zoneColumnWidth);
-            if (OrderedWorkSettings.ZoneSystemEnabled)
+            if (AbysmalOrderedWorkSettings.ZoneSystemEnabled)
             {
                 Rect zonesRect = new Rect(zonesX, clothesRect.y, zonesWidth,
                     clothesRect.height);
-                if (UiButtonBar.Button(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.Open", "Zones")))
+                if (UiButtonBar.Button(zonesRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Open", "Zones")))
                 {
                     Find.WindowStack.Add(new Dialog_ZoneManager());
                 }
                 if (Mouse.IsOver(zonesRect))
                 {
-                    TooltipHandler.TipRegion(zonesRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Zone.OpenTip", "Manage this map's zones"));
+                    TooltipHandler.TipRegion(zonesRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.OpenTip", "Manage this map's zones"));
                 }
                 Rect zoneColumnRect = new Rect(zoneColumnX, clothesRect.y,
                     zoneColumnWidth, clothesRect.height);
-                bool zoneColumn = OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.workControlZoneColumn;
+                bool zoneColumn = AbysmalOrderedWorkMod.Settings != null
+                    && AbysmalOrderedWorkMod.Settings.workControlZoneColumn;
                 if (UiButtonBar.ButtonEllipsis(zoneColumnRect,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumn", "Zone column"),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ZoneColumn", "Zone column"),
                     true,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneColumnTip",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ZoneColumnTip",
                         "Show or hide the per-pawn zone column in Work Control."),
                     zoneColumn ? UiColors.AvailableHighlight : (Color?)null))
                 {
-                    if (OrderedWorkMod.Settings != null)
+                    if (AbysmalOrderedWorkMod.Settings != null)
                     {
-                        OrderedWorkMod.Settings.workControlZoneColumn = !zoneColumn;
+                        AbysmalOrderedWorkMod.Settings.workControlZoneColumn = !zoneColumn;
                     }
                 }
             }
 
-            if (UiButtonBar.Button(recommendRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Recommend", "Recommend"), hasSelection))
+            if (UiButtonBar.Button(recommendRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Recommend", "Recommend"), hasSelection))
             {
                 for (int i = 0; i < selected.Count; i++)
                 {
@@ -76,19 +76,19 @@ namespace OrderedWork.UI
             }
             if (Mouse.IsOver(recommendRect))
             {
-                TooltipHandler.TipRegion(recommendRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.RecommendTip", "Generate recommendation for selected pawn(s)"));
+                TooltipHandler.TipRegion(recommendRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.RecommendTip", "Generate recommendation for selected pawn(s)"));
             }
 
-            if (UiButtonBar.Button(detailsRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Details", "Details"), hasSelection))
+            if (UiButtonBar.Button(detailsRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Details", "Details"), hasSelection))
             {
                 Find.WindowStack.Add(new Dialog_WorkControlDetails(selected[0]));
             }
             if (Mouse.IsOver(detailsRect))
             {
-                TooltipHandler.TipRegion(detailsRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.DetailsTip", "More details for the first selected pawn"));
+                TooltipHandler.TipRegion(detailsRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.DetailsTip", "More details for the first selected pawn"));
             }
 
-            if (Widgets.ButtonText(viewRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ViewNumeric", "View: Numeric")))
+            if (Widgets.ButtonText(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewNumeric", "View: Numeric")))
             {
                 MainButtonDef workTab = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");
                 if (workTab != null)
@@ -98,7 +98,7 @@ namespace OrderedWork.UI
             }
             if (Mouse.IsOver(viewRect))
             {
-                TooltipHandler.TipRegion(viewRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ViewTip", "Open the vanilla Work tab (Numeric view)"));
+                TooltipHandler.TipRegion(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewTip", "Open the vanilla Work tab (Numeric view)"));
             }
         }
 
@@ -238,7 +238,7 @@ namespace OrderedWork.UI
                 + sortDescending + "\u001f" + allColonists.Count;
             if (cachedFilteredColonists != null
                 && UiRefreshRules.IsSnapshotReusable(cachedFilterSignature, signature,
-                    cachedFilterTick, tick, OrderedWorkSettings.UiRefreshIntervalTicks))
+                    cachedFilterTick, tick, AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 return cachedFilteredColonists;
             }

@@ -3,7 +3,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     /// <summary>
     /// Adds a "View: Draw" return button to the vanilla Work tab so the player can switch
@@ -21,13 +21,13 @@ namespace OrderedWork.Patches
             }
 
             Rect buttonRect = new Rect(rect.xMax - 134f, rect.y + 6f, 124f, 28f);
-            if (Widgets.ButtonText(buttonRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.WorkTab.ViewDraw", "View: Draw")))
+            if (Widgets.ButtonText(buttonRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.WorkTab.ViewDraw", "View: Draw")))
             {
                 Find.MainTabsRoot.ToggleTab(workControl, true);
             }
             if (Mouse.IsOver(buttonRect))
             {
-                TooltipHandler.TipRegion(buttonRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.WorkTab.OpenTip", "Open Work Control (Draw view)"));
+                TooltipHandler.TipRegion(buttonRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.WorkTab.OpenTip", "Open Work Control (Draw view)"));
             }
         }
     }

@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Destructive modal confirmation for focus Import &amp; Replace: names the
@@ -90,15 +90,15 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
                     updateGlobal
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Focus.Export.UpdateGlobalConfirmButton",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmButton",
                             "Update global")
-                        : OrderedWorkText.T(
-                            "OrderedWork.Focus.Import.ReplaceConfirmButton",
+                        : AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Focus.Import.ReplaceConfirmButton",
                             "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
@@ -122,11 +122,11 @@ namespace OrderedWork.UI
         private string Title()
         {
             return updateGlobal
-                ? OrderedWorkText.T(
-                    "OrderedWork.Focus.Export.UpdateGlobalConfirmTitle",
+                ? AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmTitle",
                     "Update global focus preset")
-                : OrderedWorkText.T(
-                    "OrderedWork.Focus.Import.ReplaceConfirmTitle",
+                : AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Import.ReplaceConfirmTitle",
                     "Replace local focus preset content");
         }
 
@@ -134,13 +134,13 @@ namespace OrderedWork.UI
         {
             if (updateGlobal)
             {
-                return string.Format(OrderedWorkText.T(
-                    "OrderedWork.Focus.Export.UpdateGlobalConfirmMessage",
+                return string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmMessage",
                     "Replace the content of global focus preset \"{0}\" with the current focus preset? The global preset keeps its name and id, and the current save is not changed."),
                     targetName);
             }
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Import.ReplaceConfirmMessage",
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.ReplaceConfirmMessage",
                 "Replace the content of local focus preset \"{0}\" with the content of global focus preset \"{1}\"? The local preset keeps its name and id."),
                 targetName, sourceName);
         }

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Data;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Session-only copy/paste buffer for one anchor page.</summary>
     internal static class DressingAnchorConfigClipboard

@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>Searchable set picker used when assigning a role from a pawn tab.</summary>
     public sealed class Dialog_EquipmentSetPicker : Window
@@ -85,7 +85,7 @@ namespace OrderedWork.UI
             UiPresetDialog.HandleListKeys(filtered.Count, ref selectedIndex);
 
             Rect searchRow = new Rect(content.x, content.y, content.width, UiSpacing.ControlHeight);
-            string searchHint = OrderedWorkText.T("OrderedWork.Equipment.SearchSets",
+            string searchHint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.SearchSets",
                 "Search saved sets.");
             if (create != null)
             {
@@ -93,8 +93,8 @@ namespace OrderedWork.UI
                 table.Flex().Add(104f);
                 search = UiSearchField.Draw(table.Column(0), search, searchHint);
                 if (UiButtonBar.ButtonEllipsis(table.Column(1),
-                    OrderedWorkText.T("OrderedWork.Equipment.NewSet", "New set"), true,
-                    OrderedWorkText.T("OrderedWork.Equipment.NewSetHint",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.NewSet", "New set"), true,
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.NewSetHint",
                         "Create and assign a new set here.")))
                 {
                     EquipmentSet? created = create();
@@ -125,7 +125,7 @@ namespace OrderedWork.UI
             if (filtered.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Equipment.NoSets", "No saved sets match."));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.NoSets", "No saved sets match."));
                 return;
             }
 
@@ -143,13 +143,13 @@ namespace OrderedWork.UI
                         Rect row = new Rect(0f,
                             i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                             view.width, PresetDialogMetrics.RowHeight);
-                        string hint = OrderedWorkText.T("OrderedWork.Equipment.AssignSetHint",
+                        string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.AssignSetHint",
                             "Double-click or Assign to assign this set to the role.");
                         string tooltip = set.Name + "\n" + hint;
                         PresetRowButton[] buttons =
                         {
                             UiPresetDialog.RowButton(PresetRowAction.Assign,
-                                OrderedWorkText.T("OrderedWork.Equipment.Assign", "Assign"), hint)
+                                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Assign", "Assign"), hint)
                         };
                         PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i, set.Name,
                             null, i == selectedIndex, tooltip, buttons);

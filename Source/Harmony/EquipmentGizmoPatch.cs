@@ -1,19 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI;
 using RimWorld;
 using UnityEngine;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     [StaticConstructorOnStartup]
     [HarmonyLib.HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
@@ -32,7 +32,7 @@ namespace OrderedWork.Harmony
         {
             List<Gizmo> result = __result != null ? __result.ToList() : new List<Gizmo>();
             if (__instance == null || !__instance.IsColonistPlayerControlled || __instance.Downed
-                || OrderedWorkMod.Settings == null || !OrderedWorkMod.Settings.equipmentEnabled)
+                || AbysmalOrderedWorkMod.Settings == null || !AbysmalOrderedWorkMod.Settings.equipmentEnabled)
             {
                 return result;
             }
@@ -46,18 +46,18 @@ namespace OrderedWork.Harmony
             {
                 result.Add(new Command_Action
                 {
-                    defaultLabel = OrderedWorkText.T("OrderedWork.Equipment.CancelGizmo",
+                    defaultLabel = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.CancelGizmo",
                         "Cancel equipment"),
-                    defaultDesc = OrderedWorkText.T("OrderedWork.Equipment.CancelGizmoTip",
+                    defaultDesc = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.CancelGizmoTip",
                         "Cancel equipment jobs and player-forced jobs."),
                     icon = TexButton.CloseXSmall,
                     action = delegate { EquipmentJobScheduler.CancelManualAndForced(__instance); }
                 });
             }
 
-            string gizmoTip = OrderedWorkText.T("OrderedWork.Equipment.GizmoTip",
+            string gizmoTip = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoTip",
                 "Equip now; right-click for radius/whole map or open the pawn equipment tab.");
-            string primaryControl = OrderedWorkMod.PrimaryControlStatusText();
+            string primaryControl = AbysmalOrderedWorkMod.PrimaryControlStatusText();
             if (!string.IsNullOrEmpty(primaryControl))
             {
                 gizmoTip += "\n\n" + primaryControl;
@@ -65,7 +65,7 @@ namespace OrderedWork.Harmony
 
             result.Add(new EquipmentCommand
             {
-                defaultLabel = OrderedWorkText.T("OrderedWork.Equipment.Gizmo", "Equipment"),
+                defaultLabel = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Gizmo", "Equipment"),
                 defaultDesc = gizmoTip,
                 icon = EquipmentGizmoIcon(),
                 onHover = delegate
@@ -101,8 +101,8 @@ namespace OrderedWork.Harmony
 
         internal static int DefaultRadius()
         {
-            return Mathf.Max(1, OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius);
+            return Mathf.Max(1, AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius);
         }
 
         private static List<FloatMenuOption> BuildMenu(Pawn source)
@@ -113,24 +113,24 @@ namespace OrderedWork.Harmony
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
                 WithPreview(new FloatMenuOption(
-                    string.Format(OrderedWorkText.T("OrderedWork.Equipment.GizmoCurrent",
+                    string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoCurrent",
                         "Equip now · radius {0}"), radius),
                     delegate { Run(source, radius, false); }), source, radius),
                 WithPreview(new FloatMenuOption(
-                    string.Format(OrderedWorkText.T("OrderedWork.Equipment.GizmoRadius50",
+                    string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoRadius50",
                         "Equip now · radius +50% ({0})"), plus50),
                     delegate { Run(source, plus50, false); }), source, plus50),
                 WithPreview(new FloatMenuOption(
-                    string.Format(OrderedWorkText.T("OrderedWork.Equipment.GizmoRadius100",
+                    string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoRadius100",
                         "Equip now · radius +100% ({0})"), plus100),
                     delegate { Run(source, plus100, false); }), source, plus100),
                 WithPreview(new FloatMenuOption(
-                    OrderedWorkText.T("OrderedWork.Equipment.GizmoWholeMap",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoWholeMap",
                         "Equip now · whole map"),
                     delegate { Run(source, null, true); }), source, 0f)
                 ,
                 new FloatMenuOption(
-                    OrderedWorkText.T("OrderedWork.Equipment.GizmoOpen",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoOpen",
                         "Open equipment tab"),
                     delegate { Dialog_WorkControlDetails.OpenEquipment(source); })
             };
@@ -160,7 +160,7 @@ namespace OrderedWork.Harmony
             int unable = 0;
             foreach (Pawn pawn in pawns)
             {
-                PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                 if (!EquipmentActionAvailability.HasAssignedSet(pawn, entry))
                 {
                     // No assignment: leave vanilla outfit/equipment behavior untouched.
@@ -177,7 +177,7 @@ namespace OrderedWork.Harmony
             if (unable > 0)
             {
                 Messages.Message(
-                    string.Format(OrderedWorkText.T("OrderedWork.Equipment.GizmoNothing",
+                    string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.GizmoNothing",
                         "No equipment jobs queued for {0} selected pawn(s): already equipped, no plan, or no reachable/available stock."), unable),
                     MessageTypeDefOf.RejectInput,
                     false);

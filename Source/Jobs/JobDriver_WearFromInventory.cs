@@ -4,9 +4,9 @@ using System.Linq;
 using RimWorld;
 using Verse;
 using Verse.AI;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>
     /// Wear an apparel already held in pawn inventory. Vanilla Wear needs a
@@ -77,7 +77,7 @@ namespace OrderedWork.Jobs
                 // parent holder in Notify_Starting.
                 job.targetB = new LocalTargetInfo(sourceThing);
             }
-            EquipmentDiagnostics.Log("[OrderedWork][WearJob] start " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] start " + pawn.LabelShort
                 + " source=" + (StartedInInventory ? "inventory"
                     : FromContainer ? "container" : "ground")
                 + " target=" + (Apparel == null ? "null" : Apparel.LabelShort)
@@ -88,7 +88,7 @@ namespace OrderedWork.Jobs
             {
                 // Do not end the job from Notify_Starting: StartJob is still
                 // assembling it and this re-enters the tracker.
-                EquipmentDiagnostics.Log("[OrderedWork][WearJob] unavailable at start "
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] unavailable at start "
                     + pawn.LabelShort);
                 return;
             }
@@ -192,7 +192,7 @@ namespace OrderedWork.Jobs
                 {
                     if (!job.playerForced && WearEligibility.IsForced(pawn, old))
                     {
-                        EquipmentDiagnostics.Log("[OrderedWork][WearJob] forced old blocks " + pawn.LabelShort
+                        EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] forced old blocks " + pawn.LabelShort
                             + " old=" + old.LabelShort + " id=" + old.thingIDNumber);
                         EndJobWith(JobCondition.Incompletable);
                         return;
@@ -205,7 +205,7 @@ namespace OrderedWork.Jobs
 
         private void ReplaceOldApparel(Apparel old)
         {
-            EquipmentDiagnostics.Log("[OrderedWork][WearJob] replace " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] replace " + pawn.LabelShort
                 + " old=" + old.LabelShort + " id=" + old.thingIDNumber
                 + " store=" + StoreReplaced);
             if (job.playerForced && pawn.outfits?.forcedHandler?.IsForced(old) == true)
@@ -222,13 +222,13 @@ namespace OrderedWork.Jobs
             Apparel target = Apparel;
             if (target == null || !IsTargetAvailable())
             {
-                EquipmentDiagnostics.Log("[OrderedWork][WearJob] unavailable at completion " + pawn.LabelShort);
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] unavailable at completion " + pawn.LabelShort);
                 EndJobWith(JobCondition.Incompletable);
                 return;
             }
             if (!WearEligibility.CanWear(pawn, target, job.playerForced))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][WearJob] eligibility failed at completion "
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] eligibility failed at completion "
                     + pawn.LabelShort + " target=" + target.LabelShort);
                 EndJobWith(JobCondition.Incompletable);
                 return;
@@ -236,7 +236,7 @@ namespace OrderedWork.Jobs
             if (pawn.inventory?.innerContainer?.Contains(target) == true
                 && !pawn.inventory.innerContainer.Remove(target))
             {
-                EquipmentDiagnostics.Log("[OrderedWork][WearJob] target remove failed " + pawn.LabelShort);
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] target remove failed " + pawn.LabelShort);
                 EndJobWith(JobCondition.Incompletable);
                 return;
             }
@@ -245,12 +245,12 @@ namespace OrderedWork.Jobs
             if (target.Wearer != pawn)
             {
                 EquipmentTransferService.ReturnApparel(pawn, target);
-                EquipmentDiagnostics.Log("[OrderedWork][WearJob] wear failed " + pawn.LabelShort
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] wear failed " + pawn.LabelShort
                     + " target=" + target.LabelShort);
                 EndJobWith(JobCondition.Incompletable);
                 return;
             }
-            EquipmentDiagnostics.Log("[OrderedWork][WearJob] complete " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][WearJob] complete " + pawn.LabelShort
                 + " target=" + target.LabelShort + " id=" + target.thingIDNumber
                 + " forced=" + job.playerForced);
             if (job.playerForced && pawn.outfits?.forcedHandler != null)

@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -17,17 +17,17 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Zone.CopyConfig",
+                new FloatMenuOption(T("AbysmalOrderedWork.Zone.CopyConfig",
                     "Copy zone config"), delegate { CopyZoneConfig(); })
             };
             if (PawnZoneClipboard.HasValue)
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Zone.PasteConfig",
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Zone.PasteConfig",
                     "Replace zone config"), delegate { PasteZoneConfig(); }));
             }
             else
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Zone.PasteConfig",
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Zone.PasteConfig",
                     "Replace zone config"), null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
@@ -39,7 +39,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             List<ZoneBinding> bindings = new List<ZoneBinding>();
             if (entry?.zones != null)
@@ -86,7 +86,7 @@ namespace OrderedWork.UI
                 entry != null && entry.sharedNormalZoneUnrestricted,
                 entry != null ? entry.sharedNormalZoneArea : "",
                 bindings, safeLists));
-            Messages.Message(string.Format(T("OrderedWork.Zone.CopyDone",
+            Messages.Message(string.Format(T("AbysmalOrderedWork.Zone.CopyDone",
                 "Zone configuration copied from {0}."), pawn.LabelShort),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -100,12 +100,12 @@ namespace OrderedWork.UI
             PawnZoneClipboardSnapshot? snapshot = PawnZoneClipboard.Snapshot;
             if (snapshot == null)
             {
-                Messages.Message(T("OrderedWork.Zone.ClipboardEmpty",
+                Messages.Message(T("AbysmalOrderedWork.Zone.ClipboardEmpty",
                     "No copied zone configuration."),
                     MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
             if (entry == null)
             {
@@ -115,7 +115,7 @@ namespace OrderedWork.UI
             ZoneAssignmentService.ApplyPawnZoneClipboard(pawn, snapshot);
             RefreshZoneAssignmentForMap();
             NotifyPawnSafeZoneChanged();
-            Messages.Message(string.Format(T("OrderedWork.Zone.PasteDone",
+            Messages.Message(string.Format(T("AbysmalOrderedWork.Zone.PasteDone",
                 "Zone configuration replaced on {0}."), pawn.LabelShort),
                 MessageTypeDefOf.TaskCompletion, false);
         }

@@ -2,19 +2,19 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
-    /// Direct access tab for the per-pawn Ordered Work detail. The tab itself is
+    /// Direct access tab for the per-pawn Abysmal Ordered Work detail. The tab itself is
     /// intentionally just a launcher; the full editor lives in the existing dialog.
     /// </summary>
     public sealed class ITab_Pawn_Profile : ITab
     {
         public ITab_Pawn_Profile()
         {
-            labelKey = "OrderedWork.Tab.Profile";
+            labelKey = "AbysmalOrderedWork.Tab.Profile";
             size = new Vector2(400f, 340f);
-            tutorTag = "OrderedWorkProfile";
+            tutorTag = "AbysmalOrderedWorkProfile";
         }
 
         public override bool IsVisible

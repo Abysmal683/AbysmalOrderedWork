@@ -1,0 +1,1355 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <AbysmalOrderedWork.Tab.Profile>Profile</AbysmalOrderedWork.Tab.Profile>
+  <AbysmalOrderedWork.Profile.Title>Abysmal Ordered Work</AbysmalOrderedWork.Profile.Title>
+  <AbysmalOrderedWork.Profile.Assigned>Assigned work</AbysmalOrderedWork.Profile.Assigned>
+  <AbysmalOrderedWork.Profile.Schedule>Schedule</AbysmalOrderedWork.Profile.Schedule>
+  <AbysmalOrderedWork.Profile.NoWorkTypes>No active WorkTypes.</AbysmalOrderedWork.Profile.NoWorkTypes>
+  <AbysmalOrderedWork.Profile.NoTimetable>No timetable.</AbysmalOrderedWork.Profile.NoTimetable>
+  <AbysmalOrderedWork.Profile.Open>Open details</AbysmalOrderedWork.Profile.Open>
+  <AbysmalOrderedWork.Profile.OpenTip>Open the full Abysmal Ordered Work editor.</AbysmalOrderedWork.Profile.OpenTip>
+  <AbysmalOrderedWork.Common.Clipboard>Clipboard</AbysmalOrderedWork.Common.Clipboard>
+  <AbysmalOrderedWork.Common.ClipboardTip>Copy or replace WorkTypes and giver order independently.</AbysmalOrderedWork.Common.ClipboardTip>
+  <AbysmalOrderedWork.Common.CopyWorkTypes>Copy WorkTypes</AbysmalOrderedWork.Common.CopyWorkTypes>
+  <AbysmalOrderedWork.Common.CopyGivers>Copy givers</AbysmalOrderedWork.Common.CopyGivers>
+  <AbysmalOrderedWork.Common.CopyBoth>Copy WorkTypes + givers</AbysmalOrderedWork.Common.CopyBoth>
+  <AbysmalOrderedWork.Common.PasteWorkTypes>Replace WorkTypes</AbysmalOrderedWork.Common.PasteWorkTypes>
+  <AbysmalOrderedWork.Common.PasteGivers>Replace givers</AbysmalOrderedWork.Common.PasteGivers>
+  <AbysmalOrderedWork.Common.PasteBoth>Replace WorkTypes + givers</AbysmalOrderedWork.Common.PasteBoth>
+  <AbysmalOrderedWork.Common.ClipboardCopied>Work clipboard updated.</AbysmalOrderedWork.Common.ClipboardCopied>
+  <AbysmalOrderedWork.Common.PasteCompatibleNone>No compatible WorkTypes to replace.</AbysmalOrderedWork.Common.PasteCompatibleNone>
+  <AbysmalOrderedWork.Common.PasteGiversNone>No compatible giver orders to replace.</AbysmalOrderedWork.Common.PasteGiversNone>
+  <AbysmalOrderedWork.Common.ClipboardPasted>Work clipboard replaced.</AbysmalOrderedWork.Common.ClipboardPasted>
+  <AbysmalOrderedWork.Common.Load>Load</AbysmalOrderedWork.Common.Load>
+  <AbysmalOrderedWork.Common.Save>Save</AbysmalOrderedWork.Common.Save>
+  <AbysmalOrderedWork.Common.Delete>Delete</AbysmalOrderedWork.Common.Delete>
+  <AbysmalOrderedWork.Common.Cancel>Cancel</AbysmalOrderedWork.Common.Cancel>
+  <AbysmalOrderedWork.Common.ConfirmDelete>Confirm delete</AbysmalOrderedWork.Common.ConfirmDelete>
+  <AbysmalOrderedWork.Common.SearchColonist>Search colonist</AbysmalOrderedWork.Common.SearchColonist>
+  <AbysmalOrderedWork.Filter.Title>Skill filters</AbysmalOrderedWork.Filter.Title>
+  <AbysmalOrderedWork.Filter.Level>Level</AbysmalOrderedWork.Filter.Level>
+  <AbysmalOrderedWork.Filter.Passion>Passion</AbysmalOrderedWork.Filter.Passion>
+  <AbysmalOrderedWork.Filter.Mods>Include mods</AbysmalOrderedWork.Filter.Mods>
+  <AbysmalOrderedWork.Filter.Expertise>Expertise (VSE)</AbysmalOrderedWork.Filter.Expertise>
+  <AbysmalOrderedWork.Work.Types>Work types</AbysmalOrderedWork.Work.Types>
+  <AbysmalOrderedWork.Work.TypesTip>Order the WorkTypes this pawn performs. Drag to reorder, click to select, right-click to remove.</AbysmalOrderedWork.Work.TypesTip>
+  <AbysmalOrderedWork.Work.Givers>Givers</AbysmalOrderedWork.Work.Givers>
+  <AbysmalOrderedWork.Work.GiversTitleTip>WorkGiver order for the selected or hovered WorkType. Drag rows to reorder.</AbysmalOrderedWork.Work.GiversTitleTip>
+  <AbysmalOrderedWork.Work.LoadTip>Load a named Work preset and replace this pawn's Work policy.</AbysmalOrderedWork.Work.LoadTip>
+  <AbysmalOrderedWork.Work.SaveTip>Save this pawn's WorkType and WorkGiver order as a named preset.</AbysmalOrderedWork.Work.SaveTip>
+  <AbysmalOrderedWork.Work.CannotTip>WorkTypes this pawn is incapable of performing.</AbysmalOrderedWork.Work.CannotTip>
+  <AbysmalOrderedWork.Work.Add>Add</AbysmalOrderedWork.Work.Add>
+  <AbysmalOrderedWork.Work.Cannot>Cannot</AbysmalOrderedWork.Work.Cannot>
+  <AbysmalOrderedWork.Work.NoLimitations>No limitations</AbysmalOrderedWork.Work.NoLimitations>
+  <AbysmalOrderedWork.Skills.Title>Skills</AbysmalOrderedWork.Skills.Title>
+  <AbysmalOrderedWork.Skills.TitleTip>This pawn's skills, sorted and filtered for overview.</AbysmalOrderedWork.Skills.TitleTip>
+  <AbysmalOrderedWork.Skills.Filter>Filter</AbysmalOrderedWork.Skills.Filter>
+  <AbysmalOrderedWork.Stats.Base>Base stats</AbysmalOrderedWork.Stats.Base>
+  <AbysmalOrderedWork.Stats.BaseTip>Base work-related stats and capacities for this pawn.</AbysmalOrderedWork.Stats.BaseTip>
+  <AbysmalOrderedWork.Stats.Specialized>Specialized stats</AbysmalOrderedWork.Stats.Specialized>
+  <AbysmalOrderedWork.Stats.SpecializedTip>Stats that affect the selected or hovered WorkType.</AbysmalOrderedWork.Stats.SpecializedTip>
+  <AbysmalOrderedWork.Stats.Deselect>Deselect</AbysmalOrderedWork.Stats.Deselect>
+  <AbysmalOrderedWork.Stats.DeselectTip>Clear the selected WorkType so stats follow hover.</AbysmalOrderedWork.Stats.DeselectTip>
+  <AbysmalOrderedWork.Work.Recommend>Recom.</AbysmalOrderedWork.Work.Recommend>
+  <AbysmalOrderedWork.Common.Changed>Changed</AbysmalOrderedWork.Common.Changed>
+  <AbysmalOrderedWork.Work.NoAddable>No capable WorkTypes to add.</AbysmalOrderedWork.Work.NoAddable>
+  <AbysmalOrderedWork.Work.AddType>Add WorkType</AbysmalOrderedWork.Work.AddType>
+  <AbysmalOrderedWork.Skills.Expertise>Expertise</AbysmalOrderedWork.Skills.Expertise>
+  <AbysmalOrderedWork.Skills.None>No skills.</AbysmalOrderedWork.Skills.None>
+  <AbysmalOrderedWork.Common.Reset>Reset</AbysmalOrderedWork.Common.Reset>
+  <AbysmalOrderedWork.Common.ResetAll>Reset all</AbysmalOrderedWork.Common.ResetAll>
+  <AbysmalOrderedWork.Common.ConfirmReset>Confirm reset</AbysmalOrderedWork.Common.ConfirmReset>
+  <AbysmalOrderedWork.Skills.OpenFilters>Open skill filters.</AbysmalOrderedWork.Skills.OpenFilters>
+  <AbysmalOrderedWork.Skills.OpenExpertise>Open the VSE expertise interface for this pawn.</AbysmalOrderedWork.Skills.OpenExpertise>
+  <AbysmalOrderedWork.Work.RecommendTip>Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.</AbysmalOrderedWork.Work.RecommendTip>
+  <AbysmalOrderedWork.Work.GiversTip>Show or hide the WorkGiver column for the selected or hovered WorkType.</AbysmalOrderedWork.Work.GiversTip>
+  <AbysmalOrderedWork.Work.AddTip>Add a capable WorkType that is not currently in this pawn's list.</AbysmalOrderedWork.Work.AddTip>
+  <AbysmalOrderedWork.Givers.ResetTip>Reset this WorkType's giver order to the saved global JSON order.</AbysmalOrderedWork.Givers.ResetTip>
+  <AbysmalOrderedWork.Givers.ResetAllTip>Reset every WorkGiver override for this pawn. Requires confirmation.</AbysmalOrderedWork.Givers.ResetAllTip>
+  <AbysmalOrderedWork.Givers.ConfirmResetTip>Click again within 5 seconds to reset every WorkGiver override.</AbysmalOrderedWork.Givers.ConfirmResetTip>
+  <AbysmalOrderedWork.Common.Overwrite>Overwrite</AbysmalOrderedWork.Common.Overwrite>
+  <AbysmalOrderedWork.Common.Unknown>unknown</AbysmalOrderedWork.Common.Unknown>
+  <AbysmalOrderedWork.Common.Map>Map</AbysmalOrderedWork.Common.Map>
+  <AbysmalOrderedWork.Common.Unrestricted>Unrestricted</AbysmalOrderedWork.Common.Unrestricted>
+  <AbysmalOrderedWork.Schedule.Title>Schedule</AbysmalOrderedWork.Schedule.Title>
+  <AbysmalOrderedWork.Schedule.Info>Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours.</AbysmalOrderedWork.Schedule.Info>
+  <AbysmalOrderedWork.Schedule.Hour>Hour</AbysmalOrderedWork.Schedule.Hour>
+  <AbysmalOrderedWork.Schedule.Edit>Edit</AbysmalOrderedWork.Schedule.Edit>
+  <AbysmalOrderedWork.Zone.Open>Zones</AbysmalOrderedWork.Zone.Open>
+  <AbysmalOrderedWork.Zone.OpenTip>Manage this map's zones</AbysmalOrderedWork.Zone.OpenTip>
+  <AbysmalOrderedWork.Zone.SelectMapTip>Choose the map whose zones you want to manage.</AbysmalOrderedWork.Zone.SelectMapTip>
+  <AbysmalOrderedWork.Zone.SearchTip>Search zones or type a new name.</AbysmalOrderedWork.Zone.SearchTip>
+  <AbysmalOrderedWork.Zone.New>New</AbysmalOrderedWork.Zone.New>
+  <AbysmalOrderedWork.Zone.NewTip>Create a new allowed zone on this map. Empty text creates the next free default name; entered text uses that name when it is free on this map.</AbysmalOrderedWork.Zone.NewTip>
+  <AbysmalOrderedWork.Zone.MaxZonesTip>This map has reached the maximum number of allowed zones.</AbysmalOrderedWork.Zone.MaxZonesTip>
+  <AbysmalOrderedWork.Zone.Rename>Rename</AbysmalOrderedWork.Zone.Rename>
+  <AbysmalOrderedWork.Zone.RenameTip>Rename the selected zone.</AbysmalOrderedWork.Zone.RenameTip>
+  <AbysmalOrderedWork.Zone.DeleteTip>Delete the selected zone after reassigning affected pawns.</AbysmalOrderedWork.Zone.DeleteTip>
+  <AbysmalOrderedWork.Zone.OnlyAllowedTip>Only allowed zones can be deleted; Home cannot be deleted.</AbysmalOrderedWork.Zone.OnlyAllowedTip>
+  <AbysmalOrderedWork.Zone.DeleteTitle>Delete zone</AbysmalOrderedWork.Zone.DeleteTitle>
+  <AbysmalOrderedWork.Zone.DeleteConfirm>Delete zone "{0}"?</AbysmalOrderedWork.Zone.DeleteConfirm>
+  <AbysmalOrderedWork.Zone.AffectedPawns>Affected pawns ({0})</AbysmalOrderedWork.Zone.AffectedPawns>
+  <AbysmalOrderedWork.Zone.NoAffectedPawns>No pawns are using this zone.</AbysmalOrderedWork.Zone.NoAffectedPawns>
+  <AbysmalOrderedWork.Zone.ReassignTo>Reassign to:</AbysmalOrderedWork.Zone.ReassignTo>
+  <AbysmalOrderedWork.Zone.ReassignTip>Pawns using this zone are reassigned to this target before the zone is deleted.</AbysmalOrderedWork.Zone.ReassignTip>
+  <AbysmalOrderedWork.Zone.ReassignDisabledTip>No pawns use this zone, so reassignment is not needed.</AbysmalOrderedWork.Zone.ReassignDisabledTip>
+  <AbysmalOrderedWork.Zone.Clipboard>Clipboard</AbysmalOrderedWork.Zone.Clipboard>
+  <AbysmalOrderedWork.Zone.ClipboardTip>Copy or replace the full zone configuration of this pawn: shared normal zone assignment, per-map normal zone overrides, per-map own safe-zone lists and per-map enabled overrides.</AbysmalOrderedWork.Zone.ClipboardTip>
+  <AbysmalOrderedWork.Zone.LinkedZone>Linked: {0}</AbysmalOrderedWork.Zone.LinkedZone>
+  <AbysmalOrderedWork.Zone.LinkedZoneTip>Linked to this pawn's shared normal zone: resolves the shared area by name on this map. Click to assign a unique override for this map.</AbysmalOrderedWork.Zone.LinkedZoneTip>
+  <AbysmalOrderedWork.Zone.OverrideZone>Unique for this map: {0}</AbysmalOrderedWork.Zone.OverrideZone>
+  <AbysmalOrderedWork.Zone.OverrideZoneTip>Unique override for this map. Click to change the zone, set Unrestricted or link back to the shared normal zone; right-click links back to the shared normal zone.</AbysmalOrderedWork.Zone.OverrideZoneTip>
+  <AbysmalOrderedWork.Zone.NoBindingTip>No saved zone binding applies on this map; click to assign the shared zone or a unique override for this map.</AbysmalOrderedWork.Zone.NoBindingTip>
+  <AbysmalOrderedWork.Zone.ReturnToShared>Link to shared zone</AbysmalOrderedWork.Zone.ReturnToShared>
+  <AbysmalOrderedWork.Zone.NormalLinkLinkedTip>Linked to this pawn's shared normal zone: inherits the shared area by name on this map. Click to unlink and create a per-map override copying the current assignment.</AbysmalOrderedWork.Zone.NormalLinkLinkedTip>
+  <AbysmalOrderedWork.Zone.NormalLinkUnlinkedTip>Unique for this map: this pawn has a per-map normal-zone override on this map. Click to link back to the shared normal zone.</AbysmalOrderedWork.Zone.NormalLinkUnlinkedTip>
+  <AbysmalOrderedWork.Zone.ResetAllOverrides>Reset overrides</AbysmalOrderedWork.Zone.ResetAllOverrides>
+  <AbysmalOrderedWork.Zone.ResetAllOverridesConfirm>Confirm reset</AbysmalOrderedWork.Zone.ResetAllOverridesConfirm>
+  <AbysmalOrderedWork.Zone.ResetAllOverridesArmed>Click the same button again within 5 seconds to reset every zone override of this pawn.</AbysmalOrderedWork.Zone.ResetAllOverridesArmed>
+  <AbysmalOrderedWork.Zone.ResetAllOverridesTip>Reset this pawn's overrides on every map: normal zone overrides, own safe-zone lists and enabled states.</AbysmalOrderedWork.Zone.ResetAllOverridesTip>
+  <AbysmalOrderedWork.Zone.ResetAllOverridesDisabledTip>This pawn has no zone overrides to reset.</AbysmalOrderedWork.Zone.ResetAllOverridesDisabledTip>
+  <AbysmalOrderedWork.Zone.ResetDone>Reset {0} zone override(s) for {1}.</AbysmalOrderedWork.Zone.ResetDone>
+  <AbysmalOrderedWork.Zone.NormalLinkSwitch>Unique for this map: {0}</AbysmalOrderedWork.Zone.NormalLinkSwitch>
+  <AbysmalOrderedWork.Zone.CopyConfig>Copy zone config</AbysmalOrderedWork.Zone.CopyConfig>
+  <AbysmalOrderedWork.Zone.PasteConfig>Replace zone config</AbysmalOrderedWork.Zone.PasteConfig>
+  <AbysmalOrderedWork.Zone.CopyDone>Zone configuration copied from {0}.</AbysmalOrderedWork.Zone.CopyDone>
+  <AbysmalOrderedWork.Zone.PasteDone>Zone configuration replaced on {0}.</AbysmalOrderedWork.Zone.PasteDone>
+  <AbysmalOrderedWork.Zone.ClipboardEmpty>No copied zone configuration.</AbysmalOrderedWork.Zone.ClipboardEmpty>
+  <AbysmalOrderedWork.Zone.Picker.Title>Choose zone</AbysmalOrderedWork.Zone.Picker.Title>
+  <AbysmalOrderedWork.Zone.Picker.ApplyAllTitle>Apply to all colonists</AbysmalOrderedWork.Zone.Picker.ApplyAllTitle>
+  <AbysmalOrderedWork.Zone.Picker.SearchTip>Search zones by name.</AbysmalOrderedWork.Zone.Picker.SearchTip>
+  <AbysmalOrderedWork.Zone.Picker.RowTip>{0} — click, double-click or press Enter to assign.</AbysmalOrderedWork.Zone.Picker.RowTip>
+  <AbysmalOrderedWork.Zone.UsedByTip>Used by {0} pawn(s)</AbysmalOrderedWork.Zone.UsedByTip>
+  <AbysmalOrderedWork.Zone.Warning>Warning: the saved area no longer exists on this map. The reference is preserved.</AbysmalOrderedWork.Zone.Warning>
+  <AbysmalOrderedWork.Zone.ScheduleTitle>Zone</AbysmalOrderedWork.Zone.ScheduleTitle>
+  <AbysmalOrderedWork.Zone.ScheduleTitleTip>This pawn's zone for the selected map. The normal zone is linked to the pawn's shared area by name unless overridden for this map; safe zones use this pawn's per-map override or the linked map config.</AbysmalOrderedWork.Zone.ScheduleTitleTip>
+  <AbysmalOrderedWork.Zone.Manager.Title>Zone Manager</AbysmalOrderedWork.Zone.Manager.Title>
+  <AbysmalOrderedWork.Zone.Manager.Empty>No zones yet. Press New to create one.</AbysmalOrderedWork.Zone.Manager.Empty>
+  <AbysmalOrderedWork.Zone.Manager.SelectTip>Click a zone to select it; click it again, click the empty list area or press Esc to clear the selection. Selecting never assigns it to a pawn.</AbysmalOrderedWork.Zone.Manager.SelectTip>
+  <AbysmalOrderedWork.Zone.Manager.RowActionsTip>Right-click for zone actions; double-click toggles safe-zone membership.</AbysmalOrderedWork.Zone.Manager.RowActionsTip>
+  <AbysmalOrderedWork.Zone.Manager.RowActionsNoSafeTip>Right-click for zone actions.</AbysmalOrderedWork.Zone.Manager.RowActionsNoSafeTip>
+  <AbysmalOrderedWork.Zone.Manager.SelectZoneTip>Select a zone first.</AbysmalOrderedWork.Zone.Manager.SelectZoneTip>
+  <AbysmalOrderedWork.Zone.Manager.MissingArea>No area exists on this map for this zone.</AbysmalOrderedWork.Zone.Manager.MissingArea>
+  <AbysmalOrderedWork.Zone.Manager.AreaSizeTip>Area size on this map: {0} cell(s)</AbysmalOrderedWork.Zone.Manager.AreaSizeTip>
+  <AbysmalOrderedWork.Zone.Manager.ColorSwatchTip>Click the color swatch to choose a color.</AbysmalOrderedWork.Zone.Manager.ColorSwatchTip>
+  <AbysmalOrderedWork.Zone.Manager.Minimized>"{0}": right-click or Esc to finish; the window returns automatically.</AbysmalOrderedWork.Zone.Manager.Minimized>
+  <AbysmalOrderedWork.Zone.Manager.Color>Color</AbysmalOrderedWork.Zone.Manager.Color>
+  <AbysmalOrderedWork.Zone.Manager.ColorTip>Choose the color of the selected zone.</AbysmalOrderedWork.Zone.Manager.ColorTip>
+  <AbysmalOrderedWork.Zone.Manager.Expand>Expand</AbysmalOrderedWork.Zone.Manager.Expand>
+  <AbysmalOrderedWork.Zone.Manager.ExpandTip>Minimize the window while the vanilla expand-area designator is active; it returns automatically when the action ends.</AbysmalOrderedWork.Zone.Manager.ExpandTip>
+  <AbysmalOrderedWork.Zone.Manager.Reduce>Reduce</AbysmalOrderedWork.Zone.Manager.Reduce>
+  <AbysmalOrderedWork.Zone.Manager.ReduceTip>Minimize the window while the vanilla remove-from-area designator is active; it returns automatically when the action ends.</AbysmalOrderedWork.Zone.Manager.ReduceTip>
+  <AbysmalOrderedWork.Zone.Manager.Invert>Invert</AbysmalOrderedWork.Zone.Manager.Invert>
+  <AbysmalOrderedWork.Zone.Manager.InvertTip>Invert this allowed or Home area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.</AbysmalOrderedWork.Zone.Manager.InvertTip>
+  <AbysmalOrderedWork.Zone.Manager.NotCurrentMapTip>Switch to this map before using expand, reduce or invert.</AbysmalOrderedWork.Zone.Manager.NotCurrentMapTip>
+  <AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip>This action is not available for the selected zone.</AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip>
+  <AbysmalOrderedWork.Zone.Manager.NoMapTip>No map is available.</AbysmalOrderedWork.Zone.Manager.NoMapTip>
+  <AbysmalOrderedWork.Zone.Manager.NameExistsTip>An area with that name already exists on this map.</AbysmalOrderedWork.Zone.Manager.NameExistsTip>
+  <AbysmalOrderedWork.Zone.Manager.InvalidNameTip>Enter a valid zone name.</AbysmalOrderedWork.Zone.Manager.InvalidNameTip>
+  <AbysmalOrderedWork.Zone.Manager.RenameKeysTip>Enter saves the rename; Esc cancels it.</AbysmalOrderedWork.Zone.Manager.RenameKeysTip>
+  <AbysmalOrderedWork.Zone.Manager.CreateFailedTip>The operation could not be completed.</AbysmalOrderedWork.Zone.Manager.CreateFailedTip>
+  <AbysmalOrderedWork.Zone.Manager.MakeSafeZone>Make safe zone</AbysmalOrderedWork.Zone.Manager.MakeSafeZone>
+  <AbysmalOrderedWork.Zone.Manager.RemoveSafeZone>Remove safe zone</AbysmalOrderedWork.Zone.Manager.RemoveSafeZone>
+  <AbysmalOrderedWork.Zone.Manager.AssignAll>Assign to all pawns in map</AbysmalOrderedWork.Zone.Manager.AssignAll>
+  <AbysmalOrderedWork.Config.General.LogSafeZone>Safe zones</AbysmalOrderedWork.Config.General.LogSafeZone>
+  <AbysmalOrderedWork.Main.PawnUnavailable>Pawn unavailable.</AbysmalOrderedWork.Main.PawnUnavailable>
+  <AbysmalOrderedWork.Main.Find>Find</AbysmalOrderedWork.Main.Find>
+  <AbysmalOrderedWork.Main.Previous>Previous colonist</AbysmalOrderedWork.Main.Previous>
+  <AbysmalOrderedWork.Main.Next>Next colonist</AbysmalOrderedWork.Main.Next>
+  <AbysmalOrderedWork.Main.HotkeyTip>{0} (hotkey: {1})</AbysmalOrderedWork.Main.HotkeyTip>
+  <AbysmalOrderedWork.Main.SearchTip>Search another colonist without closing details</AbysmalOrderedWork.Main.SearchTip>
+  <AbysmalOrderedWork.Common.Any>Any</AbysmalOrderedWork.Common.Any>
+  <AbysmalOrderedWork.Common.Clear>Clear</AbysmalOrderedWork.Common.Clear>
+  <AbysmalOrderedWork.Common.NoMatches>No matches</AbysmalOrderedWork.Common.NoMatches>
+  <AbysmalOrderedWork.Common.Incapable>Incapable</AbysmalOrderedWork.Common.Incapable>
+  <AbysmalOrderedWork.Givers.Emergency>Emergency giver</AbysmalOrderedWork.Givers.Emergency>
+  <AbysmalOrderedWork.Givers.Verb>Verb: </AbysmalOrderedWork.Givers.Verb>
+  <AbysmalOrderedWork.Palette.CannotDo>Abysmal Ordered Work: </AbysmalOrderedWork.Palette.CannotDo>
+  <AbysmalOrderedWork.Palette.CannotDoSuffix> selected pawn(s) cannot do </AbysmalOrderedWork.Palette.CannotDoSuffix>
+  <AbysmalOrderedWork.Palette.IncapableSuffix> (Incapable).</AbysmalOrderedWork.Palette.IncapableSuffix>
+  <AbysmalOrderedWork.Palette.None>none</AbysmalOrderedWork.Palette.None>
+  <AbysmalOrderedWork.Palette.NoneShort>- none</AbysmalOrderedWork.Palette.NoneShort>
+  <AbysmalOrderedWork.Palette.RelevantSkills>Relevant skills: </AbysmalOrderedWork.Palette.RelevantSkills>
+  <AbysmalOrderedWork.Palette.WorkGivers>Work givers:</AbysmalOrderedWork.Palette.WorkGivers>
+  <AbysmalOrderedWork.PassionWeights.DefaultsMatch>Weights already match the current defaults.</AbysmalOrderedWork.PassionWeights.DefaultsMatch>
+  <AbysmalOrderedWork.PassionWeights.LearnRate>Learn rate: x</AbysmalOrderedWork.PassionWeights.LearnRate>
+  <AbysmalOrderedWork.PassionWeights.Reset>Reset recommendation weights</AbysmalOrderedWork.PassionWeights.Reset>
+  <AbysmalOrderedWork.PassionWeights.ResetDone>Recommendation weights reset.</AbysmalOrderedWork.PassionWeights.ResetDone>
+  <AbysmalOrderedWork.PassionWeights.ResetTip>Restore all passion weights to their defaults.</AbysmalOrderedWork.PassionWeights.ResetTip>
+  <AbysmalOrderedWork.PassionWeights.Title>Recommendation passion weights (global). Level 0 / per level / min level:</AbysmalOrderedWork.PassionWeights.Title>
+  <AbysmalOrderedWork.Presets.LoadSchedule>Load schedule preset</AbysmalOrderedWork.Presets.LoadSchedule>
+  <AbysmalOrderedWork.Presets.LoadWork>Load Work preset</AbysmalOrderedWork.Presets.LoadWork>
+  <AbysmalOrderedWork.Presets.SaveSchedule>Save schedule preset</AbysmalOrderedWork.Presets.SaveSchedule>
+  <AbysmalOrderedWork.Presets.SaveWork>Save Work preset</AbysmalOrderedWork.Presets.SaveWork>
+  <AbysmalOrderedWork.Presets.ScheduleLoadedPrefix>Schedule preset applied: </AbysmalOrderedWork.Presets.ScheduleLoadedPrefix>
+  <AbysmalOrderedWork.Presets.ScheduleSavedPrefix>Schedule preset saved: </AbysmalOrderedWork.Presets.ScheduleSavedPrefix>
+  <AbysmalOrderedWork.Presets.WorkAppliedPrefix>Work preset applied: </AbysmalOrderedWork.Presets.WorkAppliedPrefix>
+  <AbysmalOrderedWork.Presets.WorkSavedPrefix>Work preset saved: </AbysmalOrderedWork.Presets.WorkSavedPrefix>
+  <AbysmalOrderedWork.Presets.LoadRowHint>Click to select; double-click or Load to apply.</AbysmalOrderedWork.Presets.LoadRowHint>
+  <AbysmalOrderedWork.Presets.SaveRowHint>Click to use this name; double-click or Overwrite to replace it.</AbysmalOrderedWork.Presets.SaveRowHint>
+  <AbysmalOrderedWork.Presets.DeleteConfirmName>Delete '{0}'?</AbysmalOrderedWork.Presets.DeleteConfirmName>
+  <AbysmalOrderedWork.Presets.Empty>No saved presets.</AbysmalOrderedWork.Presets.Empty>
+  <AbysmalOrderedWork.Profiles.Empty>No saved profiles.</AbysmalOrderedWork.Profiles.Empty>
+  <AbysmalOrderedWork.Profiles.Active>Active profile: {0}</AbysmalOrderedWork.Profiles.Active>
+  <AbysmalOrderedWork.Schedule.BrushTip>Active schedule brush. Click or drag over a cell to paint this assignment.</AbysmalOrderedWork.Schedule.BrushTip>
+  <AbysmalOrderedWork.Schedule.ClickPaint>Click to paint </AbysmalOrderedWork.Schedule.ClickPaint>
+  <AbysmalOrderedWork.Schedule.NoAssignment>No assignment defs</AbysmalOrderedWork.Schedule.NoAssignment>
+  <AbysmalOrderedWork.Skills.ExpertiseLabel>Expertise</AbysmalOrderedWork.Skills.ExpertiseLabel>
+  <AbysmalOrderedWork.Skills.Learning>Learning multiplier: x</AbysmalOrderedWork.Skills.Learning>
+  <AbysmalOrderedWork.Skills.LevelZero>  Level 0: </AbysmalOrderedWork.Skills.LevelZero>
+  <AbysmalOrderedWork.Skills.MinLevel>  Min level: </AbysmalOrderedWork.Skills.MinLevel>
+  <AbysmalOrderedWork.Skills.Negative>Negative passion: </AbysmalOrderedWork.Skills.Negative>
+  <AbysmalOrderedWork.Skills.No>no</AbysmalOrderedWork.Skills.No>
+  <AbysmalOrderedWork.Skills.Passion>Passion: </AbysmalOrderedWork.Skills.Passion>
+  <AbysmalOrderedWork.Skills.PerLevel>  Per level: </AbysmalOrderedWork.Skills.PerLevel>
+  <AbysmalOrderedWork.Skills.RecommendationWeight>Recommendation weight:</AbysmalOrderedWork.Skills.RecommendationWeight>
+  <AbysmalOrderedWork.Skills.Xp>XP: </AbysmalOrderedWork.Skills.Xp>
+  <AbysmalOrderedWork.Skills.XpMax>XP: max / uncapped</AbysmalOrderedWork.Skills.XpMax>
+  <AbysmalOrderedWork.Skills.Yes>yes</AbysmalOrderedWork.Skills.Yes>
+  <AbysmalOrderedWork.Stats.BodyCapacity>A body capacity affected by health, injuries, bionics and drugs.</AbysmalOrderedWork.Stats.BodyCapacity>
+  <AbysmalOrderedWork.Stats.Capacity>Capacity</AbysmalOrderedWork.Stats.Capacity>
+  <AbysmalOrderedWork.Stats.SkillLabel>Skill </AbysmalOrderedWork.Stats.SkillLabel>
+  <AbysmalOrderedWork.Stats.Stat>Stat</AbysmalOrderedWork.Stats.Stat>
+  <AbysmalOrderedWork.Status.Dead>Dead</AbysmalOrderedWork.Status.Dead>
+  <AbysmalOrderedWork.Status.Down>Down</AbysmalOrderedWork.Status.Down>
+  <AbysmalOrderedWork.Status.Ok>OK</AbysmalOrderedWork.Status.Ok>
+  <AbysmalOrderedWork.Tab.Work>Work</AbysmalOrderedWork.Tab.Work>
+  <AbysmalOrderedWork.Work.SelectType>Select a WorkType.</AbysmalOrderedWork.Work.SelectType>
+  <AbysmalOrderedWork.WorkControl.Age>Age: </AbysmalOrderedWork.WorkControl.Age>
+  <AbysmalOrderedWork.WorkControl.ClearTip>Clear the Pawn and Work filters</AbysmalOrderedWork.WorkControl.ClearTip>
+  <AbysmalOrderedWork.WorkControl.Details>Details</AbysmalOrderedWork.WorkControl.Details>
+  <AbysmalOrderedWork.WorkControl.DetailsTip>More details for the first selected pawn</AbysmalOrderedWork.WorkControl.DetailsTip>
+  <AbysmalOrderedWork.WorkControl.FilterPrefix>Filter: </AbysmalOrderedWork.WorkControl.FilterPrefix>
+  <AbysmalOrderedWork.WorkControl.FilterScopeTip>Where the Work filter applies: pawn rows, palette, or both</AbysmalOrderedWork.WorkControl.FilterScopeTip>
+  <AbysmalOrderedWork.WorkControl.FilterWork>Filter Work</AbysmalOrderedWork.WorkControl.FilterWork>
+  <AbysmalOrderedWork.WorkControl.FilterWorkTypes>Filter WorkTypes</AbysmalOrderedWork.WorkControl.FilterWorkTypes>
+  <AbysmalOrderedWork.WorkControl.Invert>Invert</AbysmalOrderedWork.WorkControl.Invert>
+  <AbysmalOrderedWork.WorkControl.SortTip>Sort by skill (toggle direction)</AbysmalOrderedWork.WorkControl.SortTip>
+  <AbysmalOrderedWork.WorkControl.FilterSearchTip>Search by name or giver</AbysmalOrderedWork.WorkControl.FilterSearchTip>
+  <AbysmalOrderedWork.WorkControl.Health>Health: </AbysmalOrderedWork.WorkControl.Health>
+  <AbysmalOrderedWork.WorkControl.Hint>Work (left = highest). Drag to reorder, right-click remove, + add.</AbysmalOrderedWork.WorkControl.Hint>
+  <AbysmalOrderedWork.WorkControl.RemoveHint>Right-click to remove.</AbysmalOrderedWork.WorkControl.RemoveHint>
+  <AbysmalOrderedWork.WorkControl.InvertTip>Invert the Work filter where it applies</AbysmalOrderedWork.WorkControl.InvertTip>
+  <AbysmalOrderedWork.WorkControl.Level>Level: </AbysmalOrderedWork.WorkControl.Level>
+  <AbysmalOrderedWork.WorkControl.LoadColony>Load a colony</AbysmalOrderedWork.WorkControl.LoadColony>
+  <AbysmalOrderedWork.WorkControl.WorkCopied>Work clipboard copied from {0}.</AbysmalOrderedWork.WorkControl.WorkCopied>
+  <AbysmalOrderedWork.WorkControl.PasteClipboard>Replace clipboard from {0} to {1}</AbysmalOrderedWork.WorkControl.PasteClipboard>
+  <AbysmalOrderedWork.WorkControl.PasteGivers>Replace givers from {0} to {1}</AbysmalOrderedWork.WorkControl.PasteGivers>
+  <AbysmalOrderedWork.WorkControl.PasteBoth>Replace WorkTypes + givers from {0} to {1}</AbysmalOrderedWork.WorkControl.PasteBoth>
+  <AbysmalOrderedWork.WorkControl.PastePawnCount>{0} pawns</AbysmalOrderedWork.WorkControl.PastePawnCount>
+  <AbysmalOrderedWork.WorkControl.PasteCompatibleNone>No compatible WorkTypes to replace.</AbysmalOrderedWork.WorkControl.PasteCompatibleNone>
+  <AbysmalOrderedWork.WorkControl.WorkPasted>Replaced work clipboard from {0} to {1}.</AbysmalOrderedWork.WorkControl.WorkPasted>
+  <AbysmalOrderedWork.WorkControl.NoColonists>No free colonists</AbysmalOrderedWork.WorkControl.NoColonists>
+  <AbysmalOrderedWork.WorkControl.NoMatch>No pawns match</AbysmalOrderedWork.WorkControl.NoMatch>
+  <AbysmalOrderedWork.WorkControl.NothingAdd>Nothing available to add</AbysmalOrderedWork.WorkControl.NothingAdd>
+  <AbysmalOrderedWork.WorkControl.Off>Off</AbysmalOrderedWork.WorkControl.Off>
+  <AbysmalOrderedWork.WorkControl.Passion>Passion: </AbysmalOrderedWork.WorkControl.Passion>
+  <AbysmalOrderedWork.WorkControl.Pawn>Pawn</AbysmalOrderedWork.WorkControl.Pawn>
+  <AbysmalOrderedWork.WorkControl.Priority>Priority: </AbysmalOrderedWork.WorkControl.Priority>
+  <AbysmalOrderedWork.WorkControl.Recommend>Recommend</AbysmalOrderedWork.WorkControl.Recommend>
+  <AbysmalOrderedWork.WorkControl.RecommendTip>Generate recommendation for selected pawn(s)</AbysmalOrderedWork.WorkControl.RecommendTip>
+  <AbysmalOrderedWork.WorkControl.ResizeTip>Drag to resize Work Control (minimum: 4 pawn rows)</AbysmalOrderedWork.WorkControl.ResizeTip>
+  <AbysmalOrderedWork.WorkControl.Scope.Both>Both</AbysmalOrderedWork.WorkControl.Scope.Both>
+  <AbysmalOrderedWork.WorkControl.Scope.Line>Line</AbysmalOrderedWork.WorkControl.Scope.Line>
+  <AbysmalOrderedWork.WorkControl.Scope.Palette>Palette</AbysmalOrderedWork.WorkControl.Scope.Palette>
+  <AbysmalOrderedWork.WorkControl.Skill>Skill: </AbysmalOrderedWork.WorkControl.Skill>
+  <AbysmalOrderedWork.WorkControl.Title>Work Control</AbysmalOrderedWork.WorkControl.Title>
+  <AbysmalOrderedWork.WorkControl.TitleLabel>Title: </AbysmalOrderedWork.WorkControl.TitleLabel>
+  <AbysmalOrderedWork.WorkControl.ViewNumeric>View: Numeric</AbysmalOrderedWork.WorkControl.ViewNumeric>
+  <AbysmalOrderedWork.WorkControl.ViewTip>Open the vanilla Work tab (Numeric view)</AbysmalOrderedWork.WorkControl.ViewTip>
+  <AbysmalOrderedWork.WorkControl.WorkTypes>Work types: </AbysmalOrderedWork.WorkControl.WorkTypes>
+  <AbysmalOrderedWork.WorkControl.ZoneApplyAll>Apply to all</AbysmalOrderedWork.WorkControl.ZoneApplyAll>
+  <AbysmalOrderedWork.WorkControl.ZoneApplyAllTip>Assign the chosen zone to every colonist of the current map.</AbysmalOrderedWork.WorkControl.ZoneApplyAllTip>
+  <AbysmalOrderedWork.WorkControl.ZoneCellTip>{0} — click to choose this pawn's zone, or drag across rows to paint it.</AbysmalOrderedWork.WorkControl.ZoneCellTip>
+  <AbysmalOrderedWork.WorkControl.ZonePaintTip>Zone: {0} — drag across rows to assign.</AbysmalOrderedWork.WorkControl.ZonePaintTip>
+  <AbysmalOrderedWork.WorkControl.ZoneColumn>Zone column</AbysmalOrderedWork.WorkControl.ZoneColumn>
+  <AbysmalOrderedWork.WorkControl.ZoneColumnTip>Show or hide the per-pawn zone column in Work Control.</AbysmalOrderedWork.WorkControl.ZoneColumnTip>
+  <AbysmalOrderedWork.WorkTypes.GiversLabel>Givers:</AbysmalOrderedWork.WorkTypes.GiversLabel>
+  <AbysmalOrderedWork.WorkTypes.SkillFallback>skill</AbysmalOrderedWork.WorkTypes.SkillFallback>
+  <AbysmalOrderedWork.WorkTypes.SearchTip>Search WorkTypes by name or skill.</AbysmalOrderedWork.WorkTypes.SearchTip>
+  <AbysmalOrderedWork.WorkTypes.SkillsLabel>Skills:</AbysmalOrderedWork.WorkTypes.SkillsLabel>
+  <AbysmalOrderedWork.SkillFilter.ExpertiseUnavailable>Expertise will be enabled when the VSE adapter is active.</AbysmalOrderedWork.SkillFilter.ExpertiseUnavailable>
+  <AbysmalOrderedWork.WorkControl.Match> match</AbysmalOrderedWork.WorkControl.Match>
+  <AbysmalOrderedWork.WorkControl.Matches> matches</AbysmalOrderedWork.WorkControl.Matches>
+  <AbysmalOrderedWork.WorkControl.IncapableSuffix> - Incapable</AbysmalOrderedWork.WorkControl.IncapableSuffix>
+  <AbysmalOrderedWork.Common.YearsShort>y</AbysmalOrderedWork.Common.YearsShort>
+  <AbysmalOrderedWork.Passion.Major>major</AbysmalOrderedWork.Passion.Major>
+  <AbysmalOrderedWork.Passion.Minor>minor</AbysmalOrderedWork.Passion.Minor>
+  <AbysmalOrderedWork.Passion.None>none</AbysmalOrderedWork.Passion.None>
+  <AbysmalOrderedWork.Work.Removed>Work type removed: </AbysmalOrderedWork.Work.Removed>
+  <AbysmalOrderedWork.Common.NoneShort>None</AbysmalOrderedWork.Common.NoneShort>
+  <AbysmalOrderedWork.Work.RightClickRemove>Right-click to remove this WorkType.</AbysmalOrderedWork.Work.RightClickRemove>
+  <AbysmalOrderedWork.Common.ActiveNow>Active now</AbysmalOrderedWork.Common.ActiveNow>
+  <AbysmalOrderedWork.Equipment.Editor.Title>Equipment editor</AbysmalOrderedWork.Equipment.Editor.Title>
+  <AbysmalOrderedWork.Equipment.Editor.NoSet>No equipment set.</AbysmalOrderedWork.Equipment.Editor.NoSet>
+  <AbysmalOrderedWork.Equipment.Editor.New>New</AbysmalOrderedWork.Equipment.Editor.New>
+  <AbysmalOrderedWork.Equipment.Editor.Save>Save</AbysmalOrderedWork.Equipment.Editor.Save>
+  <AbysmalOrderedWork.Equipment.Editor.Added>Added</AbysmalOrderedWork.Equipment.Editor.Added>
+  <AbysmalOrderedWork.Equipment.Editor.Available>Available</AbysmalOrderedWork.Equipment.Editor.Available>
+  <AbysmalOrderedWork.Equipment.Editor.SelectCell>Select a cell.</AbysmalOrderedWork.Equipment.Editor.SelectCell>
+  <AbysmalOrderedWork.Equipment.Editor.NoAdded>No alternatives for this cell.</AbysmalOrderedWork.Equipment.Editor.NoAdded>
+  <AbysmalOrderedWork.Equipment.Editor.Saved>Equipment set saved.</AbysmalOrderedWork.Equipment.Editor.Saved>
+  <AbysmalOrderedWork.Equipment.Tabs.Middle>Middle</AbysmalOrderedWork.Equipment.Tabs.Middle>
+  <AbysmalOrderedWork.Equipment.Tabs.Other>Other</AbysmalOrderedWork.Equipment.Tabs.Other>
+  <AbysmalOrderedWork.Equipment.Editor.SaveAs>Save As...</AbysmalOrderedWork.Equipment.Editor.SaveAs>
+  <AbysmalOrderedWork.Equipment.Editor.SaveAsTitle>Save equipment set as</AbysmalOrderedWork.Equipment.Editor.SaveAsTitle>
+  <AbysmalOrderedWork.Equipment.Editor.Discard>Discard</AbysmalOrderedWork.Equipment.Editor.Discard>
+  <AbysmalOrderedWork.Equipment.Editor.LoadTitle>Equipment sets</AbysmalOrderedWork.Equipment.Editor.LoadTitle>
+  <AbysmalOrderedWork.Equipment.Editor.DeleteConfirm>Delete this set?</AbysmalOrderedWork.Equipment.Editor.DeleteConfirm>
+  <AbysmalOrderedWork.Equipment.Editor.NameExists>That name already exists.</AbysmalOrderedWork.Equipment.Editor.NameExists>
+  <AbysmalOrderedWork.Equipment.Editor.NewTitle>New equipment set</AbysmalOrderedWork.Equipment.Editor.NewTitle>
+  <AbysmalOrderedWork.Equipment.Editor.SelectSetHint>Click to select; double-click or Load to open.</AbysmalOrderedWork.Equipment.Editor.SelectSetHint>
+  <AbysmalOrderedWork.Equipment.Editor.NewSetNameTip>Name for the new equipment set.</AbysmalOrderedWork.Equipment.Editor.NewSetNameTip>
+  <AbysmalOrderedWork.Equipment.Editor.NameLabel>Name</AbysmalOrderedWork.Equipment.Editor.NameLabel>
+  <AbysmalOrderedWork.Equipment.Editor.SearchTip>Search apparel.</AbysmalOrderedWork.Equipment.Editor.SearchTip>
+  <AbysmalOrderedWork.Equipment.Metadata.Summary>Summary</AbysmalOrderedWork.Equipment.Metadata.Summary>
+  <AbysmalOrderedWork.Equipment.Metadata.Section.General>General benefits</AbysmalOrderedWork.Equipment.Metadata.Section.General>
+  <AbysmalOrderedWork.Equipment.Metadata.Section.Features>Features</AbysmalOrderedWork.Equipment.Metadata.Section.Features>
+  <AbysmalOrderedWork.Equipment.Metadata.Section.Body>Body parts</AbysmalOrderedWork.Equipment.Metadata.Section.Body>
+  <AbysmalOrderedWork.Equipment.Metadata.Charges>Charges</AbysmalOrderedWork.Equipment.Metadata.Charges>
+  <AbysmalOrderedWork.Equipment.Metadata.DestroyOnEmpty>destroy on empty</AbysmalOrderedWork.Equipment.Metadata.DestroyOnEmpty>
+  <AbysmalOrderedWork.Equipment.Metadata.Detail>Detail</AbysmalOrderedWork.Equipment.Metadata.Detail>
+  <AbysmalOrderedWork.Equipment.Metadata.Mannequin>Mannequin</AbysmalOrderedWork.Equipment.Metadata.Mannequin>
+  <AbysmalOrderedWork.Equipment.Metadata.MannequinPreview>Preview · Human body · no stock</AbysmalOrderedWork.Equipment.Metadata.MannequinPreview>
+  <AbysmalOrderedWork.Equipment.Metadata.MannequinEmpty>No selected apparel.</AbysmalOrderedWork.Equipment.Metadata.MannequinEmpty>
+  <AbysmalOrderedWork.Equipment.Metadata.MannequinItems>Dressed as</AbysmalOrderedWork.Equipment.Metadata.MannequinItems>
+  <AbysmalOrderedWork.Equipment.Metadata.MannequinIconOnly>icon only</AbysmalOrderedWork.Equipment.Metadata.MannequinIconOnly>
+  <AbysmalOrderedWork.Equipment.Metadata.MannequinSelectTip>Click to select this garment cell in the editor.</AbysmalOrderedWork.Equipment.Metadata.MannequinSelectTip>
+  <AbysmalOrderedWork.Equipment.Metadata.NoSet>No set.</AbysmalOrderedWork.Equipment.Metadata.NoSet>
+  <AbysmalOrderedWork.Equipment.Metadata.Select>Select an item.</AbysmalOrderedWork.Equipment.Metadata.Select>
+  <AbysmalOrderedWork.Equipment.Metadata.InfoCard>Info</AbysmalOrderedWork.Equipment.Metadata.InfoCard>
+  <AbysmalOrderedWork.Equipment.Metadata.Material>Material</AbysmalOrderedWork.Equipment.Metadata.Material>
+  <AbysmalOrderedWork.Equipment.Metadata.NoMaterial>none</AbysmalOrderedWork.Equipment.Metadata.NoMaterial>
+  <AbysmalOrderedWork.Equipment.Metadata.Quality>Quality</AbysmalOrderedWork.Equipment.Metadata.Quality>
+  <AbysmalOrderedWork.Equipment.Metadata.Compare>Compare</AbysmalOrderedWork.Equipment.Metadata.Compare>
+  <AbysmalOrderedWork.Equipment.Metadata.Pick>Pick</AbysmalOrderedWork.Equipment.Metadata.Pick>
+  <AbysmalOrderedWork.Equipment.Metadata.Comfort>Comfort</AbysmalOrderedWork.Equipment.Metadata.Comfort>
+  <AbysmalOrderedWork.Equipment.Metadata.ComfortTip>The pawn's comfortable temperature range after worn apparel. This is the pawn stat ComfyTemperatureMin/Max, not the apparel insulation offset.</AbysmalOrderedWork.Equipment.Metadata.ComfortTip>
+  <AbysmalOrderedWork.Equipment.InventoryView.Actual>Actual</AbysmalOrderedWork.Equipment.InventoryView.Actual>
+  <AbysmalOrderedWork.Equipment.InventoryView.ActualTip>Show what this pawn is carrying right now.</AbysmalOrderedWork.Equipment.InventoryView.ActualTip>
+  <AbysmalOrderedWork.Equipment.InventoryView.Required>Required</AbysmalOrderedWork.Equipment.InventoryView.Required>
+  <AbysmalOrderedWork.Equipment.InventoryView.RequiredTip>Show what the sets and this pawn require the pawn to retain.</AbysmalOrderedWork.Equipment.InventoryView.RequiredTip>
+  <AbysmalOrderedWork.Equipment.InventoryRequired>Required inventory</AbysmalOrderedWork.Equipment.InventoryRequired>
+  <AbysmalOrderedWork.Equipment.InventoryRequiredTip>Sets are summed first. The pawn override adjusts that total; Fixed trims surplus only while undrafted.</AbysmalOrderedWork.Equipment.InventoryRequiredTip>
+  <AbysmalOrderedWork.Equipment.InventoryAddRequiredTip>Create a new required group and pick its items in Addable.</AbysmalOrderedWork.Equipment.InventoryAddRequiredTip>
+  <AbysmalOrderedWork.Equipment.InventoryMode.FixedTip>Keeps the exact target while undrafted and trims surplus.</AbysmalOrderedWork.Equipment.InventoryMode.FixedTip>
+  <AbysmalOrderedWork.Equipment.InventorySets>Sets</AbysmalOrderedWork.Equipment.InventorySets>
+  <AbysmalOrderedWork.Equipment.InventoryOverride>Override</AbysmalOrderedWork.Equipment.InventoryOverride>
+  <AbysmalOrderedWork.Equipment.InventoryTarget>Target</AbysmalOrderedWork.Equipment.InventoryTarget>
+  <AbysmalOrderedWork.Equipment.InventoryEquipped>Equipped</AbysmalOrderedWork.Equipment.InventoryEquipped>
+  <AbysmalOrderedWork.Equipment.InventoryPrimaryMarker>Primary ghost with a zero target. The equipped primary counts toward the target.</AbysmalOrderedWork.Equipment.InventoryPrimaryMarker>
+  <AbysmalOrderedWork.Equipment.InventoryActual>Actual</AbysmalOrderedWork.Equipment.InventoryActual>
+  <AbysmalOrderedWork.Equipment.InventoryDecrease>Decrease the pawn override.</AbysmalOrderedWork.Equipment.InventoryDecrease>
+  <AbysmalOrderedWork.Equipment.InventoryIncrease>Increase the pawn override.</AbysmalOrderedWork.Equipment.InventoryIncrease>
+  <AbysmalOrderedWork.Equipment.InventoryAddRequired>Add required item</AbysmalOrderedWork.Equipment.InventoryAddRequired>
+  <AbysmalOrderedWork.Equipment.InventorySearchRequired>Search inventory items.</AbysmalOrderedWork.Equipment.InventorySearchRequired>
+  <AbysmalOrderedWork.Equipment.InventoryNoMatch>No inventory items match.</AbysmalOrderedWork.Equipment.InventoryNoMatch>
+  <AbysmalOrderedWork.Equipment.InventoryPickRequiredTip>Add this item to the pawn's required inventory.</AbysmalOrderedWork.Equipment.InventoryPickRequiredTip>
+  <AbysmalOrderedWork.Equipment.Quantity>Quantity</AbysmalOrderedWork.Equipment.Quantity>
+  <AbysmalOrderedWork.Equipment.QuantityStepTip>Shift x10 · Ctrl x100 · Ctrl+Shift x1000.</AbysmalOrderedWork.Equipment.QuantityStepTip>
+  <AbysmalOrderedWork.Equipment.CounterCountTip>Count: {0}</AbysmalOrderedWork.Equipment.CounterCountTip>
+  <AbysmalOrderedWork.Equipment.Metadata.Failed>Metadata unavailable.</AbysmalOrderedWork.Equipment.Metadata.Failed>
+  <AbysmalOrderedWork.Equipment.Open>Equipment</AbysmalOrderedWork.Equipment.Open>
+  <AbysmalOrderedWork.Equipment.OpenTip>Equipment sets and editor</AbysmalOrderedWork.Equipment.OpenTip>
+  <AbysmalOrderedWork.Equipment.WornLegend>Simple list of equipped apparel. Click a row to filter Addable by the cells it occupies; right-click for actions.</AbysmalOrderedWork.Equipment.WornLegend>
+  <AbysmalOrderedWork.Equipment.NoWornApparel>No worn apparel.</AbysmalOrderedWork.Equipment.NoWornApparel>
+  <AbysmalOrderedWork.Equipment.SelectWornCells>Select cells</AbysmalOrderedWork.Equipment.SelectWornCells>
+  <AbysmalOrderedWork.Equipment.Worn>Worn</AbysmalOrderedWork.Equipment.Worn>
+  <AbysmalOrderedWork.Equipment.WeightTip>Equipment: {0} kg · Apparel: {1} kg · Inventory: {2} kg · Carried: {3} kg · Capacity: {4} kg</AbysmalOrderedWork.Equipment.WeightTip>
+  <AbysmalOrderedWork.Equipment.Weight>Weight</AbysmalOrderedWork.Equipment.Weight>
+  <AbysmalOrderedWork.Equipment.Apparel>Apparel</AbysmalOrderedWork.Equipment.Apparel>
+  <AbysmalOrderedWork.Equipment.Inventory>Inventory</AbysmalOrderedWork.Equipment.Inventory>
+  <AbysmalOrderedWork.Equipment.Carrying>Carrying</AbysmalOrderedWork.Equipment.Carrying>
+  <AbysmalOrderedWork.Equipment.Sets>Sets</AbysmalOrderedWork.Equipment.Sets>
+  <AbysmalOrderedWork.Equipment.Cells>Cells</AbysmalOrderedWork.Equipment.Cells>
+  <AbysmalOrderedWork.Equipment.Addable>Addable</AbysmalOrderedWork.Equipment.Addable>
+  <AbysmalOrderedWork.Equipment.NoCells>No apparel cells.</AbysmalOrderedWork.Equipment.NoCells>
+  <AbysmalOrderedWork.Equipment.AddSearchTip>Search apparel, weapons or materials.</AbysmalOrderedWork.Equipment.AddSearchTip>
+  <AbysmalOrderedWork.Equipment.NoAddable>No available copies.</AbysmalOrderedWork.Equipment.NoAddable>
+  <AbysmalOrderedWork.Equipment.EquipDirect>Click to equip this exact copy.</AbysmalOrderedWork.Equipment.EquipDirect>
+  <AbysmalOrderedWork.Equipment.EquipDirectQueued>Queued Wear for {0}.</AbysmalOrderedWork.Equipment.EquipDirectQueued>
+  <AbysmalOrderedWork.Equipment.EquipDirectFailed>Could not queue the Wear job.</AbysmalOrderedWork.Equipment.EquipDirectFailed>
+  <AbysmalOrderedWork.Equipment.PrimaryLocked>Primary locked: {0}. This pawn will not change primary automatically. Right-click the primary to unlock.</AbysmalOrderedWork.Equipment.PrimaryLocked>
+  <AbysmalOrderedWork.Equipment.CopyUnavailable>That copy is no longer available.</AbysmalOrderedWork.Equipment.CopyUnavailable>
+  <AbysmalOrderedWork.Equipment.AddSetHint>Assign a set to this role.</AbysmalOrderedWork.Equipment.AddSetHint>
+  <AbysmalOrderedWork.Equipment.AssignedHint>Drag to reorder. Right-click to remove this assignment.</AbysmalOrderedWork.Equipment.AssignedHint>
+  <AbysmalOrderedWork.Equipment.NewSet>New set</AbysmalOrderedWork.Equipment.NewSet>
+  <AbysmalOrderedWork.Equipment.NewSetHint>Create and assign a new set here.</AbysmalOrderedWork.Equipment.NewSetHint>
+  <AbysmalOrderedWork.Equipment.AssignSetTitle>Assign a set</AbysmalOrderedWork.Equipment.AssignSetTitle>
+  <AbysmalOrderedWork.Equipment.AssignSetHint>Double-click or Assign to assign this set to the role.</AbysmalOrderedWork.Equipment.AssignSetHint>
+  <AbysmalOrderedWork.Equipment.Assign>Assign</AbysmalOrderedWork.Equipment.Assign>
+  <AbysmalOrderedWork.Equipment.SearchSets>Search saved sets.</AbysmalOrderedWork.Equipment.SearchSets>
+  <AbysmalOrderedWork.Equipment.NoSets>No saved sets match.</AbysmalOrderedWork.Equipment.NoSets>
+  <AbysmalOrderedWork.Equipment.AllCells>All cells</AbysmalOrderedWork.Equipment.AllCells>
+  <AbysmalOrderedWork.Equipment.CellCount>{0} cells</AbysmalOrderedWork.Equipment.CellCount>
+  <AbysmalOrderedWork.Equipment.ChooseLayer>Choose the layer group.</AbysmalOrderedWork.Equipment.ChooseLayer>
+  <AbysmalOrderedWork.Equipment.EquipNowTip>Builds the plan from every assigned role, not only the selected set.</AbysmalOrderedWork.Equipment.EquipNowTip>
+  <AbysmalOrderedWork.Equipment.WeaponsEquipables>Primary hand</AbysmalOrderedWork.Equipment.WeaponsEquipables>
+  <AbysmalOrderedWork.Equipment.Weapons>Weapons</AbysmalOrderedWork.Equipment.Weapons>
+  <AbysmalOrderedWork.Equipment.PrimaryWeapon>Primary weapon</AbysmalOrderedWork.Equipment.PrimaryWeapon>
+  <AbysmalOrderedWork.Equipment.None>None</AbysmalOrderedWork.Equipment.None>
+  <AbysmalOrderedWork.Equipment.NoSummary>No summary rows.</AbysmalOrderedWork.Equipment.NoSummary>
+  <AbysmalOrderedWork.Equipment.SetsReadHint>Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment.</AbysmalOrderedWork.Equipment.SetsReadHint>
+  <AbysmalOrderedWork.Equipment.Clipboard>Clipboard</AbysmalOrderedWork.Equipment.Clipboard>
+  <AbysmalOrderedWork.Equipment.ClipboardTip>Copy or replace this pawn's assigned equipment sets (Mandatory, Emergency and Default).</AbysmalOrderedWork.Equipment.ClipboardTip>
+  <AbysmalOrderedWork.Equipment.ClipboardCopy>Copy sets</AbysmalOrderedWork.Equipment.ClipboardCopy>
+  <AbysmalOrderedWork.Equipment.ClipboardPaste>Replace sets</AbysmalOrderedWork.Equipment.ClipboardPaste>
+  <AbysmalOrderedWork.Equipment.ClipboardEmpty>No copied equipment sets.</AbysmalOrderedWork.Equipment.ClipboardEmpty>
+  <AbysmalOrderedWork.Equipment.ClipboardCopyFailed>Could not copy equipment sets.</AbysmalOrderedWork.Equipment.ClipboardCopyFailed>
+  <AbysmalOrderedWork.Equipment.ClipboardCopied>Equipment sets copied from {0}.</AbysmalOrderedWork.Equipment.ClipboardCopied>
+  <AbysmalOrderedWork.Equipment.ClipboardCopiedOmitted>Equipment sets copied from {0}; skipped {1} missing set(s).</AbysmalOrderedWork.Equipment.ClipboardCopiedOmitted>
+  <AbysmalOrderedWork.Equipment.ClipboardPasteFailed>Could not replace equipment sets.</AbysmalOrderedWork.Equipment.ClipboardPasteFailed>
+  <AbysmalOrderedWork.Equipment.ClipboardPasted>Equipment sets replaced from {0} to {1}.</AbysmalOrderedWork.Equipment.ClipboardPasted>
+  <AbysmalOrderedWork.Equipment.ClipboardPastedOmitted>Equipment sets replaced from {0} to {1}; skipped {2} missing set(s).</AbysmalOrderedWork.Equipment.ClipboardPastedOmitted>
+  <AbysmalOrderedWork.Equipment.RoleReadHint>Sets in this role are read top to bottom. Drag to reorder; right-click removes; + assigns another.</AbysmalOrderedWork.Equipment.RoleReadHint>
+  <AbysmalOrderedWork.Equipment.JobSetHint>The active WorkType set is global; edit it from the WorkType palette.</AbysmalOrderedWork.Equipment.JobSetHint>
+  <AbysmalOrderedWork.Equipment.Forced>Forced / locked</AbysmalOrderedWork.Equipment.Forced>
+  <AbysmalOrderedWork.Equipment.RemoveWornFailed>Could not remove the worn item.</AbysmalOrderedWork.Equipment.RemoveWornFailed>
+  <AbysmalOrderedWork.Equipment.NoCellActions>No cell actions.</AbysmalOrderedWork.Equipment.NoCellActions>
+  <AbysmalOrderedWork.Equipment.ForcePrimary>Force primary</AbysmalOrderedWork.Equipment.ForcePrimary>
+  <AbysmalOrderedWork.Equipment.UnforcePrimary>Unforce primary</AbysmalOrderedWork.Equipment.UnforcePrimary>
+  <AbysmalOrderedWork.Equipment.PrimaryForced>Forced primary</AbysmalOrderedWork.Equipment.PrimaryForced>
+  <AbysmalOrderedWork.Equipment.MovePrimaryToInventory>Move to inventory</AbysmalOrderedWork.Equipment.MovePrimaryToInventory>
+  <AbysmalOrderedWork.Equipment.MoveCarriedToInventory>Move to inventory</AbysmalOrderedWork.Equipment.MoveCarriedToInventory>
+  <AbysmalOrderedWork.Equipment.DropPrimary>Drop on the ground</AbysmalOrderedWork.Equipment.DropPrimary>
+  <AbysmalOrderedWork.Equipment.PrimaryActionFailed>Could not move the primary weapon.</AbysmalOrderedWork.Equipment.PrimaryActionFailed>
+  <AbysmalOrderedWork.Equipment.InventoryEquipFailed>Could not equip that inventory weapon.</AbysmalOrderedWork.Equipment.InventoryEquipFailed>
+  <AbysmalOrderedWork.Equipment.Active>Active</AbysmalOrderedWork.Equipment.Active>
+  <AbysmalOrderedWork.Equipment.Incoming>Incoming</AbysmalOrderedWork.Equipment.Incoming>
+  <AbysmalOrderedWork.Equipment.Quality>Quality</AbysmalOrderedWork.Equipment.Quality>
+  <AbysmalOrderedWork.Equipment.Biocoded>Biocoded</AbysmalOrderedWork.Equipment.Biocoded>
+  <AbysmalOrderedWork.Equipment.Durability>Durability</AbysmalOrderedWork.Equipment.Durability>
+  <AbysmalOrderedWork.Equipment.Use>Use</AbysmalOrderedWork.Equipment.Use>
+  <AbysmalOrderedWork.Equipment.UseFailed>Could not use that item.</AbysmalOrderedWork.Equipment.UseFailed>
+  <AbysmalOrderedWork.Equipment.AddFromMap>Add from map</AbysmalOrderedWork.Equipment.AddFromMap>
+  <AbysmalOrderedWork.Equipment.DropOne>Drop 1</AbysmalOrderedWork.Equipment.DropOne>
+  <AbysmalOrderedWork.Equipment.DropX>Drop X...</AbysmalOrderedWork.Equipment.DropX>
+  <AbysmalOrderedWork.Equipment.DropAll>Drop all</AbysmalOrderedWork.Equipment.DropAll>  <AbysmalOrderedWork.Equipment.DropXTitle>Drop {0} x {1}</AbysmalOrderedWork.Equipment.DropXTitle>
+  <AbysmalOrderedWork.Equipment.More>More</AbysmalOrderedWork.Equipment.More>
+  <AbysmalOrderedWork.Equipment.MoreTip>Inventory actions.</AbysmalOrderedWork.Equipment.MoreTip>
+  <AbysmalOrderedWork.Equipment.DropNonRequired>Drop non-required</AbysmalOrderedWork.Equipment.DropNonRequired>
+  <AbysmalOrderedWork.Equipment.FillRequired>Fill required</AbysmalOrderedWork.Equipment.FillRequired>
+  <AbysmalOrderedWork.Equipment.WearAndDrop>Wear and drop replaced</AbysmalOrderedWork.Equipment.WearAndDrop>
+  <AbysmalOrderedWork.Equipment.DropAllInventory>Drop all</AbysmalOrderedWork.Equipment.DropAllInventory>
+  <AbysmalOrderedWork.Equipment.WearPlannedApparel>Wear planned apparel</AbysmalOrderedWork.Equipment.WearPlannedApparel>
+  <AbysmalOrderedWork.Equipment.EquipmentActions>Equipped item actions.</AbysmalOrderedWork.Equipment.EquipmentActions>
+  <AbysmalOrderedWork.Equipment.LockAllWorn>Lock all equipped</AbysmalOrderedWork.Equipment.LockAllWorn>
+  <AbysmalOrderedWork.Equipment.UnlockAllWorn>Unlock all equipped</AbysmalOrderedWork.Equipment.UnlockAllWorn>  <AbysmalOrderedWork.Equipment.DropAllWorn>Drop all equipped</AbysmalOrderedWork.Equipment.DropAllWorn>
+  <AbysmalOrderedWork.Equipment.StoreAllWorn>Remove and store all</AbysmalOrderedWork.Equipment.StoreAllWorn>
+  <AbysmalOrderedWork.Equipment.CarryStoreFailed>Could not move that carried item into inventory.</AbysmalOrderedWork.Equipment.CarryStoreFailed>
+  <AbysmalOrderedWork.Equipment.DropCarried>Drop on the ground</AbysmalOrderedWork.Equipment.DropCarried>
+  <AbysmalOrderedWork.Equipment.CarryDropFailed>Could not drop that carried item.</AbysmalOrderedWork.Equipment.CarryDropFailed>
+  <AbysmalOrderedWork.Equipment.StoredIn>Stored in</AbysmalOrderedWork.Equipment.StoredIn>
+  <AbysmalOrderedWork.Equipment.SearchItem>Search item</AbysmalOrderedWork.Equipment.SearchItem>
+  <AbysmalOrderedWork.Equipment.Carried>Carried</AbysmalOrderedWork.Equipment.Carried>
+  <AbysmalOrderedWork.Equipment.InfoCard>Info card</AbysmalOrderedWork.Equipment.InfoCard>
+  <AbysmalOrderedWork.Equipment.EquipInventoryWeapon>Equip weapon</AbysmalOrderedWork.Equipment.EquipInventoryWeapon>
+  <AbysmalOrderedWork.Equipment.EquipInventoryApparel>Wear apparel</AbysmalOrderedWork.Equipment.EquipInventoryApparel>
+  <AbysmalOrderedWork.Equipment.Consume>Consume</AbysmalOrderedWork.Equipment.Consume>
+  <AbysmalOrderedWork.Equipment.DropInventory>Drop on the ground</AbysmalOrderedWork.Equipment.DropInventory>
+  <AbysmalOrderedWork.Equipment.DropFailed>Could not drop the item.</AbysmalOrderedWork.Equipment.DropFailed>
+  <AbysmalOrderedWork.Equipment.NoActions>No actions.</AbysmalOrderedWork.Equipment.NoActions>
+  <AbysmalOrderedWork.Equipment.Equipping>Equipping</AbysmalOrderedWork.Equipment.Equipping>
+  <AbysmalOrderedWork.Equipment.ActiveWork>Active Work</AbysmalOrderedWork.Equipment.ActiveWork>
+  <AbysmalOrderedWork.Equipment.ForcedShort>Forced</AbysmalOrderedWork.Equipment.ForcedShort>
+  <AbysmalOrderedWork.Equipment.PlanPieces>Plan pieces</AbysmalOrderedWork.Equipment.PlanPieces>
+  <AbysmalOrderedWork.Equipment.CurrentSummary>Current summary</AbysmalOrderedWork.Equipment.CurrentSummary>
+  <AbysmalOrderedWork.Equipment.MoveWornToInventory>Move to inventory</AbysmalOrderedWork.Equipment.MoveWornToInventory>
+  <AbysmalOrderedWork.Equipment.DropWorn>Drop on the ground</AbysmalOrderedWork.Equipment.DropWorn>
+  <AbysmalOrderedWork.Equipment.LockEquipment>Lock {0}</AbysmalOrderedWork.Equipment.LockEquipment>
+  <AbysmalOrderedWork.Equipment.UnlockEquipment>Unlock {0}</AbysmalOrderedWork.Equipment.UnlockEquipment>
+  <AbysmalOrderedWork.Equipment.Equipment>equipment</AbysmalOrderedWork.Equipment.Equipment>
+  <AbysmalOrderedWork.Equipment.CellsLegendWorn>Quality color: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray/default: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.</AbysmalOrderedWork.Equipment.CellsLegendWorn>
+  <AbysmalOrderedWork.Equipment.ReservedByWorn>Reserved by a worn footprint.</AbysmalOrderedWork.Equipment.ReservedByWorn>
+  <AbysmalOrderedWork.Equipment.Role.Job>Job</AbysmalOrderedWork.Equipment.Role.Job>
+  <AbysmalOrderedWork.Equipment.OpenEditor>Open editor</AbysmalOrderedWork.Equipment.OpenEditor>
+  <AbysmalOrderedWork.Equipment.Role.Mandatory>Mandatory</AbysmalOrderedWork.Equipment.Role.Mandatory>
+  <AbysmalOrderedWork.Equipment.Role.Emergency>Emergency</AbysmalOrderedWork.Equipment.Role.Emergency>
+  <AbysmalOrderedWork.Equipment.TagStatus.Paused>Paused</AbysmalOrderedWork.Equipment.TagStatus.Paused>
+  <AbysmalOrderedWork.Equipment.TagStatus.Pending>Pending</AbysmalOrderedWork.Equipment.TagStatus.Pending>
+  <AbysmalOrderedWork.Equipment.TagStatus.Complete>Complete</AbysmalOrderedWork.Equipment.TagStatus.Complete>
+  <AbysmalOrderedWork.Equipment.TagStatus.Contributing>Contributing</AbysmalOrderedWork.Equipment.TagStatus.Contributing>
+  <AbysmalOrderedWork.Equipment.TagStatus.Inactive>Inactive</AbysmalOrderedWork.Equipment.TagStatus.Inactive>
+  <AbysmalOrderedWork.Equipment.Lamp.Apparel>Apparel</AbysmalOrderedWork.Equipment.Lamp.Apparel>
+  <AbysmalOrderedWork.Equipment.Lamp.PrimaryInventory>Primary + inventory</AbysmalOrderedWork.Equipment.Lamp.PrimaryInventory>
+  <AbysmalOrderedWork.Equipment.TagTooltip.Overall>Overall</AbysmalOrderedWork.Equipment.TagTooltip.Overall>
+  <AbysmalOrderedWork.Equipment.TagTooltip.Cells>cells</AbysmalOrderedWork.Equipment.TagTooltip.Cells>
+  <AbysmalOrderedWork.Equipment.TagTooltip.Forced>Forced cells</AbysmalOrderedWork.Equipment.TagTooltip.Forced>
+  <AbysmalOrderedWork.Equipment.TagTooltip.Pending>Pending cells</AbysmalOrderedWork.Equipment.TagTooltip.Pending>
+  <AbysmalOrderedWork.Equipment.TagTooltip.Blocked>Blocked cells</AbysmalOrderedWork.Equipment.TagTooltip.Blocked>
+  <AbysmalOrderedWork.Equipment.Lamp.ApparelShort>A</AbysmalOrderedWork.Equipment.Lamp.ApparelShort>
+  <AbysmalOrderedWork.Equipment.Lamp.PrimaryInventoryShort>P</AbysmalOrderedWork.Equipment.Lamp.PrimaryInventoryShort>
+  <AbysmalOrderedWork.Equipment.Role.Principal>Default</AbysmalOrderedWork.Equipment.Role.Principal>
+  <AbysmalOrderedWork.Equipment.TabFailed>Equipment tab unavailable.</AbysmalOrderedWork.Equipment.TabFailed>
+  <AbysmalOrderedWork.Tab.Equipment>Equipment</AbysmalOrderedWork.Tab.Equipment>
+  <AbysmalOrderedWork.Common.DropdownArrow>  ▼</AbysmalOrderedWork.Common.DropdownArrow>
+  <AbysmalOrderedWork.WorkControl.Any>Any</AbysmalOrderedWork.WorkControl.Any>
+  <AbysmalOrderedWork.WorkControl.AnyTip>Clear the Work filter.</AbysmalOrderedWork.WorkControl.AnyTip>
+  <AbysmalOrderedWork.Stats.PercentLine>{0}: {1}%</AbysmalOrderedWork.Stats.PercentLine>
+  <AbysmalOrderedWork.Equipment.WorkTypeHint>Global WorkType set.</AbysmalOrderedWork.Equipment.WorkTypeHint>
+  <AbysmalOrderedWork.Equipment.Overrides>Overrides</AbysmalOrderedWork.Equipment.Overrides>
+  <AbysmalOrderedWork.Equipment.Metadata.Weight>Expected weight</AbysmalOrderedWork.Equipment.Metadata.Weight>
+  <AbysmalOrderedWork.Equipment.Metadata.WeightTip>Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds the pawn's carrying capacity.</AbysmalOrderedWork.Equipment.Metadata.WeightTip>
+  <AbysmalOrderedWork.Equipment.Metadata.WeightTipReference>Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds a baseline colono's carrying capacity.</AbysmalOrderedWork.Equipment.Metadata.WeightTipReference>
+  <AbysmalOrderedWork.Equipment.Metadata.Layers>Layers</AbysmalOrderedWork.Equipment.Metadata.Layers>
+  <AbysmalOrderedWork.Equipment.Metadata.BodyParts>Body parts</AbysmalOrderedWork.Equipment.Metadata.BodyParts>
+  <AbysmalOrderedWork.Equipment.Metadata.ChooseQuality>Choose the preview quality.</AbysmalOrderedWork.Equipment.Metadata.ChooseQuality>
+  <AbysmalOrderedWork.Equipment.Metadata.ChooseMaterial>Choose the preview material.</AbysmalOrderedWork.Equipment.Metadata.ChooseMaterial>
+  <AbysmalOrderedWork.Equipment.Metadata.MaterialSearch>Search materials.</AbysmalOrderedWork.Equipment.Metadata.MaterialSearch>
+  <AbysmalOrderedWork.Equipment.Metadata.NoMaterials>No materials.</AbysmalOrderedWork.Equipment.Metadata.NoMaterials>
+  <AbysmalOrderedWork.Equipment.Metadata.PinFirst>Pin an item first.</AbysmalOrderedWork.Equipment.Metadata.PinFirst>
+  <AbysmalOrderedWork.Equipment.Metadata.NoPin>No pinned item.</AbysmalOrderedWork.Equipment.Metadata.NoPin>
+  <AbysmalOrderedWork.Equipment.EquipPrimary>Equip</AbysmalOrderedWork.Equipment.EquipPrimary>
+  <AbysmalOrderedWork.Equipment.EquipPrimaryTip>Builds only primary weapon jobs. Apparel and inventory are untouched.</AbysmalOrderedWork.Equipment.EquipPrimaryTip>
+  <AbysmalOrderedWork.Equipment.PrimaryEquipNothing>No primary equipment change.</AbysmalOrderedWork.Equipment.PrimaryEquipNothing>
+  <AbysmalOrderedWork.Equipment.EquipNow>Equip now</AbysmalOrderedWork.Equipment.EquipNow>
+  <AbysmalOrderedWork.Config.General.GeneralSection>General</AbysmalOrderedWork.Config.General.GeneralSection>
+  <AbysmalOrderedWork.Config.General.WorkControlSection>Work Control</AbysmalOrderedWork.Config.General.WorkControlSection>
+  <AbysmalOrderedWork.Config.General.EquipmentSection>Equipment system</AbysmalOrderedWork.Config.General.EquipmentSection>
+  <AbysmalOrderedWork.Config.General.EquipmentEnabled>Enable equipment system</AbysmalOrderedWork.Config.General.EquipmentEnabled>
+  <AbysmalOrderedWork.Config.General.EquipmentEnabledTip>Off: hides the equipment UI and skips equipment jobs. Use this to avoid conflicts with other apparel/loadout mods.</AbysmalOrderedWork.Config.General.EquipmentEnabledTip>
+  <AbysmalOrderedWork.Config.General.FocusPlanningEnabled>Enable focus planning</AbysmalOrderedWork.Config.General.FocusPlanningEnabled>
+  <AbysmalOrderedWork.Config.General.FocusPlanningEnabledTip>Off: hides the Focus hour row and Focus Priorities/Remaining modules in the Schedule tab, stops hourly focus from being applied and restores active focus overlays to the base work order. Stored focus plans and presets stay saved.</AbysmalOrderedWork.Config.General.FocusPlanningEnabledTip>
+  <AbysmalOrderedWork.Config.General.EquipmentIdleWholeMap>Search whole map outside work</AbysmalOrderedWork.Config.General.EquipmentIdleWholeMap>
+  <AbysmalOrderedWork.Config.General.EquipmentIdleWholeMapTip>On: idle/autonomous equipment search may use the whole map. Off: it stays in the configured local area. Work and anchors always use their local search areas.</AbysmalOrderedWork.Config.General.EquipmentIdleWholeMapTip>
+  <AbysmalOrderedWork.Config.General.EquipmentDragGap>Show apparel drag slot body</AbysmalOrderedWork.Config.General.EquipmentDragGap>
+  <AbysmalOrderedWork.Config.General.EquipmentDragGapTip>On: show a phantom slot body at the drag destination. Off: show an insertion line only.</AbysmalOrderedWork.Config.General.EquipmentDragGapTip>
+  <AbysmalOrderedWork.Config.General.WorkControlDragGap>Show Work Control drag slot body</AbysmalOrderedWork.Config.General.WorkControlDragGap>
+  <AbysmalOrderedWork.Config.General.WorkControlDragGapTip>On: Work Control card drags open a phantom slot gap at the drop position. Off: show an insertion line only. Independent from the apparel drag setting.</AbysmalOrderedWork.Config.General.WorkControlDragGapTip>
+  <AbysmalOrderedWork.Config.General.WorkControlZoneColumn>Show Work Control zone column</AbysmalOrderedWork.Config.General.WorkControlZoneColumn>
+  <AbysmalOrderedWork.Config.General.WorkControlZoneColumnTip>On: Work Control shows a per-pawn zone column with a zone picker per pawn and an Apply to all header. Off: the default layout without the zone column.</AbysmalOrderedWork.Config.General.WorkControlZoneColumnTip>
+  <AbysmalOrderedWork.Config.General.UiRefreshInterval>UI snapshot refresh interval: {0} ticks</AbysmalOrderedWork.Config.General.UiRefreshInterval>
+  <AbysmalOrderedWork.Config.General.UiRefreshIntervalTip>Only affects view snapshot cache refresh (Work Control rows, search/filter snapshots, tooltips and detail panels). It never changes game logic, jobs, work rules or store refresh rates.</AbysmalOrderedWork.Config.General.UiRefreshIntervalTip>
+  <AbysmalOrderedWork.Config.General.FocusPriorityColumns>Focus priority columns: {0}</AbysmalOrderedWork.Config.General.FocusPriorityColumns>
+  <AbysmalOrderedWork.Config.General.LockManualPrimary>Lock manually equipped primary</AbysmalOrderedWork.Config.General.LockManualPrimary>
+  <AbysmalOrderedWork.Config.General.LockManualPrimaryTip>On: manually equipping a primary from Addable or direct equip locks that weapon against automatic primary changes. Off: manual equip leaves the current primary plan unchanged.</AbysmalOrderedWork.Config.General.LockManualPrimaryTip>
+  <AbysmalOrderedWork.Config.General.EquipmentAnchorSearchMargin>Anchor search margin: +{0}% (range {1})</AbysmalOrderedWork.Config.General.EquipmentAnchorSearchMargin>
+  <AbysmalOrderedWork.Config.General.EquipmentAnchorSearchCount>Anchors explored: {0}</AbysmalOrderedWork.Config.General.EquipmentAnchorSearchCount>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponMode>Hunting policy: Vanilla / Search ranged / Melee fallback</AbysmalOrderedWork.Config.General.HuntingWeaponMode>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeVanilla>Vanilla</AbysmalOrderedWork.Config.General.HuntingWeaponModeVanilla>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeVanillaTip>Vanilla: no custom hunting weapon search. Hunters use vanilla rules and Abysmal Ordered Work only dresses them for the WorkType normally.</AbysmalOrderedWork.Config.General.HuntingWeaponModeVanillaTip>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeSearchRanged>Search ranged</AbysmalOrderedWork.Config.General.HuntingWeaponModeSearchRanged>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>Search ranged: finds the valid ranged weapon with the greatest effective range in the search area (inventory, worn, ground, storage, containers and anchors), excluding grenades, launchers, explosive, single-use and conditional weapons. If none is found, cancels the hunt with a per-pawn backoff until the next attempt.</AbysmalOrderedWork.Config.General.HuntingWeaponModeSearchRangedTip>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeMeleeFallback>Melee fallback</AbysmalOrderedWork.Config.General.HuntingWeaponModeMeleeFallback>
+  <AbysmalOrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>Melee fallback: searches for the same valid ranged weapon first; if none is found, allows melee or unarmed hunting.</AbysmalOrderedWork.Config.General.HuntingWeaponModeMeleeFallbackTip>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryMode>Automatic primary/tool: Off / Secondary / Primary</AbysmalOrderedWork.Config.General.EquipmentPrimaryMode>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModeOff>Off</AbysmalOrderedWork.Config.General.EquipmentPrimaryModeOff>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModeSecondary>Secondary</AbysmalOrderedWork.Config.General.EquipmentPrimaryModeSecondary>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModePrimary>Primary</AbysmalOrderedWork.Config.General.EquipmentPrimaryModePrimary>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModeOffTip>Off: no automatic primary or work-tool selection or switching anywhere (pre-work, autonomy, restore and plans). Equip now, the equip primary button, queued intent and manual equips still work.</AbysmalOrderedWork.Config.General.EquipmentPrimaryModeOffTip>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModeSecondaryTip>Secondary: enabled but subordinate to another managing mod. With Simple Sidearms loaded, Simple Sidearms owns the primary weapon/tool choice and Abysmal Ordered Work yields to it. Without Simple Sidearms, Abysmal Ordered Work manages primary normally.</AbysmalOrderedWork.Config.General.EquipmentPrimaryModeSecondaryTip>
+  <AbysmalOrderedWork.Config.General.EquipmentPrimaryModePrimaryTip>Primary: Abysmal Ordered Work keeps its own primary weapon/tool choice even when Simple Sidearms is loaded. Disable Simple Sidearms' own weapon/tool management to avoid conflicts.</AbysmalOrderedWork.Config.General.EquipmentPrimaryModePrimaryTip>
+  <AbysmalOrderedWork.Config.General.EquipmentAnchorOverlapWarning>Warn about overlapping dressing anchors</AbysmalOrderedWork.Config.General.EquipmentAnchorOverlapWarning>
+  <AbysmalOrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>Shows a persistent alert when two anchors share a WorkType and are close enough to compete. Turn off to hide the alert.</AbysmalOrderedWork.Config.General.EquipmentAnchorOverlapWarningTip>
+  <AbysmalOrderedWork.Config.General.EquipmentDebugSearchAreas>Show dressing search areas</AbysmalOrderedWork.Config.General.EquipmentDebugSearchAreas>
+  <AbysmalOrderedWork.Config.General.EquipmentDebugSearchAreasTip>Draw the work and dressing search radii for debugging.</AbysmalOrderedWork.Config.General.EquipmentDebugSearchAreasTip>
+  <AbysmalOrderedWork.Config.General.EquipmentRadius>Search radius: {0}</AbysmalOrderedWork.Config.General.EquipmentRadius>
+  <AbysmalOrderedWork.Config.General.EquipmentSearchDisabled>Search area is inactive while the equipment system is disabled.</AbysmalOrderedWork.Config.General.EquipmentSearchDisabled>
+  <AbysmalOrderedWork.Equipment.CurrentJob>Job</AbysmalOrderedWork.Equipment.CurrentJob>
+  <AbysmalOrderedWork.Equipment.NoQueuedJobs>Queue: —</AbysmalOrderedWork.Equipment.NoQueuedJobs>
+  <AbysmalOrderedWork.Equipment.QueuedJobs>Queue</AbysmalOrderedWork.Equipment.QueuedJobs>
+  <AbysmalOrderedWork.Equipment.CancelShort>Cancel</AbysmalOrderedWork.Equipment.CancelShort>
+  <AbysmalOrderedWork.Equipment.CancelGizmo>Cancel equipment</AbysmalOrderedWork.Equipment.CancelGizmo>
+  <AbysmalOrderedWork.Equipment.CancelGizmoTip>Cancel only the equipment jobs started by the player.</AbysmalOrderedWork.Equipment.CancelGizmoTip>
+  <AbysmalOrderedWork.Equipment.Gizmo>Equipment</AbysmalOrderedWork.Equipment.Gizmo>
+  <AbysmalOrderedWork.Equipment.GizmoTip>Equip now; right-click for radius/whole map or open the pawn equipment tab.</AbysmalOrderedWork.Equipment.GizmoTip>
+  <AbysmalOrderedWork.Equipment.PrimaryControlWarning>Warning: Abysmal Ordered Work and Simple Sidearms both manage the primary weapon/tool. Disable Simple Sidearms' own weapon/tool management to avoid conflicts, or switch Automatic primary/tool to Secondary or Off.</AbysmalOrderedWork.Equipment.PrimaryControlWarning>
+  <AbysmalOrderedWork.Equipment.PrimaryControlSidearms>Simple Sidearms owns the primary weapon/tool choice (Secondary mode with Simple Sidearms loaded).</AbysmalOrderedWork.Equipment.PrimaryControlSidearms>
+  <AbysmalOrderedWork.Equipment.PrimaryControlOff>Automatic primary/tool switching is off: Abysmal Ordered Work will not change the primary automatically. Equip now and manual equips still work.</AbysmalOrderedWork.Equipment.PrimaryControlOff>
+  <AbysmalOrderedWork.Equipment.GizmoCurrent>Equip now · radius {0}</AbysmalOrderedWork.Equipment.GizmoCurrent>
+  <AbysmalOrderedWork.Equipment.GizmoRadius50>Equip now · radius +50% ({0})</AbysmalOrderedWork.Equipment.GizmoRadius50>
+  <AbysmalOrderedWork.Equipment.GizmoRadius100>Equip now · radius +100% ({0})</AbysmalOrderedWork.Equipment.GizmoRadius100>
+  <AbysmalOrderedWork.Equipment.GizmoWholeMap>Equip now · whole map</AbysmalOrderedWork.Equipment.GizmoWholeMap>
+  <AbysmalOrderedWork.Equipment.GizmoOpen>Open equipment tab</AbysmalOrderedWork.Equipment.GizmoOpen>
+  <AbysmalOrderedWork.Palette.EquipmentLabel>Equipment:</AbysmalOrderedWork.Palette.EquipmentLabel>
+  <AbysmalOrderedWork.Palette.EquipmentAssign>Assign equipment set...</AbysmalOrderedWork.Palette.EquipmentAssign>
+  <AbysmalOrderedWork.Palette.EquipmentCreate>Create equipment set...</AbysmalOrderedWork.Palette.EquipmentCreate>
+  <AbysmalOrderedWork.Palette.EquipmentOpen>Open editor</AbysmalOrderedWork.Palette.EquipmentOpen>
+  <AbysmalOrderedWork.Palette.EquipmentUnassign>Unassign equipment set</AbysmalOrderedWork.Palette.EquipmentUnassign>
+  <AbysmalOrderedWork.Palette.EquipmentNone>No WorkType equipment sets.</AbysmalOrderedWork.Palette.EquipmentNone>
+  <AbysmalOrderedWork.Equipment.Editor.SaveFailed>The equipment set could not be saved.</AbysmalOrderedWork.Equipment.Editor.SaveFailed>
+  <AbysmalOrderedWork.Palette.EquipmentReassign>Reassign equipment set...</AbysmalOrderedWork.Palette.EquipmentReassign>
+  <AbysmalOrderedWork.Palette.EquipmentAssigned>Equipment set assigned.</AbysmalOrderedWork.Palette.EquipmentAssigned>
+  <AbysmalOrderedWork.Palette.EquipmentUnassigned>Equipment set unassigned.</AbysmalOrderedWork.Palette.EquipmentUnassigned>
+  <AbysmalOrderedWork.Equipment.EquipQueued>Queued {0} equipment job(s).</AbysmalOrderedWork.Equipment.EquipQueued>
+  <AbysmalOrderedWork.Equipment.EquipNothing>No active equipment plan.</AbysmalOrderedWork.Equipment.EquipNothing>
+  <AbysmalOrderedWork.Equipment.GizmoNothing>No equipment jobs queued for {0} selected pawn(s): already equipped, no plan, or no reachable/available stock.</AbysmalOrderedWork.Equipment.GizmoNothing>
+  <AbysmalOrderedWork.Equipment.Tabs.OnSkin>Skin</AbysmalOrderedWork.Equipment.Tabs.OnSkin>
+  <AbysmalOrderedWork.Equipment.Tabs.Shell>Outer</AbysmalOrderedWork.Equipment.Tabs.Shell>
+  <AbysmalOrderedWork.Equipment.Tabs.Belt>Utility</AbysmalOrderedWork.Equipment.Tabs.Belt>
+  <AbysmalOrderedWork.Equipment.Tabs.Overhead>Headgear</AbysmalOrderedWork.Equipment.Tabs.Overhead>
+  <AbysmalOrderedWork.Equipment.Tabs.EyeCover>Eyes</AbysmalOrderedWork.Equipment.Tabs.EyeCover>
+  <AbysmalOrderedWork.Equipment.Editor.NewSet>New set...</AbysmalOrderedWork.Equipment.Editor.NewSet>
+  <AbysmalOrderedWork.Equipment.Editor.NewDefaultName>New equipment</AbysmalOrderedWork.Equipment.Editor.NewDefaultName>
+  <AbysmalOrderedWork.Equipment.Editor.UnsavedTitle>Unsaved changes</AbysmalOrderedWork.Equipment.Editor.UnsavedTitle>
+  <AbysmalOrderedWork.Equipment.Editor.UnsavedHint>Save this set, discard the changes, or cancel.</AbysmalOrderedWork.Equipment.Editor.UnsavedHint>
+  <AbysmalOrderedWork.Equipment.Metadata.Unpin>Unpin</AbysmalOrderedWork.Equipment.Metadata.Unpin>
+  <AbysmalOrderedWork.Equipment.Editor.CellOrder>Order: </AbysmalOrderedWork.Equipment.Editor.CellOrder>
+  <AbysmalOrderedWork.Equipment.Editor.CellEmpty>No apparel in this cell.</AbysmalOrderedWork.Equipment.Editor.CellEmpty>
+  <AbysmalOrderedWork.Equipment.Editor.Footprint>Covers: </AbysmalOrderedWork.Equipment.Editor.Footprint>
+  <AbysmalOrderedWork.Equipment.Editor.Insulation>Cold </AbysmalOrderedWork.Equipment.Editor.Insulation>
+  <AbysmalOrderedWork.Equipment.Editor.StatsUnavailable>Armor and insulation stats are shown while an active game map is loaded.</AbysmalOrderedWork.Equipment.Editor.StatsUnavailable>
+  <AbysmalOrderedWork.Equipment.Editor.Heat>Heat </AbysmalOrderedWork.Equipment.Editor.Heat>
+  <AbysmalOrderedWork.Equipment.Editor.LocalCount>Alternatives: </AbysmalOrderedWork.Equipment.Editor.LocalCount>
+  <AbysmalOrderedWork.Equipment.Editor.AddedActions>Left-click pin; drag ≡ to reorder; right-click or double-click remove.</AbysmalOrderedWork.Equipment.Editor.AddedActions>
+  <AbysmalOrderedWork.Equipment.Editor.AvailableActions>Left-click pin; right-click or double-click add to every covered cell.</AbysmalOrderedWork.Equipment.Editor.AvailableActions>
+  <AbysmalOrderedWork.Equipment.Editor.EmptyActions>Click to select; right-click or double-click to add from Available.</AbysmalOrderedWork.Equipment.Editor.EmptyActions>
+  <AbysmalOrderedWork.Equipment.Editor.Global>Global</AbysmalOrderedWork.Equipment.Editor.Global>
+  <AbysmalOrderedWork.Equipment.Editor.SearchAdded>Search added apparel.</AbysmalOrderedWork.Equipment.Editor.SearchAdded>
+  <AbysmalOrderedWork.Equipment.Editor.Local>Local</AbysmalOrderedWork.Equipment.Editor.Local>
+  <AbysmalOrderedWork.Equipment.Editor.RemoveItemConfirm>Remove this cell and the matching apparel from other cells?</AbysmalOrderedWork.Equipment.Editor.RemoveItemConfirm>
+  <AbysmalOrderedWork.Equipment.Editor.RemoveItemTitle>Remove sharing cells</AbysmalOrderedWork.Equipment.Editor.RemoveItemTitle>
+  <AbysmalOrderedWork.Equipment.Editor.Group>Group</AbysmalOrderedWork.Equipment.Editor.Group>
+  <AbysmalOrderedWork.Equipment.Editor.BlockedBy>Blocked by</AbysmalOrderedWork.Equipment.Editor.BlockedBy>
+  <AbysmalOrderedWork.Equipment.Editor.Hole>Hole</AbysmalOrderedWork.Equipment.Editor.Hole>
+  <AbysmalOrderedWork.Equipment.Editor.Primary>Primary</AbysmalOrderedWork.Equipment.Editor.Primary>
+  <AbysmalOrderedWork.Equipment.Editor.Substitute>Substitute</AbysmalOrderedWork.Equipment.Editor.Substitute>
+  <AbysmalOrderedWork.Equipment.Editor.ReservedBy>Reserved by</AbysmalOrderedWork.Equipment.Editor.ReservedBy>
+  <AbysmalOrderedWork.Equipment.Editor.SetReady>Set ready</AbysmalOrderedWork.Equipment.Editor.SetReady>
+  <AbysmalOrderedWork.Equipment.Editor.SetHoles>Holes</AbysmalOrderedWork.Equipment.Editor.SetHoles>
+  <AbysmalOrderedWork.Equipment.Editor.SetReadyTip>Every cell has a valid piece.</AbysmalOrderedWork.Equipment.Editor.SetReadyTip>
+  <AbysmalOrderedWork.Equipment.Editor.SetHolesTip>Some cells have no valid piece. Hover the status for details.</AbysmalOrderedWork.Equipment.Editor.SetHolesTip>
+  <AbysmalOrderedWork.Equipment.Editor.PieceEquipped>Equipped</AbysmalOrderedWork.Equipment.Editor.PieceEquipped>
+  <AbysmalOrderedWork.Equipment.Editor.PieceFallback>Fallback</AbysmalOrderedWork.Equipment.Editor.PieceFallback>
+  <AbysmalOrderedWork.Equipment.Editor.AvailableAdd>Can be added</AbysmalOrderedWork.Equipment.Editor.AvailableAdd>
+  <AbysmalOrderedWork.Equipment.Editor.AvailableFallback>Would be a fallback</AbysmalOrderedWork.Equipment.Editor.AvailableFallback>
+  <AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>Blocked by the current set</AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>
+  <AbysmalOrderedWork.Equipment.Editor.GroupDone>Already grouped by primary apparel.</AbysmalOrderedWork.Equipment.Editor.GroupDone>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponTitle>Weapon / Tool</AbysmalOrderedWork.Equipment.Editor.WeaponTitle>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>No primary weapon or tool</AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponHint>Choose a primary equipment item.</AbysmalOrderedWork.Equipment.Editor.WeaponHint>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>Primary equipment</AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>Choose weapon / tool</AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>Search weapons and tools.</AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>Click to choose this primary equipment.</AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponTooltipClear>Left-click choose; right-click clear.</AbysmalOrderedWork.Equipment.Editor.WeaponTooltipClear>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponRanged>Ranged</AbysmalOrderedWork.Equipment.Editor.WeaponRanged>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponMelee>Melee </AbysmalOrderedWork.Equipment.Editor.WeaponMelee>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponRange>Range </AbysmalOrderedWork.Equipment.Editor.WeaponRange>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponWarmup>Warmup </AbysmalOrderedWork.Equipment.Editor.WeaponWarmup>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponCooldown>Cooldown </AbysmalOrderedWork.Equipment.Editor.WeaponCooldown>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponBurst>Burst </AbysmalOrderedWork.Equipment.Editor.WeaponBurst>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponDamage>Damage </AbysmalOrderedWork.Equipment.Editor.WeaponDamage>
+  <AbysmalOrderedWork.Equipment.WeaponRangedArmorPen>Ranged armor pen</AbysmalOrderedWork.Equipment.WeaponRangedArmorPen>
+  <AbysmalOrderedWork.Equipment.WeaponCaC>CaC</AbysmalOrderedWork.Equipment.WeaponCaC>
+  <AbysmalOrderedWork.Equipment.DressingAnchorOn>Dressing anchor (active)</AbysmalOrderedWork.Equipment.DressingAnchorOn>
+  <AbysmalOrderedWork.Equipment.DressingAnchorOff>Dressing anchor (inactive)</AbysmalOrderedWork.Equipment.DressingAnchorOff>
+  <AbysmalOrderedWork.Equipment.DressingAnchorTip>Use this storage as the dressing anchor station: search work gear for its WorkTypes and drop surplus nearby.</AbysmalOrderedWork.Equipment.DressingAnchorTip>
+  <AbysmalOrderedWork.Equipment.DressingAnchorRadius>Search radius: {0}</AbysmalOrderedWork.Equipment.DressingAnchorRadius>
+  <AbysmalOrderedWork.Equipment.DressingAnchorWorkTypes>WorkTypes: {0}</AbysmalOrderedWork.Equipment.DressingAnchorWorkTypes>
+  <AbysmalOrderedWork.Equipment.DressingAnchorArea>Area: orbital trade beacon model. Walls and closed doors block the search.</AbysmalOrderedWork.Equipment.DressingAnchorArea>
+  <AbysmalOrderedWork.Equipment.DressingAnchorGroup>Group: {0}</AbysmalOrderedWork.Equipment.DressingAnchorGroup>
+  <AbysmalOrderedWork.Equipment.DressingAnchorOverlaps>Overlaps with: {0}</AbysmalOrderedWork.Equipment.DressingAnchorOverlaps>
+  <AbysmalOrderedWork.Equipment.DressingAnchorConfigure>Configure anchor...</AbysmalOrderedWork.Equipment.DressingAnchorConfigure>
+  <AbysmalOrderedWork.Equipment.DressingAnchorCopyPage>Copy anchor page</AbysmalOrderedWork.Equipment.DressingAnchorCopyPage>
+  <AbysmalOrderedWork.Equipment.DressingAnchorPastePage>Replace anchor page</AbysmalOrderedWork.Equipment.DressingAnchorPastePage>
+  <AbysmalOrderedWork.Equipment.DressingAnchorPasteFailed>Could not replace the anchor page.</AbysmalOrderedWork.Equipment.DressingAnchorPasteFailed>
+  <AbysmalOrderedWork.Equipment.DressingAnchorConfigTitle>Dressing anchor configuration</AbysmalOrderedWork.Equipment.DressingAnchorConfigTitle>
+  <AbysmalOrderedWork.Equipment.DressingAnchorAccept>Accept</AbysmalOrderedWork.Equipment.DressingAnchorAccept>
+  <AbysmalOrderedWork.Equipment.DressingAnchorDefault>Default</AbysmalOrderedWork.Equipment.DressingAnchorDefault>
+  <AbysmalOrderedWork.Equipment.DressingAnchorRadiusSlider>Search radius: {0}</AbysmalOrderedWork.Equipment.DressingAnchorRadiusSlider>
+  <AbysmalOrderedWork.Equipment.DressingAnchorNextActive>Next active anchor</AbysmalOrderedWork.Equipment.DressingAnchorNextActive>
+  <AbysmalOrderedWork.Equipment.DressingAnchorSearchTitle>Dressing anchors</AbysmalOrderedWork.Equipment.DressingAnchorSearchTitle>
+  <AbysmalOrderedWork.Equipment.DressingAnchorSearch>Search anchors.</AbysmalOrderedWork.Equipment.DressingAnchorSearch>
+  <AbysmalOrderedWork.Equipment.DressingAnchorSearchDetail>{0} cells  ·  {1}</AbysmalOrderedWork.Equipment.DressingAnchorSearchDetail>
+  <AbysmalOrderedWork.Equipment.DressingAnchorNoMatches>No active anchors match.</AbysmalOrderedWork.Equipment.DressingAnchorNoMatches>
+  <AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesSearch>Search WorkTypes.</AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesSearch>
+  <AbysmalOrderedWork.Equipment.DressingAnchorToggleAll>All</AbysmalOrderedWork.Equipment.DressingAnchorToggleAll>
+  <AbysmalOrderedWork.Equipment.DressingAnchorToggleNone>None</AbysmalOrderedWork.Equipment.DressingAnchorToggleNone>
+  <AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>No WorkTypes match.</AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesNoMatches>
+  <AbysmalOrderedWork.Equipment.DressingAnchorRequireConfig>Select at least one WorkType.</AbysmalOrderedWork.Equipment.DressingAnchorRequireConfig>
+  <AbysmalOrderedWork.Equipment.AnchorAdded>Dressing anchor added.</AbysmalOrderedWork.Equipment.AnchorAdded>
+  <AbysmalOrderedWork.Equipment.AnchorRemoved>Dressing anchor removed.</AbysmalOrderedWork.Equipment.AnchorRemoved>
+  <AbysmalOrderedWork.Alert.DressingAnchorOverlap.Label>Overlapping dressing anchors</AbysmalOrderedWork.Alert.DressingAnchorOverlap.Label>
+  <AbysmalOrderedWork.Alert.DressingAnchorOverlap.Explanation>These anchors share a WorkType and are close enough to compete:&#10;{0}&#10;&#10;Only one anchor is used for a search. Move one, remove it, or change its WorkTypes.</AbysmalOrderedWork.Alert.DressingAnchorOverlap.Explanation>
+  <AbysmalOrderedWork.Alert.DressingAnchorOverlap.Line>{0} at {1} — {2}</AbysmalOrderedWork.Alert.DressingAnchorOverlap.Line>
+  <AbysmalOrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes>all WorkTypes</AbysmalOrderedWork.Alert.DressingAnchorOverlap.AllWorkTypes>
+  <AbysmalOrderedWork.Equipment.WeaponWarmup>Warmup</AbysmalOrderedWork.Equipment.WeaponWarmup>
+  <AbysmalOrderedWork.Equipment.WeaponCooldown>Cooldown</AbysmalOrderedWork.Equipment.WeaponCooldown>
+  <AbysmalOrderedWork.Equipment.WeaponRange>Range</AbysmalOrderedWork.Equipment.WeaponRange>
+  <AbysmalOrderedWork.Equipment.WeaponCaCArmorPen>CaC armor pen</AbysmalOrderedWork.Equipment.WeaponCaCArmorPen>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponAccuracy>Accuracy T </AbysmalOrderedWork.Equipment.Editor.WeaponAccuracy>
+  <AbysmalOrderedWork.Equipment.Editor.InventoryTitle>Inventory</AbysmalOrderedWork.Equipment.Editor.InventoryTitle>
+  <AbysmalOrderedWork.Equipment.Editor.InventoryCandidates>Choose inventory item</AbysmalOrderedWork.Equipment.Editor.InventoryCandidates>
+  <AbysmalOrderedWork.Equipment.Editor.InventorySearchTip>Search inventory items.</AbysmalOrderedWork.Equipment.Editor.InventorySearchTip>
+  <AbysmalOrderedWork.Equipment.Editor.InventoryTooltip>Left-click select; double-click or right-click add.</AbysmalOrderedWork.Equipment.Editor.InventoryTooltip>
+  <AbysmalOrderedWork.Equipment.Editor.RemoveInventoryConfirm>Remove this inventory item from the set?</AbysmalOrderedWork.Equipment.Editor.RemoveInventoryConfirm>
+  <AbysmalOrderedWork.Equipment.Editor.RemoveInventoryTitle>Remove inventory item</AbysmalOrderedWork.Equipment.Editor.RemoveInventoryTitle>
+  <AbysmalOrderedWork.Equipment.Editor.NoInventory>No inventory items.</AbysmalOrderedWork.Equipment.Editor.NoInventory>
+  <AbysmalOrderedWork.Equipment.Editor.WeaponNoAlternatives>No weapon alternatives.</AbysmalOrderedWork.Equipment.Editor.WeaponNoAlternatives>
+  <AbysmalOrderedWork.Equipment.Editor.InventoryLabel>Inventory</AbysmalOrderedWork.Equipment.Editor.InventoryLabel>
+  <AbysmalOrderedWork.Equipment.TakeXTitle>Take {0} x {1}</AbysmalOrderedWork.Equipment.TakeXTitle>
+  <AbysmalOrderedWork.Equipment.Editor.AlternativeBadge>A{0}</AbysmalOrderedWork.Equipment.Editor.AlternativeBadge>
+  <AbysmalOrderedWork.Equipment.Editor.Alternatives>Alternatives</AbysmalOrderedWork.Equipment.Editor.Alternatives>
+  <AbysmalOrderedWork.Equipment.Editor.OpenGroupTip>Click to open the group and edit its alternatives.</AbysmalOrderedWork.Equipment.Editor.OpenGroupTip>
+  <AbysmalOrderedWork.Equipment.Editor.GroupCellActions>Double-click toggles primary; right-click opens actions.</AbysmalOrderedWork.Equipment.Editor.GroupCellActions>
+  <AbysmalOrderedWork.Equipment.Editor.MakePrimary>Make primary</AbysmalOrderedWork.Equipment.Editor.MakePrimary>
+  <AbysmalOrderedWork.Equipment.Editor.RemovePrimary>Remove primary</AbysmalOrderedWork.Equipment.Editor.RemovePrimary>
+  <AbysmalOrderedWork.Equipment.Editor.Delete>Delete</AbysmalOrderedWork.Equipment.Editor.Delete>
+  <AbysmalOrderedWork.Equipment.Editor.AddGroupTip>Create a new inventory group.</AbysmalOrderedWork.Equipment.Editor.AddGroupTip>
+  <AbysmalOrderedWork.Equipment.Editor.GroupHandLabel>Hand group</AbysmalOrderedWork.Equipment.Editor.GroupHandLabel>
+  <AbysmalOrderedWork.Equipment.Editor.GroupHandBlockedAlternative>Cannot be the hand group: it contains a non-hand-equippable alternative.</AbysmalOrderedWork.Equipment.Editor.GroupHandBlockedAlternative>
+  <AbysmalOrderedWork.Equipment.GroupState.Default>default</AbysmalOrderedWork.Equipment.GroupState.Default>
+  <AbysmalOrderedWork.Equipment.GroupState.Disabled>disabled</AbysmalOrderedWork.Equipment.GroupState.Disabled>
+  <AbysmalOrderedWork.Equipment.GroupState.Extra>extra</AbysmalOrderedWork.Equipment.GroupState.Extra>
+  <AbysmalOrderedWork.Equipment.Addable.Primary>Primary</AbysmalOrderedWork.Equipment.Addable.Primary>
+  <AbysmalOrderedWork.Equipment.Addable.PrimaryShort>P</AbysmalOrderedWork.Equipment.Addable.PrimaryShort>
+  <AbysmalOrderedWork.Equipment.Addable.PrimaryTip>Weapons and primary-equippable items.</AbysmalOrderedWork.Equipment.Addable.PrimaryTip>
+  <AbysmalOrderedWork.Equipment.Addable.Apparel>Clothes/Equipment</AbysmalOrderedWork.Equipment.Addable.Apparel>
+  <AbysmalOrderedWork.Equipment.Addable.ApparelShort>C</AbysmalOrderedWork.Equipment.Addable.ApparelShort>
+  <AbysmalOrderedWork.Equipment.Addable.ApparelTip>Apparel: clothes, armor and wearable equipment.</AbysmalOrderedWork.Equipment.Addable.ApparelTip>
+  <AbysmalOrderedWork.Equipment.Addable.Other>Others</AbysmalOrderedWork.Equipment.Addable.Other>
+  <AbysmalOrderedWork.Equipment.Addable.OtherShort>O</AbysmalOrderedWork.Equipment.Addable.OtherShort>
+  <AbysmalOrderedWork.Equipment.Addable.OtherTip>Everything else: food, medicine, drugs and materials.</AbysmalOrderedWork.Equipment.Addable.OtherTip>
+  <AbysmalOrderedWork.Equipment.Metadata.GroupWeightValue>{0}–{1} kg · avg {2} kg</AbysmalOrderedWork.Equipment.Metadata.GroupWeightValue>
+  <AbysmalOrderedWork.Equipment.Metadata.GroupWeightTip>Approximate weight of this inventory group: count times the lightest, heaviest and mean alternative. Informational only; it never blocks equipment.</AbysmalOrderedWork.Equipment.Metadata.GroupWeightTip>
+  <AbysmalOrderedWork.Equipment.InventoryOpenGroupTip>Click to select this group and show its alternatives in the Overrides list. Click the selected card again to deselect.</AbysmalOrderedWork.Equipment.InventoryOpenGroupTip>
+  <AbysmalOrderedWork.Equipment.InventoryGroupNoEditor>This group is not part of a saved set or of this pawn, so it cannot be opened here.</AbysmalOrderedWork.Equipment.InventoryGroupNoEditor>
+  <AbysmalOrderedWork.Equipment.InventoryRemoveAlternative>Remove alternative: {0}</AbysmalOrderedWork.Equipment.InventoryRemoveAlternative>
+  <AbysmalOrderedWork.Equipment.Addable.HandWeapons>Hand weapons</AbysmalOrderedWork.Equipment.Addable.HandWeapons>
+  <AbysmalOrderedWork.Equipment.Addable.OtherItems>Other items</AbysmalOrderedWork.Equipment.Addable.OtherItems>
+  <AbysmalOrderedWork.Equipment.Addable.RequiredGroup>Required group</AbysmalOrderedWork.Equipment.Addable.RequiredGroup>
+  <AbysmalOrderedWork.Equipment.Addable.RequiredGroupDraft>New group</AbysmalOrderedWork.Equipment.Addable.RequiredGroupDraft>
+  <AbysmalOrderedWork.Equipment.Addable.AddToGroupTip>Click to add this item to the group.</AbysmalOrderedWork.Equipment.Addable.AddToGroupTip>
+  <AbysmalOrderedWork.Equipment.Addable.RemoveFromGroupTip>Click to remove this item from the group.</AbysmalOrderedWork.Equipment.Addable.RemoveFromGroupTip>
+  <AbysmalOrderedWork.Equipment.NoAddableDefs>No items match.</AbysmalOrderedWork.Equipment.NoAddableDefs>
+  <AbysmalOrderedWork.Equipment.Addable.DotInGroup>In this group</AbysmalOrderedWork.Equipment.Addable.DotInGroup>
+  <AbysmalOrderedWork.Equipment.Addable.DotAddedExtra>Added extra to this group</AbysmalOrderedWork.Equipment.Addable.DotAddedExtra>
+  <AbysmalOrderedWork.Equipment.Addable.DotRemoved>Removed from the original list (re-addable)</AbysmalOrderedWork.Equipment.Addable.DotRemoved>
+  <AbysmalOrderedWork.Equipment.Addable.DotDeactivated>Deactivated by a higher-priority group or copy</AbysmalOrderedWork.Equipment.Addable.DotDeactivated>
+  <AbysmalOrderedWork.Equipment.Addable.DotNone>Not in a group</AbysmalOrderedWork.Equipment.Addable.DotNone>
+  <AbysmalOrderedWork.Equipment.Addable.ReaddTip>Click to re-add this item to the group.</AbysmalOrderedWork.Equipment.Addable.ReaddTip>
+  <AbysmalOrderedWork.Equipment.Addable.ToggleGroupTip>Click to toggle this item in the group.</AbysmalOrderedWork.Equipment.Addable.ToggleGroupTip>
+  <AbysmalOrderedWork.Equipment.RemoveDraftGroup>Remove new group</AbysmalOrderedWork.Equipment.RemoveDraftGroup>
+  <AbysmalOrderedWork.Equipment.Overrides.Local>Local</AbysmalOrderedWork.Equipment.Overrides.Local>
+  <AbysmalOrderedWork.Equipment.Overrides.Global>Global</AbysmalOrderedWork.Equipment.Overrides.Global>
+  <AbysmalOrderedWork.Equipment.Overrides.SearchTip>Search overrides or alternatives.</AbysmalOrderedWork.Equipment.Overrides.SearchTip>
+  <AbysmalOrderedWork.Equipment.Overrides.SwitchTip>Switch between the selected required group's local list and every override.</AbysmalOrderedWork.Equipment.Overrides.SwitchTip>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupSelected>Select a required group card.</AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupSelected>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DraftGroup>New group — pick items in Addable</AbysmalOrderedWork.Equipment.RequiredPanel.DraftGroup>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip>New group open: pick its items in Addable.</AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.NoAlternatives>No alternatives yet.</AbysmalOrderedWork.Equipment.RequiredPanel.NoAlternatives>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.Locks>Locks</AbysmalOrderedWork.Equipment.RequiredPanel.Locks>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.Overrides>Pawn overrides</AbysmalOrderedWork.Equipment.RequiredPanel.Overrides>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.PrimaryLock>Primary: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.PrimaryLock>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.HandGroupBlocked>Only hand-equippable weapons can go in a hand group.</AbysmalOrderedWork.Equipment.RequiredPanel.HandGroupBlocked>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.NoOverrides>No pawn overrides.</AbysmalOrderedWork.Equipment.RequiredPanel.NoOverrides>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroup>Custom group: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroup>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroupLabel>Custom group</AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroupLabel>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.GroupOverride>Group override: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.GroupOverride>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupTarget>Select a required group or press + in Required.</AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupTarget>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OpenGroup>Open group</AbysmalOrderedWork.Equipment.RequiredPanel.OpenGroup>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DragPriorityTip>Drag to reorder priority.</AbysmalOrderedWork.Equipment.RequiredPanel.DragPriorityTip>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideReasons>Overrides: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideReasons>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCount>count override</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCount>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>custom pawn group</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCustomGroup>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideSetGroup>set override</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideSetGroup>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideList>list override</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideList>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.Expected>Expected</AbysmalOrderedWork.Equipment.RequiredPanel.Expected>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OriginPawn>pawn group</AbysmalOrderedWork.Equipment.RequiredPanel.OriginPawn>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OriginSet>set: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.OriginSet>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OriginEquipped>equipped primary</AbysmalOrderedWork.Equipment.RequiredPanel.OriginEquipped>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.StateRemoved>removed from list</AbysmalOrderedWork.Equipment.RequiredPanel.StateRemoved>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.StateAdded>added extra</AbysmalOrderedWork.Equipment.RequiredPanel.StateAdded>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.StateActive>active</AbysmalOrderedWork.Equipment.RequiredPanel.StateActive>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.RowActions>Click to focus. Double-click or right-click for remove/unlock actions.</AbysmalOrderedWork.Equipment.RequiredPanel.RowActions>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DeleteExtra>Delete extra: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.DeleteExtra>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.ReactivateDef>Reactivate: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.ReactivateDef>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DeactivateDef>Deactivate / Remove: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.DeactivateDef>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>primary lock</AbysmalOrderedWork.Equipment.RequiredPanel.OverridePrimaryLock>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>forced apparel</AbysmalOrderedWork.Equipment.RequiredPanel.OverrideForcedApparel>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail>User primary lock</AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence>The plan keeps this weapon as primary and will not switch to set alternatives.</AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail>Forced apparel</AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence>This garment stays locked on the pawn and is not replaced by the outfit.</AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomDetail>Pawn-owned group · count {0}</AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomDetail>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomConsequence>Adds demand outside saved sets. + / - change this pawn's count only; removing deletes the whole group for this pawn.</AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomConsequence>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.CaseGroupConsequence>Applies only to this pawn; the saved set is unchanged. Set contribution {0}, resulting target {1}.</AbysmalOrderedWork.Equipment.RequiredPanel.CaseGroupConsequence>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DetailCount>Count {0}{1}</AbysmalOrderedWork.Equipment.RequiredPanel.DetailCount>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DetailRemoved>Removed: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.DetailRemoved>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DetailAdded>Added: {0}</AbysmalOrderedWork.Equipment.RequiredPanel.DetailAdded>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.DetailReordered>Reordered</AbysmalOrderedWork.Equipment.RequiredPanel.DetailReordered>
+  <AbysmalOrderedWork.Equipment.RequiredPanel.RemoveOverrideAction>Remove / Unlock</AbysmalOrderedWork.Equipment.RequiredPanel.RemoveOverrideAction>
+  <AbysmalOrderedWork.Equipment.PersonalState.EquippedLocked>Equipped and locked</AbysmalOrderedWork.Equipment.PersonalState.EquippedLocked>
+  <AbysmalOrderedWork.Equipment.PersonalState.EquippedUnlocked>Equipped without lock</AbysmalOrderedWork.Equipment.PersonalState.EquippedUnlocked>
+  <AbysmalOrderedWork.Equipment.PersonalState.LockedNotEquipped>Locked but not equipped</AbysmalOrderedWork.Equipment.PersonalState.LockedNotEquipped>
+  <AbysmalOrderedWork.Equipment.PersonalState.Carried>Carried in hand</AbysmalOrderedWork.Equipment.PersonalState.Carried>
+  <AbysmalOrderedWork.Equipment.PersonalState.Extra>Extra (Clean would discard)</AbysmalOrderedWork.Equipment.PersonalState.Extra>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesTitle>Safe zones</AbysmalOrderedWork.Zone.Manager.SafeZonesTitle>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesTip>Safe-zone list for the selected map (up to 5). Linked maps use the shared config: edits change the shared list and enabled default for every linked map. Unlink this map (unique) to isolate edits to this map. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order.</AbysmalOrderedWork.Zone.Manager.SafeZonesTip>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneScopeMapOverride>Editing: this map's unique config (isolated to this map).</AbysmalOrderedWork.Zone.Manager.SafeZoneScopeMapOverride>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>Editing: shared config (used by every linked map).</AbysmalOrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneScopeInherited>No map selected: safe-zone edits are unavailable.</AbysmalOrderedWork.Zone.Manager.SafeZoneScopeInherited>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOn>On</AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOn>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOff>Off</AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOff>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTip>Edits the shared enabled default used by every linked map and pawn (current panel map: {0}). On: linked maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value.</AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTip>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTipMap>Edits {0}'s unique enabled default. On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value.</AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTipMap>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesDefaultLabel>Safe zones: {0}</AbysmalOrderedWork.Zone.Manager.SafeZonesDefaultLabel>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetAll>Reset everything</AbysmalOrderedWork.Zone.Manager.SafeZonesResetAll>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllConfirm>Confirm reset everything</AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllConfirm>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllArmed>Click the same reset option again within 5 seconds to reset all map and pawn overrides.</AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllArmed>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawns>Reset all pawn overrides</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawns>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>Confirm reset all pawn overrides</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>Click the same reset option again within 5 seconds to reset all pawn overrides on every map.</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsArmed>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMap>Reset pawn overrides on this map</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMap>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>Confirm reset pawn overrides on this map</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.</AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetMaps>Reset all map overrides</AbysmalOrderedWork.Zone.Manager.SafeZonesResetMaps>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>Confirm reset all map overrides</AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsConfirm>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsArmed>Click the same reset option again within 5 seconds to reset all map overrides.</AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsArmed>
+  <AbysmalOrderedWork.Zone.Manager.SafeZonesResetDone>Reset {0} safe-zone override(s) to the shared config.</AbysmalOrderedWork.Zone.Manager.SafeZonesResetDone>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneAdd>Add</AbysmalOrderedWork.Zone.Manager.SafeZoneAdd>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneAddTip>Add a safe zone from any map to the edited safe-zone list (this map's unique config when unlinked, otherwise the shared config).</AbysmalOrderedWork.Zone.Manager.SafeZoneAddTip>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneMax>Safe-zone list is full (5 zones).</AbysmalOrderedWork.Zone.Manager.SafeZoneMax>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneAllAdded>Every zone from all maps is already in the safe-zone list.</AbysmalOrderedWork.Zone.Manager.SafeZoneAllAdded>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneSaveFailed>Could not save the safe-zone list.</AbysmalOrderedWork.Zone.Manager.SafeZoneSaveFailed>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneNameLine>Stored name: {0}</AbysmalOrderedWork.Zone.Manager.SafeZoneNameLine>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneStateTip>Default = area exists on this map. Red = no area with this name exists on this map.</AbysmalOrderedWork.Zone.Manager.SafeZoneStateTip>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneStateOk>Area "{0}" exists on this map ({1} cell(s)); list entry OK.</AbysmalOrderedWork.Zone.Manager.SafeZoneStateOk>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneStateMissingZone>Missing zone: no area named "{0}" exists on this map.</AbysmalOrderedWork.Zone.Manager.SafeZoneStateMissingZone>
+  <AbysmalOrderedWork.Zone.Manager.SafeZoneStateNoSpace>The area for "{0}" on this map has no cells (no space).</AbysmalOrderedWork.Zone.Manager.SafeZoneStateNoSpace>
+  <AbysmalOrderedWork.Zone.SafeZones.Title>Safe zones</AbysmalOrderedWork.Zone.SafeZones.Title>
+  <AbysmalOrderedWork.Zone.SafeZones.TitleTip>Automatic safe zones for this pawn on the selected map. Without an override this pawn inherits the map's effective safe-zone list and enabled state. The Own override switch creates this pawn's per-map override; when it is on, the Safe zones switch enables or disables safe zones for this map. Reset overrides in the Zone column resets every override of this pawn.</AbysmalOrderedWork.Zone.SafeZones.TitleTip>
+  <AbysmalOrderedWork.Zone.SafeZones.Enabled>On</AbysmalOrderedWork.Zone.SafeZones.Enabled>
+  <AbysmalOrderedWork.Zone.SafeZones.Disabled>Off</AbysmalOrderedWork.Zone.SafeZones.Disabled>
+  <AbysmalOrderedWork.Zone.SafeZones.EnabledSwitch>Safe zones: {0}</AbysmalOrderedWork.Zone.SafeZones.EnabledSwitch>
+  <AbysmalOrderedWork.Zone.SafeZones.EnabledSwitchTip>Own safe-zone enabled state for this pawn on this map. Off pauses evaluations, triggers and restores without deleting the list.</AbysmalOrderedWork.Zone.SafeZones.EnabledSwitchTip>
+  <AbysmalOrderedWork.Zone.SafeZones.OwnSwitch>Own override: {0}</AbysmalOrderedWork.Zone.SafeZones.OwnSwitch>
+  <AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOnTip>Own override active for this map: this pawn uses its own safe-zone list and enabled state. Click to inherit the map's config again.</AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOnTip>
+  <AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOffTip>Inheriting the map's safe-zone config. Click to copy it into this pawn's own override for this map.</AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOffTip>
+  <AbysmalOrderedWork.Zone.SafeZones.Empty>No safe zones.</AbysmalOrderedWork.Zone.SafeZones.Empty>
+  <AbysmalOrderedWork.Zone.SafeZones.Add>Add</AbysmalOrderedWork.Zone.SafeZones.Add>
+  <AbysmalOrderedWork.Zone.SafeZones.AddTip>Add a zone from any map to this pawn's own safe-zone list.</AbysmalOrderedWork.Zone.SafeZones.AddTip>
+  <AbysmalOrderedWork.Zone.SafeZones.Max>Maximum 5 safe zones.</AbysmalOrderedWork.Zone.SafeZones.Max>
+  <AbysmalOrderedWork.Zone.SafeZones.AllAdded>Every zone from all maps is already in this pawn's list.</AbysmalOrderedWork.Zone.SafeZones.AllAdded>
+  <AbysmalOrderedWork.Zone.SafeZoneCandidatePickerTitle>Add safe zone</AbysmalOrderedWork.Zone.SafeZoneCandidatePickerTitle>
+  <AbysmalOrderedWork.Zone.SafeZoneCandidateSearchTip>Search safe zones by name or map.</AbysmalOrderedWork.Zone.SafeZoneCandidateSearchTip>
+  <AbysmalOrderedWork.Zone.SafeZoneCandidateMapsTip>Maps with this zone:</AbysmalOrderedWork.Zone.SafeZoneCandidateMapsTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneSection>Safe zones</AbysmalOrderedWork.Config.General.SafeZoneSection>
+  <AbysmalOrderedWork.Config.General.ZoneSystemEnabled>Enable zones system</AbysmalOrderedWork.Config.General.ZoneSystemEnabled>
+  <AbysmalOrderedWork.Config.General.ZoneSystemEnabledTip>Off: suspends normal and safe zones, hides zone UI entry points, columns and modules and releases managed restrictions without deleting stored zones, bindings or safe-zone config.</AbysmalOrderedWork.Config.General.ZoneSystemEnabledTip>
+  <AbysmalOrderedWork.Config.General.ZoneSystemInactive>Zones system is disabled. Normal and safe-zone behavior is suspended and zone UI is hidden; stored zones, bindings and safe-zone config stay saved.</AbysmalOrderedWork.Config.General.ZoneSystemInactive>
+  <AbysmalOrderedWork.Config.General.SafeZoneModuleEnabled>Enable safe zones</AbysmalOrderedWork.Config.General.SafeZoneModuleEnabled>
+  <AbysmalOrderedWork.Config.General.SafeZoneModuleEnabledTip>Off: normal zones stay active; safe-zone UI, evaluation, triggers and application are suspended and active safe assignments return to their remembered area or normal zone. Stored safe-zone config and lists stay saved.</AbysmalOrderedWork.Config.General.SafeZoneModuleEnabledTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneInactive>Safe zones are disabled. Normal zones stay active; safe-zone UI and evaluation are paused and active safe assignments are released. Stored safe-zone config and lists stay saved.</AbysmalOrderedWork.Config.General.SafeZoneInactive>
+  <AbysmalOrderedWork.Config.General.SafeZonesEnabled>Enable safe zones (inheriting default)</AbysmalOrderedWork.Config.General.SafeZonesEnabled>
+  <AbysmalOrderedWork.Config.General.SafeZonesEnabledTip>Inheriting default for new and current pawns without an explicit per-map or per-pawn override. Off: inheriting pawns pause safe-zone evaluations, triggers and restores without deleting the zone lists. Pawns with an explicit Enabled/Disabled override keep their choice.</AbysmalOrderedWork.Config.General.SafeZonesEnabledTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneWeightsInfo>Weights are normalized into a 0..1 safety score (0..100 each).</AbysmalOrderedWork.Config.General.SafeZoneWeightsInfo>
+  <AbysmalOrderedWork.Config.General.SafeZoneDangerWeight>Danger weight: {0}</AbysmalOrderedWork.Config.General.SafeZoneDangerWeight>
+  <AbysmalOrderedWork.Config.General.SafeZoneDangerWeightTip>Weight of hostile enemies and manhunters near or inside the zone.</AbysmalOrderedWork.Config.General.SafeZoneDangerWeightTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneTemperatureWeight>Temperature weight: {0}</AbysmalOrderedWork.Config.General.SafeZoneTemperatureWeight>
+  <AbysmalOrderedWork.Config.General.SafeZoneTemperatureWeightTip>Weight of the zone temperature compared with the pawn's comfort range.</AbysmalOrderedWork.Config.General.SafeZoneTemperatureWeightTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneEnvironmentWeight>Environment weight: {0}</AbysmalOrderedWork.Config.General.SafeZoneEnvironmentWeight>
+  <AbysmalOrderedWork.Config.General.SafeZoneEnvironmentWeightTip>Weight of roof cover, light and walkable terrain in the zone.</AbysmalOrderedWork.Config.General.SafeZoneEnvironmentWeightTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneComfortWeight>Comfort weight: {0}</AbysmalOrderedWork.Config.General.SafeZoneComfortWeight>
+  <AbysmalOrderedWork.Config.General.SafeZoneComfortWeightTip>Weight of area size and contents (buildings, beds, items and food).</AbysmalOrderedWork.Config.General.SafeZoneComfortWeightTip>
+  <AbysmalOrderedWork.Config.General.SafeZoneDistanceWeight>Distance weight: {0}</AbysmalOrderedWork.Config.General.SafeZoneDistanceWeight>
+  <AbysmalOrderedWork.Config.General.SafeZoneDistanceWeightTip>Weight of the distance between the pawn and the zone.</AbysmalOrderedWork.Config.General.SafeZoneDistanceWeightTip>
+  <AbysmalOrderedWork.Zone.SafeZones.Home>Home</AbysmalOrderedWork.Zone.SafeZones.Home>
+  <AbysmalOrderedWork.Zone.SafeZones.HomeTip>Home is the map's home area; removing it leaves the list empty until you add another zone.</AbysmalOrderedWork.Zone.SafeZones.HomeTip>
+  <AbysmalOrderedWork.Zone.SafeZones.DragTip>Left-drag to reorder; right-click to remove.</AbysmalOrderedWork.Zone.SafeZones.DragTip>
+  <AbysmalOrderedWork.Zone.Manager.FollowMapLabel>Follow map view: {0}</AbysmalOrderedWork.Zone.Manager.FollowMapLabel>
+  <AbysmalOrderedWork.Zone.Manager.FollowMapTip>When on, selecting another map in this panel moves the game view/camera to that map. Turning it on jumps to the currently selected panel map when it is not already the current map. Off leaves the camera untouched.</AbysmalOrderedWork.Zone.Manager.FollowMapTip>
+  <AbysmalOrderedWork.Zone.Manager.ScopeUnavailable>No map</AbysmalOrderedWork.Zone.Manager.ScopeUnavailable>
+  <AbysmalOrderedWork.Zone.Manager.ScopeShared>Shared</AbysmalOrderedWork.Zone.Manager.ScopeShared>
+  <AbysmalOrderedWork.Zone.Manager.ScopeOverride>Unique for this map</AbysmalOrderedWork.Zone.Manager.ScopeOverride>
+  <AbysmalOrderedWork.Zone.Manager.ScopeSharedTip>Shared (linked): this map uses the shared safe-zone list and enabled default; edits change the shared config for every linked map. Click to open the scope picker to unlink this map or reset overrides.</AbysmalOrderedWork.Zone.Manager.ScopeSharedTip>
+  <AbysmalOrderedWork.Zone.Manager.ScopeOverrideTip>Unique for this map: this map uses its own safe-zone list and enabled default; edits stay isolated. Click to open the scope picker to link it back to the shared config or reset overrides.</AbysmalOrderedWork.Zone.Manager.ScopeOverrideTip>
+  <AbysmalOrderedWork.Zone.Manager.ScopeEnableOverride>Unlink this map (unique for this map)</AbysmalOrderedWork.Zone.Manager.ScopeEnableOverride>
+  <AbysmalOrderedWork.Zone.Manager.ScopeDisableOverride>Link this map to shared config</AbysmalOrderedWork.Zone.Manager.ScopeDisableOverride>
+  <AbysmalOrderedWork.Zone.Manager.ScopeNoMapOption>No map selected</AbysmalOrderedWork.Zone.Manager.ScopeNoMapOption>
+  <AbysmalOrderedWork.Zone.Manager.ScopePickerTitle>Safe zone scope</AbysmalOrderedWork.Zone.Manager.ScopePickerTitle>
+  <AbysmalOrderedWork.Zone.Manager.ScopePickerResetTip>Requires a second click within 5 seconds to confirm.</AbysmalOrderedWork.Zone.Manager.ScopePickerResetTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormal>Assign Area to All Colonists</AbysmalOrderedWork.Zone.Manager.ApplyAllNormal>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTip>Choose an area (or Unrestricted) for every colonist of the selected map.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>This map is linked to the shared config: assigning changes the shared normal zone of every colonist, so every linked map follows. Use "Unlink &amp; assign all" to create a per-map override only here.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTitle>Assign Area to All Colonists</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTitle>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalMap>Map: {0}</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalMap>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>Warning: this map is linked to the shared config. "Assign all" changes the shared normal zone of every colonist, so every linked map follows. Use "Unlink &amp; assign all" to create a per-map override only here.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>Area:</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneLabel>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneTip>Click to choose an area of this map, including Unrestricted (none).</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>Choose area for all colonists</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalPickerTitle>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssign>Assign all</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssign>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>Shared scope: assigns this area to every colonist of this map and changes the shared normal zone, so every linked map follows.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>This map only: writes per-pawn per-map overrides on this map; linked maps keep their shared normal zone.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlink>Unlink &amp; assign all</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlink>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>Unlinks this map and creates per-pawn per-map normal-zone overrides on this map only; linked maps keep their shared normal zone unchanged.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>This map is already unlinked: this only writes overrides on this map; linked maps stay unchanged.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalDone>Assigned {0} to {1} pawn(s) on {2}.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalDone>
+  <AbysmalOrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No pawns were updated.</AbysmalOrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
+  <AbysmalOrderedWork.Zone.Manager.ScopeResetDisabledTip>There is nothing to reset.</AbysmalOrderedWork.Zone.Manager.ScopeResetDisabledTip>
+  <AbysmalOrderedWork.Equipment.Export.Action>Export</AbysmalOrderedWork.Equipment.Export.Action>
+  <AbysmalOrderedWork.Equipment.Export.SaveAndExport>Save &amp; Export</AbysmalOrderedWork.Equipment.Export.SaveAndExport>
+  <AbysmalOrderedWork.Equipment.Export.Success>Exported "{0}".</AbysmalOrderedWork.Equipment.Export.Success>
+  <AbysmalOrderedWork.Equipment.Export.ConflictTitle>Replace global tag</AbysmalOrderedWork.Equipment.Export.ConflictTitle>
+  <AbysmalOrderedWork.Equipment.Export.ConflictMessage>A global tag named "{0}" already exists. Replace its content? Its global name and id stay the same.</AbysmalOrderedWork.Equipment.Export.ConflictMessage>
+  <AbysmalOrderedWork.Equipment.Export.ConflictConfirmButton>Replace content</AbysmalOrderedWork.Equipment.Export.ConflictConfirmButton>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobal>Update global...</AbysmalOrderedWork.Equipment.Export.UpdateGlobal>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalTitle>Update existing global tag</AbysmalOrderedWork.Equipment.Export.UpdateGlobalTitle>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalChoose>Update</AbysmalOrderedWork.Equipment.Export.UpdateGlobalChoose>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>Update global tag</AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmTitle>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>Replace the content of global tag "{0}" with the current equipment set? The global tag keeps its name and id, and the current save is not changed.</AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmMessage>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmButton>Update global</AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmButton>
+  <AbysmalOrderedWork.Equipment.Export.UpdateGlobalSuccess>Updated global tag "{0}".</AbysmalOrderedWork.Equipment.Export.UpdateGlobalSuccess>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.InvalidSource>No equipment set was provided to export.</AbysmalOrderedWork.Equipment.Transfer.Error.InvalidSource>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.InvalidName>The name is not valid.</AbysmalOrderedWork.Equipment.Transfer.Error.InvalidName>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.NameConflict>A global tag with that name already exists.</AbysmalOrderedWork.Equipment.Transfer.Error.NameConflict>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.GlobalInvalid>The global tag file is unreadable or invalid.</AbysmalOrderedWork.Equipment.Transfer.Error.GlobalInvalid>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.UnsupportedSchema>The global tag file uses an unsupported schema.</AbysmalOrderedWork.Equipment.Transfer.Error.UnsupportedSchema>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.GlobalNotFound>The global tag was not found.</AbysmalOrderedWork.Equipment.Transfer.Error.GlobalNotFound>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.LocalUnavailable>No save-local equipment configuration is available.</AbysmalOrderedWork.Equipment.Transfer.Error.LocalUnavailable>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.TargetNotFound>The selected local tag was not found.</AbysmalOrderedWork.Equipment.Transfer.Error.TargetNotFound>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.BackupFailed>The pre-import backup could not be written.</AbysmalOrderedWork.Equipment.Transfer.Error.BackupFailed>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.Failed>The operation failed.</AbysmalOrderedWork.Equipment.Transfer.Error.Failed>
+  <AbysmalOrderedWork.Equipment.Import.Action>Import</AbysmalOrderedWork.Equipment.Import.Action>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceAction>Import &amp; Replace</AbysmalOrderedWork.Equipment.Import.ReplaceAction>
+  <AbysmalOrderedWork.Equipment.Import.Title>Import equipment set</AbysmalOrderedWork.Equipment.Import.Title>
+  <AbysmalOrderedWork.Equipment.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</AbysmalOrderedWork.Equipment.Import.NameTip>
+  <AbysmalOrderedWork.Equipment.Import.SourceTitle>Global tags</AbysmalOrderedWork.Equipment.Import.SourceTitle>
+  <AbysmalOrderedWork.Equipment.Import.SourceEmpty>No readable global tags.</AbysmalOrderedWork.Equipment.Import.SourceEmpty>
+  <AbysmalOrderedWork.Equipment.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</AbysmalOrderedWork.Equipment.Import.SelectSourceHint>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceSourceTitle>Global tags to replace content</AbysmalOrderedWork.Equipment.Import.ReplaceSourceTitle>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceChoose>Replace</AbysmalOrderedWork.Equipment.Import.ReplaceChoose>
+  <AbysmalOrderedWork.Equipment.Import.TargetRequired>Select a local set first to replace its content.</AbysmalOrderedWork.Equipment.Import.TargetRequired>
+  <AbysmalOrderedWork.Equipment.Import.ImportTip>Choose a global tag and import it as a new local copy.</AbysmalOrderedWork.Equipment.Import.ImportTip>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceTip>Choose a global tag whose content will replace the selected local set.</AbysmalOrderedWork.Equipment.Import.ReplaceTip>
+  <AbysmalOrderedWork.Equipment.Import.Success>Imported "{0}".</AbysmalOrderedWork.Equipment.Import.Success>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</AbysmalOrderedWork.Equipment.Import.ReplaceSuccess>
+  <AbysmalOrderedWork.Equipment.Import.MissingDefs>Missing defs kept as text: {0}</AbysmalOrderedWork.Equipment.Import.MissingDefs>
+  <AbysmalOrderedWork.Equipment.Import.GlobalListInvalid>Some global tag files are unreadable or invalid ({0}); they were skipped.</AbysmalOrderedWork.Equipment.Import.GlobalListInvalid>
+  <AbysmalOrderedWork.Equipment.Import.GlobalListFailed>The global tag library could not be read.</AbysmalOrderedWork.Equipment.Import.GlobalListFailed>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceConfirmTitle>Replace local tag content</AbysmalOrderedWork.Equipment.Import.ReplaceConfirmTitle>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceConfirmMessage>Replace the content of local tag "{0}" with the content of global tag "{1}"? The local tag keeps its name and id. Pawns and WorkTypes linked to it will resolve the imported content immediately.</AbysmalOrderedWork.Equipment.Import.ReplaceConfirmMessage>
+  <AbysmalOrderedWork.Equipment.Import.ReplaceConfirmButton>Replace content</AbysmalOrderedWork.Equipment.Import.ReplaceConfirmButton>
+  <AbysmalOrderedWork.Config.SettingsTab.Scheduler>Scheduler</AbysmalOrderedWork.Config.SettingsTab.Scheduler>
+  <AbysmalOrderedWork.Config.AutoImport.TagsSection>Tags auto-import on new save</AbysmalOrderedWork.Config.AutoImport.TagsSection>
+  <AbysmalOrderedWork.Config.AutoImport.SchedulerSection>Scheduler auto-import on new save</AbysmalOrderedWork.Config.AutoImport.SchedulerSection>
+  <AbysmalOrderedWork.Config.AutoImport.FocusSection>Focus auto-import on new save</AbysmalOrderedWork.Config.AutoImport.FocusSection>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothingSection>WorkTypes and clothing</AbysmalOrderedWork.Config.Rules.WorkTypeClothingSection>
+  <AbysmalOrderedWork.Config.AutoImport.Info>Global settings for the whole installation; applies to new saves only. Choose what each system imports automatically from the global libraries. Manual import and Apply to current save stay available.</AbysmalOrderedWork.Config.AutoImport.Info>
+  <AbysmalOrderedWork.Config.AutoImport.TagsTitle>Tags (clothes)</AbysmalOrderedWork.Config.AutoImport.TagsTitle>
+  <AbysmalOrderedWork.Config.AutoImport.SchedulerTitle>Scheduler presets</AbysmalOrderedWork.Config.AutoImport.SchedulerTitle>
+  <AbysmalOrderedWork.Config.AutoImport.FocusTitle>Focus presets</AbysmalOrderedWork.Config.AutoImport.FocusTitle>
+  <AbysmalOrderedWork.Config.AutoImport.ModeNone>None</AbysmalOrderedWork.Config.AutoImport.ModeNone>
+  <AbysmalOrderedWork.Config.AutoImport.ModeList>List</AbysmalOrderedWork.Config.AutoImport.ModeList>
+  <AbysmalOrderedWork.Config.AutoImport.ModeAll>All</AbysmalOrderedWork.Config.AutoImport.ModeAll>
+  <AbysmalOrderedWork.Config.AutoImport.ModeNoneTip>No automatic import for new saves.</AbysmalOrderedWork.Config.AutoImport.ModeNoneTip>
+  <AbysmalOrderedWork.Config.AutoImport.ModeListTip>Import only the selected Lista items; WorkType tags can be included under Tags.</AbysmalOrderedWork.Config.AutoImport.ModeListTip>
+  <AbysmalOrderedWork.Config.AutoImport.ModeAllTip>Import every global library item automatically.</AbysmalOrderedWork.Config.AutoImport.ModeAllTip>
+  <AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags>Include tags assigned to WorkTypes</AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags>
+  <AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>Under Lista, also import the exact global tags referenced by the WorkType clothing template and seed their assignments on a new save.</AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip>
+  <AbysmalOrderedWork.Config.AutoImport.WorkTypeNotice>WorkType clothing tags are auto-imported and applied on a new save only with Lista (Include tags assigned to WorkTypes) or Todo. With Ninguno nothing automatic enters the save; use Apply to current save in the WorkType tab for an open save.</AbysmalOrderedWork.Config.AutoImport.WorkTypeNotice>
+  <AbysmalOrderedWork.Config.AutoImport.NoneWorkTypeNotice>The WorkType tag option requires Lista or Todo. With Ninguno, no tags or WorkType assignments are imported automatically.</AbysmalOrderedWork.Config.AutoImport.NoneWorkTypeNotice>
+  <AbysmalOrderedWork.Config.AutoImport.ListDisabledTip>Switch this system to Lista to edit the selected items; selected items are kept.</AbysmalOrderedWork.Config.AutoImport.ListDisabledTip>
+  <AbysmalOrderedWork.Config.AutoImport.EmptyList>No items selected. Use Add to choose from the global library.</AbysmalOrderedWork.Config.AutoImport.EmptyList>
+  <AbysmalOrderedWork.Config.AutoImport.ListLabel>Items imported in Lista:</AbysmalOrderedWork.Config.AutoImport.ListLabel>
+  <AbysmalOrderedWork.Config.AutoImport.Add>Add...</AbysmalOrderedWork.Config.AutoImport.Add>
+  <AbysmalOrderedWork.Config.AutoImport.AddTip>Add an item from the global library to this Lista selection.</AbysmalOrderedWork.Config.AutoImport.AddTip>
+  <AbysmalOrderedWork.Config.AutoImport.RemoveTip>Right-click to remove this item from the Lista selection only. It does not delete the global library item.</AbysmalOrderedWork.Config.AutoImport.RemoveTip>
+  <AbysmalOrderedWork.Config.AutoImport.PickerTitle>Add item to Lista selection</AbysmalOrderedWork.Config.AutoImport.PickerTitle>
+  <AbysmalOrderedWork.Config.AutoImport.PickerEmpty>No unselected items are available in the global library.</AbysmalOrderedWork.Config.AutoImport.PickerEmpty>
+  <AbysmalOrderedWork.Config.AutoImport.PickerHint>Click a row or press Enter to add it; Esc closes without changes.</AbysmalOrderedWork.Config.AutoImport.PickerHint>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Info>Global template: assigns at most one clothing tag per WorkType. While Include tags assigned to WorkTypes is on, each WorkType row shows its tag button beside the color swatch. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Info>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.None>None</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.None>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>Click to choose one global tag for this WorkType or clear it.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>no se encontró archivo con dicho nombre</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Apply>Apply to current save</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Apply>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyTip>Apply the template once to the open save: copy referenced global tags when needed and set or replace the covered WorkType assignments. Non-template WorkTypes stay untouched.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip>Load an active save to apply the template to the current game.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Applied>WorkType clothing template applied: {0} WorkType(s) updated.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Applied>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>WorkType clothing template applied; missing global tags were not assigned: {0}</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyMissing>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAll>Clear all WorkType tags</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAll>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm>Confirm clear all tags</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip>Clear every WorkType clothing tag assignment from the global template. Global tag files and existing saves are not changed; use Apply to current save to change an open save. Requires confirmation.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip>Click again within 5 seconds to clear every WorkType clothing tag assignment from the global template.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip>No WorkType has a clothing tag assigned in the global template.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Cleared>Cleared all WorkType clothing tag assignments from the global template.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Cleared>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>Choose clothing tag</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerTitle>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>No readable global tags. Use None to clear.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerEmpty>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerHint>Click a row or press Enter to choose; Esc closes without changes.</AbysmalOrderedWork.Config.Rules.WorkTypeClothing.PickerHint>
+  <AbysmalOrderedWork.Config.General.GlobalTagManagerSection>Global tag library</AbysmalOrderedWork.Config.General.GlobalTagManagerSection>
+  <AbysmalOrderedWork.Config.General.GlobalTagManagerInfo>Create, edit, delete and replace global tags in the fixed global library. Changes never affect an active save until you import a tag or apply the WorkType template.</AbysmalOrderedWork.Config.General.GlobalTagManagerInfo>
+  <AbysmalOrderedWork.Config.General.GlobalTagManagerOpen>Open global tag manager</AbysmalOrderedWork.Config.General.GlobalTagManagerOpen>
+  <AbysmalOrderedWork.Config.General.GlobalTagManagerOpenTip>Open the global equipment tag manager. It works outside or during a game and edits only the global library.</AbysmalOrderedWork.Config.General.GlobalTagManagerOpenTip>
+  <AbysmalOrderedWork.GlobalTag.Manager.Title>Global equipment tags</AbysmalOrderedWork.GlobalTag.Manager.Title>
+  <AbysmalOrderedWork.GlobalTag.Manager.Info>Global library only: these actions edit global tag files and never change the current save. Import or apply the template to affect a save.</AbysmalOrderedWork.GlobalTag.Manager.Info>
+  <AbysmalOrderedWork.GlobalTag.Manager.Empty>No global tags.</AbysmalOrderedWork.GlobalTag.Manager.Empty>
+  <AbysmalOrderedWork.GlobalTag.Manager.Hint>Click to select; double-click or Edit to open.</AbysmalOrderedWork.GlobalTag.Manager.Hint>
+  <AbysmalOrderedWork.GlobalTag.Manager.New>New</AbysmalOrderedWork.GlobalTag.Manager.New>
+  <AbysmalOrderedWork.GlobalTag.Manager.NewTip>Create a new global tag in the library-mode editor.</AbysmalOrderedWork.GlobalTag.Manager.NewTip>
+  <AbysmalOrderedWork.GlobalTag.Manager.Edit>Edit</AbysmalOrderedWork.GlobalTag.Manager.Edit>
+  <AbysmalOrderedWork.GlobalTag.Manager.EditTip>Edit the selected global tag in the library-mode editor.</AbysmalOrderedWork.GlobalTag.Manager.EditTip>
+  <AbysmalOrderedWork.GlobalTag.Manager.Delete>Delete</AbysmalOrderedWork.GlobalTag.Manager.Delete>
+  <AbysmalOrderedWork.GlobalTag.Manager.DeleteTip>Delete the selected global tag from the global library after confirmation.</AbysmalOrderedWork.GlobalTag.Manager.DeleteTip>
+  <AbysmalOrderedWork.GlobalTag.Manager.Replace>Replace content</AbysmalOrderedWork.GlobalTag.Manager.Replace>
+  <AbysmalOrderedWork.GlobalTag.Manager.ReplaceTip>Choose a global source tag whose content replaces the selected tag while keeping its name and id.</AbysmalOrderedWork.GlobalTag.Manager.ReplaceTip>
+  <AbysmalOrderedWork.GlobalTag.Manager.SelectRequired>Select a global tag first.</AbysmalOrderedWork.GlobalTag.Manager.SelectRequired>
+  <AbysmalOrderedWork.GlobalTag.Manager.Deleted>Deleted global tag "{0}".</AbysmalOrderedWork.GlobalTag.Manager.Deleted>
+  <AbysmalOrderedWork.GlobalTag.Manager.Replaced>Replaced the content of global tag "{0}" from "{1}".</AbysmalOrderedWork.GlobalTag.Manager.Replaced>
+  <AbysmalOrderedWork.GlobalTag.Delete.ConfirmTitle>Delete global tag</AbysmalOrderedWork.GlobalTag.Delete.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalTag.Delete.ConfirmMessage>Delete global tag "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</AbysmalOrderedWork.GlobalTag.Delete.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalTag.Delete.ConfirmButton>Delete global tag</AbysmalOrderedWork.GlobalTag.Delete.ConfirmButton>
+  <AbysmalOrderedWork.GlobalTag.Replace.ConfirmTitle>Replace global tag content</AbysmalOrderedWork.GlobalTag.Replace.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalTag.Replace.ConfirmMessage>Replace the content of global tag "{0}" with the content of global tag "{1}"? Global tag "{0}" keeps its name and id; the current save is not affected.</AbysmalOrderedWork.GlobalTag.Replace.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalTag.Replace.ConfirmButton>Replace content</AbysmalOrderedWork.GlobalTag.Replace.ConfirmButton>
+  <AbysmalOrderedWork.GlobalTag.Replace.SourceTitle>Global tags to replace content from</AbysmalOrderedWork.GlobalTag.Replace.SourceTitle>
+  <AbysmalOrderedWork.GlobalTag.Replace.Choose>Replace</AbysmalOrderedWork.GlobalTag.Replace.Choose>
+  <AbysmalOrderedWork.GlobalTag.Editor.Title>Global equipment tag editor</AbysmalOrderedWork.GlobalTag.Editor.Title>
+  <AbysmalOrderedWork.GlobalTag.Editor.NewTitle>New global tag</AbysmalOrderedWork.GlobalTag.Editor.NewTitle>
+  <AbysmalOrderedWork.GlobalTag.Editor.SaveAsTitle>Save global tag as</AbysmalOrderedWork.GlobalTag.Editor.SaveAsTitle>
+  <AbysmalOrderedWork.GlobalTag.Editor.Saved>Global tag saved.</AbysmalOrderedWork.GlobalTag.Editor.Saved>
+  <AbysmalOrderedWork.GlobalTag.LoadTitle>Global equipment tags</AbysmalOrderedWork.GlobalTag.LoadTitle>
+  <AbysmalOrderedWork.GlobalTag.LoadInfo>Global library only: Load opens a global tag and Delete removes it from the global library. Current save copies are untouched.</AbysmalOrderedWork.GlobalTag.LoadInfo>
+  <AbysmalOrderedWork.GlobalTag.Load.DeleteConfirm>Delete global tag "{0}"? Current save copies are untouched.</AbysmalOrderedWork.GlobalTag.Load.DeleteConfirm>
+  <AbysmalOrderedWork.Equipment.Transfer.Error.DeleteFailed>The global tag could not be deleted.</AbysmalOrderedWork.Equipment.Transfer.Error.DeleteFailed>
+  <AbysmalOrderedWork.Schedule.NameLabel>Name</AbysmalOrderedWork.Schedule.NameLabel>
+  <AbysmalOrderedWork.Schedule.Export.Action>Export</AbysmalOrderedWork.Schedule.Export.Action>
+  <AbysmalOrderedWork.Schedule.Export.SaveAndExport>Save &amp; Export</AbysmalOrderedWork.Schedule.Export.SaveAndExport>
+  <AbysmalOrderedWork.Schedule.Export.Success>Exported "{0}".</AbysmalOrderedWork.Schedule.Export.Success>
+  <AbysmalOrderedWork.Schedule.Export.ConflictTitle>Replace global schedule preset</AbysmalOrderedWork.Schedule.Export.ConflictTitle>
+  <AbysmalOrderedWork.Schedule.Export.ConflictMessage>A global schedule preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</AbysmalOrderedWork.Schedule.Export.ConflictMessage>
+  <AbysmalOrderedWork.Schedule.Export.ConflictConfirmButton>Replace content</AbysmalOrderedWork.Schedule.Export.ConflictConfirmButton>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobal>Update global...</AbysmalOrderedWork.Schedule.Export.UpdateGlobal>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalTitle>Update existing global schedule preset</AbysmalOrderedWork.Schedule.Export.UpdateGlobalTitle>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalChoose>Update</AbysmalOrderedWork.Schedule.Export.UpdateGlobalChoose>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>Update global schedule preset</AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmTitle>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>Replace the content of global schedule preset "{0}" with the current schedule preset? The global preset keeps its name and id, and the current save is not changed.</AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmMessage>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmButton>Update global</AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmButton>
+  <AbysmalOrderedWork.Schedule.Export.UpdateGlobalSuccess>Updated global schedule preset "{0}".</AbysmalOrderedWork.Schedule.Export.UpdateGlobalSuccess>
+  <AbysmalOrderedWork.Schedule.Import.Action>Import</AbysmalOrderedWork.Schedule.Import.Action>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceAction>Import &amp; Replace</AbysmalOrderedWork.Schedule.Import.ReplaceAction>
+  <AbysmalOrderedWork.Schedule.Import.Title>Import schedule preset</AbysmalOrderedWork.Schedule.Import.Title>
+  <AbysmalOrderedWork.Schedule.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</AbysmalOrderedWork.Schedule.Import.NameTip>
+  <AbysmalOrderedWork.Schedule.Import.SourceTitle>Global schedule presets</AbysmalOrderedWork.Schedule.Import.SourceTitle>
+  <AbysmalOrderedWork.Schedule.Import.SourceEmpty>No readable global schedule presets.</AbysmalOrderedWork.Schedule.Import.SourceEmpty>
+  <AbysmalOrderedWork.Schedule.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</AbysmalOrderedWork.Schedule.Import.SelectSourceHint>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceSourceTitle>Global schedule presets to replace content</AbysmalOrderedWork.Schedule.Import.ReplaceSourceTitle>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceChoose>Replace</AbysmalOrderedWork.Schedule.Import.ReplaceChoose>
+  <AbysmalOrderedWork.Schedule.Import.TargetRequired>Select a local schedule preset first to replace its content.</AbysmalOrderedWork.Schedule.Import.TargetRequired>
+  <AbysmalOrderedWork.Schedule.Import.ImportTip>Choose a global schedule preset and import it as a new local copy.</AbysmalOrderedWork.Schedule.Import.ImportTip>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceTip>Choose a global schedule preset whose content will replace the selected local preset.</AbysmalOrderedWork.Schedule.Import.ReplaceTip>
+  <AbysmalOrderedWork.Schedule.Import.Success>Imported "{0}".</AbysmalOrderedWork.Schedule.Import.Success>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</AbysmalOrderedWork.Schedule.Import.ReplaceSuccess>
+  <AbysmalOrderedWork.Schedule.Import.MissingDefs>Missing defs kept as text: {0}</AbysmalOrderedWork.Schedule.Import.MissingDefs>
+  <AbysmalOrderedWork.Schedule.Import.GlobalListInvalid>Some global schedule preset files are unreadable or invalid ({0}); they were skipped.</AbysmalOrderedWork.Schedule.Import.GlobalListInvalid>
+  <AbysmalOrderedWork.Schedule.Import.GlobalListFailed>The global schedule preset library could not be read.</AbysmalOrderedWork.Schedule.Import.GlobalListFailed>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceConfirmTitle>Replace local schedule preset content</AbysmalOrderedWork.Schedule.Import.ReplaceConfirmTitle>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceConfirmMessage>Replace the content of local schedule preset "{0}" with the content of global schedule preset "{1}"? The local preset keeps its name and id. Pawns linked to it will resolve the imported content immediately.</AbysmalOrderedWork.Schedule.Import.ReplaceConfirmMessage>
+  <AbysmalOrderedWork.Schedule.Import.ReplaceConfirmButton>Replace content</AbysmalOrderedWork.Schedule.Import.ReplaceConfirmButton>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.InvalidSource>No schedule preset was provided to export.</AbysmalOrderedWork.Schedule.Transfer.Error.InvalidSource>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.InvalidName>The name is not valid.</AbysmalOrderedWork.Schedule.Transfer.Error.InvalidName>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.NameConflict>A global schedule preset with that name already exists.</AbysmalOrderedWork.Schedule.Transfer.Error.NameConflict>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.GlobalInvalid>The global schedule preset file is unreadable or invalid.</AbysmalOrderedWork.Schedule.Transfer.Error.GlobalInvalid>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.UnsupportedSchema>The global schedule preset file uses an unsupported schema.</AbysmalOrderedWork.Schedule.Transfer.Error.UnsupportedSchema>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.GlobalNotFound>The global schedule preset was not found.</AbysmalOrderedWork.Schedule.Transfer.Error.GlobalNotFound>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.LocalUnavailable>No save-local schedule configuration is available.</AbysmalOrderedWork.Schedule.Transfer.Error.LocalUnavailable>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.TargetNotFound>The selected local schedule preset was not found.</AbysmalOrderedWork.Schedule.Transfer.Error.TargetNotFound>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.BackupFailed>The pre-import backup could not be written.</AbysmalOrderedWork.Schedule.Transfer.Error.BackupFailed>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.Failed>The operation failed.</AbysmalOrderedWork.Schedule.Transfer.Error.Failed>
+  <AbysmalOrderedWork.Focus.NameLabel>Name</AbysmalOrderedWork.Focus.NameLabel>
+  <AbysmalOrderedWork.Focus.Export.Action>Export</AbysmalOrderedWork.Focus.Export.Action>
+  <AbysmalOrderedWork.Focus.Export.SaveAndExport>Save &amp; Export</AbysmalOrderedWork.Focus.Export.SaveAndExport>
+  <AbysmalOrderedWork.Focus.Export.Success>Exported "{0}".</AbysmalOrderedWork.Focus.Export.Success>
+  <AbysmalOrderedWork.Focus.Export.ConflictTitle>Replace global focus preset</AbysmalOrderedWork.Focus.Export.ConflictTitle>
+  <AbysmalOrderedWork.Focus.Export.ConflictMessage>A global focus preset named "{0}" already exists. Replace its content? Its global name and id stay the same.</AbysmalOrderedWork.Focus.Export.ConflictMessage>
+  <AbysmalOrderedWork.Focus.Export.ConflictConfirmButton>Replace content</AbysmalOrderedWork.Focus.Export.ConflictConfirmButton>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobal>Update global...</AbysmalOrderedWork.Focus.Export.UpdateGlobal>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalTitle>Update existing global focus preset</AbysmalOrderedWork.Focus.Export.UpdateGlobalTitle>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalChoose>Update</AbysmalOrderedWork.Focus.Export.UpdateGlobalChoose>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmTitle>Update global focus preset</AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmTitle>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmMessage>Replace the content of global focus preset "{0}" with the current focus preset? The global preset keeps its name and id, and the current save is not changed.</AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmMessage>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmButton>Update global</AbysmalOrderedWork.Focus.Export.UpdateGlobalConfirmButton>
+  <AbysmalOrderedWork.Focus.Export.UpdateGlobalSuccess>Updated global focus preset "{0}".</AbysmalOrderedWork.Focus.Export.UpdateGlobalSuccess>
+  <AbysmalOrderedWork.Focus.Import.Action>Import</AbysmalOrderedWork.Focus.Import.Action>
+  <AbysmalOrderedWork.Focus.Import.ReplaceAction>Import &amp; Replace</AbysmalOrderedWork.Focus.Import.ReplaceAction>
+  <AbysmalOrderedWork.Focus.Import.Title>Import focus preset</AbysmalOrderedWork.Focus.Import.Title>
+  <AbysmalOrderedWork.Focus.Import.NameTip>Leave blank to use the source name with a readable unique suffix on collision.</AbysmalOrderedWork.Focus.Import.NameTip>
+  <AbysmalOrderedWork.Focus.Import.SourceTitle>Global focus presets</AbysmalOrderedWork.Focus.Import.SourceTitle>
+  <AbysmalOrderedWork.Focus.Import.SourceEmpty>No readable global focus presets.</AbysmalOrderedWork.Focus.Import.SourceEmpty>
+  <AbysmalOrderedWork.Focus.Import.SelectSourceHint>Click to select; double-click or the action button to choose.</AbysmalOrderedWork.Focus.Import.SelectSourceHint>
+  <AbysmalOrderedWork.Focus.Import.ReplaceSourceTitle>Global focus presets to replace content</AbysmalOrderedWork.Focus.Import.ReplaceSourceTitle>
+  <AbysmalOrderedWork.Focus.Import.ReplaceChoose>Replace</AbysmalOrderedWork.Focus.Import.ReplaceChoose>
+  <AbysmalOrderedWork.Focus.Import.TargetRequired>Select a local focus preset first to replace its content.</AbysmalOrderedWork.Focus.Import.TargetRequired>
+  <AbysmalOrderedWork.Focus.Import.ImportTip>Choose a global focus preset and import it as a new local copy.</AbysmalOrderedWork.Focus.Import.ImportTip>
+  <AbysmalOrderedWork.Focus.Import.ReplaceTip>Choose a global focus preset whose content will replace the selected local preset.</AbysmalOrderedWork.Focus.Import.ReplaceTip>
+  <AbysmalOrderedWork.Focus.Import.Success>Imported "{0}".</AbysmalOrderedWork.Focus.Import.Success>
+  <AbysmalOrderedWork.Focus.Import.ReplaceSuccess>Replaced the content of "{0}" from "{1}".</AbysmalOrderedWork.Focus.Import.ReplaceSuccess>
+  <AbysmalOrderedWork.Focus.Import.MissingDefs>Missing defs kept as text: {0}</AbysmalOrderedWork.Focus.Import.MissingDefs>
+  <AbysmalOrderedWork.Focus.Import.GlobalListInvalid>Some global focus preset files are unreadable or invalid ({0}); they were skipped.</AbysmalOrderedWork.Focus.Import.GlobalListInvalid>
+  <AbysmalOrderedWork.Focus.Import.GlobalListFailed>The global focus preset library could not be read.</AbysmalOrderedWork.Focus.Import.GlobalListFailed>
+  <AbysmalOrderedWork.Focus.Import.ReplaceConfirmTitle>Replace local focus preset content</AbysmalOrderedWork.Focus.Import.ReplaceConfirmTitle>
+  <AbysmalOrderedWork.Focus.Import.ReplaceConfirmMessage>Replace the content of local focus preset "{0}" with the content of global focus preset "{1}"? The local preset keeps its name and id.</AbysmalOrderedWork.Focus.Import.ReplaceConfirmMessage>
+  <AbysmalOrderedWork.Focus.Import.ReplaceConfirmButton>Replace content</AbysmalOrderedWork.Focus.Import.ReplaceConfirmButton>
+  <AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource>No focus preset was provided to export.</AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource>
+  <AbysmalOrderedWork.Focus.Transfer.Error.InvalidName>The name is not valid.</AbysmalOrderedWork.Focus.Transfer.Error.InvalidName>
+  <AbysmalOrderedWork.Focus.Transfer.Error.NameConflict>A global focus preset with that name already exists.</AbysmalOrderedWork.Focus.Transfer.Error.NameConflict>
+  <AbysmalOrderedWork.Focus.Transfer.Error.GlobalInvalid>The global focus preset file is unreadable or invalid.</AbysmalOrderedWork.Focus.Transfer.Error.GlobalInvalid>
+  <AbysmalOrderedWork.Focus.Transfer.Error.UnsupportedSchema>The global focus preset file uses an unsupported schema.</AbysmalOrderedWork.Focus.Transfer.Error.UnsupportedSchema>
+  <AbysmalOrderedWork.Focus.Transfer.Error.GlobalNotFound>The global focus preset was not found.</AbysmalOrderedWork.Focus.Transfer.Error.GlobalNotFound>
+  <AbysmalOrderedWork.Focus.Transfer.Error.LocalUnavailable>No save-local focus configuration is available.</AbysmalOrderedWork.Focus.Transfer.Error.LocalUnavailable>
+  <AbysmalOrderedWork.Focus.Transfer.Error.TargetNotFound>The selected local focus preset was not found.</AbysmalOrderedWork.Focus.Transfer.Error.TargetNotFound>
+  <AbysmalOrderedWork.Focus.Transfer.Error.BackupFailed>The pre-import backup could not be written.</AbysmalOrderedWork.Focus.Transfer.Error.BackupFailed>
+  <AbysmalOrderedWork.Focus.Transfer.Error.Failed>The operation failed.</AbysmalOrderedWork.Focus.Transfer.Error.Failed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Section>Config profiles</AbysmalOrderedWork.Config.GlobalConfig.Section>
+  <AbysmalOrderedWork.Config.GlobalConfig.Info>Configuration profiles are complete portable copies of all global Abysmal Ordered Work configuration for this installation only, never the current save: ModSettings, WorkType structure profiles and the global equipment, schedule, focus and work libraries. Save/Update/Export writes one named .owconfig.json profile in the fixed folder; Apply/Load shows a review/diff first, asks for destructive confirmation, keeps a backup and replaces all global configuration all-or-nothing. The current save and its save-local libraries are never changed; restart is required to apply structural WorkType changes.</AbysmalOrderedWork.Config.GlobalConfig.Info>
+  <AbysmalOrderedWork.Config.GlobalConfig.Path>Fixed folder: {0} (*.owconfig.json)</AbysmalOrderedWork.Config.GlobalConfig.Path>
+  <AbysmalOrderedWork.Config.GlobalConfig.OpenProfiles>Open config profile manager</AbysmalOrderedWork.Config.GlobalConfig.OpenProfiles>
+  <AbysmalOrderedWork.Config.GlobalConfig.OpenProfilesTip>List every named configuration profile in the fixed folder and Save, Update, Review/Apply, Delete, Import or Export them. Apply always shows a review/diff and asks for confirmation; the current save is never touched.</AbysmalOrderedWork.Config.GlobalConfig.OpenProfilesTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Export>Export config profile</AbysmalOrderedWork.Config.GlobalConfig.Export>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportTip>Choose a profile name prefilled as global-config and write every global setting, WorkType structure profile and global equipment, schedule, focus and work preset library to that named .owconfig.json file in the fixed folder. Overwriting an existing profile asks first. It never changes live settings or save-local libraries.</AbysmalOrderedWork.Config.GlobalConfig.ExportTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Import>Import config profile</AbysmalOrderedWork.Config.GlobalConfig.Import>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportTip>List every configuration profile found in the fixed folder, choose a valid one, review the diff and replace all global configuration after destructive confirmation. A backup is written first and the current save and its save-local libraries are never touched.</AbysmalOrderedWork.Config.GlobalConfig.ImportTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportSuccess>Configuration profile exported to {0}.</AbysmalOrderedWork.Config.GlobalConfig.ExportSuccess>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportSuccess>Configuration profile applied.</AbysmalOrderedWork.Config.GlobalConfig.ImportSuccess>
+  <AbysmalOrderedWork.Config.GlobalConfig.RestartRequired>Restart the game to apply the imported WorkType structure.</AbysmalOrderedWork.Config.GlobalConfig.RestartRequired>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportWarnings>Config profile warnings: {0}</AbysmalOrderedWork.Config.GlobalConfig.ImportWarnings>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmTitle>Overwrite config profile</AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmTitle>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmMessage>A configuration profile already exists at {0}. Overwrite it with the current global configuration?</AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmMessage>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmButton>Overwrite profile</AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmButton>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmTitle>Apply configuration profile (destructive)</AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmTitle>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmMessage>Applying configuration profile "{0}" replaces ALL global configuration: every ModSettings value, the global WorkType structure profiles and the global equipment, schedule, focus and work libraries. The current save and its save-local libraries are never changed. A backup of the current global configuration is written first. Structural WorkType changes apply after restarting the game.</AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmMessage>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmButton>Apply configuration profile</AbysmalOrderedWork.Config.GlobalConfig.ImportConfirmButton>
+  <AbysmalOrderedWork.Config.GlobalConfig.MissingDefs>Missing defs kept as text: {0}</AbysmalOrderedWork.Config.GlobalConfig.MissingDefs>
+  <AbysmalOrderedWork.Config.GlobalConfig.MissingMods>Missing mods kept as references: {0}</AbysmalOrderedWork.Config.GlobalConfig.MissingMods>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.MissingFile>The configuration profile was not found at the fixed folder; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.MissingFile>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.Unreadable>The configuration profile could not be read; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.Unreadable>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidFormat>The file is not a valid Abysmal Ordered Work configuration profile; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidFormat>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.FutureSchema>The configuration profile was written by a newer schema version; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.FutureSchema>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>The configuration profile schema version is not supported; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.UnsupportedSchema>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.MissingSection>The configuration profile is missing a required section; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.MissingSection>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidSection>A section of the configuration profile is empty or invalid; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidSection>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>Confirmation is required before overwriting, deleting or applying a configuration profile.</AbysmalOrderedWork.Config.GlobalConfig.Error.ConfirmationRequired>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.BackupFailed>The backup could not be written; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.BackupFailed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.ExportFailed>The configuration profile could not be exported. Check the log.</AbysmalOrderedWork.Config.GlobalConfig.Error.ExportFailed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.ImportFailed>The configuration profile could not be applied. Check the log.</AbysmalOrderedWork.Config.GlobalConfig.Error.ImportFailed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.DeleteFailed>The configuration profile could not be deleted. Check the log.</AbysmalOrderedWork.Config.GlobalConfig.Error.DeleteFailed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.Failed>The configuration profile operation failed.</AbysmalOrderedWork.Config.GlobalConfig.Error.Failed>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidName>The configuration profile name is not valid; nothing changed.</AbysmalOrderedWork.Config.GlobalConfig.Error.InvalidName>
+  <AbysmalOrderedWork.Config.GlobalConfig.Error.ListFailed>The fixed configuration profiles folder could not be read. Check the log.</AbysmalOrderedWork.Config.GlobalConfig.Error.ListFailed>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Title>Export config profile</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Title>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>Profile name</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameLabel>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameHint>The profile file is the validated name plus .owconfig.json in the fixed folder.</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameHint>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Action>Export</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Action>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Existing>Existing profiles in {0} (*.owconfig.json)</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Existing>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>No configuration profiles found in {0} yet.</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>A profile named "{0}" already exists. Exporting will ask to confirm overwrite.</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint>
+  <AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NewHint>Will write {0}.</AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NewHint>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.Title>Import config profile</AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.Title>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>Files in {0} (*.owconfig.json). Invalid files are marked and abort import without changes.</AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.FolderHint>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.Empty>No configuration profiles found in {0}.</AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.Empty>
+  <AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.RowHint>Click or press Enter to review and apply this profile.</AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.RowHint>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Title>Config profiles</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Title>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Info>Complete global configuration profiles (ModSettings, WorkType structure profiles and global libraries) in the fixed folder only; the current save and save-local libraries are never changed. Apply shows a review/diff first and asks for confirmation; restart is required to apply structural WorkType profile changes, while other settings and libraries apply live.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Info>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Empty>No configuration profiles found in the fixed folder.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Empty>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Hint>Click to select; double-click to review and apply.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Hint>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.SelectRequired>Select a configuration profile first.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.SelectRequired>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrent>Save current as profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrent>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip>Open the named export dialog prefilled to save the current global configuration as a new configuration profile in the fixed folder.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelected>Update selected</AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelected>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip>Overwrite the selected configuration profile with the current global configuration after confirmation; the previous slot content is kept as a backup.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelected>Apply / Load selected</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelected>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip>Review the diff between the current global configuration and the selected profile, then apply it after destructive confirmation.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelected>Delete selected</AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelected>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip>Delete the selected configuration profile after a blocking confirmation; a recoverable copy is written to backups first.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfile>Import profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfile>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip>Choose a profile from the fixed folder and review/apply it through the same safe confirmation path.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfile>Export / Save as</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfile>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip>Export the current global configuration as a named .owconfig.json profile in the fixed folder.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Close>Close</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Close>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.CloseTip>Close the configuration profile manager.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.CloseTip>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle>Update configuration profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage>Overwrite configuration profile "{0}" with the current global configuration? The previous slot content is kept as a backup.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton>Update profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle>Delete configuration profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage>Delete configuration profile "{0}" from the fixed folder? A recoverable copy is written to backups first; the current save and its save-local libraries are never changed.</AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton>Delete profile</AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Deleted>Deleted configuration profile "{0}".</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Deleted>
+  <AbysmalOrderedWork.Config.GlobalConfig.Profiles.Updated>Updated configuration profile "{0}".</AbysmalOrderedWork.Config.GlobalConfig.Profiles.Updated>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.Schema>Format/schema: {0} v{1} (supported {2} v{3})</AbysmalOrderedWork.Config.GlobalConfig.Review.Schema>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.SettingsChanged>Settings: {0} changed field(s)</AbysmalOrderedWork.Config.GlobalConfig.Review.SettingsChanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.SettingsUnchanged>Settings: unchanged</AbysmalOrderedWork.Config.GlobalConfig.Review.SettingsUnchanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.ProfilesChanged>WorkType structure profiles: {0} added, {1} removed, {2} changed</AbysmalOrderedWork.Config.GlobalConfig.Review.ProfilesChanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged>WorkType structure profiles: unchanged</AbysmalOrderedWork.Config.GlobalConfig.Review.ProfilesUnchanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.ActiveProfile>Active WorkType structure: {0} -> {1}</AbysmalOrderedWork.Config.GlobalConfig.Review.ActiveProfile>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.LibrariesChanged>Libraries (added/removed/changed): equipment {0}/{1}/{2}, schedule {3}/{4}/{5}, focus {6}/{7}/{8}, work {9}/{10}/{11}</AbysmalOrderedWork.Config.GlobalConfig.Review.LibrariesChanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged>Libraries: unchanged</AbysmalOrderedWork.Config.GlobalConfig.Review.LibrariesUnchanged>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.NoChanges>No changes detected; applying rewrites the same global configuration.</AbysmalOrderedWork.Config.GlobalConfig.Review.NoChanges>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.RestartRequired>Restart the game to apply the imported WorkType structure.</AbysmalOrderedWork.Config.GlobalConfig.Review.RestartRequired>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.LiveApply>Settings and libraries apply live; structural WorkType changes apply after restart.</AbysmalOrderedWork.Config.GlobalConfig.Review.LiveApply>
+  <AbysmalOrderedWork.Config.GlobalConfig.Review.WarningsNone>Warnings: none</AbysmalOrderedWork.Config.GlobalConfig.Review.WarningsNone>
+  <AbysmalOrderedWork.Library.NoDate>No date</AbysmalOrderedWork.Library.NoDate>
+  <AbysmalOrderedWork.Config.GlobalConfig.Snapshot.Invalid>Invalid</AbysmalOrderedWork.Config.GlobalConfig.Snapshot.Invalid>
+  <AbysmalOrderedWork.Schedule.Transfer.Error.DeleteFailed>The global schedule preset could not be deleted.</AbysmalOrderedWork.Schedule.Transfer.Error.DeleteFailed>
+  <AbysmalOrderedWork.Focus.Transfer.Error.DeleteFailed>The global focus preset could not be deleted.</AbysmalOrderedWork.Focus.Transfer.Error.DeleteFailed>
+  <AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsSection>Global schedule presets</AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsSection>
+  <AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsInfo>Create, edit, delete and replace global schedule presets in the fixed global library. Changes never affect an active save until you import a preset.</AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsInfo>
+  <AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsOpen>Open global schedule manager</AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsOpen>
+  <AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>Open the global schedule preset manager. It works outside or during a game and edits only the global library.</AbysmalOrderedWork.Config.General.SchedulerGlobalPresetsOpenTip>
+  <AbysmalOrderedWork.Config.General.FocusGlobalPresetsSection>Global focus presets</AbysmalOrderedWork.Config.General.FocusGlobalPresetsSection>
+  <AbysmalOrderedWork.Config.General.FocusGlobalPresetsInfo>Create, edit, delete and replace global focus presets in the fixed global library. Changes never affect an active save until you import a preset.</AbysmalOrderedWork.Config.General.FocusGlobalPresetsInfo>
+  <AbysmalOrderedWork.Config.General.FocusGlobalPresetsOpen>Open global focus manager</AbysmalOrderedWork.Config.General.FocusGlobalPresetsOpen>
+  <AbysmalOrderedWork.Config.General.FocusGlobalPresetsOpenTip>Open the global focus preset manager. It works outside or during a game and edits only the global library.</AbysmalOrderedWork.Config.General.FocusGlobalPresetsOpenTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Title>Global schedule presets</AbysmalOrderedWork.GlobalSchedule.Manager.Title>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Info>Global library only: these actions edit global schedule preset files and never change the current save. Import or export from the preset dialogs to affect a save.</AbysmalOrderedWork.GlobalSchedule.Manager.Info>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Empty>No global schedule presets.</AbysmalOrderedWork.GlobalSchedule.Manager.Empty>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Hint>Click to select; double-click or Edit to open.</AbysmalOrderedWork.GlobalSchedule.Manager.Hint>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.New>New</AbysmalOrderedWork.GlobalSchedule.Manager.New>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.NewTip>Create a new global schedule preset in the editor.</AbysmalOrderedWork.GlobalSchedule.Manager.NewTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Edit>Edit</AbysmalOrderedWork.GlobalSchedule.Manager.Edit>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.EditTip>Edit the selected global schedule preset in the editor.</AbysmalOrderedWork.GlobalSchedule.Manager.EditTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Delete>Delete</AbysmalOrderedWork.GlobalSchedule.Manager.Delete>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.DeleteTip>Delete the selected global schedule preset from the global library after confirmation.</AbysmalOrderedWork.GlobalSchedule.Manager.DeleteTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Replace>Replace content</AbysmalOrderedWork.GlobalSchedule.Manager.Replace>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.ReplaceTip>Choose a global source schedule preset whose content replaces the selected preset while keeping its name and id.</AbysmalOrderedWork.GlobalSchedule.Manager.ReplaceTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Close>Close</AbysmalOrderedWork.GlobalSchedule.Manager.Close>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.CloseTip>Close the global schedule preset manager.</AbysmalOrderedWork.GlobalSchedule.Manager.CloseTip>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired>Select a global schedule preset first.</AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Deleted>Deleted global schedule preset "{0}".</AbysmalOrderedWork.GlobalSchedule.Manager.Deleted>
+  <AbysmalOrderedWork.GlobalSchedule.Manager.Replaced>Replaced the content of global schedule preset "{0}" from "{1}".</AbysmalOrderedWork.GlobalSchedule.Manager.Replaced>
+  <AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmTitle>Delete global schedule preset</AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmMessage>Delete global schedule preset "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmButton>Delete global schedule preset</AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmButton>
+  <AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmTitle>Replace global schedule preset content</AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmMessage>Replace the content of global schedule preset "{0}" with the content of global schedule preset "{1}"? Global schedule preset "{0}" keeps its name and id; the current save is not affected.</AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmButton>Replace content</AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmButton>
+  <AbysmalOrderedWork.GlobalSchedule.Replace.SourceTitle>Global schedule presets to replace content from</AbysmalOrderedWork.GlobalSchedule.Replace.SourceTitle>
+  <AbysmalOrderedWork.GlobalSchedule.Replace.Choose>Replace</AbysmalOrderedWork.GlobalSchedule.Replace.Choose>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.Title>Edit global schedule preset</AbysmalOrderedWork.GlobalSchedule.Editor.Title>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.NewTitle>New global schedule preset</AbysmalOrderedWork.GlobalSchedule.Editor.NewTitle>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.NewDefaultName>New schedule</AbysmalOrderedWork.GlobalSchedule.Editor.NewDefaultName>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.Saved>Saved global schedule preset "{0}".</AbysmalOrderedWork.GlobalSchedule.Editor.Saved>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.Created>Created global schedule preset "{0}".</AbysmalOrderedWork.GlobalSchedule.Editor.Created>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.Hint>Choose an assignment brush, then click or drag over hours to paint. Right click resets an hour to the default assignment.</AbysmalOrderedWork.GlobalSchedule.Editor.Hint>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.RowTip>Hour {0}: {1}. Left click paints the brush; right click resets to the default assignment.</AbysmalOrderedWork.GlobalSchedule.Editor.RowTip>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.MissingDef>Missing TimeAssignmentDef kept as text: {0}</AbysmalOrderedWork.GlobalSchedule.Editor.MissingDef>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.PickTitle>Choose time assignment</AbysmalOrderedWork.GlobalSchedule.Editor.PickTitle>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.PickEmpty>No time assignment defs.</AbysmalOrderedWork.GlobalSchedule.Editor.PickEmpty>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.PickHint>Click a row to choose the brush.</AbysmalOrderedWork.GlobalSchedule.Editor.PickHint>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.Brush>Brush: {0}</AbysmalOrderedWork.GlobalSchedule.Editor.Brush>
+  <AbysmalOrderedWork.GlobalSchedule.Editor.PickChoose>Choose</AbysmalOrderedWork.GlobalSchedule.Editor.PickChoose>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Title>Global focus presets</AbysmalOrderedWork.GlobalFocus.Manager.Title>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Info>Global library only: these actions edit global focus preset files and never change the current save. Import or export from the preset dialogs to affect a save.</AbysmalOrderedWork.GlobalFocus.Manager.Info>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Empty>No global focus presets.</AbysmalOrderedWork.GlobalFocus.Manager.Empty>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Hint>Click to select; double-click or Edit to open.</AbysmalOrderedWork.GlobalFocus.Manager.Hint>
+  <AbysmalOrderedWork.GlobalFocus.Manager.New>New</AbysmalOrderedWork.GlobalFocus.Manager.New>
+  <AbysmalOrderedWork.GlobalFocus.Manager.NewTip>Create a new global focus preset in the editor.</AbysmalOrderedWork.GlobalFocus.Manager.NewTip>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Edit>Edit</AbysmalOrderedWork.GlobalFocus.Manager.Edit>
+  <AbysmalOrderedWork.GlobalFocus.Manager.EditTip>Edit the selected global focus preset in the editor.</AbysmalOrderedWork.GlobalFocus.Manager.EditTip>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Delete>Delete</AbysmalOrderedWork.GlobalFocus.Manager.Delete>
+  <AbysmalOrderedWork.GlobalFocus.Manager.DeleteTip>Delete the selected global focus preset from the global library after confirmation.</AbysmalOrderedWork.GlobalFocus.Manager.DeleteTip>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Replace>Replace content</AbysmalOrderedWork.GlobalFocus.Manager.Replace>
+  <AbysmalOrderedWork.GlobalFocus.Manager.ReplaceTip>Choose a global source focus preset whose content replaces the selected preset while keeping its name and id.</AbysmalOrderedWork.GlobalFocus.Manager.ReplaceTip>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Close>Close</AbysmalOrderedWork.GlobalFocus.Manager.Close>
+  <AbysmalOrderedWork.GlobalFocus.Manager.CloseTip>Close the global focus preset manager.</AbysmalOrderedWork.GlobalFocus.Manager.CloseTip>
+  <AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired>Select a global focus preset first.</AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Deleted>Deleted global focus preset "{0}".</AbysmalOrderedWork.GlobalFocus.Manager.Deleted>
+  <AbysmalOrderedWork.GlobalFocus.Manager.Replaced>Replaced the content of global focus preset "{0}" from "{1}".</AbysmalOrderedWork.GlobalFocus.Manager.Replaced>
+  <AbysmalOrderedWork.GlobalFocus.Delete.ConfirmTitle>Delete global focus preset</AbysmalOrderedWork.GlobalFocus.Delete.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalFocus.Delete.ConfirmMessage>Delete global focus preset "{0}" from the global library? This never changes the current save; any active save keeps its own local copies.</AbysmalOrderedWork.GlobalFocus.Delete.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalFocus.Delete.ConfirmButton>Delete global focus preset</AbysmalOrderedWork.GlobalFocus.Delete.ConfirmButton>
+  <AbysmalOrderedWork.GlobalFocus.Replace.ConfirmTitle>Replace global focus preset content</AbysmalOrderedWork.GlobalFocus.Replace.ConfirmTitle>
+  <AbysmalOrderedWork.GlobalFocus.Replace.ConfirmMessage>Replace the content of global focus preset "{0}" with the content of global focus preset "{1}"? Global focus preset "{0}" keeps its name and id; the current save is not affected.</AbysmalOrderedWork.GlobalFocus.Replace.ConfirmMessage>
+  <AbysmalOrderedWork.GlobalFocus.Replace.ConfirmButton>Replace content</AbysmalOrderedWork.GlobalFocus.Replace.ConfirmButton>
+  <AbysmalOrderedWork.GlobalFocus.Replace.SourceTitle>Global focus presets to replace content from</AbysmalOrderedWork.GlobalFocus.Replace.SourceTitle>
+  <AbysmalOrderedWork.GlobalFocus.Replace.Choose>Replace</AbysmalOrderedWork.GlobalFocus.Replace.Choose>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Title>Edit global focus preset</AbysmalOrderedWork.GlobalFocus.Editor.Title>
+  <AbysmalOrderedWork.GlobalFocus.Editor.NewTitle>New global focus preset</AbysmalOrderedWork.GlobalFocus.Editor.NewTitle>
+  <AbysmalOrderedWork.GlobalFocus.Editor.NewDefaultName>New focus</AbysmalOrderedWork.GlobalFocus.Editor.NewDefaultName>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Saved>Saved global focus preset "{0}".</AbysmalOrderedWork.GlobalFocus.Editor.Saved>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Created>Created global focus preset "{0}".</AbysmalOrderedWork.GlobalFocus.Editor.Created>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Hint>Click an hour to edit its ordered WorkType list. Drag rows to reorder; right click removes from that hour.</AbysmalOrderedWork.GlobalFocus.Editor.Hint>
+  <AbysmalOrderedWork.GlobalFocus.Editor.HourTip>Hour {0}</AbysmalOrderedWork.GlobalFocus.Editor.HourTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.HourEmpty>No focus entries for this hour.</AbysmalOrderedWork.GlobalFocus.Editor.HourEmpty>
+  <AbysmalOrderedWork.GlobalFocus.Editor.AddWork>Add work</AbysmalOrderedWork.GlobalFocus.Editor.AddWork>
+  <AbysmalOrderedWork.GlobalFocus.Editor.AddTip>Choose a WorkType to append to the selected hour.</AbysmalOrderedWork.GlobalFocus.Editor.AddTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.ClearHour>Clear hour</AbysmalOrderedWork.GlobalFocus.Editor.ClearHour>
+  <AbysmalOrderedWork.GlobalFocus.Editor.ClearHourTip>Remove all WorkTypes from the selected hour.</AbysmalOrderedWork.GlobalFocus.Editor.ClearHourTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Up>Up</AbysmalOrderedWork.GlobalFocus.Editor.Up>
+  <AbysmalOrderedWork.GlobalFocus.Editor.UpTip>Move this entry up.</AbysmalOrderedWork.GlobalFocus.Editor.UpTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Down>Down</AbysmalOrderedWork.GlobalFocus.Editor.Down>
+  <AbysmalOrderedWork.GlobalFocus.Editor.DownTip>Move this entry down.</AbysmalOrderedWork.GlobalFocus.Editor.DownTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.Remove>Remove</AbysmalOrderedWork.GlobalFocus.Editor.Remove>
+  <AbysmalOrderedWork.GlobalFocus.Editor.RemoveTip>Remove this entry from the hour.</AbysmalOrderedWork.GlobalFocus.Editor.RemoveTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.RowTip>Hour {0}, priority {1}: {2}.</AbysmalOrderedWork.GlobalFocus.Editor.RowTip>
+  <AbysmalOrderedWork.GlobalFocus.Editor.MissingDef>Missing WorkTypeDef kept as text: {0}</AbysmalOrderedWork.GlobalFocus.Editor.MissingDef>
+  <AbysmalOrderedWork.GlobalFocus.Editor.PickTitle>Choose WorkType</AbysmalOrderedWork.GlobalFocus.Editor.PickTitle>
+  <AbysmalOrderedWork.GlobalFocus.Editor.PickEmpty>No WorkTypes available.</AbysmalOrderedWork.GlobalFocus.Editor.PickEmpty>
+  <AbysmalOrderedWork.GlobalFocus.Editor.PickHint>Click a row to add it to this hour.</AbysmalOrderedWork.GlobalFocus.Editor.PickHint>
+  <AbysmalOrderedWork.GlobalFocus.Editor.PickChoose>Choose</AbysmalOrderedWork.GlobalFocus.Editor.PickChoose>
+  <AbysmalOrderedWork.GlobalFocus.Editor.PickFull>This hour already has the maximum of {0} entries.</AbysmalOrderedWork.GlobalFocus.Editor.PickFull>
+  <AbysmalOrderedWork.Config.General.WorkTypeStructureSection>WorkType structure</AbysmalOrderedWork.Config.General.WorkTypeStructureSection>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Info>Internal/expert WorkType structure only: splits, merges, labels, action words, descriptions, order, givers and reference. Restart is required/essential for this configuration; pending edits apply on next startup. Full mod configuration profiles (settings + WorkType structure + global libraries) live in Advanced → Config profiles.</AbysmalOrderedWork.Config.WorkTypeStructure.Info>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Active>Active WorkType structure: {0}</AbysmalOrderedWork.Config.WorkTypeStructure.Active>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.ListError>Could not list WorkType structures: {0}</AbysmalOrderedWork.Config.WorkTypeStructure.ListError>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Selected>Selected {0}. Applies on next startup.</AbysmalOrderedWork.Config.WorkTypeStructure.Selected>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.SaveAs>Save as</AbysmalOrderedWork.Config.WorkTypeStructure.SaveAs>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.SaveCurrent>Save current as WorkType structure</AbysmalOrderedWork.Config.WorkTypeStructure.SaveCurrent>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.SaveCurrentTip>Save the active WorkType structure (splits, merges, labels, order, givers) as JSON.</AbysmalOrderedWork.Config.WorkTypeStructure.SaveCurrentTip>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.WritePending>Write pending for active WorkType structure</AbysmalOrderedWork.Config.WorkTypeStructure.WritePending>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.WritePendingTip>Write pending WorkType structure edits for the active structure.</AbysmalOrderedWork.Config.WorkTypeStructure.WritePendingTip>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.WrotePending>Wrote {0}.pending.json. Applies on next startup.</AbysmalOrderedWork.Config.WorkTypeStructure.WrotePending>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.FailedPending>Failed to write pending WorkType structure.</AbysmalOrderedWork.Config.WorkTypeStructure.FailedPending>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Reference>Reference: {0}</AbysmalOrderedWork.Config.WorkTypeStructure.Reference>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Saved>Saved {0}.json</AbysmalOrderedWork.Config.WorkTypeStructure.Saved>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.FailedSave>Failed to save {0}.json</AbysmalOrderedWork.Config.WorkTypeStructure.FailedSave>
+  <AbysmalOrderedWork.Config.WorkTypeStructure.Empty>No saved WorkType structures.</AbysmalOrderedWork.Config.WorkTypeStructure.Empty>
+  <AbysmalOrderedWork.Config.RestartNotice.Format>Restart required to apply configuration: {0}.</AbysmalOrderedWork.Config.RestartNotice.Format>
+  <AbysmalOrderedWork.Config.RestartNotice.Tooltip>Restart is required to apply this structural configuration (WorkType structure, splits/merges, order, visibility, givers or configuration profiles). Live settings apply immediately.</AbysmalOrderedWork.Config.RestartNotice.Tooltip>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeStructure>WorkType structure</AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeStructure>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile>WorkType structure profile</AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeStructureProfile>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.SplitMerge>Split/Merge</AbysmalOrderedWork.Config.RestartNotice.Item.SplitMerge>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeOrder>WorkType order and visibility</AbysmalOrderedWork.Config.RestartNotice.Item.WorkTypeOrder>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.GiverOrder>WorkType giver order</AbysmalOrderedWork.Config.RestartNotice.Item.GiverOrder>
+  <AbysmalOrderedWork.Config.Cleanup.Section>Uninstall cleanup</AbysmalOrderedWork.Config.Cleanup.Section>
+  <AbysmalOrderedWork.Config.Cleanup.Info>Outside a save only. Cleans only the mod's global installation files in the RimWorld config folder after a recoverable backup. Saves, maps, vanilla config and other mods are never touched. Disable or remove the mod and restart after cleaning.</AbysmalOrderedWork.Config.Cleanup.Info>
+  <AbysmalOrderedWork.Config.Cleanup.Targets>Fixed targets: {0} and {1}</AbysmalOrderedWork.Config.Cleanup.Targets>
+  <AbysmalOrderedWork.Config.Cleanup.BackupPolicy>Recoverable backup first: sibling folder {0} in the RimWorld config folder (collision-free timestamp and counter); backup failure aborts with zero deletion.</AbysmalOrderedWork.Config.Cleanup.BackupPolicy>
+  <AbysmalOrderedWork.Config.Cleanup.Button>Clean global files</AbysmalOrderedWork.Config.Cleanup.Button>
+  <AbysmalOrderedWork.Config.Cleanup.ButtonTip>Open a blocking review/confirmation naming the fixed targets, backup folder policy and that saves, vanilla config and other mods are never touched. Nothing is deleted until you confirm.</AbysmalOrderedWork.Config.Cleanup.ButtonTip>
+  <AbysmalOrderedWork.Config.Cleanup.DisabledTip>Unload the colony save before cleaning global files to avoid live configuration inconsistency.</AbysmalOrderedWork.Config.Cleanup.DisabledTip>
+  <AbysmalOrderedWork.Config.Cleanup.ConfirmTitle>Clean global files (destructive)</AbysmalOrderedWork.Config.Cleanup.ConfirmTitle>
+  <AbysmalOrderedWork.Config.Cleanup.ConfirmMessage>Confirm destructive cleanup. Only these fixed targets are backed up and then removed: {0} and {1}. Saves, maps, vanilla config and other mods are never touched. A recoverable backup is written first to a collision-free sibling folder under the RimWorld config folder; backup failure aborts with zero deletion. After cleanup, in-memory settings reset to defaults, caches refresh, and you should disable or remove the mod and exit/restart RimWorld. If Mod_AbysmalOrderedWork_AbysmalOrderedWorkMod.xml is recreated while the mod remains loaded it is harmless, but the files were already cleaned.</AbysmalOrderedWork.Config.Cleanup.ConfirmMessage>
+  <AbysmalOrderedWork.Config.Cleanup.ConfirmButton>Clean global files</AbysmalOrderedWork.Config.Cleanup.ConfirmButton>
+  <AbysmalOrderedWork.Config.Cleanup.Review.Targets>Targets (fixed): {0} ; {1}</AbysmalOrderedWork.Config.Cleanup.Review.Targets>
+  <AbysmalOrderedWork.Config.Cleanup.Review.Backup>Backup first (if targets exist): {0} (collision-free suffix; retained, not in the deleted tree); backup failure aborts with zero deletion.</AbysmalOrderedWork.Config.Cleanup.Review.Backup>
+  <AbysmalOrderedWork.Config.Cleanup.Review.Counts>Found: {0} global file(s), {1} profile(s), {2} library file(s), {3} backup(s).</AbysmalOrderedWork.Config.Cleanup.Review.Counts>
+  <AbysmalOrderedWork.Config.Cleanup.Review.Unchanged>Never touched: colony saves and maps (.rws), vanilla config, other mods, or arbitrary paths.</AbysmalOrderedWork.Config.Cleanup.Review.Unchanged>
+  <AbysmalOrderedWork.Config.Cleanup.Review.NoTargets>No global Abysmal Ordered Work files were found; confirming is a harmless no-op and writes no backup.</AbysmalOrderedWork.Config.Cleanup.Review.NoTargets>
+  <AbysmalOrderedWork.Config.Cleanup.Success>Global files cleaned. Backup: {0}. Settings reset to defaults; disable or remove the mod and exit/restart RimWorld. If Mod_AbysmalOrderedWork_AbysmalOrderedWorkMod.xml is recreated while the mod remains loaded it is harmless.</AbysmalOrderedWork.Config.Cleanup.Success>
+  <AbysmalOrderedWork.Config.Cleanup.NoOp>No global Abysmal Ordered Work files were found to clean.</AbysmalOrderedWork.Config.Cleanup.NoOp>
+  <AbysmalOrderedWork.Config.Cleanup.BackupFailed>Cleanup aborted: the recoverable backup could not be written ({0}). Nothing was deleted.</AbysmalOrderedWork.Config.Cleanup.BackupFailed>
+  <AbysmalOrderedWork.Config.Cleanup.DeleteFailed>Cleanup incomplete. Backup: {0}. Removed: {1}. Failed: {2}. Close RimWorld and remove the remaining fixed target manually; saves and vanilla are untouched.</AbysmalOrderedWork.Config.Cleanup.DeleteFailed>
+  <AbysmalOrderedWork.Config.Cleanup.ActiveGame>Cleanup aborted: unload the colony save before cleaning global files.</AbysmalOrderedWork.Config.Cleanup.ActiveGame>
+  <AbysmalOrderedWork.Config.Cleanup.InvalidTarget>Cleanup aborted: the fixed global cleanup targets are invalid or unsupported. Nothing was deleted.</AbysmalOrderedWork.Config.Cleanup.InvalidTarget>
+  <AbysmalOrderedWork.Config.Cleanup.Error>Cleanup failed ({0}): {1}</AbysmalOrderedWork.Config.Cleanup.Error>
+  <AbysmalOrderedWork.Config.Cleanup.None>none</AbysmalOrderedWork.Config.Cleanup.None>
+  <AbysmalOrderedWork.Config.SaveCleanup.Info>Inside a loaded colony save only. Removes Abysmal Ordered Work data from this save after a recoverable backup; the save file, maps, vanilla zones/areas, timetable, work priorities, items and other mods are never deleted or overwritten. Restart RimWorld after cleanup.</AbysmalOrderedWork.Config.SaveCleanup.Info>
+  <AbysmalOrderedWork.Config.SaveCleanup.Button>Remove Abysmal Ordered Work data from this save</AbysmalOrderedWork.Config.SaveCleanup.Button>
+  <AbysmalOrderedWork.Config.SaveCleanup.ButtonTip>Open a blocking review/confirmation naming the current save/colony, exact save-data fields to clear, managed restriction release, vanilla/reference profile revert, backup location and restart requirement. Nothing changes until you confirm.</AbysmalOrderedWork.Config.SaveCleanup.ButtonTip>
+  <AbysmalOrderedWork.Config.SaveCleanup.DisabledTip>Load a colony save before removing Abysmal Ordered Work data from this save.</AbysmalOrderedWork.Config.SaveCleanup.DisabledTip>
+  <AbysmalOrderedWork.Config.SaveCleanup.NoActiveGame>Save cleanup aborted: load a colony save before removing Abysmal Ordered Work data from this save.</AbysmalOrderedWork.Config.SaveCleanup.NoActiveGame>
+  <AbysmalOrderedWork.Config.SaveCleanup.ConfirmTitle>Remove Abysmal Ordered Work data from this save (destructive)</AbysmalOrderedWork.Config.SaveCleanup.ConfirmTitle>
+  <AbysmalOrderedWork.Config.SaveCleanup.ConfirmMessage>Confirm destructive save cleanup for {0} ({1}). Clears only this save's Abysmal Ordered Work component entries, dressing anchors, safe-zone config/restore memory and save-local equipment/schedule/focus libraries/fallbacks; releases mod-managed pawn restrictions to their remembered vanilla area or unrestricted; reverts the active structural WorkType profile to the vanilla reference and clears pending structural edits globally for the next restart. The save file, maps, vanilla zones/areas, vanilla timetable/work priorities, items and other mods are never deleted or overwritten. A recoverable backup is written first under Config/AbysmalOrderedWork/backups; backup failure aborts with zero changes. Save a copy and restart RimWorld after cleanup.</AbysmalOrderedWork.Config.SaveCleanup.ConfirmMessage>
+  <AbysmalOrderedWork.Config.SaveCleanup.ConfirmButton>Remove save data</AbysmalOrderedWork.Config.SaveCleanup.ConfirmButton>
+  <AbysmalOrderedWork.Config.SaveCleanup.Unnamed>(unnamed colony)</AbysmalOrderedWork.Config.SaveCleanup.Unnamed>
+  <AbysmalOrderedWork.Config.SaveCleanup.ActiveProfile>active</AbysmalOrderedWork.Config.SaveCleanup.ActiveProfile>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Save>Save: {0} ; colony: {1}.</AbysmalOrderedWork.Config.SaveCleanup.Review.Save>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Entries>Pawn entries/orders/overrides/equipment/inventory/pending restore to clear: {0}; remembered safe-zone restore records: {1}.</AbysmalOrderedWork.Config.SaveCleanup.Review.Entries>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Anchors>Dressing anchors to clear: {0}.</AbysmalOrderedWork.Config.SaveCleanup.Review.Anchors>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.SafeZone>Safe-zone config to clear: {0} name(s), shared default flag, {1} per-map override(s).</AbysmalOrderedWork.Config.SaveCleanup.Review.SafeZone>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.LocalConfigs>Save-local config blocks to reset with initialized markers: equipment {0} set(s)/{1} assignment(s)/{2} fallback(s); schedule {3} preset(s); focus {4} preset(s).</AbysmalOrderedWork.Config.SaveCleanup.Review.LocalConfigs>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Restrictions>Release mod-managed pawn restrictions: restore the valid remembered vanilla area, otherwise clear the managed restriction to unrestricted; vanilla Area_Allowed/Home zones are never deleted or edited.</AbysmalOrderedWork.Config.SaveCleanup.Review.Restrictions>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Profile>Revert active structural profile ({0}) to the vanilla reference with no AbysmalOrderedWork splits/custom givers/order/visibility and clear pending structural edits; applies globally on next restart. Named structural profiles, full config profiles and global libraries are preserved.</AbysmalOrderedWork.Config.SaveCleanup.Review.Profile>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Backup>Backup first: {0} under fixed Config/AbysmalOrderedWork/backups with collision-free timestamp/counter naming; copies the current save file when its path is exposed and always writes a JSON context snapshot. Backup failure aborts with zero changes.</AbysmalOrderedWork.Config.SaveCleanup.Review.Backup>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.Unchanged>Never deleted or overwritten: the save file, maps, vanilla zones/areas, vanilla timetable and work priorities, items and other mods. Recommend saving a copy and restarting RimWorld so runtime AbysmalOrderedWork_* WorkTypes disappear.</AbysmalOrderedWork.Config.SaveCleanup.Review.Unchanged>
+  <AbysmalOrderedWork.Config.SaveCleanup.Review.NoOp>No Abysmal Ordered Work save data or non-vanilla active structural profile was found; confirming is a harmless no-op and writes no backup.</AbysmalOrderedWork.Config.SaveCleanup.Review.NoOp>
+  <AbysmalOrderedWork.Config.SaveCleanup.Success>Abysmal Ordered Work data removed from this save. Backup: {0}. Save-local configs are reset and the active structural profile is reverted to reference; save a copy, then restart RimWorld. {1}</AbysmalOrderedWork.Config.SaveCleanup.Success>
+  <AbysmalOrderedWork.Config.SaveCleanup.NoOp>No Abysmal Ordered Work save data or non-vanilla active structural profile was found; nothing changed and no backup was written.</AbysmalOrderedWork.Config.SaveCleanup.NoOp>
+  <AbysmalOrderedWork.Config.SaveCleanup.BackupFailed>Save cleanup aborted before any change: the recoverable backup could not be written ({0}). Nothing in the save, component, profile or configuration was changed.</AbysmalOrderedWork.Config.SaveCleanup.BackupFailed>
+  <AbysmalOrderedWork.Config.SaveCleanup.ProfileFailed>Save cleanup stopped: the active structural profile could not be reverted to the reference ({0}). Backup: {1}. Save data was not changed.</AbysmalOrderedWork.Config.SaveCleanup.ProfileFailed>
+  <AbysmalOrderedWork.Config.SaveCleanup.Failed>Save cleanup failed ({0}): {1}. Backup: {2}.</AbysmalOrderedWork.Config.SaveCleanup.Failed>
+  <AbysmalOrderedWork.Config.SaveCleanup.InvalidBackup>Save cleanup aborted: the fixed backup folder is invalid or unsupported. Nothing was changed.</AbysmalOrderedWork.Config.SaveCleanup.InvalidBackup>
+  <AbysmalOrderedWork.Config.RestartNotice.Item.SaveCleanup>Uninstall save cleanup</AbysmalOrderedWork.Config.RestartNotice.Item.SaveCleanup>
+</LanguageData>

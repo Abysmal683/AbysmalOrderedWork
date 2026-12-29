@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// B4.1/B4.2 basic idle autonomy. Runs on a hash interval, never per frame,
@@ -26,7 +26,7 @@ namespace OrderedWork.Services
         private sealed class AutonomyState
         {
             public int NextAllowedTick;
-            public OrderedWorkLogThrottle QueuedSummary = new OrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle QueuedSummary = new AbysmalOrderedWorkLogThrottle();
         }
 
         private static readonly ConditionalWeakTable<Pawn, AutonomyState> states =
@@ -39,8 +39,8 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            if (OrderedWorkMod.Settings == null
-                || !OrderedWorkMod.Settings.equipmentEnabled)
+            if (AbysmalOrderedWorkMod.Settings == null
+                || !AbysmalOrderedWorkMod.Settings.equipmentEnabled)
             {
                 return;
             }
@@ -53,7 +53,7 @@ namespace OrderedWork.Services
             if (forced)
             {
                 state.NextAllowedTick = now + ForcedCooldownTicks;
-                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] wait "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] wait "
                     + pawn.LabelShort + ": player-forced work active");
                 return;
             }
@@ -62,7 +62,7 @@ namespace OrderedWork.Services
                 return;
             }
 
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry?.pendingWorkRestore?.IsPending == true)
             {
                 HandlePendingRestore(pawn, entry, state, now);
@@ -73,7 +73,7 @@ namespace OrderedWork.Services
             if (skip != null)
             {
                 // Per-animal/per-pawn skips stay out of the default summary.
-                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] skip "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] skip "
                     + pawn.LabelShort + ": " + skip);
                 return;
             }
@@ -90,14 +90,14 @@ namespace OrderedWork.Services
             if (cycle == EquipmentCycleDecision.DeferToPendingPlan)
             {
                 state.NextAllowedTick = now + FailureCooldownTicks;
-                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] wait "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] wait "
                     + pawn.LabelShort + ": equipment plan pending");
                 return;
             }
             if (cycle == EquipmentCycleDecision.SkipNoOp)
             {
                 state.NextAllowedTick = now + FailureCooldownTicks;
-                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] idle "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] idle "
                     + pawn.LabelShort + ": same no-op plan cached");
                 return;
             }
@@ -109,7 +109,7 @@ namespace OrderedWork.Services
                 EquipmentPlan plan;
                 List<Job> jobs = EquipmentExecutionService.BuildDressJobs(
                     pawn, entry, catalog, sets, null, null,
-                    wholeMap: OrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
+                    wholeMap: AbysmalOrderedWorkMod.Settings?.equipmentIdleWholeMap == true,
                     storeReplaced: false,
                     out plan);
                 jobs.AddRange(InventoryCleanupService.BuildJobs(pawn, plan, sets,
@@ -120,7 +120,7 @@ namespace OrderedWork.Services
                     EquipmentDressTracker.RememberNoOpPlan(pawn, workTypeName, now,
                         EquipmentCycleRules.NoOpBackoffTicks);
                     state.NextAllowedTick = now + FailureCooldownTicks;
-                    EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] idle "
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] idle "
                         + pawn.LabelShort + ": no jobs, retry in "
                         + FailureCooldownTicks + " ticks");
                     return;
@@ -136,7 +136,7 @@ namespace OrderedWork.Services
                     && state.QueuedSummary.Allow(queuedKey, now,
                         SuccessCooldownTicks))
                 {
-                    EquipmentDiagnostics.Summary("[OrderedWork][Autonomy] queued "
+                    EquipmentDiagnostics.Summary("[AbysmalOrderedWork][Autonomy] queued "
                         + jobs.Count + " job(s) for " + pawn.LabelShort
                         + ", plan selections=" + plan.Selections.Count
                         + ", defs=" + jobDefs);
@@ -145,7 +145,7 @@ namespace OrderedWork.Services
             catch (Exception exception)
             {
                 state.NextAllowedTick = now + FailureCooldownTicks;
-                Log.ErrorOnce("[Ordered Work] Autonomous equipment failed: "
+                Log.ErrorOnce("[Abysmal Ordered Work] Autonomous equipment failed: "
                     + exception, 817250);
             }
         }
@@ -166,13 +166,13 @@ namespace OrderedWork.Services
             }
             if (EquipmentDressTracker.HasPendingPlan(pawn))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait equipment busy pawn="
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] wait equipment busy pawn="
                     + pawn.LabelShort);
                 return;
             }
             if (HasActiveOrQueuedWork(pawn))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait work active pawn="
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] wait work active pawn="
                     + pawn.LabelShort);
                 return;
             }
@@ -183,7 +183,7 @@ namespace OrderedWork.Services
                 pawn.MapHeld.uniqueID, hasAnchor, anchorExists))
             {
                 EquipmentExecutionService.ClearPendingWorkRestore(entry);
-                EquipmentDiagnostics.Summary("[OrderedWork][PostWork] discard pawn="
+                EquipmentDiagnostics.Summary("[AbysmalOrderedWork][PostWork] discard pawn="
                     + pawn.LabelShort + " map=" + pending.mapUniqueId
                     + " currentMap=" + pawn.MapHeld.uniqueID
                     + " anchor=" + pending.anchorThingId
@@ -206,7 +206,7 @@ namespace OrderedWork.Services
                     pending.graceUntilTick = PendingWorkRestoreRules.GraceUntil(now);
                     entry.orderVersion++;
                 }
-                EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] wait pawn="
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] wait pawn="
                     + pawn.LabelShort + " sleeping=" + sleeping
                     + " shortNeed=" + shortNeedJob + " downed=" + pawn.Downed
                     + " drafted=" + pawn.Drafted + " mental=" + pawn.InMentalState
@@ -225,7 +225,7 @@ namespace OrderedWork.Services
             catch (Exception exception)
             {
                 state.NextAllowedTick = now + FailureCooldownTicks;
-                Log.ErrorOnce("[Ordered Work] Post-work restore failed: " + exception,
+                Log.ErrorOnce("[Abysmal Ordered Work] Post-work restore failed: " + exception,
                     817251);
             }
         }

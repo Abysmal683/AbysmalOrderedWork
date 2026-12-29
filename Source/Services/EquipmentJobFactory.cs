@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Creates concrete RimWorld jobs from a single place. Planning and scheduling
@@ -44,7 +44,7 @@ namespace OrderedWork.Services
         /// <summary>
         /// Shared apparel source job shape: vanilla Wear for IApparelSource
         /// buildings, take-to-inventory plus inventory Wear for generic
-        /// ThingOwner containers, Ordered Work inventory/ground wear otherwise.
+        /// ThingOwner containers, Abysmal Ordered Work inventory/ground wear otherwise.
         /// </summary>
         internal static List<Job> WearJobsForSource(Apparel apparel,
             EquipmentItemSource source, Thing? container, bool store)

@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -34,8 +34,8 @@ namespace OrderedWork.UI
             HashSet<string>? cleanRequired = CleanRequiredDefs(plan);
             float modeWidth = Mathf.Min(56f, Mathf.Max(0f, area.width));
             Rect viewToggle = new Rect(area.x, area.y, modeWidth, UiSpacing.CompactRowHeight);
-            if (UiButtonBar.ButtonEllipsis(viewToggle, T("OrderedWork.Equipment.InventoryView.Actual", "Actual"),
-                true, T("OrderedWork.Equipment.InventoryView.ActualTip",
+            if (UiButtonBar.ButtonEllipsis(viewToggle, T("AbysmalOrderedWork.Equipment.InventoryView.Actual", "Actual"),
+                true, T("AbysmalOrderedWork.Equipment.InventoryView.ActualTip",
                     "Show what this pawn is carrying right now.")))
             {
                 equipmentInventoryExpectedView = true;
@@ -50,7 +50,7 @@ namespace OrderedWork.UI
             if (inventoryHeader.width > 0f)
             {
                 WorkPanel.DrawBoldRowText(inventoryHeader,
-                    T("OrderedWork.Equipment.Inventory", "Inventory") + " · " + entries.Count
+                    T("AbysmalOrderedWork.Equipment.Inventory", "Inventory") + " · " + entries.Count
                     + (pending.Count > 0 ? " + " + pending.Count : ""));
                 if (Widgets.ButtonInvisible(inventoryHeader))
                 {
@@ -58,9 +58,9 @@ namespace OrderedWork.UI
                 }
             }
             if (showMore && UiButtonBar.ButtonEllipsis(more,
-                T("OrderedWork.Equipment.More", "More"),
+                T("AbysmalOrderedWork.Equipment.More", "More"),
                 true,
-                T("OrderedWork.Equipment.MoreTip", "Inventory actions.")))
+                T("AbysmalOrderedWork.Equipment.MoreTip", "Inventory actions.")))
             {
                 OpenInventoryMoreMenu(entries, order, plan);
             }
@@ -87,17 +87,17 @@ namespace OrderedWork.UI
                         Color? cardState = PersonalBorderState(entry, forcedDef, primaryDef,
                             cleanRequired, out string? stateLine);
                         string tooltip = (entry.Kind == InventoryCellKind.Primary
-                                ? T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon") + ": "
+                                ? T("AbysmalOrderedWork.Equipment.PrimaryWeapon", "Primary weapon") + ": "
                                 : entry.Carried
-                                    ? T("OrderedWork.Equipment.Carried", "Carried") + ": "
+                                    ? T("AbysmalOrderedWork.Equipment.Carried", "Carried") + ": "
                                     : "") + entry.Thing.LabelCap + " x" + entry.Count
                             + (stateLine != null ? "\n" + stateLine : "")
-                            + "\n" + T("OrderedWork.Equipment.Quality", "Quality") + ": "
+                            + "\n" + T("AbysmalOrderedWork.Equipment.Quality", "Quality") + ": "
                             + QualityLabel(entry.Thing)
-                            + "\n" + T("OrderedWork.Equipment.Metadata.Material", "Material") + ": "
+                            + "\n" + T("AbysmalOrderedWork.Equipment.Metadata.Material", "Material") + ": "
                             + (entry.Thing.Stuff?.LabelCap.ToString() ?? "—")
                             + (entry.Thing.def.useHitPoints
-                                ? "\n" + T("OrderedWork.Equipment.Durability", "Durability") + ": "
+                                ? "\n" + T("AbysmalOrderedWork.Equipment.Durability", "Durability") + ": "
                                     + entry.Thing.HitPoints + "/" + entry.Thing.MaxHitPoints
                                 : "")
                             + (string.IsNullOrEmpty(BiocodedLine(entry.Thing))
@@ -109,7 +109,7 @@ namespace OrderedWork.UI
                             if (entry.Kind == InventoryCellKind.Primary)
                             {
                                 PawnWorkOrder? weaponOrder =
-                                    OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                                    AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                                 OpenPrimaryMenu(entry.Thing as ThingWithComps, weaponOrder,
                                     PrimaryEquipmentPolicy.LockedDefName(weaponOrder));
                             }
@@ -170,24 +170,24 @@ namespace OrderedWork.UI
             switch (state)
             {
                 case PersonalCardBorderState.EquippedLocked:
-                    stateLine = T("OrderedWork.Equipment.PersonalState.EquippedLocked",
+                    stateLine = T("AbysmalOrderedWork.Equipment.PersonalState.EquippedLocked",
                         "Equipped and locked");
                     return UiColors.PrimaryState;
                 case PersonalCardBorderState.EquippedUnlocked:
-                    stateLine = T("OrderedWork.Equipment.PersonalState.EquippedUnlocked",
+                    stateLine = T("AbysmalOrderedWork.Equipment.PersonalState.EquippedUnlocked",
                         "Equipped without lock");
                     return UiColors.WarningText;
                 case PersonalCardBorderState.LockedNotEquipped:
-                    stateLine = T("OrderedWork.Equipment.PersonalState.LockedNotEquipped",
+                    stateLine = T("AbysmalOrderedWork.Equipment.PersonalState.LockedNotEquipped",
                         "Locked but not equipped");
                     return UiColors.Forced;
                 case PersonalCardBorderState.Carried:
                     // N6: blue only for the thing held in the carry tracker.
-                    stateLine = T("OrderedWork.Equipment.PersonalState.Carried",
+                    stateLine = T("AbysmalOrderedWork.Equipment.PersonalState.Carried",
                         "Carried in hand");
                     return UiColors.CompareBlue;
                 case PersonalCardBorderState.Extra:
-                    stateLine = T("OrderedWork.Equipment.PersonalState.Extra",
+                    stateLine = T("AbysmalOrderedWork.Equipment.PersonalState.Extra",
                         "Extra (Clean would discard)");
                     return UiColors.ExtraDark;
                 default:
@@ -231,7 +231,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
             TooltipHandler.TipRegion(card,
-                T("OrderedWork.Equipment.AddFromMap", "Add from map"));
+                T("AbysmalOrderedWork.Equipment.AddFromMap", "Add from map"));
             if (Widgets.ButtonInvisible(card))
             {
                 ToggleAddableMode(AddableMode.Inventory);
@@ -252,7 +252,7 @@ namespace OrderedWork.UI
             GUI.color = textColor;
             Text.Font = GameFont.Small;
             TooltipHandler.TipRegion(card,
-                T("OrderedWork.Equipment.Incoming", "Incoming") + ": "
+                T("AbysmalOrderedWork.Equipment.Incoming", "Incoming") + ": "
                 + pending.Thing.LabelCap + " x" + pending.Count);
         }
 

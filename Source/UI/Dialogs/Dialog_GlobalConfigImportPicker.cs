@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Footer-free modal single-select picker listing every global config
@@ -89,8 +89,8 @@ namespace OrderedWork.UI
             }
 
             Text.Font = GameFont.Small;
-            string folderHint = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.ImportPicker.FolderHint",
+            string folderHint = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.FolderHint",
                     "Files in {0} (*.owconfig.json). Invalid files are marked and abort import without changes."),
                 folderPath);
             UiPresetDialog.DrawFrame(inRect, title, folderHint, out Rect content);
@@ -98,8 +98,8 @@ namespace OrderedWork.UI
 
             if (entries.Count == 0)
             {
-                UiPresetDialog.DrawEmptyState(content, string.Format(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.ImportPicker.Empty",
+                UiPresetDialog.DrawEmptyState(content, string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.ImportPicker.Empty",
                         "No global config snapshots found in {0}."),
                     folderPath));
                 return;

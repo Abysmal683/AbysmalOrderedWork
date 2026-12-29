@@ -1,7 +1,7 @@
 using System;
 using RimWorld;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional VSE/Alpha Skills labels, descriptions, colours and gameplay metadata.

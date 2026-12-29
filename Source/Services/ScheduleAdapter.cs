@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Small write-through adapter for the vanilla timetable. It never creates a
@@ -36,7 +36,7 @@ namespace OrderedWork.Services
                     changed++;
                 }
             }
-            OrderedWorkMod.DebugLog("Schedule applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", OrderedWorkLogCategory.Schedule);
+            AbysmalOrderedWorkMod.DebugLog("Schedule applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", AbysmalOrderedWorkLogCategory.Schedule);
             return true;
         }
 
@@ -46,7 +46,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return false;
@@ -73,7 +73,7 @@ namespace OrderedWork.Services
                 }
             }
             entry.schedulePresetId = preset.Id;
-            OrderedWorkMod.DebugLog("Schedule preset applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", OrderedWorkLogCategory.Schedule);
+            AbysmalOrderedWorkMod.DebugLog("Schedule preset applied to " + pawn.LabelShort + ": " + changed + " slot(s) changed.", AbysmalOrderedWorkLogCategory.Schedule);
             return true;
         }
 
@@ -98,7 +98,7 @@ namespace OrderedWork.Services
                 return true;
             }
             pawn.timetable.SetAssignment(hour, def);
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry != null && !string.IsNullOrEmpty(entry.schedulePresetId))
             {

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// B6.1 automatic search origin: one local area around the pawn.
@@ -81,8 +81,8 @@ namespace OrderedWork.Services
                 return null;
             }
             int radius = searchRadiusOverride
-                ?? OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
+                ?? AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius;
             return Record(pawn, pawn.Position, center, radius, wholeMap);
         }
 
@@ -95,8 +95,8 @@ namespace OrderedWork.Services
                 return null;
             }
             int pawnRadius = searchRadiusOverride
-                ?? OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
+                ?? AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius;
             List<IntVec3> centers = new List<IntVec3>(anchors.Count + 1)
             {
                 pawn.Position
@@ -145,7 +145,7 @@ namespace OrderedWork.Services
                 debugAreas.Add(new AreaCenter(centers[i], radii[i]));
             }
             EquipmentSearchDebug.Set(pawn, debugAreas);
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry != null)
             {
                 entry.equipmentDebugCenter = pawn.Position;
@@ -166,8 +166,8 @@ namespace OrderedWork.Services
             }
             IntVec3 center = WorkCenterFor(pawn, sourceJob);
             int radius = searchRadiusOverride
-                ?? OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
+                ?? AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius;
             return Record(pawn, pawn.Position, center, radius, wholeMap);
         }
 
@@ -187,7 +187,7 @@ namespace OrderedWork.Services
                 debugAreas.Add(new AreaCenter(targetCenter, radius));
             }
             EquipmentSearchDebug.Set(pawn, debugAreas);
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry != null)
             {
                 entry.equipmentDebugCenter = pawnCenter;

@@ -1,7 +1,7 @@
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Vertical row cursor with a consistent gap.</summary>
     public sealed class UiRows

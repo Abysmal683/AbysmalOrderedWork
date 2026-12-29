@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Core;
-using OrderedWork.Config;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static class EquipmentPreWorkService
     {
@@ -18,12 +18,12 @@ namespace OrderedWork.Services
             public int DressBackoffUntil;
             public int PlanWindowStart = int.MinValue;
             public int PlanCount;
-            public OrderedWorkLogThrottle BeginLog = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle AllowedLog = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle NoJobsLog = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle QueuedSummary = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle HuntSummaryLog = new OrderedWorkLogThrottle();
-            public OrderedWorkLogThrottle HuntVerboseLog = new OrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle BeginLog = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle AllowedLog = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle NoJobsLog = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle QueuedSummary = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle HuntSummaryLog = new AbysmalOrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle HuntVerboseLog = new AbysmalOrderedWorkLogThrottle();
             public string HuntBackoffSignature = "";
             public int HuntBackoffUntil;
             public string HuntNegativeSignature = "";
@@ -52,14 +52,14 @@ namespace OrderedWork.Services
         {
             if (pawn == null || job?.workGiverDef?.workType == null
                 || pawn.Dead || pawn.Destroyed || !pawn.Spawned || pawn.Map == null
-                || OrderedWorkMod.Settings == null
-                || !OrderedWorkMod.Settings.equipmentEnabled
+                || AbysmalOrderedWorkMod.Settings == null
+                || !AbysmalOrderedWorkMod.Settings.equipmentEnabled
                 || !pawn.IsColonistPlayerControlled)
             {
                 return;
             }
             WorkTypeDef workType = job.workGiverDef.workType;
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return;
@@ -109,7 +109,7 @@ namespace OrderedWork.Services
             pending.Normalize();
             entry.pendingWorkRestore = pending;
             entry.orderVersion++;
-            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] record pawn="
+            EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] record pawn="
                 + pawn.LabelShort + " workType=" + workType.defName
                 + " map=" + pending.mapUniqueId + " session=" + pending.sessionId
                 + " anchor=" + pending.anchorThingId
@@ -120,7 +120,7 @@ namespace OrderedWork.Services
         private static void LogPostWorkResolutionFailure(Pawn pawn,
             WorkTypeDef workType, string stage, Exception exception)
         {
-            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] " + stage
+            EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] " + stage
                 + " resolution failed pawn=" + pawn.LabelShort
                 + " workType=" + workType.defName
                 + " error=" + exception.GetType().Name + ": "
@@ -154,7 +154,7 @@ namespace OrderedWork.Services
             {
                 return null;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             PendingWorkRestore? pending = entry?.pendingWorkRestore;
             if (entry == null || pending == null || !pending.IsPending)
             {
@@ -170,7 +170,7 @@ namespace OrderedWork.Services
             string previousSession = pending.sessionId;
             entry.pendingWorkRestore = new PendingWorkRestore();
             entry.orderVersion++;
-            EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] cancel pawn="
+            EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] cancel pawn="
                 + pawn.LabelShort + " previous=" + previousWork
                 + " next=" + workType.defName + " decision=" + decision
                 + " session=" + previousSession);
@@ -192,15 +192,15 @@ namespace OrderedWork.Services
                     + "|" + newJob.workGiverDef.emergency
                     + "|" + fromQueue;
                 LogPreWorkVerbose(logState.BeginLog, beginKey,
-                    "[OrderedWork][PreWork] begin pawn=" + pawn.LabelShort
+                    "[AbysmalOrderedWork][PreWork] begin pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " job=" + newJob.def.defName
                     + " forced=" + newJob.playerForced
                     + " emergency=" + newJob.workGiverDef.emergency
                     + " fromQueue=" + fromQueue);
                 if (newJob.workGiverDef.workType != null
-                    && OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.equipmentEnabled
+                    && AbysmalOrderedWorkMod.Settings != null
+                    && AbysmalOrderedWorkMod.Settings.equipmentEnabled
                     && pawn.IsColonistPlayerControlled)
                 {
                     previousPending = CancelPendingRestoreOnWork(pawn,
@@ -208,7 +208,7 @@ namespace OrderedWork.Services
                 }
             }
             if (pawn == null || newJob?.def == null || newJob.workGiverDef == null
-                || OrderedWorkMod.Settings == null || !OrderedWorkMod.Settings.equipmentEnabled
+                || AbysmalOrderedWorkMod.Settings == null || !AbysmalOrderedWorkMod.Settings.equipmentEnabled
                 || !pawn.IsColonistPlayerControlled || pawn.Downed || pawn.Drafted || pawn.InMentalState
                 || pawn.jobs?.jobQueue == null || pawn.jobs.jobQueue.AnyPlayerForced)
             {
@@ -218,7 +218,7 @@ namespace OrderedWork.Services
             int now = Find.TickManager?.TicksGame ?? 0;
             PreWorkState state = earlyState ?? states.GetOrCreateValue(pawn);
             string? workTypeName = newJob.workGiverDef.workType?.defName;
-            HuntingWeaponMode huntingMode = OrderedWorkMod.Settings.huntingWeaponMode;
+            HuntingWeaponMode huntingMode = AbysmalOrderedWorkMod.Settings.huntingWeaponMode;
             if (HuntingStateRules.IsHuntingJob(workTypeName, newJob.def.defName))
             {
                 if (huntingMode == HuntingWeaponMode.Vanilla)
@@ -243,7 +243,7 @@ namespace OrderedWork.Services
                                 "dress backoff=" + (state.DressBackoffUntil - now));
                             return true;
                         }
-                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn="
+                        EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] skip pawn="
                             + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                             + " dress backoff=" + (state.DressBackoffUntil - now));
                         return false;
@@ -253,14 +253,14 @@ namespace OrderedWork.Services
                         pawn.jobs.jobQueue.RemoveAll(pawn,
                             job => ReferenceEquals(job, newJob));
                         pawn.jobs.jobQueue.EnqueueLast(newJob, null);
-                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] wait pawn="
+                        EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] wait pawn="
                             + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                             + " equipment plan pending");
                         return true;
                     }
                     if (EquipmentDressTracker.ConsumeCoveredWorkJob(pawn, newJob))
                     {
-                        EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] covered pawn="
+                        EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] covered pawn="
                             + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                             + " workType=" + (workTypeName ?? "-"));
                         return false;
@@ -285,7 +285,7 @@ namespace OrderedWork.Services
                 fromQueue,
                 newJob.workGiverDef.emergency))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " job=" + newJob.def.defName
                     + " forced=" + newJob.playerForced);
@@ -295,12 +295,12 @@ namespace OrderedWork.Services
             string allowedKey = (newJob.workGiverDef.workType?.defName ?? "-")
                 + "|" + newJob.workGiverDef.defName;
             LogPreWorkVerbose(state.AllowedLog, allowedKey,
-                "[OrderedWork][PreWork] allowed pawn=" + pawn.LabelShort
+                "[AbysmalOrderedWork][PreWork] allowed pawn=" + pawn.LabelShort
                 + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-"));
             if (now < state.DressBackoffUntil)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " dress backoff=" + (state.DressBackoffUntil - now));
                 return false;
@@ -313,7 +313,7 @@ namespace OrderedWork.Services
             {
                 pawn.jobs.jobQueue.RemoveAll(pawn, job => ReferenceEquals(job, newJob));
                 pawn.jobs.jobQueue.EnqueueLast(newJob, null);
-                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] wait pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] wait pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " equipment plan pending");
                 return true;
@@ -324,7 +324,7 @@ namespace OrderedWork.Services
             // cycle and must not plan twice.
             if (EquipmentDressTracker.ConsumeCoveredWorkJob(pawn, newJob))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] covered pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] covered pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " workType=" + (workTypeName ?? "-"));
                 return false;
@@ -335,7 +335,7 @@ namespace OrderedWork.Services
             if (cycle == EquipmentCycleDecision.SkipNoOp)
             {
                 LogPreWorkVerbose(state.NoJobsLog, NoJobsKey(newJob, signature),
-                    "[OrderedWork][PreWork] noop pawn=" + pawn.LabelShort
+                    "[AbysmalOrderedWork][PreWork] noop pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " workType=" + (workTypeName ?? "-")
                     + " signature=" + signature);
@@ -344,7 +344,7 @@ namespace OrderedWork.Services
 
             if (!TryConsumePlanBudget(state, now))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn=" + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] skip pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " plan budget reached");
                 return false;
@@ -353,7 +353,7 @@ namespace OrderedWork.Services
             bool cleanupAttempted = false;
             try
             {
-                PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                 if (entry == null)
                 {
                     return false;
@@ -424,7 +424,7 @@ namespace OrderedWork.Services
                     job => ReferenceEquals(job, newJob));
                 if (!TryReserveWorkTargets(pawn, newJob, out List<LocalTargetInfo> reserved))
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][PreWork] skip pawn="
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PreWork] skip pawn="
                         + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                         + " target already reserved");
                     return false;
@@ -473,9 +473,9 @@ namespace OrderedWork.Services
                 }
 
                 string jobDefs = string.Join(",", jobs.Select(value => value.def.defName));
-                EquipmentDiagnostics.Verbose("[OrderedWork][Autonomy] trigger=work-type "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Autonomy] trigger=work-type "
                     + newJob.workGiverDef.defName + " pawn=" + pawn.LabelShort
-                    + " radius=" + (OrderedWorkMod.Settings?.equipmentSearchRadius ?? -1)
+                    + " radius=" + (AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius ?? -1)
                     + " wholeMap=false jobs=" + jobs.Count
                     + " queued=" + pawn.jobs.jobQueue.Count
                     + " defs=" + jobDefs);
@@ -483,7 +483,7 @@ namespace OrderedWork.Services
                     + "|" + newJob.workGiverDef.defName
                     + "|" + jobs.Count + "|" + jobDefs;
                 LogPreWorkSummary(state.QueuedSummary, queuedKey,
-                    "[OrderedWork][PreWork] queued pawn=" + pawn.LabelShort
+                    "[AbysmalOrderedWork][PreWork] queued pawn=" + pawn.LabelShort
                     + " work=" + newJob.workGiverDef.defName
                     + " workType=" + (newJob.workGiverDef.workType?.defName ?? "-")
                     + " jobs=" + jobs.Count
@@ -501,7 +501,7 @@ namespace OrderedWork.Services
                 {
                     PickUpAndHaulCompat.TryQueueUnload(pawn);
                 }
-                Log.ErrorOnce("[Ordered Work] Pre-work dressing failed: " + exception, 817239);
+                Log.ErrorOnce("[Abysmal Ordered Work] Pre-work dressing failed: " + exception, 817239);
                 return false;
             }
         }
@@ -511,7 +511,7 @@ namespace OrderedWork.Services
         {
             string key = NoJobsKey(newJob, signature);
             LogPreWorkVerbose(state.NoJobsLog, key,
-                "[OrderedWork][PreWork] no jobs pawn="
+                "[AbysmalOrderedWork][PreWork] no jobs pawn="
                 + pawn.LabelShort + " work=" + newJob.workGiverDef.defName
                 + " workType=" + (workType?.defName ?? "-")
                 + " selections=" + plan.Selections.Count
@@ -525,7 +525,7 @@ namespace OrderedWork.Services
             return signature + "|" + newJob.workGiverDef.defName;
         }
 
-        private static void LogPreWorkVerbose(OrderedWorkLogThrottle throttle,
+        private static void LogPreWorkVerbose(AbysmalOrderedWorkLogThrottle throttle,
             string key, string message)
         {
             if (!EquipmentDiagnostics.VerboseEnabled)
@@ -539,7 +539,7 @@ namespace OrderedWork.Services
             }
         }
 
-        private static void LogPreWorkSummary(OrderedWorkLogThrottle throttle,
+        private static void LogPreWorkSummary(AbysmalOrderedWorkLogThrottle throttle,
             string key, string message)
         {
             if (!EquipmentDiagnostics.SummaryEnabled)
@@ -555,13 +555,13 @@ namespace OrderedWork.Services
 
         internal static bool ShouldAllowHuntingStart(Pawn? pawn, bool forced)
         {
-            if (pawn?.Map == null || OrderedWorkMod.Settings == null
-                || !OrderedWorkMod.Settings.equipmentEnabled
+            if (pawn?.Map == null || AbysmalOrderedWorkMod.Settings == null
+                || !AbysmalOrderedWorkMod.Settings.equipmentEnabled
                 || !pawn.IsColonistPlayerControlled)
             {
                 return false;
             }
-            HuntingWeaponMode mode = OrderedWorkMod.Settings.huntingWeaponMode;
+            HuntingWeaponMode mode = AbysmalOrderedWorkMod.Settings.huntingWeaponMode;
             if (mode == HuntingWeaponMode.Vanilla
                 || pawn.WorkTagIsDisabled(WorkTags.Hunting)
                 || pawn.Map?.designationManager == null
@@ -681,7 +681,7 @@ namespace OrderedWork.Services
             PathCostCache pathCosts = new PathCostCache();
             IntVec3 workCenter = EquipmentSearchOrigin.WorkCenterFor(pawn, newJob);
             int count = Math.Max(1,
-                OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
+                AbysmalOrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
             WorkTypeDef? workType = newJob.workGiverDef?.workType
                 ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail("Hunting");
             List<Thing> anchors = workType != null
@@ -816,7 +816,7 @@ namespace OrderedWork.Services
             if (state.HuntSummaryLog.Allow(key, now,
                 HuntingStateRules.CancelBackoffTicks))
             {
-                EquipmentDiagnostics.Summary("[OrderedWork][Hunting] " + details
+                EquipmentDiagnostics.Summary("[AbysmalOrderedWork][Hunting] " + details
                     + " pawn=" + pawn.LabelShort + " mode=" + mode
                     + " work=" + (newJob.workGiverDef?.defName ?? "-")
                     + " forced=" + newJob.playerForced);
@@ -834,7 +834,7 @@ namespace OrderedWork.Services
             if (state.HuntVerboseLog.Allow(key, now,
                 PreWorkDiagnosticThrottleTicks))
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][Hunting] " + details
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][Hunting] " + details
                     + " pawn=" + pawn.LabelShort + " work="
                     + (newJob.workGiverDef?.defName ?? "-")
                     + " forced=" + newJob.playerForced);
@@ -850,7 +850,7 @@ namespace OrderedWork.Services
             PreWorkState state = states.GetOrCreateValue(pawn);
             int now = Find.TickManager?.TicksGame ?? 0;
             state.DressBackoffUntil = now + DressFailureBackoffTicks;
-            EquipmentDiagnostics.Summary("[OrderedWork][PreWork] dress failed pawn="
+            EquipmentDiagnostics.Summary("[AbysmalOrderedWork][PreWork] dress failed pawn="
                 + pawn.LabelShort + " job=" + (job.def?.defName ?? "?")
                 + " condition=" + condition
                 + " backoff=" + DressFailureBackoffTicks);

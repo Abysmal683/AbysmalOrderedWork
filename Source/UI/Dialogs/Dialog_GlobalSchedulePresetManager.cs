@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Dedicated Config Mod panel for the fixed global scheduler preset library.
@@ -81,20 +81,20 @@ namespace OrderedWork.UI
             cached = new[]
             {
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.New", "New"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.New", "New"),
                     70f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Edit", "Edit"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Edit", "Edit"),
                     62f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Delete", "Delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Delete", "Delete"),
                     62f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Replace",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Replace",
                         "Replace content"),
                     132f, 220f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Close", "Close"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Close", "Close"),
                     62f, 160f)
             };
             actionWidths = cached;
@@ -103,7 +103,7 @@ namespace OrderedWork.UI
 
         private static string NoDate()
         {
-            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Library.NoDate", "No date");
         }
 
         private static string RowDate(SchedulePresetData preset)
@@ -129,9 +129,9 @@ namespace OrderedWork.UI
                 RefreshLibrary();
             }
             Text.Font = GameFont.Small;
-            string title = OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Title",
+            string title = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Title",
                 "Global schedule presets");
-            string info = OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Info",
+            string info = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Info",
                 "Global library only: these actions edit global schedule preset files and never change the current save. Import or export from the preset dialogs to affect a save.");
             UiPresetDialog.DrawFrame(inRect, title, info, out Rect content);
             UiPresetDialog.HandleListKeys(presets.Count, ref selectedIndex);
@@ -143,13 +143,13 @@ namespace OrderedWork.UI
             if (presets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Empty",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Empty",
                         "No global schedule presets."));
             }
             else
             {
                 List<SchedulePresetData> current = presets;
-                string hint = OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Hint",
+                string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Hint",
                     "Click to select; double-click or Edit to open.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,
@@ -197,8 +197,8 @@ namespace OrderedWork.UI
                 infoRow.y - PresetDialogMetrics.Gap - PresetDialogMetrics.MessageRowHeight,
                 content.width, PresetDialogMetrics.MessageRowHeight);
             UiPresetDialog.DrawMessage(infoRow, info);
-            string selectRequired = OrderedWorkText.T(
-                "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+            string selectRequired = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired",
                 "Select a global schedule preset first.");
             string displayNotice = notice;
             bool dimNotice = string.IsNullOrEmpty(notice);
@@ -215,35 +215,35 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(actionRow, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.New", "New"),
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.NewTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.New", "New"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.NewTip",
                         "Create a new global schedule preset in the editor."),
                     true, null, ActionWidths()[0]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Edit", "Edit"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Edit", "Edit"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.EditTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.EditTip",
                             "Edit the selected global schedule preset in the editor.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[1]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Delete", "Delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Delete", "Delete"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.DeleteTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.DeleteTip",
                             "Delete the selected global schedule preset from the global library after confirmation.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[2]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Replace",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Replace",
                         "Replace content"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.ReplaceTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.ReplaceTip",
                             "Choose a global source schedule preset whose content replaces the selected preset while keeping its name and id.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[3]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.Close", "Close"),
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Manager.CloseTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.Close", "Close"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Manager.CloseTip",
                         "Close the global schedule preset manager."),
                     true, null, ActionWidths()[4])
             });
@@ -285,8 +285,8 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out SchedulePresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired",
                     "Select a global schedule preset first.");
                 return;
             }
@@ -310,20 +310,20 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out SchedulePresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired",
                     "Select a global schedule preset first.");
                 return;
             }
             SchedulePresetData deleting = target;
             Find.WindowStack.Add(new Dialog_GlobalLibraryConfirm(
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Delete.ConfirmTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmTitle",
                     "Delete global schedule preset"),
-                string.Format(OrderedWorkText.T(
-                        "OrderedWork.GlobalSchedule.Delete.ConfirmMessage",
+                string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmMessage",
                         "Delete global schedule preset \"{0}\" from the global library? This never changes the current save; any active save keeps its own local copies."),
                     deleting.Name ?? ""),
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Delete.ConfirmButton",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Delete.ConfirmButton",
                     "Delete global schedule preset"),
                 delegate { DeleteGlobalPreset(deleting); }));
         }
@@ -339,8 +339,8 @@ namespace OrderedWork.UI
             }
             ScheduleTransferUi.NotifyGlobalLibraryChanged(null);
             RefreshLibrary();
-            Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Manager.Deleted",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Manager.Deleted",
                     "Deleted global schedule preset \"{0}\"."), target.Name ?? ""),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -349,17 +349,17 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out SchedulePresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Manager.SelectRequired",
                     "Select a global schedule preset first.");
                 return;
             }
             SchedulePresetData replaceTarget = target;
             Dialog_ScheduleGlobalPresetPicker picker =
                 new Dialog_ScheduleGlobalPresetPicker(
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Replace.SourceTitle",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Replace.SourceTitle",
                         "Global schedule presets to replace content from"),
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Replace.Choose",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Replace.Choose",
                         "Replace"),
                     delegate(SchedulePresetData source)
                     {
@@ -368,15 +368,15 @@ namespace OrderedWork.UI
                             return;
                         }
                         Find.WindowStack.Add(new Dialog_GlobalLibraryConfirm(
-                            OrderedWorkText.T(
-                                "OrderedWork.GlobalSchedule.Replace.ConfirmTitle",
+                            AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmTitle",
                                 "Replace global schedule preset content"),
-                            string.Format(OrderedWorkText.T(
-                                    "OrderedWork.GlobalSchedule.Replace.ConfirmMessage",
+                            string.Format(AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmMessage",
                                     "Replace the content of global schedule preset \"{0}\" with the content of global schedule preset \"{1}\"? Global schedule preset \"{0}\" keeps its name and id; the current save is not affected."),
                                 replaceTarget.Name ?? "", source.Name ?? ""),
-                            OrderedWorkText.T(
-                                "OrderedWork.GlobalSchedule.Replace.ConfirmButton",
+                            AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.GlobalSchedule.Replace.ConfirmButton",
                                 "Replace content"),
                             delegate { ReplaceGlobalPresetContent(replaceTarget, source); }));
                     },
@@ -408,8 +408,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Manager.Replaced",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Manager.Replaced",
                     "Replaced the content of global schedule preset \"{0}\" from \"{1}\"."),
                 result.TargetName, result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);

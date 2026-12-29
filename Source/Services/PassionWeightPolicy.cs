@@ -4,7 +4,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Owns passion-weight defaults and persistence helpers.
@@ -12,7 +12,7 @@ namespace OrderedWork.Services
     /// </summary>
     public static class PassionWeightPolicy
     {
-        public static void EnsureDefaults(OrderedWorkSettings? settings)
+        public static void EnsureDefaults(AbysmalOrderedWorkSettings? settings)
         {
             if (settings == null)
             {
@@ -33,7 +33,7 @@ namespace OrderedWork.Services
             }
         }
 
-        public static bool HasChangesFromDefaults(OrderedWorkSettings settings)
+        public static bool HasChangesFromDefaults(AbysmalOrderedWorkSettings settings)
         {
             if (settings == null)
             {
@@ -60,7 +60,7 @@ namespace OrderedWork.Services
             }
             return false;
         }
-        public static void ResetToDefaults(OrderedWorkSettings settings)
+        public static void ResetToDefaults(AbysmalOrderedWorkSettings settings)
         {
             if (settings == null)
             {
@@ -69,7 +69,7 @@ namespace OrderedWork.Services
             settings.passionWeights = PassionSource.Registered.Select(DefaultEntry).ToList();
         }
 
-        public static PassionWeightEntry? Find(OrderedWorkSettings? settings, Passion passion)
+        public static PassionWeightEntry? Find(AbysmalOrderedWorkSettings? settings, Passion passion)
         {
             if (settings == null)
             {

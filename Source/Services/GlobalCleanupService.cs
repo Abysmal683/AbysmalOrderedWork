@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld adapter for the approved outside-save global cleanup. The pure
@@ -36,19 +36,19 @@ namespace OrderedWork.Services
                 string backup = string.IsNullOrEmpty(result.BackupPath)
                     ? ""
                     : " Backup: " + result.BackupPath;
-                Log.Warning("[Ordered Work] Global cleanup failed ("
+                Log.Warning("[Abysmal Ordered Work] Global cleanup failed ("
                     + result.Error + "): " + result.ErrorMessage + backup);
                 return result;
             }
             if (result.NoOp)
             {
-                Log.Message("[Ordered Work] Global cleanup found nothing to clean.");
+                Log.Message("[Abysmal Ordered Work] Global cleanup found nothing to clean.");
                 return result;
             }
-            Log.Message("[Ordered Work] Global cleanup completed. Backup: "
+            Log.Message("[Abysmal Ordered Work] Global cleanup completed. Backup: "
                 + result.BackupPath + "; removed: "
                 + string.Join(", ", result.RemovedTargets));
-            LoadedModManager.GetMod<OrderedWorkMod>()?.ResetSettingsAfterGlobalCleanup();
+            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.ResetSettingsAfterGlobalCleanup();
             return result;
         }
     }

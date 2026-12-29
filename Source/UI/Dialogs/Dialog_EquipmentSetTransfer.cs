@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Shared transfer UI helpers: localized error text, temporary reject
@@ -19,25 +19,25 @@ namespace OrderedWork.UI
             switch (code ?? "")
             {
                 case SnapshotTransferCode.InvalidName:
-                    return "OrderedWork.Equipment.Transfer.Error.InvalidName";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.InvalidName";
                 case SnapshotTransferCode.NameConflict:
-                    return "OrderedWork.Equipment.Transfer.Error.NameConflict";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.NameConflict";
                 case SnapshotTransferCode.GlobalInvalid:
-                    return "OrderedWork.Equipment.Transfer.Error.GlobalInvalid";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.GlobalInvalid";
                 case SnapshotTransferCode.UnsupportedSchema:
-                    return "OrderedWork.Equipment.Transfer.Error.UnsupportedSchema";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.UnsupportedSchema";
                 case SnapshotTransferCode.GlobalNotFound:
-                    return "OrderedWork.Equipment.Transfer.Error.GlobalNotFound";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.GlobalNotFound";
                 case SnapshotTransferCode.LocalUnavailable:
-                    return "OrderedWork.Equipment.Transfer.Error.LocalUnavailable";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.LocalUnavailable";
                 case SnapshotTransferCode.TargetNotFound:
-                    return "OrderedWork.Equipment.Transfer.Error.TargetNotFound";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.TargetNotFound";
                 case SnapshotTransferCode.BackupFailed:
-                    return "OrderedWork.Equipment.Transfer.Error.BackupFailed";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.BackupFailed";
                 case SnapshotTransferCode.DeleteFailed:
-                    return "OrderedWork.Equipment.Transfer.Error.DeleteFailed";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.DeleteFailed";
                 default:
-                    return "OrderedWork.Equipment.Transfer.Error.Failed";
+                    return "AbysmalOrderedWork.Equipment.Transfer.Error.Failed";
             }
         }
 
@@ -52,7 +52,7 @@ namespace OrderedWork.UI
             string fallback = key.EndsWith("InvalidName", StringComparison.Ordinal)
                 ? "The name is not valid."
                 : "The operation failed.";
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
 
         public static void ShowFailure(string operation, EquipmentSetTransferResult result)
@@ -70,7 +70,7 @@ namespace OrderedWork.UI
         {
             string resultMessage = ErrorMessage(errorCode);
             Messages.Message(resultMessage, MessageTypeDefOf.RejectInput, false);
-            Log.Warning("[Ordered Work] Equipment " + (operation ?? "transfer")
+            Log.Warning("[Abysmal Ordered Work] Equipment " + (operation ?? "transfer")
                 + " failed (" + (errorCode ?? "") + "): " + (message ?? ""));
         }
 
@@ -80,22 +80,22 @@ namespace OrderedWork.UI
             notice = "";
             if (result == null || !result.Success)
             {
-                notice = OrderedWorkText.T("OrderedWork.Equipment.Import.GlobalListFailed",
+                notice = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.GlobalListFailed",
                     "The global tag library could not be read.");
                 Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
-                Log.Warning("[Ordered Work] Global tag library list failed ("
+                Log.Warning("[Abysmal Ordered Work] Global tag library list failed ("
                     + (result != null ? result.ErrorCode : "") + "): "
                     + (result != null ? result.Message : ""));
                 return false;
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
             {
-                notice = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Equipment.Import.GlobalListInvalid",
+                notice = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Import.GlobalListInvalid",
                     "Some global tag files are unreadable or invalid ({0}); they were skipped."),
                     result.Diagnostics.Count);
                 Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
-                Log.Warning("[Ordered Work] Global tag library contains "
+                Log.Warning("[Abysmal Ordered Work] Global tag library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
             }
             return true;
@@ -103,7 +103,7 @@ namespace OrderedWork.UI
 
         public static void NotifyGlobalLibraryChanged(Action? onChanged)
         {
-            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.InvalidateAutoImportUiCaches();
             onChanged?.Invoke();
         }
 
@@ -124,7 +124,7 @@ namespace OrderedWork.UI
             {
                 return "";
             }
-            return string.Format(OrderedWorkText.T("OrderedWork.Equipment.Import.MissingDefs",
+            return string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.MissingDefs",
                 "Missing defs kept as text: {0}"), string.Join(", ", names));
         }
     }

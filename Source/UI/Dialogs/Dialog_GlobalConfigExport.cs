@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Modal export dialog for named global config snapshots: prefilled with
@@ -67,8 +67,8 @@ namespace OrderedWork.UI
                     sizeComputed = true;
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
-                        UiPresetDialog.MeasureTextWidth(OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
+                        UiPresetDialog.MeasureTextWidth(AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
                             "A snapshot named \"{0}\" already exists. Exporting will ask to confirm overwrite.")));
                     for (int index = 0; index < existing.Count; index++)
                     {
@@ -112,11 +112,11 @@ namespace OrderedWork.UI
             Rect fieldRow = new Rect(content.x, content.y, content.width,
                 PresetDialogMetrics.SaveRowHeight);
             string previousName = name;
-            string nameHint = OrderedWorkText.T(
-                "OrderedWork.Config.GlobalConfig.ExportDialog.NameHint",
+            string nameHint = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameHint",
                 "The snapshot file is the validated config name plus .owconfig.json in the fixed folder.");
             UiPresetDialog.DrawNameField(fieldRow, ref name,
-                OrderedWorkText.T("OrderedWork.Config.GlobalConfig.ExportDialog.NameLabel",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NameLabel",
                     "Config name"),
                 PresetDialogMetrics.LabelColumnWidth, nameHint,
                 invalid: !state.IsValid);
@@ -150,8 +150,8 @@ namespace OrderedWork.UI
             {
                 if (snapshotExists != null && snapshotExists(state.NormalizedName))
                 {
-                    hint = string.Format(OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
+                    hint = string.Format(AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.ExistsHint",
                             "A snapshot named \"{0}\" already exists. Exporting will ask to confirm overwrite."),
                         state.NormalizedName);
                 }
@@ -161,8 +161,8 @@ namespace OrderedWork.UI
                         state.NormalizedName, out _, out string path)
                         ? path
                         : state.NormalizedName;
-                    hint = string.Format(OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.ExportDialog.NewHint",
+                    hint = string.Format(AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NewHint",
                             "Will write {0}."),
                         target);
                 }
@@ -172,8 +172,8 @@ namespace OrderedWork.UI
             Rect existingLabel = new Rect(content.x,
                 hintRow.yMax + PresetDialogMetrics.Gap, content.width,
                 PresetDialogMetrics.ErrorRowHeight);
-            UiPresetDialog.DrawMessage(existingLabel, string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.ExportDialog.Existing",
+            UiPresetDialog.DrawMessage(existingLabel, string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Existing",
                     "Existing snapshots in {0} (*.owconfig.json)"),
                 folderPath), dim: true);
 
@@ -191,7 +191,7 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Config.GlobalConfig.ExportDialog.Action",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.Action",
                         "Export"),
                     null, canExport, null, PresetDialogMetrics.PrimaryButtonWidth)
             });
@@ -205,8 +205,8 @@ namespace OrderedWork.UI
         {
             if (existing.Count == 0)
             {
-                UiPresetDialog.DrawEmptyState(rect, string.Format(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting",
+                UiPresetDialog.DrawEmptyState(rect, string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.ExportDialog.NoneExisting",
                         "No snapshots found in {0} yet."),
                     folderPath));
                 return;
@@ -272,15 +272,15 @@ namespace OrderedWork.UI
                     ? path
                     : normalizedName;
                 Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.ExportConfirmTitle",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmTitle",
                         "Overwrite global config export"),
-                    string.Format(OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.ExportConfirmMessage",
+                    string.Format(AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmMessage",
                             "A global config export already exists at {0}. Overwrite it with the current global configuration?"),
                         target),
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.ExportConfirmButton",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.ExportConfirmButton",
                         "Overwrite export"),
                     delegate { PerformExport(normalizedName, true); }));
                 return;

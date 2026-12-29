@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Save/load list for named Work presets. Saving captures the current WorkType
@@ -105,8 +105,8 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             string title = loadMode
-                ? OrderedWorkText.T("OrderedWork.Presets.LoadWork", "Load Work preset")
-                : OrderedWorkText.T("OrderedWork.Presets.SaveWork", "Save Work preset");
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.LoadWork", "Load Work preset")
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.SaveWork", "Save Work preset");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             if (loadMode)
             {
@@ -125,7 +125,7 @@ namespace OrderedWork.UI
             if (presets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Presets.Empty", "No saved presets."));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.Empty", "No saved presets."));
             }
             else
             {
@@ -141,32 +141,32 @@ namespace OrderedWork.UI
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
                             string detail = string.IsNullOrWhiteSpace(preset.CreatedUtc)
-                                ? OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown")
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unknown", "unknown")
                                 : preset.CreatedUtc;
                             bool selected = loadMode
                                 ? i == selectedIndex
                                 : string.Equals(preset.Name, (presetName ?? "").Trim(),
                                     StringComparison.OrdinalIgnoreCase);
                             string hint = loadMode
-                                ? OrderedWorkText.T("OrderedWork.Presets.LoadRowHint",
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.LoadRowHint",
                                     "Click to select; double-click or Load to apply.")
-                                : OrderedWorkText.T("OrderedWork.Presets.SaveRowHint",
+                                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.SaveRowHint",
                                     "Click to use this name; double-click or Overwrite to replace it.");
                             string tooltip = preset.Name + "\n" + detail + "\n" + hint;
                             PresetRowButton[] buttons = loadMode
                                 ? new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Load,
-                                        OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 }
                                 : new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Overwrite,
-                                        OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Overwrite", "Overwrite"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 };
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
                                 preset.Name, detail, selected, tooltip, buttons);
@@ -232,16 +232,16 @@ namespace OrderedWork.UI
                     content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
                     PresetDialogMetrics.ConfirmBarHeight);
                 string message = string.Format(
-                    OrderedWorkText.T("OrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
                     pendingDelete.Name);
                 UiPresetDialog.DrawConfirmBar(confirmRect, message,
-                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     out bool confirmed, out bool cancelled);
                 if (confirmed)
                 {
                     WorkPreset deleting = pendingDelete;
-                    if (OrderedWorkMod.SafeUiAction(
+                    if (AbysmalOrderedWorkMod.SafeUiAction(
                         delegate { WorkPresetStore.Delete(deleting.Name); }, "Delete work preset"))
                     {
                         pendingDelete = null;
@@ -263,7 +263,7 @@ namespace OrderedWork.UI
                     PresetDialogMetrics.SaveRowHeight);
                 bool canSave = !string.IsNullOrWhiteSpace(presetName);
                 bool clicked = UiPresetDialog.DrawSaveRow(saveRect, ref presetName, null, 0f, null,
-                    UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    UiPresetDialog.Button(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                         null, canSave));
                 if (clicked)
                 {
@@ -296,7 +296,7 @@ namespace OrderedWork.UI
             if (WorkPresetStore.Save(preset))
             {
                 Messages.Message(
-                    OrderedWorkText.T("OrderedWork.Presets.WorkSavedPrefix", "Work preset saved: ")
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.WorkSavedPrefix", "Work preset saved: ")
                         + preset.Name, MessageTypeDefOf.TaskCompletion, false);
                 presets = WorkPresetStore.List();
                 closeAfterSave = true;
@@ -311,7 +311,7 @@ namespace OrderedWork.UI
             }
             apply(preset);
             Messages.Message(
-                OrderedWorkText.T("OrderedWork.Presets.WorkAppliedPrefix", "Work preset applied: ")
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.WorkAppliedPrefix", "Work preset applied: ")
                     + preset.Name, MessageTypeDefOf.TaskCompletion, false);
             Close();
         }

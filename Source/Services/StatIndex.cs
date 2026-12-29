@@ -4,7 +4,7 @@ using System.Linq;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Inverts StatDef skill metadata into WorkType stat lists. RimWorld does not
@@ -102,7 +102,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] StatIndex discovery failed: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] StatIndex discovery failed: " + exception.Message);
             }
         }
         private static void AddSkills(HashSet<string> skills, IEnumerable<SkillNeed> needs)

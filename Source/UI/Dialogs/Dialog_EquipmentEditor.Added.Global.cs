@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             PollEditorDragReleased();
             if (set == null || set.ExecutionOrder.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
                 return;
             }
 
@@ -37,7 +37,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (entries.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.NoAdded", "No alternatives added."));
                 return;
             }
 
@@ -311,7 +311,7 @@ namespace OrderedWork.UI
             InventoryGroup? group = GroupOf(entry);
             return EquipmentGlobalPreviewResolution.GroupGhostSubLabel(order,
                 AlternativeBadgeText(group),
-                T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
+                T("AbysmalOrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
         private void DrawGlobalCellBadges(Rect row, EquipmentEntry entry, float rightPadding)
@@ -409,7 +409,7 @@ namespace OrderedWork.UI
             }
             string? defName = GroupOf(entry)?.PrimaryDefName;
             return string.IsNullOrWhiteSpace(defName)
-                ? T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory")
+                ? T("AbysmalOrderedWork.Equipment.Editor.InventoryLabel", "Inventory")
                 : DefLabel(defName);
         }
 
@@ -430,7 +430,7 @@ namespace OrderedWork.UI
             // "#N · AN · location"; quantities stay out of the sublabel.
             return EquipmentGlobalPreviewResolution.GroupSubLabel(order,
                 AlternativeBadgeText(group),
-                T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
+                T("AbysmalOrderedWork.Equipment.Editor.InventoryLabel", "Inventory"));
         }
 
         /// <summary>
@@ -448,9 +448,9 @@ namespace OrderedWork.UI
             // N32: restore the visible per-group count in both Global and Local
             // lists (shared counter control).
             DrawGlobalCountText(value, group);
-            string tip = T("OrderedWork.Equipment.QuantityStepTip",
+            string tip = T("AbysmalOrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.");
-            string countTip = string.Format(T("OrderedWork.Equipment.CounterCountTip", "Count: {0}"),
+            string countTip = string.Format(T("AbysmalOrderedWork.Equipment.CounterCountTip", "Count: {0}"),
                 group.Count);
             TooltipHandler.TipRegion(minus, tip);
             TooltipHandler.TipRegion(value, countTip);
@@ -501,7 +501,7 @@ namespace OrderedWork.UI
                 string? defName = primary?.DefName;
                 if (defName == null)
                 {
-                    return T("OrderedWork.Equipment.Editor.CellEmpty", "No apparel in this cell.");
+                    return T("AbysmalOrderedWork.Equipment.Editor.CellEmpty", "No apparel in this cell.");
                 }
                 string tooltip = BuildApparelTooltip(defName, RowLabel(entry.Cell.BodyPartGroupDefName) + " · "
                     + LayerLabel(entry.Cell.ApparelLayerDefName), rule?.Alternatives.Count ?? 0,
@@ -512,7 +512,7 @@ namespace OrderedWork.UI
                     !string.IsNullOrWhiteSpace(selected.DefName) &&
                     !string.Equals(selected.DefName, defName, StringComparison.Ordinal))
                 {
-                    tooltip += "\n" + T("OrderedWork.Equipment.Editor.Substitute", "Substitute") + ": "
+                    tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.Substitute", "Substitute") + ": "
                         + DefLabel(selected.DefName);
                 }
                 if (effectivePlan != null &&
@@ -521,7 +521,7 @@ namespace OrderedWork.UI
                     cellState.Kind == EquipmentCellStateKind.Interference &&
                     !string.IsNullOrWhiteSpace(cellState.DefName))
                 {
-                    tooltip += "\n" + T("OrderedWork.Equipment.Editor.ReservedBy", "Reserved by") + ": "
+                    tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.ReservedBy", "Reserved by") + ": "
                         + DefLabel(cellState.DefName);
                 }
                 return tooltip;
@@ -543,7 +543,7 @@ namespace OrderedWork.UI
                 return;
             }
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                T("OrderedWork.Equipment.Editor.RemoveInventoryConfirm", "Remove this inventory item from the set?") + "\n" + DefLabel(group.PrimaryDefName),
+                T("AbysmalOrderedWork.Equipment.Editor.RemoveInventoryConfirm", "Remove this inventory item from the set?") + "\n" + DefLabel(group.PrimaryDefName),
                 delegate
                 {
                     RemoveInventoryGroup(group.Id);
@@ -555,7 +555,7 @@ namespace OrderedWork.UI
                     dirty = true;
                 },
                 true,
-                T("OrderedWork.Equipment.Editor.RemoveInventoryTitle", "Remove inventory item")));
+                T("AbysmalOrderedWork.Equipment.Editor.RemoveInventoryTitle", "Remove inventory item")));
         }
 
         private void ApplyAddedGlobalDrop(List<EquipmentEntry> entries,
@@ -593,8 +593,8 @@ namespace OrderedWork.UI
             {
                 dirty = true;
             }
-            OrderedWorkMod.DebugLog("[OrderedWork][RowDrag] global apply moved=" + moved
-                + " source=" + sourceEntry.Key + " target=" + targetEntry.Key, OrderedWorkLogCategory.Equipment);
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][RowDrag] global apply moved=" + moved
+                + " source=" + sourceEntry.Key + " target=" + targetEntry.Key, AbysmalOrderedWorkLogCategory.Equipment);
         }
     }
 

@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -100,23 +100,23 @@ namespace OrderedWork.UI
             float textWidth = Mathf.Max(0f, area.width - portrait.width - EquipmentUiMetrics.PawnPortraitGap);
             Rect weightRect = new Rect(textX, area.y, textWidth, UiSpacing.CompactRowHeight);
             Widgets.Label(weightRect,
-                OrderedWorkText.T("OrderedWork.Equipment.Weight", "Weight") + ": " + weight);
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Weight", "Weight") + ": " + weight);
             TooltipHandler.TipRegion(weightRect, string.Format(
-                OrderedWorkText.T("OrderedWork.Equipment.WeightTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.WeightTip",
                     "Equipment: {0} kg\nApparel: {1} kg\nInventory: {2} kg\nCarried: {3} kg\nCapacity: {4} kg"),
                 equipmentMass.ToString("0.#"), apparelMass.ToString("0.#"),
                 inventoryMass.ToString("0.#"), carriedMass.ToString("0.#"),
                 capacity.ToString("0.#")));
             Widgets.Label(new Rect(textX, area.y + 22f, textWidth, UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.Carrying", "Carrying") + ": " + carrying);
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Carrying", "Carrying") + ": " + carrying);
             float cold = pawn.GetStatValue(StatDefOf.ComfyTemperatureMin);
             float heat = pawn.GetStatValue(StatDefOf.ComfyTemperatureMax);
             Rect comfortRect = new Rect(textX, area.y + 44f, textWidth, UiSpacing.CompactRowHeight);
             Widgets.Label(comfortRect,
-                OrderedWorkText.T("OrderedWork.Equipment.Metadata.Comfort", "Comfort") + ": "
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Comfort", "Comfort") + ": "
                 + cold.ToStringTemperature() + " – " + heat.ToStringTemperature());
             TooltipHandler.TipRegion(comfortRect,
-                OrderedWorkText.T("OrderedWork.Equipment.Metadata.ComfortTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.ComfortTip",
                     "The pawn's comfortable temperature range after worn apparel. This is the pawn stat ComfyTemperatureMin/Max, not the apparel insulation offset."));
         }
 
@@ -125,7 +125,7 @@ namespace OrderedWork.UI
             Job? current = pawn.jobs?.curJob;
             string currentText = current?.GetReport(pawn) ?? "—";
             Widgets.LabelEllipses(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 92f), UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.CurrentJob", "Job") + ": " + currentText);
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.CurrentJob", "Job") + ": " + currentText);
             var queue = pawn.jobs?.jobQueue;
             int queued = queue?.Count ?? 0;
             List<string> reports = new List<string>();
@@ -141,8 +141,8 @@ namespace OrderedWork.UI
             }
             string next = reports.Count > 0 ? " · " + reports[0] : "";
             string queueText = queued == 0
-                ? OrderedWorkText.T("OrderedWork.Equipment.NoQueuedJobs", "Queue: —")
-                : OrderedWorkText.T("OrderedWork.Equipment.QueuedJobs", "Queue") + ": " + queued + next;
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.NoQueuedJobs", "Queue: —")
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.QueuedJobs", "Queue") + ": " + queued + next;
             Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, Mathf.Max(0f, area.width - 92f), UiSpacing.CompactRowHeight),
                 queueText);
             if (reports.Count > 0)
@@ -152,9 +152,9 @@ namespace OrderedWork.UI
 
             bool canCancel = EquipmentDressTracker.HasCancelable(pawn);
             if (UiButtonBar.Button(new Rect(area.xMax - 86f, area.y + 22f, 86f, UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.CancelShort", "Cancel"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.CancelShort", "Cancel"),
                 canCancel,
-                OrderedWorkText.T("OrderedWork.Equipment.CancelGizmoTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.CancelGizmoTip",
                     "Cancel equipment jobs and player-forced jobs.")))
             {
                 EquipmentJobScheduler.CancelManualAndForced(pawn);
@@ -169,16 +169,16 @@ namespace OrderedWork.UI
             int forcedCount = pawn.outfits?.forcedHandler?.ForcedApparel?.Count ?? 0;
             int wornCount = pawn.apparel?.WornApparel.Count ?? 0;
             Widgets.LabelEllipses(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.ActiveWork", "Active Work") + ": "
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ActiveWork", "Active Work") + ": "
                 + (active != null
                     ? DefLabel(active.WorkTypeDefName)
                     : "—"));
             Widgets.LabelEllipses(new Rect(area.x, area.y + 22f, area.width, UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.Worn", "Worn") + ": " + wornCount
-                + "  ·  " + OrderedWorkText.T("OrderedWork.Equipment.ForcedShort", "Forced") + ": "
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Worn", "Worn") + ": " + wornCount
+                + "  ·  " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ForcedShort", "Forced") + ": "
                 + forcedCount);
             Widgets.LabelEllipses(new Rect(area.x, area.y + 44f, area.width, UiSpacing.CompactRowHeight),
-                OrderedWorkText.T("OrderedWork.Equipment.PlanPieces", "Plan pieces") + ": "
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.PlanPieces", "Plan pieces") + ": "
                 + (plan?.ByCell.Count ?? 0));
         }
 

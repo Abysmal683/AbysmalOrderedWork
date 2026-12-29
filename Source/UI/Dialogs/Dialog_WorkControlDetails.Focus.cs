@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -52,17 +52,17 @@ namespace OrderedWork.UI
 
         private string FocusInfoText()
         {
-            return T("OrderedWork.ScheduleFocus.Info",
+            return T("AbysmalOrderedWork.ScheduleFocus.Info",
                 "Focus makes the colonist do the prioritized WorkTypes first during the selected hour, then follow the normal work order. It only changes that hour and never edits the colonist's vanilla work priorities.");
         }
 
         private void DrawFocusHourRow(Rect content, float y, float labelWidth, float hourWidth)
         {
             EnsureFocusEditor();
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             int currentHour = pawn != null && pawn.Map != null ? GenLocalDate.HourOfDay(pawn.Map) : -1;
             Rect focusLabelRect = new Rect(0f, y, Mathf.Max(0f, labelWidth - UiSpacing.Pad), 26f);
-            WorkPanel.DrawRowText(focusLabelRect, T("OrderedWork.ScheduleFocus.Row", "Focus"));
+            WorkPanel.DrawRowText(focusLabelRect, T("AbysmalOrderedWork.ScheduleFocus.Row", "Focus"));
             TooltipHandler.TipRegion(focusLabelRect, FocusInfoText());
             for (int hour = 0; hour < SchedulePreset.SlotCount; hour++)
             {
@@ -148,7 +148,7 @@ namespace OrderedWork.UI
 
         private void DrawFocusPrioritiesModuleBody(Rect content)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> stored = GetFocus(detailFocusHour);
             List<string> columnsFocus = HourFocusStack.PriorityColumns(stored, columns);
             Rect header = new Rect(0f, 0f, content.width, ScheduleTabMetrics.FocusHeaderHeight);
@@ -167,7 +167,7 @@ namespace OrderedWork.UI
 
         private void DrawFocusHeader(Rect header)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> columnsFocus = HourFocusStack.PriorityColumns(GetFocus(detailFocusHour), columns);
             int used = 0;
             for (int i = 0; i < columnsFocus.Count; i++)
@@ -178,7 +178,7 @@ namespace OrderedWork.UI
                 }
             }
             int available = Mathf.Max(0, columns - used);
-            string title = T("OrderedWork.ScheduleFocus.Title", "Focus");
+            string title = T("AbysmalOrderedWork.ScheduleFocus.Title", "Focus");
             string hourLabel = detailFocusHour.ToString("00") + ":00";
             string info = FocusInfoText();
             // R24 S15: the explanatory text lives in the title tooltip only; the header
@@ -220,17 +220,17 @@ namespace OrderedWork.UI
             // R26 S24: one priority-slots label only; the separate used/columns
             // counter is gone (the label shows available/total slots).
             string slots = string.Format(
-                T("OrderedWork.ScheduleFocus.AvailableSlots", "{0}/{1} available slots"), available, columns);
+                T("AbysmalOrderedWork.ScheduleFocus.AvailableSlots", "{0}/{1} available slots"), available, columns);
             WorkPanel.DrawRowText(counterRect, slots);
             TooltipHandler.TipRegion(counterRect, string.Format(
-                T("OrderedWork.ScheduleFocus.PrioritySlotsTip",
+                T("AbysmalOrderedWork.ScheduleFocus.PrioritySlotsTip",
                     "Priority slots: {0} of {1} used · {2} available"),
                 used, columns, available));
         }
 
         private void DrawFocusRemainingModuleBody(Rect content)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> stored = GetFocus(detailFocusHour);
             List<string> overflow = HourFocusStack.OverflowFocus(stored, columns);
             List<string> baseOrder = WorkOrderService.GetOrder(pawn) ?? new List<string>();
@@ -250,8 +250,8 @@ namespace OrderedWork.UI
 
             // R25 S21: Add work is the first action button, sized to the action column.
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.AddWork", "Add work"), true,
-                T("OrderedWork.ScheduleFocus.AddTip", "Add an eligible WorkType to the next priority slot.")))
+                T("AbysmalOrderedWork.ScheduleFocus.AddWork", "Add work"), true,
+                T("AbysmalOrderedWork.ScheduleFocus.AddTip", "Add an eligible WorkType to the next priority slot.")))
             {
                 ShowFocusWorkTypePicker();
             }
@@ -259,8 +259,8 @@ namespace OrderedWork.UI
 
             bool canClearHour = GetFocus(detailFocusHour).Count > 0;
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.ClearHour", "Clear hour"), canClearHour,
-                T("OrderedWork.ScheduleFocus.ClearHourTip",
+                T("AbysmalOrderedWork.ScheduleFocus.ClearHour", "Clear hour"), canClearHour,
+                T("AbysmalOrderedWork.ScheduleFocus.ClearHourTip",
                     "Clear all focus for the selected hour (same as right-clicking its hour cell).")))
             {
                 ClearFocusHour(detailFocusHour);
@@ -268,22 +268,22 @@ namespace OrderedWork.UI
             y += line + UiSpacing.Pad;
 
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.SavePreset", "Save preset")))
+                T("AbysmalOrderedWork.ScheduleFocus.SavePreset", "Save preset")))
             {
                 Find.WindowStack.Add(new Dialog_FocusPreset(false, BuildFocusPreset, null,
                     pawn != null ? pawn.LabelShort : null));
             }
             y += line + UiSpacing.Pad;
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.LoadPresetButton", "Load preset")))
+                T("AbysmalOrderedWork.ScheduleFocus.LoadPresetButton", "Load preset")))
             {
                 Find.WindowStack.Add(new Dialog_FocusPreset(true, null, ApplyFocusPreset));
             }
             y += line + UiSpacing.Pad;
             // R24 S16: one clipboard button with a FloatMenu (same pattern as the Work tab).
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line),
-                T("OrderedWork.ScheduleFocus.Clipboard", "Clipboard"), true,
-                T("OrderedWork.ScheduleFocus.ClipboardTip",
+                T("AbysmalOrderedWork.ScheduleFocus.Clipboard", "Clipboard"), true,
+                T("AbysmalOrderedWork.ScheduleFocus.ClipboardTip",
                     "Copy or replace the selected hour's focus.")))
             {
                 OpenFocusClipboardMenu();
@@ -297,12 +297,12 @@ namespace OrderedWork.UI
             PawnWorkOrder? focusEntry = DetailEntry();
             bool canClearAll = focusEntry != null && focusEntry.hourFocusOverrides.Count > 0;
             string clearLabel = detailFocusClearAllArmed
-                ? T("OrderedWork.ScheduleFocus.ConfirmClearAll", "Confirm clear all")
-                : T("OrderedWork.ScheduleFocus.ClearAll", "Clear all");
+                ? T("AbysmalOrderedWork.ScheduleFocus.ConfirmClearAll", "Confirm clear all")
+                : T("AbysmalOrderedWork.ScheduleFocus.ClearAll", "Clear all");
             string clearTip = detailFocusClearAllArmed
-                ? T("OrderedWork.ScheduleFocus.ConfirmClearAllTip",
+                ? T("AbysmalOrderedWork.ScheduleFocus.ConfirmClearAllTip",
                     "Click again within 5 seconds to clear every focus override.")
-                : T("OrderedWork.ScheduleFocus.ClearAllTip",
+                : T("AbysmalOrderedWork.ScheduleFocus.ClearAllTip",
                     "Remove all focus overrides for this pawn. Requires confirmation.");
             if (UiButtonBar.ButtonEllipsis(new Rect(area.x, y, area.width, line), clearLabel,
                 canClearAll || detailFocusClearAllArmed, clearTip,
@@ -325,9 +325,9 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.ScheduleFocus.CopyHour", "Copy hour"),
+                new FloatMenuOption(T("AbysmalOrderedWork.ScheduleFocus.CopyHour", "Copy hour"),
                     delegate { CopyFocusHour(); }),
-                new FloatMenuOption(T("OrderedWork.ScheduleFocus.PasteHour", "Replace hour"),
+                new FloatMenuOption(T("AbysmalOrderedWork.ScheduleFocus.PasteHour", "Replace hour"),
                     delegate { PasteFocusHour(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));

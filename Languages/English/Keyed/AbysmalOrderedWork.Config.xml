@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <AbysmalOrderedWork.Config.General.Version>Mod version: {0}</AbysmalOrderedWork.Config.General.Version>
+  <AbysmalOrderedWork.Config.General.AutoRecommend>Auto recommend new colony</AbysmalOrderedWork.Config.General.AutoRecommend>
+  <AbysmalOrderedWork.Config.General.AutoRecommendTip>On: new/default colonies and new pawns get a skill recommendation applied. Off: copy the current vanilla order instead; the top Recommend button still works.</AbysmalOrderedWork.Config.General.AutoRecommendTip>
+  <AbysmalOrderedWork.Config.General.KeepDestroyed>Keep orders for destroyed pawns</AbysmalOrderedWork.Config.General.KeepDestroyed>
+  <AbysmalOrderedWork.Config.General.KeepDestroyedTip>Off: remove the pawn entry when the game no longer remembers it. On: keep it for mods that can return fully deleted pawns.</AbysmalOrderedWork.Config.General.KeepDestroyedTip>
+  <AbysmalOrderedWork.Config.General.DiagnosticsSection>Diagnostics</AbysmalOrderedWork.Config.General.DiagnosticsSection>
+  <AbysmalOrderedWork.Config.General.DenseInfo>Technical spike: writes dense rank 1..N to free colonists and logs the result.</AbysmalOrderedWork.Config.General.DenseInfo>
+  <AbysmalOrderedWork.Config.General.LoadColony>Load a colony to run the dense-rank test.</AbysmalOrderedWork.Config.General.LoadColony>
+  <AbysmalOrderedWork.Config.General.DenseButton>Test dense rank on colonists (log)</AbysmalOrderedWork.Config.General.DenseButton>
+  <AbysmalOrderedWork.Config.General.DenseButtonTip>Run the dense-rank technical spike.</AbysmalOrderedWork.Config.General.DenseButtonTip>
+  <AbysmalOrderedWork.Config.General.DangerSection>Danger zone</AbysmalOrderedWork.Config.General.DangerSection>
+  <AbysmalOrderedWork.Config.General.ResetInfo>Reset the whole mod configuration across all tabs without touching pawn 1..N priorities.</AbysmalOrderedWork.Config.General.ResetInfo>
+  <AbysmalOrderedWork.Config.General.ResetButton>Reset config mod all</AbysmalOrderedWork.Config.General.ResetButton>
+  <AbysmalOrderedWork.Config.General.ResetTip>Reset all Abysmal Ordered Work configuration across every settings tab.</AbysmalOrderedWork.Config.General.ResetTip>
+  <AbysmalOrderedWork.Config.General.ResetConfirmInfo>This resets the whole mod configuration across all tabs: clears UI settings, colors, toggles, passion weights and drafts, and rebuilds the active profile from reference.json. Other profile, pending and reference files are not deleted. Pawn work priorities are not touched.</AbysmalOrderedWork.Config.General.ResetConfirmInfo>
+  <AbysmalOrderedWork.Config.General.ResetConfirm>Confirm reset config mod all</AbysmalOrderedWork.Config.General.ResetConfirm>
+  <AbysmalOrderedWork.Config.General.ResetConfirmTip>Confirm the full mod configuration reset across all tabs.</AbysmalOrderedWork.Config.General.ResetConfirmTip>
+  <AbysmalOrderedWork.Config.General.CancelReset>Cancel reset</AbysmalOrderedWork.Config.General.CancelReset>
+  <AbysmalOrderedWork.Config.General.CancelResetTip>Cancel the pending configuration reset.</AbysmalOrderedWork.Config.General.CancelResetTip>
+  <AbysmalOrderedWork.Config.General.BackupWarning>No work type or giver is ever deleted. Back up your save before applying.</AbysmalOrderedWork.Config.General.BackupWarning>
+  <AbysmalOrderedWork.Config.Rules.SplitNotice>Split copies work tags, skills, life stages and mech availability.</AbysmalOrderedWork.Config.Rules.SplitNotice>
+  <AbysmalOrderedWork.Config.Rules.WorkOrderSection>Work types and order</AbysmalOrderedWork.Config.Rules.WorkOrderSection>
+  <AbysmalOrderedWork.Config.Rules.WorkOrderInfo>Work type order (top = first). Drag rows to reorder:</AbysmalOrderedWork.Config.Rules.WorkOrderInfo>
+  <AbysmalOrderedWork.Config.Rules.Changed>Changed</AbysmalOrderedWork.Config.Rules.Changed>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrder>Apply work order</AbysmalOrderedWork.Config.Rules.ApplyWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip>Apply the reordered WorkTypes.</AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges>No work order changes to apply.</AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrder>Cancel work order</AbysmalOrderedWork.Config.Rules.CancelWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip>Discard the work order draft.</AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges>No work order changes to cancel.</AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Rules.PinsSection>Recommendation pins</AbysmalOrderedWork.Config.Rules.PinsSection>
+  <AbysmalOrderedWork.Config.Rules.PrioritizePassion>Prioritize low-level passion over work without skill</AbysmalOrderedWork.Config.Rules.PrioritizePassion>
+  <AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>When on, a low skill with Minor/Major passion can rank above a WorkType without a relevant skill. When off, only level and naturalPriority decide.</AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>
+  <AbysmalOrderedWork.Config.Rules.PinsInfo>Automatic recommendation pins (top = first). Drag to reorder:</AbysmalOrderedWork.Config.Rules.PinsInfo>
+  <AbysmalOrderedWork.Config.Rules.AddPin>Add recommendation pin</AbysmalOrderedWork.Config.Rules.AddPin>
+  <AbysmalOrderedWork.Config.Rules.AddPinTitle>Add recommendation pin</AbysmalOrderedWork.Config.Rules.AddPinTitle>
+  <AbysmalOrderedWork.Config.Rules.DefaultPinsTip>Default pins: Patient, PatientBedRest, Firefighter. Pins are global and applied in this order before scoring.</AbysmalOrderedWork.Config.Rules.DefaultPinsTip>
+  <AbysmalOrderedWork.Config.Rules.WeightsSection>Recommendation passion weights</AbysmalOrderedWork.Config.Rules.WeightsSection>
+  <AbysmalOrderedWork.Config.Rules.SplitMergeSection>Split / Merge / Order</AbysmalOrderedWork.Config.Rules.SplitMergeSection>
+  <AbysmalOrderedWork.Config.Rules.AllowEmpty>Allow empty origin (Rules-wide)</AbysmalOrderedWork.Config.Rules.AllowEmpty>
+  <AbysmalOrderedWork.Config.Rules.AllowEmptyTip>Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin.</AbysmalOrderedWork.Config.Rules.AllowEmptyTip>
+  <AbysmalOrderedWork.Config.Rules.NoDelete>No work type or giver is ever deleted. Back up your save before applying.</AbysmalOrderedWork.Config.Rules.NoDelete>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults.</AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>
+  <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>Reset WorkType colors</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>
+  <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restore every WorkType color override to its default deterministic color.</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>
+  <AbysmalOrderedWork.Config.Rules.SkillTintSection>Skill capacity colors</AbysmalOrderedWork.Config.Rules.SkillTintSection>
+  <AbysmalOrderedWork.Config.Rules.SkillTintInfo>Work Control and Work Panel skill/passion border colors. Click a swatch (left or right) to choose its color. Use Reset skill capacity colors to restore defaults. Changes apply live.</AbysmalOrderedWork.Config.Rules.SkillTintInfo>
+  <AbysmalOrderedWork.Config.Rules.SkillTintLowest>Lowest</AbysmalOrderedWork.Config.Rules.SkillTintLowest>
+  <AbysmalOrderedWork.Config.Rules.SkillTintLow>Low</AbysmalOrderedWork.Config.Rules.SkillTintLow>
+  <AbysmalOrderedWork.Config.Rules.SkillTintMid>Mid</AbysmalOrderedWork.Config.Rules.SkillTintMid>
+  <AbysmalOrderedWork.Config.Rules.SkillTintHigh>High</AbysmalOrderedWork.Config.Rules.SkillTintHigh>
+  <AbysmalOrderedWork.Config.Rules.SkillTintAboveCap>Above cap</AbysmalOrderedWork.Config.Rules.SkillTintAboveCap>
+  <AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>Click the swatch (left or right) to choose this stop's color. Use Reset skill capacity colors to restore defaults.</AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>
+  <AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>Reset skill capacity colors</AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>
+  <AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>Restore every skill capacity color to its default color.</AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>
+  <AbysmalOrderedWork.Config.Profiles.Info>Global JSON profiles (pending edits apply on restart):</AbysmalOrderedWork.Config.Profiles.Info>
+  <AbysmalOrderedWork.Config.Profiles.ListError>Could not list profiles: {0}</AbysmalOrderedWork.Config.Profiles.ListError>
+  <AbysmalOrderedWork.Config.Profiles.Selected>Selected {0}. Apply on next startup.</AbysmalOrderedWork.Config.Profiles.Selected>
+  <AbysmalOrderedWork.Config.Profiles.SaveAs>Save as</AbysmalOrderedWork.Config.Profiles.SaveAs>
+  <AbysmalOrderedWork.Config.Profiles.SaveCurrent>Save current as profile</AbysmalOrderedWork.Config.Profiles.SaveCurrent>
+  <AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>Save the active profile as JSON.</AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>
+  <AbysmalOrderedWork.Config.Profiles.WritePending>Write pending for active profile</AbysmalOrderedWork.Config.Profiles.WritePending>
+  <AbysmalOrderedWork.Config.Profiles.WritePendingTip>Write pending edits for the active profile.</AbysmalOrderedWork.Config.Profiles.WritePendingTip>
+  <AbysmalOrderedWork.Config.Profiles.WrotePending>Wrote {0}.pending.json. Apply on next startup.</AbysmalOrderedWork.Config.Profiles.WrotePending>
+  <AbysmalOrderedWork.Config.Profiles.FailedPending>Failed to write pending profile.</AbysmalOrderedWork.Config.Profiles.FailedPending>
+  <AbysmalOrderedWork.Config.Profiles.Reference>Reference: {0}</AbysmalOrderedWork.Config.Profiles.Reference>
+  <AbysmalOrderedWork.Config.Order.SelectPrompt>Choose a WorkType below to compare its giver order.</AbysmalOrderedWork.Config.Order.SelectPrompt>
+  <AbysmalOrderedWork.Config.Order.NotInProfile>Selected WorkType is not in the active profile.</AbysmalOrderedWork.Config.Order.NotInProfile>
+  <AbysmalOrderedWork.Config.Order.Header>Giver order — {0}: origin = reference, destination = draft.</AbysmalOrderedWork.Config.Order.Header>
+  <AbysmalOrderedWork.Config.Order.Origin>Origin (last applied)</AbysmalOrderedWork.Config.Order.Origin>
+  <AbysmalOrderedWork.Config.Order.Destination>Destination (current)</AbysmalOrderedWork.Config.Order.Destination>
+  <AbysmalOrderedWork.Config.Order.Apply>Apply giver order</AbysmalOrderedWork.Config.Order.Apply>
+  <AbysmalOrderedWork.Config.Order.Cancel>Cancel giver order</AbysmalOrderedWork.Config.Order.Cancel>
+  <AbysmalOrderedWork.Config.Order.Info>Giver order: choose a WorkType, then drag the destination list. Top = first.</AbysmalOrderedWork.Config.Order.Info>
+  <AbysmalOrderedWork.Config.Order.WorkType>Work type: </AbysmalOrderedWork.Config.Order.WorkType>
+  <AbysmalOrderedWork.Config.Order.SelectWorkType>Select Work type</AbysmalOrderedWork.Config.Order.SelectWorkType>
+  <AbysmalOrderedWork.Config.GiverOrder.Applied>Giver order for {0} applied.</AbysmalOrderedWork.Config.GiverOrder.Applied>
+  <AbysmalOrderedWork.Config.GiverOrder.Saved>Giver order saved for {0}.</AbysmalOrderedWork.Config.GiverOrder.Saved>
+  <AbysmalOrderedWork.Config.Helpers.WorkGivers>WorkGivers:</AbysmalOrderedWork.Config.Helpers.WorkGivers>
+  <AbysmalOrderedWork.Config.Helpers.WorkType>Work type: </AbysmalOrderedWork.Config.Helpers.WorkType>
+  <AbysmalOrderedWork.Config.Helpers.OrderApplied>Work type order applied.</AbysmalOrderedWork.Config.Helpers.OrderApplied>
+  <AbysmalOrderedWork.Config.SplitMeta.Label>Label</AbysmalOrderedWork.Config.SplitMeta.Label>
+  <AbysmalOrderedWork.Config.SplitMeta.Description>Description</AbysmalOrderedWork.Config.SplitMeta.Description>
+  <AbysmalOrderedWork.Config.SplitMerge.Info>Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart.</AbysmalOrderedWork.Config.SplitMerge.Info>
+  <AbysmalOrderedWork.Config.SplitMerge.Tip>Tip: the wheel scrolls the column under the pointer; Shift+wheel scrolls horizontally with vertical fallback; outside the columns it scrolls the settings.</AbysmalOrderedWork.Config.SplitMerge.Tip>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitTab>Split</AbysmalOrderedWork.Config.SplitMerge.SplitTab>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeTab>Merge</AbysmalOrderedWork.Config.SplitMerge.MergeTab>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderTab>Order</AbysmalOrderedWork.Config.SplitMerge.OrderTab>
+  <AbysmalOrderedWork.Config.SplitMerge.OriginWorkType>Origin work type: </AbysmalOrderedWork.Config.SplitMerge.OriginWorkType>
+  <AbysmalOrderedWork.Config.SplitMerge.Origin>Origin: </AbysmalOrderedWork.Config.SplitMerge.Origin>
+  <AbysmalOrderedWork.Config.SplitMerge.Target>Target: </AbysmalOrderedWork.Config.SplitMerge.Target>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectOrigin>Select origin work type</AbysmalOrderedWork.Config.SplitMerge.SelectOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectTarget>Select merge target</AbysmalOrderedWork.Config.SplitMerge.SelectTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.NewName>New name</AbysmalOrderedWork.Config.SplitMerge.NewName>
+  <AbysmalOrderedWork.Config.SplitMerge.Description>Description</AbysmalOrderedWork.Config.SplitMerge.Description>
+  <AbysmalOrderedWork.Config.SplitMerge.DefName>defName: {0}</AbysmalOrderedWork.Config.SplitMerge.DefName>
+  <AbysmalOrderedWork.Config.SplitMerge.OriginGivers>Origin givers ({0})</AbysmalOrderedWork.Config.SplitMerge.OriginGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitDest>Split destination ({0})</AbysmalOrderedWork.Config.SplitMerge.SplitDest>
+  <AbysmalOrderedWork.Config.SplitMerge.InSplit>(in split)</AbysmalOrderedWork.Config.SplitMerge.InSplit>
+  <AbysmalOrderedWork.Config.SplitMerge.Add>Add split</AbysmalOrderedWork.Config.SplitMerge.Add>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeDest>Destination ({0} fixed + {1} incoming)</AbysmalOrderedWork.Config.SplitMerge.MergeDest>
+  <AbysmalOrderedWork.Config.SplitMerge.InMerge>(in merge)</AbysmalOrderedWork.Config.SplitMerge.InMerge>
+  <AbysmalOrderedWork.Config.SplitMerge.Drop>Drop "{0}" at destination position {1}.</AbysmalOrderedWork.Config.SplitMerge.Drop>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSelected>Merge selected</AbysmalOrderedWork.Config.SplitMerge.MergeSelected>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeAll>Merge all</AbysmalOrderedWork.Config.SplitMerge.MergeAll>
+  <AbysmalOrderedWork.Config.SplitMerge.CancelDraft>Cancel draft</AbysmalOrderedWork.Config.SplitMerge.CancelDraft>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningSelected>Merge selected: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningSelected>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningAll>Merge all: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningAll>
+  <AbysmalOrderedWork.Config.SplitMerge.NoGivers>No givers on this work type.</AbysmalOrderedWork.Config.SplitMerge.NoGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.DragOrigin>Drag origin givers here.</AbysmalOrderedWork.Config.SplitMerge.DragOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.DragTarget>Select a target, then drag origin givers here.</AbysmalOrderedWork.Config.SplitMerge.DragTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.Fixed>(fixed)</AbysmalOrderedWork.Config.SplitMerge.Fixed>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningPrefix>Warning: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningPrefix>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin>Select a valid origin work type.</AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnEnterName>Enter a name for the new work type.</AbysmalOrderedWork.Config.SplitMerge.WarnEnterName>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDragOne>Drag at least one origin giver into Split destination.</AbysmalOrderedWork.Config.SplitMerge.WarnDragOne>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnLeaveOrigin>This split would leave the origin empty. Leave at least one giver or enable 'Allow empty origin'.</AbysmalOrderedWork.Config.SplitMerge.WarnLeaveOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnGiversBelong>Every split giver must belong to the selected origin.</AbysmalOrderedWork.Config.SplitMerge.WarnGiversBelong>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDifferentTarget>Select a different target work type.</AbysmalOrderedWork.Config.SplitMerge.WarnDifferentTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnTargetDifferent>Target must be a different work type.</AbysmalOrderedWork.Config.SplitMerge.WarnTargetDifferent>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnNoGivers>Origin work type has no givers to move.</AbysmalOrderedWork.Config.SplitMerge.WarnNoGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeAllEmpty>Merge all would leave the origin empty. Enable 'Allow empty origin' to confirm.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeAllEmpty>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDragMerge>Drag at least one origin giver into Merge destination.</AbysmalOrderedWork.Config.SplitMerge.WarnDragMerge>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty>Merge selected would leave the origin empty. Enable 'Allow empty origin' to confirm.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeGiversBelong>Every merge giver must belong to the selected origin.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeGiversBelong>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectMarker>(select)</AbysmalOrderedWork.Config.SplitMerge.SelectMarker>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitSaved>Split saved: {0} (restart to apply).</AbysmalOrderedWork.Config.SplitMerge.SplitSaved>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSaved>Merge saved for {0} (restart to apply).</AbysmalOrderedWork.Config.SplitMerge.MergeSaved>
+  <AbysmalOrderedWork.Config.SettingsTab.General>General</AbysmalOrderedWork.Config.SettingsTab.General>
+  <AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>Equipment</AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>
+  <AbysmalOrderedWork.Config.SettingsTab.WorkType>WorkType</AbysmalOrderedWork.Config.SettingsTab.WorkType>
+  <AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>Focus</AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>
+  <AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>Zones</AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>
+  <AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>Advanced</AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Section>Scheduler / Focus</AbysmalOrderedWork.Config.SchedulerFocus.Section>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Note>Schedule presets and hourly focus editors stay in the pawn Details Schedule tab and their own panels.</AbysmalOrderedWork.Config.SchedulerFocus.Note>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Inactive>Focus planning is disabled. Stored focus plans and presets are kept, but hourly focus is not applied and the Schedule Focus modules are hidden.</AbysmalOrderedWork.Config.SchedulerFocus.Inactive>
+  <AbysmalOrderedWork.Config.Diagnostics.VerboseHint>Verbose diagnostics adds detailed equipment and per-pawn safe-zone output to Player.log; enable only while diagnosing.</AbysmalOrderedWork.Config.Diagnostics.VerboseHint>
+  <AbysmalOrderedWork.Config.WorkTab.ViewDraw>View: Draw</AbysmalOrderedWork.Config.WorkTab.ViewDraw>
+  <AbysmalOrderedWork.Config.WorkTab.OpenTip>Open Work Control (Draw view)</AbysmalOrderedWork.Config.WorkTab.OpenTip>
+  <AbysmalOrderedWork.Config.WorkTab.Priority>Priority {0} of {1} (above vanilla 4)</AbysmalOrderedWork.Config.WorkTab.Priority>
+  <AbysmalOrderedWork.Config.Reset.ConfigReset>Abysmal Ordered Work config reset.</AbysmalOrderedWork.Config.Reset.ConfigReset>
+  <AbysmalOrderedWork.Config.General.Unknown>unknown</AbysmalOrderedWork.Config.General.Unknown>
+  <AbysmalOrderedWork.Config.Profiles.Saved>Saved {0}.json</AbysmalOrderedWork.Config.Profiles.Saved>
+  <AbysmalOrderedWork.Config.Profiles.FailedSave>Failed to save {0}.json</AbysmalOrderedWork.Config.Profiles.FailedSave>
+  <AbysmalOrderedWork.Config.General.LogCategories>Log categories (Player.log):</AbysmalOrderedWork.Config.General.LogCategories>
+  <AbysmalOrderedWork.Config.General.LogWorkControl>Work Control</AbysmalOrderedWork.Config.General.LogWorkControl>
+  <AbysmalOrderedWork.Config.General.LogSchedule>Schedule / focus</AbysmalOrderedWork.Config.General.LogSchedule>
+  <AbysmalOrderedWork.Config.General.LogStores>Stores</AbysmalOrderedWork.Config.General.LogStores>
+  <AbysmalOrderedWork.Config.General.LogPassion>Passion / VSE</AbysmalOrderedWork.Config.General.LogPassion>
+  <AbysmalOrderedWork.Config.General.LogEquipment>Equipment lifecycle</AbysmalOrderedWork.Config.General.LogEquipment>
+  <AbysmalOrderedWork.Config.General.LogEquipmentTip>Logs equipment decisions, queued dress jobs, restores, cancels, cleanup/PUAH changes and failures (one summary line per decision).</AbysmalOrderedWork.Config.General.LogEquipmentTip>
+  <AbysmalOrderedWork.Config.General.LogEquipmentSearch>Equipment search / anchors</AbysmalOrderedWork.Config.General.LogEquipmentSearch>
+  <AbysmalOrderedWork.Config.General.LogEquipmentSearchTip>Logs anchor selection and search decision summaries (rate-limited, no per-candidate spam).</AbysmalOrderedWork.Config.General.LogEquipmentSearchTip>
+  <AbysmalOrderedWork.Config.General.LogEquipmentVerbose>Equipment verbose diagnostics</AbysmalOrderedWork.Config.General.LogEquipmentVerbose>
+  <AbysmalOrderedWork.Config.General.LogEquipmentVerboseTip>Logs candidate probes, per-pawn skips, plan details and verbose safe-zone per-pawn diagnostics. Off by default.</AbysmalOrderedWork.Config.General.LogEquipmentVerboseTip>
+  <AbysmalOrderedWork.Config.General.LogConfig>Config mod</AbysmalOrderedWork.Config.General.LogConfig>
+  <AbysmalOrderedWork.Config.General.LogHarmony>Harmony</AbysmalOrderedWork.Config.General.LogHarmony>
+  <AbysmalOrderedWork.Config.SplitMerge.ApplyFailed>Split/Merge could not be applied. Save your game, restart RimWorld and try again.</AbysmalOrderedWork.Config.SplitMerge.ApplyFailed>
+  <AbysmalOrderedWork.Config.SplitMerge.NoSplits>No splits created yet.</AbysmalOrderedWork.Config.SplitMerge.NoSplits>
+  <AbysmalOrderedWork.Config.SplitMerge.Splits>Existing splits</AbysmalOrderedWork.Config.SplitMerge.Splits>
+  <AbysmalOrderedWork.Config.SplitMerge.Edit>Edit</AbysmalOrderedWork.Config.SplitMerge.Edit>
+  <AbysmalOrderedWork.Config.SplitMerge.ConfirmDelete>Confirm</AbysmalOrderedWork.Config.SplitMerge.ConfirmDelete>
+  <AbysmalOrderedWork.Config.SplitMerge.Metadata>Split metadata</AbysmalOrderedWork.Config.SplitMerge.Metadata>
+  <AbysmalOrderedWork.Config.SplitMerge.SaveMetadata>Save metadata</AbysmalOrderedWork.Config.SplitMerge.SaveMetadata>
+  <AbysmalOrderedWork.Config.SplitMerge.MetadataSaved>Split metadata saved: {0}</AbysmalOrderedWork.Config.SplitMerge.MetadataSaved>
+  <AbysmalOrderedWork.Config.SplitMerge.BaseMissing>Cannot delete this split: its base WorkType is missing.</AbysmalOrderedWork.Config.SplitMerge.BaseMissing>
+  <AbysmalOrderedWork.Config.SplitMerge.Deleted>Split deleted and Givers returned: {0}</AbysmalOrderedWork.Config.SplitMerge.Deleted>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeNone>No WorkTypes with giver differences.</AbysmalOrderedWork.Config.SplitMerge.MergeNone>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeCandidates>Giver reconciliation against the vanilla reference</AbysmalOrderedWork.Config.SplitMerge.MergeCandidates>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeMissing>missing: {0}</AbysmalOrderedWork.Config.SplitMerge.MergeMissing>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeExtra>extra: {0}</AbysmalOrderedWork.Config.SplitMerge.MergeExtra>
+  <AbysmalOrderedWork.Config.SplitMerge.Select>Select</AbysmalOrderedWork.Config.SplitMerge.Select>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderNone>No WorkTypes with out-of-order Givers.</AbysmalOrderedWork.Config.SplitMerge.OrderNone>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderCandidates>WorkTypes with out-of-order Givers</AbysmalOrderedWork.Config.SplitMerge.OrderCandidates>
+  <AbysmalOrderedWork.Config.Common.Delete>Delete</AbysmalOrderedWork.Config.Common.Delete>
+  <AbysmalOrderedWork.Config.Common.Cancel>Cancel</AbysmalOrderedWork.Config.Common.Cancel>
+  <AbysmalOrderedWork.Config.Order.NoSelectionWarning>Select a WorkType with out-of-order Givers.</AbysmalOrderedWork.Config.Order.NoSelectionWarning>
+  <AbysmalOrderedWork.Config.Order.ReorderWarning>Apply reorders only the Givers already present.</AbysmalOrderedWork.Config.Order.ReorderWarning>
+  <AbysmalOrderedWork.Config.Rules.AllowEmptyBlocked>Cannot disable empty-origin support: {0} WorkTypes have no Givers. Restore them first.</AbysmalOrderedWork.Config.Rules.AllowEmptyBlocked>
+  <AbysmalOrderedWork.Config.SplitMerge.GiversSuffix>Givers</AbysmalOrderedWork.Config.SplitMerge.GiversSuffix>
+  <AbysmalOrderedWork.Config.SplitMerge.ActionWord>Action word</AbysmalOrderedWork.Config.SplitMerge.ActionWord>
+  <AbysmalOrderedWork.Config.SplitMerge.ActionWordTip>Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name.</AbysmalOrderedWork.Config.SplitMerge.ActionWordTip>
+  <AbysmalOrderedWork.Config.SplitMerge.NameTip>Name shown for the new WorkType and used to build its stable defName.</AbysmalOrderedWork.Config.SplitMerge.NameTip>
+  <AbysmalOrderedWork.Config.SplitMerge.DescriptionTip>Description shown in tooltips for this WorkType.</AbysmalOrderedWork.Config.SplitMerge.DescriptionTip>
+  <AbysmalOrderedWork.Config.SplitMerge.Revert>Revert</AbysmalOrderedWork.Config.SplitMerge.Revert>
+  <AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert>Confirm</AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeReverted>Merge reverted for {0}.</AbysmalOrderedWork.Config.SplitMerge.MergeReverted>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderReverted>Giver order restored for {0}.</AbysmalOrderedWork.Config.SplitMerge.OrderReverted>
+  <AbysmalOrderedWork.Config.SplitMeta.ActionWord>Action word</AbysmalOrderedWork.Config.SplitMeta.ActionWord>
+  <AbysmalOrderedWork.Config.SplitMerge.AddTip>Create a new WorkType from the selected origin Givers.</AbysmalOrderedWork.Config.SplitMerge.AddTip>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSelectedTip>Move the selected origin Givers into the target.</AbysmalOrderedWork.Config.SplitMerge.MergeSelectedTip>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeAllTip>Move every origin Giver into the target.</AbysmalOrderedWork.Config.SplitMerge.MergeAllTip>
+  <AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip>Clear the unsaved draft only.</AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip>
+  <AbysmalOrderedWork.Config.Rules.HiddenSuffix>hidden</AbysmalOrderedWork.Config.Rules.HiddenSuffix>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrder>Restore reference order</AbysmalOrderedWork.Config.Rules.RestoreWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip>Restore WorkType order and visibility from reference.json.</AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.OrderRestored>Work type order and visibility restored from reference.</AbysmalOrderedWork.Config.Rules.OrderRestored>
+  <AbysmalOrderedWork.Config.Rules.HiddenHint>Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.</AbysmalOrderedWork.Config.Rules.HiddenHint>
+  <AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder>Confirm restore</AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>Click again to restore the order and visibility from reference.json.</AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges>The current order and visibility already match reference.json.</AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Common.ProfileSaveFailed>The profile could not be saved. Your current game state was not changed.</AbysmalOrderedWork.Config.Common.ProfileSaveFailed>
+  <AbysmalOrderedWork.Config.Common.ProfileApplyFailed>The profile was not applied. Check Player.log and restart RimWorld.</AbysmalOrderedWork.Config.Common.ProfileApplyFailed>
+  <AbysmalOrderedWork.Config.Common.ResetFailed>Configuration reset failed. Profiles and reference files were not deleted.</AbysmalOrderedWork.Config.Common.ResetFailed>
+  <AbysmalOrderedWork.Config.Common.ActionFailed>The action could not be completed. Check Player.log.</AbysmalOrderedWork.Config.Common.ActionFailed>  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsSection>Quality colors</AbysmalOrderedWork.Config.General.EquipmentQualityColorsSection>
+  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsInfo>Clothing and equipment card quality colors. Click a swatch (left or right) to choose its color. Use Reset quality colors to restore defaults. Changes apply live.</AbysmalOrderedWork.Config.General.EquipmentQualityColorsInfo>
+  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsDisabled>Quality colors are inactive while the equipment system is disabled.</AbysmalOrderedWork.Config.General.EquipmentQualityColorsDisabled>
+  <AbysmalOrderedWork.Config.General.QualityColorSlot>Quality {0}</AbysmalOrderedWork.Config.General.QualityColorSlot>
+  <AbysmalOrderedWork.Config.General.QualityColorSwatchTip>Click the swatch (left or right) to choose this quality's color. Use Reset quality colors to restore defaults.</AbysmalOrderedWork.Config.General.QualityColorSwatchTip>
+  <AbysmalOrderedWork.Config.General.ResetQualityColors>Reset quality colors</AbysmalOrderedWork.Config.General.ResetQualityColors>
+  <AbysmalOrderedWork.Config.General.ResetQualityColorsTip>Restore every quality color to its default color.</AbysmalOrderedWork.Config.General.ResetQualityColorsTip>
+</LanguageData>

@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -29,11 +29,11 @@ namespace OrderedWork.UI
         private void DrawWeapon(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                T("OrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool"));
+                T("AbysmalOrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool"));
             if (set == null)
             {
                 Widgets.Label(new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, UiSpacing.CompactRowHeight),
-                    T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
+                    T("AbysmalOrderedWork.Equipment.Editor.NoSet", "No equipment set."));
                 return;
             }
 
@@ -42,11 +42,11 @@ namespace OrderedWork.UI
             Rect card = new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, Mathf.Max(48f, area.height - UiSpacing.RowHeight));
             bool hovered = Mouse.IsOver(card);
             string label = string.IsNullOrWhiteSpace(primary)
-                ? T("OrderedWork.Equipment.Editor.WeaponEmpty", "No primary weapon or tool")
+                ? T("AbysmalOrderedWork.Equipment.Editor.WeaponEmpty", "No primary weapon or tool")
                 : DefLabel(primary);
             string? tooltip = hovered
                 ? (string.IsNullOrWhiteSpace(primary)
-                    ? T("OrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
+                    ? T("AbysmalOrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
                     : BuildWeaponTooltip(primary))
                 : null;
 
@@ -64,8 +64,8 @@ namespace OrderedWork.UI
 
             if (UiCard.Draw(card, label,
                 string.IsNullOrWhiteSpace(primary)
-                    ? T("OrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
-                    : T("OrderedWork.Equipment.Editor.WeaponPrimary", "Primary equipment"),
+                    ? T("AbysmalOrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
+                    : T("AbysmalOrderedWork.Equipment.Editor.WeaponPrimary", "Primary equipment"),
                 weaponPicker,
                 string.IsNullOrWhiteSpace(primary) ? null : ApparelIconResolver.IconOf(primary),
                 tooltip))
@@ -83,10 +83,10 @@ namespace OrderedWork.UI
         private void DrawWeaponCandidates(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                T("OrderedWork.Equipment.Editor.WeaponCandidates", "Choose weapon / tool"));
+                T("AbysmalOrderedWork.Equipment.Editor.WeaponCandidates", "Choose weapon / tool"));
             Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             weaponSearch = UiSearchField.Draw(searchRect, weaponSearch,
-                T("OrderedWork.Equipment.Editor.WeaponSearchTip", "Search weapons and tools."));
+                T("AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip", "Search weapons and tools."));
             float filterTop = area.y + 50f;
             addableCategory = EquipmentAddableFilterBar.Draw(
                 new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
@@ -163,8 +163,8 @@ namespace OrderedWork.UI
         private string BuildWeaponTooltip(string defName)
         {
             string action = string.IsNullOrWhiteSpace(HandPrimaryDef())
-                ? T("OrderedWork.Equipment.Editor.WeaponTooltipChoose", "Click to choose this primary equipment.")
-                : T("OrderedWork.Equipment.Editor.WeaponTooltipClear", "Left-click choose; right-click clear.");
+                ? T("AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose", "Click to choose this primary equipment.")
+                : T("AbysmalOrderedWork.Equipment.Editor.WeaponTooltipClear", "Left-click choose; right-click clear.");
             return EquipmentItemDetails.WeaponTooltip(defName, action);
         }
     }

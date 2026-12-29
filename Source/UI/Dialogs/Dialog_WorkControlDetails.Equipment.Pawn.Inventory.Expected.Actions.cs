@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -191,7 +191,7 @@ namespace OrderedWork.UI
             {
                 return;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry == null)
             {
                 return;
@@ -199,7 +199,7 @@ namespace OrderedWork.UI
             string? target = RequiredAddableTargetGroupId(entry);
             if (string.IsNullOrWhiteSpace(target))
             {
-                Messages.Message(T("OrderedWork.Equipment.RequiredPanel.NoGroupTarget",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupTarget",
                     "Select a required group or press + in Required."),
                     MessageTypeDefOf.RejectInput, false);
                 return;
@@ -212,7 +212,7 @@ namespace OrderedWork.UI
                 : null;
             if (!isDraft && custom == null && setGroup == null)
             {
-                Messages.Message(T("OrderedWork.Equipment.InventoryGroupNoEditor",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.InventoryGroupNoEditor",
                     "This group is not part of a saved set or of this pawn, so it cannot be opened here."),
                     MessageTypeDefOf.RejectInput, false);
                 return;
@@ -222,7 +222,7 @@ namespace OrderedWork.UI
                 : setGroup != null && setGroup.EquipInHand;
             if (equipInHand && !EquipmentInventoryRules.IsHandEquippable(defName))
             {
-                Messages.Message(T("OrderedWork.Equipment.RequiredPanel.HandGroupBlocked",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.RequiredPanel.HandGroupBlocked",
                     "Only hand-equippable weapons can go in a hand group."),
                     MessageTypeDefOf.RejectInput, false);
                 return;

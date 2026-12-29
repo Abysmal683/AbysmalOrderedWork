@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class WorkPanel
     {        private void DrawWorkTypesColumn(Rect rect, bool keepHoverWhenEmpty)
@@ -24,8 +24,8 @@ namespace OrderedWork.UI
             WorkTypesHeaderSlots slots = WorkPanelMetrics.WorkTypesHeader(content.width);
             float titleY = content.y;
             Rect titleRect = new Rect(content.x, titleY, slots.TitleWidth, WorkPanelMetrics.ModuleHeaderHeight);
-            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Types", "Work types");
-            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.TypesTip",
+            string title = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Types", "Work types");
+            string titleTip = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.TypesTip",
                 "Order the WorkTypes this pawn performs. Drag to reorder, click to select, right-click to remove.");
             DrawModuleTitle(titleRect, title, titleTip);
 
@@ -34,15 +34,15 @@ namespace OrderedWork.UI
             Rect saveButton = new Rect(content.x + slots.SaveX, titleY, slots.PresetButtonWidth,
                 WorkPanelMetrics.ModuleHeaderHeight);
             if (UiButtonBar.ButtonEllipsis(loadButton,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load"), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.LoadTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load"), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.LoadTip",
                     "Load a named Work preset and replace this pawn's Work policy.")))
             {
                 OpenLoadWorkPreset();
             }
             if (UiButtonBar.ButtonEllipsis(saveButton,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save"), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SaveTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.SaveTip",
                     "Save this pawn's WorkType and WorkGiver order as a named preset.")))
             {
                 OpenSaveWorkPreset();
@@ -58,8 +58,8 @@ namespace OrderedWork.UI
             Rect clipboardButton = new Rect(content.x + slots.ClipboardX, toolbarY, slots.ClipboardWidth,
                 WorkPanelMetrics.ModuleHeaderHeight);
 
-            if (UiButtonBar.Button(recommendButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Recommend", "Recom."), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.RecommendTip", "Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.")))
+            if (UiButtonBar.Button(recommendButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Recommend", "Recom."), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.RecommendTip", "Apply the existing WorkType recommendation to this pawn immediately. WorkGiver overrides are untouched.")))
             {
                 workDraft = WorkOrderService.GetRecommendation(pawn);
                 selectedWorkType = workDraft.FirstOrDefault() ?? selectedWorkType;
@@ -68,8 +68,8 @@ namespace OrderedWork.UI
             }
             // R20 S4: the Givers toggle is always enabled, even with nothing
             // selected, so the player can switch between the giver and stats views.
-            if (UiButtonBar.Button(giversButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers"),
-                true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.GiversTip", "Show or hide the WorkGiver column for the selected or hovered WorkType."),
+            if (UiButtonBar.Button(giversButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Givers", "Givers"),
+                true, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.GiversTip", "Show or hide the WorkGiver column for the selected or hovered WorkType."),
                 giversExpanded ? new Color(0.48f, 0.68f, 0.42f, 1f) : (Color?)null))
             {
                 state.ToggleGivers();
@@ -78,15 +78,15 @@ namespace OrderedWork.UI
                     LoadSelectedGivers();
                 }
             }
-            if (UiButtonBar.Button(addButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Add", "Add"), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.AddTip", "Add a capable WorkType that is not currently in this pawn's list.")))
+            if (UiButtonBar.Button(addButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Add", "Add"), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.AddTip", "Add a capable WorkType that is not currently in this pawn's list.")))
             {
                 ShowAddWorkTypeMenu();
             }
             if (UiButtonBar.ButtonEllipsis(clipboardButton,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clipboard", "Clipboard"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Clipboard", "Clipboard"),
                 true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ClipboardTip",
                     "Copy or replace WorkType order and giver order independently.")))
             {
                 OpenClipboardMenu();
@@ -145,7 +145,7 @@ namespace OrderedWork.UI
                     }
                     Rect rowHandle = RowHandleRect(row);
                     TooltipHandler.TipRegion(rowHandle,
-                        OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.RightClickRemove", "Right-click to remove this WorkType."));
+                        AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.RightClickRemove", "Right-click to remove this WorkType."));
                     if (hovered) TooltipHandler.TipRegion(row, WorkTypeTooltip(workType, index + 1));
                 },
                 delegate(int index, Rect row)
@@ -183,7 +183,7 @@ namespace OrderedWork.UI
                 if (state.RemoveWorkType(removed))
                 {
                     CommitWork();
-                    Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Removed", "Work type removed: ")
+                    Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Removed", "Work type removed: ")
                         + (removedType != null ? removedType.labelShort : removed), MessageTypeDefOf.TaskCompletion, false);
                 }
             }
@@ -232,7 +232,7 @@ namespace OrderedWork.UI
             DrawRowText(level, levelText);
             if (WorkTypeGiversChanged(workType.defName))
             {
-                DrawRowText(changed, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                DrawRowText(changed, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Changed", "Changed"));
             }
             DrawCellText(handle, "≡", TextAnchor.MiddleCenter);
         }
@@ -265,8 +265,8 @@ namespace OrderedWork.UI
             Rect titleRect = new Rect(rect.x + RowInset, rect.y + UiSpacing.Pad,
                 Mathf.Max(0f, rect.width - RowInset * 2f), WorkPanelMetrics.ModuleHeaderHeight);
             DrawModuleTitle(titleRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Cannot", "Cannot"),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.CannotTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Cannot", "Cannot"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.CannotTip",
                     "WorkTypes this pawn is incapable of performing."));
             float listTop = titleRect.yMax + UiSpacing.Pad;
             Rect list = new Rect(rect.x, listTop, rect.width,
@@ -275,7 +275,7 @@ namespace OrderedWork.UI
             {
                 DrawRowText(RowSlice(new Rect(list.x, list.y, list.width, UiSpacing.CompactRowHeight),
                     list.x + RowInset, list.width - RowInset * 2f),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.NoLimitations", "No limitations"));
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.NoLimitations", "No limitations"));
                 return;
             }
             UiScrollPane.Draw(list, ref unableScroll, Mathf.Max(list.height, unable.Count * WorkPanelMetrics.UnableRowHeight), this, delegate(Rect view)
@@ -295,11 +295,11 @@ namespace OrderedWork.UI
             List<WorkTypeDef> candidates = AddableWorkTypes().ToList();
             if (candidates.Count == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.NoAddable", "No capable WorkTypes to add."), MessageTypeDefOf.RejectInput, false);
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.NoAddable", "No capable WorkTypes to add."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             Find.WindowStack.Add(new WorkPanelAddTypeWindow(
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.AddType", "Add WorkType"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.AddType", "Add WorkType"),
                 candidates,
                 AddWorkTypeRowLabel,
                 AddWorkTypePassion,
@@ -325,7 +325,7 @@ namespace OrderedWork.UI
                 return workType.labelShort;
             }
             SkillDef? skill = BestSkillDef(workType);
-            return workType.labelShort + " · " + (skill != null ? skill.label : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SkillFallback", "skill"))
+            return workType.labelShort + " · " + (skill != null ? skill.label : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkTypes.SkillFallback", "skill"))
                 + " " + record.Level;
         }
 
@@ -354,7 +354,7 @@ namespace OrderedWork.UI
             }
             if (workType.relevantSkills != null && workType.relevantSkills.Count > 0)
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SkillsLabel", "Skills:"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkTypes.SkillsLabel", "Skills:"));
                 foreach (SkillRow row in RelevantSkills(workType))
                 {
                     builder.AppendLine("- " + row.Label + " " + row.Level + " (" + WorkTypePaletteView.PassionText(row.Passion) + ")");
@@ -372,7 +372,7 @@ namespace OrderedWork.UI
                 : WorkGiverOrderService.GetGlobalOrder(pawn, workType);
             if (current != null && current.Count > 0)
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.GiversLabel", "Givers:"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkTypes.GiversLabel", "Givers:"));
                 for (int i = 0; i < current.Count; i++)
                 {
                     bool overridden = baseline == null

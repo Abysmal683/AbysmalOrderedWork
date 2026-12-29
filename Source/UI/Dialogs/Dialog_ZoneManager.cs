@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Map zone manager: manages the live Home and allowed areas of the selected
@@ -199,7 +199,7 @@ namespace OrderedWork.UI
                 return;
             }
             Text.Font = GameFont.Small;
-            string title = T("OrderedWork.Zone.Manager.Title", "Zone Manager");
+            string title = T("AbysmalOrderedWork.Zone.Manager.Title", "Zone Manager");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
 
             UiRows rows = new UiRows(content, UiSpacing.ControlHeight, RowGap);
@@ -234,7 +234,7 @@ namespace OrderedWork.UI
             Rect actionsRect = new Rect(content.x, searchRow.yMax + RowGap, content.width,
                 actionsHeight);
             List<string> safeZoneNames = EnsureSafeZoneEntries(selectedMap);
-            bool showSafeZones = OrderedWorkSettings.SafeZoneFeatureEnabled;
+            bool showSafeZones = AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled;
             float safeZoneHeight = ZoneManagerMetrics.SafeZoneSectionHeightFor(
                 safeZoneNames.Count, showSafeZones);
             Rect safeZoneRect = new Rect(content.x, content.yMax - safeZoneHeight,
@@ -311,7 +311,7 @@ namespace OrderedWork.UI
         private void DrawMinimizedContents(Rect inRect)
         {
             Text.Font = GameFont.Small;
-            string status = string.Format(T("OrderedWork.Zone.Manager.Minimized",
+            string status = string.Format(T("AbysmalOrderedWork.Zone.Manager.Minimized",
                 "\"{0}\": right-click or Esc to finish; the window returns automatically."),
                 string.IsNullOrEmpty(minimizedLabel) ? "—" : minimizedLabel);
             Widgets.DrawBoxSolid(inRect, UiColors.PanelBody);
@@ -340,7 +340,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

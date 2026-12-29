@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Load/store manager for equipment sets. New and delete live here, not in the editor header.
@@ -110,9 +110,9 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             string title = libraryMode
-                ? OrderedWorkText.T("OrderedWork.GlobalTag.LoadTitle",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalTag.LoadTitle",
                     "Global equipment tags")
-                : OrderedWorkText.T("OrderedWork.Equipment.Editor.LoadTitle",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.LoadTitle",
                     "Equipment sets");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             UiPresetDialog.HandleListKeys(sets.Count, ref selectedIndex);
@@ -128,7 +128,7 @@ namespace OrderedWork.UI
             if (sets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NoSet", "No equipment set."));
             }
             else
             {
@@ -143,15 +143,15 @@ namespace OrderedWork.UI
                             Rect row = new Rect(0f,
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
-                            string hint = OrderedWorkText.T("OrderedWork.Equipment.Editor.SelectSetHint",
+                            string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.SelectSetHint",
                                 "Click to select; double-click or Load to open.");
                             string tooltip = item.Name + "\n" + hint;
                             PresetRowButton[] buttons =
                             {
                                 UiPresetDialog.RowButton(PresetRowAction.Load,
-                                    OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load"), hint),
                                 UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                    OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                             };
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i, item.Name,
                                 null, i == selectedIndex, tooltip, buttons);
@@ -197,15 +197,15 @@ namespace OrderedWork.UI
                     content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
                     PresetDialogMetrics.ConfirmBarHeight);
                 string deleteConfirm = libraryMode
-                    ? string.Format(OrderedWorkText.T(
-                        "OrderedWork.GlobalTag.Load.DeleteConfirm",
+                    ? string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.GlobalTag.Load.DeleteConfirm",
                         "Delete global tag \"{0}\"? Current save copies are untouched."),
                         pendingDelete.Name ?? "")
-                    : OrderedWorkText.T("OrderedWork.Equipment.Editor.DeleteConfirm",
+                    : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.DeleteConfirm",
                         "Delete this set?");
                 UiPresetDialog.DrawConfirmBar(confirmRect, deleteConfirm,
-                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     out bool confirmed, out bool cancelled);
                 if (confirmed)
                 {
@@ -222,7 +222,7 @@ namespace OrderedWork.UI
                         }
                         else
                         {
-                            OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
+                            AbysmalOrderedWorkMod? host = LoadedModManager.GetMod<AbysmalOrderedWorkMod>();
                             if (host != null)
                             {
                                 host.DeleteEquipmentSet(deleting.Id);
@@ -261,17 +261,17 @@ namespace OrderedWork.UI
             {
                 string message = !string.IsNullOrEmpty(notice)
                     ? notice
-                    : OrderedWorkText.T("OrderedWork.GlobalTag.LoadInfo",
+                    : AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalTag.LoadInfo",
                         "Global library only: Load opens a global tag and Delete removes it from the global library. Current save copies are untouched.");
                 UiPresetDialog.DrawMessage(actionRow, message,
                     string.IsNullOrEmpty(notice));
             }
             else
             {
-                string targetHint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
+                string targetHint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.TargetRequired",
                     "Select a local set first to replace its content.");
-                string importLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import");
-                string replaceLabel = OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceAction",
+                string importLabel = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.Action", "Import");
+                string replaceLabel = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.ReplaceAction",
                     "Import & Replace");
                 float importWidth = PresetDialogMetrics.FooterButtonWidth;
                 Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
@@ -290,12 +290,12 @@ namespace OrderedWork.UI
                     UiPresetDialog.DrawMessage(messageRect, targetHint, true);
                 }
                 clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
-                    OrderedWorkText.T("OrderedWork.Equipment.Import.ImportTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.ImportTip",
                         "Choose a global tag and import it as a new local copy."));
                 clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
                     hasTarget,
                     hasTarget
-                        ? OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.ReplaceTip",
                             "Choose a global tag whose content will replace the selected local set.")
                         : targetHint);
             }
@@ -304,12 +304,12 @@ namespace OrderedWork.UI
                 content.yMax - PresetDialogMetrics.SaveRowHeight, content.width,
                 PresetDialogMetrics.SaveRowHeight);
             bool clickedNew = UiPresetDialog.DrawSaveRow(saveRect, ref newSetName,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.NewSetNameTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NewSetNameTip",
                     "Name for the new equipment set."),
-                UiPresetDialog.Button(OrderedWorkText.T("OrderedWork.Equipment.Editor.New", "New"),
-                    OrderedWorkText.T("OrderedWork.Equipment.NewSetHint",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.New", "New"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.NewSetHint",
                         "Create and assign a new set here.")));
             if (clickedImport)
             {
@@ -354,7 +354,7 @@ namespace OrderedWork.UI
 
         private string UniqueNewSetName()
         {
-            string baseName = OrderedWorkText.T("OrderedWork.Equipment.Editor.NewDefaultName",
+            string baseName = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NewDefaultName",
                 "New equipment");
             return EquipmentSetNaming.UniqueName(
                 baseName, sets.Select(item => item.Name));
@@ -366,9 +366,9 @@ namespace OrderedWork.UI
                 ? UniqueNewSetName()
                 : newSetName.Trim();
             string title = libraryMode
-                ? OrderedWorkText.T("OrderedWork.GlobalTag.Editor.NewTitle",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalTag.Editor.NewTitle",
                     "New global tag")
-                : OrderedWorkText.T("OrderedWork.Equipment.Editor.NewTitle",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NewTitle",
                     "New equipment set");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 title,
@@ -410,8 +410,8 @@ namespace OrderedWork.UI
         {
             notice = "";
             OpenSourcePicker(
-                OrderedWorkText.T("OrderedWork.Equipment.Import.SourceTitle", "Global tags"),
-                OrderedWorkText.T("OrderedWork.Equipment.Import.Action", "Import"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.SourceTitle", "Global tags"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.Action", "Import"),
                 delegate(EquipmentSet source)
                 {
                     OpenImportNameDialog(source);
@@ -422,7 +422,7 @@ namespace OrderedWork.UI
         {
             if (selectedIndex < 0 || selectedIndex >= sets.Count)
             {
-                string hint = OrderedWorkText.T("OrderedWork.Equipment.Import.TargetRequired",
+                string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.TargetRequired",
                     "Select a local set first to replace its content.");
                 notice = hint;
                 Messages.Message(hint, MessageTypeDefOf.RejectInput, false);
@@ -430,9 +430,9 @@ namespace OrderedWork.UI
             }
             EquipmentSet target = sets[selectedIndex];
             OpenSourcePicker(
-                OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceSourceTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.ReplaceSourceTitle",
                     "Global tags to replace content"),
-                OrderedWorkText.T("OrderedWork.Equipment.Import.ReplaceChoose", "Replace"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Import.ReplaceChoose", "Replace"),
                 delegate(EquipmentSet source)
                 {
                     Find.WindowStack.Add(new Dialog_EquipmentSetReplaceConfirm(
@@ -474,8 +474,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Equipment.Import.Success", "Imported \"{0}\"."),
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Equipment.Import.Success", "Imported \"{0}\"."),
                 result.LocalSet != null ? result.LocalSet.Name : result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -498,8 +498,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Equipment.Import.ReplaceSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Equipment.Import.ReplaceSuccess",
                 "Replaced the content of \"{0}\" from \"{1}\"."),
                 result.TargetName, result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
             if (result.LocalSet != null)

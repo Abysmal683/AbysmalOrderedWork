@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>
     /// Takes an item out of a building that owns a ThingOwner (outfit stand,

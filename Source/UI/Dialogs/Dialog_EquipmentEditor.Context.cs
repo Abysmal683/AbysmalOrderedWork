@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {

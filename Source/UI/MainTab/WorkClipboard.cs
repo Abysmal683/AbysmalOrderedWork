@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal sealed class WorkClipboardData
     {

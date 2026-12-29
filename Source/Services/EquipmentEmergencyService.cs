@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Runtime/session-only Emergency intent per pawn keyed by caller source.
@@ -208,7 +208,7 @@ namespace OrderedWork.Services
                 }
                 catch (Exception exception)
                 {
-                    Log.ErrorOnce("[Ordered Work] Equipment emergency intent handler failed: "
+                    Log.ErrorOnce("[Abysmal Ordered Work] Equipment emergency intent handler failed: "
                         + exception, 733192 + index);
                 }
             }

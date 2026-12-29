@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -22,18 +22,18 @@ namespace OrderedWork.UI
             }
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                     item.Def != null
                         ? (Action)delegate
                         {
                             Find.WindowStack.Add(new Dialog_InfoCard(item.Def));
                         }
                         : null),
-                new FloatMenuOption(T("OrderedWork.Equipment.Editor.Delete", "Delete"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.Editor.Delete", "Delete"),
                     CanDeleteRequiredCard(entry, item)
                         ? (Action)delegate { DeleteRequiredCard(entry, item); }
                         : null),
-                new FloatMenuOption(T("OrderedWork.Equipment.RequiredPanel.OpenGroup",
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.RequiredPanel.OpenGroup",
                         "Open group"),
                     entry != null && !string.IsNullOrWhiteSpace(item.SelectionKey)
                         ? (Action)delegate

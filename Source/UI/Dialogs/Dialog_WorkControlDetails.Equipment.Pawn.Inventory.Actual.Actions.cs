@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -20,14 +20,14 @@ namespace OrderedWork.UI
             if (entry.IsWeapon)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.EquipInventoryWeapon", "Equip weapon"),
+                    T("AbysmalOrderedWork.Equipment.EquipInventoryWeapon", "Equip weapon"),
                     delegate
                     {
                         if (!EquipmentExecutionService.EquipFromInventory(pawn,
                                 (ThingWithComps)entry.Thing, UiKeyBindings.QueueOrder,
                                 lockAfterEquip: true))
                         {
-                            Messages.Message(T("OrderedWork.Equipment.InventoryEquipFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.InventoryEquipFailed",
                                 "Could not equip that inventory weapon."),
                                 MessageTypeDefOf.RejectInput, false);
                             return;
@@ -38,23 +38,23 @@ namespace OrderedWork.UI
             if (entry.Thing is Apparel apparel)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.EquipInventoryApparel", "Wear apparel"),
+                    T("AbysmalOrderedWork.Equipment.EquipInventoryApparel", "Wear apparel"),
                     delegate
                     {
                         if (!EquipmentExecutionService.EquipApparelFromInventory(pawn, apparel, true, UiKeyBindings.QueueOrder))
                         {
-                            Messages.Message(T("OrderedWork.Equipment.EquipDirectFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.EquipDirectFailed",
                                 "Could not queue the Wear job."),
                                 MessageTypeDefOf.RejectInput, false);
                         }
                     }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.WearAndDrop", "Wear and drop replaced"),
+                    T("AbysmalOrderedWork.Equipment.WearAndDrop", "Wear and drop replaced"),
                     delegate
                     {
                         if (!EquipmentExecutionService.EquipApparelFromInventory(pawn, apparel, false, UiKeyBindings.QueueOrder))
                         {
-                            Messages.Message(T("OrderedWork.Equipment.EquipDirectFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.EquipDirectFailed",
                                 "Could not queue the Wear job."),
                                 MessageTypeDefOf.RejectInput, false);
                         }
@@ -64,13 +64,13 @@ namespace OrderedWork.UI
             if (usable != null)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.Use", "Use"),
+                    T("AbysmalOrderedWork.Equipment.Use", "Use"),
                     delegate
                     {
                         if (!EquipmentExecutionService.DropInventory(pawn, entry.Thing, 1)
                             || !usable.CanBeUsedBy(pawn, true, true).Accepted)
                         {
-                            Messages.Message(T("OrderedWork.Equipment.UseFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.UseFailed",
                                 "Could not use that item."), MessageTypeDefOf.RejectInput, false);
                             return;
                         }
@@ -81,11 +81,11 @@ namespace OrderedWork.UI
                 && FoodUtility.WillIngestFromInventoryNow(pawn, entry.Thing))
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.Consume", "Consume"),
+                    T("AbysmalOrderedWork.Equipment.Consume", "Consume"),
                     delegate { FoodUtility.IngestFromInventoryNow(pawn, entry.Thing); }));
             }
             options.Add(new FloatMenuOption(
-                T("OrderedWork.Equipment.InfoCard", "Info card"),
+                T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                 delegate
                 {
                     Find.WindowStack.Add(new Dialog_InfoCard(entry.Thing, null));
@@ -93,27 +93,27 @@ namespace OrderedWork.UI
             if (entry.Count > 1)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.DropOne", "Drop 1"),
+                    T("AbysmalOrderedWork.Equipment.DropOne", "Drop 1"),
                     delegate { DropEntry(entry, 1); }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.DropX", "Drop X..."),
+                    T("AbysmalOrderedWork.Equipment.DropX", "Drop X..."),
                     delegate
                     {
                         Find.WindowStack.Add(new Dialog_Slider(
                             amount => string.Format(
-                                T("OrderedWork.Equipment.DropXTitle", "Drop {0} x {1}"),
+                                T("AbysmalOrderedWork.Equipment.DropXTitle", "Drop {0} x {1}"),
                                 amount, entry.Thing.LabelCap),
                             1, entry.Count, amount => DropEntry(entry, amount), entry.Count, 1f));
                     }));
             }
             options.Add(new FloatMenuOption(
                 entry.Count > 1
-                    ? T("OrderedWork.Equipment.DropAll", "Drop all")
-                    : T("OrderedWork.Equipment.DropInventory", "Drop on the ground"),
+                    ? T("AbysmalOrderedWork.Equipment.DropAll", "Drop all")
+                    : T("AbysmalOrderedWork.Equipment.DropInventory", "Drop on the ground"),
                 delegate { DropEntry(entry, entry.Count); }));
             if (options.Count == 0)
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.NoActions", "No actions."),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.NoActions", "No actions."),
                     null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
@@ -127,7 +127,7 @@ namespace OrderedWork.UI
             if (canStore)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.MoveCarriedToInventory", "Move to inventory"),
+                    T("AbysmalOrderedWork.Equipment.MoveCarriedToInventory", "Move to inventory"),
                     delegate
                     {
                         if (pawn.carryTracker?.innerContainer == null
@@ -136,7 +136,7 @@ namespace OrderedWork.UI
                                 entry.Thing, pawn.inventory.innerContainer,
                                 entry.Thing.stackCount) <= 0)
                         {
-                            Messages.Message(T("OrderedWork.Equipment.CarryStoreFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.CarryStoreFailed",
                                 "Could not move that carried item into inventory."),
                                 MessageTypeDefOf.RejectInput, false);
                             return;
@@ -144,29 +144,29 @@ namespace OrderedWork.UI
                         OpenInventoryMenu(entry);
                     }));
             }
-            options.Add(new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
+            options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                 delegate
                 {
                     Find.WindowStack.Add(new Dialog_InfoCard(entry.Thing, null));
                 }));
             if (count > 1)
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.DropOne", "Drop 1"),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.DropOne", "Drop 1"),
                     delegate { DropCarried(1); }));
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.DropX", "Drop X..."),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.DropX", "Drop X..."),
                     delegate
                     {
                         Find.WindowStack.Add(new Dialog_Slider(
                             amount => string.Format(
-                                T("OrderedWork.Equipment.DropXTitle", "Drop {0} x {1}"),
+                                T("AbysmalOrderedWork.Equipment.DropXTitle", "Drop {0} x {1}"),
                                 amount, entry.Thing.LabelCap),
                             1, count, DropCarried, count, 1f));
                     }));
             }
             options.Add(new FloatMenuOption(
                 count > 1
-                    ? T("OrderedWork.Equipment.DropAll", "Drop all")
-                    : T("OrderedWork.Equipment.DropCarried", "Drop on the ground"),
+                    ? T("AbysmalOrderedWork.Equipment.DropAll", "Drop all")
+                    : T("AbysmalOrderedWork.Equipment.DropCarried", "Drop on the ground"),
                 delegate { DropCarried(count); }));
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -178,7 +178,7 @@ namespace OrderedWork.UI
                 || !pawn.carryTracker.TryDropCarriedThing(pawn.PositionHeld,
                     Mathf.Max(1, count), ThingPlaceMode.Near, out _))
             {
-                Messages.Message(T("OrderedWork.Equipment.CarryDropFailed",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.CarryDropFailed",
                     "Could not drop that carried item."),
                     MessageTypeDefOf.RejectInput, false);
             }
@@ -202,7 +202,7 @@ namespace OrderedWork.UI
             bool canDropAll = stock.Count > 0;
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Equipment.FillRequired", "Fill required"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.FillRequired", "Fill required"),
                     canFill
                         ? (Action)delegate
                         {
@@ -210,7 +210,7 @@ namespace OrderedWork.UI
                                 GetEquipmentCatalog(), GetEquipmentSets(), UiKeyBindings.QueueOrder);
                         }
                         : null),
-                new FloatMenuOption(T("OrderedWork.Equipment.DropNonRequired", "Drop non-required"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.DropNonRequired", "Drop non-required"),
                     canDropNonRequired
                         ? (Action)delegate
                         {
@@ -218,7 +218,7 @@ namespace OrderedWork.UI
                                 GetEquipmentCatalog(), GetEquipmentSets());
                         }
                         : null),
-                new FloatMenuOption(T("OrderedWork.Equipment.DropAllInventory", "Drop all"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.DropAllInventory", "Drop all"),
                     canDropAll ? (Action)delegate { DropAllInventory(stock); } : null)
             };
             Find.WindowStack.Add(new FloatMenu(options));
@@ -238,7 +238,7 @@ namespace OrderedWork.UI
             EquipmentJobScheduler.CancelTarget(pawn, entry.Thing);
             if (!EquipmentExecutionService.DropInventory(pawn, entry.Thing, count))
             {
-                Messages.Message(T("OrderedWork.Equipment.DropFailed",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.DropFailed",
                     "Could not drop the item."), MessageTypeDefOf.RejectInput, false);
             }
         }

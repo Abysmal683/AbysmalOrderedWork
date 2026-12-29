@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static class EquipmentApparelPlanner
     {
@@ -53,7 +53,7 @@ namespace OrderedWork.Services
                     return null;
                 }
             }
-            EquipmentDiagnostics.Summary("[OrderedWork][VanillaWear] queued "
+            EquipmentDiagnostics.Summary("[AbysmalOrderedWork][VanillaWear] queued "
                 + apparel.LabelShort + " for " + pawn.LabelShort);
             return job;
         }
@@ -87,7 +87,7 @@ namespace OrderedWork.Services
                         pawn, worn, candidate));
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] priority candidate="
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelProbe] priority candidate="
                         + candidatePriority.Rank + ":" + candidatePriority.Order
                         + " worn=" + wornPriority.Rank + ":" + wornPriority.Order
                         + " candidateDef=" + selection.DefName
@@ -182,7 +182,7 @@ namespace OrderedWork.Services
                         qualityDelta);
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] pendingWorn "
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelProbe] pendingWorn "
                         + selection.DefName
                         + " pending=" + item.def.defName
                         + " candidatePriority=" + candidatePriority.Rank + ":" + candidatePriority.Order
@@ -260,7 +260,7 @@ namespace OrderedWork.Services
                 {
                     if (EquipmentDiagnostics.VerboseEnabled)
                     {
-                        EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] blockedByForced "
+                        EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelProbe] blockedByForced "
                             + selection.DefName);
                     }
                     continue;
@@ -291,7 +291,7 @@ namespace OrderedWork.Services
                             : EquipmentItemSource.Ground;
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][EquipProbe] selection="
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][EquipProbe] selection="
                         + selection.DefName
                         + " set=" + selection.SetId
                         + " priority=" + selection.Source
@@ -312,13 +312,13 @@ namespace OrderedWork.Services
                 if (WornBlocksSelection(
                     pawn, selection, apparel, activeSets, catalog))
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] blockedByWorn "
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelProbe] blockedByWorn "
                         + selection.DefName + " worn=" + apparel.LabelShort);
                     continue;
                 }
                 if (!WearEligibility.CanWear(pawn, apparel, playerForced: false))
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][ApparelProbe] eligibilityRejected "
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelProbe] eligibilityRejected "
                         + selection.DefName);
                     continue;
                 }

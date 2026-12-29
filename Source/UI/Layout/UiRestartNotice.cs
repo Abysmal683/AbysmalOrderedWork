@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Core;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared restart-required warning row: localized exact message, warning
@@ -18,7 +18,7 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(ConfigTextRestart.WorkTypeStructureKey,
+                return AbysmalOrderedWorkText.T(ConfigTextRestart.WorkTypeStructureKey,
                     "WorkType structure");
             }
         }
@@ -27,7 +27,7 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(
+                return AbysmalOrderedWorkText.T(
                     ConfigTextRestart.WorkTypeStructureProfileKey,
                     "WorkType structure profile");
             }
@@ -37,7 +37,7 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(ConfigTextRestart.SplitMergeKey,
+                return AbysmalOrderedWorkText.T(ConfigTextRestart.SplitMergeKey,
                     "Split/Merge");
             }
         }
@@ -46,7 +46,7 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(ConfigTextRestart.WorkTypeOrderKey,
+                return AbysmalOrderedWorkText.T(ConfigTextRestart.WorkTypeOrderKey,
                     "WorkType order and visibility");
             }
         }
@@ -55,7 +55,7 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(ConfigTextRestart.GiverOrderKey,
+                return AbysmalOrderedWorkText.T(ConfigTextRestart.GiverOrderKey,
                     "WorkType giver order");
             }
         }
@@ -64,14 +64,14 @@ namespace OrderedWork.UI.Layout
         {
             get
             {
-                return OrderedWorkText.T(ConfigTextCleanup.SaveRestartItemKey,
+                return AbysmalOrderedWorkText.T(ConfigTextCleanup.SaveRestartItemKey,
                     "Uninstall save cleanup");
             }
         }
 
         public static string FormatText(string itemName)
         {
-            string template = OrderedWorkText.T(ConfigTextRestart.FormatKey,
+            string template = AbysmalOrderedWorkText.T(ConfigTextRestart.FormatKey,
                 "Restart required to apply configuration: {0}.");
             return ConfigTextRestart.Format(template, itemName);
         }
@@ -101,7 +101,7 @@ namespace OrderedWork.UI.Layout
             GUI.color = previous;
             string tip = !string.IsNullOrEmpty(tooltip)
                 ? tooltip
-                : OrderedWorkText.T(ConfigTextRestart.TooltipKey,
+                : AbysmalOrderedWorkText.T(ConfigTextRestart.TooltipKey,
                     "Restart is required to apply this structural configuration (WorkType structure, splits/merges, order, visibility, givers or configuration profiles). Live settings apply immediately.");
             TooltipHandler.TipRegion(row, tip ?? "");
         }

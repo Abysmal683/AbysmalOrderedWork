@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>Equip a weapon already held in pawn inventory without GotoThing.</summary>
     public class JobDriver_EquipFromInventory : JobDriver
@@ -36,7 +36,7 @@ namespace OrderedWork.Jobs
                 return;
             }
             duration = (int)(Weapon.GetStatValue(StatDefOf.EquipDelay, true) * 60f);
-            EquipmentDiagnostics.Log("[OrderedWork][EquipWeapon] start " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][EquipWeapon] start " + pawn.LabelShort
                 + " target=" + Weapon.LabelShort + " id=" + Weapon.thingIDNumber);
         }
 
@@ -88,7 +88,7 @@ namespace OrderedWork.Jobs
                 PrimaryEquipmentPolicy.TryLockManualEquip(pawn, target);
                 PrimaryEquipmentPolicy.ShowManualLockMessage(pawn, target);
             }
-            EquipmentDiagnostics.Log("[OrderedWork][EquipWeapon] " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][EquipWeapon] " + pawn.LabelShort
                 + " equipped " + target.LabelShort);
         }
     }

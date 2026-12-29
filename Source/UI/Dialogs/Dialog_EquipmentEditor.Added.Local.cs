@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -75,7 +75,7 @@ namespace OrderedWork.UI
                 .OrderBy(value => value.Priority)
                 .Select(value => DefLabel(value.DefName)));
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                T("OrderedWork.Equipment.Editor.RemoveItemConfirm",
+                T("AbysmalOrderedWork.Equipment.Editor.RemoveItemConfirm",
                     "Remove this cell and the matching apparel from other cells?") + "\n"
                     + cellName + "\n" + items,
                 delegate
@@ -86,12 +86,12 @@ namespace OrderedWork.UI
                     dirty = true;
                     if (removed > 0)
                     {
-                        OrderedWorkMod.DebugLog("Removed " + removed + " equipment cell(s) for target "
-                            + cellName + ".", OrderedWorkLogCategory.Equipment);
+                        AbysmalOrderedWorkMod.DebugLog("Removed " + removed + " equipment cell(s) for target "
+                            + cellName + ".", AbysmalOrderedWorkLogCategory.Equipment);
                     }
                 },
                 true,
-                T("OrderedWork.Equipment.Editor.RemoveItemTitle", "Remove sharing cells")));
+                T("AbysmalOrderedWork.Equipment.Editor.RemoveItemTitle", "Remove sharing cells")));
         }
         private void DrawAddedLocalWeapon(Rect list)
         {
@@ -112,7 +112,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (alternatives.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.WeaponNoAlternatives", "No weapon alternatives."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.WeaponNoAlternatives", "No weapon alternatives."));
                 return;
             }
 

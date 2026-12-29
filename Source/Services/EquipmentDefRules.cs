@@ -1,9 +1,9 @@
 using System;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld def predicates shared by the editor and the planners. The Core

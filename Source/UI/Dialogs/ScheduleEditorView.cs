@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Draws the Schedule hours module inside the Schedule tab mosaic. The pawn's
@@ -64,7 +64,7 @@ namespace OrderedWork.UI
             float y = 0f;
 
             Text.Font = GameFont.Medium;
-            string title = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule");
+            string title = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Title", "Schedule");
             // R22 S12: flexible title row: measure the actual font height instead of a
             // fixed 120x22 box. R26 S25: Load/Save and the brush share the title row.
             // S72: width allocation uses the same bold style as DrawBoldRowText.
@@ -77,27 +77,27 @@ namespace OrderedWork.UI
             // R24 S15/S18: the explanatory paint hint moved into the module title
             // tooltip (the inline label was clipped by the schedule area).
             TooltipHandler.TipRegion(titleRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Info",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Info",
                     "Live timetable: edits apply immediately. Left click paints; right click resets the hour to Anything. Loading a preset replaces all 24 hours."));
             Text.Font = GameFont.Small;
             float controlsY = Mathf.Max(0f, (titleHeight - line) * 0.5f);
             if (slots.LoadWidth > 0f && UiButtonBar.Button(
                 new Rect(slots.LoadX, controlsY, slots.LoadWidth, line),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Load", "Load")))
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load")))
             {
                 controller.OpenLoad();
             }
             if (slots.SaveWidth > 0f && UiButtonBar.Button(
                 new Rect(slots.SaveX, controlsY, slots.SaveWidth, line),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Save", "Save")))
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save")))
             {
                 controller.OpenSave();
             }
             if (slots.ClipboardWidth > 0f && UiButtonBar.ButtonEllipsis(
                 new Rect(slots.ClipboardX, controlsY, slots.ClipboardWidth, line),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.Clipboard", "Clipboard"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleClipboard.Clipboard", "Clipboard"),
                 true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleClipboard.ClipboardTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleClipboard.ClipboardTip",
                     "Copy or replace this pawn's complete 24-hour schedule.")))
             {
                 OpenScheduleClipboardMenu();
@@ -110,11 +110,11 @@ namespace OrderedWork.UI
 
             // R22 S12: measure the row labels once instead of a fixed 76px gutter,
             // and let the hour cells shrink proportionally when compressed.
-            string hourLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Hour", "Hour");
-            string editLabel = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Edit", "Edit");
+            string hourLabel = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Hour", "Hour");
+            string editLabel = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Edit", "Edit");
             bool showFocusRow = drawFocusRow != null;
             string focusLabel = showFocusRow
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.ScheduleFocus.Row", "Focus")
+                ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.Row", "Focus")
                 : "";
             float labelColumn = MeasureLabelColumn(hourLabel, editLabel, focusLabel);
             float hourWidth = Mathf.Max(1f, (width - labelColumn) / SchedulePreset.SlotCount);
@@ -142,11 +142,11 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.ScheduleClipboard.CopySchedule", "Copy schedule"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.ScheduleClipboard.CopySchedule", "Copy schedule"),
                     delegate { controller.CopySchedule(); }),
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.ScheduleClipboard.PasteSchedule", "Replace schedule"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.ScheduleClipboard.PasteSchedule", "Replace schedule"),
                     delegate { controller.PasteSchedule(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));
@@ -210,7 +210,7 @@ namespace OrderedWork.UI
                 }
                 TooltipHandler.TipRegion(cell, def != null
                     ? def.LabelCap + "\n" + def.defName
-                    : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.ClickPaint", "Click to paint ")
+                    : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.ClickPaint", "Click to paint ")
                         + (brush.Selected != null ? brush.Selected.LabelCap.ToString() : "—"));
             }
         }

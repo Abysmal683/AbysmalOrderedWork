@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Removes inventory group overrides whose group id is unknown or that no

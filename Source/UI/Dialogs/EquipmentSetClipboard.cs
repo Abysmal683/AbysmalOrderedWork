@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Session-only clipboard for a pawn's assigned equipment set ids in role

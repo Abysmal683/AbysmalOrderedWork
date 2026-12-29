@@ -3,7 +3,7 @@ using RimWorld;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Search field gadget with the shared inset and a placeholder tooltip.

@@ -1,9 +1,9 @@
-using OrderedWork.Core;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Presentation-only mapping shared by every local inventory list (Equipment

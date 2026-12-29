@@ -2,22 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class MainTabWindow_WorkControl : MainTabWindow
     {
         private void DrawSearchRow(float searchY)
         {
             float x = UiSpacing.Pad;
-            Widgets.Label(new Rect(x, searchY, 40f, SearchHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
+            Widgets.Label(new Rect(x, searchY, 40f, SearchHeight), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Pawn", "Pawn"));
             x += 42f;
             Rect searchField = new Rect(x, searchY, 168f, SearchHeight - UiSpacing.Micro);
             if (Event.current.type == EventType.MouseDown && !searchField.Contains(Event.current.mousePosition))
@@ -30,7 +30,7 @@ namespace OrderedWork.UI
             Rect workButton = new Rect(x, searchY, 190f, SearchHeight - UiSpacing.Micro);
             x += 194f;
             string workLabel = !WorkFilterActive
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Any", "Any")
+                ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Any", "Any")
                 : (workFilter != null ? WorkTypePaletteView.DisplayName(workFilter) : workFilterText);
             if (Widgets.ButtonText(workButton, workLabel))
             {
@@ -38,24 +38,24 @@ namespace OrderedWork.UI
             }
             if (Mouse.IsOver(workButton))
             {
-                TooltipHandler.TipRegion(workButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterWorkTypes", "Filter WorkTypes"));
+                TooltipHandler.TipRegion(workButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.FilterWorkTypes", "Filter WorkTypes"));
             }
 
             Rect notRect = new Rect(x, searchY, 64f, SearchHeight - UiSpacing.Micro);
-            if (UiButtonBar.Button(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Invert", "Invert"), WorkFilterActive, null,
+            if (UiButtonBar.Button(notRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Invert", "Invert"), WorkFilterActive, null,
                 invertWorkFilter ? UiColors.ConfirmDanger : (Color?)null))
             {
                 invertWorkFilter = !invertWorkFilter;
             }
             if (Mouse.IsOver(notRect))
             {
-                TooltipHandler.TipRegion(notRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.InvertTip", "Invert the Work filter where it applies"));
+                TooltipHandler.TipRegion(notRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.InvertTip", "Invert the Work filter where it applies"));
             }
             x += 68f;
 
             Rect scopeRect = new Rect(x, searchY, 118f, SearchHeight - UiSpacing.Micro);
-            if (UiButtonBar.Button(scopeRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterPrefix", "Filter: ") + WorkFilterScopeLabel, WorkFilterActive,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.FilterScopeTip", "Where the Work filter applies: pawn rows, palette, or both")))
+            if (UiButtonBar.Button(scopeRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.FilterPrefix", "Filter: ") + WorkFilterScopeLabel, WorkFilterActive,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.FilterScopeTip", "Where the Work filter applies: pawn rows, palette, or both")))
             {
                 workFilterScope = NextScope(workFilterScope);
             }
@@ -66,7 +66,7 @@ namespace OrderedWork.UI
                 || WorkFilterActive
                 || invertWorkFilter
                 || workFilterScope != WorkFilterScope.Line;
-            if (UiButtonBar.Button(clearRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Clear", "Clear"), canClear, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ClearTip", "Clear the Pawn and Work filters")))
+            if (UiButtonBar.Button(clearRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Clear", "Clear"), canClear, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ClearTip", "Clear the Pawn and Work filters")))
             {
                 searchText = "";
                 workFilterText = "";
@@ -78,7 +78,7 @@ namespace OrderedWork.UI
             x += 60f;
             Rect sortRect = new Rect(x, searchY, 56f, SearchHeight - UiSpacing.Micro);
             string sortLabel = sortDescending ? "↑" : "↓";
-            if (UiButtonBar.Button(sortRect, sortLabel, true, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.SortTip", sortDescending ? "Sort descending (click for ascending)" : "Sort ascending (click for descending)"),
+            if (UiButtonBar.Button(sortRect, sortLabel, true, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.SortTip", sortDescending ? "Sort descending (click for ascending)" : "Sort ascending (click for descending)"),
                 sortDescending ? UiColors.AvailableHighlight : (Color?)null))
             {
                 sortDescending = !sortDescending;
@@ -197,8 +197,8 @@ namespace OrderedWork.UI
                         float maxLabel = UiPresetDialog.MeasureMaxLabelWidth(
                             workTypes.Select(WorkTypePaletteView.DisplayName));
                         maxLabel = Math.Max(maxLabel, UiPresetDialog.MeasureTextWidth(
-                            OrderedWork.Localization.OrderedWorkText.T(
-                                "OrderedWork.WorkControl.Any", "Any")));
+                            AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.WorkControl.Any", "Any")));
                         PresetDialogSize size = PresetDialogMetrics.PickerWindowSize(
                             workTypes.Count + 1,
                             PresetDialogMetrics.PickerRowWidth(maxLabel, null), true, 0f,
@@ -213,16 +213,16 @@ namespace OrderedWork.UI
             {
                 Text.Font = GameFont.Small;
                 UiPresetDialog.DrawFrame(inRect,
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.WorkControl.FilterWork", "Filter Work"), null,
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.WorkControl.FilterWork", "Filter Work"), null,
                     out Rect content);
                 UiRows rows = new UiRows(content, UiSpacing.ControlHeight,
                     PresetDialogMetrics.Gap);
                 Rect searchRow = rows.Next();
                 string previousSearch = searchText;
                 searchText = UiSearchField.Draw(searchRow, searchText,
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.WorkControl.FilterSearchTip",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.WorkControl.FilterSearchTip",
                         "Search by name or giver"));
                 if (!string.Equals(previousSearch, searchText, StringComparison.Ordinal))
                 {
@@ -254,8 +254,8 @@ namespace OrderedWork.UI
                 if (rowCount == 0)
                 {
                     UiPresetDialog.DrawEmptyState(listRect,
-                        OrderedWork.Localization.OrderedWorkText.T(
-                            "OrderedWork.Common.NoMatches", "No matches"));
+                        AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Common.NoMatches", "No matches"));
                     return;
                 }
                 UiScrollPane.Draw(listRect, ref scroll,
@@ -268,11 +268,11 @@ namespace OrderedWork.UI
                         {
                             Rect anyRow = RowRect(view, 0);
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(anyRow, 0,
-                                OrderedWork.Localization.OrderedWorkText.T(
-                                    "OrderedWork.WorkControl.Any", "Any"),
+                                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.WorkControl.Any", "Any"),
                                 null, selectedIndex == 0,
-                                OrderedWork.Localization.OrderedWorkText.T(
-                                    "OrderedWork.WorkControl.AnyTip",
+                                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.WorkControl.AnyTip",
                                     "Clear the Work filter."),
                                 null, null);
                             if (hit.Kind == PresetRowHitKind.Select
@@ -354,10 +354,10 @@ namespace OrderedWork.UI
                     .Where(g => g != null && g.workType == workType)
                     .OrderByDescending(g => g.priorityInType)
                     .ToList();
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.WorkGivers", "Work givers:"));
                 if (givers.Count == 0)
                 {
-                    builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
+                    builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.NoneShort", "- none"));
                 }
                 else
                 {

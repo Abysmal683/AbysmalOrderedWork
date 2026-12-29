@@ -1,4 +1,4 @@
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>Persistent skill-list ordering flags shared by the panel and filter dialog.</summary>
     public sealed class WorkSkillFilter
@@ -8,7 +8,7 @@ namespace OrderedWork.UI
         public bool Expertise;
         public bool Mods = true;
 
-        public void Load(OrderedWorkSettings settings)
+        public void Load(AbysmalOrderedWorkSettings settings)
         {
             if (settings == null)
             {
@@ -20,7 +20,7 @@ namespace OrderedWork.UI
             Mods = settings.skillFilterMods;
         }
 
-        public void Apply(bool level, bool passion, bool expertise, bool mods, OrderedWorkSettings settings)
+        public void Apply(bool level, bool passion, bool expertise, bool mods, AbysmalOrderedWorkSettings settings)
         {
             Level = level;
             Passion = passion;

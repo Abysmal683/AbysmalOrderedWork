@@ -4,7 +4,7 @@ using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared paint/erase gesture for painted cell grids (scheduler hours and focus

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     [HarmonyLib.HarmonyPatch(typeof(Thing), nameof(Thing.GetGizmos))]
     internal static class DressingAnchorGizmoPatch
@@ -35,11 +35,11 @@ namespace OrderedWork.Harmony
             result.Add(new AnchorCommand
             {
                 defaultLabel = active
-                    ? OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorOn",
+                    ? AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorOn",
                         "Dressing anchor (active)")
-                    : OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorOff",
+                    : AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorOff",
                         "Dressing anchor (inactive)"),
                 defaultDesc = Description(building),
                 icon = TexButton.Info,
@@ -63,24 +63,24 @@ namespace OrderedWork.Harmony
             if (DressingAnchorService.IsAnchor(anchor))
             {
                 yield return new FloatMenuOption(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorConfigure",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorConfigure",
                         "Configure anchor..."),
                     delegate
                     {
                         Find.WindowStack.Add(new Dialog_AnchorConfig(anchor, false));
                     });
                 yield return new FloatMenuOption(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorCopyPage",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorCopyPage",
                         "Copy anchor page"),
                     delegate { DressingAnchorConfigClipboard.Copy(anchor); });
             }
             else
             {
                 yield return new FloatMenuOption(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorConfigure",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorConfigure",
                         "Configure anchor..."),
                     delegate
                     {
@@ -94,8 +94,8 @@ namespace OrderedWork.Harmony
             if (DressingAnchorConfigClipboard.HasValue)
             {
                 yield return new FloatMenuOption(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorPastePage",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorPastePage",
                         "Replace anchor page"),
                     delegate
                     {
@@ -105,8 +105,8 @@ namespace OrderedWork.Harmony
                         }
                         if (!DressingAnchorConfigClipboard.TryPaste(anchor))
                         {
-                            Messages.Message(OrderedWorkText.T(
-                                "OrderedWork.Equipment.DressingAnchorPasteFailed",
+                            Messages.Message(AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.Equipment.DressingAnchorPasteFailed",
                                 "Could not replace the anchor page."),
                                 MessageTypeDefOf.RejectInput, false);
                         }
@@ -119,13 +119,13 @@ namespace OrderedWork.Harmony
                 yield break;
             }
             yield return new FloatMenuOption(
-                OrderedWorkText.T(
-                    "OrderedWork.Equipment.DressingAnchorNextActive",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.DressingAnchorNextActive",
                     "Next active anchor"),
                 delegate { JumpToAnchor(NextAnchor(anchor)); });
             yield return new FloatMenuOption(
-                OrderedWorkText.T(
-                    "OrderedWork.Equipment.DressingAnchorSearch",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.DressingAnchorSearch",
                     "Search anchors..."),
                 delegate
                 {
@@ -160,30 +160,30 @@ namespace OrderedWork.Harmony
         private static string Description(Thing anchor)
         {
             int radius = DressingAnchorService.RadiusFor(anchor);
-            string text = OrderedWorkText.T(
-                    "OrderedWork.Equipment.DressingAnchorTip",
+            string text = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.DressingAnchorTip",
                     "Use this storage as the preferred place to dress and leave work clothing.")
                 + "\n\n"
                 + string.Format(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorRadius",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorRadius",
                         "Search radius: {0}"),
                     radius)
                 + "\n"
                 + string.Format(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorGroup",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorGroup",
                         "Group: {0}"),
                     DressingAnchorService.AnchorGroupLabel(anchor))
                 + "\n"
                 + string.Format(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorWorkTypes",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorWorkTypes",
                         "WorkTypes: {0}"),
                     DressingAnchorService.WorkTypeSummary(anchor))
                 + "\n"
-                + OrderedWorkText.T(
-                    "OrderedWork.Equipment.DressingAnchorArea",
+                + AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.DressingAnchorArea",
                     "Area: orbital trade beacon model. Walls and closed doors block the search.");
 
             List<Thing> overlaps = DressingAnchorService.FindOverlappingAnchors()
@@ -192,8 +192,8 @@ namespace OrderedWork.Harmony
             if (overlaps.Count > 0)
             {
                 text += "\n\n" + string.Format(
-                    OrderedWorkText.T(
-                        "OrderedWork.Equipment.DressingAnchorOverlaps",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.DressingAnchorOverlaps",
                         "Overlaps with: {0}"),
                     string.Join(", ", overlaps.Select(value => value.LabelCap)));
             }

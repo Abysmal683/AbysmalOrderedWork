@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Collapsible section header with a visual divider. State belongs to the

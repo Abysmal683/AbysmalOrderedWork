@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -24,13 +24,13 @@ namespace OrderedWork
             WorkConfigProfile? profile = LoadEditingProfile();
             string mod = host.Content != null && host.Content.ModMetaData != null
                 ? host.Content.PackageId
-                : "Abysmal683.OrderedWork";
+                : "Abysmal683.AbysmalOrderedWork";
             if (profile == null || !WorkConfigReconciler.CreateSplit(profile, SplitOrigin, newDefName, SplitDraft,
                 SplitName.Trim(), SplitActionWord.Trim(), SplitDescription.Trim(), mod, out _))
             {
                 return;
             }            host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitSaved", "Split saved: {0} (restart to apply)."), SplitName), MessageTypeDefOf.TaskCompletion, false);
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SplitSaved", "Split saved: {0} (restart to apply)."), SplitName), MessageTypeDefOf.TaskCompletion, false);
             host.ResetGiverOrderDraft();
 
             SplitName = "";
@@ -45,23 +45,23 @@ namespace OrderedWork
         private void DrawSplitMetadataEditor(Listing_Standard list)
         {
             list.Gap(UiSpacing.RowPadding);
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Metadata", "Split metadata") + ": " + MetaDefName);
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Metadata", "Split metadata") + ": " + MetaDefName);
             MetaLabel = UiFieldRow.Text(list.GetRect(26f),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMeta.Label", "Label"), MetaLabel, 86f,
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NameTip", "Name shown for the new WorkType and used to build its stable defName."));
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMeta.Label", "Label"), MetaLabel, 86f,
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.NameTip", "Name shown for the new WorkType and used to build its stable defName."));
             MetaActionWord = UiFieldRow.Text(list.GetRect(26f),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMeta.ActionWord", "Action word"), MetaActionWord, 86f,
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWordTip", "Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name."));
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMeta.ActionWord", "Action word"), MetaActionWord, 86f,
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ActionWordTip", "Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name."));
             MetaDescription = UiFieldRow.Text(list.GetRect(26f),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMeta.Description", "Description"), MetaDescription, 86f,
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMeta.Description", "Description"), MetaDescription, 86f,
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
             Rect buttons = list.GetRect(26f);
             Rect[] cells = UiFlex.Columns(buttons, UiSpacing.RowPadding, 1f, 1f);
-            if (UiButtonBar.Button(cells[0], OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SaveMetadata", "Save metadata"), true))
+            if (UiButtonBar.Button(cells[0], AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SaveMetadata", "Save metadata"), true))
             {
                 SafeSplitMergeAction(delegate { SaveSplitMetadata(); });
             }
-            if (UiButtonBar.Button(cells[1], OrderedWorkMod.ConfigText("OrderedWork.Config.Common.Cancel", "Cancel"), true))
+            if (UiButtonBar.Button(cells[1], AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Common.Cancel", "Cancel"), true))
             {
                 ResetMetadata();
             }
@@ -80,7 +80,7 @@ namespace OrderedWork
             split.ActionWord = MetaActionWord != null ? MetaActionWord.Trim() : "";
             split.Description = MetaDescription != null ? MetaDescription.Trim() : "";
             host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MetadataSaved", "Split metadata saved: {0}"), MetaDefName),
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MetadataSaved", "Split metadata saved: {0}"), MetaDefName),
                 MessageTypeDefOf.TaskCompletion, false);
             ResetMetadata();
         }
@@ -96,7 +96,7 @@ namespace OrderedWork
             }
             if (!profile.WorkTypes.TryGetValue(split.Base, out WorkTypeConfig? origin) || origin == null)
             {
-                Messages.Message(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.BaseMissing",
+                Messages.Message(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.BaseMissing",
                     "Cannot delete this split: its base WorkType is missing."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -119,7 +119,7 @@ namespace OrderedWork
             }
             profile.WorkTypes.Remove(defName);
             host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Deleted", "Split deleted and Givers returned: {0}"), defName),
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Deleted", "Split deleted and Givers returned: {0}"), defName),
                 MessageTypeDefOf.TaskCompletion, false);
             splitPendingDelete = "";
             ResetMetadata();
@@ -145,7 +145,7 @@ namespace OrderedWork
             EnsureSplitMergeDefaults();
 
             Rect originRect = list.GetRect(UiSpacing.RowHeight);
-            DrawWorkTypeSelector(originRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginWorkType", "Origin work type: "), SplitOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
+            DrawWorkTypeSelector(originRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OriginWorkType", "Origin work type: "), SplitOrigin, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
             {
                 SplitOrigin = defName;
                 SplitDraft.Clear();
@@ -154,20 +154,20 @@ namespace OrderedWork
             });
 
             Rect nameRow = list.GetRect(26f);
-            Widgets.Label(new Rect(nameRow.x, nameRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NewName", "New name"));
-            TooltipHandler.TipRegion(nameRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NameTip", "Name shown for the new WorkType and used to build its stable defName."));
+            Widgets.Label(new Rect(nameRow.x, nameRow.y, 110f, UiSpacing.ControlHeight), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.NewName", "New name"));
+            TooltipHandler.TipRegion(nameRow, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.NameTip", "Name shown for the new WorkType and used to build its stable defName."));
             SplitName = Widgets.TextField(new Rect(nameRow.x + 114f, nameRow.y, Mathf.Max(60f, nameRow.width - 114f), UiSpacing.ControlHeight), SplitName ?? "");
             Rect actionRow = list.GetRect(26f);
-            Widgets.Label(new Rect(actionRow.x, actionRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWord", "Action word"));
-            TooltipHandler.TipRegion(actionRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ActionWordTip", "Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name."));
+            Widgets.Label(new Rect(actionRow.x, actionRow.y, 110f, UiSpacing.ControlHeight), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ActionWord", "Action word"));
+            TooltipHandler.TipRegion(actionRow, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ActionWordTip", "Verb shown in action contexts for this WorkType, for example Hauling. Defaults to the name."));
             SplitActionWord = Widgets.TextField(new Rect(actionRow.x + 114f, actionRow.y, Mathf.Max(60f, actionRow.width - 114f), UiSpacing.ControlHeight), SplitActionWord ?? "");
             Rect descRow = list.GetRect(26f);
-            Widgets.Label(new Rect(descRow.x, descRow.y, 110f, UiSpacing.ControlHeight), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Description", "Description"));
-            TooltipHandler.TipRegion(descRow, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
+            Widgets.Label(new Rect(descRow.x, descRow.y, 110f, UiSpacing.ControlHeight), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Description", "Description"));
+            TooltipHandler.TipRegion(descRow, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.DescriptionTip", "Description shown in tooltips for this WorkType."));
             SplitDescription = Widgets.TextField(new Rect(descRow.x + 114f, descRow.y, Mathf.Max(60f, descRow.width - 114f), UiSpacing.ControlHeight), SplitDescription ?? "");
             if (!string.IsNullOrWhiteSpace(SplitName))
             {
-                list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DefName", "defName: {0}"), BuildSplitDefName(SplitName)));
+                list.Label(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.DefName", "defName: {0}"), BuildSplitDefName(SplitName)));
             }
 
             list.Gap(UiSpacing.Pad);
@@ -178,9 +178,9 @@ namespace OrderedWork
             Rect headerRect = list.GetRect(UiSpacing.CompactRowHeight);
             float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
             Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
-                string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
+                string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
             Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
-                string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitDest", "Split destination ({0})"), SplitDraft.Count));
+                string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SplitDest", "Split destination ({0})"), SplitDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);
             Rect left = new Rect(columnsRect.x, columnsRect.y, columnWidth, SplitMergeColumnHeight);
@@ -190,11 +190,11 @@ namespace OrderedWork
             OriginArea = left;
             DestArea = right;
 
-            DrawGiverColumn(left, originNames, draftSet, true, false, ref SplitOriginScroll, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.InSplit", "(in split)"), 1);
+            DrawGiverColumn(left, originNames, draftSet, true, false, ref SplitOriginScroll, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.InSplit", "(in split)"), 1);
             DrawGiverColumn(right, SplitDraft, draftSet, false, false, ref SplitDraftScroll, null, 2);
 
             string? warning = SplitValidationWarning();
-            DrawSplitMergeActions(list, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Add", "Add split"), warning,
+            DrawSplitMergeActions(list, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Add", "Add split"), warning,
                 delegate
                 {
                     SaveSplit();
@@ -207,7 +207,7 @@ namespace OrderedWork
                     SplitDraft.Clear();
                     SplitDraftScroll = 0f;
                     SplitDirty = false;
-                }, SplitDirty, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.AddTip", "Create a new WorkType from the selected origin Givers."));
+                }, SplitDirty, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.AddTip", "Create a new WorkType from the selected origin Givers."));
 
             HandleSplitMergeDrag();
             list.Gap(UiSpacing.Small);
@@ -220,26 +220,26 @@ namespace OrderedWork
         {
             if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(SplitOrigin) == null)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnSelectOrigin", "Select a valid origin work type.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin", "Select a valid origin work type.");
             }
             if (string.IsNullOrWhiteSpace(SplitName))
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnEnterName", "Enter a name for the new work type.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnEnterName", "Enter a name for the new work type.");
             }
             if (SplitDraft.Count == 0)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnDragOne", "Drag at least one origin giver into Split destination.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnDragOne", "Drag at least one origin giver into Split destination.");
             }
             List<WorkGiverDef> originGivers = GiversForWorkType(SplitOrigin);
-            if (!OrderedWorkMod.Settings.allowEmptyOrigin && originGivers.Count > 0 && SplitDraft.Count >= originGivers.Count)
+            if (!AbysmalOrderedWorkMod.Settings.allowEmptyOrigin && originGivers.Count > 0 && SplitDraft.Count >= originGivers.Count)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnLeaveOrigin", "This split would leave the origin empty. Leave at least one giver or enable 'Allow empty origin'.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnLeaveOrigin", "This split would leave the origin empty. Leave at least one giver or enable 'Allow empty origin'.");
             }
             foreach (string giver in SplitDraft)
             {
                 if (!GiverBelongsTo(giver, SplitOrigin))
                 {
-                    return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnGiversBelong", "Every split giver must belong to the selected origin.");
+                    return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnGiversBelong", "Every split giver must belong to the selected origin.");
                 }
             }
             return null;

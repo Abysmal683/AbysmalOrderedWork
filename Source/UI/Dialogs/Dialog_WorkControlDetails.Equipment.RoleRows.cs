@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -35,7 +35,7 @@ namespace OrderedWork.UI
                 new Rect(header.x, header.y, Mathf.Max(0f, header.width - 24f), header.height),
                 RoleLabel(role));
             TooltipHandler.TipRegion(header,
-                OrderedWorkText.T("OrderedWork.Equipment.RoleReadHint",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.RoleReadHint",
                     "Sets in this role are read top to bottom. Drag to reorder; right-click removes; + assigns another."));
             List<string>? assignedIds = GetAssignedIds(entry, role);
             List<EquipmentSet> unassigned = sets
@@ -46,10 +46,10 @@ namespace OrderedWork.UI
             {
                 Rect add = new Rect(header.xMax - 22f, header.y, 22f, UiSpacing.CompactRowHeight);
                 if (UiButtonBar.Button(add, "+", true,
-                    OrderedWorkText.T("OrderedWork.Equipment.AddSetHint", "Assign or create a set for this role.")))
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.AddSetHint", "Assign or create a set for this role.")))
                 {
                     Find.WindowStack.Add(new Dialog_EquipmentSetPicker(
-                        OrderedWorkText.T("OrderedWork.Equipment.AssignSetTitle", "Assign a set"),
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.AssignSetTitle", "Assign a set"),
                         unassigned,
                         delegate(EquipmentSet item)
                         {
@@ -137,7 +137,7 @@ namespace OrderedWork.UI
             };
             if (!EquipmentSetStore.Save(created))
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.Editor.SaveFailed",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.SaveFailed",
                     "The equipment set could not be saved."), MessageTypeDefOf.RejectInput, false);
                 return null;
             }
@@ -186,9 +186,9 @@ namespace OrderedWork.UI
             }
 
             string tooltip = role == EquipmentSetRole.WorkType
-                ? OrderedWorkText.T("OrderedWork.Equipment.WorkTypeHint",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.WorkTypeHint",
                     "Global WorkType set. Active marks the set for the pawn's current WorkType.")
-                : OrderedWorkText.T("OrderedWork.Equipment.AssignedHint",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.AssignedHint",
                     "Drag to reorder. Right-click to remove this assignment.");
             if (!string.IsNullOrWhiteSpace(suffix))
             {

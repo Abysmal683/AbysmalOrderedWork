@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Context passed to an external safe-zone rule hook.</summary>
     public sealed class SafeZoneRuleContext
@@ -153,7 +153,7 @@ namespace OrderedWork.Services
                 }
                 catch (Exception exception)
                 {
-                    Log.ErrorOnce("[Ordered Work] Safe-zone rule failed: " + exception,
+                    Log.ErrorOnce("[Abysmal Ordered Work] Safe-zone rule failed: " + exception,
                         733190 + i);
                 }
             }
@@ -181,7 +181,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] SafeZoneChanged handler failed: " + exception,
+                Log.ErrorOnce("[Abysmal Ordered Work] SafeZoneChanged handler failed: " + exception,
                     733191);
             }
         }

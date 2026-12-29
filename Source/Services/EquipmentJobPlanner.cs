@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Orchestrates plan -> concrete jobs. Apparel, primary, inventory and
@@ -41,7 +41,7 @@ namespace OrderedWork.Services
             }
 
             PathCostCache pathCosts = new PathCostCache();
-            int count = Math.Max(1, OrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
+            int count = Math.Max(1, AbysmalOrderedWorkMod.Settings?.equipmentAnchorSearchCount ?? 3);
             IntVec3 workCenter = EquipmentSearchOrigin.WorkCenterFor(pawn, sourceJob);
             if (sourceJob == null && originOverride.HasValue
                 && originOverride.Value.IsValid)

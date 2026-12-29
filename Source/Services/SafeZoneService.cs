@@ -2,15 +2,15 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Trigger kinds accepted by <see cref="SafeZoneTriggers.Notify"/>.</summary>
     public enum SafeZoneTrigger
@@ -149,25 +149,25 @@ namespace OrderedWork.Services
         private static int lastTickProcessed = -1;
         private static bool? lastSafeFeatureEnabled;
 
-        private static bool SummaryLogEnabled => OrderedWorkMod.Settings != null
-            && OrderedWorkLogRouting.SafeZoneSummaryEnabled(
-                OrderedWorkMod.Settings.logCategories);
+        private static bool SummaryLogEnabled => AbysmalOrderedWorkMod.Settings != null
+            && AbysmalOrderedWorkLogRouting.SafeZoneSummaryEnabled(
+                AbysmalOrderedWorkMod.Settings.logCategories);
 
-        private static bool VerboseLogEnabled => OrderedWorkMod.Settings != null
-            && OrderedWorkLogRouting.SafeZoneVerboseEnabled(
-                OrderedWorkMod.Settings.logCategories);
+        private static bool VerboseLogEnabled => AbysmalOrderedWorkMod.Settings != null
+            && AbysmalOrderedWorkLogRouting.SafeZoneVerboseEnabled(
+                AbysmalOrderedWorkMod.Settings.logCategories);
 
-        private static bool IsPawnEnabled(OrderedWorkGameComponent? component,
+        private static bool IsPawnEnabled(AbysmalOrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
         {
-            return OrderedWorkSettings.SafeZoneFeatureEnabled
+            return AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled
                 && SafeZoneStore.CopyEffectivePawnEnabled(component, entry,
                     mapUniqueId);
         }
 
         private static bool HasAnyEnabledSource()
         {
-            if (!OrderedWorkSettings.SafeZoneFeatureEnabled)
+            if (!AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 return false;
             }
@@ -175,7 +175,7 @@ namespace OrderedWork.Services
             {
                 return true;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return false;
@@ -225,8 +225,8 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkMod.DebugLog("[SafeZone] " + message,
-                OrderedWorkLogCategory.SafeZone);
+            AbysmalOrderedWorkMod.DebugLog("[SafeZone] " + message,
+                AbysmalOrderedWorkLogCategory.SafeZone);
         }
 
         private static void LogVerbose(string message)
@@ -235,8 +235,8 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkMod.DebugLog("[SafeZone] " + message,
-                OrderedWorkLogCategory.EquipmentVerbose);
+            AbysmalOrderedWorkMod.DebugLog("[SafeZone] " + message,
+                AbysmalOrderedWorkLogCategory.EquipmentVerbose);
         }
 
         private static string PawnName(Pawn? pawn)
@@ -309,8 +309,8 @@ namespace OrderedWork.Services
             {
                 detail += " source=" + source;
             }
-            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
-                OrderedWorkLogCategory.SafeZone);
+            AbysmalOrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                AbysmalOrderedWorkLogCategory.SafeZone);
         }
 
         private static void LogRestore(Pawn pawn, Map map, SafeZoneTrigger trigger,
@@ -330,8 +330,8 @@ namespace OrderedWork.Services
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
                 + " snapshotTick=" + snapshot.BuiltTick;
-            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
-                OrderedWorkLogCategory.SafeZone);
+            AbysmalOrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                AbysmalOrderedWorkLogCategory.SafeZone);
         }
 
         private static void LogDraftRestore(Pawn pawn, Map map, SafeZoneTrigger trigger,
@@ -351,8 +351,8 @@ namespace OrderedWork.Services
                 + " hostile=" + snapshot.HostileCount
                 + " manhunter=" + snapshot.ManhunterCount
                 + " snapshotTick=" + snapshot.BuiltTick;
-            OrderedWorkMod.DebugLog("[SafeZone] " + detail,
-                OrderedWorkLogCategory.SafeZone);
+            AbysmalOrderedWorkMod.DebugLog("[SafeZone] " + detail,
+                AbysmalOrderedWorkLogCategory.SafeZone);
         }
 
         private static string ThreatDiagnostics(InternalResult result)

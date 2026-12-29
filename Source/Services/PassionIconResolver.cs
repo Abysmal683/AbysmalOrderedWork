@@ -2,7 +2,7 @@ using System;
 using RimWorld;
 using UnityEngine;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional VSE/Alpha Skills textures. The caller owns fallback drawing when a

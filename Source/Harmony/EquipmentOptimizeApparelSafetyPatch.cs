@@ -3,7 +3,7 @@ using System.Linq;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     /// <summary>
     /// Compatibility guard for apparel queries that can contain a book or

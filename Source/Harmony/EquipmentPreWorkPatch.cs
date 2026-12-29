@@ -1,11 +1,11 @@
 using System;
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     [HarmonyPatch(typeof(Pawn_JobTracker), nameof(Pawn_JobTracker.StartJob))]
     internal static class EquipmentPreWorkPatch
@@ -112,7 +112,7 @@ namespace OrderedWork.Harmony
                 }
                 catch (Exception exception)
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][PostWork] "
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PostWork] "
                         + "NoteWorkEnded failed pawn="
                         + (pawn?.LabelShort ?? "?")
                         + " error=" + exception.GetType().Name + ": "

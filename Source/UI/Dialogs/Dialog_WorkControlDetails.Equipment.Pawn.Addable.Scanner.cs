@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -94,7 +94,7 @@ namespace OrderedWork.UI
         private List<AddableCandidate> GetRequiredGroupCandidates(
             EquipmentEffectivePlan? plan, int tick)
         {
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             string target = RequiredAddableTargetGroupId(entry) ?? "";
             string cacheKey = "requiredGroup|" + target + "|" + (int)EffectiveAddableCategory()
                 + "|" + (entry?.orderVersion ?? -1);

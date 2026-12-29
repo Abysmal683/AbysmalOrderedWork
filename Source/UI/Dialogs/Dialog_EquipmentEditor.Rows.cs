@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -72,21 +72,21 @@ namespace OrderedWork.UI
             switch (evaluation.Color)
             {
                 case EquipmentCandidateColor.Green:
-                    line = T("OrderedWork.Equipment.Editor.AvailableAdd", "Can be added");
+                    line = T("AbysmalOrderedWork.Equipment.Editor.AvailableAdd", "Can be added");
                     break;
                 case EquipmentCandidateColor.Blue:
-                    line = T("OrderedWork.Equipment.Editor.AvailableFallback", "Would be a fallback");
+                    line = T("AbysmalOrderedWork.Equipment.Editor.AvailableFallback", "Would be a fallback");
                     if (!string.IsNullOrWhiteSpace(evaluation.Blocker))
                     {
-                        line += "\n" + T("OrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
+                        line += "\n" + T("AbysmalOrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
                             + DefLabel(evaluation.Blocker);
                     }
                     break;
                 case EquipmentCandidateColor.Yellow:
-                    line = T("OrderedWork.Equipment.Editor.AvailableBlocked", "Blocked by the current set");
+                    line = T("AbysmalOrderedWork.Equipment.Editor.AvailableBlocked", "Blocked by the current set");
                     if (!string.IsNullOrWhiteSpace(evaluation.Blocker))
                     {
-                        line += "\n" + T("OrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
+                        line += "\n" + T("AbysmalOrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
                             + DefLabel(evaluation.Blocker);
                     }
                     break;
@@ -201,25 +201,25 @@ namespace OrderedWork.UI
         private static void DrawPrimaryBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.Primary", "Primary"), UiColors.CompareBlue);
+                T("AbysmalOrderedWork.Equipment.Editor.Primary", "Primary"), UiColors.CompareBlue);
         }
 
         private static void DrawBlockedBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.BlockedBy", "Blocked by"), UiColors.PreviewWarningFill);
+                T("AbysmalOrderedWork.Equipment.Editor.BlockedBy", "Blocked by"), UiColors.PreviewWarningFill);
         }
 
         private static void DrawSubstituteBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
+                T("AbysmalOrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
         }
 
         private static void DrawReservedBadge(Rect row, string? defName, float rightPadding)
         {
             DrawCornerBadge(row, defName, rightPadding,
-                T("OrderedWork.Equipment.Editor.ReservedBy", "Reserved by"), UiColors.PreviewWarningFill);
+                T("AbysmalOrderedWork.Equipment.Editor.ReservedBy", "Reserved by"), UiColors.PreviewWarningFill);
         }
 
         private static void DrawCellCornerBadge(Rect cell, string? defName, string label, Color background)
@@ -296,8 +296,8 @@ namespace OrderedWork.UI
             }
 
             string line = color == UiColors.SelectionGreen
-                ? T("OrderedWork.Equipment.Editor.PieceEquipped", "Equipped")
-                : T("OrderedWork.Equipment.Editor.PieceFallback", "Fallback");
+                ? T("AbysmalOrderedWork.Equipment.Editor.PieceEquipped", "Equipped")
+                : T("AbysmalOrderedWork.Equipment.Editor.PieceFallback", "Fallback");
             return (tooltip ?? "") + "\n" + line;
         }
     }

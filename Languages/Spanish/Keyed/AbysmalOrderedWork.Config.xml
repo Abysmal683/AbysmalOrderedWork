@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <AbysmalOrderedWork.Config.General.Version>Versión del mod: {0}</AbysmalOrderedWork.Config.General.Version>
+  <AbysmalOrderedWork.Config.General.AutoRecommend>Recomendar automáticamente en colonias nuevas</AbysmalOrderedWork.Config.General.AutoRecommend>
+  <AbysmalOrderedWork.Config.General.AutoRecommendTip>Activado: las colonias nuevas o por defecto y los peones nuevos reciben una recomendación de habilidades. Desactivado: se copia el orden vanilla actual; el botón Recomendar de arriba sigue funcionando.</AbysmalOrderedWork.Config.General.AutoRecommendTip>
+  <AbysmalOrderedWork.Config.General.KeepDestroyed>Conservar órdenes de peones destruidos</AbysmalOrderedWork.Config.General.KeepDestroyed>
+  <AbysmalOrderedWork.Config.General.KeepDestroyedTip>Desactivado: elimina la entrada cuando el juego ya no recuerda al peón. Activado: la conserva para mods que pueden devolver peones eliminados.</AbysmalOrderedWork.Config.General.KeepDestroyedTip>
+  <AbysmalOrderedWork.Config.General.DiagnosticsSection>Diagnóstico</AbysmalOrderedWork.Config.General.DiagnosticsSection>
+  <AbysmalOrderedWork.Config.General.DenseInfo>Prueba técnica: escribe rango denso 1..N en los colonos libres y registra el resultado.</AbysmalOrderedWork.Config.General.DenseInfo>
+  <AbysmalOrderedWork.Config.General.LoadColony>Carga una colonia para ejecutar la prueba de rango denso.</AbysmalOrderedWork.Config.General.LoadColony>
+  <AbysmalOrderedWork.Config.General.DenseButton>Probar rango denso en colonos (log)</AbysmalOrderedWork.Config.General.DenseButton>
+  <AbysmalOrderedWork.Config.General.DenseButtonTip>Ejecuta la prueba técnica de rango denso.</AbysmalOrderedWork.Config.General.DenseButtonTip>
+  <AbysmalOrderedWork.Config.General.DangerSection>Zona de peligro</AbysmalOrderedWork.Config.General.DangerSection>
+  <AbysmalOrderedWork.Config.General.ResetInfo>Reinicia toda la configuración del mod en todas las pestañas sin tocar las prioridades 1..N de los peones.</AbysmalOrderedWork.Config.General.ResetInfo>
+  <AbysmalOrderedWork.Config.General.ResetButton>Reiniciar toda la configuración</AbysmalOrderedWork.Config.General.ResetButton>
+  <AbysmalOrderedWork.Config.General.ResetTip>Reinicia toda la configuración de Abysmal Ordered Work en todas las pestañas de ajustes.</AbysmalOrderedWork.Config.General.ResetTip>
+  <AbysmalOrderedWork.Config.General.ResetConfirmInfo>Esto reinicia toda la configuración del mod en todas las pestañas: limpia ajustes de UI, colores, toggles, pesos de pasiones y borradores, y reconstruye el perfil activo desde reference.json. No elimina los demás archivos de perfil, pending ni referencia. Las prioridades de trabajo de los peones no se tocan.</AbysmalOrderedWork.Config.General.ResetConfirmInfo>
+  <AbysmalOrderedWork.Config.General.ResetConfirm>Confirmar reinicio total</AbysmalOrderedWork.Config.General.ResetConfirm>
+  <AbysmalOrderedWork.Config.General.ResetConfirmTip>Confirma el reinicio completo de la configuración del mod en todas las pestañas.</AbysmalOrderedWork.Config.General.ResetConfirmTip>
+  <AbysmalOrderedWork.Config.General.CancelReset>Cancelar reinicio</AbysmalOrderedWork.Config.General.CancelReset>
+  <AbysmalOrderedWork.Config.General.CancelResetTip>Cancela el reinicio pendiente.</AbysmalOrderedWork.Config.General.CancelResetTip>
+  <AbysmalOrderedWork.Config.General.BackupWarning>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</AbysmalOrderedWork.Config.General.BackupWarning>
+  <AbysmalOrderedWork.Config.Rules.SplitNotice>La división copia etiquetas de trabajo, habilidades, etapas de vida y disponibilidad mecánica.</AbysmalOrderedWork.Config.Rules.SplitNotice>
+  <AbysmalOrderedWork.Config.Rules.WorkOrderSection>Tipos de trabajo y orden</AbysmalOrderedWork.Config.Rules.WorkOrderSection>
+  <AbysmalOrderedWork.Config.Rules.WorkOrderInfo>Orden de tipos de trabajo (arriba = primero). Arrastra las filas para reordenar:</AbysmalOrderedWork.Config.Rules.WorkOrderInfo>
+  <AbysmalOrderedWork.Config.Rules.Changed>Modificado</AbysmalOrderedWork.Config.Rules.Changed>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrder>Aplicar orden de trabajo</AbysmalOrderedWork.Config.Rules.ApplyWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip>Aplica los tipos de trabajo reordenados.</AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges>No hay cambios de orden para aplicar.</AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrder>Cancelar orden de trabajo</AbysmalOrderedWork.Config.Rules.CancelWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip>Descarta el borrador del orden de trabajo.</AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges>No hay cambios de orden para cancelar.</AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Rules.PinsSection>Fijados de recomendación</AbysmalOrderedWork.Config.Rules.PinsSection>
+  <AbysmalOrderedWork.Config.Rules.PrioritizePassion>Priorizar pasión de nivel bajo sobre trabajo sin habilidad</AbysmalOrderedWork.Config.Rules.PrioritizePassion>
+  <AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>Activado: una habilidad baja con pasión menor o mayor puede quedar por encima de un tipo de trabajo sin habilidad relevante. Desactivado: solo deciden el nivel y la prioridad natural.</AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>
+  <AbysmalOrderedWork.Config.Rules.PinsInfo>Fijados automáticos de recomendación (arriba = primero). Arrastra para reordenar:</AbysmalOrderedWork.Config.Rules.PinsInfo>
+  <AbysmalOrderedWork.Config.Rules.AddPin>Añadir fijado de recomendación</AbysmalOrderedWork.Config.Rules.AddPin>
+  <AbysmalOrderedWork.Config.Rules.AddPinTitle>Añadir fijado de recomendación</AbysmalOrderedWork.Config.Rules.AddPinTitle>
+  <AbysmalOrderedWork.Config.Rules.DefaultPinsTip>Fijados por defecto: Paciente, Paciente en cama, Bombero. Los fijados son globales y se aplican en este orden antes de puntuar.</AbysmalOrderedWork.Config.Rules.DefaultPinsTip>
+  <AbysmalOrderedWork.Config.Rules.WeightsSection>Pesos de pasión para recomendaciones</AbysmalOrderedWork.Config.Rules.WeightsSection>
+  <AbysmalOrderedWork.Config.Rules.SplitMergeSection>Dividir / Fusionar / Ordenar</AbysmalOrderedWork.Config.Rules.SplitMergeSection>
+  <AbysmalOrderedWork.Config.Rules.AllowEmpty>Permitir origen vacío (todas las reglas)</AbysmalOrderedWork.Config.Rules.AllowEmpty>
+  <AbysmalOrderedWork.Config.Rules.AllowEmptyTip>Se aplica a Dividir y Fusionar. Los orígenes vanilla se ocultan; las divisiones se eliminan. Desactívalo para exigir al menos un WorkGiver en el origen.</AbysmalOrderedWork.Config.Rules.AllowEmptyTip>
+  <AbysmalOrderedWork.Config.Rules.NoDelete>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</AbysmalOrderedWork.Config.Rules.NoDelete>
+  <AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de este tipo de trabajo. Usa Restablecer colores de tipos de trabajo para restaurar los colores predeterminados.</AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>
+  <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>Restablecer colores de tipos de trabajo</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>
+  <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restaura todos los colores de tipos de trabajo a su color predeterminado.</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>
+  <AbysmalOrderedWork.Config.Rules.SkillTintSection>Colores de capacidad de habilidad</AbysmalOrderedWork.Config.Rules.SkillTintSection>
+  <AbysmalOrderedWork.Config.Rules.SkillTintInfo>Colores de borde de habilidad/pasión en Work Control y Work Panel. Haz clic en una muestra (izquierdo o derecho) para elegir su color. Usa Restablecer colores de capacidad de habilidad para restaurar los predeterminados. Los cambios se aplican en vivo.</AbysmalOrderedWork.Config.Rules.SkillTintInfo>
+  <AbysmalOrderedWork.Config.Rules.SkillTintLowest>Mínimo</AbysmalOrderedWork.Config.Rules.SkillTintLowest>
+  <AbysmalOrderedWork.Config.Rules.SkillTintLow>Bajo</AbysmalOrderedWork.Config.Rules.SkillTintLow>
+  <AbysmalOrderedWork.Config.Rules.SkillTintMid>Medio</AbysmalOrderedWork.Config.Rules.SkillTintMid>
+  <AbysmalOrderedWork.Config.Rules.SkillTintHigh>Alto</AbysmalOrderedWork.Config.Rules.SkillTintHigh>
+  <AbysmalOrderedWork.Config.Rules.SkillTintAboveCap>Por encima del límite</AbysmalOrderedWork.Config.Rules.SkillTintAboveCap>
+  <AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de este tramo. Usa Restablecer colores de capacidad de habilidad para restaurar los predeterminados.</AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>
+  <AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>Restablecer colores de capacidad de habilidad</AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>
+  <AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>Restaura todos los colores de capacidad de habilidad a su color predeterminado.</AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>
+  <AbysmalOrderedWork.Config.Profiles.Info>Perfiles JSON globales (los cambios pendientes se aplican al reiniciar):</AbysmalOrderedWork.Config.Profiles.Info>
+  <AbysmalOrderedWork.Config.Profiles.ListError>No se pudieron listar los perfiles: {0}</AbysmalOrderedWork.Config.Profiles.ListError>
+  <AbysmalOrderedWork.Config.Profiles.Selected>Seleccionado {0}. Se aplicará al próximo arranque.</AbysmalOrderedWork.Config.Profiles.Selected>
+  <AbysmalOrderedWork.Config.Profiles.SaveAs>Guardar como</AbysmalOrderedWork.Config.Profiles.SaveAs>
+  <AbysmalOrderedWork.Config.Profiles.SaveCurrent>Guardar actual como perfil</AbysmalOrderedWork.Config.Profiles.SaveCurrent>
+  <AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>Guarda el perfil activo como JSON.</AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>
+  <AbysmalOrderedWork.Config.Profiles.WritePending>Escribir pendiente del perfil activo</AbysmalOrderedWork.Config.Profiles.WritePending>
+  <AbysmalOrderedWork.Config.Profiles.WritePendingTip>Escribe los cambios pendientes del perfil activo.</AbysmalOrderedWork.Config.Profiles.WritePendingTip>
+  <AbysmalOrderedWork.Config.Profiles.WrotePending>Se escribió {0}.pending.json. Se aplicará al próximo arranque.</AbysmalOrderedWork.Config.Profiles.WrotePending>
+  <AbysmalOrderedWork.Config.Profiles.FailedPending>No se pudo escribir el perfil pendiente.</AbysmalOrderedWork.Config.Profiles.FailedPending>
+  <AbysmalOrderedWork.Config.Profiles.Reference>Referencia: {0}</AbysmalOrderedWork.Config.Profiles.Reference>
+  <AbysmalOrderedWork.Config.Order.SelectPrompt>Elige un tipo de trabajo para comparar el orden de sus WorkGivers.</AbysmalOrderedWork.Config.Order.SelectPrompt>
+  <AbysmalOrderedWork.Config.Order.NotInProfile>El tipo de trabajo seleccionado no está en el perfil activo.</AbysmalOrderedWork.Config.Order.NotInProfile>
+  <AbysmalOrderedWork.Config.Order.Header>Orden de WorkGivers — {0}: origen = referencia, destino = borrador.</AbysmalOrderedWork.Config.Order.Header>
+  <AbysmalOrderedWork.Config.Order.Origin>Origen (última aplicación)</AbysmalOrderedWork.Config.Order.Origin>
+  <AbysmalOrderedWork.Config.Order.Destination>Destino (actual)</AbysmalOrderedWork.Config.Order.Destination>
+  <AbysmalOrderedWork.Config.Order.Apply>Aplicar orden de WorkGivers</AbysmalOrderedWork.Config.Order.Apply>
+  <AbysmalOrderedWork.Config.Order.Cancel>Cancelar orden de WorkGivers</AbysmalOrderedWork.Config.Order.Cancel>
+  <AbysmalOrderedWork.Config.Order.Info>Orden de WorkGivers: elige un tipo de trabajo y arrastra la lista de destino. Arriba = primero.</AbysmalOrderedWork.Config.Order.Info>
+  <AbysmalOrderedWork.Config.Order.WorkType>Tipo de trabajo: </AbysmalOrderedWork.Config.Order.WorkType>
+  <AbysmalOrderedWork.Config.Order.SelectWorkType>Seleccionar tipo de trabajo</AbysmalOrderedWork.Config.Order.SelectWorkType>
+  <AbysmalOrderedWork.Config.GiverOrder.Applied>Orden de WorkGivers de {0} aplicado.</AbysmalOrderedWork.Config.GiverOrder.Applied>
+  <AbysmalOrderedWork.Config.GiverOrder.Saved>Orden de WorkGivers guardado para {0}.</AbysmalOrderedWork.Config.GiverOrder.Saved>
+  <AbysmalOrderedWork.Config.Helpers.WorkGivers>WorkGivers:</AbysmalOrderedWork.Config.Helpers.WorkGivers>
+  <AbysmalOrderedWork.Config.Helpers.WorkType>Tipo de trabajo: </AbysmalOrderedWork.Config.Helpers.WorkType>
+  <AbysmalOrderedWork.Config.Helpers.OrderApplied>Orden de tipos de trabajo aplicado.</AbysmalOrderedWork.Config.Helpers.OrderApplied>
+  <AbysmalOrderedWork.Config.SplitMeta.Label>Etiqueta</AbysmalOrderedWork.Config.SplitMeta.Label>
+  <AbysmalOrderedWork.Config.SplitMeta.Description>Descripción</AbysmalOrderedWork.Config.SplitMeta.Description>
+  <AbysmalOrderedWork.Config.SplitMerge.Info>Editor Dividir / Fusionar / Ordenar. Los borradores son temporales; las entradas guardadas se aplican al reiniciar.</AbysmalOrderedWork.Config.SplitMerge.Info>
+  <AbysmalOrderedWork.Config.SplitMerge.Tip>Consejo: la rueda desplaza la columna bajo el puntero; Mayús+rueda desplaza en horizontal con retorno vertical; fuera de las columnas desplaza los ajustes.</AbysmalOrderedWork.Config.SplitMerge.Tip>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitTab>Dividir</AbysmalOrderedWork.Config.SplitMerge.SplitTab>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeTab>Fusionar</AbysmalOrderedWork.Config.SplitMerge.MergeTab>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderTab>Ordenar</AbysmalOrderedWork.Config.SplitMerge.OrderTab>
+  <AbysmalOrderedWork.Config.SplitMerge.OriginWorkType>Tipo de trabajo origen: </AbysmalOrderedWork.Config.SplitMerge.OriginWorkType>
+  <AbysmalOrderedWork.Config.SplitMerge.Origin>Origen: </AbysmalOrderedWork.Config.SplitMerge.Origin>
+  <AbysmalOrderedWork.Config.SplitMerge.Target>Destino: </AbysmalOrderedWork.Config.SplitMerge.Target>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectOrigin>Seleccionar tipo de trabajo origen</AbysmalOrderedWork.Config.SplitMerge.SelectOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectTarget>Seleccionar destino de fusión</AbysmalOrderedWork.Config.SplitMerge.SelectTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.NewName>Nombre nuevo</AbysmalOrderedWork.Config.SplitMerge.NewName>
+  <AbysmalOrderedWork.Config.SplitMerge.Description>Descripción</AbysmalOrderedWork.Config.SplitMerge.Description>
+  <AbysmalOrderedWork.Config.SplitMerge.DefName>defName: {0}</AbysmalOrderedWork.Config.SplitMerge.DefName>
+  <AbysmalOrderedWork.Config.SplitMerge.OriginGivers>WorkGivers de origen ({0})</AbysmalOrderedWork.Config.SplitMerge.OriginGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitDest>Destino de la división ({0})</AbysmalOrderedWork.Config.SplitMerge.SplitDest>
+  <AbysmalOrderedWork.Config.SplitMerge.InSplit>(en división)</AbysmalOrderedWork.Config.SplitMerge.InSplit>
+  <AbysmalOrderedWork.Config.SplitMerge.Add>Añadir división</AbysmalOrderedWork.Config.SplitMerge.Add>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeDest>Destino ({0} fijos + {1} entrantes)</AbysmalOrderedWork.Config.SplitMerge.MergeDest>
+  <AbysmalOrderedWork.Config.SplitMerge.InMerge>(en fusión)</AbysmalOrderedWork.Config.SplitMerge.InMerge>
+  <AbysmalOrderedWork.Config.SplitMerge.Drop>Suelta "{0}" en la posición de destino {1}.</AbysmalOrderedWork.Config.SplitMerge.Drop>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSelected>Fusionar seleccionados</AbysmalOrderedWork.Config.SplitMerge.MergeSelected>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeAll>Fusionar todo</AbysmalOrderedWork.Config.SplitMerge.MergeAll>
+  <AbysmalOrderedWork.Config.SplitMerge.CancelDraft>Cancelar borrador</AbysmalOrderedWork.Config.SplitMerge.CancelDraft>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningSelected>Fusionar seleccionados: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningSelected>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningAll>Fusionar todo: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningAll>
+  <AbysmalOrderedWork.Config.SplitMerge.NoGivers>No hay WorkGivers en este tipo de trabajo.</AbysmalOrderedWork.Config.SplitMerge.NoGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.DragOrigin>Arrastra aquí los WorkGivers de origen.</AbysmalOrderedWork.Config.SplitMerge.DragOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.DragTarget>Selecciona un destino y arrastra aquí los WorkGivers de origen.</AbysmalOrderedWork.Config.SplitMerge.DragTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.Fixed>(fijo)</AbysmalOrderedWork.Config.SplitMerge.Fixed>
+  <AbysmalOrderedWork.Config.SplitMerge.WarningPrefix>Aviso: {0}</AbysmalOrderedWork.Config.SplitMerge.WarningPrefix>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin>Selecciona un tipo de trabajo origen válido.</AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnEnterName>Escribe un nombre para el nuevo tipo de trabajo.</AbysmalOrderedWork.Config.SplitMerge.WarnEnterName>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDragOne>Arrastra al menos un WorkGiver de origen al destino de la división.</AbysmalOrderedWork.Config.SplitMerge.WarnDragOne>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnLeaveOrigin>Esta división dejaría el origen vacío. Deja al menos un WorkGiver o activa "Permitir origen vacío".</AbysmalOrderedWork.Config.SplitMerge.WarnLeaveOrigin>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnGiversBelong>Todos los WorkGivers de la división deben pertenecer al origen seleccionado.</AbysmalOrderedWork.Config.SplitMerge.WarnGiversBelong>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDifferentTarget>Selecciona un tipo de trabajo destino diferente.</AbysmalOrderedWork.Config.SplitMerge.WarnDifferentTarget>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnTargetDifferent>El destino debe ser un tipo de trabajo diferente.</AbysmalOrderedWork.Config.SplitMerge.WarnTargetDifferent>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnNoGivers>El tipo de trabajo origen no tiene WorkGivers para mover.</AbysmalOrderedWork.Config.SplitMerge.WarnNoGivers>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeAllEmpty>Fusionar todo dejaría el origen vacío. Activa "Permitir origen vacío" para confirmar.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeAllEmpty>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnDragMerge>Arrastra al menos un WorkGiver de origen al destino de la fusión.</AbysmalOrderedWork.Config.SplitMerge.WarnDragMerge>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty>Fusionar seleccionados dejaría el origen vacío. Activa "Permitir origen vacío" para confirmar.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty>
+  <AbysmalOrderedWork.Config.SplitMerge.WarnMergeGiversBelong>Todos los WorkGivers de la fusión deben pertenecer al origen seleccionado.</AbysmalOrderedWork.Config.SplitMerge.WarnMergeGiversBelong>
+  <AbysmalOrderedWork.Config.SplitMerge.SelectMarker>(seleccionar)</AbysmalOrderedWork.Config.SplitMerge.SelectMarker>
+  <AbysmalOrderedWork.Config.SplitMerge.SplitSaved>División guardada: {0} (reinicia para aplicar).</AbysmalOrderedWork.Config.SplitMerge.SplitSaved>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSaved>Fusión guardada para {0} (reinicia para aplicar).</AbysmalOrderedWork.Config.SplitMerge.MergeSaved>
+  <AbysmalOrderedWork.Config.SettingsTab.General>General</AbysmalOrderedWork.Config.SettingsTab.General>
+  <AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>Equipo</AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>
+  <AbysmalOrderedWork.Config.SettingsTab.WorkType>WorkType</AbysmalOrderedWork.Config.SettingsTab.WorkType>
+  <AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>Foco</AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>
+  <AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>Zonas</AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>
+  <AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>Avanzado</AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Section>Planificador / Foco</AbysmalOrderedWork.Config.SchedulerFocus.Section>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Note>Los preajustes de horario y los editores de foco por hora siguen en la pestaña Horario de los detalles del peón y en sus propios paneles.</AbysmalOrderedWork.Config.SchedulerFocus.Note>
+  <AbysmalOrderedWork.Config.SchedulerFocus.Inactive>La planificación de foco está desactivada. Los planes de foco y preajustes guardados se conservan, pero el foco por hora no se aplica y los módulos de Foco de Horario se ocultan.</AbysmalOrderedWork.Config.SchedulerFocus.Inactive>
+  <AbysmalOrderedWork.Config.Diagnostics.VerboseHint>El diagnóstico detallado añade salida detallada de equipo y de zonas seguras por peón a Player.log; actívalo solo al diagnosticar.</AbysmalOrderedWork.Config.Diagnostics.VerboseHint>
+  <AbysmalOrderedWork.Config.WorkTab.ViewDraw>Vista: Dibujo</AbysmalOrderedWork.Config.WorkTab.ViewDraw>
+  <AbysmalOrderedWork.Config.WorkTab.OpenTip>Abrir Work Control (vista Dibujo)</AbysmalOrderedWork.Config.WorkTab.OpenTip>
+  <AbysmalOrderedWork.Config.WorkTab.Priority>Prioridad {0} de {1} (por encima del 4 vanilla)</AbysmalOrderedWork.Config.WorkTab.Priority>
+  <AbysmalOrderedWork.Config.Reset.ConfigReset>Configuración de Abysmal Ordered Work reiniciada.</AbysmalOrderedWork.Config.Reset.ConfigReset>
+  <AbysmalOrderedWork.Config.General.Unknown>desconocido</AbysmalOrderedWork.Config.General.Unknown>
+  <AbysmalOrderedWork.Config.Profiles.Saved>Guardado {0}.json</AbysmalOrderedWork.Config.Profiles.Saved>
+  <AbysmalOrderedWork.Config.Profiles.FailedSave>No se pudo guardar {0}.json</AbysmalOrderedWork.Config.Profiles.FailedSave>
+  <AbysmalOrderedWork.Config.General.LogCategories>Categorías de log (Player.log):</AbysmalOrderedWork.Config.General.LogCategories>
+  <AbysmalOrderedWork.Config.General.LogWorkControl>Work Control</AbysmalOrderedWork.Config.General.LogWorkControl>
+  <AbysmalOrderedWork.Config.General.LogSchedule>Horario / foco</AbysmalOrderedWork.Config.General.LogSchedule>
+  <AbysmalOrderedWork.Config.General.LogStores>Stores</AbysmalOrderedWork.Config.General.LogStores>
+  <AbysmalOrderedWork.Config.General.LogPassion>Pasión / VSE</AbysmalOrderedWork.Config.General.LogPassion>
+  <AbysmalOrderedWork.Config.General.LogEquipment>Equipo (ciclo de vida)</AbysmalOrderedWork.Config.General.LogEquipment>
+  <AbysmalOrderedWork.Config.General.LogEquipmentTip>Registra decisiones de equipo, trabajos de vestido en cola, restauraciones, cancelaciones, limpieza/PUAH y fallos (una línea resumen por decisión).</AbysmalOrderedWork.Config.General.LogEquipmentTip>
+  <AbysmalOrderedWork.Config.General.LogEquipmentSearch>Equipo búsqueda / anclas</AbysmalOrderedWork.Config.General.LogEquipmentSearch>
+  <AbysmalOrderedWork.Config.General.LogEquipmentSearchTip>Registra resúmenes de selección de anclas y decisiones de búsqueda (limitado, sin spam por candidato).</AbysmalOrderedWork.Config.General.LogEquipmentSearchTip>
+  <AbysmalOrderedWork.Config.General.LogEquipmentVerbose>Equipo diagnóstico detallado</AbysmalOrderedWork.Config.General.LogEquipmentVerbose>
+  <AbysmalOrderedWork.Config.General.LogEquipmentVerboseTip>Registra sondas de candidatos, omisiones por peón, detalles del plan y diagnóstico detallado de zonas seguras por peón. Desactivado por defecto.</AbysmalOrderedWork.Config.General.LogEquipmentVerboseTip>
+  <AbysmalOrderedWork.Config.General.LogConfig>Config mod</AbysmalOrderedWork.Config.General.LogConfig>
+  <AbysmalOrderedWork.Config.General.LogHarmony>Harmony</AbysmalOrderedWork.Config.General.LogHarmony>
+  <AbysmalOrderedWork.Config.SplitMerge.ApplyFailed>No se pudo aplicar Dividir/Fusionar. Guarda la partida, reinicia RimWorld e inténtalo de nuevo.</AbysmalOrderedWork.Config.SplitMerge.ApplyFailed>
+  <AbysmalOrderedWork.Config.SplitMerge.NoSplits>Aún no hay divisiones creadas.</AbysmalOrderedWork.Config.SplitMerge.NoSplits>
+  <AbysmalOrderedWork.Config.SplitMerge.Splits>Divisiones existentes</AbysmalOrderedWork.Config.SplitMerge.Splits>
+  <AbysmalOrderedWork.Config.SplitMerge.Edit>Editar</AbysmalOrderedWork.Config.SplitMerge.Edit>
+  <AbysmalOrderedWork.Config.SplitMerge.ConfirmDelete>Confirmar</AbysmalOrderedWork.Config.SplitMerge.ConfirmDelete>
+  <AbysmalOrderedWork.Config.SplitMerge.Metadata>Metadatos de la división</AbysmalOrderedWork.Config.SplitMerge.Metadata>
+  <AbysmalOrderedWork.Config.SplitMerge.SaveMetadata>Guardar metadatos</AbysmalOrderedWork.Config.SplitMerge.SaveMetadata>
+  <AbysmalOrderedWork.Config.SplitMerge.MetadataSaved>Metadatos de la división guardados: {0}</AbysmalOrderedWork.Config.SplitMerge.MetadataSaved>
+  <AbysmalOrderedWork.Config.SplitMerge.BaseMissing>No se puede eliminar esta división: falta su tipo de trabajo base.</AbysmalOrderedWork.Config.SplitMerge.BaseMissing>
+  <AbysmalOrderedWork.Config.SplitMerge.Deleted>División eliminada y WorkGivers devueltos: {0}</AbysmalOrderedWork.Config.SplitMerge.Deleted>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeNone>No hay tipos de trabajo con diferencias de WorkGivers.</AbysmalOrderedWork.Config.SplitMerge.MergeNone>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeCandidates>Conciliación de WorkGivers contra la referencia vanilla</AbysmalOrderedWork.Config.SplitMerge.MergeCandidates>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeMissing>faltan: {0}</AbysmalOrderedWork.Config.SplitMerge.MergeMissing>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeExtra>sobran: {0}</AbysmalOrderedWork.Config.SplitMerge.MergeExtra>
+  <AbysmalOrderedWork.Config.SplitMerge.Select>Seleccionar</AbysmalOrderedWork.Config.SplitMerge.Select>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderNone>No hay tipos de trabajo con WorkGivers desordenados.</AbysmalOrderedWork.Config.SplitMerge.OrderNone>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderCandidates>Tipos de trabajo con WorkGivers desordenados</AbysmalOrderedWork.Config.SplitMerge.OrderCandidates>
+  <AbysmalOrderedWork.Config.Common.Delete>Eliminar</AbysmalOrderedWork.Config.Common.Delete>
+  <AbysmalOrderedWork.Config.Common.Cancel>Cancelar</AbysmalOrderedWork.Config.Common.Cancel>
+  <AbysmalOrderedWork.Config.Order.NoSelectionWarning>Selecciona un tipo de trabajo con WorkGivers desordenados.</AbysmalOrderedWork.Config.Order.NoSelectionWarning>
+  <AbysmalOrderedWork.Config.Order.ReorderWarning>Aplicar solo reordena los WorkGivers existentes.</AbysmalOrderedWork.Config.Order.ReorderWarning>
+  <AbysmalOrderedWork.Config.Rules.AllowEmptyBlocked>No se puede desactivar el origen vacío: {0} tipos de trabajo no tienen WorkGivers. Restáuralos primero.</AbysmalOrderedWork.Config.Rules.AllowEmptyBlocked>
+  <AbysmalOrderedWork.Config.SplitMerge.GiversSuffix>WorkGivers</AbysmalOrderedWork.Config.SplitMerge.GiversSuffix>
+  <AbysmalOrderedWork.Config.SplitMerge.ActionWord>Palabra de acción</AbysmalOrderedWork.Config.SplitMerge.ActionWord>
+  <AbysmalOrderedWork.Config.SplitMerge.ActionWordTip>Verbo que se muestra en contextos de acción para este tipo de trabajo, por ejemplo Transportar. Si se deja vacío, usa el nombre.</AbysmalOrderedWork.Config.SplitMerge.ActionWordTip>
+  <AbysmalOrderedWork.Config.SplitMerge.NameTip>Nombre del nuevo tipo de trabajo; también se usa para generar su defName estable.</AbysmalOrderedWork.Config.SplitMerge.NameTip>
+  <AbysmalOrderedWork.Config.SplitMerge.DescriptionTip>Descripción que se muestra en los tooltips de este tipo de trabajo.</AbysmalOrderedWork.Config.SplitMerge.DescriptionTip>
+  <AbysmalOrderedWork.Config.SplitMerge.Revert>Revertir</AbysmalOrderedWork.Config.SplitMerge.Revert>
+  <AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert>Confirmar</AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeReverted>Fusión revertida para {0}.</AbysmalOrderedWork.Config.SplitMerge.MergeReverted>
+  <AbysmalOrderedWork.Config.SplitMerge.OrderReverted>Orden de Givers restaurado para {0}.</AbysmalOrderedWork.Config.SplitMerge.OrderReverted>
+  <AbysmalOrderedWork.Config.SplitMeta.ActionWord>Palabra de acción</AbysmalOrderedWork.Config.SplitMeta.ActionWord>
+  <AbysmalOrderedWork.Config.SplitMerge.AddTip>Crea un nuevo tipo de trabajo con los Givers de origen seleccionados.</AbysmalOrderedWork.Config.SplitMerge.AddTip>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeSelectedTip>Mueve los Givers de origen seleccionados al destino.</AbysmalOrderedWork.Config.SplitMerge.MergeSelectedTip>
+  <AbysmalOrderedWork.Config.SplitMerge.MergeAllTip>Mueve todos los Givers de origen al destino.</AbysmalOrderedWork.Config.SplitMerge.MergeAllTip>
+  <AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip>Borra solo el borrador no guardado.</AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip>
+  <AbysmalOrderedWork.Config.Rules.HiddenSuffix>oculto</AbysmalOrderedWork.Config.Rules.HiddenSuffix>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrder>Restaurar orden de referencia</AbysmalOrderedWork.Config.Rules.RestoreWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip>Restaura el orden y la visibilidad de los WorkTypes desde reference.json.</AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.OrderRestored>Orden y visibilidad de los WorkTypes restaurados desde la referencia.</AbysmalOrderedWork.Config.Rules.OrderRestored>
+  <AbysmalOrderedWork.Config.Rules.HiddenHint>Clic derecho en una fila de WorkType para ocultarlo o mostrarlo. Los WorkTypes ocultos siguen activos pero son invisibles en Work tab y Work Control.</AbysmalOrderedWork.Config.Rules.HiddenHint>
+  <AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder>Confirmar restauración</AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder>
+  <AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>Haz clic de nuevo para restaurar el orden y la visibilidad desde reference.json.</AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip>
+  <AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges>El orden y la visibilidad actuales ya coinciden con reference.json.</AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges>
+  <AbysmalOrderedWork.Config.Common.ProfileSaveFailed>No se pudo guardar el perfil. El estado actual de la partida no cambió.</AbysmalOrderedWork.Config.Common.ProfileSaveFailed>
+  <AbysmalOrderedWork.Config.Common.ProfileApplyFailed>No se aplicó el perfil. Revisa Player.log y reinicia RimWorld.</AbysmalOrderedWork.Config.Common.ProfileApplyFailed>
+  <AbysmalOrderedWork.Config.Common.ResetFailed>Falló el reinicio de configuración. Los perfiles y archivos de referencia no se eliminaron.</AbysmalOrderedWork.Config.Common.ResetFailed>
+  <AbysmalOrderedWork.Config.Common.ActionFailed>No se pudo completar la acción. Revisa Player.log.</AbysmalOrderedWork.Config.Common.ActionFailed>  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsSection>Colores de calidad</AbysmalOrderedWork.Config.General.EquipmentQualityColorsSection>
+  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsInfo>Colores de calidad de las tarjetas de ropa y equipo. Haz clic en una muestra (izquierdo o derecho) para elegir su color. Usa Restablecer colores de calidad para restaurar los predeterminados. Los cambios se aplican en vivo.</AbysmalOrderedWork.Config.General.EquipmentQualityColorsInfo>
+  <AbysmalOrderedWork.Config.General.EquipmentQualityColorsDisabled>Los colores de calidad están inactivos mientras el sistema de equipo está desactivado.</AbysmalOrderedWork.Config.General.EquipmentQualityColorsDisabled>
+  <AbysmalOrderedWork.Config.General.QualityColorSlot>Calidad {0}</AbysmalOrderedWork.Config.General.QualityColorSlot>
+  <AbysmalOrderedWork.Config.General.QualityColorSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de esta calidad. Usa Restablecer colores de calidad para restaurar los predeterminados.</AbysmalOrderedWork.Config.General.QualityColorSwatchTip>
+  <AbysmalOrderedWork.Config.General.ResetQualityColors>Restablecer colores de calidad</AbysmalOrderedWork.Config.General.ResetQualityColors>
+  <AbysmalOrderedWork.Config.General.ResetQualityColorsTip>Restaura todos los colores de calidad a su color predeterminado.</AbysmalOrderedWork.Config.General.ResetQualityColorsTip>
+</LanguageData>

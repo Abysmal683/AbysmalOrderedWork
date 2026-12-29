@@ -4,22 +4,22 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     public static class EquipmentJobDefs
     {
-        public const string WearFromInventoryDrop = "OrderedWork_WearFromInventory_Drop";
-        public const string WearFromInventoryStore = "OrderedWork_WearFromInventory_Store";
-        public const string WearFromGroundDrop = "OrderedWork_WearFromGround_Drop";
-        public const string WearFromGroundStore = "OrderedWork_WearFromGround_Store";
-        public const string WearFromOutfitStandDrop = "OrderedWork_WearFromOutfitStand_Drop";
-        public const string WearFromOutfitStandStore = "OrderedWork_WearFromOutfitStand_Store";
-        public const string EquipmentIntent = "OrderedWork_EquipmentIntent";
-        public const string EquipFromInventoryDef = "OrderedWork_EquipFromInventory";
-        public const string RemoveAllWornDropDef = "OrderedWork_RemoveAllWorn_Drop";
-        public const string RemoveAllWornStoreDef = "OrderedWork_RemoveAllWorn_Store";
-        public const string TakeFromContainerDef = "OrderedWork_TakeFromContainer";
-        public const string CleanInventoryDef = "OrderedWork_CleanInventory";
+        public const string WearFromInventoryDrop = "AbysmalOrderedWork_WearFromInventory_Drop";
+        public const string WearFromInventoryStore = "AbysmalOrderedWork_WearFromInventory_Store";
+        public const string WearFromGroundDrop = "AbysmalOrderedWork_WearFromGround_Drop";
+        public const string WearFromGroundStore = "AbysmalOrderedWork_WearFromGround_Store";
+        public const string WearFromOutfitStandDrop = "AbysmalOrderedWork_WearFromOutfitStand_Drop";
+        public const string WearFromOutfitStandStore = "AbysmalOrderedWork_WearFromOutfitStand_Store";
+        public const string EquipmentIntent = "AbysmalOrderedWork_EquipmentIntent";
+        public const string EquipFromInventoryDef = "AbysmalOrderedWork_EquipFromInventory";
+        public const string RemoveAllWornDropDef = "AbysmalOrderedWork_RemoveAllWorn_Drop";
+        public const string RemoveAllWornStoreDef = "AbysmalOrderedWork_RemoveAllWorn_Store";
+        public const string TakeFromContainerDef = "AbysmalOrderedWork_TakeFromContainer";
+        public const string CleanInventoryDef = "AbysmalOrderedWork_CleanInventory";
 
         public static JobDef InventoryDrop => DefDatabase<JobDef>.GetNamed(WearFromInventoryDrop);
         public static JobDef InventoryStore => DefDatabase<JobDef>.GetNamed(WearFromInventoryStore);

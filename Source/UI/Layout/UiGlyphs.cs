@@ -1,4 +1,4 @@
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared UI glyphs. Keeping them here avoids hardcoded literals in screens

@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 using Abysmal.Framework.Core;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     public sealed class WorkPreset
     {

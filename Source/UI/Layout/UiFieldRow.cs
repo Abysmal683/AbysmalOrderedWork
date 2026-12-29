@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Label + text field row with a consistent label width.</summary>
     public static class UiFieldRow

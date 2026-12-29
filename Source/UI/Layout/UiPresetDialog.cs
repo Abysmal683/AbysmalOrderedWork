@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Per-row action kinds offered by the shared preset dialog rows.</summary>
     public enum PresetRowAction

@@ -1,33 +1,33 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_ZoneManager
     {
         /// <summary>Map selector and follow-map-view switch row of the header.</summary>
         private void DrawMapRow(Rect mapRow)
         {
-            string mapLabel = T("OrderedWork.Common.Map", "Map");
+            string mapLabel = T("AbysmalOrderedWork.Common.Map", "Map");
             float mapLabelWidth = UiSpacing.FitLabelWidth(Text.CalcSize(mapLabel).x,
                 Mathf.Max(0f, mapRow.width * 0.35f));
             WorkPanel.DrawRowText(new Rect(mapRow.x, mapRow.y, mapLabelWidth, mapRow.height),
                 mapLabel);
             string followOnOff = followMapView
-                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
-                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
+                ? T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
+                : T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
             string followLabel = string.Format(T(
-                "OrderedWork.Zone.Manager.FollowMapLabel", "Follow map view: {0}"),
+                "AbysmalOrderedWork.Zone.Manager.FollowMapLabel", "Follow map view: {0}"),
                 followOnOff);
             float followWidth = ZoneManagerMetrics.MapRowFollowWidth(mapRow.width,
                 mapLabelWidth, Text.CalcSize(followLabel).x);
@@ -39,12 +39,12 @@ namespace OrderedWork.UI
                 mapButtonWidth, mapRow.height);
             if (UiButtonBar.ButtonEllipsis(mapButton, ZoneUiText.MapLabel(selectedMap),
                 Find.Maps != null && Find.Maps.Count > 0,
-                T("OrderedWork.Zone.SelectMapTip", "Choose the map whose zones you want to manage.")))
+                T("AbysmalOrderedWork.Zone.SelectMapTip", "Choose the map whose zones you want to manage.")))
             {
                 ShowMapMenu();
             }
             if (UiButtonBar.ButtonEllipsis(followRect, followLabel, true,
-                T("OrderedWork.Zone.Manager.FollowMapTip",
+                T("AbysmalOrderedWork.Zone.Manager.FollowMapTip",
                     "When on, selecting another map in this panel moves the game view/camera to that map. Turning it on jumps to the currently selected panel map when it is not already the current map. Off leaves the camera untouched."),
                 followMapView ? UiColors.SelectionGreen : (Color?)null))
             {
@@ -56,18 +56,18 @@ namespace OrderedWork.UI
         {
             Rect[] slots = BuildActionSlots(row);
             bool hasSelection = selected != null;
-            string renameLabel = T("OrderedWork.Zone.Rename", "Rename");
-            string colorLabel = T("OrderedWork.Zone.Manager.Color", "Color");
-            string deleteLabel = T("OrderedWork.Common.Delete", "Delete");
+            string renameLabel = T("AbysmalOrderedWork.Zone.Rename", "Rename");
+            string colorLabel = T("AbysmalOrderedWork.Zone.Manager.Color", "Color");
+            string deleteLabel = T("AbysmalOrderedWork.Common.Delete", "Delete");
             bool canRename = selected != null && area != null
                 && ZonePolicyRules.CanRenameZone(selected.Kind);
             if (UiButtonBar.ButtonEllipsis(slots[0], renameLabel, canRename,
                 canRename
-                    ? T("OrderedWork.Zone.RenameTip", "Rename the selected zone.")
+                    ? T("AbysmalOrderedWork.Zone.RenameTip", "Rename the selected zone.")
                     : hasSelection
-                        ? T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                        ? T("AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip",
                             "This action is not available for the selected zone.")
-                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
+                        : T("AbysmalOrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
             {
                 BeginRename(selected, area);
             }
@@ -76,12 +76,12 @@ namespace OrderedWork.UI
                 && ZonePolicyRules.CanColorZone(selected.Kind);
             if (UiButtonBar.ButtonEllipsis(slots[1], colorLabel, canChangeColor,
                 canChangeColor
-                    ? T("OrderedWork.Zone.Manager.ColorTip",
+                    ? T("AbysmalOrderedWork.Zone.Manager.ColorTip",
                         "Choose the color of the selected zone.")
                     : hasSelection
-                        ? T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                        ? T("AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip",
                             "This action is not available for the selected zone.")
-                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
+                        : T("AbysmalOrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.")))
             {
                 if (selected != null)
                 {
@@ -93,12 +93,12 @@ namespace OrderedWork.UI
                 && ZonePolicyRules.CanDeleteZone(selected.Kind);
             if (UiButtonBar.ButtonEllipsis(slots[2], deleteLabel, canDelete,
                 canDelete
-                    ? T("OrderedWork.Zone.DeleteTip",
+                    ? T("AbysmalOrderedWork.Zone.DeleteTip",
                         "Delete the selected zone after reassigning affected pawns.")
                     : hasSelection
-                        ? T("OrderedWork.Zone.OnlyAllowedTip",
+                        ? T("AbysmalOrderedWork.Zone.OnlyAllowedTip",
                             "Only allowed zones can be deleted; Home cannot be deleted.")
-                        : T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first."),
+                        : T("AbysmalOrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first."),
                 canDelete ? UiColors.ConfirmDanger : (Color?)null))
             {
                 OpenDeleteDialog(selected, area);
@@ -107,27 +107,27 @@ namespace OrderedWork.UI
             bool canUseArea = ZoneAssignmentService.CanUseAreaActions(area);
             string disabledTip = DisabledAreaActionTip(selected, area);
             if (UiButtonBar.ButtonEllipsis(slots[3],
-                T("OrderedWork.Zone.Manager.Expand", "Expand"), canUseArea,
+                T("AbysmalOrderedWork.Zone.Manager.Expand", "Expand"), canUseArea,
                 canUseArea
-                    ? T("OrderedWork.Zone.Manager.ExpandTip",
+                    ? T("AbysmalOrderedWork.Zone.Manager.ExpandTip",
                         "Minimize the window while the vanilla expand-area designator is active; it returns automatically when the action ends.")
                     : disabledTip))
             {
                 ActivateDesignator(selected, area, true);
             }
             if (UiButtonBar.ButtonEllipsis(slots[4],
-                T("OrderedWork.Zone.Manager.Reduce", "Reduce"), canUseArea,
+                T("AbysmalOrderedWork.Zone.Manager.Reduce", "Reduce"), canUseArea,
                 canUseArea
-                    ? T("OrderedWork.Zone.Manager.ReduceTip",
+                    ? T("AbysmalOrderedWork.Zone.Manager.ReduceTip",
                         "Minimize the window while the vanilla remove-from-area designator is active; it returns automatically when the action ends.")
                     : disabledTip))
             {
                 ActivateDesignator(selected, area, false);
             }
             if (UiButtonBar.ButtonEllipsis(slots[5],
-                T("OrderedWork.Zone.Manager.Invert", "Invert"), canUseArea,
+                T("AbysmalOrderedWork.Zone.Manager.Invert", "Invert"), canUseArea,
                 canUseArea
-                    ? T("OrderedWork.Zone.Manager.InvertTip",
+                    ? T("AbysmalOrderedWork.Zone.Manager.InvertTip",
                         "Invert this allowed or Home area and refresh its data. Vanilla has no invert designator, so the area is inverted directly.")
                     : disabledTip))
             {
@@ -144,29 +144,29 @@ namespace OrderedWork.UI
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             if (ZonePolicyRules.CanRenameZone(entry.Kind))
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Zone.Rename", "Rename"),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Zone.Rename", "Rename"),
                     delegate { BeginRename(entry, area); }));
             }
             if (ZonePolicyRules.CanColorZone(entry.Kind))
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Zone.Manager.Color", "Color"),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Zone.Manager.Color", "Color"),
                     delegate { OpenColorPicker(entry); }));
             }
             if (ZonePolicyRules.CanDeleteZone(entry.Kind))
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Common.Delete", "Delete"),
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Common.Delete", "Delete"),
                     delegate { OpenDeleteDialog(entry, area); }));
             }
             if (area != null && ZonePolicyRules.CanUseAreaActions(entry.Kind))
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Zone.Manager.Expand", "Expand"),
+                    T("AbysmalOrderedWork.Zone.Manager.Expand", "Expand"),
                     delegate { ActivateDesignator(entry, area, true); }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Zone.Manager.Reduce", "Reduce"),
+                    T("AbysmalOrderedWork.Zone.Manager.Reduce", "Reduce"),
                     delegate { ActivateDesignator(entry, area, false); }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Zone.Manager.Invert", "Invert"),
+                    T("AbysmalOrderedWork.Zone.Manager.Invert", "Invert"),
                     delegate
                     {
                         if (!ZoneAssignmentService.TryInvertArea(area))
@@ -177,18 +177,18 @@ namespace OrderedWork.UI
             }
             string name = SafeZoneNameFor(entry, area);
             bool isSafe = name.Length > 0 && SafeZoneRules.ContainsName(safeZones, name);
-            if (map != null && OrderedWorkSettings.SafeZoneFeatureEnabled)
+            if (map != null && AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 options.Add(new FloatMenuOption(isSafe
-                    ? T("OrderedWork.Zone.Manager.RemoveSafeZone", "Remove safe zone")
-                    : T("OrderedWork.Zone.Manager.MakeSafeZone", "Make safe zone"),
+                    ? T("AbysmalOrderedWork.Zone.Manager.RemoveSafeZone", "Remove safe zone")
+                    : T("AbysmalOrderedWork.Zone.Manager.MakeSafeZone", "Make safe zone"),
                     delegate { ToggleSafeZoneMembership(entry, map, safeZones); }));
             }
             if (area != null && map != null)
             {
                 Area capturedArea = area;
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Zone.Manager.AssignAll", "Assign to all pawns in map"),
+                    T("AbysmalOrderedWork.Zone.Manager.AssignAll", "Assign to all pawns in map"),
                     delegate { ZoneAssignmentService.ApplyToAllPawnsInMap(map, capturedArea); }));
             }
             if (options.Count == 0)
@@ -235,24 +235,24 @@ namespace OrderedWork.UI
         {
             if (selected == null)
             {
-                return T("OrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.");
+                return T("AbysmalOrderedWork.Zone.Manager.SelectZoneTip", "Select a zone first.");
             }
             if (area == null)
             {
-                return T("OrderedWork.Zone.Manager.MissingArea",
+                return T("AbysmalOrderedWork.Zone.Manager.MissingArea",
                     "No area exists on this map for this zone.");
             }
             if (!ZonePolicyRules.CanUseAreaActions(ZoneAssignmentService.KindOf(area)))
             {
-                return T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+                return T("AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip",
                     "This action is not available for the selected zone.");
             }
             if (!ZoneAssignmentService.CanUseAreaActions(area))
             {
-                return T("OrderedWork.Zone.Manager.NotCurrentMapTip",
+                return T("AbysmalOrderedWork.Zone.Manager.NotCurrentMapTip",
                     "Switch to this map before using expand, reduce or invert.");
             }
-            return T("OrderedWork.Zone.Manager.AreaActionUnavailableTip",
+            return T("AbysmalOrderedWork.Zone.Manager.AreaActionUnavailableTip",
                 "This action is not available for the selected zone.");
         }
 
@@ -326,7 +326,7 @@ namespace OrderedWork.UI
         private void DrawApplyAllNormalZoneButton(Rect row, Map? map)
         {
             bool hasMap = map != null;
-            string label = T("OrderedWork.Zone.Manager.ApplyAllNormal",
+            string label = T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormal",
                 "Assign Area to All Colonists");
             if (UiButtonBar.ButtonEllipsis(row, label, hasMap,
                 ApplyAllNormalZoneTooltip(map)))
@@ -339,15 +339,15 @@ namespace OrderedWork.UI
         {
             if (map == null)
             {
-                return T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.");
+                return T("AbysmalOrderedWork.Zone.Manager.NoMapTip", "No map is available.");
             }
             string scopeTip = SafeZoneRules.ApplyAllNormalZoneAffectsLinkedMaps(
                 SafeZoneStore.HasMapOverride(map.uniqueID))
-                ? T("OrderedWork.Zone.Manager.ApplyAllNormalLinkedTip",
+                ? T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedTip",
                     "This map is linked to the shared config: assigning changes the shared normal zone of every colonist, so every linked map follows. Use \"Unlink & assign all\" to create a per-map override only here.")
-                : T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip",
+                : T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedTip",
                     "This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.");
-            return T("OrderedWork.Zone.Manager.ApplyAllNormalTip",
+            return T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTip",
                 "Choose an area (or Unrestricted) for every colonist of the selected map.")
                 + "\n" + scopeTip;
         }
@@ -374,15 +374,15 @@ namespace OrderedWork.UI
                 : SafeZoneApi.AssignNormalZoneToAllPawns(map, areaName);
             if (count <= 0)
             {
-                ShowTransientWarning(T("OrderedWork.Zone.Manager.ApplyAllNormalNoPawns",
+                ShowTransientWarning(T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalNoPawns",
                     "No pawns were updated."));
                 return;
             }
             string zoneLabel = area != null && !string.IsNullOrEmpty(area.Label)
                 ? area.Label
-                : T("OrderedWork.Common.Unrestricted", "Unrestricted");
+                : T("AbysmalOrderedWork.Common.Unrestricted", "Unrestricted");
             SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, map);
-            Messages.Message(string.Format(T("OrderedWork.Zone.Manager.ApplyAllNormalDone",
+            Messages.Message(string.Format(T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalDone",
                 "Assigned {0} to {1} pawn(s) on {2}."), zoneLabel, count,
                 ZoneUiText.MapLabel(map)), MessageTypeDefOf.TaskCompletion, false);
         }
@@ -524,13 +524,13 @@ namespace OrderedWork.UI
             string zoneName = selectedArea != null
                 && !string.IsNullOrEmpty(selectedArea.Label)
                 ? selectedArea.Label
-                : OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted");
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unrestricted", "Unrestricted");
             if (UiButtonBar.ButtonEllipsis(buttonRect, zoneName, true,
-                OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalZoneTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneTip",
                     "Click to choose an area of this map, including Unrestricted (none).")))
             {
                 Find.WindowStack.Add(new Dialog_ZonePicker(map,
-                    OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalPickerTitle",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalPickerTitle",
                         "Choose area for all colonists"),
                     delegate(Area? picked)
                     {
@@ -568,59 +568,59 @@ namespace OrderedWork.UI
 
         private string MapLine()
         {
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Zone.Manager.ApplyAllNormalMap", "Map: {0}"),
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Zone.Manager.ApplyAllNormalMap", "Map: {0}"),
                 map.ToString());
         }
 
         private string WarningText()
         {
             return mode == NormalZoneApplyAllMode.SharedLinked
-                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalLinkedWarning",
                     "Warning: this map is linked to the shared config. \"Assign all\" changes the shared normal zone of every colonist, so every linked map follows. Use \"Unlink & assign all\" to create a per-map override only here.")
-                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkedWarning",
                     "This map is unlinked (unique): assigning only changes this map's per-pawn normal-zone overrides; linked maps stay unchanged.");
         }
 
         private static string AssignLabel()
         {
-            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssign",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssign",
                 "Assign all");
         }
 
         private string AssignTip()
         {
             return mode == NormalZoneApplyAllMode.SharedLinked
-                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignSharedTip",
                     "Shared scope: assigns this area to every colonist of this map and changes the shared normal zone, so every linked map follows.")
-                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalAssignMapTip",
                     "This map only: writes per-pawn per-map overrides on this map; linked maps keep their shared normal zone.");
         }
 
         private static string UnlinkLabel()
         {
-            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlink",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlink",
                 "Unlink & assign all");
         }
 
         private string UnlinkTip()
         {
             return mode == NormalZoneApplyAllMode.SharedLinked
-                ? OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkTip",
                     "Unlinks this map and creates per-pawn per-map normal-zone overrides on this map only; linked maps keep their shared normal zone unchanged.")
-                : OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalUnlinkUnlinkedTip",
                     "This map is already unlinked: this only writes overrides on this map; linked maps stay unchanged.");
         }
 
         private static string ZoneLabel()
         {
-            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalZoneLabel",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalZoneLabel",
                 "Area:");
         }
 
         private static string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Zone.Manager.ApplyAllNormalTitle",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.ApplyAllNormalTitle",
                 "Assign Area to All Colonists");
         }
     }
@@ -668,9 +668,9 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    string title = OrderedWorkText.T("OrderedWork.Zone.DeleteTitle", "Delete zone");
+                    string title = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.DeleteTitle", "Delete zone");
                     string message = string.Format(
-                        OrderedWorkText.T("OrderedWork.Zone.DeleteConfirm", "Delete zone \"{0}\"?"),
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.DeleteConfirm", "Delete zone \"{0}\"?"),
                         label);
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
@@ -704,9 +704,9 @@ namespace OrderedWork.UI
                 return;
             }
             Text.Font = GameFont.Small;
-            string title = OrderedWorkText.T("OrderedWork.Zone.DeleteTitle", "Delete zone");
+            string title = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.DeleteTitle", "Delete zone");
             string message = string.Format(
-                OrderedWorkText.T("OrderedWork.Zone.DeleteConfirm", "Delete zone \"{0}\"?"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.DeleteConfirm", "Delete zone \"{0}\"?"),
                 label);
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             Rect messageRow = new Rect(content.x, content.y, content.width,
@@ -715,7 +715,7 @@ namespace OrderedWork.UI
             Rect headingRow = new Rect(content.x, messageRow.yMax + PresetDialogMetrics.Gap,
                 content.width, UiSpacing.CompactRowHeight);
             string heading = string.Format(
-                OrderedWorkText.T("OrderedWork.Zone.AffectedPawns", "Affected pawns ({0})"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.AffectedPawns", "Affected pawns ({0})"),
                 affectedPawns.Count);
             WorkPanel.DrawRowText(headingRow, heading);
             Rect buttonsRow = new Rect(content.x,
@@ -737,10 +737,10 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttonsRow, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"),
                     null, true, UiColors.ConfirmDanger, PresetDialogMetrics.FooterButtonWidth)
             });
             if (clicked == 0)
@@ -759,7 +759,7 @@ namespace OrderedWork.UI
             {
                 UiPresetDialog.DrawMessage(new Rect(listRect.x, listRect.y, listRect.width,
                         UiSpacing.CompactRowHeight),
-                    OrderedWorkText.T("OrderedWork.Zone.NoAffectedPawns",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.NoAffectedPawns",
                         "No pawns are using this zone."), true);
                 return;
             }
@@ -783,7 +783,7 @@ namespace OrderedWork.UI
 
         private void DrawReassignRow(Rect row)
         {
-            string labelText = OrderedWorkText.T("OrderedWork.Zone.ReassignTo", "Reassign to:");
+            string labelText = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.ReassignTo", "Reassign to:");
             float labelWidth = UiSpacing.FitLabelWidth(Text.CalcSize(labelText).x,
                 Mathf.Max(0f, row.width * 0.5f));
             Rect labelRect = new Rect(row.x, row.y, labelWidth, row.height);
@@ -792,12 +792,12 @@ namespace OrderedWork.UI
                 Mathf.Max(0f, row.width - labelWidth - UiSpacing.Pad), row.height);
             bool canReassign = ZonePolicyRules.CanReassignOnDelete(affectedPawns.Count);
             string targetLabel = replacement == null
-                ? OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted")
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unrestricted", "Unrestricted")
                 : (replacement.Label ?? "");
             string tip = canReassign
-                ? OrderedWorkText.T("OrderedWork.Zone.ReassignTip",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.ReassignTip",
                     "Pawns using this zone are reassigned to this target before the zone is deleted.")
-                : OrderedWorkText.T("OrderedWork.Zone.ReassignDisabledTip",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.ReassignDisabledTip",
                     "No pawns use this zone, so reassignment is not needed.");
             if (UiButtonBar.ButtonEllipsis(buttonRect, targetLabel, canReassign, tip))
             {
@@ -809,7 +809,7 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             options.Add(new FloatMenuOption(
-                OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unrestricted", "Unrestricted"),
                 delegate
                 {
                     replacement = null;

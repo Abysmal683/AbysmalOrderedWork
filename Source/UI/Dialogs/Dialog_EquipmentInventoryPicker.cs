@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Generic def picker for the pawn's required-inventory view. On the shared
@@ -80,7 +80,7 @@ namespace OrderedWork.UI
             Rect searchRow = rows.Next();
             string previousSearch = search;
             search = UiSearchField.Draw(searchRow, search,
-                OrderedWorkText.T("OrderedWork.Equipment.InventorySearchRequired",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.InventorySearchRequired",
                     "Search inventory items."));
             if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
             {
@@ -93,7 +93,7 @@ namespace OrderedWork.UI
             if (candidates.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Equipment.InventoryNoMatch",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.InventoryNoMatch",
                         "No inventory items match."));
                 return;
             }
@@ -110,8 +110,8 @@ namespace OrderedWork.UI
                             i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                             view.width, PresetDialogMetrics.RowHeight);
                         string tip = def.LabelCap + "\n\n" + def.description
-                            + "\n\n" + OrderedWorkText.T(
-                                "OrderedWork.Equipment.InventoryPickRequiredTip",
+                            + "\n\n" + AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.Equipment.InventoryPickRequiredTip",
                                 "Add this item to the pawn's required inventory.");
                         PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
                             def.LabelCap.ToString(), def.defName, i == selectedIndex,
@@ -133,7 +133,7 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Equipment.InventoryAddRequired",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.InventoryAddRequired",
                 "Add required item");
         }
 

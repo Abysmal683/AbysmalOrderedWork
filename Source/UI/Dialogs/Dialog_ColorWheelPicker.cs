@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Shared opaque color wheel picker (vanilla HSV wheel + palette) used by area

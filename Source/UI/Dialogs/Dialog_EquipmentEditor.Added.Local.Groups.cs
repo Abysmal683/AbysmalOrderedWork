@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -28,7 +28,7 @@ namespace OrderedWork.UI
             }
             if (selectedCells.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.SelectCell", "Select a cell."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.SelectCell", "Select a cell."));
                 return;
             }
 
@@ -51,7 +51,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (alternatives.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoAdded", "No alternatives for this cell."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.NoAdded", "No alternatives for this cell."));
                 return;
             }
 
@@ -266,8 +266,8 @@ namespace OrderedWork.UI
             bool moved = index >= 0
                 && EquipmentSetEditing.MoveAlternative(rule, sourceDef, index);
             if (moved) dirty = true;
-            OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:group] apply moved=" + moved
-                + " index=" + index + " source=" + sourceDef + " target=" + targetDef, OrderedWorkLogCategory.Equipment);
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][RowDrag:group] apply moved=" + moved
+                + " index=" + index + " source=" + sourceDef + " target=" + targetDef, AbysmalOrderedWorkLogCategory.Equipment);
         }
         private void ApplyAddedLocalWeaponDrop(List<string> alternatives,
             UiDragResult result)
@@ -296,7 +296,7 @@ namespace OrderedWork.UI
             bool moved = EquipmentSetEditing.MoveGroupAlternative(HandGroup(),
                 alternatives[sourceIndex], index);
             if (moved) dirty = true;
-            OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:weapon] apply moved=" + moved, OrderedWorkLogCategory.Equipment);
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][RowDrag:weapon] apply moved=" + moved, AbysmalOrderedWorkLogCategory.Equipment);
         }
         private void ApplyAddedLocalCellDrop(List<CellAlternative> alternatives,
             UiDragResult result)

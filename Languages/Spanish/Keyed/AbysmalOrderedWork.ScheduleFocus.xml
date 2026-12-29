@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <AbysmalOrderedWork.ScheduleFocus.Row>Foco</AbysmalOrderedWork.ScheduleFocus.Row>
+  <AbysmalOrderedWork.ScheduleFocus.Title>Foco</AbysmalOrderedWork.ScheduleFocus.Title>
+  <AbysmalOrderedWork.ScheduleFocus.Info>El foco hace que el colono realice primero los tipos de trabajo priorizados durante la hora seleccionada y luego siga el orden de trabajo normal. Solo cambia el orden de trabajo de esa hora y nunca edita las prioridades de trabajo originales.</AbysmalOrderedWork.ScheduleFocus.Info>
+  <AbysmalOrderedWork.ScheduleFocus.CopyHour>Copiar hora</AbysmalOrderedWork.ScheduleFocus.CopyHour>
+  <AbysmalOrderedWork.ScheduleFocus.PasteHour>Reemplazar hora</AbysmalOrderedWork.ScheduleFocus.PasteHour>
+  <AbysmalOrderedWork.ScheduleFocus.Clipboard>Portapapeles</AbysmalOrderedWork.ScheduleFocus.Clipboard>
+  <AbysmalOrderedWork.ScheduleFocus.ClipboardTip>Copia o reemplaza el foco de la hora seleccionada.</AbysmalOrderedWork.ScheduleFocus.ClipboardTip>
+  <AbysmalOrderedWork.ScheduleFocus.ClearHour>Limpiar hora</AbysmalOrderedWork.ScheduleFocus.ClearHour>
+  <AbysmalOrderedWork.ScheduleFocus.ClearHourTip>Elimina todo el foco de la hora seleccionada (igual que hacer clic derecho en su celda de hora).</AbysmalOrderedWork.ScheduleFocus.ClearHourTip>
+  <AbysmalOrderedWork.ScheduleFocus.PrioritiesTip>Arrastra las filas para reordenar prioridades · Clic derecho en una fila: quitar foco · Clic derecho en una celda de hora: limpiar hora</AbysmalOrderedWork.ScheduleFocus.PrioritiesTip>
+  <AbysmalOrderedWork.ScheduleFocus.Remaining>Restantes después de los priorizados</AbysmalOrderedWork.ScheduleFocus.Remaining>
+  <AbysmalOrderedWork.ScheduleFocus.Overflow>{0} entradas de foco guardadas más allá de las {1} columnas de prioridad se ignoran hasta que aumente el número de columnas.</AbysmalOrderedWork.ScheduleFocus.Overflow>
+  <AbysmalOrderedWork.ScheduleFocus.OverflowTip>Guardadas pero ignoradas ({0} columnas): {1}</AbysmalOrderedWork.ScheduleFocus.OverflowTip>
+  <AbysmalOrderedWork.ScheduleFocus.CellTip>Prioridad {0}: {1} · Arrastra para reordenar · Clic derecho: quitar</AbysmalOrderedWork.ScheduleFocus.CellTip>
+  <AbysmalOrderedWork.ScheduleFocus.Priorities>Prioridades</AbysmalOrderedWork.ScheduleFocus.Priorities>
+  <AbysmalOrderedWork.ScheduleFocus.PrioritySlotsTip>Huecos de prioridad: {0} de {1} usados · {2} disponibles</AbysmalOrderedWork.ScheduleFocus.PrioritySlotsTip>
+  <AbysmalOrderedWork.ScheduleFocus.AvailableSlots>{0}/{1} huecos disponibles</AbysmalOrderedWork.ScheduleFocus.AvailableSlots>
+  <AbysmalOrderedWork.ScheduleFocus.AddWork>Añadir trabajo</AbysmalOrderedWork.ScheduleFocus.AddWork>
+  <AbysmalOrderedWork.ScheduleFocus.AddTip>Añade un tipo de trabajo elegible al siguiente hueco de prioridad.</AbysmalOrderedWork.ScheduleFocus.AddTip>
+  <AbysmalOrderedWork.ScheduleFocus.PickWorkType>Añadir tipo de trabajo prioritario</AbysmalOrderedWork.ScheduleFocus.PickWorkType>
+  <AbysmalOrderedWork.ScheduleFocus.PriorityFull>Todos los huecos de prioridad están llenos. Quita uno o aumenta el número de columnas de prioridad en Ajustes.</AbysmalOrderedWork.ScheduleFocus.PriorityFull>
+  <AbysmalOrderedWork.ScheduleFocus.Passion>Pasión</AbysmalOrderedWork.ScheduleFocus.Passion>
+  <AbysmalOrderedWork.ScheduleFocus.Level>Nivel</AbysmalOrderedWork.ScheduleFocus.Level>
+  <AbysmalOrderedWork.ScheduleFocus.NoCandidates>No hay tipos de trabajo elegibles en la lista de este peón.</AbysmalOrderedWork.ScheduleFocus.NoCandidates>
+  <AbysmalOrderedWork.ScheduleFocus.Copied>Hora copiada: </AbysmalOrderedWork.ScheduleFocus.Copied>
+  <AbysmalOrderedWork.ScheduleFocus.ClipboardEmpty>No hay una hora copiada.</AbysmalOrderedWork.ScheduleFocus.ClipboardEmpty>
+  <AbysmalOrderedWork.ScheduleFocus.PasteCancelled>Nada reemplazado: ningún tipo de trabajo copiado es válido para este peón.</AbysmalOrderedWork.ScheduleFocus.PasteCancelled>
+  <AbysmalOrderedWork.ScheduleFocus.Pasted>Hora reemplazada: </AbysmalOrderedWork.ScheduleFocus.Pasted>
+  <AbysmalOrderedWork.ScheduleFocus.Omitted>omitidos: </AbysmalOrderedWork.ScheduleFocus.Omitted>
+  <AbysmalOrderedWork.ScheduleFocus.SavePreset>Guardar preset</AbysmalOrderedWork.ScheduleFocus.SavePreset>
+  <AbysmalOrderedWork.ScheduleFocus.LoadPreset>Cargar preset de foco</AbysmalOrderedWork.ScheduleFocus.LoadPreset>
+  <AbysmalOrderedWork.ScheduleFocus.LoadPresetButton>Cargar preset</AbysmalOrderedWork.ScheduleFocus.LoadPresetButton>
+  <AbysmalOrderedWork.ScheduleFocus.PresetSaved>Preset de foco guardado: </AbysmalOrderedWork.ScheduleFocus.PresetSaved>
+  <AbysmalOrderedWork.ScheduleFocus.PresetLoaded>Preset de foco cargado: </AbysmalOrderedWork.ScheduleFocus.PresetLoaded>
+  <AbysmalOrderedWork.ScheduleFocus.LoadCancelled>Preset de foco no cargado: ninguna entrada es válida para este peón.</AbysmalOrderedWork.ScheduleFocus.LoadCancelled>
+  <AbysmalOrderedWork.ScheduleFocus.CopyEmpty>No hay foco para copiar en esta hora.</AbysmalOrderedWork.ScheduleFocus.CopyEmpty>
+  <AbysmalOrderedWork.ScheduleFocus.ClearAll>Limpiar todo</AbysmalOrderedWork.ScheduleFocus.ClearAll>
+  <AbysmalOrderedWork.ScheduleFocus.ConfirmClearAll>Confirmar limpiar todo</AbysmalOrderedWork.ScheduleFocus.ConfirmClearAll>
+  <AbysmalOrderedWork.ScheduleFocus.ClearAllTip>Elimina todos los overrides de foco de este peón. Requiere confirmación.</AbysmalOrderedWork.ScheduleFocus.ClearAllTip>
+  <AbysmalOrderedWork.ScheduleFocus.ConfirmClearAllTip>Haz clic de nuevo en 5 segundos para limpiar todos los overrides de foco.</AbysmalOrderedWork.ScheduleFocus.ConfirmClearAllTip>
+  <AbysmalOrderedWork.ScheduleFocus.NothingToClear>No hay nada que limpiar en esta hora.</AbysmalOrderedWork.ScheduleFocus.NothingToClear>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedHour>Hora limpiada: </AbysmalOrderedWork.ScheduleFocus.ClearedHour>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedAll>Todo el foco limpiado: </AbysmalOrderedWork.ScheduleFocus.ClearedAll>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedAllFormat>{0} horas, {1} trabajos</AbysmalOrderedWork.ScheduleFocus.ClearedAllFormat>
+  <AbysmalOrderedWork.ScheduleClipboard.Clipboard>Portapapeles</AbysmalOrderedWork.ScheduleClipboard.Clipboard>
+  <AbysmalOrderedWork.ScheduleClipboard.ClipboardTip>Copia o reemplaza el horario completo de 24 horas de este peón.</AbysmalOrderedWork.ScheduleClipboard.ClipboardTip>
+  <AbysmalOrderedWork.ScheduleClipboard.CopySchedule>Copiar horario</AbysmalOrderedWork.ScheduleClipboard.CopySchedule>
+  <AbysmalOrderedWork.ScheduleClipboard.PasteSchedule>Reemplazar horario</AbysmalOrderedWork.ScheduleClipboard.PasteSchedule>
+  <AbysmalOrderedWork.ScheduleClipboard.CopyFailed>No hay horario que copiar.</AbysmalOrderedWork.ScheduleClipboard.CopyFailed>
+  <AbysmalOrderedWork.ScheduleClipboard.Copied>Horario copiado de {0}.</AbysmalOrderedWork.ScheduleClipboard.Copied>
+  <AbysmalOrderedWork.ScheduleClipboard.ClipboardEmpty>No hay horario copiado.</AbysmalOrderedWork.ScheduleClipboard.ClipboardEmpty>
+  <AbysmalOrderedWork.ScheduleClipboard.PasteFailed>No se pudo reemplazar el horario.</AbysmalOrderedWork.ScheduleClipboard.PasteFailed>
+  <AbysmalOrderedWork.ScheduleClipboard.Pasted>Horario reemplazado de {0} a {1}.</AbysmalOrderedWork.ScheduleClipboard.Pasted>
+</LanguageData>

@@ -1,7 +1,7 @@
 using UnityEngine;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -14,8 +14,8 @@ namespace OrderedWork.UI
         {
             scheduleApply = scheduleApply ?? new ScheduleApplyController(scheduleState, pawn);
             scheduleView = scheduleView ?? new ScheduleEditorView(scheduleState, scheduleBrush, scheduleApply);
-            bool focusVisible = OrderedWorkSettings.FocusPlanningEnabled;
-            bool zonesVisible = OrderedWorkSettings.ZoneSystemEnabled;
+            bool focusVisible = AbysmalOrderedWorkSettings.FocusPlanningEnabled;
+            bool zonesVisible = AbysmalOrderedWorkSettings.ZoneSystemEnabled;
             ScheduleTabMetrics.SetFocusPlanningVisible(focusVisible);
             ScheduleTabMetrics.SetZoneSystemVisible(zonesVisible);
             if (focusVisible)

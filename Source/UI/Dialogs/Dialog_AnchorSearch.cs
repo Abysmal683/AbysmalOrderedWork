@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Dressing-anchor search on the shared picker standard (round 37 S44):
@@ -77,7 +77,7 @@ namespace OrderedWork.UI
             Rect searchRow = rows.Next();
             string previousSearch = search;
             search = UiSearchField.Draw(searchRow, search,
-                T("OrderedWork.Equipment.DressingAnchorSearch", "Search anchors."));
+                T("AbysmalOrderedWork.Equipment.DressingAnchorSearch", "Search anchors."));
             if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
             {
                 selectedIndex = -1;
@@ -96,7 +96,7 @@ namespace OrderedWork.UI
             if (matches.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    T("OrderedWork.Equipment.DressingAnchorNoMatches",
+                    T("AbysmalOrderedWork.Equipment.DressingAnchorNoMatches",
                         "No active anchors match."));
                 return;
             }
@@ -133,7 +133,7 @@ namespace OrderedWork.UI
                             anchor.LabelCap + "  ·  " + group);
                         WorkPanel.DrawRowText(new Rect(textX, row.y + 22f, textWidth, 18f),
                             string.Format(
-                                T("OrderedWork.Equipment.DressingAnchorSearchDetail",
+                                T("AbysmalOrderedWork.Equipment.DressingAnchorSearchDetail",
                                     "{0} cells  ·  {1}"),
                                 DressingAnchorService.RadiusFor(anchor),
                                 DressingAnchorService.WorkTypeSummary(anchor)));
@@ -176,7 +176,7 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return T("OrderedWork.Equipment.DressingAnchorSearchTitle",
+            return T("AbysmalOrderedWork.Equipment.DressingAnchorSearchTitle",
                 "Dressing anchors");
         }
 
@@ -184,14 +184,14 @@ namespace OrderedWork.UI
         {
             return anchor.LabelCap
                 + "\n" + string.Format(
-                    T("OrderedWork.Equipment.DressingAnchorGroup", "Group: {0}"),
+                    T("AbysmalOrderedWork.Equipment.DressingAnchorGroup", "Group: {0}"),
                     group)
                 + "\n" + string.Format(
-                    T("OrderedWork.Equipment.DressingAnchorRadius",
+                    T("AbysmalOrderedWork.Equipment.DressingAnchorRadius",
                         "Search radius: {0}"),
                     DressingAnchorService.RadiusFor(anchor))
                 + "\n" + string.Format(
-                    T("OrderedWork.Equipment.DressingAnchorWorkTypes",
+                    T("AbysmalOrderedWork.Equipment.DressingAnchorWorkTypes",
                         "WorkTypes: {0}"),
                     DressingAnchorService.WorkTypeSummary(anchor));
         }
@@ -210,7 +210,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

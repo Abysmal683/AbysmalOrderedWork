@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Per-save safe-zone configuration stored by logical zone names (up to five)
-    /// in the save's OrderedWorkGameComponent: one shared default list and enabled
+    /// in the save's AbysmalOrderedWorkGameComponent: one shared default list and enabled
     /// flag, optional per-map override blocks (unlinked maps) and per-pawn per-map
     /// list overrides (on PawnWorkOrder). R48 S77: the retired shared safe-zone
     /// config file (schema 1 entries, schema 2 map lists, schema 3 names) is no
@@ -33,7 +33,7 @@ namespace OrderedWork.Config
         /// empty list stays empty) and the per-map override list drops invalid or
         /// duplicate blocks. R48 S77: no legacy migration runs here.
         /// </summary>
-        public static void EnsureInitialized(OrderedWorkGameComponent? component)
+        public static void EnsureInitialized(AbysmalOrderedWorkGameComponent? component)
         {
             if (component == null)
             {
@@ -61,7 +61,7 @@ namespace OrderedWork.Config
         }
 
         private static List<string> EffectiveMapNamesRaw(
-            OrderedWorkGameComponent? component, int mapUniqueId)
+            AbysmalOrderedWorkGameComponent? component, int mapUniqueId)
         {
             if (component == null)
             {
@@ -76,12 +76,12 @@ namespace OrderedWork.Config
         }
 
         private static bool EffectiveMapEnabledRaw(
-            OrderedWorkGameComponent? component, int mapUniqueId)
+            AbysmalOrderedWorkGameComponent? component, int mapUniqueId)
         {
             if (component == null)
             {
-                return OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.safeZonesEnabled;
+                return AbysmalOrderedWorkMod.Settings != null
+                    && AbysmalOrderedWorkMod.Settings.safeZonesEnabled;
             }
             SafeZoneMapOverride? mapOverride = FindMapOverride(component, mapUniqueId);
             return mapOverride != null
@@ -92,7 +92,7 @@ namespace OrderedWork.Config
         /// <summary>Effective shared names for this save: default [Home] when unset, explicit empty stays empty.</summary>
         public static List<string> CopyEffectiveNames()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return SafeZoneRules.DefaultNames();
@@ -104,7 +104,7 @@ namespace OrderedWork.Config
         /// <summary>Stores the normalized shared safe-zone names in the current save only.</summary>
         public static bool SaveNames(IEnumerable<string>? names)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return false;
@@ -118,11 +118,11 @@ namespace OrderedWork.Config
         /// <summary>Per-save shared enabled default (falls back to the mod setting without a game).</summary>
         public static bool CopyDefaultEnabled()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
-                return OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.safeZonesEnabled;
+                return AbysmalOrderedWorkMod.Settings != null
+                    && AbysmalOrderedWorkMod.Settings.safeZonesEnabled;
             }
             EnsureInitialized(component);
             return component.safeZoneDefaultEnabled;
@@ -131,12 +131,12 @@ namespace OrderedWork.Config
         /// <summary>Stores the per-save shared enabled default flag.</summary>
         public static bool SaveDefaultEnabled(bool enabled)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
-                if (OrderedWorkMod.Settings != null)
+                if (AbysmalOrderedWorkMod.Settings != null)
                 {
-                    OrderedWorkMod.Settings.safeZonesEnabled = enabled;
+                    AbysmalOrderedWorkMod.Settings.safeZonesEnabled = enabled;
                 }
                 return false;
             }
@@ -150,7 +150,7 @@ namespace OrderedWork.Config
         }
 
         private static SafeZoneMapOverride? FindMapOverride(
-            OrderedWorkGameComponent? component, int mapUniqueId)
+            AbysmalOrderedWorkGameComponent? component, int mapUniqueId)
         {
             if (component?.safeZoneMapOverrides == null || mapUniqueId < 0)
             {
@@ -169,7 +169,7 @@ namespace OrderedWork.Config
 
         public static bool HasMapOverride(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return false;
@@ -185,7 +185,7 @@ namespace OrderedWork.Config
         /// </summary>
         public static bool EnableMapOverride(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null || mapUniqueId < 0)
             {
                 return false;
@@ -214,7 +214,7 @@ namespace OrderedWork.Config
         public static bool SaveMapOverride(int mapUniqueId, IEnumerable<string>? names,
             bool enabledDefault)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null || mapUniqueId < 0)
             {
                 return false;
@@ -239,7 +239,7 @@ namespace OrderedWork.Config
         /// <summary>Removes the per-map override so the map is linked to the shared config again.</summary>
         public static bool DisableMapOverride(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null || mapUniqueId < 0)
             {
                 return false;
@@ -267,7 +267,7 @@ namespace OrderedWork.Config
             {
                 return SafeZoneEditScope.InheritedReadOnly;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return SafeZoneEditScope.InheritedReadOnly;
@@ -280,7 +280,7 @@ namespace OrderedWork.Config
         /// <summary>Map-level effective names: own map override when present, else shared default.</summary>
         public static List<string> CopyEffectiveMapNames(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return SafeZoneRules.DefaultNames();
@@ -292,11 +292,11 @@ namespace OrderedWork.Config
         /// <summary>Map-level effective enabled default: map override when present, else shared default.</summary>
         public static bool CopyEffectiveMapEnabled(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
-                return OrderedWorkMod.Settings != null
-                    && OrderedWorkMod.Settings.safeZonesEnabled;
+                return AbysmalOrderedWorkMod.Settings != null
+                    && AbysmalOrderedWorkMod.Settings.safeZonesEnabled;
             }
             EnsureInitialized(component);
             return EffectiveMapEnabledRaw(component, mapUniqueId);
@@ -348,7 +348,7 @@ namespace OrderedWork.Config
         /// pawn-map Own ?? present map override (unlinked map) ?? shared default.
         /// </summary>
         public static List<string> CopyEffectivePawnNames(
-            OrderedWorkGameComponent? component, PawnWorkOrder? entry,
+            AbysmalOrderedWorkGameComponent? component, PawnWorkOrder? entry,
             int mapUniqueId, IEnumerable<string>? globalNames = null)
         {
             PawnSafeZoneList? pawnList = FindPawnMapList(entry, mapUniqueId);
@@ -361,7 +361,7 @@ namespace OrderedWork.Config
         }
 
         /// <summary>R46 S69: effective enabled for this pawn+map (per-map entry, else effective map enabled).</summary>
-        public static bool CopyEffectivePawnEnabled(OrderedWorkGameComponent? component,
+        public static bool CopyEffectivePawnEnabled(AbysmalOrderedWorkGameComponent? component,
             PawnWorkOrder? entry, int mapUniqueId)
         {
             if (component == null)
@@ -377,7 +377,7 @@ namespace OrderedWork.Config
         }
 
         private static SafeZoneEnabledOverride EffectiveEnabledOverride(
-            OrderedWorkGameComponent? component, int mapUniqueId)
+            AbysmalOrderedWorkGameComponent? component, int mapUniqueId)
         {
             return SafeZoneRules.EnabledOverrideFor(
                 EffectiveMapEnabledRaw(component, mapUniqueId));
@@ -392,7 +392,7 @@ namespace OrderedWork.Config
         }
 
         private static PawnSafeZoneList CreatePawnMapEntryFromEffective(
-            OrderedWorkGameComponent? component, int mapUniqueId,
+            AbysmalOrderedWorkGameComponent? component, int mapUniqueId,
             SafeZoneEnabledOverride enabledOverride)
         {
             return new PawnSafeZoneList
@@ -425,7 +425,7 @@ namespace OrderedWork.Config
             {
                 return false;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component != null)
             {
                 EnsureInitialized(component);
@@ -489,7 +489,7 @@ namespace OrderedWork.Config
                 {
                     return false;
                 }
-                OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component != null)
                 {
                     EnsureInitialized(component);
@@ -540,7 +540,7 @@ namespace OrderedWork.Config
             PawnSafeZoneList? existing = FindPawnMapList(entry, mapUniqueId);
             if (existing == null)
             {
-                OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component != null)
                 {
                     EnsureInitialized(component);
@@ -607,7 +607,7 @@ namespace OrderedWork.Config
         /// </summary>
         public static bool RenameName(string? oldName, string? newName)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return false;

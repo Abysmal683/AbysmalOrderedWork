@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Computes modification state against the captured reference. A persisted "modified"

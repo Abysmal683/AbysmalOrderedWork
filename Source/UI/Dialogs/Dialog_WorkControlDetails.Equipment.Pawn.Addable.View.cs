@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -19,7 +19,7 @@ namespace OrderedWork.UI
             Rect header = new Rect(area.x, area.y, area.width, 22f);
             float titleWidth = Mathf.Min(area.width, Mathf.Clamp(area.width * 0.38f, 48f, 76f));
             WorkPanel.DrawBoldRowText(new Rect(header.x, header.y, titleWidth, header.height),
-                T("OrderedWork.Equipment.Addable", "Addable"));
+                T("AbysmalOrderedWork.Equipment.Addable", "Addable"));
             string context = AddableContextLabel();
             Rect contextRect = new Rect(header.x + titleWidth + UiSpacing.Pad, header.y,
                 Mathf.Max(0f, header.width - titleWidth - UiSpacing.Pad), header.height);
@@ -36,7 +36,7 @@ namespace OrderedWork.UI
 
             Rect searchRect = new Rect(area.x, area.y + 26f, area.width, UiSpacing.ControlHeight);
             equipmentAddSearch = UiSearchField.Draw(searchRect, equipmentAddSearch,
-                T("OrderedWork.Equipment.AddSearchTip", "Search apparel, weapons or materials."));
+                T("AbysmalOrderedWork.Equipment.AddSearchTip", "Search apparel, weapons or materials."));
 
             Rect filterRect = new Rect(area.x, area.y + 52f, area.width,
                 EquipmentAddableFilterBar.Height);
@@ -138,10 +138,10 @@ namespace OrderedWork.UI
                         }
                         string tooltip = candidate.Tooltip
                             + (stored
-                                ? "\n" + T("OrderedWork.Equipment.StoredIn", "Stored in")
+                                ? "\n" + T("AbysmalOrderedWork.Equipment.StoredIn", "Stored in")
                                     + ": " + candidate.Container!.LabelCap
                                 : "")
-                            + "\n" + T("OrderedWork.Equipment.EquipDirect",
+                            + "\n" + T("AbysmalOrderedWork.Equipment.EquipDirect",
                                 "Click to use this exact copy.");
                         TooltipHandler.TipRegion(row, tooltip);
 
@@ -188,11 +188,11 @@ namespace OrderedWork.UI
             switch (category)
             {
                 case EquipmentAddableCategory.Primary:
-                    return T("OrderedWork.Equipment.Addable.HandWeapons", "Hand weapons");
+                    return T("AbysmalOrderedWork.Equipment.Addable.HandWeapons", "Hand weapons");
                 case EquipmentAddableCategory.Apparel:
-                    return T("OrderedWork.Equipment.Apparel", "Apparel");
+                    return T("AbysmalOrderedWork.Equipment.Apparel", "Apparel");
                 default:
-                    return T("OrderedWork.Equipment.Addable.OtherItems", "Other items");
+                    return T("AbysmalOrderedWork.Equipment.Addable.OtherItems", "Other items");
             }
         }
 
@@ -235,13 +235,13 @@ namespace OrderedWork.UI
         {
             if (addableMode == AddableMode.RequiredGroup)
             {
-                PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                 return RequiredAddableTargetGroupId(entry) == null
-                    ? T("OrderedWork.Equipment.RequiredPanel.NoGroupTarget",
+                    ? T("AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupTarget",
                         "Select a required group or press + in Required.")
-                    : T("OrderedWork.Equipment.NoAddableDefs", "No items match.");
+                    : T("AbysmalOrderedWork.Equipment.NoAddableDefs", "No items match.");
             }
-            return T("OrderedWork.Equipment.NoAddable", "No available copies.");
+            return T("AbysmalOrderedWork.Equipment.NoAddable", "No available copies.");
         }
 
         private void DrawRequiredGroupCandidateRow(Rect row, AddableCandidate candidate)
@@ -277,16 +277,16 @@ namespace OrderedWork.UI
             string tooltip = candidate.Tooltip
                 + (markLabel.Length > 0 ? "\n" + markLabel : "")
                 + "\n" + (candidate.GroupMark == AddableGroupMark.RemovedFromGroup
-                    ? T("OrderedWork.Equipment.Addable.ReaddTip",
+                    ? T("AbysmalOrderedWork.Equipment.Addable.ReaddTip",
                         "Click to re-add this item to the group.")
                     : candidate.GroupMark == AddableGroupMark.InGroup
                         || candidate.GroupMark == AddableGroupMark.AddedExtra
-                        ? T("OrderedWork.Equipment.Addable.RemoveFromGroupTip",
+                        ? T("AbysmalOrderedWork.Equipment.Addable.RemoveFromGroupTip",
                             "Click to remove this item from the group.")
                         : candidate.GroupMark == AddableGroupMark.Deactivated
-                            ? T("OrderedWork.Equipment.Addable.ToggleGroupTip",
+                            ? T("AbysmalOrderedWork.Equipment.Addable.ToggleGroupTip",
                                 "Click to toggle this item in the group.")
-                            : T("OrderedWork.Equipment.Addable.AddToGroupTip",
+                            : T("AbysmalOrderedWork.Equipment.Addable.AddToGroupTip",
                                 "Click to add this item to the group."));
             TooltipHandler.TipRegion(row, tooltip);
             if (Widgets.ButtonInvisible(row))
@@ -316,18 +316,18 @@ namespace OrderedWork.UI
             switch (mark)
             {
                 case AddableGroupMark.InGroup:
-                    return T("OrderedWork.Equipment.Addable.DotInGroup", "In this group");
+                    return T("AbysmalOrderedWork.Equipment.Addable.DotInGroup", "In this group");
                 case AddableGroupMark.AddedExtra:
-                    return T("OrderedWork.Equipment.Addable.DotAddedExtra",
+                    return T("AbysmalOrderedWork.Equipment.Addable.DotAddedExtra",
                         "Added extra to this group");
                 case AddableGroupMark.RemovedFromGroup:
-                    return T("OrderedWork.Equipment.Addable.DotRemoved",
+                    return T("AbysmalOrderedWork.Equipment.Addable.DotRemoved",
                         "Removed from the original list (re-addable)");
                 case AddableGroupMark.Deactivated:
-                    return T("OrderedWork.Equipment.Addable.DotDeactivated",
+                    return T("AbysmalOrderedWork.Equipment.Addable.DotDeactivated",
                         "Deactivated by a higher-priority group or copy");
                 default:
-                    return T("OrderedWork.Equipment.Addable.DotNone", "Not in a group");
+                    return T("AbysmalOrderedWork.Equipment.Addable.DotNone", "Not in a group");
             }
         }
 
@@ -336,22 +336,22 @@ namespace OrderedWork.UI
             if (addableMode == AddableMode.RequiredGroup)
             {
                 return string.IsNullOrWhiteSpace(requiredDraftGroupId)
-                    ? T("OrderedWork.Equipment.Addable.RequiredGroup", "Required group")
-                    : T("OrderedWork.Equipment.Addable.RequiredGroupDraft", "New group");
+                    ? T("AbysmalOrderedWork.Equipment.Addable.RequiredGroup", "Required group")
+                    : T("AbysmalOrderedWork.Equipment.Addable.RequiredGroupDraft", "New group");
             }
             if (addableMode == AddableMode.Primary)
             {
-                return T("OrderedWork.Equipment.Weapons", "Weapons");
+                return T("AbysmalOrderedWork.Equipment.Weapons", "Weapons");
             }
             if (addableMode == AddableMode.Inventory)
             {
-                return T("OrderedWork.Equipment.Inventory", "Inventory");
+                return T("AbysmalOrderedWork.Equipment.Inventory", "Inventory");
             }
             if (addableMode == AddableMode.CellFilter)
             {
                 return SelectedCellsLabel();
             }
-            return T("OrderedWork.Equipment.Apparel", "Apparel");
+            return T("AbysmalOrderedWork.Equipment.Apparel", "Apparel");
         }
     }
 }

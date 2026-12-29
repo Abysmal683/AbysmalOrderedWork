@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -65,7 +65,7 @@ namespace OrderedWork
                             new Rect(viewport.x + UiSpacing.RowPadding, viewport.y + UiSpacing.Pad,
                                 Mathf.Max(0f, viewport.width - UiSpacing.MediumLarge),
                                 Mathf.Max(0f, viewport.height - UiSpacing.Small)),
-                            OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
+                            AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.DragTarget", "Select a target, then drag origin givers here."));
                         MergeDropIndex = -1;
                         return;
                     }
@@ -94,7 +94,7 @@ namespace OrderedWork
                             Rect row = new Rect(UiSpacing.Pad, y, rowWidth, SplitMergeRowHeight - UiSpacing.Micro);
                             UiZebra.Draw(row, i);
                             DrawSplitMergeRow(row, (i + 1) + ". " + name, true,
-                                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Fixed", "(fixed)"), false);
+                                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Fixed", "(fixed)"), false);
                         }
 
                         int incomingSlot = 0;
@@ -153,7 +153,7 @@ namespace OrderedWork
                                 }
                                 if (!source && !DragState.IsAny)
                                 {
-                                    TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
+                                    TooltipHandler.TipRegion(row, AbysmalOrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
                                 }
                                 if (!DragState.IsAny
                                     && current.type == EventType.MouseDown
@@ -303,7 +303,7 @@ namespace OrderedWork
                             new Rect(viewport.x + UiSpacing.RowPadding, viewport.y + UiSpacing.Pad,
                                 Mathf.Max(0f, viewport.width - UiSpacing.MediumLarge),
                                 Mathf.Max(0f, viewport.height - UiSpacing.Small)),
-                            originSide ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
+                            originSide ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.NoGivers", "No givers on this work type.") : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.DragOrigin", "Drag origin givers here."));
                         return;
                     }
 
@@ -357,7 +357,7 @@ namespace OrderedWork
 
                                 if (!DragState.IsAny)
                                 {
-                                    TooltipHandler.TipRegion(row, OrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
+                                    TooltipHandler.TipRegion(row, AbysmalOrderedWorkMod.GiverTooltip(DefDatabase<WorkGiverDef>.GetNamedSilentFail(name)));
                                 }
 
                                 if (!DragState.IsAny
@@ -422,12 +422,12 @@ namespace OrderedWork
                 {
                     if (MergeDraft.Contains(giver))
                     {
-                        marker = OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.InMerge", "(in merge)");
+                        marker = AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.InMerge", "(in merge)");
                     }
                 }
                 else if (SplitDraft.Contains(giver))
                 {
-                    marker = OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.InSplit", "(in split)");
+                    marker = AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.InSplit", "(in split)");
                 }
                 return string.IsNullOrEmpty(marker) ? giver : giver + "  " + marker;
             }

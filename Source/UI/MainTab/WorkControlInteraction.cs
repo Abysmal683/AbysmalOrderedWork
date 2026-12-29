@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Owns Work Control drag state and the palette/card drop actions.
@@ -204,9 +204,9 @@ namespace OrderedWork.UI
             paletteHoverPawn = null;
             int dropIndex = 0;
             string targetKey = "";
-            float zoneExtent = OrderedWorkSettings.ZoneSystemEnabled
-                && OrderedWorkMod.Settings != null
-                && OrderedWorkMod.Settings.workControlZoneColumn
+            float zoneExtent = AbysmalOrderedWorkSettings.ZoneSystemEnabled
+                && AbysmalOrderedWorkMod.Settings != null
+                && AbysmalOrderedWorkMod.Settings.workControlZoneColumn
                 ? WorkControlZoneColumnMetrics.ColumnExtent(true)
                 : 0f;
             float laneLeft = bodyRect.x + leftWidth + zoneExtent;
@@ -466,8 +466,8 @@ namespace OrderedWork.UI
                 return;
             }
             Find.WindowStack.Add(new Dialog_ZonePicker(map,
-                OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.Zone.Picker.Title", "Choose zone"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Zone.Picker.Title", "Choose zone"),
                 delegate(Area? area)
                 {
                     AssignZoneToPawn(pawn, map, area);
@@ -485,8 +485,8 @@ namespace OrderedWork.UI
                 return;
             }
             Find.WindowStack.Add(new Dialog_ZonePicker(map,
-                OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.Zone.Picker.ApplyAllTitle", "Apply to all colonists"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Zone.Picker.ApplyAllTitle", "Apply to all colonists"),
                 delegate(Area? area)
                 {
                     if (ZoneAssignmentService.ApplyToAllPawnsInMap(map, area) > 0)
@@ -542,7 +542,7 @@ namespace OrderedWork.UI
 
                 if (WorkOrderService.IsIncapable(pawn, workType))
                 {
-                    options.Add(new FloatMenuOption(label + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.IncapableSuffix", " - Incapable"), null));
+                    options.Add(new FloatMenuOption(label + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.IncapableSuffix", " - Incapable"), null));
                     continue;
                 }
 
@@ -560,7 +560,7 @@ namespace OrderedWork.UI
 
             if (options.Count == 0)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NothingAdd", "Nothing available to add"), null));
+                options.Add(new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.NothingAdd", "Nothing available to add"), null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
         }

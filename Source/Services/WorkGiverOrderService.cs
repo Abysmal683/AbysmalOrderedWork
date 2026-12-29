@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Per-pawn WorkGiver order overrides. The global order is the active JSON profile;
@@ -30,7 +30,7 @@ namespace OrderedWork.Services
             }
             catch (Exception ex)
             {
-                Log.Warning("[Ordered Work] Could not load global giver order: " + ex.Message);
+                Log.Warning("[Abysmal Ordered Work] Could not load global giver order: " + ex.Message);
             }
 
             WorkTypeConfig? config;
@@ -73,7 +73,7 @@ namespace OrderedWork.Services
             {
                 return null;
             }
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             if (entry == null || entry.workGiverOrders == null)
             {
@@ -105,11 +105,11 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetOrCreateEntry(pawn) : null;
             if (entry == null)
             {
-                Log.Warning("[Ordered Work] Cannot save WorkGiver order without a game component.");
+                Log.Warning("[Abysmal Ordered Work] Cannot save WorkGiver order without a game component.");
                 return;
             }
 
@@ -136,7 +136,7 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             if (entry == null || entry.workGiverOrders == null)
             {
@@ -148,7 +148,7 @@ namespace OrderedWork.Services
 
         public static void ResetAll(Pawn pawn)
         {
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             if (entry != null)
             {
@@ -165,7 +165,7 @@ namespace OrderedWork.Services
                 return false;
             }
 
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             if (entry == null || entry.workGiverOrders == null || entry.workGiverOrders.Count == 0)
             {

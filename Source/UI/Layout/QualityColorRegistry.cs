@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Resolves quality colors from optional Mod Settings overrides and the pure
@@ -113,7 +113,7 @@ namespace OrderedWork.UI.Layout
             }
             loaded = true;
             overrides.Clear();
-            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings? settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null || settings.qualityColors == null)
             {
                 return;
@@ -131,7 +131,7 @@ namespace OrderedWork.UI.Layout
 
         private static void SaveToSettings()
         {
-            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings? settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null)
             {
                 return;

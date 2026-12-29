@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using OrderedWork.Config;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Startup
+namespace AbysmalOrderedWork.Startup
 {
     public static class DynamicWorkTypeFactory
     {        public static void EnsureSplitWorkTypes(
             IEnumerable<KeyValuePair<string, WorkTypeConfig>> ordered,
-            OrderedWorkMod mod)
+            AbysmalOrderedWorkMod mod)
         {
             try
             {
@@ -81,7 +81,7 @@ namespace OrderedWork.Startup
             }
             catch (Exception exception)
             {
-                Log.Error("[Ordered Work] Split WorkType creation failed: " + exception);
+                Log.Error("[Abysmal Ordered Work] Split WorkType creation failed: " + exception);
             }
         }
 
@@ -127,7 +127,7 @@ namespace OrderedWork.Startup
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not add Work tab column for " + workType.defName
+                Log.Warning("[Abysmal Ordered Work] Could not add Work tab column for " + workType.defName
                     + ": " + exception.Message);
             }
         }

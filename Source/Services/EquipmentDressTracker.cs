@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Jobs;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Tracks only the jobs created by the equipment execution layer. Weak pawn keys

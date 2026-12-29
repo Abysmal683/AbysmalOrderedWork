@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Single-select picker of existing global library tags for the WorkType
@@ -136,8 +136,8 @@ namespace OrderedWork.UI
                             {
                                 if (missingTip == null)
                                 {
-                                    missingTip = OrderedWorkText.T(
-                                        "OrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                                    missingTip = AbysmalOrderedWorkText.T(
+                                        "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
                                         WorkTypeClothingTagRules.MissingTagTooltipText);
                                 }
                                 tooltip = label + "\n" + missingTip + "\n" + hintText;
@@ -167,7 +167,7 @@ namespace OrderedWork.UI
         private string NoneText()
         {
             return string.IsNullOrWhiteSpace(noneLabel)
-                ? OrderedWorkText.T("OrderedWork.Config.Rules.WorkTypeClothing.None", "None")
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.None", "None")
                 : noneLabel;
         }
 

@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// JSON loading and atomic writing for canonical profiles. Resolution and path
@@ -36,7 +36,7 @@ namespace OrderedWork.Config
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not read " + path + ": " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] Could not read " + path + ": " + exception.Message);
                 return null;
             }
         }
@@ -107,7 +107,7 @@ namespace OrderedWork.Config
             }
             catch (Exception exception)
             {
-                Log.Error("[Ordered Work] Could not write " + path + ": " + exception);
+                Log.Error("[Abysmal Ordered Work] Could not write " + path + ": " + exception);
                 return false;
             }
         }

@@ -1,7 +1,7 @@
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Safe item handoff between worn/equipped/inventory/ground. Job drivers must
@@ -33,7 +33,7 @@ namespace OrderedWork.Services
                         ThingPlaceMode.Near))
                 {
                     ForbidUtility.SetForbidden(old, true, false);
-                    EquipmentDiagnostics.Log("[OrderedWork][StoreOldApparel] store=True "
+                    EquipmentDiagnostics.Log("[AbysmalOrderedWork][StoreOldApparel] store=True "
                         + "fell back to ground pawn=" + pawn.LabelShort
                         + " apparel=" + old.LabelShort
                         + " (inventory full / no room)");
@@ -48,7 +48,7 @@ namespace OrderedWork.Services
                 && pawn.Faction.HostileTo(Faction.OfPlayer);
             if (!pawn.apparel.TryDrop(old, out _, pawn.PositionHeld, forbid))
             {
-                Log.Error("[Ordered Work] Could not drop replaced apparel " + old);
+                Log.Error("[Abysmal Ordered Work] Could not drop replaced apparel " + old);
             }
             return true;
         }

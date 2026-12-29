@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Zone tab of the pawn detail window. The window entry and shared state live
@@ -47,11 +47,11 @@ namespace OrderedWork.UI
 
         private void DrawZoneModuleBody(Rect content)
         {
-            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            if (!AbysmalOrderedWorkSettings.ZoneSystemEnabled)
             {
                 return;
             }
-            if (!OrderedWorkSettings.SafeZoneFeatureEnabled)
+            if (!AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 DrawZoneAssignmentSection(new Rect(0f, 0f, content.width,
                     content.height));

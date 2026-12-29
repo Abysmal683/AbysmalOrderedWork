@@ -1,9 +1,9 @@
-using OrderedWork.Config;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Cheap UI availability checks. Never builds a plan or catalog.</summary>
     internal static class EquipmentActionAvailability

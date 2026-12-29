@@ -1,8 +1,8 @@
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     [HarmonyPatch(typeof(Pawn), "Tick")]
     internal static class EquipmentAutonomyPatch

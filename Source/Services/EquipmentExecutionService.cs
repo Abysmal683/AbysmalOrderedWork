@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static partial class EquipmentExecutionService
     {
@@ -38,7 +38,7 @@ namespace OrderedWork.Services
         internal static bool CanExecute(Pawn? pawn, PawnWorkOrder? entry)
         {
             return pawn != null && entry != null && pawn.Map != null && pawn.jobs != null
-                && OrderedWorkMod.Settings != null && OrderedWorkMod.Settings.equipmentEnabled;
+                && AbysmalOrderedWorkMod.Settings != null && AbysmalOrderedWorkMod.Settings.equipmentEnabled;
         }
 
         internal static void ClearPendingWorkRestore(PawnWorkOrder? entry)

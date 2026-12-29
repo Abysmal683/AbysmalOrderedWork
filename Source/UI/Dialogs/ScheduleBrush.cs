@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Schedule brush selection and paint operation. Paint writes through the
@@ -49,7 +49,7 @@ namespace OrderedWork.UI
             Ensure();
             if (Selected == null)
             {
-                Widgets.Label(rect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.NoAssignment", "No assignment defs"));
+                Widgets.Label(rect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.NoAssignment", "No assignment defs"));
                 return;
             }
             List<TimeAssignmentDef> defs = DefDatabase<TimeAssignmentDef>.AllDefsListForReading
@@ -61,7 +61,7 @@ namespace OrderedWork.UI
                 options.Add(new UiPaintSwatch(defs[i].LabelCap.ToString(), ScheduleVisuals.AssignmentColor(defs[i])));
             }
             UiPaintPalette.Draw(rect, ScheduleVisuals.AssignmentColor(Selected), Selected.LabelCap.ToString(),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.BrushTip",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.BrushTip",
                     "Active schedule brush. Click or drag over a cell to paint this assignment."),
                 options,
                 delegate(int index)

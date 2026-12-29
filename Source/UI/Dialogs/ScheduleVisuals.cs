@@ -1,9 +1,9 @@
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static class ScheduleVisuals
     {
@@ -39,7 +39,7 @@ namespace OrderedWork.UI
             if (color.a <= 0.01f || (color.r <= 0.01f && color.g <= 0.01f && color.b <= 0.01f))
             {
                 int hash = 0;
-                string name = def.defName ?? def.label ?? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown");
+                string name = def.defName ?? def.label ?? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unknown", "unknown");
                 for (int i = 0; i < name.Length; i++)
                 {
                     hash = (hash * 31 + name[i]) & 0x7fffffff;

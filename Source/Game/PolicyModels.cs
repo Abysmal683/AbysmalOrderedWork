@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Data
+namespace AbysmalOrderedWork.Data
 {
     public enum PolicySource
     {

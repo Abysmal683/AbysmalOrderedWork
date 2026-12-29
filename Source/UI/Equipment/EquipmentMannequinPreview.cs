@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Static mannequin preview for the Detail pane. Apparel graphics are built
@@ -59,7 +59,7 @@ namespace OrderedWork.UI
             Action<string>? onSelect = null, string? selectedDefName = null)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.TitleHeight),
-                T("OrderedWork.Equipment.Metadata.MannequinPreview", "Preview · Human body · no stock"));
+                T("AbysmalOrderedWork.Equipment.Metadata.MannequinPreview", "Preview · Human body · no stock"));
             Rect content = new Rect(area.x, area.y + EquipmentMannequinMetrics.ContentTop, area.width,
                 Mathf.Max(0f, area.height - EquipmentMannequinMetrics.ContentTop));
             Rect[] cols = UiFlex.Columns(content, EquipmentMannequinMetrics.SectionGap,
@@ -215,7 +215,7 @@ namespace OrderedWork.UI
             }
             catch (Exception ex)
             {
-                Log.WarningOnce("[Ordered Work] Mannequin head graphic failed: " + ex.Message, 77234);
+                Log.WarningOnce("[Abysmal Ordered Work] Mannequin head graphic failed: " + ex.Message, 77234);
                 cache.Head = null;
             }
             return cache.Head;
@@ -261,7 +261,7 @@ namespace OrderedWork.UI
             }
             catch (Exception ex)
             {
-                Log.WarningOnce("[Ordered Work] Mannequin body graphic failed: " + ex.Message, 77233);
+                Log.WarningOnce("[Abysmal Ordered Work] Mannequin body graphic failed: " + ex.Message, 77233);
                 cache.Body = null;
             }
             return cache.Body;
@@ -287,11 +287,11 @@ namespace OrderedWork.UI
             Action<string>? onSelect, string? selectedDefName)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, EquipmentMannequinMetrics.ListHeaderHeight),
-                T("OrderedWork.Equipment.Metadata.MannequinItems", "Dressed as"));
+                T("AbysmalOrderedWork.Equipment.Metadata.MannequinItems", "Dressed as"));
             if (plan == null || plan.Items.Count == 0)
             {
                 Widgets.Label(new Rect(area.x, area.y + EquipmentMannequinMetrics.EmptyTop, area.width, EquipmentMannequinMetrics.ListHeaderHeight),
-                    T("OrderedWork.Equipment.Metadata.MannequinEmpty", "No selected apparel."));
+                    T("AbysmalOrderedWork.Equipment.Metadata.MannequinEmpty", "No selected apparel."));
                 return;
             }
 
@@ -314,7 +314,7 @@ namespace OrderedWork.UI
             if (hasHoles)
             {
                 Widgets.Label(new Rect(area.x, area.yMax - EquipmentMannequinMetrics.FooterLabelHeight, area.width, EquipmentMannequinMetrics.FooterLabelHeight),
-                    T("OrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + plan.Analysis.Holes.Count);
+                    T("AbysmalOrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + plan.Analysis.Holes.Count);
             }
         }
 
@@ -356,7 +356,7 @@ namespace OrderedWork.UI
                     .Select(layer => layer.LabelCap.ToString()));
                 if (!layer.BodyVisible)
                 {
-                    layers += " · " + T("OrderedWork.Equipment.Metadata.MannequinIconOnly", "icon only");
+                    layers += " · " + T("AbysmalOrderedWork.Equipment.Metadata.MannequinIconOnly", "icon only");
                 }
                 Widgets.Label(new Rect(row.x + EquipmentMannequinMetrics.RowLabelX, row.y + EquipmentMannequinMetrics.RowLayerY, Mathf.Max(0f, row.width - EquipmentMannequinMetrics.RowTextInset), EquipmentMannequinMetrics.RowLayerHeight), layers);
             }
@@ -367,7 +367,7 @@ namespace OrderedWork.UI
             }
             if (hovered)
             {
-                TooltipHandler.TipRegion(row, T("OrderedWork.Equipment.Metadata.MannequinSelectTip",
+                TooltipHandler.TipRegion(row, T("AbysmalOrderedWork.Equipment.Metadata.MannequinSelectTip",
                     "Click to select this garment cell in the editor."));
             }
             if (Widgets.ButtonInvisible(row))
@@ -379,7 +379,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 using Abysmal.Framework.Core;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -50,11 +50,11 @@ namespace OrderedWork
                 .ToList();
             if (splits.Count == 0)
             {
-                list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.NoSplits", "No splits created yet."));
+                list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.NoSplits", "No splits created yet."));
                 return;
             }
 
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Splits", "Existing splits"));
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Splits", "Existing splits"));
             DrawScrollableList(list, splits.Count, ref splitListScroll, "split-list", delegate(Rect row, int index)
             {
                 KeyValuePair<string, WorkTypeConfig> pair = splits[index];
@@ -62,7 +62,7 @@ namespace OrderedWork
                 Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f),
                     (pair.Value.Label ?? pair.Key) + " · " + pair.Value.Base + " · " + (pair.Value.Givers != null ? pair.Value.Givers.Count : 0));
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Edit", "Edit")))
+                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Edit", "Edit")))
                 {
                     MetaDefName = pair.Key;
                     MetaLabel = pair.Value.Label ?? "";
@@ -74,8 +74,8 @@ namespace OrderedWork
                 bool confirming = splitPendingDelete == pair.Key;
                 if (Widgets.ButtonText(new Rect(row.xMax - 88f, row.y, 84f, 22f),
                     confirming
-                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ConfirmDelete", "Confirm")
-                        : OrderedWorkMod.ConfigText("OrderedWork.Config.Common.Delete", "Delete")))
+                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ConfirmDelete", "Confirm")
+                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Common.Delete", "Delete")))
                 {
                     if (!confirming)
                     {

@@ -4,7 +4,7 @@ using System.Linq;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Captures the current live defs into the canonical profile shape. This is the bridge
@@ -12,7 +12,7 @@ namespace OrderedWork.Config
     /// </summary>
     public static class WorkConfigProfileBuilder
     {
-        public static WorkConfigProfile Capture(OrderedWorkSettings settings, string profileName)
+        public static WorkConfigProfile Capture(AbysmalOrderedWorkSettings settings, string profileName)
         {
             WorkConfigProfile profile = new WorkConfigProfile
             {
@@ -47,7 +47,7 @@ namespace OrderedWork.Config
                 bool isSplit = existingType != null && !existingType.Vanilla;
                 WorkTypeConfig wt = new WorkTypeConfig
                 {
-                    Vanilla = !isSplit && !workType.defName.StartsWith("OrderedWork_", StringComparison.Ordinal),
+                    Vanilla = !isSplit && !workType.defName.StartsWith("AbysmalOrderedWork_", StringComparison.Ordinal),
                     Base = isSplit ? existingType?.Base : null,
                     Label = workType.labelShort,
                     ActionWord = workType.gerundLabel,

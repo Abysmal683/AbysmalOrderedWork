@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Dedicated Config Mod panel for the fixed global focus preset library.
@@ -81,20 +81,20 @@ namespace OrderedWork.UI
             cached = new[]
             {
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.New", "New"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.New", "New"),
                     70f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Edit", "Edit"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Edit", "Edit"),
                     62f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Delete", "Delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Delete", "Delete"),
                     62f, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Replace",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Replace",
                         "Replace content"),
                     132f, 220f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Close", "Close"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Close", "Close"),
                     62f, 160f)
             };
             actionWidths = cached;
@@ -103,7 +103,7 @@ namespace OrderedWork.UI
 
         private static string NoDate()
         {
-            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Library.NoDate", "No date");
         }
 
         private static string RowDate(FocusPresetData preset)
@@ -129,9 +129,9 @@ namespace OrderedWork.UI
                 RefreshLibrary();
             }
             Text.Font = GameFont.Small;
-            string title = OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Title",
+            string title = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Title",
                 "Global focus presets");
-            string info = OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Info",
+            string info = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Info",
                 "Global library only: these actions edit global focus preset files and never change the current save. Import or export from the preset dialogs to affect a save.");
             UiPresetDialog.DrawFrame(inRect, title, info, out Rect content);
             UiPresetDialog.HandleListKeys(presets.Count, ref selectedIndex);
@@ -143,13 +143,13 @@ namespace OrderedWork.UI
             if (presets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Empty",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Empty",
                         "No global focus presets."));
             }
             else
             {
                 List<FocusPresetData> current = presets;
-                string hint = OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Hint",
+                string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Hint",
                     "Click to select; double-click or Edit to open.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,
@@ -197,8 +197,8 @@ namespace OrderedWork.UI
                 infoRow.y - PresetDialogMetrics.Gap - PresetDialogMetrics.MessageRowHeight,
                 content.width, PresetDialogMetrics.MessageRowHeight);
             UiPresetDialog.DrawMessage(infoRow, info);
-            string selectRequired = OrderedWorkText.T(
-                "OrderedWork.GlobalFocus.Manager.SelectRequired",
+            string selectRequired = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired",
                 "Select a global focus preset first.");
             string displayNotice = notice;
             bool dimNotice = string.IsNullOrEmpty(notice);
@@ -215,35 +215,35 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(actionRow, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.New", "New"),
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.NewTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.New", "New"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.NewTip",
                         "Create a new global focus preset in the editor."),
                     true, null, ActionWidths()[0]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Edit", "Edit"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Edit", "Edit"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.EditTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.EditTip",
                             "Edit the selected global focus preset in the editor.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[1]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Delete", "Delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Delete", "Delete"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.DeleteTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.DeleteTip",
                             "Delete the selected global focus preset from the global library after confirmation.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[2]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Replace",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Replace",
                         "Replace content"),
                     hasSelection
-                        ? OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.ReplaceTip",
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.ReplaceTip",
                             "Choose a global source focus preset whose content replaces the selected preset while keeping its name and id.")
                         : selectRequired,
                     hasSelection, null, ActionWidths()[3]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.Close", "Close"),
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Manager.CloseTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.Close", "Close"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Manager.CloseTip",
                         "Close the global focus preset manager."),
                     true, null, ActionWidths()[4])
             });
@@ -285,8 +285,8 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out FocusPresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired",
                     "Select a global focus preset first.");
                 return;
             }
@@ -310,20 +310,20 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out FocusPresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired",
                     "Select a global focus preset first.");
                 return;
             }
             FocusPresetData deleting = target;
             Find.WindowStack.Add(new Dialog_GlobalLibraryConfirm(
-                OrderedWorkText.T("OrderedWork.GlobalFocus.Delete.ConfirmTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Delete.ConfirmTitle",
                     "Delete global focus preset"),
-                string.Format(OrderedWorkText.T(
-                        "OrderedWork.GlobalFocus.Delete.ConfirmMessage",
+                string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.GlobalFocus.Delete.ConfirmMessage",
                         "Delete global focus preset \"{0}\" from the global library? This never changes the current save; any active save keeps its own local copies."),
                     deleting.Name ?? ""),
-                OrderedWorkText.T("OrderedWork.GlobalFocus.Delete.ConfirmButton",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Delete.ConfirmButton",
                     "Delete global focus preset"),
                 delegate { DeleteGlobalPreset(deleting); }));
         }
@@ -339,8 +339,8 @@ namespace OrderedWork.UI
             }
             FocusTransferUi.NotifyGlobalLibraryChanged(null);
             RefreshLibrary();
-            Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Manager.Deleted",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalFocus.Manager.Deleted",
                     "Deleted global focus preset \"{0}\"."), target.Name ?? ""),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -349,17 +349,17 @@ namespace OrderedWork.UI
         {
             if (!TryGetSelected(out FocusPresetData? target) || target == null)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Manager.SelectRequired",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalFocus.Manager.SelectRequired",
                     "Select a global focus preset first.");
                 return;
             }
             FocusPresetData replaceTarget = target;
             Dialog_FocusGlobalPresetPicker picker =
                 new Dialog_FocusGlobalPresetPicker(
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Replace.SourceTitle",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Replace.SourceTitle",
                         "Global focus presets to replace content from"),
-                    OrderedWorkText.T("OrderedWork.GlobalFocus.Replace.Choose",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalFocus.Replace.Choose",
                         "Replace"),
                     delegate(FocusPresetData source)
                     {
@@ -368,15 +368,15 @@ namespace OrderedWork.UI
                             return;
                         }
                         Find.WindowStack.Add(new Dialog_GlobalLibraryConfirm(
-                            OrderedWorkText.T(
-                                "OrderedWork.GlobalFocus.Replace.ConfirmTitle",
+                            AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.GlobalFocus.Replace.ConfirmTitle",
                                 "Replace global focus preset content"),
-                            string.Format(OrderedWorkText.T(
-                                    "OrderedWork.GlobalFocus.Replace.ConfirmMessage",
+                            string.Format(AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.GlobalFocus.Replace.ConfirmMessage",
                                     "Replace the content of global focus preset \"{0}\" with the content of global focus preset \"{1}\"? Global focus preset \"{0}\" keeps its name and id; the current save is not affected."),
                                 replaceTarget.Name ?? "", source.Name ?? ""),
-                            OrderedWorkText.T(
-                                "OrderedWork.GlobalFocus.Replace.ConfirmButton",
+                            AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.GlobalFocus.Replace.ConfirmButton",
                                 "Replace content"),
                             delegate { ReplaceGlobalPresetContent(replaceTarget, source); }));
                     },
@@ -408,8 +408,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalFocus.Manager.Replaced",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalFocus.Manager.Replaced",
                     "Replaced the content of global focus preset \"{0}\" from \"{1}\"."),
                 result.TargetName, result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);

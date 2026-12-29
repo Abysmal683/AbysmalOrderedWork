@@ -2,7 +2,7 @@ using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Selectable card used by the equipment cells, candidate rows and set rows.

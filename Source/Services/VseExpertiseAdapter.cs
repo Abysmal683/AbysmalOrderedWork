@@ -7,7 +7,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional VSE/Alpha Skills expertise bridge. No VSE type is referenced
@@ -102,7 +102,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] VSE expertise read failed: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] VSE expertise read failed: " + exception.Message);
             }
             return result;
         }
@@ -137,7 +137,7 @@ namespace OrderedWork.Services
                 if (!loggedUnavailable)
                 {
                     loggedUnavailable = true;
-                    Log.Message("[Ordered Work] VSE expertise adapter unavailable: trackers="
+                    Log.Message("[Abysmal Ordered Work] VSE expertise adapter unavailable: trackers="
                         + (trackersType != null) + ", ui=" + (uiType != null));
                 }
                 return;
@@ -207,7 +207,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] VSE expertise panel failed: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] VSE expertise panel failed: " + exception.Message);
             }
         }
     }

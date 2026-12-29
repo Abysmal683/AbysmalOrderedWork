@@ -1,12 +1,12 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Localization;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Optional focus import name prompt. Prefills the source name; blank keeps
@@ -78,11 +78,11 @@ namespace OrderedWork.UI
 
             Rect fieldRow = new Rect(content.x, content.y, content.width,
                 PresetDialogMetrics.SaveRowHeight);
-            string hint = OrderedWorkText.T("OrderedWork.Focus.Import.NameTip",
+            string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.NameTip",
                 "Leave blank to use the source name with a readable unique suffix on collision.");
             string previousName = name;
             UiPresetDialog.DrawNameField(fieldRow, ref name,
-                OrderedWorkText.T("OrderedWork.Focus.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth, hint, invalid: !state.IsValid);
             if (!string.Equals(previousName, name, StringComparison.Ordinal))
             {
@@ -109,10 +109,10 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Import.Action", "Import"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.Action", "Import"),
                     null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth)
             });
             if (clicked == 0)
@@ -155,7 +155,7 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Focus.Import.Title",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.Title",
                 "Import focus preset");
         }
     }

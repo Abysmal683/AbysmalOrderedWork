@@ -1,10 +1,10 @@
 using System;
-using OrderedWork.Config;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// T9 RimWorld adapter for focus preset export/import/replace. Uses the fixed
@@ -176,7 +176,7 @@ namespace OrderedWork.Services
             string? message)
         {
             string code = errorCode ?? "";
-            string text = "[Ordered Work] Focus " + operation
+            string text = "[Abysmal Ordered Work] Focus " + operation
                 + " failed (" + code + "): " + (message ?? "");
             if (code == SnapshotTransferCode.GlobalInvalid
                 || code == SnapshotTransferCode.UnsupportedSchema

@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -61,7 +61,7 @@ namespace OrderedWork.UI
         {
             try
             {
-                PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                 EquipmentCatalogSnapshot catalog = GetEquipmentCatalog();
                 List<EquipmentSet> sets = GetEquipmentSets();
                 EquipmentEffectivePlan? plan = GetPawnPlan(entry, catalog, sets);
@@ -94,8 +94,8 @@ namespace OrderedWork.UI
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Equipment tab failed: " + exception, 817235);
-                Widgets.Label(content, OrderedWorkText.T("OrderedWork.Equipment.TabFailed", "Equipment tab unavailable."));
+                Log.ErrorOnce("[Abysmal Ordered Work] Equipment tab failed: " + exception, 817235);
+                Widgets.Label(content, AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TabFailed", "Equipment tab unavailable."));
             }
         }
 
@@ -104,7 +104,7 @@ namespace OrderedWork.UI
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             if (equipmentCatalogCache == null
                 || !UiRefreshRules.IsFresh(equipmentCatalogTick, tick,
-                    OrderedWorkSettings.UiRefreshIntervalTicks))
+                    AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 equipmentCatalogCache = EquipmentCatalogBuilder.Build(pawn);
                 equipmentCatalogTick = tick;
@@ -150,21 +150,21 @@ namespace OrderedWork.UI
             Rect setsClipboard = new Rect(setsTitle.xMax + UiSpacing.RowGap, setsHeader.y,
                 clipboardWidth, setsHeader.height);
             WorkPanel.DrawBoldRowText(setsTitle,
-                OrderedWorkText.T("OrderedWork.Equipment.Sets", "Sets"));
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Sets", "Sets"));
             TooltipHandler.TipRegion(setsTitle,
-                OrderedWorkText.T("OrderedWork.Equipment.SetsReadHint",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.SetsReadHint",
                     "Sets are applied top to bottom within each role. Mandatory wins over Emergency, then Default; Job is the active WorkType set. Drag rows to reorder; right-click removes an assignment."));
             if (clipboardWidth > 0f && UiButtonBar.ButtonEllipsis(setsClipboard,
-                OrderedWorkText.T("OrderedWork.Equipment.Clipboard", "Clipboard"), true,
-                OrderedWorkText.T("OrderedWork.Equipment.ClipboardTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Clipboard", "Clipboard"), true,
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardTip",
                     "Copy or replace this pawn's assigned equipment sets (Mandatory, Emergency and Default).")))
             {
                 OpenEquipmentSetClipboardMenu();
             }
             Rect[] actions = UiFlex.Columns(headerRows.Next(UiSpacing.ControlHeight), UiSpacing.RowGap, 1.2f, 0.85f, 1.05f);
             if (UiButtonBar.ButtonEllipsis(actions[0],
-                OrderedWorkText.T("OrderedWork.Equipment.EquipNow", "Equip now"), entry != null,
-                OrderedWorkText.T("OrderedWork.Equipment.EquipNowTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.EquipNow", "Equip now"), entry != null,
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.EquipNowTip",
                     "Builds the plan from every assigned role, not only the selected set.")))
             {
                 int result = EquipmentExecutionService.EquipNow(pawn, entry, catalog, sets,
@@ -172,29 +172,29 @@ namespace OrderedWork.UI
                 if (result > 0)
                 {
                     Messages.Message(
-                        string.Format(OrderedWorkText.T("OrderedWork.Equipment.EquipQueued",
+                        string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.EquipQueued",
                             "Queued {0} equipment job(s)."), result),
                         MessageTypeDefOf.TaskCompletion, false);
                 }
                 else if (result < 0)
                 {
                     Messages.Message(
-                        OrderedWorkText.T("OrderedWork.Equipment.EquipNothing", "No active equipment plan."),
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.EquipNothing", "No active equipment plan."),
                         MessageTypeDefOf.RejectInput, false);
                 }
             }
             if (UiButtonBar.ButtonEllipsis(actions[1],
-                OrderedWorkText.T("OrderedWork.Equipment.Overrides", "Overrides"), true,
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Overrides", "Overrides"), true,
                 null, equipmentOverridesView ? UiColors.CompareBlue : (Color?)null))
             {
                 equipmentOverridesView = !equipmentOverridesView;
             }
             if (UiButtonBar.ButtonEllipsis(actions[2],
-                OrderedWorkText.T("OrderedWork.Equipment.OpenEditor", "Open editor"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.OpenEditor", "Open editor"),
                 selectedEquipmentSetId != null))
             {
                 Find.WindowStack.Add(new Dialog_EquipmentEditor(
-                    LoadedModManager.GetMod<OrderedWorkMod>(), selectedEquipmentSetId));
+                    LoadedModManager.GetMod<AbysmalOrderedWorkMod>(), selectedEquipmentSetId));
             }
 
             Rect list = headerRows.Remaining;
@@ -268,7 +268,7 @@ namespace OrderedWork.UI
                         Rect header = rows.Next(22f);
                         WorkPanel.DrawBoldRowText(header, RoleLabel(EquipmentSetRole.WorkType));
                         TooltipHandler.TipRegion(header,
-                            OrderedWorkText.T("OrderedWork.Equipment.JobSetHint",
+                            AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.JobSetHint",
                                 "WorkType sets are global. The active WorkType row is marked Active; edit assignments from the WorkType palette."));
                         for (int i = 0; i < workSets.Count; i++)
                         {
@@ -276,7 +276,7 @@ namespace OrderedWork.UI
                             string workLabel = DefLabel(binding.WorkTypeDefName);
                             string suffix = " · " + workLabel
                                 + (binding.Active
-                                    ? " · " + OrderedWorkText.T("OrderedWork.Equipment.Active", "Active")
+                                    ? " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Active", "Active")
                                     : "");
                             EquipmentTagState? workState = tagStates.TryGetValue(
                                 binding.Set.Id, out EquipmentTagState? foundWorkState)

@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Source picker for Scheduler Import and Import & Replace. Refreshes the
@@ -54,7 +54,7 @@ namespace OrderedWork.UI
 
         private static string NoDate()
         {
-            return OrderedWorkText.T("OrderedWork.Library.NoDate", "No date");
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Library.NoDate", "No date");
         }
 
         private static string RowDate(SchedulePresetData source)
@@ -111,14 +111,14 @@ namespace OrderedWork.UI
             if (sources.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Schedule.Import.SourceEmpty",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.SourceEmpty",
                         "No readable global schedule presets."));
             }
             else
             {
                 List<SchedulePresetData> current = sources;
-                string hint = OrderedWorkText.T(
-                    "OrderedWork.Schedule.Import.SelectSourceHint",
+                string hint = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Import.SelectSourceHint",
                     "Click to select; double-click or the action button to choose.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,
@@ -177,10 +177,10 @@ namespace OrderedWork.UI
             blocked = false;
             if (!result.Success)
             {
-                warning = OrderedWorkText.T(
-                    "OrderedWork.Schedule.Import.GlobalListFailed",
+                warning = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Import.GlobalListFailed",
                     "The global schedule preset library could not be read.");
-                Log.Warning("[Ordered Work] Global schedule library list failed ("
+                Log.Warning("[Abysmal Ordered Work] Global schedule library list failed ("
                     + result.ErrorCode + "): " + result.Message);
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
                 if (strictLibrary)
@@ -192,11 +192,11 @@ namespace OrderedWork.UI
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
             {
-                warning = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Schedule.Import.GlobalListInvalid",
+                warning = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Import.GlobalListInvalid",
                     "Some global schedule preset files are unreadable or invalid ({0}); they were skipped."),
                     result.Diagnostics.Count);
-                Log.Warning("[Ordered Work] Global schedule library contains "
+                Log.Warning("[Abysmal Ordered Work] Global schedule library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
                 Messages.Message(warning, MessageTypeDefOf.RejectInput, false);
                 if (strictLibrary)

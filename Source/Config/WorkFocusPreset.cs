@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Portable, named hourly focus plan. Each of the 24 hours stores up to

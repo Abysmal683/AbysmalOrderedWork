@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -121,8 +121,8 @@ namespace OrderedWork.UI
             float modeWidth = Mathf.Min(68f, Mathf.Max(0f, area.width * 0.34f));
             Rect viewToggle = new Rect(area.x, area.y, modeWidth, UiSpacing.CompactRowHeight);
             if (UiButtonBar.ButtonEllipsis(viewToggle,
-                T("OrderedWork.Equipment.InventoryView.Required", "Required"), true,
-                T("OrderedWork.Equipment.InventoryView.RequiredTip",
+                T("AbysmalOrderedWork.Equipment.InventoryView.Required", "Required"), true,
+                T("AbysmalOrderedWork.Equipment.InventoryView.RequiredTip",
                     "Show what the sets and this pawn require the pawn to retain.")))
             {
                 LeaveExpectedView();
@@ -181,10 +181,10 @@ namespace OrderedWork.UI
             if (header.width > 0f)
             {
                 WorkPanel.DrawBoldRowText(header,
-                    T("OrderedWork.Equipment.InventoryRequired", "Required inventory") + " · "
+                    T("AbysmalOrderedWork.Equipment.InventoryRequired", "Required inventory") + " · "
                     + entries.Count);
                 TooltipHandler.TipRegion(header,
-                    T("OrderedWork.Equipment.InventoryRequiredTip",
+                    T("AbysmalOrderedWork.Equipment.InventoryRequiredTip",
                         "Sets are summed first. The pawn override adjusts that total; Fixed trims surplus only while undrafted."));
             }
 

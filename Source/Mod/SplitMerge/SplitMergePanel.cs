@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     /// <summary>Pure resolution of one Split/Merge drag release.</summary>
     public readonly struct SplitMergeDropResolution
@@ -108,7 +108,7 @@ namespace OrderedWork
         private readonly object splitDestColumnOwner = new object();
         private readonly object mergeOriginColumnOwner = new object();
         private readonly object mergeDestColumnOwner = new object();
-        private OrderedWorkMod host = null!;
+        private AbysmalOrderedWorkMod host = null!;
         private string activeProfile = "default";
 
         internal int EditorMode = EditorSplit;
@@ -158,7 +158,7 @@ namespace OrderedWork
         private float mergeListScroll;
         private float orderListScroll;
 
-        internal void Draw(Listing_Standard list, OrderedWorkMod owner, string profile)
+        internal void Draw(Listing_Standard list, AbysmalOrderedWorkMod owner, string profile)
         {
             host = owner;
             activeProfile = profile;
@@ -166,16 +166,16 @@ namespace OrderedWork
             {
                 ResetDrag();
             }
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Info", "Split / Merge / Order editor. Drafts are temporary; saved entries apply on restart."));
             UiRestartNotice.Draw(list, UiRestartNotice.SplitMerge);
             list.Gap(UiSpacing.RowHeight);
 
             Rect modeRect = list.GetRect(UiSpacing.RowHeight);
             UiTabBar.Draw(modeRect, new[]
             {
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SplitTab", "Split"),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeTab", "Merge"),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OrderTab", "Order")
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SplitTab", "Split"),
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeTab", "Merge"),
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OrderTab", "Order")
             }, EditorMode, delegate(int index)
             {
                 if (EditorMode == index)
@@ -186,7 +186,7 @@ namespace OrderedWork
                 host.ResetEditorUiState();
                 host.ResetGiverOrderDraft();
             });
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Tip", "Tip: the wheel scrolls the column under the pointer; Shift+wheel scrolls horizontally with vertical fallback; outside the columns it scrolls the settings."));
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Tip", "Tip: the wheel scrolls the column under the pointer; Shift+wheel scrolls horizontally with vertical fallback; outside the columns it scrolls the settings."));
             list.Gap(UiSpacing.Pad);
 
             switch (EditorMode)
@@ -419,8 +419,8 @@ namespace OrderedWork
             }
             catch (Exception exception)
             {
-                Log.Error("[Ordered Work] Split/Merge action failed: " + exception);
-                Messages.Message(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ApplyFailed",
+                Log.Error("[Abysmal Ordered Work] Split/Merge action failed: " + exception);
+                Messages.Message(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ApplyFailed",
                     "Split/Merge could not be applied. Save your game, restart RimWorld and try again."),
                     MessageTypeDefOf.RejectInput, false);
             }
@@ -430,7 +430,7 @@ namespace OrderedWork
         {
             Color previous = GUI.color;
             GUI.color = new Color(1f, 0.74f, 0.40f, 1f);
-            list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningPrefix", "Warning: {0}"), warning));
+            list.Label(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarningPrefix", "Warning: {0}"), warning));
             GUI.color = previous;
         }
 
@@ -445,7 +445,7 @@ namespace OrderedWork
             {
                 SafeSplitMergeAction(onSave);
             }
-            if (UiButtonBar.Button(cancelRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), canCancel, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
+            if (UiButtonBar.Button(cancelRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), canCancel, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
             {
                 onCancel();
             }
@@ -458,9 +458,9 @@ namespace OrderedWork
         private void DrawOrderEditor(Listing_Standard list)
         {
             EnsureSplitMergeDefaults();
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Info", "Giver order: choose a WorkType, then drag the destination list. Top = first."));
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Info", "Giver order: choose a WorkType, then drag the destination list. Top = first."));
             Rect selectorRect = list.GetRect(UiSpacing.RowHeight);
-            DrawWorkTypeSelector(selectorRect, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.WorkType", "Work type: "), SelectedGiverType, OrderedWorkMod.ConfigText("OrderedWork.Config.Order.SelectWorkType", "Select Work type"), delegate(string defName)
+            DrawWorkTypeSelector(selectorRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.WorkType", "Work type: "), SelectedGiverType, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.SelectWorkType", "Select Work type"), delegate(string defName)
             {
                 SelectedGiverType = defName;
                 host.OrderEditor.Reset();
@@ -471,16 +471,16 @@ namespace OrderedWork
                 delegate(string value) { SelectedGiverType = value; },
                 delegate(string value) { host.SetProfileStatus(value); });
             DrawInlineWarning(list, string.IsNullOrEmpty(SelectedGiverType)
-                ? OrderedWorkMod.ConfigText("OrderedWork.Config.Order.NoSelectionWarning", "Select a WorkType with out-of-order Givers.")
-                : OrderedWorkMod.ConfigText("OrderedWork.Config.Order.ReorderWarning", "Apply reorders only the Givers already present."));
+                ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.NoSelectionWarning", "Select a WorkType with out-of-order Givers.")
+                : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.ReorderWarning", "Apply reorders only the Givers already present."));
             list.Gap(UiSpacing.Medium);
         }
 
         private void DrawWorkTypeSelector(Rect rect, string prefix, string? selectedDefName, string title, Action<string> onSelect, string? excludeDefName = null)
         {
             WorkTypeDef? selected = DefDatabase<WorkTypeDef>.GetNamedSilentFail(selectedDefName);
-            string label = selected != null ? WorkTypePaletteView.DisplayName(selected) : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectMarker", "(select)");
-            if (!Widgets.ButtonText(rect, prefix + label + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.DropdownArrow", "  ▼")))
+            string label = selected != null ? WorkTypePaletteView.DisplayName(selected) : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SelectMarker", "(select)");
+            if (!Widgets.ButtonText(rect, prefix + label + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.DropdownArrow", "  ▼")))
             {
                 return;
             }
@@ -513,12 +513,12 @@ namespace OrderedWork
 
             WorkConfigProfile? currentProfile = LoadEditingProfile();
             int suffix = (currentProfile != null ? currentProfile.WorkTypes.Count : 0) + 1;
-            string defName = "OrderedWork_" + baseName + "_" + suffix;
+            string defName = "AbysmalOrderedWork_" + baseName + "_" + suffix;
             while ((currentProfile != null && currentProfile.WorkTypes.ContainsKey(defName))
                 || DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName) != null)
             {
                 suffix++;
-                defName = "OrderedWork_" + baseName + "_" + suffix;
+                defName = "AbysmalOrderedWork_" + baseName + "_" + suffix;
             }
             return defName;
         }

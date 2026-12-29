@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static partial class EquipmentExecutionService
     {
@@ -55,7 +55,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Drop non-required inventory failed: " + exception, 817248);
+                Log.ErrorOnce("[Abysmal Ordered Work] Drop non-required inventory failed: " + exception, 817248);
                 return -1;
             }
         }
@@ -63,7 +63,7 @@ namespace OrderedWork.Services
             int? searchRadiusOverride, bool wholeMap)
         {
             List<Job> jobs = new List<Job>();
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (entry == null)
             {
                 return jobs;
@@ -107,7 +107,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Fill required inventory failed: " + exception, 817247);
+                Log.ErrorOnce("[Abysmal Ordered Work] Fill required inventory failed: " + exception, 817247);
                 return -1;
             }
         }
@@ -132,7 +132,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Drop primary failed: " + exception, 817241);
+                Log.ErrorOnce("[Abysmal Ordered Work] Drop primary failed: " + exception, 817241);
                 return false;
             }
         }
@@ -180,7 +180,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Take inventory failed: " + exception, 817246);
+                Log.ErrorOnce("[Abysmal Ordered Work] Take inventory failed: " + exception, 817246);
                 return false;
             }
         }
@@ -209,7 +209,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Drop inventory item failed: " + exception, 817244);
+                Log.ErrorOnce("[Abysmal Ordered Work] Drop inventory item failed: " + exception, 817244);
             }
             return false;
         }

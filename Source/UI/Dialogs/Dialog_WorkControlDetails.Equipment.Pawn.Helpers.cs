@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -62,14 +62,14 @@ namespace OrderedWork.UI
                     parts.Add("Dmg " + projectile.GetDamageAmount(weapon, null)
                         + " (" + (projectile.damageDef?.LabelCap.ToString() ?? "—") + ")");
                 }
-                parts.Add(T("OrderedWork.Equipment.WeaponRangedArmorPen", "Blindaje")
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponRangedArmorPen", "Blindaje")
                     + " " + WeaponComparer.Penetration(weapon).ToStringPercent());
-                parts.Add(T("OrderedWork.Equipment.WeaponWarmup", "Warmup")
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponWarmup", "Warmup")
                     + " " + RangedWarmup(weapon).ToString("0.00") + "s");
-                parts.Add(T("OrderedWork.Equipment.WeaponCooldown", "Cooldown")
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponCooldown", "Cooldown")
                     + " " + weapon.GetStatValue(StatDefOf.RangedWeapon_Cooldown, true)
                         .ToString("0.00") + "s");
-                parts.Add(T("OrderedWork.Equipment.WeaponRange", "Range")
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponRange", "Range")
                     + " " + WeaponComparer.Range(weapon).ToString("0.0"));
             }
             else if (thing is ThingWithComps melee && melee.def.IsMeleeWeapon)
@@ -96,7 +96,7 @@ namespace OrderedWork.UI
             {
                 return "";
             }
-            return T("OrderedWork.Equipment.Biocoded", "Biocoded")
+            return T("AbysmalOrderedWork.Equipment.Biocoded", "Biocoded")
                 + ": " + (biocode.CodedPawnLabel ?? "?");
         }
 
@@ -163,9 +163,9 @@ namespace OrderedWork.UI
             {
                 string capacities = string.Join("/", tool.capacities
                     .Select(capacity => capacity.LabelCap.ToString()));
-                parts.Add(T("OrderedWork.Equipment.WeaponCaC", "CaC") + " " + tool.LabelCap
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponCaC", "CaC") + " " + tool.LabelCap
                     + " " + tool.power.ToString("0.#") + " (" + capacities + ")");
-                parts.Add(T("OrderedWork.Equipment.WeaponCaCArmorPen", "Pen. CaC") + " "
+                parts.Add(T("AbysmalOrderedWork.Equipment.WeaponCaCArmorPen", "Pen. CaC") + " "
                     + WeaponComparer.MeleeToolPenetration(tool).ToStringPercent());
             }
         }
@@ -174,9 +174,9 @@ namespace OrderedWork.UI
         {
             return section switch
             {
-                "General" => T("OrderedWork.Equipment.Metadata.Section.General", "General benefits"),
-                "Features" => T("OrderedWork.Equipment.Metadata.Section.Features", "Features"),
-                "Body" => T("OrderedWork.Equipment.Metadata.Section.Body", "Body parts"),
+                "General" => T("AbysmalOrderedWork.Equipment.Metadata.Section.General", "General benefits"),
+                "Features" => T("AbysmalOrderedWork.Equipment.Metadata.Section.Features", "Features"),
+                "Body" => T("AbysmalOrderedWork.Equipment.Metadata.Section.Body", "Body parts"),
                 _ => section
             };
         }
@@ -185,13 +185,13 @@ namespace OrderedWork.UI
         {
             if (selectedPawnCells.Count == 0)
             {
-                return T("OrderedWork.Equipment.AllCells", "All cells");
+                return T("AbysmalOrderedWork.Equipment.AllCells", "All cells");
             }
             if (selectedPawnCells.Count == 1)
             {
                 return CellName(selectedPawnCells.First());
             }
-            return string.Format(T("OrderedWork.Equipment.CellCount", "{0} cells"),
+            return string.Format(T("AbysmalOrderedWork.Equipment.CellCount", "{0} cells"),
                 selectedPawnCells.Count);
         }
 
@@ -225,7 +225,7 @@ namespace OrderedWork.UI
 
         private static string TabLabel(string id)
         {
-            return T("OrderedWork.Equipment.Tabs." + id, LayerLabel(id));
+            return T("AbysmalOrderedWork.Equipment.Tabs." + id, LayerLabel(id));
         }
 
         private static string CellName(ApparelSlotKey cell)
@@ -253,7 +253,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

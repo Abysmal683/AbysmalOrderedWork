@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     /// <summary>
     /// Per-pawn WorkGiver order postfixes. Reorder the runtime list without changing
@@ -48,7 +48,7 @@ namespace OrderedWork.Patches
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] WorkGiver ordering failed: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] WorkGiver ordering failed: " + exception.Message);
             }
         }
     }

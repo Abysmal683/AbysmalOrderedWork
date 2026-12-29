@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using OrderedWork.Core;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
 using RimWorld;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Three-row WorkType palette, drag ghost and drop application. The main tab owns the
@@ -226,7 +226,7 @@ namespace OrderedWork.UI
             string info = "";
             if (incapable)
             {
-                info = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Incapable", "Incapable");
+                info = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Incapable", "Incapable");
             }
             else if (hoveredPawn != null)
             {
@@ -318,7 +318,7 @@ namespace OrderedWork.UI
             if (skipped > 0)
             {
                 Messages.Message(
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.CannotDo", "Ordered Work: ") + skipped + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.CannotDoSuffix", " selected pawn(s) cannot do ") + DisplayName(type) + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.IncapableSuffix", " (Incapable)."),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.CannotDo", "Abysmal Ordered Work: ") + skipped + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.CannotDoSuffix", " selected pawn(s) cannot do ") + DisplayName(type) + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.IncapableSuffix", " (Incapable)."),
                     MessageTypeDefOf.RejectInput,
                     false);
             }

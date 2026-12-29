@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -23,7 +23,7 @@ namespace OrderedWork.UI
                 return result;
             }
 
-            PawnWorkOrder? order = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? order = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             foreach (InventoryPlanEntry item in plan.InventoryEntries)
             {
                 if (item == null)
@@ -105,7 +105,7 @@ namespace OrderedWork.UI
             }
             if (entry != null && FindPawnInventoryGroup(entry, item.GroupId) != null)
             {
-                return T("OrderedWork.Equipment.RequiredPanel.CustomGroupLabel",
+                return T("AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroupLabel",
                     "Custom group");
             }
             InventoryGroup? setGroup = FindSetInventoryGroup(item.GroupId, out EquipmentSet? set);
@@ -162,7 +162,7 @@ namespace OrderedWork.UI
             {
                 Def = null,
                 GroupId = requiredDraftGroupId!,
-                Label = T("OrderedWork.Equipment.Addable.RequiredGroupDraft", "New group"),
+                Label = T("AbysmalOrderedWork.Equipment.Addable.RequiredGroupDraft", "New group"),
                 IsDraft = true
             });
             return entries;
@@ -208,7 +208,7 @@ namespace OrderedWork.UI
             {
                 return null;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             PawnInventoryGroup? custom = entry == null
                 ? null : FindPawnInventoryGroup(entry, groupId);
             string? defName = custom?.alternatives?
@@ -278,13 +278,13 @@ namespace OrderedWork.UI
         {
             if (alternative.Disabled)
             {
-                return T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+                return T("AbysmalOrderedWork.Equipment.GroupState.Disabled", "disabled");
             }
             if (alternative.Extra)
             {
-                return T("OrderedWork.Equipment.GroupState.Extra", "extra");
+                return T("AbysmalOrderedWork.Equipment.GroupState.Extra", "extra");
             }
-            return T("OrderedWork.Equipment.GroupState.Default", "default");
+            return T("AbysmalOrderedWork.Equipment.GroupState.Default", "default");
         }
 
         private void DrawExpectedAddTile(Rect card, PawnWorkOrder? entry)
@@ -299,9 +299,9 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
             TooltipHandler.TipRegion(card, draftOpen
-                ? T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                ? T("AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip",
                     "New group open: pick its items in Addable.")
-                : T("OrderedWork.Equipment.InventoryAddRequiredTip",
+                : T("AbysmalOrderedWork.Equipment.InventoryAddRequiredTip",
                     "Create a new required group and pick its items in Addable."));
             if (Widgets.ButtonInvisible(card) && entry != null)
             {
@@ -412,46 +412,46 @@ namespace OrderedWork.UI
                 if (item.IsDraft)
                 {
                     TooltipHandler.TipRegion(card, T(
-                        "OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                        "AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip",
                         "New group open: pick its items in Addable."));
                 }
                 else
                 {
                     string alternativesLine = item.Alternatives.Count > 0
-                        ? "\n" + T("OrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":"
+                        ? "\n" + T("AbysmalOrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":"
                             + "\n  " + string.Join("\n  ", item.Alternatives
                                 .Select(alternative => alternative.Label + AlternativeStateSuffix(alternative)))
                         : "";
                     TooltipHandler.TipRegion(card, name + alternativesLine
                     + (overrideReasons.Count > 0
                         ? "\n" + string.Format(T(
-                            "OrderedWork.Equipment.RequiredPanel.OverrideReasons",
+                            "AbysmalOrderedWork.Equipment.RequiredPanel.OverrideReasons",
                             "Overrides: {0}"), string.Join(", ", overrideReasons))
                         : "")
                     + (item.EquipInHand
-                        ? "\n" + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
+                        ? "\n" + T("AbysmalOrderedWork.Equipment.Editor.GroupHandLabel", "Hand group")
                         : "")
                     + (item.Deactivated
-                        ? "\n" + T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
+                        ? "\n" + T("AbysmalOrderedWork.Equipment.GroupState.Disabled", "disabled")
                         : item.Extra
-                            ? "\n" + T("OrderedWork.Equipment.GroupState.Extra", "extra")
+                            ? "\n" + T("AbysmalOrderedWork.Equipment.GroupState.Extra", "extra")
                             : "")
-                    + "\n" + T("OrderedWork.Equipment.InventorySets", "Sets") + ": " + item.Sets
-                    + "\n" + T("OrderedWork.Equipment.InventoryOverride", "Override") + ": "
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventorySets", "Sets") + ": " + item.Sets
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventoryOverride", "Override") + ": "
                         + (item.Override >= 0 ? "+" : "") + item.Override
-                    + "\n" + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": " + item.Target
-                    + "\n" + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": " + item.Actual
-                    + "\n" + T("OrderedWork.Equipment.InventoryEquipped", "Equipped") + ": "
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventoryTarget", "Target") + ": " + item.Target
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventoryActual", "Actual") + ": " + item.Actual
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventoryEquipped", "Equipped") + ": "
                         + item.Equipped
-                    + "\n" + T("OrderedWork.Equipment.Quantity", "Quantity") + ": "
-                        + T("OrderedWork.Equipment.QuantityStepTip",
+                    + "\n" + T("AbysmalOrderedWork.Equipment.Quantity", "Quantity") + ": "
+                        + T("AbysmalOrderedWork.Equipment.QuantityStepTip",
                             "Shift x10 · Ctrl x100 · Ctrl+Shift x1000.")
                     + "\n" + (item.IsPrimary
-                        ? T("OrderedWork.Equipment.InventoryPrimaryMarker",
+                        ? T("AbysmalOrderedWork.Equipment.InventoryPrimaryMarker",
                             "Primary ghost with a zero target. The equipped primary counts toward the target.")
-                        : T("OrderedWork.Equipment.InventoryMode.FixedTip",
+                        : T("AbysmalOrderedWork.Equipment.InventoryMode.FixedTip",
                             "Fixed: keeps the exact target while undrafted and trims surplus."))
-                    + "\n" + T("OrderedWork.Equipment.InventoryOpenGroupTip",
+                    + "\n" + T("AbysmalOrderedWork.Equipment.InventoryOpenGroupTip",
                         "Click to select this group and show its alternatives in the Overrides list. Click the selected card again to deselect.")
                     + BiocodedForDef(item.Def));
                 }
@@ -540,13 +540,13 @@ namespace OrderedWork.UI
                 || !string.IsNullOrWhiteSpace(item.GroupId)
                 || item.Target > 0);
             string minusTip = item.IsDraft
-                ? T("OrderedWork.Equipment.RemoveDraftGroup", "Remove new group")
-                : T("OrderedWork.Equipment.InventoryDecrease",
+                ? T("AbysmalOrderedWork.Equipment.RemoveDraftGroup", "Remove new group")
+                : T("AbysmalOrderedWork.Equipment.InventoryDecrease",
                     "Decrease the pawn override. Shift x10, Ctrl x100, both x1000.");
             string plusTip = item.IsDraft
-                ? T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                ? T("AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip",
                     "New group open: pick its items in Addable.")
-                : T("OrderedWork.Equipment.InventoryIncrease",
+                : T("AbysmalOrderedWork.Equipment.InventoryIncrease",
                     "Increase the pawn override. Shift x10, Ctrl x100, both x1000.");
             if (UiButtonBar.Button(minus, "−", canMinus, minusTip)
                 && canMinus)
@@ -615,10 +615,10 @@ namespace OrderedWork.UI
             order.RemoveAt(fromIndex);
             order.Insert(insert, value);
             TouchEquipmentOverrides(entry);
-            OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:required-card] apply moved=True"
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][RowDrag:required-card] apply moved=True"
                 + " source=" + from + ":" + sourceIndex
                 + " target=" + to + ":" + targetIndex
-                + " before=" + result.Before, OrderedWorkLogCategory.WorkControl);
+                + " before=" + result.Before, AbysmalOrderedWorkLogCategory.WorkControl);
         }
 
         private static string CompactCount(int value)

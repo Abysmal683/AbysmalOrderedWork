@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal enum EquipmentMetadataMode
     {
@@ -120,8 +120,8 @@ namespace OrderedWork.UI
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Equipment metadata failed: " + exception, 817234);
-                Widgets.Label(rect, OrderedWorkText.T("OrderedWork.Equipment.Metadata.Failed", "Metadata unavailable."));
+                Log.ErrorOnce("[Abysmal Ordered Work] Equipment metadata failed: " + exception, 817234);
+                Widgets.Label(rect, AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Failed", "Metadata unavailable."));
             }
         }
 
@@ -129,11 +129,11 @@ namespace OrderedWork.UI
             EquipmentEffectivePlan? plan)
         {
             UiRows rows = new UiRows(area, UiSpacing.ControlHeight, UiSpacing.RowPadding);
-            Widgets.Label(rows.Next(), OrderedWorkText.T("OrderedWork.Equipment.Metadata.Summary", "Summary"));
+            Widgets.Label(rows.Next(), AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Summary", "Summary"));
             Rect list = rows.Remaining;
             if (set == null)
             {
-                Widgets.Label(list, OrderedWorkText.T("OrderedWork.Equipment.Metadata.NoSet", "No set."));
+                Widgets.Label(list, AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.NoSet", "No set."));
                 return;
             }
 
@@ -182,9 +182,9 @@ namespace OrderedWork.UI
                 ? UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Micro, 1.2f)
                 : UiFlex.Columns(header, UiSpacing.RowPadding, UiSpacing.Micro, 1.2f, 1f, 1f, 1f);
             bool wasMannequin = state.Mannequin;
-            Widgets.Label(headerCols[0], OrderedWorkText.T("OrderedWork.Equipment.Metadata.Detail", "Detail"));
+            Widgets.Label(headerCols[0], AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Detail", "Detail"));
             if (UiButtonBar.Button(headerCols[1],
-                OrderedWorkText.T("OrderedWork.Equipment.Metadata.Mannequin", "Mannequin"), true, null,
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Mannequin", "Mannequin"), true, null,
                 state.Mannequin ? UiColors.CompareBlue : null))
             {
                 state.Mannequin = !state.Mannequin;
@@ -206,8 +206,8 @@ namespace OrderedWork.UI
             {
                 bool canCompare = !string.IsNullOrWhiteSpace(state.SelectedDefName);
                 if (UiButtonBar.Button(headerCols[2],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Compare", "Compare"), canCompare,
-                    canCompare ? null : OrderedWorkText.T("OrderedWork.Equipment.Metadata.PinFirst", "Pin an item first."),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Compare", "Compare"), canCompare,
+                    canCompare ? null : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.PinFirst", "Pin an item first."),
                     state.Compare ? UiColors.WarningText : null))
                 {
                     state.Compare = !state.Compare;
@@ -224,15 +224,15 @@ namespace OrderedWork.UI
                 }
                 bool hasPin = state.SelectedDefName != null;
                 if (UiButtonBar.Button(headerCols[3],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Unpin", "Unpin"), hasPin,
-                    hasPin ? null : OrderedWorkText.T("OrderedWork.Equipment.Metadata.NoPin", "No pinned item.")))
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Unpin", "Unpin"), hasPin,
+                    hasPin ? null : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.NoPin", "No pinned item.")))
                 {
                     state.SelectedDefName = null;
                     state.Compare = false;
                     state.CompareDefName = null;
                 }
                 if (state.Compare && UiButtonBar.Button(headerCols[4],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Pick", "Pick")))
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Pick", "Pick")))
                 {
                     List<FloatMenuOption> options = catalog.Footprints.Keys
                         .OrderBy(value => value, StringComparer.Ordinal)
@@ -338,7 +338,7 @@ namespace OrderedWork.UI
         {
             if (pane == null)
             {
-                Widgets.Label(area, OrderedWorkText.T("OrderedWork.Equipment.Metadata.Select", "Select an item."));
+                Widgets.Label(area, AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Select", "Select an item."));
                 return;
             }
 
@@ -356,8 +356,8 @@ namespace OrderedWork.UI
             if (pane.Def.HasComp(typeof(CompQuality)))
             {
                 bool clicked = UiButtonBar.Button(headerCols[1],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Quality", "Quality"), true,
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality."),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Quality", "Quality"), true,
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.ChooseQuality", "Choose the preview quality."),
                     QualityColorRegistry.GetColor(pane.Preview.Quality));
                 if (clicked)
                 {
@@ -366,13 +366,13 @@ namespace OrderedWork.UI
             }
             if (pane.Def.MadeFromStuff
                 && UiButtonBar.Button(headerCols[2],
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.Material", "Material"), true,
-                    OrderedWorkText.T("OrderedWork.Equipment.Metadata.ChooseMaterial", "Choose the preview material.")))
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Material", "Material"), true,
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.ChooseMaterial", "Choose the preview material.")))
             {
                 OpenStuffMenu(pane.Def, pane.Preview);
             }
             if (UiButtonBar.Button(headerCols[3],
-                OrderedWorkText.T("OrderedWork.Equipment.Metadata.InfoCard", "Info card")))
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.InfoCard", "Info card")))
             {
                 OpenInfoCard(pane.Def, pane.Preview);
             }
@@ -521,9 +521,9 @@ namespace OrderedWork.UI
         {
             return section switch
             {
-                "General" => OrderedWorkText.T("OrderedWork.Equipment.Metadata.Section.General", "General benefits"),
-                "Features" => OrderedWorkText.T("OrderedWork.Equipment.Metadata.Section.Features", "Features"),
-                "Body" => OrderedWorkText.T("OrderedWork.Equipment.Metadata.Section.Body", "Body parts"),
+                "General" => AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Section.General", "General benefits"),
+                "Features" => AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Section.Features", "Features"),
+                "Body" => AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Section.Body", "Body parts"),
                 _ => section
             };
         }

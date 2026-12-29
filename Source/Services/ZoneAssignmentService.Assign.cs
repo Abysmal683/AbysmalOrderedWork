@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class ZoneAssignmentService
     {
@@ -260,7 +260,7 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
                 foreach (PawnWorkOrder entry in component.entries)
@@ -311,7 +311,7 @@ namespace OrderedWork.Services
             {
                 return;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
             if (entry == null)
             {
@@ -345,7 +345,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return 0;
@@ -361,7 +361,7 @@ namespace OrderedWork.Services
         }
 
         private static List<Pawn> CollectAssignablePawns(Map map,
-            OrderedWorkGameComponent component)
+            AbysmalOrderedWorkGameComponent component)
         {
             List<Pawn> pawns = new List<Pawn>();
             Dictionary<string, Pawn> pawnById = new Dictionary<string, Pawn>(StringComparer.Ordinal);
@@ -420,7 +420,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return 0;
@@ -471,7 +471,7 @@ namespace OrderedWork.Services
                 return result;
             }
             Dictionary<string, ZonePawnUsage> byId = new Dictionary<string, ZonePawnUsage>(StringComparer.Ordinal);
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
                 foreach (PawnWorkOrder entry in component.entries)
@@ -550,7 +550,7 @@ namespace OrderedWork.Services
                 return labels;
             }
             Dictionary<string, Pawn> pawnById = new Dictionary<string, Pawn>(StringComparer.Ordinal);
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
                 foreach (PawnWorkOrder entry in component.entries)
@@ -607,7 +607,7 @@ namespace OrderedWork.Services
             List<string> affectedIds = ZonePolicyRules.AffectedPawnIds(usages, map.uniqueID, deleted);
             HashSet<string> affected = new HashSet<string>(affectedIds, StringComparer.Ordinal);
             HashSet<string> processedEntries = new HashSet<string>(StringComparer.Ordinal);
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
                 foreach (PawnWorkOrder entry in component.entries)

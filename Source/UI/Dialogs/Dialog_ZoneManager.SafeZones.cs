@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_ZoneManager
     {
@@ -46,7 +46,7 @@ namespace OrderedWork.UI
             List<string>? safeZones)
         {
             if (map == null || safeZones == null
-                || !OrderedWorkSettings.SafeZoneFeatureEnabled)
+                || !AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 return;
             }
@@ -55,14 +55,14 @@ namespace OrderedWork.UI
             string name = SafeZoneNameFor(entry, area);
             if (name.Length == 0)
             {
-                ShowTransientWarning(T("OrderedWork.Zone.Manager.InvalidNameTip",
+                ShowTransientWarning(T("AbysmalOrderedWork.Zone.Manager.InvalidNameTip",
                     "Enter a valid zone name."));
                 return;
             }
             if (!SafeZoneRules.ContainsName(safeZones, name)
                 && safeZones.Count >= SafeZoneRules.MaxZones)
             {
-                ShowTransientWarning(T("OrderedWork.Zone.Manager.SafeZoneMax",
+                ShowTransientWarning(T("AbysmalOrderedWork.Zone.Manager.SafeZoneMax",
                     "Safe-zone list is full (5 zones)."));
                 return;
             }
@@ -92,7 +92,7 @@ namespace OrderedWork.UI
 
         private void DrawSafeZoneSection(Rect rect, List<string> entries, Map? map)
         {
-            if (rect.height <= 0f || !OrderedWorkSettings.SafeZoneFeatureEnabled)
+            if (rect.height <= 0f || !AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
             {
                 return;
             }
@@ -110,22 +110,22 @@ namespace OrderedWork.UI
             SafeZoneScopeControlState scopeState = SafeZoneRules.ResolveScopeControlState(
                 hasMap, isUnique);
             string scopeLabel = SafeZoneRules.ScopeControlLabel(scopeState,
-                T("OrderedWork.Zone.Manager.ScopeShared", "Shared"),
-                T("OrderedWork.Zone.Manager.ScopeOverride", "Unique for this map"),
-                T("OrderedWork.Zone.Manager.ScopeUnavailable", "No map"));
+                T("AbysmalOrderedWork.Zone.Manager.ScopeShared", "Shared"),
+                T("AbysmalOrderedWork.Zone.Manager.ScopeOverride", "Unique for this map"),
+                T("AbysmalOrderedWork.Zone.Manager.ScopeUnavailable", "No map"));
             string scopeControlTip;
             switch (scopeState)
             {
                 case SafeZoneScopeControlState.Override:
-                    scopeControlTip = T("OrderedWork.Zone.Manager.ScopeOverrideTip",
+                    scopeControlTip = T("AbysmalOrderedWork.Zone.Manager.ScopeOverrideTip",
                         "Unique for this map: this map uses its own safe-zone list and enabled default; edits stay isolated. Click to open the scope picker to link it back to the shared config or reset overrides.");
                     break;
                 case SafeZoneScopeControlState.Inherits:
-                    scopeControlTip = T("OrderedWork.Zone.Manager.ScopeSharedTip",
+                    scopeControlTip = T("AbysmalOrderedWork.Zone.Manager.ScopeSharedTip",
                         "Shared (linked): this map uses the shared safe-zone list and enabled default; edits change the shared config for every linked map. Click to open the scope picker to unlink this map or reset overrides.");
                     break;
                 default:
-                    scopeControlTip = T("OrderedWork.Zone.Manager.SafeZoneScopeInherited",
+                    scopeControlTip = T("AbysmalOrderedWork.Zone.Manager.SafeZoneScopeInherited",
                         "No map selected: safe-zone edits are unavailable.");
                     break;
             }
@@ -133,40 +133,40 @@ namespace OrderedWork.UI
                 ZoneAssignmentService.SafeZoneCandidates(entries);
             bool canAdd = hasMap && entries.Count < SafeZoneRules.MaxZones
                 && candidates.Count > 0;
-            string addLabel = T("OrderedWork.Zone.Manager.SafeZoneAdd", "Add") + " ("
+            string addLabel = T("AbysmalOrderedWork.Zone.Manager.SafeZoneAdd", "Add") + " ("
                 + entries.Count + "/" + SafeZoneRules.MaxZones + ")";
             string addTip = map == null
-                ? T("OrderedWork.Zone.Manager.NoMapTip", "No map is available.")
+                ? T("AbysmalOrderedWork.Zone.Manager.NoMapTip", "No map is available.")
                 : entries.Count >= SafeZoneRules.MaxZones
-                    ? T("OrderedWork.Zone.Manager.SafeZoneMax",
+                    ? T("AbysmalOrderedWork.Zone.Manager.SafeZoneMax",
                         "Safe-zone list is full (5 zones).")
                     : candidates.Count == 0
-                        ? T("OrderedWork.Zone.Manager.SafeZoneAllAdded",
+                        ? T("AbysmalOrderedWork.Zone.Manager.SafeZoneAllAdded",
                             "Every zone from all maps is already in the safe-zone list.")
-                        : T("OrderedWork.Zone.Manager.SafeZoneAddTip",
+                        : T("AbysmalOrderedWork.Zone.Manager.SafeZoneAddTip",
                             "Add a safe zone from any map to the edited safe-zone list.")
                             + "\n" + scopeTip;
             bool safeZonesEnabled = hasMap
                 ? SafeZoneStore.CopyEffectiveMapEnabled(mapId)
                 : SafeZoneStore.CopyDefaultEnabled();
             string onOffLabel = safeZonesEnabled
-                ? T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
-                : T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
+                ? T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOn", "On")
+                : T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off");
             SafeZoneEditScope enabledScope = SafeZoneRules.ResolveEnabledSwitchScope(
                 isUnique);
             string switchMapLabel = ZoneUiText.MapLabel(map);
             string switchLabel = string.Format(T(
-                "OrderedWork.Zone.Manager.SafeZonesDefaultLabel",
+                "AbysmalOrderedWork.Zone.Manager.SafeZonesDefaultLabel",
                 "Safe zones: {0}"), onOffLabel);
             string switchTip = enabledScope == SafeZoneEditScope.MapOverride
-                ? string.Format(T("OrderedWork.Zone.Manager.SafeZonesSwitchTipMap",
+                ? string.Format(T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTipMap",
                     "Edits {0}'s per-map override enabled default. On: inheriting pawns on this map use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-pawn overrides keep their value."),
                     switchMapLabel)
-                : string.Format(T("OrderedWork.Zone.Manager.SafeZonesSwitchTip",
+                : string.Format(T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchTip",
                     "Edits the global default enabled value shared by every inheriting map and pawn (current panel map: {0}). On: inheriting maps and pawns use safe zones. Off: they pause evaluations, triggers and restores without deleting zone lists. Explicit per-map and per-pawn overrides keep their value."),
                     switchMapLabel);
             Rect header = new Rect(inner.x, inner.y, inner.width, SafeZoneHeaderHeight);
-            string title = T("OrderedWork.Zone.Manager.SafeZonesTitle", "Safe zones");
+            string title = T("AbysmalOrderedWork.Zone.Manager.SafeZonesTitle", "Safe zones");
             float addMax = Mathf.Max(0f,
                 inner.width * ZoneManagerMetrics.SafeZoneAddMaxRatio);
             float addWidth = Mathf.Clamp(UiSpacing.FitLabelWidth(
@@ -187,7 +187,7 @@ namespace OrderedWork.UI
                     addWidth, switchWidth);
             WorkPanel.DrawBoldRowText(slots.Title, title);
             TooltipHandler.TipRegion(slots.Title,
-                T("OrderedWork.Zone.Manager.SafeZonesTip",
+                T("AbysmalOrderedWork.Zone.Manager.SafeZonesTip",
                     "Safe-zone list for the selected map (up to 5). Linked maps use the shared config: edits change the shared list and enabled default for every linked map. Unlink this map (unique) to isolate edits to this map. When the current zone becomes unsafe, undrafted free colonists move to the best safe zone. Ties favor more food, then more comfort, then this order."));
             // R47 S74: unified map link/scope control (linked shows Shared;
             // unlinked shows Unique for this map).
@@ -377,7 +377,7 @@ namespace OrderedWork.UI
             if (reset > 0)
             {
                 ShowTransientWarning(string.Format(T(
-                    "OrderedWork.Zone.Manager.SafeZonesResetDone",
+                    "AbysmalOrderedWork.Zone.Manager.SafeZonesResetDone",
                     "Reset {0} safe-zone override(s) to the shared config."),
                     reset));
             }
@@ -531,7 +531,7 @@ namespace OrderedWork.UI
                 return;
             }
             safeZoneLoaded = false;
-            ShowTransientWarning(T("OrderedWork.Zone.Manager.SafeZoneSaveFailed",
+            ShowTransientWarning(T("AbysmalOrderedWork.Zone.Manager.SafeZoneSaveFailed",
                 "Could not save the safe-zone list."));
         }
 
@@ -581,7 +581,7 @@ namespace OrderedWork.UI
             string label = map?.areaManager?.Home?.Label ?? "";
             return label.Length > 0
                 ? label
-                : OrderedWorkText.T("OrderedWork.Zone.SafeZones.Home", "Home");
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.SafeZones.Home", "Home");
         }
 
         internal static string SafeZoneLabelFor(string name, Map? map)
@@ -607,16 +607,16 @@ namespace OrderedWork.UI
             switch (scope)
             {
                 case SafeZoneEditScope.MapOverride:
-                    return OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneScopeMapOverride",
+                    return AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneScopeMapOverride",
                         "Editing: this map's unique config (isolated to this map).");
                 case SafeZoneEditScope.GlobalDefault:
-                    return OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault",
+                    return AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneScopeGlobalDefault",
                         "Editing: shared config (used by every linked map).");
                 default:
-                    return OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneScopeInherited",
+                    return AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneScopeInherited",
                         "No map selected: safe-zone edits are unavailable.");
             }
         }
@@ -631,11 +631,11 @@ namespace OrderedWork.UI
             SafeZoneEntryState state = SafeZoneRules.ResolveEntryState(area != null,
                 cellCount);
             string tooltip = label
-                + "\n" + string.Format(OrderedWorkText.T(
-                    "OrderedWork.Zone.Manager.SafeZoneNameLine", "Stored name: {0}"),
+                + "\n" + string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Zone.Manager.SafeZoneNameLine", "Stored name: {0}"),
                     name ?? "")
                 + "\n" + SafeZoneStateTip(state, label, cellCount)
-                + "\n" + OrderedWorkText.T("OrderedWork.Zone.Manager.SafeZoneStateTip",
+                + "\n" + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Manager.SafeZoneStateTip",
                     "Default = area exists on this map. Red = no area with this name exists on this map.")
                 + "\n" + DragTipLine();
             tooltip += HomeTipLine(name);
@@ -669,18 +669,18 @@ namespace OrderedWork.UI
             switch (state)
             {
                 case SafeZoneEntryState.MissingZone:
-                    return string.Format(OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneStateMissingZone",
+                    return string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneStateMissingZone",
                         "Missing zone: no area named \"{0}\" exists on this map."),
                         label);
                 case SafeZoneEntryState.NoSpace:
-                    return string.Format(OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneStateNoSpace",
+                    return string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneStateNoSpace",
                         "The area for \"{0}\" on this map has no cells (no space)."),
                         label);
                 default:
-                    return string.Format(OrderedWorkText.T(
-                        "OrderedWork.Zone.Manager.SafeZoneStateOk",
+                    return string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Zone.Manager.SafeZoneStateOk",
                         "Area \"{0}\" exists on this map ({1} cell(s)); list entry OK."),
                         label, cellCount);
             }
@@ -688,14 +688,14 @@ namespace OrderedWork.UI
 
         private static string DragTipLine()
         {
-            return OrderedWorkText.T("OrderedWork.Zone.SafeZones.DragTip",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.SafeZones.DragTip",
                 "Left-drag to reorder; right-click to remove.");
         }
 
         private static string HomeTipLine(string? name)
         {
             return SafeZoneRules.IsHomeKey(name)
-                ? "\n" + OrderedWorkText.T("OrderedWork.Zone.SafeZones.HomeTip",
+                ? "\n" + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.SafeZones.HomeTip",
                     "Home is the map's home area; removing it leaves the list empty until you add another zone.")
                 : "";
         }

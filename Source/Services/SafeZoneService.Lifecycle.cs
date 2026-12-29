@@ -2,15 +2,15 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class SafeZoneService
     {
@@ -34,7 +34,7 @@ namespace OrderedWork.Services
         /// </summary>
         internal static bool ReconcileFeatureState()
         {
-            bool enabled = OrderedWorkSettings.SafeZoneFeatureEnabled;
+            bool enabled = AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled;
             bool? previous = lastSafeFeatureEnabled;
             lastSafeFeatureEnabled = enabled;
             if (!enabled)
@@ -56,7 +56,7 @@ namespace OrderedWork.Services
 
         private static int ReleaseActiveSafeZones()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null)
             {
                 return 0;
@@ -95,7 +95,7 @@ namespace OrderedWork.Services
                     }
                 }
                 if (!ZoneFeatureRules.ShouldReleaseSafeZoneRestriction(
-                    OrderedWorkSettings.SafeZoneFeatureEnabled, memory != null,
+                    AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled, memory != null,
                     currentMatchesSafe))
                 {
                     continue;
@@ -111,7 +111,7 @@ namespace OrderedWork.Services
                 {
                     SetReleasedArea(pawn, map, null, current);
                 }
-                if (OrderedWorkSettings.ZoneSystemEnabled)
+                if (AbysmalOrderedWorkSettings.ZoneSystemEnabled)
                 {
                     ZoneAssignmentService.ApplyEffectiveNormalZone(pawn, false);
                 }
@@ -128,8 +128,8 @@ namespace OrderedWork.Services
         /// </summary>
         internal static int ReleaseManagedRestrictionsForSaveCleanup()
         {
-            OrderedWorkGameComponent? component = Current.Game != null
-                ? Current.Game.GetComponent<OrderedWorkGameComponent>()
+            AbysmalOrderedWorkGameComponent? component = Current.Game != null
+                ? Current.Game.GetComponent<AbysmalOrderedWorkGameComponent>()
                 : null;
             if (component?.entries == null)
             {
@@ -376,7 +376,7 @@ namespace OrderedWork.Services
             {
                 return new List<string>();
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             int mapUniqueId = pawn.Map != null
                 ? pawn.Map.uniqueID
@@ -388,7 +388,7 @@ namespace OrderedWork.Services
         /// <summary>R43 S62: whether any per-map safe-zone override block exists (unlinked map).</summary>
         public static bool HasAnyMapOverrides()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.safeZoneMapOverrides == null)
             {
                 return false;
@@ -408,7 +408,7 @@ namespace OrderedWork.Services
         /// <summary>R43 S62: whether any pawn has an explicit safe-zone override.</summary>
         public static bool HasAnyPawnOverrides()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null)
             {
                 return false;
@@ -443,14 +443,14 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             return EntryHasPawnOverrides(component?.GetEntry(pawn));
         }
 
         /// <summary>R46 S71: whether any pawn has an override tied to one map.</summary>
         public static bool HasPawnOverridesOnMap(int mapUniqueId)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null || mapUniqueId < 0)
             {
                 return false;
@@ -477,7 +477,7 @@ namespace OrderedWork.Services
         /// </summary>
         public static int ResetAllMapOverrides()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             int reset = ClearAllMapOverrides(component);
             if (reset > 0)
             {
@@ -493,7 +493,7 @@ namespace OrderedWork.Services
         /// </summary>
         public static int ResetAllPawnOverrides()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             int reset = ResetAllPawnEntriesInternal(component);
             if (reset > 0)
             {
@@ -512,7 +512,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry == null)
             {
@@ -538,7 +538,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry == null)
             {
@@ -573,7 +573,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null)
             {
                 return 0;
@@ -617,7 +617,7 @@ namespace OrderedWork.Services
             return reset;
         }
 
-        private static int ClearAllMapOverrides(OrderedWorkGameComponent? component)
+        private static int ClearAllMapOverrides(AbysmalOrderedWorkGameComponent? component)
         {
             if (component?.safeZoneMapOverrides == null
                 || component.safeZoneMapOverrides.Count == 0)
@@ -638,7 +638,7 @@ namespace OrderedWork.Services
         }
 
         private static int ResetAllPawnEntriesInternal(
-            OrderedWorkGameComponent? component)
+            AbysmalOrderedWorkGameComponent? component)
         {
             if (component?.entries == null)
             {
@@ -691,7 +691,7 @@ namespace OrderedWork.Services
         /// </summary>
         public static int ResetAllOverrides()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return 0;
@@ -760,7 +760,7 @@ namespace OrderedWork.Services
                 + " cacheAge=" + snapshotAge
                 + " threatNeed=" + threatPresent);
             List<string> globalNames = SafeZoneStore.CopyEffectiveNames();
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             int eligible = 0;
             int assigned = 0;
             int restored = 0;
@@ -873,7 +873,7 @@ namespace OrderedWork.Services
 
         private static void PruneSafeZoneMemories()
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null)
             {
                 return;

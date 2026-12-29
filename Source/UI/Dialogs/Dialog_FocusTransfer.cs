@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Shared focus transfer UI helpers: localized error text, temporary
@@ -20,27 +20,27 @@ namespace OrderedWork.UI
             switch (code ?? "")
             {
                 case SnapshotTransferCode.InvalidSource:
-                    return "OrderedWork.Focus.Transfer.Error.InvalidSource";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource";
                 case SnapshotTransferCode.InvalidName:
-                    return "OrderedWork.Focus.Transfer.Error.InvalidName";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.InvalidName";
                 case SnapshotTransferCode.NameConflict:
-                    return "OrderedWork.Focus.Transfer.Error.NameConflict";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.NameConflict";
                 case SnapshotTransferCode.GlobalInvalid:
-                    return "OrderedWork.Focus.Transfer.Error.GlobalInvalid";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.GlobalInvalid";
                 case SnapshotTransferCode.UnsupportedSchema:
-                    return "OrderedWork.Focus.Transfer.Error.UnsupportedSchema";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.UnsupportedSchema";
                 case SnapshotTransferCode.GlobalNotFound:
-                    return "OrderedWork.Focus.Transfer.Error.GlobalNotFound";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.GlobalNotFound";
                 case SnapshotTransferCode.LocalUnavailable:
-                    return "OrderedWork.Focus.Transfer.Error.LocalUnavailable";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.LocalUnavailable";
                 case SnapshotTransferCode.TargetNotFound:
-                    return "OrderedWork.Focus.Transfer.Error.TargetNotFound";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.TargetNotFound";
                 case SnapshotTransferCode.BackupFailed:
-                    return "OrderedWork.Focus.Transfer.Error.BackupFailed";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.BackupFailed";
                 case SnapshotTransferCode.DeleteFailed:
-                    return "OrderedWork.Focus.Transfer.Error.DeleteFailed";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.DeleteFailed";
                 default:
-                    return "OrderedWork.Focus.Transfer.Error.Failed";
+                    return "AbysmalOrderedWork.Focus.Transfer.Error.Failed";
             }
         }
 
@@ -55,7 +55,7 @@ namespace OrderedWork.UI
             string fallback = key.EndsWith("InvalidName", StringComparison.Ordinal)
                 ? "The name is not valid."
                 : "The operation failed.";
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
 
         public static void ShowFailure(string operation,
@@ -74,13 +74,13 @@ namespace OrderedWork.UI
         {
             string resultMessage = ErrorMessage(errorCode);
             Messages.Message(resultMessage, MessageTypeDefOf.RejectInput, false);
-            Log.Warning("[Ordered Work] Focus " + (operation ?? "transfer")
+            Log.Warning("[Abysmal Ordered Work] Focus " + (operation ?? "transfer")
                 + " failed (" + (errorCode ?? "") + "): " + (message ?? ""));
         }
 
         public static void NotifyGlobalLibraryChanged(Action? onChanged)
         {
-            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.InvalidateAutoImportUiCaches();
             onChanged?.Invoke();
         }
 
@@ -90,23 +90,23 @@ namespace OrderedWork.UI
             notice = "";
             if (result == null || !result.Success)
             {
-                notice = OrderedWorkText.T(
-                    "OrderedWork.Focus.Import.GlobalListFailed",
+                notice = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Import.GlobalListFailed",
                     "The global focus preset library could not be read.");
                 Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
-                Log.Warning("[Ordered Work] Global focus library list failed ("
+                Log.Warning("[Abysmal Ordered Work] Global focus library list failed ("
                     + (result != null ? result.ErrorCode : "") + "): "
                     + (result != null ? result.Message : ""));
                 return false;
             }
             if (result.Diagnostics != null && result.Diagnostics.Count > 0)
             {
-                notice = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Focus.Import.GlobalListInvalid",
+                notice = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Import.GlobalListInvalid",
                     "Some global focus preset files are unreadable or invalid ({0}); they were skipped."),
                     result.Diagnostics.Count);
                 Messages.Message(notice, MessageTypeDefOf.RejectInput, false);
-                Log.Warning("[Ordered Work] Global focus library contains "
+                Log.Warning("[Abysmal Ordered Work] Global focus library contains "
                     + result.Diagnostics.Count + " unreadable or invalid file(s).");
             }
             return true;
@@ -130,8 +130,8 @@ namespace OrderedWork.UI
             {
                 return "";
             }
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Import.MissingDefs",
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.MissingDefs",
                 "Missing defs kept as text: {0}"), string.Join(", ", names));
         }
     }

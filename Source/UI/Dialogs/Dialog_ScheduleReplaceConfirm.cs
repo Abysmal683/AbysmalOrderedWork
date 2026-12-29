@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Destructive modal confirmation for scheduler Import &amp; Replace: names
@@ -90,15 +90,15 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
                     updateGlobal
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Schedule.Export.UpdateGlobalConfirmButton",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmButton",
                             "Update global")
-                        : OrderedWorkText.T(
-                            "OrderedWork.Schedule.Import.ReplaceConfirmButton",
+                        : AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Schedule.Import.ReplaceConfirmButton",
                             "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
@@ -122,11 +122,11 @@ namespace OrderedWork.UI
         private string Title()
         {
             return updateGlobal
-                ? OrderedWorkText.T(
-                    "OrderedWork.Schedule.Export.UpdateGlobalConfirmTitle",
+                ? AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmTitle",
                     "Update global schedule preset")
-                : OrderedWorkText.T(
-                    "OrderedWork.Schedule.Import.ReplaceConfirmTitle",
+                : AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Import.ReplaceConfirmTitle",
                     "Replace local schedule preset content");
         }
 
@@ -134,13 +134,13 @@ namespace OrderedWork.UI
         {
             if (updateGlobal)
             {
-                return string.Format(OrderedWorkText.T(
-                    "OrderedWork.Schedule.Export.UpdateGlobalConfirmMessage",
+                return string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Export.UpdateGlobalConfirmMessage",
                     "Replace the content of global schedule preset \"{0}\" with the current schedule preset? The global preset keeps its name and id, and the current save is not changed."),
                     targetName);
             }
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.ReplaceConfirmMessage",
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.ReplaceConfirmMessage",
                 "Replace the content of local schedule preset \"{0}\" with the content of global schedule preset \"{1}\"? The local preset keeps its name and id. Pawns linked to it will resolve the imported content immediately."),
                 targetName, sourceName);
         }

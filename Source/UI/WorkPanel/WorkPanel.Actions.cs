@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class WorkPanel
     {        private void OpenLoadWorkPreset()
@@ -26,26 +26,26 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyWorkTypes", "Copy WorkTypes"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyWorkTypes", "Copy WorkTypes"),
                     delegate { CopyClipboard(true, false); }),
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyGivers", "Copy givers"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyGivers", "Copy givers"),
                     delegate { CopyClipboard(false, true); }),
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyBoth", "Copy WorkTypes + givers"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyBoth", "Copy WorkTypes + givers"),
                     delegate { CopyClipboard(true, true); })
             };
             if (WorkClipboard.HasWorkTypes)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteWorkTypes", "Replace WorkTypes"),
+                options.Add(new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.PasteWorkTypes", "Replace WorkTypes"),
                     delegate { PasteClipboard(true, false); }));
             }
             if (WorkClipboard.HasGivers)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteGivers", "Replace givers"),
+                options.Add(new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.PasteGivers", "Replace givers"),
                     delegate { PasteClipboard(false, true); }));
             }
             if (WorkClipboard.HasWorkTypes && WorkClipboard.HasGivers)
             {
-                options.Add(new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteBoth", "Replace WorkTypes + givers"),
+                options.Add(new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.PasteBoth", "Replace WorkTypes + givers"),
                     delegate { PasteClipboard(true, true); }));
             }
             Find.WindowStack.Add(new FloatMenu(options));
@@ -71,7 +71,7 @@ namespace OrderedWork.UI
             WorkClipboard.Store(pawn,
                 workTypes ? workDraft : new List<string>(),
                 givers ? CaptureGiverClipboard() : new Dictionary<string, List<string>>());
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardCopied", "Work clipboard updated."),
+            Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ClipboardCopied", "Work clipboard updated."),
                 MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -82,7 +82,7 @@ namespace OrderedWork.UI
                 List<string>? paste = WorkClipboard.BuildPasteWorkTypes(pawn);
                 if (paste == null || paste.Count == 0)
                 {
-                    Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteCompatibleNone",
+                    Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.PasteCompatibleNone",
                         "No compatible WorkTypes to replace."), MessageTypeDefOf.RejectInput, false);
                     return;
                 }
@@ -94,7 +94,7 @@ namespace OrderedWork.UI
                 int count = WorkClipboard.PasteGivers(pawn, targetTypes);
                 if (count == 0)
                 {
-                    Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.PasteGiversNone",
+                    Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.PasteGiversNone",
                         "No compatible giver orders to replace."), MessageTypeDefOf.RejectInput, false);
                 }
             }
@@ -107,7 +107,7 @@ namespace OrderedWork.UI
             giverBaselines.Clear();
             LoadAllGiverDrafts();
             InvalidateTooltips();
-            Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ClipboardPasted", "Work clipboard replaced."),
+            Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ClipboardPasted", "Work clipboard replaced."),
                 MessageTypeDefOf.TaskCompletion, false);
         }
 

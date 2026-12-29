@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -27,7 +27,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (worn.Count == 0)
             {
-                Widgets.Label(area, T("OrderedWork.Equipment.NoWornApparel",
+                Widgets.Label(area, T("AbysmalOrderedWork.Equipment.NoWornApparel",
                     "No worn apparel."));
                 return;
             }
@@ -82,7 +82,7 @@ namespace OrderedWork.UI
                             + "\n" + cells;
                         if (forced)
                         {
-                            tooltip += "\n" + T("OrderedWork.Equipment.Forced",
+                            tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Forced",
                                 "Forced / locked");
                         }
                         TooltipHandler.TipRegion(row, tooltip);
@@ -108,7 +108,7 @@ namespace OrderedWork.UI
             if (!catalog.Footprints.TryGetValue(apparel.def.defName,
                 out ApparelFootprint? footprint) || footprint == null)
             {
-                return T("OrderedWork.Equipment.NoCells", "No apparel cells.");
+                return T("AbysmalOrderedWork.Equipment.NoCells", "No apparel cells.");
             }
             return string.Join(", ", footprint.Cells.Select(CellName));
         }
@@ -137,25 +137,25 @@ namespace OrderedWork.UI
             string target = apparel.LabelCap.ToString();
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Equipment.SelectWornCells",
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.SelectWornCells",
                     "Select cells"), delegate { SelectWornCells(apparel, catalog); }),
                 new FloatMenuOption(forced
-                        ? string.Format(T("OrderedWork.Equipment.UnlockEquipment",
+                        ? string.Format(T("AbysmalOrderedWork.Equipment.UnlockEquipment",
                             "Unlock {0}"), target)
-                        : string.Format(T("OrderedWork.Equipment.LockEquipment",
+                        : string.Format(T("AbysmalOrderedWork.Equipment.LockEquipment",
                             "Lock {0}"), target),
                     delegate
                     {
                         pawn.outfits?.forcedHandler?.SetForced(apparel, !forced);
                         InventoriesChanged();
                     }),
-                new FloatMenuOption(T("OrderedWork.Equipment.MoveWornToInventory",
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.MoveWornToInventory",
                     "Move to inventory"),
                     delegate { RemoveWorn(apparel, true); }),
-                new FloatMenuOption(T("OrderedWork.Equipment.DropWorn",
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.DropWorn",
                     "Drop on the ground"),
                     delegate { RemoveWorn(apparel, false); }),
-                new FloatMenuOption(T("OrderedWork.Equipment.InfoCard",
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.InfoCard",
                     "Info card"),
                     delegate
                     {

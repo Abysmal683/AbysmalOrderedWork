@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// User-facing configuration profile manager over the fixed named snapshot
@@ -105,8 +105,8 @@ namespace OrderedWork.UI
 
         private static string SelectRequiredText()
         {
-            return OrderedWorkText.T(
-                "OrderedWork.Config.GlobalConfig.Profiles.SelectRequired",
+            return AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Config.GlobalConfig.Profiles.SelectRequired",
                 "Select a configuration profile first.");
         }
 
@@ -119,17 +119,17 @@ namespace OrderedWork.UI
             }
             cached = new[]
             {
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
                     "Save current as profile"), 130f, 240f),
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
                     "Update selected"), 96f, 220f),
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
                     "Apply / Load selected"), 110f, 240f),
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
                     "Delete selected"), 96f, 220f)
             };
             rowOneWidths = cached;
@@ -145,14 +145,14 @@ namespace OrderedWork.UI
             }
             cached = new[]
             {
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
                     "Import profile"), 92f, 220f),
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
                     "Export / Save as"), 92f, 220f),
-                UiPresetDialog.MeasureActionButtonWidth(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.Close", "Close"),
+                UiPresetDialog.MeasureActionButtonWidth(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Close", "Close"),
                     62f, 160f)
             };
             rowTwoWidths = cached;
@@ -167,10 +167,10 @@ namespace OrderedWork.UI
                 RefreshProfiles();
             }
             Text.Font = GameFont.Small;
-            string title = OrderedWorkText.T(
-                "OrderedWork.Config.GlobalConfig.Profiles.Title", "Config profiles");
-            string info = OrderedWorkText.T(
-                "OrderedWork.Config.GlobalConfig.Profiles.Info",
+            string title = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Title", "Config profiles");
+            string info = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Info",
                 "Complete global configuration profiles (ModSettings, WorkType structure profiles and global libraries) in the fixed folder only; the current save and save-local libraries are never changed. Apply shows a review/diff first and asks for confirmation; structural WorkType changes apply after restart.");
             UiPresetDialog.DrawFrame(inRect, title, info, out Rect content);
             UiPresetDialog.HandleListKeys(entries.Count, ref selectedIndex);
@@ -181,15 +181,15 @@ namespace OrderedWork.UI
             GlobalConfigSnapshotEntry? toApply = null;
             if (entries.Count == 0)
             {
-                UiPresetDialog.DrawEmptyState(listRect, OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.Empty",
+                UiPresetDialog.DrawEmptyState(listRect, AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Empty",
                     "No configuration profiles found in the fixed folder."));
             }
             else
             {
                 List<GlobalConfigSnapshotEntry> current = entries;
-                string hint = OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.Hint",
+                string hint = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Hint",
                     "Click to select; double-click to review and apply.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,
@@ -265,61 +265,61 @@ namespace OrderedWork.UI
             bool hasSelection = HasSelection;
             int clickedOne = UiPresetDialog.DrawActionRow(rowOne, new[]
             {
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrent",
                         "Save current as profile"),
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.SaveCurrentTip",
                         "Open the named export dialog prefilled to save the current global configuration as a new configuration profile in the fixed folder."),
                     true, null, RowOneWidths()[0]),
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelected",
                         "Update selected"),
                     hasSelection
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateSelectedTip",
                             "Overwrite the selected configuration profile with the current global configuration after confirmation; the previous slot content is kept as a backup.")
                         : selectRequired,
                     hasSelection, null, RowOneWidths()[1]),
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelected",
                         "Apply / Load selected"),
                     hasSelection
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ApplySelectedTip",
                             "Review the diff between the current global configuration and the selected profile, then apply it after destructive confirmation.")
                         : selectRequired,
                     hasSelection, null, RowOneWidths()[2]),
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelected",
                         "Delete selected"),
                     hasSelection
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteSelectedTip",
                             "Delete the selected configuration profile after a blocking confirmation; a recoverable copy is written to backups first.")
                         : selectRequired,
                     hasSelection, null, RowOneWidths()[3])
             });
             int clickedTwo = UiPresetDialog.DrawActionRow(rowTwo, new[]
             {
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfile",
                         "Import profile"),
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ImportProfileTip",
                         "Choose a profile from the fixed folder and review/apply it through the same safe confirmation path."),
                     true, null, RowTwoWidths()[0]),
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfile",
                         "Export / Save as"),
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip",
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.ExportProfileTip",
                         "Export the current global configuration as a named .owconfig.json profile in the fixed folder."),
                     true, null, RowTwoWidths()[1]),
-                UiPresetDialog.Button(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.Close", "Close"),
-                    OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.CloseTip",
+                UiPresetDialog.Button(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Close", "Close"),
+                    AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.CloseTip",
                         "Close the configuration profile manager."),
                     true, null, RowTwoWidths()[2])
             });
@@ -406,15 +406,15 @@ namespace OrderedWork.UI
             }
             GlobalConfigSnapshotEntry target = entry;
             Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
-                OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmTitle",
                     "Update configuration profile"),
-                string.Format(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage",
+                string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmMessage",
                         "Overwrite configuration profile \"{0}\" with the current global configuration? The previous slot content is kept as a backup."),
                     target.Name),
-                OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.UpdateConfirmButton",
                     "Update profile"),
                 delegate { UpdateSelected(target); }));
         }
@@ -428,8 +428,8 @@ namespace OrderedWork.UI
                 return;
             }
             RefreshProfiles();
-            notice = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.Updated",
+            notice = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Updated",
                     "Updated configuration profile \"{0}\"."),
                 entry.Name);
         }
@@ -462,15 +462,15 @@ namespace OrderedWork.UI
             }
             GlobalConfigSnapshotEntry target = entry;
             Find.WindowStack.Add(new Dialog_GlobalConfigConfirm(
-                OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmTitle",
                     "Delete configuration profile"),
-                string.Format(OrderedWorkText.T(
-                        "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage",
+                string.Format(AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmMessage",
                         "Delete configuration profile \"{0}\" from the fixed folder? A recoverable copy is written to backups first; the current save and its save-local libraries are never changed."),
                     target.Name),
-                OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton",
+                AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.DeleteConfirmButton",
                     "Delete profile"),
                 delegate { DeleteSelected(target); }));
         }
@@ -484,8 +484,8 @@ namespace OrderedWork.UI
                 return;
             }
             RefreshProfiles();
-            notice = string.Format(OrderedWorkText.T(
-                    "OrderedWork.Config.GlobalConfig.Profiles.Deleted",
+            notice = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Config.GlobalConfig.Profiles.Deleted",
                     "Deleted configuration profile \"{0}\"."),
                 entry.Name);
         }

@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal sealed class Dialog_AnchorConfig : Window
     {
@@ -49,7 +49,7 @@ namespace OrderedWork.UI
             closeOnAccept = true;
             closeOnCancel = true;
             UiWindowPolicy.ApplyWorkspace(this);
-            optionalTitle = T("OrderedWork.Equipment.DressingAnchorConfigTitle",
+            optionalTitle = T("AbysmalOrderedWork.Equipment.DressingAnchorConfigTitle",
                 "Dressing anchor configuration");
         }
 
@@ -85,8 +85,8 @@ namespace OrderedWork.UI
 
             dragToggle.HandleMouseUp();
 
-            int defaultRadius = OrderedWorkMod.Settings?.equipmentSearchRadius
-                ?? OrderedWorkSettings.DefaultEquipmentSearchRadius;
+            int defaultRadius = AbysmalOrderedWorkMod.Settings?.equipmentSearchRadius
+                ?? AbysmalOrderedWorkSettings.DefaultEquipmentSearchRadius;
             int shownRadius = draftRadius > 0 ? draftRadius : defaultRadius;
             Rect sliderRect = new Rect(inRect.x, inRect.y + UiSpacing.Micro, inRect.width, UiSpacing.ControlHeight);
             int nextRadius = Mathf.RoundToInt(Widgets.HorizontalSlider(
@@ -96,7 +96,7 @@ namespace OrderedWork.UI
                 80f,
                 true,
                 string.Format(
-                    T("OrderedWork.Equipment.DressingAnchorRadiusSlider",
+                    T("AbysmalOrderedWork.Equipment.DressingAnchorRadiusSlider",
                         "Search radius: {0}"),
                     shownRadius)));
             if (nextRadius != shownRadius)
@@ -109,14 +109,14 @@ namespace OrderedWork.UI
             Rect searchRect = new Rect(inRect.x, sliderRect.yMax + UiSpacing.Pad,
                 inRect.width - 90f, 26f);
             search = UiSearchField.Draw(searchRect, search,
-                T("OrderedWork.Equipment.DressingAnchorWorkTypesSearch",
+                T("AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesSearch",
                     "Search WorkTypes."));
             List<string> allWorkTypeNames = AllWorkTypeNames();
             bool allSelected = allWorkTypeNames.Count > 0 && allWorkTypeNames.All(n => draftWorkTypes.Contains(n));
             Rect toggleAllRect = new Rect(searchRect.xMax + UiSpacing.Pad, searchRect.y, 86f, 26f);
             if (Widgets.ButtonText(toggleAllRect, allSelected
-                ? T("OrderedWork.Equipment.DressingAnchorToggleNone", "None")
-                : T("OrderedWork.Equipment.DressingAnchorToggleAll", "All")))
+                ? T("AbysmalOrderedWork.Equipment.DressingAnchorToggleNone", "None")
+                : T("AbysmalOrderedWork.Equipment.DressingAnchorToggleAll", "All")))
             {
                 if (allSelected)
                 {
@@ -141,12 +141,12 @@ namespace OrderedWork.UI
             float buttonWidth = (buttons.width - UiSpacing.RowPadding) / UiSpacing.Micro;
             if (Widgets.ButtonText(
                 new Rect(buttons.x, buttons.y, buttonWidth, 30f),
-                T("OrderedWork.Equipment.DressingAnchorAccept", "Accept")))
+                T("AbysmalOrderedWork.Equipment.DressingAnchorAccept", "Accept")))
             {
                 if (draftWorkTypes.Count == 0)
                 {
                     Messages.Message(
-                        T("OrderedWork.Equipment.DressingAnchorRequireConfig",
+                        T("AbysmalOrderedWork.Equipment.DressingAnchorRequireConfig",
                             "Select at least one WorkType."),
                         MessageTypeDefOf.RejectInput,
                         false);
@@ -159,7 +159,7 @@ namespace OrderedWork.UI
             if (Widgets.ButtonText(
                 new Rect(buttons.x + buttonWidth + UiSpacing.RowPadding, buttons.y,
                     buttonWidth, 30f),
-                T("OrderedWork.Equipment.DressingAnchorDefault", "Default")))
+                T("AbysmalOrderedWork.Equipment.DressingAnchorDefault", "Default")))
             {
                 draftRadius = 0;
                 draftWorkTypes = AllWorkTypeNames();
@@ -200,7 +200,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (matches.Count == 0)
             {
-                Widgets.Label(listRect, T("OrderedWork.Equipment.DressingAnchorWorkTypesNoMatches",
+                Widgets.Label(listRect, T("AbysmalOrderedWork.Equipment.DressingAnchorWorkTypesNoMatches",
                     "No WorkTypes match."));
                 return;
             }
@@ -289,7 +289,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

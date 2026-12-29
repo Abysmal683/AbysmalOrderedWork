@@ -1,7 +1,7 @@
 using System;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Event payload raised when a pawn's external Emergency intent flips between

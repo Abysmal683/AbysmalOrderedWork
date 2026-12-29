@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Filesystem layout for the global configuration. No loading or writing belongs here.
@@ -14,8 +14,8 @@ namespace OrderedWork.Config
     {
         public const string ActiveProfileFile = "active-profile.txt";
         public const string ReferenceFile = "reference.json";
-        public const string RootDirectoryName = "OrderedWork";
-        public const string ModSettingsFile = "Mod_OrderedWork_OrderedWorkMod.xml";
+        public const string RootDirectoryName = "AbysmalOrderedWork";
+        public const string ModSettingsFile = "Mod_AbysmalOrderedWork_AbysmalOrderedWorkMod.xml";
         public const string GlobalConfigExtension = GlobalConfigNameRules.FileSuffix;
         public const string GlobalConfigFile = GlobalConfigNameRules.DefaultName
             + GlobalConfigNameRules.FileSuffix;

@@ -2,19 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
 using RimWorld;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
-    /// Full-screen OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control") tab: colonist-bar pawn order, a 3-row WorkType palette,
+    /// Full-screen AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Title", "Work Control") tab: colonist-bar pawn order, a 3-row WorkType palette,
     /// a Pawn/Work search row, and a fixed-name + shared-horizontal-scroll matrix with
     /// thin external scrollbars.
     /// </summary>
@@ -53,8 +53,8 @@ namespace OrderedWork.UI
             get
             {
                 float max = Mathf.Max(MinPanelHeight, Verse.UI.screenHeight - 35f);
-                float desired = OrderedWorkMod.Settings != null && OrderedWorkMod.Settings.workControlHeight > 0f
-                    ? OrderedWorkMod.Settings.workControlHeight
+                float desired = AbysmalOrderedWorkMod.Settings != null && AbysmalOrderedWorkMod.Settings.workControlHeight > 0f
+                    ? AbysmalOrderedWorkMod.Settings.workControlHeight
                     : max * DefaultPanelHeightFactor;
                 return new Vector2(Verse.UI.screenWidth, Mathf.Clamp(desired, MinPanelHeight, max));
             }
@@ -76,9 +76,9 @@ namespace OrderedWork.UI
             get
             {
                 return ZoneFeatureRules.ShowWorkControlZoneColumn(
-                    OrderedWorkSettings.ZoneSystemEnabled,
-                    OrderedWorkMod.Settings != null
-                        && OrderedWorkMod.Settings.workControlZoneColumn);
+                    AbysmalOrderedWorkSettings.ZoneSystemEnabled,
+                    AbysmalOrderedWorkMod.Settings != null
+                        && AbysmalOrderedWorkMod.Settings.workControlZoneColumn);
             }
         }
 
@@ -92,7 +92,7 @@ namespace OrderedWork.UI
 
         public override void DoWindowContents(Rect inRect)
         {
-            if (!OrderedWorkMod.IsLogEnabled(OrderedWorkLogCategory.WorkControl))
+            if (!AbysmalOrderedWorkMod.IsLogEnabled(AbysmalOrderedWorkLogCategory.WorkControl))
             {
                 long ignoredPhaseStart = 0L;
                 double ignoredTop = 0d;
@@ -125,7 +125,7 @@ namespace OrderedWork.UI
                         topMs, paletteMs, gridMs, tick);
                     if (summary != null)
                     {
-                        OrderedWorkMod.DebugLog(summary, OrderedWorkLogCategory.WorkControl);
+                        AbysmalOrderedWorkMod.DebugLog(summary, AbysmalOrderedWorkLogCategory.WorkControl);
                     }
                 }
                 catch (Exception)
@@ -147,7 +147,7 @@ namespace OrderedWork.UI
 
             if (Find.CurrentMap == null)
             {
-                DrawCentered(inRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.LoadColony", "Load a colony"));
+                DrawCentered(inRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.LoadColony", "Load a colony"));
                 return;
             }
 
@@ -178,7 +178,7 @@ namespace OrderedWork.UI
 
             // Title + top controls.
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 600f), TitleHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Title", "Work Control"));
+            Widgets.Label(new Rect(UiSpacing.Pad, titleY, Mathf.Max(100f, inRect.width - 600f), TitleHeight), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Title", "Work Control"));
             Text.Font = GameFont.Small;
 
             Rect viewRect = new Rect(inRect.xMax - UiSpacing.Pad - UiSpacing.ControlWidthWide, titleY  + UiSpacing.Gap, UiSpacing.ControlWidthWide, UiSpacing.ControlHeight);
@@ -223,14 +223,14 @@ namespace OrderedWork.UI
                 Text.Anchor = TextAnchor.MiddleRight;
                 Widgets.Label(
                     new Rect(inRect.xMax - UiSpacing.Pad - 180f, searchY, 180f, SearchHeight),
-                    colonists.Count + (colonists.Count == 1 ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Match", " match") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Matches", " matches")));
+                    colonists.Count + (colonists.Count == 1 ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Match", " match") : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Matches", " matches")));
                 Text.Anchor = previousMatchAnchor;
             }
 
             interaction.UpdatePaletteDrag(bodyRect, leftWidth, colonists, gridScroll);
 
             // Column header.
-            Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - UiSpacing.RowPadding, HeaderHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Pawn", "Pawn"));
+            Widgets.Label(new Rect(bodyRect.x, headerY, leftWidth - UiSpacing.RowPadding, HeaderHeight), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Pawn", "Pawn"));
             float zoneHeaderWidth = Mathf.Min(zoneColumnWidth, Mathf.Max(0f, bodyRect.width - leftWidth));
             if (showZoneColumn && zoneHeaderWidth > 0f)
             {
@@ -239,9 +239,9 @@ namespace OrderedWork.UI
                     Mathf.Max(0f, zoneHeaderWidth - WorkControlZoneColumnMetrics.HeaderInset * 2f),
                     HeaderHeight);
                 if (UiButtonBar.ButtonEllipsis(zoneHeaderRect,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneApplyAll", "Apply to all"),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ZoneApplyAll", "Apply to all"),
                     Find.CurrentMap != null,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ZoneApplyAllTip",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ZoneApplyAllTip",
                         "Assign the chosen zone to every colonist of the current map.")))
                 {
                     WorkControlInteraction.OpenApplyAllZoneMenu(Find.CurrentMap);
@@ -250,16 +250,16 @@ namespace OrderedWork.UI
             Widgets.Label(new Rect(
                     bodyRect.x + leftWidth + zoneHeaderWidth + UiSpacing.Pad, headerY,
                     Mathf.Max(0f, bodyRect.width - leftWidth - zoneHeaderWidth - UiSpacing.Pad), HeaderHeight),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Hint", "Work (left = highest). Drag to reorder, right-click remove, + add."));
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Hint", "Work (left = highest). Drag to reorder, right-click remove, + add."));
 
             if (colonists.Count == 0)
             {
                 interaction.CancelPaletteDrag();
                 string emptyMessage = allColonists.Count == 0
-                    ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists")
+                    ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.NoColonists", "No free colonists")
                     : filtering
-                        ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoMatch", "No pawns match")
-                        : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.NoColonists", "No free colonists");
+                        ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.NoMatch", "No pawns match")
+                        : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.NoColonists", "No free colonists");
                 DrawCentered(bodyRect, emptyMessage);
                 if (timing)
                 {
@@ -319,7 +319,7 @@ namespace OrderedWork.UI
             Rect handle = new Rect(inRect.center.x - UiSpacing.ResizeGripWidth * 0.5f, 0f, UiSpacing.ResizeGripWidth, UiSpacing.ResizeGripHeight);
             Widgets.DrawBoxSolid(handle, new Color(0.32f, 0.36f, 0.40f, 1f));
             Widgets.DrawBoxSolid(new Rect(handle.x + 20f, handle.y + UiSpacing.Pad, 120f, UiSpacing.Micro), new Color(0.62f, 0.68f, 0.72f, 1f));
-            TooltipHandler.TipRegion(handle, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));
+            TooltipHandler.TipRegion(handle, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ResizeTip", "Drag to resize Work Control (minimum: 4 pawn rows)"));
 
             Event current = Event.current;
             if (current.type == EventType.MouseDown && current.button == 0 && handle.Contains(current.mousePosition))
@@ -340,17 +340,17 @@ namespace OrderedWork.UI
             // waiting for MouseDrag/MouseUp events only inside the window is what cut it off.
             if (!Input.GetMouseButton(0))
             {
-                OrderedWorkMod.DebugLog("[Resize] up saved="
-                    + (OrderedWorkMod.Settings != null ? OrderedWorkMod.Settings.workControlHeight : -1f), OrderedWorkLogCategory.WorkControl);
+                AbysmalOrderedWorkMod.DebugLog("[Resize] up saved="
+                    + (AbysmalOrderedWorkMod.Settings != null ? AbysmalOrderedWorkMod.Settings.workControlHeight : -1f), AbysmalOrderedWorkLogCategory.WorkControl);
                 resizingPanel = false;
                 return;
             }
 
-            if (OrderedWorkMod.Settings != null)
+            if (AbysmalOrderedWorkMod.Settings != null)
             {
                 float max = Mathf.Max(MinPanelHeight, Verse.UI.screenHeight - 35f);
                 float newHeight = resizeStartHeight + (resizeStartMouseY - Verse.UI.MousePositionOnUIInverted.y);
-                OrderedWorkMod.Settings.workControlHeight = Mathf.Clamp(newHeight, MinPanelHeight, max);
+                AbysmalOrderedWorkMod.Settings.workControlHeight = Mathf.Clamp(newHeight, MinPanelHeight, max);
             }
             if (current.type != EventType.Repaint && current.type != EventType.Layout)
             {
@@ -366,11 +366,11 @@ namespace OrderedWork.UI
                 switch (workFilterScope)
                 {
                     case WorkFilterScope.Palette:
-                        return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Scope.Palette", "Palette");
+                        return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Scope.Palette", "Palette");
                     case WorkFilterScope.Both:
-                        return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Scope.Both", "Both");
+                        return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Scope.Both", "Both");
                     default:
-                        return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Scope.Line", "Line");
+                        return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Scope.Line", "Line");
                 }
             }
         }

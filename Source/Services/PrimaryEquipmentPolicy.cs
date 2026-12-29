@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
-using OrderedWork.Data;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Single interpretation of the persisted primary lock. The planner, the
@@ -59,30 +59,30 @@ namespace OrderedWork.Services
         internal static bool TryLockManualEquip(Pawn? pawn,
             ThingWithComps? equipment)
         {
-            if (OrderedWorkMod.Settings?.lockManualPrimary != true
+            if (AbysmalOrderedWorkMod.Settings?.lockManualPrimary != true
                 || equipment?.def == null
                 || equipment.def.equipmentType != EquipmentType.Primary)
             {
                 return false;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             return SetLocked(entry, equipment.def.defName);
         }
 
         internal static void ShowManualLockMessage(Pawn? pawn, ThingWithComps? equipment)
         {
-            if (OrderedWorkMod.Settings?.lockManualPrimary != true
+            if (AbysmalOrderedWorkMod.Settings?.lockManualPrimary != true
                 || equipment?.def == null)
             {
                 return;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             if (!IsLocked(entry, equipment.def.defName))
             {
                 return;
             }
             Messages.Message(string.Format(
-                OrderedWorkText.T("OrderedWork.Equipment.PrimaryLocked",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.PrimaryLocked",
                     "Primary locked: {0}. This pawn will not change primary automatically. Right-click the primary to unlock."),
                 equipment.LabelCap), MessageTypeDefOf.TaskCompletion, false);
         }

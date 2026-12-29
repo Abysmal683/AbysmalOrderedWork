@@ -1,9 +1,9 @@
 using HarmonyLib;
-using OrderedWork.Config;
+using AbysmalOrderedWork.Config;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     /// <summary>
     /// Column definitions are generated from WorkType natural priority during def load.
@@ -28,11 +28,11 @@ namespace OrderedWork.Patches
                     return;
                 }
                 applied = true;
-                OrderedWorkStartup.ApplyWorkTypeNaturalPriority(profile);
+                AbysmalOrderedWorkStartup.ApplyWorkTypeNaturalPriority(profile);
             }
             catch (System.Exception exception)
             {
-                Log.WarningOnce("[Ordered Work] Could not apply work-column order: " + exception.Message, 817233);
+                Log.WarningOnce("[Abysmal Ordered Work] Could not apply work-column order: " + exception.Message, 817233);
             }
         }
     }

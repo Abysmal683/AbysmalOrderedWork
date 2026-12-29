@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Global, named vanilla timetable preset. Slots contain TimeAssignmentDef

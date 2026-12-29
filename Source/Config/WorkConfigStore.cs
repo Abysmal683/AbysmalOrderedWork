@@ -3,7 +3,7 @@ using System.IO;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Compatibility facade for the global configuration. Paths, serialization and

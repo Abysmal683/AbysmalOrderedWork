@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Named 24-hour focus preset list. Focus presets are independent from
@@ -137,8 +137,8 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             string title = loadMode
-                ? OrderedWorkText.T("OrderedWork.ScheduleFocus.LoadPreset", "Load focus preset")
-                : OrderedWorkText.T("OrderedWork.ScheduleFocus.SavePreset", "Save focus preset");
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.LoadPreset", "Load focus preset")
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.SavePreset", "Save focus preset");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             if (loadMode)
             {
@@ -155,7 +155,7 @@ namespace OrderedWork.UI
             if (presets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Presets.Empty", "No saved presets."));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.Empty", "No saved presets."));
             }
             else
             {
@@ -171,32 +171,32 @@ namespace OrderedWork.UI
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
                             string detail = string.IsNullOrWhiteSpace(preset.ModifiedUtc)
-                                ? OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown")
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unknown", "unknown")
                                 : preset.ModifiedUtc;
                             bool selected = loadMode
                                 ? i == selectedIndex
                                 : string.Equals(preset.Name, (presetName ?? "").Trim(),
                                     StringComparison.OrdinalIgnoreCase);
                             string hint = loadMode
-                                ? OrderedWorkText.T("OrderedWork.Presets.LoadRowHint",
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.LoadRowHint",
                                     "Click to select; double-click or Load to apply.")
-                                : OrderedWorkText.T("OrderedWork.Presets.SaveRowHint",
+                                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.SaveRowHint",
                                     "Click to use this name; double-click or Overwrite to replace it.");
                             string tooltip = preset.Name + "\n" + detail + "\n" + hint;
                             PresetRowButton[] buttons = loadMode
                                 ? new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Load,
-                                        OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 }
                                 : new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Overwrite,
-                                        OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Overwrite", "Overwrite"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 };
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
                                 preset.Name, detail, selected, tooltip, buttons);
@@ -262,16 +262,16 @@ namespace OrderedWork.UI
                     content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
                     PresetDialogMetrics.ConfirmBarHeight);
                 string message = string.Format(
-                    OrderedWorkText.T("OrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
                     pendingDelete.Name);
                 UiPresetDialog.DrawConfirmBar(confirmRect, message,
-                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     out bool confirmed, out bool cancelled);
                 if (confirmed)
                 {
                     WorkFocusPreset deleting = pendingDelete;
-                    if (OrderedWorkMod.SafeUiAction(
+                    if (AbysmalOrderedWorkMod.SafeUiAction(
                         delegate { WorkFocusPresetStore.Delete(deleting.Id); }, "Delete focus preset"))
                     {
                         pendingDelete = null;
@@ -314,7 +314,7 @@ namespace OrderedWork.UI
 
             string previousName = presetName;
             UiPresetDialog.DrawNameField(nameRect, ref presetName,
-                OrderedWorkText.T("OrderedWork.Focus.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth, null, invalid: !state.IsValid);
             if (!string.Equals(previousName, presetName, StringComparison.Ordinal))
             {
@@ -340,17 +340,17 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(actionRect, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     null, state.IsValid, null, widths[0]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.Action", "Export"),
                     null, canExport, null, widths[1]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.SaveAndExport",
                         "Save & Export"),
                     null, canExport, null, widths[2]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.UpdateGlobal",
                         "Update global..."),
                     null, canUpdate, null, widths[3])
             });
@@ -382,17 +382,17 @@ namespace OrderedWork.UI
             cached = new[]
             {
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.Action", "Export"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.SaveAndExport",
                         "Save & Export"),
                     SaveAndExportWidth, 200f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.UpdateGlobal",
                         "Update global..."),
                     PresetDialogMetrics.FooterButtonWidth, 200f)
             };
@@ -406,13 +406,13 @@ namespace OrderedWork.UI
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
             bool hasTarget = selectedIndex >= 0 && selectedIndex < presets.Count;
-            string targetHint = OrderedWorkText.T(
-                "OrderedWork.Focus.Import.TargetRequired",
+            string targetHint = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.TargetRequired",
                 "Select a local focus preset first to replace its content.");
-            string importLabel = OrderedWorkText.T(
-                "OrderedWork.Focus.Import.Action", "Import");
-            string replaceLabel = OrderedWorkText.T(
-                "OrderedWork.Focus.Import.ReplaceAction", "Import & Replace");
+            string importLabel = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.Action", "Import");
+            string replaceLabel = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.ReplaceAction", "Import & Replace");
             float importWidth = PresetDialogMetrics.FooterButtonWidth;
             Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
                 ReplaceActionWidth, actionRow.height);
@@ -430,12 +430,12 @@ namespace OrderedWork.UI
                 UiPresetDialog.DrawMessage(messageRect, targetHint, true);
             }
             bool clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
-                OrderedWorkText.T("OrderedWork.Focus.Import.ImportTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.ImportTip",
                     "Choose a global focus preset and import it as a new local copy."));
             bool clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
                 hasTarget,
                 hasTarget
-                    ? OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceTip",
+                    ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.ReplaceTip",
                         "Choose a global focus preset whose content will replace the selected local preset.")
                     : targetHint);
             if (clickedImport)
@@ -493,8 +493,8 @@ namespace OrderedWork.UI
             WorkFocusPreset? snapshot = BuildExportSnapshot(state.NormalizedName);
             if (snapshot == null)
             {
-                string message = OrderedWorkText.T(
-                    "OrderedWork.Focus.Transfer.Error.InvalidSource",
+                string message = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource",
                     "No focus preset was provided to export.");
                 error = message;
                 UiNameField.ShowTemporaryNameError(message);
@@ -539,14 +539,14 @@ namespace OrderedWork.UI
             if (capture == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Focus.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource",
                         "No focus preset was provided to export."));
                 return;
             }
             Dialog_FocusGlobalPresetPicker picker = new Dialog_FocusGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobalTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.UpdateGlobalTitle",
                     "Update existing global focus preset"),
-                OrderedWorkText.T("OrderedWork.Focus.Export.UpdateGlobalChoose", "Update"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.UpdateGlobalChoose", "Update"),
                 delegate(FocusPresetData target)
                 {
                     if (target == null)
@@ -582,7 +582,7 @@ namespace OrderedWork.UI
             if (snapshot == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Focus.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Transfer.Error.InvalidSource",
                         "No focus preset was provided to export."));
                 return;
             }
@@ -594,14 +594,14 @@ namespace OrderedWork.UI
                 ShowUpdateFailure(result.ErrorCode, result.Message);
                 return;
             }
-            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.InvalidateAutoImportUiCaches();
             string warning = FocusTransferUi.MissingDefWarning(result.Warnings);
             if (!string.IsNullOrEmpty(warning))
             {
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Export.UpdateGlobalSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Export.UpdateGlobalSuccess",
                 "Updated global focus preset \"{0}\"."), result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
             error = "";
@@ -665,7 +665,7 @@ namespace OrderedWork.UI
             if (WorkFocusPresetStore.Save(preset))
             {
                 Messages.Message(
-                    OrderedWorkText.T("OrderedWork.ScheduleFocus.PresetSaved",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.ScheduleFocus.PresetSaved",
                         "Focus preset saved: ") + preset.Name,
                     MessageTypeDefOf.TaskCompletion, false);
                 presets = WorkFocusPresetStore.LoadCached();
@@ -689,9 +689,9 @@ namespace OrderedWork.UI
         {
             if (result.Success)
             {
-                LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
-                Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.Focus.Export.Success", "Exported \"{0}\"."),
+                LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+                Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Export.Success", "Exported \"{0}\"."),
                     result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                 if (closeOnSuccess)
                 {
@@ -714,9 +714,9 @@ namespace OrderedWork.UI
                                 snapshot, normalizedName, replaceGlobalId: conflictId);
                         if (retried.Success)
                         {
-                            LoadedModManager.GetMod<OrderedWorkMod>()?.InvalidateAutoImportUiCaches();
-                            Messages.Message(string.Format(OrderedWorkText.T(
-                                "OrderedWork.Focus.Export.Success",
+                            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.InvalidateAutoImportUiCaches();
+                            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.Focus.Export.Success",
                                 "Exported \"{0}\"."),
                                 retried.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                             if (closeOnSuccess)
@@ -740,9 +740,9 @@ namespace OrderedWork.UI
         {
             notice = "";
             Find.WindowStack.Add(new Dialog_FocusGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Focus.Import.SourceTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.SourceTitle",
                     "Global focus presets"),
-                OrderedWorkText.T("OrderedWork.Focus.Import.Action", "Import"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.Action", "Import"),
                 delegate(FocusPresetData source)
                 {
                     OpenImportNameDialog(source);
@@ -776,8 +776,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Import.Success", "Imported \"{0}\"."),
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.Success", "Imported \"{0}\"."),
                 result.LocalPreset != null ? result.LocalPreset.Name : result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -786,8 +786,8 @@ namespace OrderedWork.UI
         {
             if (selectedIndex < 0 || selectedIndex >= presets.Count)
             {
-                string hint = OrderedWorkText.T(
-                    "OrderedWork.Focus.Import.TargetRequired",
+                string hint = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Focus.Import.TargetRequired",
                     "Select a local focus preset first to replace its content.");
                 notice = hint;
                 Messages.Message(hint, MessageTypeDefOf.RejectInput, false);
@@ -795,9 +795,9 @@ namespace OrderedWork.UI
             }
             WorkFocusPreset target = presets[selectedIndex];
             Find.WindowStack.Add(new Dialog_FocusGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceSourceTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.ReplaceSourceTitle",
                     "Global focus presets to replace content"),
-                OrderedWorkText.T("OrderedWork.Focus.Import.ReplaceChoose", "Replace"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Import.ReplaceChoose", "Replace"),
                 delegate(FocusPresetData source)
                 {
                     Find.WindowStack.Add(new Dialog_FocusReplaceConfirm(
@@ -825,8 +825,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Import.ReplaceSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Import.ReplaceSuccess",
                 "Replaced the content of \"{0}\" from \"{1}\"."),
                 result.TargetName, result.GlobalName), MessageTypeDefOf.TaskCompletion,
                 false);

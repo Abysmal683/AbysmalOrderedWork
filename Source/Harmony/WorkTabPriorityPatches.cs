@@ -1,13 +1,13 @@
 using System;
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     /// <summary>
     /// Vanilla Work-tab manual priority override. The vanilla cell draw/click path assumes
@@ -105,7 +105,7 @@ namespace OrderedWork.Patches
                     TooltipHandler.TipRegion(
                         rect,
                         new TipSignal(
-                            string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Config.WorkTab.Priority", "Priority {0} of {1} (above vanilla 4)"), priority, max),
+                            string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.WorkTab.Priority", "Priority {0} of {1} (above vanilla 4)"), priority, max),
                             pawn.thingIDNumber ^ workType.shortHash,
                             TooltipPriority.Pawn));
                 }
@@ -117,7 +117,7 @@ namespace OrderedWork.Patches
                 if (!loggedFailure)
                 {
                     loggedFailure = true;
-                    Log.Error("[Ordered Work] Work-tab priority override failed; falling back to vanilla: " + ex);
+                    Log.Error("[Abysmal Ordered Work] Work-tab priority override failed; falling back to vanilla: " + ex);
                 }
                 return true;
             }

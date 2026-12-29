@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <AbysmalOrderedWork.ScheduleFocus.Row>Focus</AbysmalOrderedWork.ScheduleFocus.Row>
+  <AbysmalOrderedWork.ScheduleFocus.Title>Focus</AbysmalOrderedWork.ScheduleFocus.Title>
+  <AbysmalOrderedWork.ScheduleFocus.Info>Focus makes the colonist do the prioritized WorkTypes first during the selected hour, then follow the normal work order. It only changes that hour and never edits the colonist's vanilla work priorities.</AbysmalOrderedWork.ScheduleFocus.Info>
+  <AbysmalOrderedWork.ScheduleFocus.CopyHour>Copy hour</AbysmalOrderedWork.ScheduleFocus.CopyHour>
+  <AbysmalOrderedWork.ScheduleFocus.PasteHour>Replace hour</AbysmalOrderedWork.ScheduleFocus.PasteHour>
+  <AbysmalOrderedWork.ScheduleFocus.Clipboard>Clipboard</AbysmalOrderedWork.ScheduleFocus.Clipboard>
+  <AbysmalOrderedWork.ScheduleFocus.ClipboardTip>Copy or replace the selected hour's focus.</AbysmalOrderedWork.ScheduleFocus.ClipboardTip>
+  <AbysmalOrderedWork.ScheduleFocus.ClearHour>Clear hour</AbysmalOrderedWork.ScheduleFocus.ClearHour>
+  <AbysmalOrderedWork.ScheduleFocus.ClearHourTip>Clear all focus for the selected hour (same as right-clicking its hour cell).</AbysmalOrderedWork.ScheduleFocus.ClearHourTip>
+  <AbysmalOrderedWork.ScheduleFocus.PrioritiesTip>Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour</AbysmalOrderedWork.ScheduleFocus.PrioritiesTip>
+  <AbysmalOrderedWork.ScheduleFocus.Remaining>Remaining after prioritized</AbysmalOrderedWork.ScheduleFocus.Remaining>
+  <AbysmalOrderedWork.ScheduleFocus.Overflow>{0} stored focus entries beyond the {1} priority columns are ignored until the column count grows.</AbysmalOrderedWork.ScheduleFocus.Overflow>
+  <AbysmalOrderedWork.ScheduleFocus.OverflowTip>Stored but ignored ({0} columns): {1}</AbysmalOrderedWork.ScheduleFocus.OverflowTip>
+  <AbysmalOrderedWork.ScheduleFocus.CellTip>Priority {0}: {1} · Drag to reorder · Right click: remove</AbysmalOrderedWork.ScheduleFocus.CellTip>
+  <AbysmalOrderedWork.ScheduleFocus.Priorities>Priorities</AbysmalOrderedWork.ScheduleFocus.Priorities>
+  <AbysmalOrderedWork.ScheduleFocus.PrioritySlotsTip>Priority slots: {0} of {1} used · {2} available</AbysmalOrderedWork.ScheduleFocus.PrioritySlotsTip>
+  <AbysmalOrderedWork.ScheduleFocus.AvailableSlots>{0}/{1} available slots</AbysmalOrderedWork.ScheduleFocus.AvailableSlots>
+  <AbysmalOrderedWork.ScheduleFocus.AddWork>Add work</AbysmalOrderedWork.ScheduleFocus.AddWork>
+  <AbysmalOrderedWork.ScheduleFocus.AddTip>Add an eligible WorkType to the next priority slot.</AbysmalOrderedWork.ScheduleFocus.AddTip>
+  <AbysmalOrderedWork.ScheduleFocus.PickWorkType>Add priority WorkType</AbysmalOrderedWork.ScheduleFocus.PickWorkType>
+  <AbysmalOrderedWork.ScheduleFocus.PriorityFull>All priority slots are full. Remove one or raise the priority column count in Settings.</AbysmalOrderedWork.ScheduleFocus.PriorityFull>
+  <AbysmalOrderedWork.ScheduleFocus.Passion>Passion</AbysmalOrderedWork.ScheduleFocus.Passion>
+  <AbysmalOrderedWork.ScheduleFocus.Level>Level</AbysmalOrderedWork.ScheduleFocus.Level>
+  <AbysmalOrderedWork.ScheduleFocus.NoCandidates>No eligible WorkTypes in this pawn's work list.</AbysmalOrderedWork.ScheduleFocus.NoCandidates>
+  <AbysmalOrderedWork.ScheduleFocus.Copied>Hour copied: </AbysmalOrderedWork.ScheduleFocus.Copied>
+  <AbysmalOrderedWork.ScheduleFocus.ClipboardEmpty>No copied hour focus.</AbysmalOrderedWork.ScheduleFocus.ClipboardEmpty>
+  <AbysmalOrderedWork.ScheduleFocus.PasteCancelled>Nothing replaced: no copied WorkType is valid for this pawn.</AbysmalOrderedWork.ScheduleFocus.PasteCancelled>
+  <AbysmalOrderedWork.ScheduleFocus.Pasted>Hour replaced: </AbysmalOrderedWork.ScheduleFocus.Pasted>
+  <AbysmalOrderedWork.ScheduleFocus.Omitted>omitted: </AbysmalOrderedWork.ScheduleFocus.Omitted>
+  <AbysmalOrderedWork.ScheduleFocus.SavePreset>Save preset</AbysmalOrderedWork.ScheduleFocus.SavePreset>
+  <AbysmalOrderedWork.ScheduleFocus.LoadPreset>Load focus preset</AbysmalOrderedWork.ScheduleFocus.LoadPreset>
+  <AbysmalOrderedWork.ScheduleFocus.LoadPresetButton>Load preset</AbysmalOrderedWork.ScheduleFocus.LoadPresetButton>
+  <AbysmalOrderedWork.ScheduleFocus.PresetSaved>Focus preset saved: </AbysmalOrderedWork.ScheduleFocus.PresetSaved>
+  <AbysmalOrderedWork.ScheduleFocus.PresetLoaded>Focus preset loaded: </AbysmalOrderedWork.ScheduleFocus.PresetLoaded>
+  <AbysmalOrderedWork.ScheduleFocus.LoadCancelled>Focus preset not loaded: no entry is valid for this pawn.</AbysmalOrderedWork.ScheduleFocus.LoadCancelled>
+  <AbysmalOrderedWork.ScheduleFocus.CopyEmpty>No focus to copy in this hour.</AbysmalOrderedWork.ScheduleFocus.CopyEmpty>
+  <AbysmalOrderedWork.ScheduleFocus.ClearAll>Clear all</AbysmalOrderedWork.ScheduleFocus.ClearAll>
+  <AbysmalOrderedWork.ScheduleFocus.ConfirmClearAll>Confirm clear all</AbysmalOrderedWork.ScheduleFocus.ConfirmClearAll>
+  <AbysmalOrderedWork.ScheduleFocus.ClearAllTip>Remove all focus overrides for this pawn. Requires confirmation.</AbysmalOrderedWork.ScheduleFocus.ClearAllTip>
+  <AbysmalOrderedWork.ScheduleFocus.ConfirmClearAllTip>Click again within 5 seconds to clear every focus override.</AbysmalOrderedWork.ScheduleFocus.ConfirmClearAllTip>
+  <AbysmalOrderedWork.ScheduleFocus.NothingToClear>Nothing to clear in this hour.</AbysmalOrderedWork.ScheduleFocus.NothingToClear>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedHour>Hour cleared: </AbysmalOrderedWork.ScheduleFocus.ClearedHour>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedAll>All focus cleared: </AbysmalOrderedWork.ScheduleFocus.ClearedAll>
+  <AbysmalOrderedWork.ScheduleFocus.ClearedAllFormat>{0} hours, {1} entries</AbysmalOrderedWork.ScheduleFocus.ClearedAllFormat>
+  <AbysmalOrderedWork.ScheduleClipboard.Clipboard>Clipboard</AbysmalOrderedWork.ScheduleClipboard.Clipboard>
+  <AbysmalOrderedWork.ScheduleClipboard.ClipboardTip>Copy or replace this pawn's complete 24-hour schedule.</AbysmalOrderedWork.ScheduleClipboard.ClipboardTip>
+  <AbysmalOrderedWork.ScheduleClipboard.CopySchedule>Copy schedule</AbysmalOrderedWork.ScheduleClipboard.CopySchedule>
+  <AbysmalOrderedWork.ScheduleClipboard.PasteSchedule>Replace schedule</AbysmalOrderedWork.ScheduleClipboard.PasteSchedule>
+  <AbysmalOrderedWork.ScheduleClipboard.CopyFailed>No timetable schedule to copy.</AbysmalOrderedWork.ScheduleClipboard.CopyFailed>
+  <AbysmalOrderedWork.ScheduleClipboard.Copied>Schedule copied from {0}.</AbysmalOrderedWork.ScheduleClipboard.Copied>
+  <AbysmalOrderedWork.ScheduleClipboard.ClipboardEmpty>No copied schedule.</AbysmalOrderedWork.ScheduleClipboard.ClipboardEmpty>
+  <AbysmalOrderedWork.ScheduleClipboard.PasteFailed>Could not replace the schedule.</AbysmalOrderedWork.ScheduleClipboard.PasteFailed>
+  <AbysmalOrderedWork.ScheduleClipboard.Pasted>Schedule replaced from {0} to {1}.</AbysmalOrderedWork.ScheduleClipboard.Pasted>
+</LanguageData>

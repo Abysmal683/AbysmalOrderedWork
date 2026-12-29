@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             }
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                     delegate
                     {
                         ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(
@@ -41,14 +41,14 @@ namespace OrderedWork.UI
             if (string.IsNullOrWhiteSpace(alternative.DefName) || selected.IsDraft)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.NoCellActions", "No cell actions."), null));
+                    T("AbysmalOrderedWork.Equipment.NoCellActions", "No cell actions."), null));
                 Find.WindowStack.Add(new FloatMenu(options));
                 return;
             }
             if (customGroup != null && entry != null)
             {
                 options.Add(new FloatMenuOption(
-                    string.Format(T("OrderedWork.Equipment.InventoryRemoveAlternative",
+                    string.Format(T("AbysmalOrderedWork.Equipment.InventoryRemoveAlternative",
                         "Remove alternative: {0}"), alternative.Label),
                     delegate { RemoveRequiredAlternative(entry, selected, alternative.DefName); }));
             }
@@ -57,7 +57,7 @@ namespace OrderedWork.UI
                 if (alternative.Added)
                 {
                     options.Add(new FloatMenuOption(
-                        string.Format(T("OrderedWork.Equipment.RequiredPanel.DeleteExtra",
+                        string.Format(T("AbysmalOrderedWork.Equipment.RequiredPanel.DeleteExtra",
                             "Delete extra: {0}"), alternative.Label),
                         delegate
                         {
@@ -68,7 +68,7 @@ namespace OrderedWork.UI
                 else if (alternative.Removed)
                 {
                     options.Add(new FloatMenuOption(
-                        string.Format(T("OrderedWork.Equipment.RequiredPanel.ReactivateDef",
+                        string.Format(T("AbysmalOrderedWork.Equipment.RequiredPanel.ReactivateDef",
                             "Reactivate: {0}"), alternative.Label),
                         delegate
                         {
@@ -79,7 +79,7 @@ namespace OrderedWork.UI
                 else
                 {
                     options.Add(new FloatMenuOption(
-                        string.Format(T("OrderedWork.Equipment.RequiredPanel.DeactivateDef",
+                        string.Format(T("AbysmalOrderedWork.Equipment.RequiredPanel.DeactivateDef",
                             "Deactivate / Remove: {0}"), alternative.Label),
                         delegate
                         {
@@ -144,7 +144,7 @@ namespace OrderedWork.UI
                 : DefDatabase<ThingDef>.GetNamedSilentFail(data.IconDefName!);
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(T("OrderedWork.Equipment.InfoCard", "Info card"),
+                new FloatMenuOption(T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                     delegate
                     {
                         if (data.Apparel != null)
@@ -160,7 +160,7 @@ namespace OrderedWork.UI
             if (data.Unlockable && entry != null)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.RequiredPanel.RemoveOverrideAction",
+                    T("AbysmalOrderedWork.Equipment.RequiredPanel.RemoveOverrideAction",
                         "Remove / Unlock"),
                     delegate { RemoveRequiredOverrideRow(entry, data); }));
             }

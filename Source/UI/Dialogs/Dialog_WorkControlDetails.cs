@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Advanced per-pawn panel. Sections share the pawn header and expose schedule,
@@ -144,11 +144,11 @@ namespace OrderedWork.UI
             }
             if (pawn == null || pawn.Destroyed)
             {
-                Widgets.Label(inRect, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
+                Widgets.Label(inRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
                 return;
             }
             ScheduleTabMetrics.SetZoneSystemVisible(
-                OrderedWorkSettings.ZoneSystemEnabled);
+                AbysmalOrderedWorkSettings.ZoneSystemEnabled);
 
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, inRect.width - 160f, 30f), PawnLabel(pawn));
@@ -166,7 +166,7 @@ namespace OrderedWork.UI
                 DetailTab.Work,
                 DetailTab.Schedule
             };
-            if (OrderedWorkMod.Settings == null || OrderedWorkMod.Settings.equipmentEnabled)
+            if (AbysmalOrderedWorkMod.Settings == null || AbysmalOrderedWorkMod.Settings.equipmentEnabled)
             {
                 tabs.Add(DetailTab.Equipment);
             }
@@ -176,9 +176,9 @@ namespace OrderedWork.UI
             }
             string[] tabLabels = tabs.Select(tab => tab switch
             {
-                DetailTab.Work => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Work", "Work"),
-                DetailTab.Schedule => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Schedule.Title", "Schedule"),
-                _ => OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Tab.Equipment", "Equipment")
+                DetailTab.Work => AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Tab.Work", "Work"),
+                DetailTab.Schedule => AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Title", "Schedule"),
+                _ => AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Tab.Equipment", "Equipment")
             }).ToArray();
             int selectedTabIndex = Mathf.Max(0, tabs.IndexOf(detailTab));
             OrderedTabStrip.Draw(tabRow, tabLabels, selectedTabIndex,
@@ -279,8 +279,8 @@ namespace OrderedWork.UI
             try
             {
                 Text.Font = GameFont.Small;
-                string findLabel = OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.Main.Find", "Find");
+                string findLabel = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Main.Find", "Find");
                 float findWidth = DetailsHeaderMetrics.FindButtonWidth(
                     UiPresetDialog.MeasureTextWidth(findLabel, GameFont.Small));
                 float stepWidth = DetailsHeaderMetrics.StepButtonWidth(Mathf.Max(
@@ -305,19 +305,19 @@ namespace OrderedWork.UI
                 {
                     StepPawn(1);
                 }
-                string hotkeyFormat = OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.Main.HotkeyTip", "{0} (hotkey: {1})");
+                string hotkeyFormat = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Main.HotkeyTip", "{0} (hotkey: {1})");
                 string previousTooltip = DetailNavigationTooltipRules.FormatTooltip(
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Previous", "Previous colonist"),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Main.Previous", "Previous colonist"),
                     hotkeyFormat,
                     UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.PreviousColonist));
                 string nextTooltip = DetailNavigationTooltipRules.FormatTooltip(
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.Next", "Next colonist"),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Main.Next", "Next colonist"),
                     hotkeyFormat,
                     UiKeyBindings.BoundKeyLabel(KeyBindingDefOf.NextColonist));
                 TooltipHandler.TipRegion(left, previousTooltip);
                 TooltipHandler.TipRegion(right, nextTooltip);
-                TooltipHandler.TipRegion(search, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.SearchTip", "Search another colonist without closing details"));
+                TooltipHandler.TipRegion(search, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Main.SearchTip", "Search another colonist without closing details"));
             }
             finally
             {

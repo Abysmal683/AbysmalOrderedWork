@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using OrderedWork.Core;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkTypePaletteView
     {        private static string PaletteTooltip(WorkTypeDef type)
@@ -26,8 +26,8 @@ namespace OrderedWork.UI
             if (assignedSet != null)
             {
                 builder.AppendLine();
-                builder.Append(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.Palette.EquipmentLabel", "Equipment:"));
+                builder.Append(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Palette.EquipmentLabel", "Equipment:"));
                 builder.Append(' ').Append(assignedSet.Name);
             }
 
@@ -36,10 +36,10 @@ namespace OrderedWork.UI
                 .OrderByDescending(g => g.priorityInType)
                 .ToList();
             builder.AppendLine();
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.WorkGivers", "Work givers:"));
             if (givers.Count == 0)
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.NoneShort", "- none"));
             }
             else
             {
@@ -50,10 +50,10 @@ namespace OrderedWork.UI
             }
 
             builder.AppendLine();
-            builder.Append(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.RelevantSkills", "Relevant skills: "));
+            builder.Append(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.RelevantSkills", "Relevant skills: "));
             if (type.relevantSkills == null || type.relevantSkills.Count == 0)
             {
-                builder.Append(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.None", "none"));
+                builder.Append(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.None", "none"));
             }
             else
             {

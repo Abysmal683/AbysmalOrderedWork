@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Compact colonist search used from the pawn detail header, on the shared
@@ -89,8 +89,8 @@ namespace OrderedWork.UI
             if (matches.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.Common.NoMatches", "No matches"));
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Common.NoMatches", "No matches"));
                 return;
             }
             UiScrollPane.Draw(listRect, ref scroll,
@@ -131,8 +131,8 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return OrderedWork.Localization.OrderedWorkText.T(
-                "OrderedWork.Common.SearchColonist", "Search colonist");
+            return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Common.SearchColonist", "Search colonist");
         }
 
         private static string PawnLabel(Pawn pawn)

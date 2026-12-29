@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static partial class EquipmentExecutionService
     {
@@ -53,7 +53,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Apparel-only equip failed: " + exception, 817249);
+                Log.ErrorOnce("[Abysmal Ordered Work] Apparel-only equip failed: " + exception, 817249);
                 return -1;
             }
         }
@@ -84,7 +84,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Equip apparel from inventory failed: " + exception, 817245);
+                Log.ErrorOnce("[Abysmal Ordered Work] Equip apparel from inventory failed: " + exception, 817245);
                 return false;
             }
         }
@@ -124,7 +124,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Remove worn apparel failed: " + exception, 817243);
+                Log.ErrorOnce("[Abysmal Ordered Work] Remove worn apparel failed: " + exception, 817243);
                 return false;
             }
         }

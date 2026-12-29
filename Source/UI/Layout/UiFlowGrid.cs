@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Responsive square-card flow grid.</summary>
     public static class UiFlowGrid

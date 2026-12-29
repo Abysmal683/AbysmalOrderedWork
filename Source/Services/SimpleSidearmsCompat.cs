@@ -1,9 +1,9 @@
 using System;
 using System.Reflection;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional bridge to Dreadarm.SimpleSidearms.Api.V1. No assembly reference,
@@ -32,7 +32,7 @@ namespace OrderedWork.Services
         internal static PrimaryControlState CurrentPrimaryControlState()
         {
             return PrimaryControlRules.Resolve(
-                OrderedWorkMod.Settings?.equipmentPrimaryMode
+                AbysmalOrderedWorkMod.Settings?.equipmentPrimaryMode
                     ?? PrimaryControlMode.Secondary,
                 IsLoaded);
         }

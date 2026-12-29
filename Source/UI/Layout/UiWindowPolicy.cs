@@ -4,10 +4,10 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
-    /// Shared window policy for Ordered Work panels. Workspace panels must stay
+    /// Shared window policy for Abysmal Ordered Work panels. Workspace panels must stay
     /// non-modal so vanilla camera pan/zoom, time speed/pause and movement keys
     /// behave exactly as they do without a panel open (S3). Small chooser,
     /// preset and confirm pickers intentionally stay modal.

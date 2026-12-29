@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Public compatibility facade for passion discovery, metadata and icons.

@@ -1,9 +1,9 @@
 using System;
-using OrderedWork.Config;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// T8 RimWorld adapter for scheduler preset export/import/replace. Uses the
@@ -176,7 +176,7 @@ namespace OrderedWork.Services
             string? message)
         {
             string code = errorCode ?? "";
-            string text = "[Ordered Work] Schedule " + operation
+            string text = "[Abysmal Ordered Work] Schedule " + operation
                 + " failed (" + code + "): " + (message ?? "");
             if (code == SnapshotTransferCode.GlobalInvalid
                 || code == SnapshotTransferCode.UnsupportedSchema

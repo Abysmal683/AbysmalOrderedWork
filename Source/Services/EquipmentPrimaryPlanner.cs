@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     internal static class EquipmentPrimaryPlanner
     {
@@ -25,7 +25,7 @@ namespace OrderedWork.Services
             {
                 if (EquipmentDiagnostics.VerboseEnabled)
                 {
-                    EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryControl] skip pawn="
+                    EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PrimaryControl] skip pawn="
                         + pawn.LabelShort + " mode=" + control.Mode
                         + " owner=" + control.Owner
                         + " sidearms=" + control.SidearmsLoaded
@@ -40,7 +40,7 @@ namespace OrderedWork.Services
                 .FirstOrDefault();
             if (pendingPrimary != null)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryProbe] pendingEquip "
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PrimaryProbe] pendingEquip "
                     + pawn.LabelShort + " pending="
                     + (pendingPrimary.def?.defName ?? "-")
                     + " current=" + (pawn.equipment?.Primary?.def?.defName ?? "none"));
@@ -55,7 +55,7 @@ namespace OrderedWork.Services
             string? forcedDef = PrimaryEquipmentPolicy.LockedDefName(entry);
             if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][PrimaryProbe] " + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][PrimaryProbe] " + pawn.LabelShort
                     + " current=" + (currentPrimary ?? "none")
                     + " alternatives=" + string.Join(",", primaryAlternatives)
                     + " forced=" + (forcedDef ?? "none"));
@@ -82,7 +82,7 @@ namespace OrderedWork.Services
             }
             if (forcedDef != null)
             {
-                // A lock means OrderedWork must not replace the current
+                // A lock means AbysmalOrderedWork must not replace the current
                 // primary. Only restore it when the pawn has no primary at
                 // all; if another system (for example sidearms) changed it,
                 // do not fight that system with a second equip cycle.
@@ -159,7 +159,7 @@ namespace OrderedWork.Services
             int? searchRadiusOverride, bool wholeMap, PathCostCache pathCosts,
             List<Job> jobs, EquipmentSearchOrigin? searchOrigin = null)
         {
-            HuntingWeaponMode mode = OrderedWorkMod.Settings?.huntingWeaponMode
+            HuntingWeaponMode mode = AbysmalOrderedWorkMod.Settings?.huntingWeaponMode
                 ?? HuntingWeaponMode.SearchRanged;
             if (mode == HuntingWeaponMode.Vanilla)
             {
@@ -176,7 +176,7 @@ namespace OrderedWork.Services
                 return false;
             }
             EquipmentJobFactory.AddEquipJobs(jobs, best, autonomous: true);
-            EquipmentDiagnostics.Summary("[OrderedWork][HuntWeapon] pawn="
+            EquipmentDiagnostics.Summary("[AbysmalOrderedWork][HuntWeapon] pawn="
                 + pawn.LabelShort + " def=" + best.def.defName
                 + " range=" + HuntingWeaponAdapter.Describe(best.def)
                     .EffectiveRange.ToString("0.0"));
@@ -319,7 +319,7 @@ namespace OrderedWork.Services
                 origin: searchOrigin);
             if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][WeaponProbe] " + pawn.LabelShort
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][WeaponProbe] " + pawn.LabelShort
                     + " current=" + DescribeWeapon(current)
                     + " inventory=" + DescribeWeapon(candidate)
                     + " ground=" + DescribeWeapon(ground));
@@ -332,7 +332,7 @@ namespace OrderedWork.Services
                 && EquipmentStockService.IsBetterWeapon(candidate, current);
             if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][WeaponProbe] better=" + better
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][WeaponProbe] better=" + better
                     + " candidate=" + DescribeWeapon(candidate));
             }
             if (!better)

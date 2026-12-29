@@ -2,16 +2,16 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkControlRows
     {
@@ -86,7 +86,7 @@ namespace OrderedWork.UI
                         GUI.color = new Color(0.72f, 0.72f, 0.72f);
                         Rect infoRect = new Rect(leftWidth - infoWidth - WorkControlMetrics.ColumnGutter - UiSpacing.Micro, y, infoWidth, WorkControlMetrics.RowHeight);
                         Widgets.Label(new Rect(infoRect.x, y, infoRect.width, WorkControlMetrics.RowHeight / UiSpacing.Micro),
-                            pawn.ageTracker != null ? pawn.ageTracker.AgeBiologicalYears + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.YearsShort", "y") : "");
+                            pawn.ageTracker != null ? pawn.ageTracker.AgeBiologicalYears + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.YearsShort", "y") : "");
                         Widgets.Label(new Rect(infoRect.x, y + WorkControlMetrics.RowHeight / UiSpacing.Micro, infoRect.width, WorkControlMetrics.RowHeight / UiSpacing.Micro), HealthShort(pawn));
                         GUI.color = previousInfoColor;
                         Text.Anchor = previousInfoAnchor;
@@ -214,7 +214,7 @@ namespace OrderedWork.UI
                     ZoneAssignmentService.ToColorHex(area.Color), area.ID,
                     area.GetUniqueLoadID());
             string label = cell.Unrestricted
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Unrestricted", "Unrestricted")
+                ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unrestricted", "Unrestricted")
                 : cell.Label;
             bool active = !interaction.IsAnyDragging;
             bool hovered = active && Mouse.IsOver(cellRect);
@@ -247,8 +247,8 @@ namespace OrderedWork.UI
             if (active && Mouse.IsOver(cellRect))
             {
                 TooltipHandler.TipRegion(cellRect, string.Format(
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.WorkControl.ZoneCellTip",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.WorkControl.ZoneCellTip",
                         "{0} — click to choose this pawn's zone on the current map."),
                     label));
             }
@@ -473,11 +473,11 @@ namespace OrderedWork.UI
                 Area? area = interaction.ZonePaintArea;
                 string zoneLabel = area != null
                     ? area.Label ?? ""
-                    : OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.Common.Unrestricted", "Unrestricted");
+                    : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Common.Unrestricted", "Unrestricted");
                 string tip = string.Format(
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.WorkControl.ZonePaintTip",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.WorkControl.ZonePaintTip",
                         "Zone: {0} — drag across rows to assign."),
                     zoneLabel);
                 UiDragGhost.DrawFloating(null, zoneLabel, mouse,
@@ -521,10 +521,10 @@ namespace OrderedWork.UI
                 .OrderByDescending(g => g.priorityInType)
                 .ToList();
             builder.AppendLine();
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.WorkGivers", "Work givers:"));
             if (givers.Count == 0)
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.NoneShort", "- none"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.NoneShort", "- none"));
             }
             else
             {
@@ -537,17 +537,17 @@ namespace OrderedWork.UI
             Passion passion;
             SkillRecord? bestSkill = WorkTypePaletteView.SafeBestSkill(pawn, workType, out passion);
             builder.AppendLine();
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Skill", "Skill: ") + (bestSkill != null ? bestSkill.def.label : "—"));
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Passion", "Passion: ") + WorkTypePaletteView.PassionText(bestSkill != null ? passion : Passion.None));
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Level", "Level: ") + (bestSkill != null ? bestSkill.Level.ToString() : "—"));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Skill", "Skill: ") + (bestSkill != null ? bestSkill.def.label : "—"));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Passion", "Passion: ") + WorkTypePaletteView.PassionText(bestSkill != null ? passion : Passion.None));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Level", "Level: ") + (bestSkill != null ? bestSkill.Level.ToString() : "—"));
 
             int rank = WorkOrderService.GetOrder(pawn).IndexOf(workType.defName) + 1;
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Priority", "Priority: ") + (rank > 0 ? rank.ToString() : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Off", "Off")));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Priority", "Priority: ") + (rank > 0 ? rank.ToString() : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Off", "Off")));
             if (ActiveWorkService.IsActive(pawn, workType))
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ActiveNow", "Active now"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ActiveNow", "Active now"));
             }
-            builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.RemoveHint", "Right-click to remove."));
+            builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.RemoveHint", "Right-click to remove."));
 
             PawnSpecificOverrideHook?.Invoke(pawn, workType, builder);
             return builder.ToString();
@@ -561,16 +561,16 @@ namespace OrderedWork.UI
             }
             if (pawn.health.State == PawnHealthState.Dead)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Status.Dead", "Dead");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Status.Dead", "Dead");
             }
             if (pawn.health.State == PawnHealthState.Down)
             {
-                return OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Status.Down", "Down");
+                return AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Status.Down", "Down");
             }
             float percent = pawn.health.summaryHealth != null
                 ? pawn.health.summaryHealth.SummaryHealthPercent
                 : 1f;
-            return percent < 0.999f ? Mathf.RoundToInt(percent * 100f) + "%" : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Status.Ok", "OK");
+            return percent < 0.999f ? Mathf.RoundToInt(percent * 100f) + "%" : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Status.Ok", "OK");
         }
 
         private static string PawnTooltip(Pawn pawn)
@@ -578,18 +578,18 @@ namespace OrderedWork.UI
             string text = pawn.Name != null ? pawn.Name.ToStringFull : pawn.LabelShort;
             if (pawn.ageTracker != null)
             {
-                text += "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Age", "Age: ") + pawn.ageTracker.AgeBiologicalYears + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.YearsShort", "y");
+                text += "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Age", "Age: ") + pawn.ageTracker.AgeBiologicalYears + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.YearsShort", "y");
             }
             if (pawn.story != null && !string.IsNullOrEmpty(pawn.story.Title))
             {
-                text += "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.TitleLabel", "Title: ") + pawn.story.Title;
+                text += "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.TitleLabel", "Title: ") + pawn.story.Title;
             }
             string health = HealthShort(pawn);
             if (!string.IsNullOrEmpty(health))
             {
-                text += "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.Health", "Health: ") + health;
+                text += "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.Health", "Health: ") + health;
             }
-            text += "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.WorkTypes", "Work types: ") + WorkOrderService.GetOrder(pawn).Count;
+            text += "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.WorkTypes", "Work types: ") + WorkOrderService.GetOrder(pawn).Count;
             return text;
         }
 

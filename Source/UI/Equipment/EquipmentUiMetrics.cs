@@ -1,4 +1,4 @@
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Shared visual metrics for the equipment editor badges, pawn header and quantity steppers.

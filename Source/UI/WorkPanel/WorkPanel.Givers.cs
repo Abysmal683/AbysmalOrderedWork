@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class WorkPanel
     {        private void DrawGiversColumn(Rect rect)
@@ -35,9 +35,9 @@ namespace OrderedWork.UI
             WorkTypeDef? workType = MetadataWorkType();
             Rect header = new Rect(content.x, content.y, content.width, WorkPanelMetrics.ModuleHeaderHeight);
             string title = workType != null
-                ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
-                : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.Givers", "Givers");
-            string titleTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.GiversTitleTip",
+                ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Givers", "Givers") + " · " + workType.labelShort
+                : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.Givers", "Givers");
+            string titleTip = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.GiversTitleTip",
                 "WorkGiver order for the selected or hovered WorkType. Drag rows to reorder.");
             const float resetWidth = 72f;
             const float resetAllWidth = 132f;
@@ -51,8 +51,8 @@ namespace OrderedWork.UI
             List<string>? draft = CurrentGiverDraft();
             List<string>? baseline = CurrentGiverBaseline();
             bool changed = draft != null && baseline != null && !SameOrder(draft, baseline);
-            if (UiButtonBar.Button(resetButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Reset", "Reset"), changed && workType != null,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ResetTip", "Reset this WorkType's giver order to the saved global JSON order.")))
+            if (UiButtonBar.Button(resetButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Reset", "Reset"), changed && workType != null,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Givers.ResetTip", "Reset this WorkType's giver order to the saved global JSON order.")))
             {
                 if (workType != null)
                 {
@@ -67,12 +67,12 @@ namespace OrderedWork.UI
             bool hasOverrides = giverDrafts.Any(pair =>
                 giverBaselines.TryGetValue(pair.Key, out List<string>? baseline)
                 && !SameOrder(pair.Value, baseline));
-            string resetAllLabel = resetAllArmed ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ConfirmReset", "Confirm reset") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.ResetAll", "Reset all");
+            string resetAllLabel = resetAllArmed ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ConfirmReset", "Confirm reset") : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ResetAll", "Reset all");
             Color? resetTint = resetAllArmed ? new Color(0.86f, 0.30f, 0.26f, 1f) : (Color?)null;
             if (UiButtonBar.Button(resetAllButton, resetAllLabel,
                 hasOverrides || resetAllArmed,
-                resetAllArmed ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ConfirmResetTip", "Click again within 5 seconds to reset every WorkGiver override.")
-                    : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.ResetAllTip", "Reset every WorkGiver override for this pawn. Requires confirmation."),
+                resetAllArmed ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Givers.ConfirmResetTip", "Click again within 5 seconds to reset every WorkGiver override.")
+                    : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Givers.ResetAllTip", "Reset every WorkGiver override for this pawn. Requires confirmation."),
                 resetTint))
             {
                 if (resetAllArmed)
@@ -105,7 +105,7 @@ namespace OrderedWork.UI
                 // is expanded and nothing is selected/hovered, so it follows hover.
                 DrawRowText(new Rect(listRect.x + RowInset, listRect.y,
                     Mathf.Max(0f, listRect.width - RowInset * 2f), UiSpacing.CompactRowHeight),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Work.SelectType", "Select a WorkType."));
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Work.SelectType", "Select a WorkType."));
                 DrawStats(statsRect, ref specializedStatsScroll);
                 return;
             }
@@ -161,7 +161,7 @@ namespace OrderedWork.UI
             DrawRowText(nameRect, giverName);
             if (GiverChanged(giverName, index))
             {
-                DrawRowText(changed, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.Changed", "Changed"));
+                DrawRowText(changed, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Changed", "Changed"));
             }
             DrawCellText(handle, "≡", TextAnchor.MiddleCenter);
         }
@@ -206,11 +206,11 @@ namespace OrderedWork.UI
             }
             if (!string.IsNullOrEmpty(def.verb))
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.Verb", "Verb: ") + def.verb);
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Givers.Verb", "Verb: ") + def.verb);
             }
             if (def.emergency)
             {
-                builder.AppendLine(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Givers.Emergency", "Emergency giver"));
+                builder.AppendLine(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Givers.Emergency", "Emergency giver"));
             }
             string result = builder.ToString();
             giverTooltipCache[giverDefName] = result;

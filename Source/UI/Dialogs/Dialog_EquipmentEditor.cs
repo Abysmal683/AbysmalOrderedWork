@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// First functional Equipment editor slice: dynamic cells, tabs, rows and
@@ -78,7 +78,7 @@ namespace OrderedWork.UI
         private HashSet<ApparelSlotKey>? previewCells;
         private EquipmentEffectivePlan? effectivePlan;
 
-        public Dialog_EquipmentEditor(OrderedWorkMod host, string? initialSetId = null,
+        public Dialog_EquipmentEditor(AbysmalOrderedWorkMod host, string? initialSetId = null,
             bool libraryMode = false, Action? onLibraryChanged = null,
             bool startNew = false)
         {
@@ -201,14 +201,14 @@ namespace OrderedWork.UI
             windowDragPriority.Begin();
             Text.Font = GameFont.Medium;
             string editorTitle = libraryMode
-                ? T("OrderedWork.GlobalTag.Editor.Title", "Global equipment tag editor")
-                : T("OrderedWork.Equipment.Editor.Title", "Equipment editor");
+                ? T("AbysmalOrderedWork.GlobalTag.Editor.Title", "Global equipment tag editor")
+                : T("AbysmalOrderedWork.Equipment.Editor.Title", "Equipment editor");
             Widgets.Label(new Rect(0f, 0f, inRect.width, UiSpacing.RowHeight), editorTitle);
             Text.Font = GameFont.Small;
 
             if (set == null)
             {
-                Widgets.Label(new Rect(0f, 38f, inRect.width, UiSpacing.ControlHeight), T("OrderedWork.Equipment.Editor.NoSet", "No equipment set."));
+                Widgets.Label(new Rect(0f, 38f, inRect.width, UiSpacing.ControlHeight), T("AbysmalOrderedWork.Equipment.Editor.NoSet", "No equipment set."));
                 return;
             }
 
@@ -280,8 +280,8 @@ namespace OrderedWork.UI
 
             bool ready = effectivePlan.Analysis.CanAssemble;
             string text = ready
-                ? T("OrderedWork.Equipment.Editor.SetReady", "Set ready")
-                : T("OrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + effectivePlan.Analysis.Holes.Count;
+                ? T("AbysmalOrderedWork.Equipment.Editor.SetReady", "Set ready")
+                : T("AbysmalOrderedWork.Equipment.Editor.SetHoles", "Holes") + ": " + effectivePlan.Analysis.Holes.Count;
             Rect rect = new Rect(Mathf.Max(0f, inRect.width - 300f), UiSpacing.Micro, 290f, UiSpacing.ControlHeight);
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
@@ -302,11 +302,11 @@ namespace OrderedWork.UI
 
             if (effectivePlan.Analysis.CanAssemble)
             {
-                return T("OrderedWork.Equipment.Editor.SetReadyTip", "Every cell has a valid piece.");
+                return T("AbysmalOrderedWork.Equipment.Editor.SetReadyTip", "Every cell has a valid piece.");
             }
 
             StringBuilder text = new StringBuilder();
-            text.AppendLine(T("OrderedWork.Equipment.Editor.SetHolesTip",
+            text.AppendLine(T("AbysmalOrderedWork.Equipment.Editor.SetHolesTip",
                 "Some cells have no valid piece. Hover the status for details."));
             foreach (EquipmentHole hole in effectivePlan.Analysis.Holes)
             {
@@ -319,7 +319,7 @@ namespace OrderedWork.UI
                 if (!string.IsNullOrWhiteSpace(hole.Blocker))
                 {
                     text.AppendLine();
-                    text.Append("  " + T("OrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " " + DefLabel(hole.Blocker));
+                    text.Append("  " + T("AbysmalOrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " " + DefLabel(hole.Blocker));
                 }
             }
             return text.ToString();
@@ -338,15 +338,15 @@ namespace OrderedWork.UI
             {
                 OpenLoad();
             }
-            if (UiButtonBar.Button(cells[1], T("OrderedWork.Equipment.Editor.NewSet", "New set...")))
+            if (UiButtonBar.Button(cells[1], T("AbysmalOrderedWork.Equipment.Editor.NewSet", "New set...")))
             {
                 OpenNewSet();
             }
-            if (UiButtonBar.Button(cells[2], T("OrderedWork.Equipment.Editor.Save", "Save")))
+            if (UiButtonBar.Button(cells[2], T("AbysmalOrderedWork.Equipment.Editor.Save", "Save")))
             {
                 SaveSet();
             }
-            if (UiButtonBar.Button(cells[3], T("OrderedWork.Equipment.Editor.SaveAs", "Save As...")))
+            if (UiButtonBar.Button(cells[3], T("AbysmalOrderedWork.Equipment.Editor.SaveAs", "Save As...")))
             {
                 OpenSaveAs();
             }
@@ -383,8 +383,8 @@ namespace OrderedWork.UI
             if (string.IsNullOrWhiteSpace(defName))
             {
                 return (cellName ?? "") + "\n"
-                    + T("OrderedWork.Equipment.Editor.CellEmpty", "No apparel in this cell.") + "\n"
-                    + T("OrderedWork.Equipment.Editor.EmptyActions", "Click to select; right-click or double-click to add from Available.");
+                    + T("AbysmalOrderedWork.Equipment.Editor.CellEmpty", "No apparel in this cell.") + "\n"
+                    + T("AbysmalOrderedWork.Equipment.Editor.EmptyActions", "Click to select; right-click or double-click to add from Available.");
             }
 
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
@@ -399,7 +399,7 @@ namespace OrderedWork.UI
             if (catalog.Footprints.TryGetValue(defName, out ApparelFootprint? footprint))
             {
                 text.AppendLine();
-                text.Append(T("OrderedWork.Equipment.Editor.Footprint", "Covers: "));
+                text.Append(T("AbysmalOrderedWork.Equipment.Editor.Footprint", "Covers: "));
                 text.AppendLine(string.Join(", ", footprint.Cells.Select(value =>
                     RowLabel(value.BodyPartGroupDefName) + " · " + LayerLabel(value.ApparelLayerDefName))));
             }
@@ -414,13 +414,13 @@ namespace OrderedWork.UI
                     text.AppendLine("S " + thing.GetStatValue(StatDefOf.ArmorRating_Sharp).ToStringPercent()
                         + " · B " + thing.GetStatValue(StatDefOf.ArmorRating_Blunt).ToStringPercent()
                         + " · H " + thing.GetStatValue(StatDefOf.ArmorRating_Heat).ToStringPercent());
-                    text.AppendLine(T("OrderedWork.Equipment.Editor.Insulation", "Cold ") + thing.GetStatValue(StatDefOf.Insulation_Cold).ToStringTemperature()
-                        + " · " + T("OrderedWork.Equipment.Editor.Heat", "Heat ") + thing.GetStatValue(StatDefOf.Insulation_Heat).ToStringTemperature());
+                    text.AppendLine(T("AbysmalOrderedWork.Equipment.Editor.Insulation", "Cold ") + thing.GetStatValue(StatDefOf.Insulation_Cold).ToStringTemperature()
+                        + " · " + T("AbysmalOrderedWork.Equipment.Editor.Heat", "Heat ") + thing.GetStatValue(StatDefOf.Insulation_Heat).ToStringTemperature());
                 }
                 else
                 {
                     text.AppendLine();
-                    text.AppendLine(T("OrderedWork.Equipment.Editor.StatsUnavailable",
+                    text.AppendLine(T("AbysmalOrderedWork.Equipment.Editor.StatsUnavailable",
                         "Armor and insulation stats are shown while an active game map is loaded."));
                 }
             }
@@ -432,17 +432,17 @@ namespace OrderedWork.UI
             }
             if (order > 0)
             {
-                text.AppendLine(T("OrderedWork.Equipment.Editor.CellOrder", "Order: ") + "#" + order);
+                text.AppendLine(T("AbysmalOrderedWork.Equipment.Editor.CellOrder", "Order: ") + "#" + order);
             }
             if (count > 0)
             {
-                text.AppendLine(T("OrderedWork.Equipment.Editor.LocalCount", "Alternatives: ") + count);
+                text.AppendLine(T("AbysmalOrderedWork.Equipment.Editor.LocalCount", "Alternatives: ") + count);
             }
 
             text.AppendLine();
             text.Append(added
-                ? T("OrderedWork.Equipment.Editor.AddedActions", "Left-click pin; drag ≡ to reorder; right-click or double-click remove.")
-                : T("OrderedWork.Equipment.Editor.AvailableActions", "Left-click pin; right-click or double-click add to every covered cell."));
+                ? T("AbysmalOrderedWork.Equipment.Editor.AddedActions", "Left-click pin; drag ≡ to reorder; right-click or double-click remove.")
+                : T("AbysmalOrderedWork.Equipment.Editor.AvailableActions", "Left-click pin; right-click or double-click add to every covered cell."));
             return text.ToString();
         }
 
@@ -571,7 +571,7 @@ namespace OrderedWork.UI
                 {
                     set = new EquipmentSet
                     {
-                        Name = UniqueSetName(T("OrderedWork.Equipment.Editor.NewDefaultName",
+                        Name = UniqueSetName(T("AbysmalOrderedWork.Equipment.Editor.NewDefaultName",
                             "New equipment"), all),
                         Role = EquipmentSetRole.Principal
                     };
@@ -603,7 +603,7 @@ namespace OrderedWork.UI
                 {
                     set = new EquipmentSet
                     {
-                        Name = T("OrderedWork.Equipment.Editor.NewDefaultName", "New equipment"),
+                        Name = T("AbysmalOrderedWork.Equipment.Editor.NewDefaultName", "New equipment"),
                         Role = EquipmentSetRole.Principal
                     };
                     dirty = false;
@@ -635,14 +635,14 @@ namespace OrderedWork.UI
 
         private void OpenNewSet()
         {
-            string baseName = T("OrderedWork.Equipment.Editor.NewDefaultName", "New equipment");
+            string baseName = T("AbysmalOrderedWork.Equipment.Editor.NewDefaultName", "New equipment");
             if (!TryLoadEditorSets(out List<EquipmentSet> existingSets))
             {
                 return;
             }
             string title = libraryMode
-                ? T("OrderedWork.GlobalTag.Editor.NewTitle", "New global tag")
-                : T("OrderedWork.Equipment.Editor.NewTitle", "New equipment set");
+                ? T("AbysmalOrderedWork.GlobalTag.Editor.NewTitle", "New global tag")
+                : T("AbysmalOrderedWork.Equipment.Editor.NewTitle", "New equipment set");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 title,
                 UniqueSetName(baseName, existingSets),
@@ -657,7 +657,7 @@ namespace OrderedWork.UI
                     {
                         if (!libraryMode)
                         {
-                            Messages.Message(T("OrderedWork.Equipment.Editor.SaveFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.Editor.SaveFailed",
                                     "The equipment set could not be saved."),
                                 MessageTypeDefOf.RejectInput, false);
                         }
@@ -705,8 +705,8 @@ namespace OrderedWork.UI
                 return;
             }
             string title = libraryMode
-                ? T("OrderedWork.GlobalTag.Editor.SaveAsTitle", "Save global tag as")
-                : T("OrderedWork.Equipment.Editor.SaveAsTitle", "Save equipment set as");
+                ? T("AbysmalOrderedWork.GlobalTag.Editor.SaveAsTitle", "Save global tag as")
+                : T("AbysmalOrderedWork.Equipment.Editor.SaveAsTitle", "Save equipment set as");
             Find.WindowStack.Add(new Dialog_EquipmentSetName(
                 title,
                 UniqueSetName(source.Name + " copy", existingSets),
@@ -740,8 +740,8 @@ namespace OrderedWork.UI
             {
                 dirty = false;
                 Messages.Message(libraryMode
-                        ? T("OrderedWork.GlobalTag.Editor.Saved", "Global tag saved.")
-                        : T("OrderedWork.Equipment.Editor.Saved", "Equipment set saved."),
+                        ? T("AbysmalOrderedWork.GlobalTag.Editor.Saved", "Global tag saved.")
+                        : T("AbysmalOrderedWork.Equipment.Editor.Saved", "Equipment set saved."),
                     MessageTypeDefOf.TaskCompletion, false);
             }
         }
@@ -832,7 +832,7 @@ namespace OrderedWork.UI
 
         private static string TabLabel(string id)
         {
-            return T("OrderedWork.Equipment.Tabs." + id, LayerLabel(id));
+            return T("AbysmalOrderedWork.Equipment.Tabs." + id, LayerLabel(id));
         }
 
         private static string RowLabel(string defName)
@@ -855,7 +855,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

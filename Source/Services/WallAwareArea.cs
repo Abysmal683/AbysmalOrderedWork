@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Matches the orbital trade beacon area: traverse passable regions, stop at

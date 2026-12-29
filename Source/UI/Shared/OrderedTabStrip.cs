@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Thin wrapper around RimWorld's native TabDrawer so ordered Work uses the

@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -105,10 +105,10 @@ namespace OrderedWork.UI
             {
                 dirty = true;
             }
-            OrderedWorkMod.DebugLog("[OrderedWork][RowDrag:inventory-card] apply moved=" + moved
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][RowDrag:inventory-card] apply moved=" + moved
                 + " source=" + sourceId + ":" + sourceExec
                 + " target=" + targetId + ":" + moveIndex
-                + " before=" + result.Before, OrderedWorkLogCategory.Equipment);
+                + " before=" + result.Before, AbysmalOrderedWorkLogCategory.Equipment);
         }
 
         private List<InventoryGroup> InventoryGroupsInExecutionOrder()
@@ -221,9 +221,9 @@ namespace OrderedWork.UI
             }
 
             int step = UiQuantityStep.Current();
-            TooltipHandler.TipRegion(minus, T("OrderedWork.Equipment.QuantityStepTip",
+            TooltipHandler.TipRegion(minus, T("AbysmalOrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
-            TooltipHandler.TipRegion(plus, T("OrderedWork.Equipment.QuantityStepTip",
+            TooltipHandler.TipRegion(plus, T("AbysmalOrderedWork.Equipment.QuantityStepTip",
                 "Shift x10 · Ctrl x100 · Ctrl+Shift x1000."));
             if (Widgets.ButtonText(minus, "−"))
             {
@@ -250,7 +250,7 @@ namespace OrderedWork.UI
 
         private string AlternativeBadgeText(int count)
         {
-            return string.Format(T("OrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"),
+            return string.Format(T("AbysmalOrderedWork.Equipment.Editor.AlternativeBadge", "A{0}"),
                 Mathf.Max(0, count));
         }
 
@@ -262,7 +262,7 @@ namespace OrderedWork.UI
         {
             string label = DefLabel(topDef);
             string state = AlternativeStateLabel(group, topDef);
-            string defaultState = T("OrderedWork.Equipment.GroupState.Default", "default");
+            string defaultState = T("AbysmalOrderedWork.Equipment.GroupState.Default", "default");
             return string.Equals(state, defaultState, StringComparison.Ordinal)
                 ? label
                 : label + " · " + state;
@@ -290,11 +290,11 @@ namespace OrderedWork.UI
             {
                 new FloatMenuOption(
                     primary
-                        ? T("OrderedWork.Equipment.Editor.RemovePrimary", "Remove primary")
-                        : T("OrderedWork.Equipment.Editor.MakePrimary", "Make primary"),
+                        ? T("AbysmalOrderedWork.Equipment.Editor.RemovePrimary", "Remove primary")
+                        : T("AbysmalOrderedWork.Equipment.Editor.MakePrimary", "Make primary"),
                     delegate { ToggleGroupPrimary(group); }),
                 new FloatMenuOption(
-                    T("OrderedWork.Equipment.Editor.Delete", "Delete"),
+                    T("AbysmalOrderedWork.Equipment.Editor.Delete", "Delete"),
                     delegate { ConfirmRemoveInventory(group.Id); })
             };
             Find.WindowStack.Add(new FloatMenu(options));
@@ -316,7 +316,7 @@ namespace OrderedWork.UI
             }
             if (!EquipmentInventoryRules.IsHandHomogeneous(group))
             {
-                Messages.Message(T("OrderedWork.Equipment.Editor.GroupHandBlockedAlternative",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.Editor.GroupHandBlockedAlternative",
                     "Cannot be the hand group: it contains a non-hand-equippable alternative."),
                     MessageTypeDefOf.RejectInput, false);
                 return;
@@ -410,7 +410,7 @@ namespace OrderedWork.UI
             Text.Anchor = TextAnchor.UpperLeft;
             Text.Font = GameFont.Small;
             TooltipHandler.TipRegion(card,
-                T("OrderedWork.Equipment.Editor.AddGroupTip", "Create a new inventory group."));
+                T("AbysmalOrderedWork.Equipment.Editor.AddGroupTip", "Create a new inventory group."));
             if (Widgets.ButtonInvisible(card))
             {
                 CreateInventoryGroupAndOpen();

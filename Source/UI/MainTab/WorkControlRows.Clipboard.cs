@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkControlRows
     {
@@ -14,36 +14,36 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyWorkTypes", "Copy WorkTypes"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyWorkTypes", "Copy WorkTypes"),
                     delegate { CopyForMenu(pawn, true, false); }),
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyGivers", "Copy givers"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyGivers", "Copy givers"),
                     delegate { CopyForMenu(pawn, false, true); }),
-                new FloatMenuOption(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.CopyBoth", "Copy WorkTypes + givers"),
+                new FloatMenuOption(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.CopyBoth", "Copy WorkTypes + givers"),
                     delegate { CopyForMenu(pawn, true, true); })
             };
             List<Pawn> targets = PasteTargets(pawn);
             string destination = targets.Count == 1
                 ? targets[0].LabelShort
-                : string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PastePawnCount",
+                : string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PastePawnCount",
                     "{0} pawns"), targets.Count);
             if (WorkClipboard.HasWorkTypes)
             {
                 options.Add(new FloatMenuOption(
-                    string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteClipboard",
+                    string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PasteClipboard",
                         "Replace clipboard from {0} to {1}"), WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, true, false); }));
             }
             if (WorkClipboard.HasGivers)
             {
                 options.Add(new FloatMenuOption(
-                    string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteGivers",
+                    string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PasteGivers",
                         "Replace givers from {0} to {1}"), WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, false, true); }));
             }
             if (WorkClipboard.HasWorkTypes && WorkClipboard.HasGivers)
             {
                 options.Add(new FloatMenuOption(
-                    string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteBoth",
+                    string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PasteBoth",
                         "Replace WorkTypes + givers from {0} to {1}"),
                         WorkClipboard.SourceLabel, destination),
                     delegate { PasteForMenu(pawn, targets, true, true); }));
@@ -76,7 +76,7 @@ namespace OrderedWork.UI
                 WorkClipboard.CopyWorkTypes(source);
             }
             Messages.Message(string.Format(
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.WorkCopied", "Work clipboard copied from {0}."),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.WorkCopied", "Work clipboard copied from {0}."),
                 source.LabelShort), MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -111,16 +111,16 @@ namespace OrderedWork.UI
             }
             if (applied == 0)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PasteCompatibleNone",
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PasteCompatibleNone",
                     "No compatible WorkTypes to replace."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             string destination = applied == 1 && lastApplied != null
                 ? lastApplied.LabelShort
-                : string.Format(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.PastePawnCount",
+                : string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.PastePawnCount",
                     "{0} pawns"), applied);
             Messages.Message(string.Format(
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkControl.WorkPasted",
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.WorkPasted",
                     "Replaced work clipboard from {0} to {1}."),
                 WorkClipboard.SourceLabel, destination),
                 MessageTypeDefOf.TaskCompletion, false);

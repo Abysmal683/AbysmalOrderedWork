@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Work Panel add-worktype dropdown (R17 S2, R19 S2, R22 S11): a popup with
@@ -160,7 +160,7 @@ namespace OrderedWork.UI
                 Rect searchRect = new Rect(body.x + RowInset, body.y + UiSpacing.Pad,
                     Mathf.Max(0f, body.width - RowInset * 2f), UiSpacing.ControlHeight);
                 search = UiSearchField.Draw(searchRect, search ?? "",
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.WorkTypes.SearchTip", "Search WorkTypes."));
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkTypes.SearchTip", "Search WorkTypes."));
                 Rect listRect = new Rect(body.x, searchRect.yMax + UiSpacing.Pad, body.width,
                     Mathf.Max(0f, body.yMax - searchRect.yMax - UiSpacing.Pad));
                 List<WorkTypeDef> visible = FilteredTypes();
@@ -168,7 +168,7 @@ namespace OrderedWork.UI
                 {
                     Widgets.Label(new Rect(listRect.x + RowInset, listRect.y,
                         Mathf.Max(0f, listRect.width - RowInset * 2f), RowHeight),
-                        OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
+                        AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.NoMatches", "No matches"));
                     return;
                 }
                 UiScrollPane.Draw(listRect, ref scroll,

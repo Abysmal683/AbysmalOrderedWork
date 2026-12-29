@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld stock adapter: finds reachable, unforbidden and reservable apparel,
@@ -625,7 +625,7 @@ namespace OrderedWork.Services
             int result = ApparelComparer.Compare(candidate, current);
             if (EquipmentDiagnostics.VerboseEnabled)
             {
-                EquipmentDiagnostics.Verbose("[OrderedWork][ApparelCompare] current="
+                EquipmentDiagnostics.Verbose("[AbysmalOrderedWork][ApparelCompare] current="
                     + current.def.defName + " q=" + ApparelComparer.Quality(current)
                     + " armor=" + ApparelComparer.Armor(current).ToString("0.###")
                     + " comfort=" + ApparelComparer.Comfort(current).ToString("0.###")
@@ -714,14 +714,14 @@ namespace OrderedWork.Services
         private static bool InSearchArea(Pawn pawn, IntVec3 cell, int? searchRadiusOverride,
             bool wholeMap, EquipmentSearchOrigin? origin = null)
         {
-            if (wholeMap || OrderedWorkMod.Settings == null)
+            if (wholeMap || AbysmalOrderedWorkMod.Settings == null)
             {
                 return true;
             }
 
             int radius = origin?.Radius
                 ?? searchRadiusOverride
-                ?? OrderedWorkMod.Settings.equipmentSearchRadius;
+                ?? AbysmalOrderedWorkMod.Settings.equipmentSearchRadius;
             if (origin != null)
             {
                 return origin.Contains(cell);

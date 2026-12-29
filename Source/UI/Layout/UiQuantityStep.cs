@@ -1,7 +1,7 @@
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Shared quantity-button modifier: x1, Increment10x, Increment100x, both x1000.

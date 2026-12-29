@@ -1,7 +1,7 @@
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Fixed square-cell grid math. Cells stay square; callers provide the

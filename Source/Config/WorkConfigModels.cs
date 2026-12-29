@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Canonical global work configuration. Givers are keyed by defName; giverClass and

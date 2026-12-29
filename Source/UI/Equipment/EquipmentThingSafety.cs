@@ -1,6 +1,6 @@
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Guards preview/tooltip Thing creation. ThingMaker.MakeThing reaches

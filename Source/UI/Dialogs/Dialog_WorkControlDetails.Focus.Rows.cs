@@ -1,20 +1,20 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
         private void DrawFocusPriorities(Rect area, List<string> columnsFocus)
         {
             Rect header = new Rect(area.x, area.y, area.width, ScheduleTabMetrics.FocusColumnHeaderHeight);
-            string title = T("OrderedWork.ScheduleFocus.Priorities", "Priorities");
+            string title = T("AbysmalOrderedWork.ScheduleFocus.Priorities", "Priorities");
             int used = 0;
             for (int i = 0; i < columnsFocus.Count; i++)
             {
@@ -30,7 +30,7 @@ namespace OrderedWork.UI
                 UiSpacing.FitLabelWidth(WorkPanel.MeasureBoldWidth(title), labelsWidth), header.height);
             WorkPanel.DrawBoldRowText(titleRect, title);
             TooltipHandler.TipRegion(new Rect(header.x, header.y, labelsWidth, header.height),
-                T("OrderedWork.ScheduleFocus.PrioritiesTip",
+                T("AbysmalOrderedWork.ScheduleFocus.PrioritiesTip",
                     "Drag rows to reorder priorities · Right click a row to remove focus · Right click an hour cell: clear hour"));
 
             Rect listRect = new Rect(area.x, header.yMax + UiSpacing.Pad, area.width,
@@ -133,12 +133,12 @@ namespace OrderedWork.UI
             WorkTypePaletteView.DrawPassionIcon(passionRect, passion);
             if (!preview && hovered)
             {
-                string tooltip = string.Format(T("OrderedWork.ScheduleFocus.CellTip",
+                string tooltip = string.Format(T("AbysmalOrderedWork.ScheduleFocus.CellTip",
                         "Priority {0}: {1} · Drag to reorder · Right click: remove"),
                         FocusRowNumbers.Priority(index), label)
-                    + "\n" + T("OrderedWork.ScheduleFocus.Passion", "Passion") + ": "
+                    + "\n" + T("AbysmalOrderedWork.ScheduleFocus.Passion", "Passion") + ": "
                     + (WorkTypePaletteView.PassionText(passion) ?? "")
-                    + " · " + T("OrderedWork.ScheduleFocus.Level", "Level") + ": " + levelText;
+                    + " · " + T("AbysmalOrderedWork.ScheduleFocus.Level", "Level") + ": " + levelText;
                 TooltipHandler.TipRegion(row, tooltip);
             }
         }
@@ -147,7 +147,7 @@ namespace OrderedWork.UI
         {
             Rect header = new Rect(area.x, area.y, area.width, ScheduleTabMetrics.FocusColumnHeaderHeight);
             WorkPanel.DrawBoldRowText(header,
-                T("OrderedWork.ScheduleFocus.Remaining", "Remaining after prioritized"));
+                T("AbysmalOrderedWork.ScheduleFocus.Remaining", "Remaining after prioritized"));
             if (overflow.Count > 0)
             {
                 List<string> names = overflow.Select(id =>
@@ -156,7 +156,7 @@ namespace OrderedWork.UI
                     return type != null ? WorkTypePaletteView.DisplayName(type) : id;
                 }).ToList();
                 TooltipHandler.TipRegion(header, string.Format(
-                    T("OrderedWork.ScheduleFocus.OverflowTip", "Stored but ignored ({0} columns): {1}"),
+                    T("AbysmalOrderedWork.ScheduleFocus.OverflowTip", "Stored but ignored ({0} columns): {1}"),
                     columns, string.Join(", ", names)));
             }
             float noticeHeight = overflow.Count > 0 ? UiSpacing.CompactRowHeight + UiSpacing.Pad : 0f;
@@ -196,11 +196,11 @@ namespace OrderedWork.UI
                 Rect noticeRect = new Rect(area.x, area.yMax - UiSpacing.CompactRowHeight,
                     area.width, UiSpacing.CompactRowHeight);
                 Widgets.LabelEllipses(noticeRect,
-                    string.Format(T("OrderedWork.ScheduleFocus.Overflow",
+                    string.Format(T("AbysmalOrderedWork.ScheduleFocus.Overflow",
                         "{0} stored focus entries beyond the {1} priority columns are ignored until the column count grows."),
                         overflow.Count, columns));
                 TooltipHandler.TipRegion(noticeRect,
-                    string.Format(T("OrderedWork.ScheduleFocus.OverflowTip", "Stored but ignored ({0} columns): {1}"),
+                    string.Format(T("AbysmalOrderedWork.ScheduleFocus.OverflowTip", "Stored but ignored ({0} columns): {1}"),
                         columns, string.Join(", ", names)));
             }
         }
@@ -270,20 +270,20 @@ namespace OrderedWork.UI
             SkillRecord? skill = WorkTypePaletteView.SafeBestSkill(pawn, type, out Passion passion);
             string skillLabel = skill != null
                 ? skill.def.label
-                : T("OrderedWork.WorkTypes.SkillFallback", "skill");
+                : T("AbysmalOrderedWork.WorkTypes.SkillFallback", "skill");
             string level = skill != null ? skill.Level.ToString() : "—";
             builder.AppendLine();
-            builder.Append(T("OrderedWork.ScheduleFocus.Level", "Level")).Append(": ")
+            builder.Append(T("AbysmalOrderedWork.ScheduleFocus.Level", "Level")).Append(": ")
                 .Append(level).Append(" (").Append(skillLabel).Append(")");
             builder.AppendLine();
-            builder.Append(T("OrderedWork.ScheduleFocus.Passion", "Passion")).Append(": ")
+            builder.Append(T("AbysmalOrderedWork.ScheduleFocus.Passion", "Passion")).Append(": ")
                 .Append(WorkTypePaletteView.PassionText(passion) ?? "");
             builder.AppendLine();
             // R24 S17: richer tooltip: every relevant skill with its level and passion.
             if (type.relevantSkills != null && type.relevantSkills.Count > 1
                 && pawn != null && pawn.skills != null)
             {
-                builder.AppendLine(T("OrderedWork.WorkTypes.SkillsLabel", "Skills:"));
+                builder.AppendLine(T("AbysmalOrderedWork.WorkTypes.SkillsLabel", "Skills:"));
                 for (int i = 0; i < type.relevantSkills.Count; i++)
                 {
                     SkillDef? skillDef = type.relevantSkills[i];
@@ -300,14 +300,14 @@ namespace OrderedWork.UI
                         + (WorkTypePaletteView.PassionText(record.passion) ?? "") + ")");
                 }
             }
-            builder.AppendLine(T("OrderedWork.Palette.WorkGivers", "Work givers:"));
+            builder.AppendLine(T("AbysmalOrderedWork.Palette.WorkGivers", "Work givers:"));
             List<WorkGiverDef> givers = DefDatabase<WorkGiverDef>.AllDefsListForReading
                 .Where(g => g != null && g.workType == type)
                 .OrderByDescending(g => g.priorityInType)
                 .ToList();
             if (givers.Count == 0)
             {
-                builder.AppendLine(T("OrderedWork.Palette.NoneShort", "- none"));
+                builder.AppendLine(T("AbysmalOrderedWork.Palette.NoneShort", "- none"));
             }
             else
             {

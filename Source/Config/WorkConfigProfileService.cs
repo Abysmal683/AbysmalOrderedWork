@@ -4,7 +4,7 @@ using System.Linq;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Profile domain operations: visible ordering, normalization and the vanilla
@@ -125,7 +125,7 @@ namespace OrderedWork.Config
                     }
                     config = new WorkTypeConfig
                     {
-                        Vanilla = !workType.defName.StartsWith("OrderedWork_", StringComparison.Ordinal),
+                        Vanilla = !workType.defName.StartsWith("AbysmalOrderedWork_", StringComparison.Ordinal),
                         Base = null,
                         Label = workType.labelShort,
                         ActionWord = workType.gerundLabel,

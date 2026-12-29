@@ -1,9 +1,9 @@
 using System;
-using OrderedWork.Config;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// T6 RimWorld adapter for equipment-set tag export/import/replace. Uses the
@@ -179,7 +179,7 @@ namespace OrderedWork.Services
             string? message)
         {
             string code = errorCode ?? "";
-            string text = "[Ordered Work] Equipment " + operation
+            string text = "[Abysmal Ordered Work] Equipment " + operation
                 + " failed (" + code + "): " + (message ?? "");
             if (code == SnapshotTransferCode.GlobalInvalid
                 || code == SnapshotTransferCode.UnsupportedSchema

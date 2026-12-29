@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {        private int ExecutionIndex(ApparelSlotKey cell)
@@ -150,10 +150,10 @@ namespace OrderedWork.UI
             if ((hovered || selected) && persistent?.Kind == EquipmentCellStateKind.Hole)
             {
                 tooltip = (tooltip ?? "") + "\n"
-                    + T("OrderedWork.Equipment.Editor.Hole", "Hole");
+                    + T("AbysmalOrderedWork.Equipment.Editor.Hole", "Hole");
                 if (!string.IsNullOrWhiteSpace(persistent.Blocker))
                 {
-                    tooltip += "\n" + T("OrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
+                    tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.BlockedBy", "Blocked by") + " "
                         + DefLabel(persistent.Blocker);
                 }
             }
@@ -161,14 +161,14 @@ namespace OrderedWork.UI
                 && !string.IsNullOrWhiteSpace(persistent.DefName))
             {
                 tooltip = (tooltip ?? "") + "\n"
-                    + T("OrderedWork.Equipment.Editor.ReservedBy", "Reserved by") + " "
+                    + T("AbysmalOrderedWork.Equipment.Editor.ReservedBy", "Reserved by") + " "
                     + DefLabel(persistent.DefName);
             }
             if ((hovered || selected) && !preview && chosen != null && first != null
                 && !string.Equals(chosen.DefName, first.DefName, StringComparison.Ordinal))
             {
                 tooltip = (tooltip ?? "") + "\n"
-                    + T("OrderedWork.Equipment.Editor.Substitute", "Substitute") + " "
+                    + T("AbysmalOrderedWork.Equipment.Editor.Substitute", "Substitute") + " "
                     + DefLabel(chosen.DefName);
             }
 
@@ -229,13 +229,13 @@ namespace OrderedWork.UI
                     !string.Equals(chosen.DefName, first.DefName, StringComparison.Ordinal))
                 {
                     DrawCellCornerBadge(rect, chosen.DefName,
-                        T("OrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
+                        T("AbysmalOrderedWork.Equipment.Editor.Substitute", "Substitute"), UiColors.CompareBlue);
                 }
                 else if (persistent.Kind == EquipmentCellStateKind.Interference &&
                     !string.IsNullOrWhiteSpace(persistent.DefName))
                 {
                     DrawCellCornerBadge(rect, persistent.DefName,
-                        T("OrderedWork.Equipment.Editor.ReservedBy", "Reserved by"), UiColors.PreviewWarningFill);
+                        T("AbysmalOrderedWork.Equipment.Editor.ReservedBy", "Reserved by"), UiColors.PreviewWarningFill);
                 }
             }
 

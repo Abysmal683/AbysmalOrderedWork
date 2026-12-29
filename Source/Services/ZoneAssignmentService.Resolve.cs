@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class ZoneAssignmentService
     {
@@ -27,7 +27,7 @@ namespace OrderedWork.Services
         /// </summary>
         public static void ReconcileFeatureState()
         {
-            bool enabled = OrderedWorkSettings.ZoneSystemEnabled;
+            bool enabled = AbysmalOrderedWorkSettings.ZoneSystemEnabled;
             bool? previous = lastZoneSystemEnabled;
             lastZoneSystemEnabled = enabled;
             if (!enabled)
@@ -46,7 +46,7 @@ namespace OrderedWork.Services
 
         private static int ReleaseManagedNormalZones(Map? map)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries == null)
             {
                 return 0;
@@ -95,7 +95,7 @@ namespace OrderedWork.Services
             Area? current = pawn.playerSettings.AreaRestrictionInPawnCurrentMap;
             bool matches = SameArea(current, effective);
             if (!ZoneFeatureRules.ShouldReleaseManagedNormalZone(
-                OrderedWorkSettings.ZoneSystemEnabled, hasResolution,
+                AbysmalOrderedWorkSettings.ZoneSystemEnabled, hasResolution,
                 resolution.Unrestricted, matches))
             {
                 return false;
@@ -246,7 +246,7 @@ namespace OrderedWork.Services
             {
                 return null;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             return ResolveEffectiveNormalArea(map, entry, out hasResolution);
         }
@@ -264,9 +264,9 @@ namespace OrderedWork.Services
                 return false;
             }
             Map map = pawn.Map;
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
-            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            if (!AbysmalOrderedWorkSettings.ZoneSystemEnabled)
             {
                 return ReleaseManagedNormalZone(pawn, entry);
             }
@@ -291,8 +291,8 @@ namespace OrderedWork.Services
         /// <summary>Refreshes effective normal zones for spawned pawn entries (optionally one map).</summary>
         public static int RefreshEffectiveNormalZones(Map? map = null, bool force = false)
         {
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
-            if (!OrderedWorkSettings.ZoneSystemEnabled)
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
+            if (!AbysmalOrderedWorkSettings.ZoneSystemEnabled)
             {
                 return ReleaseManagedNormalZones(map);
             }
@@ -372,7 +372,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
             if (entry == null)
             {
@@ -443,7 +443,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry == null)
             {
@@ -464,7 +464,7 @@ namespace OrderedWork.Services
             {
                 return 0;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             if (entry == null)
             {
@@ -491,7 +491,7 @@ namespace OrderedWork.Services
             {
                 return false;
             }
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
             if (entry == null)
             {

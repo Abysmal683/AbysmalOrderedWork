@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class SafeZoneService
     {
@@ -35,7 +35,7 @@ namespace OrderedWork.Services
             }
             InternalResult result = new InternalResult();
             Map? map = pawn.Map;
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             int initialMapId = map != null
                 ? map.uniqueID
@@ -74,7 +74,7 @@ namespace OrderedWork.Services
 
         private static InternalResult? EvaluateForMap(Pawn pawn, Map map,
             MapThreatSnapshot snapshot, List<string> globalNames,
-            OrderedWorkGameComponent? component, InternalResult? reuse = null)
+            AbysmalOrderedWorkGameComponent? component, InternalResult? reuse = null)
         {
             InternalResult result = reuse ?? new InternalResult();
             result.Public.MapUniqueId = map.uniqueID;
@@ -141,7 +141,7 @@ namespace OrderedWork.Services
                 result.CandidateScores = "";
                 return result;
             }
-            SafeZoneWeights weights = OrderedWorkSettings.CurrentSafeZoneWeights;
+            SafeZoneWeights weights = AbysmalOrderedWorkSettings.CurrentSafeZoneWeights;
             List<SafeZoneCandidate> scored = new List<SafeZoneCandidate>(candidates.Count);
             for (int i = 0; i < candidates.Count; i++)
             {
@@ -180,7 +180,7 @@ namespace OrderedWork.Services
         {
             List<string> names = new List<string>();
             names.AddRange(SafeZoneStore.CopyEffectiveMapNames(map.uniqueID));
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component?.entries != null)
             {
                 for (int i = 0; i < component.entries.Count; i++)
@@ -247,7 +247,7 @@ namespace OrderedWork.Services
 
         private static bool ComputePawnThreatPresent(Pawn pawn, Map map,
             MapThreatSnapshot snapshot, List<string> globalNames,
-            OrderedWorkGameComponent? component)
+            AbysmalOrderedWorkGameComponent? component)
         {
             PawnWorkOrder? entry = component?.GetEntry(pawn);
             List<string> names = SafeZoneStore.CopyEffectivePawnNames(component, entry,
@@ -423,7 +423,7 @@ namespace OrderedWork.Services
         {
             saved = false;
             previousLabel = "Unrestricted";
-            OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component?.GetOrCreateEntry(pawn);
             if (entry == null)
             {

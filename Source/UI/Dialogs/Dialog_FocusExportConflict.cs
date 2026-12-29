@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Modal confirmation for a focus export collision: replaces the existing
@@ -75,10 +75,10 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Focus.Export.ConflictConfirmButton",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.ConflictConfirmButton",
                         "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
@@ -101,14 +101,14 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return OrderedWorkText.T("OrderedWork.Focus.Export.ConflictTitle",
+            return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Focus.Export.ConflictTitle",
                 "Replace global focus preset");
         }
 
         private string Message()
         {
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Focus.Export.ConflictMessage",
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Focus.Export.ConflictMessage",
                 "A global focus preset named \"{0}\" already exists. Replace its content? Its global name and id stay the same."),
                 conflictName);
         }

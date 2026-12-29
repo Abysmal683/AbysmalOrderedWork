@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal sealed class Dialog_EquipmentUnsaved : Window
     {
@@ -40,9 +40,9 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    string title = OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedTitle",
+                    string title = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.UnsavedTitle",
                         "Unsaved changes");
-                    string hint = OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedHint",
+                    string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.UnsavedHint",
                         "Save this set, discard the changes, or cancel.");
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
@@ -74,12 +74,12 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             UiPresetDialog.DrawFrame(inRect,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedTitle", "Unsaved changes"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.UnsavedTitle", "Unsaved changes"),
                 null, out Rect content);
             Rect hintRect = new Rect(content.x, content.y, content.width,
                 PresetDialogMetrics.MessageRowHeight);
             UiPresetDialog.DrawMessage(hintRect,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.UnsavedHint",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.UnsavedHint",
                     "Save this set, discard the changes, or cancel."));
 
             Rect buttons = new Rect(content.x,
@@ -88,13 +88,13 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Equipment.Editor.Discard", "Discard"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.Discard", "Discard"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth)
             });
             if (clicked == 0)

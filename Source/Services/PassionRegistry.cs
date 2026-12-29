@@ -6,7 +6,7 @@ using System.Reflection;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional VSE/Alpha Skills discovery. This class owns reflection and the
@@ -106,7 +106,7 @@ namespace OrderedWork.Services
                 }
                 catch (Exception exception)
                 {
-                    Log.Warning("[Ordered Work] Could not enumerate VSE passions: " + exception.Message);
+                    Log.Warning("[Abysmal Ordered Work] Could not enumerate VSE passions: " + exception.Message);
                 }
             }
             AddPassionsFromDefDatabase();
@@ -128,9 +128,9 @@ namespace OrderedWork.Services
             }
             registered.Add(new PassionSource.PassionInfo { Passion = Passion.Major, DefName = "Major", Label = "Major" });
             }
-            OrderedWorkMod.DebugLog("[Passion] VSE manager=" + (managerType != null)
+            AbysmalOrderedWorkMod.DebugLog("[Passion] VSE manager=" + (managerType != null)
                 + " registered=" + registered.Count
-                + " names=" + string.Join(",", registered.Select(info => info.DefName)), OrderedWorkLogCategory.Passion);
+                + " names=" + string.Join(",", registered.Select(info => info.DefName)), AbysmalOrderedWorkLogCategory.Passion);
         }
 
         private static void AddPassion(Passion passion)
@@ -148,7 +148,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not read passion label for " + defName + ": " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] Could not read passion label for " + defName + ": " + exception.Message);
             }
             if (string.IsNullOrEmpty(label))
             {
@@ -194,7 +194,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not enumerate PassionDef database: " + exception.Message);
+                Log.Warning("[Abysmal Ordered Work] Could not enumerate PassionDef database: " + exception.Message);
             }
         }
 

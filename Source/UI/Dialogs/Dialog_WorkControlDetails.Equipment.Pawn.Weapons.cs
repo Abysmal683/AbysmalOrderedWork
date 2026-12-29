@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {        private void DrawPawnWeapons(Rect area, EquipmentCatalogSnapshot catalog,
@@ -24,8 +24,8 @@ namespace OrderedWork.UI
                 Mathf.Clamp(header.width * 0.42f, 56f, 112f));
             WorkPanel.DrawBoldRowText(new Rect(header.x, header.y,
                 Mathf.Max(20f, header.width - equipWidth - UiSpacing.Pad), header.height),
-                T("OrderedWork.Equipment.WeaponsEquipables", "Primary hand"));
-            PawnWorkOrder? weaponOrder = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                T("AbysmalOrderedWork.Equipment.WeaponsEquipables", "Primary hand"));
+            PawnWorkOrder? weaponOrder = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
 
             ThingWithComps? primary = pawn.equipment?.Primary;
             ThingWithComps? pending = EquipmentDressTracker.PendingEquip(pawn).FirstOrDefault();
@@ -38,9 +38,9 @@ namespace OrderedWork.UI
             Rect primaryEquip = new Rect(header.xMax - equipWidth, header.y,
                 equipWidth, UiSpacing.CompactRowHeight);
             if (UiButtonBar.ButtonEllipsis(primaryEquip,
-                T("OrderedWork.Equipment.EquipPrimary", "Equip"),
+                T("AbysmalOrderedWork.Equipment.EquipPrimary", "Equip"),
                 weaponOrder != null,
-                T("OrderedWork.Equipment.EquipPrimaryTip",
+                T("AbysmalOrderedWork.Equipment.EquipPrimaryTip",
                     "Builds only primary weapon jobs. Apparel and inventory are untouched.")))
             {
                 int result = EquipmentExecutionService.EquipNow(pawn, weaponOrder,
@@ -48,17 +48,17 @@ namespace OrderedWork.UI
                 if (result > 0)
                 {
                     Messages.Message(string.Format(
-                        T("OrderedWork.Equipment.EquipQueued", "Queued {0} equipment job(s)."),
+                        T("AbysmalOrderedWork.Equipment.EquipQueued", "Queued {0} equipment job(s)."),
                         result), MessageTypeDefOf.TaskCompletion, false);
                 }
                 else if (result == 0)
                 {
-                    Messages.Message(T("OrderedWork.Equipment.PrimaryEquipNothing",
+                    Messages.Message(T("AbysmalOrderedWork.Equipment.PrimaryEquipNothing",
                         "No primary equipment change."), MessageTypeDefOf.RejectInput, false);
                 }
                 else
                 {
-                    Messages.Message(T("OrderedWork.Equipment.EquipNothing",
+                    Messages.Message(T("AbysmalOrderedWork.Equipment.EquipNothing",
                         "No active equipment plan."), MessageTypeDefOf.RejectInput, false);
                 }
             }
@@ -117,15 +117,15 @@ namespace OrderedWork.UI
             }
             Widgets.Label(new Rect(textX, card.y + UiSpacing.ControlHeight, textWidth, UiSpacing.CompactRowHeight), durability);
 
-            string tooltip = T("OrderedWork.Equipment.PrimaryWeapon", "Primary weapon")
-                + ": " + (primary?.LabelCap.ToString() ?? T("OrderedWork.Equipment.None", "None"));
+            string tooltip = T("AbysmalOrderedWork.Equipment.PrimaryWeapon", "Primary weapon")
+                + ": " + (primary?.LabelCap.ToString() ?? T("AbysmalOrderedWork.Equipment.None", "None"));
             if (primary != null)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.Quality", "Quality") + ": "
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Quality", "Quality") + ": "
                     + QualityLabel(primary)
-                    + "\n" + T("OrderedWork.Equipment.Metadata.Material", "Material") + ": "
+                    + "\n" + T("AbysmalOrderedWork.Equipment.Metadata.Material", "Material") + ": "
                     + (primary.Stuff?.LabelCap.ToString() ?? "—")
-                    + "\n" + T("OrderedWork.Equipment.Durability", "Durability") + ": "
+                    + "\n" + T("AbysmalOrderedWork.Equipment.Durability", "Durability") + ": "
                     + primary.HitPoints + "/" + primary.MaxHitPoints
                     + (string.IsNullOrEmpty(BiocodedLine(primary))
                         ? ""
@@ -133,12 +133,12 @@ namespace OrderedWork.UI
             }
             if (pending != null)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.Equipping", "Equipping") + ": "
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Equipping", "Equipping") + ": "
                     + pending.LabelCap;
             }
             if (forcedDef != null)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.PrimaryForced", "Forced primary")
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.PrimaryForced", "Forced primary")
                     + ": " + DefLabel(forcedDef);
             }
             TooltipHandler.TipRegion(card, tooltip);
@@ -169,7 +169,7 @@ namespace OrderedWork.UI
                 if (thisDef != null && !thisForced)
                 {
                     options.Add(new FloatMenuOption(
-                        T("OrderedWork.Equipment.ForcePrimary", "Force primary"),
+                        T("AbysmalOrderedWork.Equipment.ForcePrimary", "Force primary"),
                         delegate { SetPrimaryForced(entry, thisDef, true); }));
                 }
                 if (hasForced)
@@ -177,42 +177,42 @@ namespace OrderedWork.UI
                     // N8: always offer Unforce when any weapon is forced; when a
                     // different weapon is forced both Force and Unforce appear.
                     options.Add(new FloatMenuOption(
-                        T("OrderedWork.Equipment.UnforcePrimary", "Unforce primary"),
+                        T("AbysmalOrderedWork.Equipment.UnforcePrimary", "Unforce primary"),
                         delegate { SetPrimaryForced(entry, forcedDef!, false); }));
                 }
             }
             if (primary != null)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.MovePrimaryToInventory", "Move to inventory"),
+                    T("AbysmalOrderedWork.Equipment.MovePrimaryToInventory", "Move to inventory"),
                     delegate
                     {
                         if (!EquipmentExecutionService.DropPrimary(pawn, true))
                         {
-                            Messages.Message(T("OrderedWork.Equipment.PrimaryActionFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.PrimaryActionFailed",
                                 "Could not move the primary weapon."), MessageTypeDefOf.RejectInput, false);
                         }
                     }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.InfoCard", "Info card"),
+                    T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                     delegate
                     {
                         Find.WindowStack.Add(new Dialog_InfoCard(primary, null));
                     }));
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.DropPrimary", "Drop on the ground"),
+                    T("AbysmalOrderedWork.Equipment.DropPrimary", "Drop on the ground"),
                     delegate
                     {
                         if (!EquipmentExecutionService.DropPrimary(pawn, false))
                         {
-                            Messages.Message(T("OrderedWork.Equipment.PrimaryActionFailed",
+                            Messages.Message(T("AbysmalOrderedWork.Equipment.PrimaryActionFailed",
                                 "Could not drop the primary weapon."), MessageTypeDefOf.RejectInput, false);
                         }
                     }));
             }
             else
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.None", "None"), null));
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.None", "None"), null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
         }

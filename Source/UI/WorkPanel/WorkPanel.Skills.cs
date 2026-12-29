@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class WorkPanel
     {        private const float SkillBarWidth = 56f;
@@ -18,7 +18,7 @@ namespace OrderedWork.UI
         {
             int ticks = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             if (!UiRefreshRules.IsFresh(skillTooltipCacheTick, ticks,
-                OrderedWorkSettings.UiRefreshIntervalTicks))
+                AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 skillTooltipCache.Clear();
                 skillTooltipCacheTick = ticks;
@@ -28,7 +28,7 @@ namespace OrderedWork.UI
             {
                 DrawRowText(RowSlice(new Rect(rect.x, rect.y, rect.width, UiSpacing.CompactRowHeight),
                     rect.x + RowInset, Mathf.Max(0f, rect.width - RowInset * 2f)),
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.None", "No skills."));
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.None", "No skills."));
                 return;
             }
             UiScrollPane.Draw(rect, ref skillsScroll,
@@ -146,9 +146,9 @@ namespace OrderedWork.UI
 
         private int SkillScore(SkillRow row)
         {
-            PassionWeightEntry? entry = PassionWeightPolicy.Find(OrderedWorkMod.Settings, row.Passion);
-            bool prioritizeLowSkill = OrderedWorkMod.Settings == null
-                || OrderedWorkMod.Settings.prioritizeLowSkillPassion;
+            PassionWeightEntry? entry = PassionWeightPolicy.Find(AbysmalOrderedWorkMod.Settings, row.Passion);
+            bool prioritizeLowSkill = AbysmalOrderedWorkMod.Settings == null
+                || AbysmalOrderedWorkMod.Settings.prioritizeLowSkillPassion;
             return RecommendationScorePolicy.Score(
                 row.Level,
                 entry != null,
@@ -194,11 +194,11 @@ namespace OrderedWork.UI
             }
             if (row.IsExpertise)
             {
-                string expertise = row.Label + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.ExpertiseLabel", "Expertise");
+                string expertise = row.Label + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.ExpertiseLabel", "Expertise");
                 if (!string.IsNullOrEmpty(row.Description)) expertise += "\n" + row.Description;
                 expertise += row.XpRequired > 0.01f
-                    ? "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Xp", "XP: ") + row.XpCurrent.ToString("0") + " / " + row.XpRequired.ToString("0")
-                    : "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.XpMax", "XP: max / uncapped");
+                    ? "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Xp", "XP: ") + row.XpCurrent.ToString("0") + " / " + row.XpRequired.ToString("0")
+                    : "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.XpMax", "XP: max / uncapped");
                 skillTooltipCache[row.Label] = expertise;
                 return expertise;
             }
@@ -208,19 +208,19 @@ namespace OrderedWork.UI
                 multiplier = row.LearnFactor;
             }
             string result = row.Label
-                + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Passion", "Passion: ") + WorkTypePaletteView.PassionText(row.Passion)
-                + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Learning", "Learning multiplier: x") + multiplier.ToString("0.00")
-                + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Negative", "Negative passion: ") + (PassionSource.IsBadOf(row.Passion) ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Yes", "yes") : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.No", "no"))
+                + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Passion", "Passion: ") + WorkTypePaletteView.PassionText(row.Passion)
+                + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Learning", "Learning multiplier: x") + multiplier.ToString("0.00")
+                + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Negative", "Negative passion: ") + (PassionSource.IsBadOf(row.Passion) ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Yes", "yes") : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.No", "no"))
                 + (row.XpRequired > 0.01f
-                    ? "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Xp", "XP: ") + row.XpCurrent.ToString("0") + " / " + row.XpRequired.ToString("0")
-                    : "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.XpMax", "XP: max / uncapped"));
-            PassionWeightEntry? weight = PassionWeightPolicy.Find(OrderedWorkMod.Settings, row.Passion);
+                    ? "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Xp", "XP: ") + row.XpCurrent.ToString("0") + " / " + row.XpRequired.ToString("0")
+                    : "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.XpMax", "XP: max / uncapped"));
+            PassionWeightEntry? weight = PassionWeightPolicy.Find(AbysmalOrderedWorkMod.Settings, row.Passion);
             if (weight != null)
             {
-                result += "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.RecommendationWeight", "Recommendation weight:")
-                    + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.LevelZero", "  Level 0: ") + weight.level0Score
-                    + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.PerLevel", "  Per level: ") + weight.perLevelBonus
-                    + "\n" + OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.MinLevel", "  Min level: ") + weight.minLevel;
+                result += "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.RecommendationWeight", "Recommendation weight:")
+                    + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.LevelZero", "  Level 0: ") + weight.level0Score
+                    + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.PerLevel", "  Per level: ") + weight.perLevelBonus
+                    + "\n" + AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.MinLevel", "  Min level: ") + weight.minLevel;
             }
             skillTooltipCache[row.Label] = result;
             return result;
@@ -228,7 +228,7 @@ namespace OrderedWork.UI
 
         private void ApplySkillFilter(bool level, bool passion, bool expertise, bool mods)
         {
-            skillFilter.Apply(level, passion, expertise, mods, OrderedWorkMod.Settings);
+            skillFilter.Apply(level, passion, expertise, mods, AbysmalOrderedWorkMod.Settings);
         }
         private List<SkillRow> RelevantSkills(WorkTypeDef workType)
         {

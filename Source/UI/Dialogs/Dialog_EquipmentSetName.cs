@@ -1,14 +1,14 @@
 using System;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Save / Export dialog for equipment sets. Save persists locally, Export
@@ -64,8 +64,8 @@ namespace OrderedWork.UI
                 if (!initialSizeComputed)
                 {
                     initialSizeComputed = true;
-                    string errorText = OrderedWorkText.T(
-                        "OrderedWork.Equipment.Editor.NameExists",
+                    string errorText = AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Equipment.Editor.NameExists",
                         "That name already exists.");
                     float actionRowWidth = libraryMode
                         ? PresetDialogMetrics.ActionRowWidth(new[]
@@ -108,7 +108,7 @@ namespace OrderedWork.UI
                 PresetDialogMetrics.SaveRowHeight);
             string previousName = name;
             UiPresetDialog.DrawNameField(fieldRow, ref name,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth, null, invalid: !state.IsValid);
             if (!string.Equals(previousName, name, StringComparison.Ordinal))
             {
@@ -118,7 +118,7 @@ namespace OrderedWork.UI
             if (!state.IsValid)
             {
                 error = UiNameField.ErrorMessage(state,
-                    OrderedWorkText.T("OrderedWork.Equipment.Editor.NameExists",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NameExists",
                         "That name already exists."));
             }
 
@@ -144,10 +144,10 @@ namespace OrderedWork.UI
                 int libraryClicked = UiPresetDialog.DrawActionRow(buttons, new[]
                 {
                     UiPresetDialog.Button(
-                        OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                         null, true, null, PresetDialogMetrics.FooterButtonWidth),
                     UiPresetDialog.Button(
-                        OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                         null, state.IsValid, null, PresetDialogMetrics.FooterButtonWidth)
                 });
                 if (libraryClicked == 0)
@@ -164,20 +164,20 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, widths[0]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     null, state.IsValid, null, widths[1]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.Action", "Export"),
                     null, canExport, null, widths[2]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.SaveAndExport",
                         "Save & Export"),
                     null, canExport, null, widths[3]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.UpdateGlobal",
                         "Update global..."),
                     null, canUpdate, null, widths[4])
             });
@@ -213,20 +213,20 @@ namespace OrderedWork.UI
             cached = new[]
             {
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.Action", "Export"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.SaveAndExport",
                         "Save & Export"),
                     SaveAndExportWidth, 200f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.UpdateGlobal",
                         "Update global..."),
                     PresetDialogMetrics.FooterButtonWidth, 200f)
             };
@@ -250,7 +250,7 @@ namespace OrderedWork.UI
         {
             RefreshValidation();
             string message = UiNameField.ErrorMessage(state,
-                OrderedWorkText.T("OrderedWork.Equipment.Editor.NameExists",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.NameExists",
                     "That name already exists."));
             error = message;
             UiNameField.ShowTemporaryNameError(message);
@@ -279,8 +279,8 @@ namespace OrderedWork.UI
             EquipmentSet? snapshot = BuildExportSnapshot(state.NormalizedName);
             if (snapshot == null)
             {
-                string message = OrderedWorkText.T(
-                    "OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                string message = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Transfer.Error.InvalidSource",
                     "No equipment set was provided to export.");
                 error = message;
                 UiNameField.ShowTemporaryNameError(message);
@@ -321,14 +321,14 @@ namespace OrderedWork.UI
             if (exportSnapshot == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Transfer.Error.InvalidSource",
                         "No equipment set was provided to export."));
                 return;
             }
             Dialog_EquipmentGlobalTagPicker picker = new Dialog_EquipmentGlobalTagPicker(
-                OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobalTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.UpdateGlobalTitle",
                     "Update existing global tag"),
-                OrderedWorkText.T("OrderedWork.Equipment.Export.UpdateGlobalChoose", "Update"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Export.UpdateGlobalChoose", "Update"),
                 delegate(EquipmentSet target)
                 {
                     if (target == null)
@@ -364,7 +364,7 @@ namespace OrderedWork.UI
             if (snapshot == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Equipment.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Transfer.Error.InvalidSource",
                         "No equipment set was provided to export."));
                 return;
             }
@@ -381,8 +381,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Equipment.Export.UpdateGlobalSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Equipment.Export.UpdateGlobalSuccess",
                 "Updated global tag \"{0}\"."), result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
             error = "";
@@ -426,8 +426,8 @@ namespace OrderedWork.UI
             if (result.Success)
             {
                 EquipmentTransferUi.NotifyGlobalLibraryChanged(null);
-                Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.Equipment.Export.Success", "Exported \"{0}\"."),
+                Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Export.Success", "Exported \"{0}\"."),
                     result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                 if (closeOnSuccess)
                 {
@@ -451,8 +451,8 @@ namespace OrderedWork.UI
                         if (retried.Success)
                         {
                             EquipmentTransferUi.NotifyGlobalLibraryChanged(null);
-                            Messages.Message(string.Format(OrderedWorkText.T(
-                                "OrderedWork.Equipment.Export.Success",
+                            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.Equipment.Export.Success",
                                 "Exported \"{0}\"."),
                                 retried.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                             if (closeOnSuccess)

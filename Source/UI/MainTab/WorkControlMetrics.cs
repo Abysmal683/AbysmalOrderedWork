@@ -1,4 +1,4 @@
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static class WorkControlMetrics
     {

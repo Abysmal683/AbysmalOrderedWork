@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Translates the pawn's persisted equipment assignment into a pure resolution
@@ -58,7 +58,7 @@ namespace OrderedWork.Services
             string? workTypeSetId = workTypeDefName != null
                 ? EquipmentSetStore.ResolveWorkTypeSetId(workTypeDefName)
                 : null;
-            EquipmentDiagnostics.Log("[OrderedWork][Plan] override="
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][Plan] override="
                 + (activeWorkOverride?.defName ?? "-")
                 + " resolved=" + (workTypeDefName ?? "-")
                 + " hasConfig=" + !string.IsNullOrWhiteSpace(workTypeSetId));
@@ -89,7 +89,7 @@ namespace OrderedWork.Services
                 entry.inventoryOrder);
             foreach (EquipmentSet activeSet in active)
             {
-                EquipmentDiagnostics.Log("[OrderedWork][PreWork] activeSet id=" + activeSet.Id
+                EquipmentDiagnostics.Log("[AbysmalOrderedWork][PreWork] activeSet id=" + activeSet.Id
                     + " role=" + activeSet.Role
                     + " workType=" + (activeSet.WorkTypeDefName ?? "-"));
             }

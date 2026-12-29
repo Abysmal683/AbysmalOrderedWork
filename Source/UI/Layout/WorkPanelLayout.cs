@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Single source of truth for the Work panel geometry. Draw and input use these rects.

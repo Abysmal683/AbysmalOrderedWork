@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// R44 S64 / R47 S74: standard picker dialog for the safe-zone map link/scope
@@ -165,36 +165,36 @@ namespace OrderedWork.UI
                 case SafeZoneScopeMenuEntryKind.ToggleOverride:
                     if (!hasMap)
                     {
-                        return T("OrderedWork.Zone.Manager.ScopeNoMapOption",
+                        return T("AbysmalOrderedWork.Zone.Manager.ScopeNoMapOption",
                             "No map selected");
                     }
                     return entry.Selected
-                        ? T("OrderedWork.Zone.Manager.ScopeDisableOverride",
+                        ? T("AbysmalOrderedWork.Zone.Manager.ScopeDisableOverride",
                             "Link this map to shared config")
-                        : T("OrderedWork.Zone.Manager.ScopeEnableOverride",
+                        : T("AbysmalOrderedWork.Zone.Manager.ScopeEnableOverride",
                             "Unlink this map (unique for this map)");
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
                     return TwoPhaseLabel(armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetAll", "Reset everything",
-                        "OrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetAll", "Reset everything",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllConfirm",
                         "Confirm reset everything");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
                     return TwoPhaseLabel(armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawns",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawns",
                         "Reset all pawn overrides",
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsConfirm",
                         "Confirm reset all pawn overrides");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
                     return TwoPhaseLabel(armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetMaps",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetMaps",
                         "Reset all map overrides",
-                        "OrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsConfirm",
                         "Confirm reset all map overrides");
                 case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
                     return TwoPhaseLabel(armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMap",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMap",
                         "Reset pawn overrides on this map",
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapConfirm",
                         "Confirm reset pawn overrides on this map");
                 default:
                     return "";
@@ -207,19 +207,19 @@ namespace OrderedWork.UI
             {
                 case SafeZoneScopeMenuEntryKind.ResetAllOverrides:
                     return ResetTooltip(entry, armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetAllArmed",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetAllArmed",
                         "Click the same reset option again within 5 seconds to reset all map and pawn overrides.");
                 case SafeZoneScopeMenuEntryKind.ResetAllPawnOverrides:
                     return ResetTooltip(entry, armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawnsArmed",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnsArmed",
                         "Click the same reset option again within 5 seconds to reset all pawn overrides on every map.");
                 case SafeZoneScopeMenuEntryKind.ResetAllMapOverrides:
                     return ResetTooltip(entry, armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetMapsArmed",
                         "Click the same reset option again within 5 seconds to reset all map overrides.");
                 case SafeZoneScopeMenuEntryKind.ResetPawnOverridesOnMap:
                     return ResetTooltip(entry, armed,
-                        "OrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
+                        "AbysmalOrderedWork.Zone.Manager.SafeZonesResetPawnMapArmed",
                         "Click the same reset option again within 5 seconds to reset every pawn's overrides on this map.");
                 default:
                     return null;
@@ -237,23 +237,23 @@ namespace OrderedWork.UI
         {
             if (!entry.Enabled)
             {
-                return T("OrderedWork.Zone.Manager.ScopeResetDisabledTip",
+                return T("AbysmalOrderedWork.Zone.Manager.ScopeResetDisabledTip",
                     "There is nothing to reset.");
             }
             return armed
                 ? T(armedKey, armedFallback)
-                : T("OrderedWork.Zone.Manager.ScopePickerResetTip",
+                : T("AbysmalOrderedWork.Zone.Manager.ScopePickerResetTip",
                     "Requires a second click within 5 seconds to confirm.");
         }
 
         private static string Title()
         {
-            return T("OrderedWork.Zone.Manager.ScopePickerTitle", "Safe zone scope");
+            return T("AbysmalOrderedWork.Zone.Manager.ScopePickerTitle", "Safe zone scope");
         }
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

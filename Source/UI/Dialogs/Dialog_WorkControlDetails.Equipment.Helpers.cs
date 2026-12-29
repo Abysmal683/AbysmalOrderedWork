@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -64,9 +64,9 @@ namespace OrderedWork.UI
         {
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopy",
+                new FloatMenuOption(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardCopy",
                     "Copy sets"), delegate { CopyEquipmentSets(); }),
-                new FloatMenuOption(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPaste",
+                new FloatMenuOption(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPaste",
                     "Replace sets"), delegate { PasteEquipmentSets(); })
             };
             Find.WindowStack.Add(new FloatMenu(options));
@@ -76,11 +76,11 @@ namespace OrderedWork.UI
         {
             if (pawn == null)
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopyFailed",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardCopyFailed",
                     "Could not copy equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             List<EquipmentSet> sets = GetEquipmentSets();
             int omitted = EquipmentSetClipboard.Copy(pawn.LabelShort,
                 GetAssignedIds(entry, EquipmentSetRole.Mandatory),
@@ -88,10 +88,10 @@ namespace OrderedWork.UI
                 GetAssignedIds(entry, EquipmentSetRole.Principal),
                 sets.Select(value => value.Id));
             string message = omitted > 0
-                ? string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopiedOmitted",
+                ? string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardCopiedOmitted",
                         "Equipment sets copied from {0}; skipped {1} missing set(s)."),
                     pawn.LabelShort, omitted)
-                : string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardCopied",
+                : string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardCopied",
                     "Equipment sets copied from {0}."), pawn.LabelShort);
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
         }
@@ -100,20 +100,20 @@ namespace OrderedWork.UI
         {
             if (pawn == null)
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPasteFailed",
                     "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             if (!EquipmentSetClipboard.HasValue)
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardEmpty",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardEmpty",
                     "No copied equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
             if (entry == null)
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPasteFailed",
                     "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -127,7 +127,7 @@ namespace OrderedWork.UI
                 sets.Select(value => value.Id));
             if (omitted < 0)
             {
-                Messages.Message(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasteFailed",
+                Messages.Message(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPasteFailed",
                     "Could not replace equipment sets."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -136,10 +136,10 @@ namespace OrderedWork.UI
             equipmentPawnPlanCache = null;
             InvalidateAddableCache();
             string message = omitted > 0
-                ? string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPastedOmitted",
+                ? string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPastedOmitted",
                         "Equipment sets replaced from {0} to {1}; skipped {2} missing set(s)."),
                     EquipmentSetClipboard.SourceLabel, pawn.LabelShort, omitted)
-                : string.Format(OrderedWorkText.T("OrderedWork.Equipment.ClipboardPasted",
+                : string.Format(AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.ClipboardPasted",
                     "Equipment sets replaced from {0} to {1}."),
                     EquipmentSetClipboard.SourceLabel, pawn.LabelShort);
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
@@ -158,7 +158,7 @@ namespace OrderedWork.UI
                 equipmentPawnPlanOrderVersion == entry.orderVersion &&
                 equipmentPawnPlanTrackerVersion == EquipmentDressTracker.Version &&
                 UiRefreshRules.IsFresh(equipmentPawnPlanTick, tick,
-                    OrderedWorkSettings.UiRefreshIntervalTicks))
+                    AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 return equipmentPawnPlanCache;
             }
@@ -179,7 +179,7 @@ namespace OrderedWork.UI
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("[Ordered Work] Pawn equipment plan failed: " + exception, 817238);
+                Log.ErrorOnce("[Abysmal Ordered Work] Pawn equipment plan failed: " + exception, 817238);
                 return null;
             }
         }
@@ -300,13 +300,13 @@ namespace OrderedWork.UI
             switch (role)
             {
                 case EquipmentSetRole.Mandatory:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Mandatory", "Mandatory");
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Role.Mandatory", "Mandatory");
                 case EquipmentSetRole.Emergency:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Emergency", "Emergency");
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Role.Emergency", "Emergency");
                 case EquipmentSetRole.WorkType:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Job", "Job");
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Role.Job", "Job");
                 default:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Role.Principal", "Default");
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Role.Principal", "Default");
             }
         }
     }

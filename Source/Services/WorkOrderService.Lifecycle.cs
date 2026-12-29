@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class WorkOrderService
     {        public static void EnsureColonyInitialized()
@@ -20,7 +20,7 @@ namespace OrderedWork.Services
                 }
 
                 EnsureManualPriorities();
-                OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component == null || component.initialized)
                 {
                     return;
@@ -53,12 +53,12 @@ namespace OrderedWork.Services
                 }
 
                 component.initialized = true;
-                Log.Message("[Ordered Work] Colony initialized (" +
+                Log.Message("[Abysmal Ordered Work] Colony initialized (" +
                     (!autoRecommend ? "copy" : existingColony ? "existing" : "new") + "): " + colonists.Count + " colonist(s).");
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] Colony initialization failed: " + ex);
+                Log.Error("[Abysmal Ordered Work] Colony initialization failed: " + ex);
             }
         }
 
@@ -70,7 +70,7 @@ namespace OrderedWork.Services
                 return;
             }
             Current.Game.playSettings.useWorkPriorities = true;
-            Log.Message("[Ordered Work] Manual work priorities enabled for this game.");
+            Log.Message("[Abysmal Ordered Work] Manual work priorities enabled for this game.");
         }
 
         public static void OnVanillaPriorityChanged(Pawn_WorkSettings settings)
@@ -93,7 +93,7 @@ namespace OrderedWork.Services
                 }
 
                 EnsureManualPriorities();
-                OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component == null || !component.initialized)
                 {
                     return;
@@ -111,7 +111,7 @@ namespace OrderedWork.Services
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] Vanilla-priority sync failed: " + ex);
+                Log.Error("[Abysmal Ordered Work] Vanilla-priority sync failed: " + ex);
             }
         }
 
@@ -129,7 +129,7 @@ namespace OrderedWork.Services
             try
             {
                 EnsureManualPriorities();
-                OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component == null || !component.initialized)
                 {
                     return;
@@ -143,7 +143,7 @@ namespace OrderedWork.Services
                     // while the Work tab settles, so a partial state cannot overwrite it.
                     entry.captureSuppressedUntilTick = suppressUntil;
                     Apply(pawn, Normalize(pawn, entry.workTypeOrder));
-                    Log.Message("[Ordered Work] Reapplied stored order after spawn for " + pawn.LabelShort +
+                    Log.Message("[Abysmal Ordered Work] Reapplied stored order after spawn for " + pawn.LabelShort +
                         " (" + (entry.workTypeOrder != null ? entry.workTypeOrder.Count : 0) + " types).");
                 }
                 else if (!AutoRecommendNewColony)
@@ -155,7 +155,7 @@ namespace OrderedWork.Services
                     {
                         created.captureSuppressedUntilTick = suppressUntil;
                     }
-                    Log.Message("[Ordered Work] Copied vanilla order after spawn for " + pawn.LabelShort + " (auto-recommend off).");
+                    Log.Message("[Abysmal Ordered Work] Copied vanilla order after spawn for " + pawn.LabelShort + " (auto-recommend off).");
                 }
                 else
                 {
@@ -167,12 +167,12 @@ namespace OrderedWork.Services
                         created.captureSuppressedUntilTick = suppressUntil;
                     }
                     Apply(pawn, recommendation);
-                    Log.Message("[Ordered Work] Recommended new pawn after spawn for " + pawn.LabelShort + ".");
+                    Log.Message("[Abysmal Ordered Work] Recommended new pawn after spawn for " + pawn.LabelShort + ".");
                 }
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] Spawn/reapply failed: " + ex);
+                Log.Error("[Abysmal Ordered Work] Spawn/reapply failed: " + ex);
             }
         }
 
@@ -190,7 +190,7 @@ namespace OrderedWork.Services
             try
             {
                 EnsureManualPriorities();
-                OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component == null || !component.initialized)
                 {
                     return;
@@ -202,7 +202,7 @@ namespace OrderedWork.Services
                 {
                     entry.captureSuppressedUntilTick = suppressUntil;
                     Apply(pawn, Normalize(pawn, entry.workTypeOrder));
-                    Log.Message("[Ordered Work] Reapplied stored order after faction change for " + pawn.LabelShort +
+                    Log.Message("[Abysmal Ordered Work] Reapplied stored order after faction change for " + pawn.LabelShort +
                         " (" + (entry.workTypeOrder != null ? entry.workTypeOrder.Count : 0) + " types).");
                     return;
                 }
@@ -215,7 +215,7 @@ namespace OrderedWork.Services
                     {
                         copied.captureSuppressedUntilTick = suppressUntil;
                     }
-                    Log.Message("[Ordered Work] Copied vanilla order after faction change for " + pawn.LabelShort + " (auto-recommend off).");
+                    Log.Message("[Abysmal Ordered Work] Copied vanilla order after faction change for " + pawn.LabelShort + " (auto-recommend off).");
                     return;
                 }
 
@@ -227,11 +227,11 @@ namespace OrderedWork.Services
                     created.captureSuppressedUntilTick = suppressUntil;
                 }
                 Apply(pawn, recommendation);
-                Log.Message("[Ordered Work] Recommended new pawn after faction change for " + pawn.LabelShort + ".");
+                Log.Message("[Abysmal Ordered Work] Recommended new pawn after faction change for " + pawn.LabelShort + ".");
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] Faction-change recommendation failed: " + ex);
+                Log.Error("[Abysmal Ordered Work] Faction-change recommendation failed: " + ex);
             }
         }
 

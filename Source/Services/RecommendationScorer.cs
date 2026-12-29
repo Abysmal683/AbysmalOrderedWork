@@ -1,8 +1,8 @@
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Pure recommendation scoring for a pawn and a WorkType. Kept separate from
@@ -10,7 +10,7 @@ namespace OrderedWork.Services
     /// </summary>
     public static class RecommendationScorer
     {
-        public static int Score(Pawn? pawn, WorkTypeDef? workType, OrderedWorkSettings? settings)
+        public static int Score(Pawn? pawn, WorkTypeDef? workType, AbysmalOrderedWorkSettings? settings)
         {
             int level = BestSkillLevel(pawn, workType, out Passion passion);
             if (level < 0)

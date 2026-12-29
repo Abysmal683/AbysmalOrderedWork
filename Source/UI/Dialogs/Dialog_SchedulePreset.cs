@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Schedule preset list. Load sanitizes the preset and applies all 24 hours
@@ -137,8 +137,8 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             string title = loadMode
-                ? OrderedWorkText.T("OrderedWork.Presets.LoadSchedule", "Load schedule preset")
-                : OrderedWorkText.T("OrderedWork.Presets.SaveSchedule", "Save schedule preset");
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.LoadSchedule", "Load schedule preset")
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.SaveSchedule", "Save schedule preset");
             UiPresetDialog.DrawFrame(inRect, title, null, out Rect content);
             if (loadMode)
             {
@@ -155,7 +155,7 @@ namespace OrderedWork.UI
             if (presets.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Presets.Empty", "No saved presets."));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.Empty", "No saved presets."));
             }
             else
             {
@@ -171,32 +171,32 @@ namespace OrderedWork.UI
                                 i * (PresetDialogMetrics.RowHeight + PresetDialogMetrics.RowGap),
                                 view.width, PresetDialogMetrics.RowHeight);
                             string detail = string.IsNullOrWhiteSpace(preset.ModifiedUtc)
-                                ? OrderedWorkText.T("OrderedWork.Common.Unknown", "unknown")
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unknown", "unknown")
                                 : preset.ModifiedUtc;
                             bool selected = loadMode
                                 ? i == selectedIndex
                                 : string.Equals(preset.Name, (presetName ?? "").Trim(),
                                     StringComparison.OrdinalIgnoreCase);
                             string hint = loadMode
-                                ? OrderedWorkText.T("OrderedWork.Presets.LoadRowHint",
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.LoadRowHint",
                                     "Click to select; double-click or Load to apply.")
-                                : OrderedWorkText.T("OrderedWork.Presets.SaveRowHint",
+                                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.SaveRowHint",
                                     "Click to use this name; double-click or Overwrite to replace it.");
                             string tooltip = preset.Name + "\n" + detail + "\n" + hint;
                             PresetRowButton[] buttons = loadMode
                                 ? new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Load,
-                                        OrderedWorkText.T("OrderedWork.Common.Load", "Load"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Load", "Load"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 }
                                 : new[]
                                 {
                                     UiPresetDialog.RowButton(PresetRowAction.Overwrite,
-                                        OrderedWorkText.T("OrderedWork.Common.Overwrite", "Overwrite"), hint),
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Overwrite", "Overwrite"), hint),
                                     UiPresetDialog.RowButton(PresetRowAction.Delete,
-                                        OrderedWorkText.T("OrderedWork.Common.Delete", "Delete"))
+                                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Delete", "Delete"))
                                 };
                             PresetRowHit hit = UiPresetDialog.DrawPickerRow(row, i,
                                 preset.Name, detail, selected, tooltip, buttons);
@@ -262,16 +262,16 @@ namespace OrderedWork.UI
                     content.yMax - PresetDialogMetrics.ConfirmBarHeight, content.width,
                     PresetDialogMetrics.ConfirmBarHeight);
                 string message = string.Format(
-                    OrderedWorkText.T("OrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.DeleteConfirmName", "Delete '{0}'?"),
                     pendingDelete.Name);
                 UiPresetDialog.DrawConfirmBar(confirmRect, message,
-                    OrderedWorkText.T("OrderedWork.Common.ConfirmDelete", "Confirm delete"),
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.ConfirmDelete", "Confirm delete"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     out bool confirmed, out bool cancelled);
                 if (confirmed)
                 {
                     SchedulePreset deleting = pendingDelete;
-                    if (OrderedWorkMod.SafeUiAction(
+                    if (AbysmalOrderedWorkMod.SafeUiAction(
                         delegate { SchedulePresetStore.Delete(deleting.Id); }, "Delete schedule preset"))
                     {
                         pendingDelete = null;
@@ -314,7 +314,7 @@ namespace OrderedWork.UI
 
             string previousName = presetName;
             UiPresetDialog.DrawNameField(nameRect, ref presetName,
-                OrderedWorkText.T("OrderedWork.Schedule.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth, null, invalid: !state.IsValid);
             if (!string.Equals(previousName, presetName, StringComparison.Ordinal))
             {
@@ -340,17 +340,17 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(actionRect, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     null, state.IsValid, null, widths[0]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.Action", "Export"),
                     null, canExport, null, widths[1]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.SaveAndExport",
                         "Save & Export"),
                     null, canExport, null, widths[2]),
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.UpdateGlobal",
                         "Update global..."),
                     null, canUpdate, null, widths[3])
             });
@@ -382,17 +382,17 @@ namespace OrderedWork.UI
             cached = new[]
             {
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.Action", "Export"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.Action", "Export"),
                     PresetDialogMetrics.FooterButtonWidth, 160f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.SaveAndExport",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.SaveAndExport",
                         "Save & Export"),
                     SaveAndExportWidth, 200f),
                 UiPresetDialog.MeasureActionButtonWidth(
-                    OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobal",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.UpdateGlobal",
                         "Update global..."),
                     PresetDialogMetrics.FooterButtonWidth, 200f)
             };
@@ -406,13 +406,13 @@ namespace OrderedWork.UI
                 content.yMax - PresetDialogMetrics.ActionRowHeight, content.width,
                 PresetDialogMetrics.ActionRowHeight);
             bool hasTarget = selectedIndex >= 0 && selectedIndex < presets.Count;
-            string targetHint = OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.TargetRequired",
+            string targetHint = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.TargetRequired",
                 "Select a local schedule preset first to replace its content.");
-            string importLabel = OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.Action", "Import");
-            string replaceLabel = OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.ReplaceAction", "Import & Replace");
+            string importLabel = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.Action", "Import");
+            string replaceLabel = AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.ReplaceAction", "Import & Replace");
             float importWidth = PresetDialogMetrics.FooterButtonWidth;
             Rect replaceRect = new Rect(actionRow.xMax - ReplaceActionWidth, actionRow.y,
                 ReplaceActionWidth, actionRow.height);
@@ -430,12 +430,12 @@ namespace OrderedWork.UI
                 UiPresetDialog.DrawMessage(messageRect, targetHint, true);
             }
             bool clickedImport = UiButtonBar.ButtonEllipsis(importRect, importLabel, true,
-                OrderedWorkText.T("OrderedWork.Schedule.Import.ImportTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.ImportTip",
                     "Choose a global schedule preset and import it as a new local copy."));
             bool clickedReplace = UiButtonBar.ButtonEllipsis(replaceRect, replaceLabel,
                 hasTarget,
                 hasTarget
-                    ? OrderedWorkText.T("OrderedWork.Schedule.Import.ReplaceTip",
+                    ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.ReplaceTip",
                         "Choose a global schedule preset whose content will replace the selected local preset.")
                     : targetHint);
             if (clickedImport)
@@ -493,8 +493,8 @@ namespace OrderedWork.UI
             SchedulePreset? snapshot = BuildExportSnapshot(state.NormalizedName);
             if (snapshot == null)
             {
-                string message = OrderedWorkText.T(
-                    "OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                string message = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Transfer.Error.InvalidSource",
                     "No schedule preset was provided to export.");
                 error = message;
                 UiNameField.ShowTemporaryNameError(message);
@@ -539,14 +539,14 @@ namespace OrderedWork.UI
             if (capture == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Transfer.Error.InvalidSource",
                         "No schedule preset was provided to export."));
                 return;
             }
             Dialog_ScheduleGlobalPresetPicker picker = new Dialog_ScheduleGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobalTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.UpdateGlobalTitle",
                     "Update existing global schedule preset"),
-                OrderedWorkText.T("OrderedWork.Schedule.Export.UpdateGlobalChoose", "Update"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Export.UpdateGlobalChoose", "Update"),
                 delegate(SchedulePresetData target)
                 {
                     if (target == null)
@@ -582,7 +582,7 @@ namespace OrderedWork.UI
             if (snapshot == null)
             {
                 ShowUpdateFailure(SnapshotTransferCode.InvalidSource,
-                    OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.InvalidSource",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Transfer.Error.InvalidSource",
                         "No schedule preset was provided to export."));
                 return;
             }
@@ -600,8 +600,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Schedule.Export.UpdateGlobalSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Export.UpdateGlobalSuccess",
                 "Updated global schedule preset \"{0}\"."), result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
             error = "";
@@ -661,7 +661,7 @@ namespace OrderedWork.UI
             if (SchedulePresetStore.Save(preset))
             {
                 Messages.Message(
-                    OrderedWorkText.T("OrderedWork.Presets.ScheduleSavedPrefix",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.ScheduleSavedPrefix",
                         "Schedule preset saved: ")
                         + preset.Name, MessageTypeDefOf.TaskCompletion, false);
                 presets = SchedulePresetStore.LoadCached();
@@ -686,8 +686,8 @@ namespace OrderedWork.UI
             if (result.Success)
             {
                 ScheduleTransferUi.NotifyGlobalLibraryChanged(null);
-                Messages.Message(string.Format(OrderedWorkText.T(
-                    "OrderedWork.Schedule.Export.Success", "Exported \"{0}\"."),
+                Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Export.Success", "Exported \"{0}\"."),
                     result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                 if (closeOnSuccess)
                 {
@@ -711,8 +711,8 @@ namespace OrderedWork.UI
                         if (retried.Success)
                         {
                             ScheduleTransferUi.NotifyGlobalLibraryChanged(null);
-                            Messages.Message(string.Format(OrderedWorkText.T(
-                                "OrderedWork.Schedule.Export.Success",
+                            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                                "AbysmalOrderedWork.Schedule.Export.Success",
                                 "Exported \"{0}\"."),
                                 retried.GlobalName), MessageTypeDefOf.TaskCompletion, false);
                             if (closeOnSuccess)
@@ -736,9 +736,9 @@ namespace OrderedWork.UI
         {
             notice = "";
             Find.WindowStack.Add(new Dialog_ScheduleGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Schedule.Import.SourceTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.SourceTitle",
                     "Global schedule presets"),
-                OrderedWorkText.T("OrderedWork.Schedule.Import.Action", "Import"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.Action", "Import"),
                 delegate(SchedulePresetData source)
                 {
                     OpenImportNameDialog(source);
@@ -772,8 +772,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.Success", "Imported \"{0}\"."),
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.Success", "Imported \"{0}\"."),
                 result.LocalPreset != null ? result.LocalPreset.Name : result.GlobalName),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -782,8 +782,8 @@ namespace OrderedWork.UI
         {
             if (selectedIndex < 0 || selectedIndex >= presets.Count)
             {
-                string hint = OrderedWorkText.T(
-                    "OrderedWork.Schedule.Import.TargetRequired",
+                string hint = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Schedule.Import.TargetRequired",
                     "Select a local schedule preset first to replace its content.");
                 notice = hint;
                 Messages.Message(hint, MessageTypeDefOf.RejectInput, false);
@@ -791,9 +791,9 @@ namespace OrderedWork.UI
             }
             SchedulePreset target = presets[selectedIndex];
             Find.WindowStack.Add(new Dialog_ScheduleGlobalPresetPicker(
-                OrderedWorkText.T("OrderedWork.Schedule.Import.ReplaceSourceTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.ReplaceSourceTitle",
                     "Global schedule presets to replace content"),
-                OrderedWorkText.T("OrderedWork.Schedule.Import.ReplaceChoose", "Replace"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Import.ReplaceChoose", "Replace"),
                 delegate(SchedulePresetData source)
                 {
                     Find.WindowStack.Add(new Dialog_ScheduleReplaceConfirm(
@@ -821,8 +821,8 @@ namespace OrderedWork.UI
             {
                 Messages.Message(notice, MessageTypeDefOf.TaskCompletion, false);
             }
-            Messages.Message(string.Format(OrderedWorkText.T(
-                "OrderedWork.Schedule.Import.ReplaceSuccess",
+            Messages.Message(string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Schedule.Import.ReplaceSuccess",
                 "Replaced the content of \"{0}\" from \"{1}\"."),
                 result.TargetName, result.GlobalName), MessageTypeDefOf.TaskCompletion,
                 false);
@@ -841,7 +841,7 @@ namespace OrderedWork.UI
             SchedulePolicyResolver.SanitizePreset(preset);
             onLoad?.Invoke(preset);
             Messages.Message(
-                OrderedWorkText.T("OrderedWork.Presets.ScheduleLoadedPrefix",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Presets.ScheduleLoadedPrefix",
                     "Schedule preset applied: ")
                     + preset.Name, MessageTypeDefOf.TaskCompletion, false);
             Close();

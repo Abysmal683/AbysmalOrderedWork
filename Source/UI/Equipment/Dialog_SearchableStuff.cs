@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Searchable material picker. Used by the equipment detail preview when a def is stuffable.
@@ -31,7 +31,7 @@ namespace OrderedWork.UI
             absorbInputAroundWindow = true;
             closeOnAccept = true;
             closeOnCancel = true;
-            optionalTitle = T("OrderedWork.Equipment.Metadata.ChooseMaterial", "Choose material");
+            optionalTitle = T("AbysmalOrderedWork.Equipment.Metadata.ChooseMaterial", "Choose material");
         }
 
         public override Vector2 InitialSize
@@ -73,7 +73,7 @@ namespace OrderedWork.UI
             const float gap = UiSpacing.RowPadding;
             Rect searchRect = new Rect(inRect.x, inRect.y, inRect.width, 26f);
             search = UiSearchField.Draw(searchRect, search,
-                T("OrderedWork.Equipment.Metadata.MaterialSearch", "Search materials."));
+                T("AbysmalOrderedWork.Equipment.Metadata.MaterialSearch", "Search materials."));
             Rect list = new Rect(inRect.x, searchRect.yMax + gap, inRect.width,
                 Mathf.Max(0f, inRect.height - searchRect.height - gap - UiSpacing.Medium));
             string term = (search ?? "").Trim();
@@ -86,7 +86,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (matches.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Metadata.NoMaterials", "No materials."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Metadata.NoMaterials", "No materials."));
                 return;
             }
 
@@ -124,7 +124,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

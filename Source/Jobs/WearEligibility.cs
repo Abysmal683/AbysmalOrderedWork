@@ -1,7 +1,7 @@
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     public static class WearEligibility
     {

@@ -1,9 +1,9 @@
-using OrderedWork.Config;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Instant Schedule editor actions and preset persistence. The view never writes files.
@@ -51,13 +51,13 @@ namespace OrderedWork.UI
             Pawn? target = pawn;
             if (!ScheduleClipboard.Copy(target!))
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.ScheduleClipboard.CopyFailed",
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.ScheduleClipboard.CopyFailed",
                     "No timetable schedule to copy."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            Messages.Message(string.Format(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.ScheduleClipboard.Copied",
+            Messages.Message(string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.ScheduleClipboard.Copied",
                     "Schedule copied from {0}."), target?.LabelShort ?? ""),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -67,20 +67,20 @@ namespace OrderedWork.UI
             Pawn? target = pawn;
             if (!ScheduleClipboard.HasSchedule)
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.ScheduleClipboard.ClipboardEmpty",
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.ScheduleClipboard.ClipboardEmpty",
                     "No copied schedule."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             if (!ScheduleClipboard.Paste(target!))
             {
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.ScheduleClipboard.PasteFailed",
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.ScheduleClipboard.PasteFailed",
                     "Could not replace the schedule."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            Messages.Message(string.Format(OrderedWork.Localization.OrderedWorkText.T(
-                    "OrderedWork.ScheduleClipboard.Pasted",
+            Messages.Message(string.Format(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.ScheduleClipboard.Pasted",
                     "Schedule replaced from {0} to {1}."),
                 ScheduleClipboard.SourceLabel, target?.LabelShort ?? ""),
                 MessageTypeDefOf.TaskCompletion, false);

@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Self-contained Work editor. It can be hosted by the current detail dialog now and
@@ -98,7 +98,7 @@ namespace OrderedWork.UI
             IsMouseOverModule = false;
             if (pawn == null || pawn.Destroyed)
             {
-                Widgets.Label(area, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
+                Widgets.Label(area, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Main.PawnUnavailable", "Pawn unavailable."));
                 return;
             }
             EnsureInitialized();
@@ -128,7 +128,7 @@ namespace OrderedWork.UI
                 return;
             }
             initialized = true;
-            skillFilter.Load(OrderedWorkMod.Settings);
+            skillFilter.Load(AbysmalOrderedWorkMod.Settings);
             workDraft = WorkOrderService.GetOrder(pawn) ?? new List<string>();
             // R18 S2: no auto-selection on open, so the specialized stats follow
             // hover from the first frame instead of freezing on the first work.
@@ -152,8 +152,8 @@ namespace OrderedWork.UI
                 content.width, WorkPanelMetrics.BaseStatsHeight(content.height));
 
             bool hasVse = VseExpertiseAdapter.IsAvailable;
-            string skillsTitle = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Title", "Skills");
-            string skillsTip = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.TitleTip",
+            string skillsTitle = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Title", "Skills");
+            string skillsTip = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.TitleTip",
                 "This pawn's skills, sorted and filtered for overview.");
             Rect skillsHeader = new Rect(skillsSection.x, skillsSection.y, skillsSection.width,
                 WorkPanelMetrics.ModuleHeaderHeight);
@@ -167,14 +167,14 @@ namespace OrderedWork.UI
             DrawModuleTitle(skillsTitleRect, skillsTitle, skillsTip);
             if (hasVse)
             {
-                if (UiButtonBar.Button(expertiseButton, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Expertise", "Expertise"), true,
-                    OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenExpertise", "Open the VSE expertise interface for this pawn.")))
+                if (UiButtonBar.Button(expertiseButton, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Expertise", "Expertise"), true,
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.OpenExpertise", "Open the VSE expertise interface for this pawn.")))
                 {
                     VseExpertiseAdapter.OpenPanel(pawn);
                 }
             }
-            if (UiButtonBar.Button(filter, OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.Filter", "Filter"), true,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Skills.OpenFilters", "Open skill filters.")))
+            if (UiButtonBar.Button(filter, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.Filter", "Filter"), true,
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Skills.OpenFilters", "Open skill filters.")))
             {
                 Find.WindowStack.Add(new Dialog_SkillFilter(
                     skillFilter.Level, skillFilter.Passion, skillFilter.Expertise, skillFilter.Mods,

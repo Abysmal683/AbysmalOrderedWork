@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>Fixed-width table columns with gaps and an optional right inset.</summary>
     public sealed class UiTable

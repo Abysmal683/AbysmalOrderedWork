@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Renders the full global passion-weight table. The settings tab owns scrolling;
@@ -16,11 +16,11 @@ namespace OrderedWork.UI
     {
         private const float PassionRowHeight = 26f;
 
-        public static void Draw(Listing_Standard list, OrderedWorkSettings settings, bool drawHeader = true)
+        public static void Draw(Listing_Standard list, AbysmalOrderedWorkSettings settings, bool drawHeader = true)
         {
             if (drawHeader)
             {
-                list.Label(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.Title", "Recommendation passion weights (global). Level 0 / per level / min level:"));
+                list.Label(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.Title", "Recommendation passion weights (global). Level 0 / per level / min level:"));
             }
             PassionWeightPolicy.EnsureDefaults(settings);
             List<PassionSource.PassionInfo> registered = PassionSource.Registered;
@@ -31,13 +31,13 @@ namespace OrderedWork.UI
             }
 
             bool canReset = PassionWeightPolicy.HasChangesFromDefaults(settings);
-            if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight), OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.Reset", "Reset recommendation weights"), canReset,
+            if (UiButtonBar.Button(list.GetRect(UiSpacing.RowHeight), AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.Reset", "Reset recommendation weights"), canReset,
                 canReset
-                    ? OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.ResetTip", "Restore all passion weights to their defaults.")
-                    : OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.DefaultsMatch", "Weights already match the current defaults.")))
+                    ? AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.ResetTip", "Restore all passion weights to their defaults.")
+                    : AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.DefaultsMatch", "Weights already match the current defaults.")))
             {
                 PassionWeightPolicy.ResetToDefaults(settings);
-                Messages.Message(OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.ResetDone", "Recommendation weights reset."), MessageTypeDefOf.TaskCompletion, false);
+                Messages.Message(AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.ResetDone", "Recommendation weights reset."), MessageTypeDefOf.TaskCompletion, false);
             }
         }
 
@@ -45,7 +45,7 @@ namespace OrderedWork.UI
             Rect area,
             int index,
             PassionSource.PassionInfo info,
-            OrderedWorkSettings settings)
+            AbysmalOrderedWorkSettings settings)
         {
             PassionWeightEntry? entry = PassionWeightPolicy.Find(settings, info.Passion);
             if (entry == null)
@@ -69,7 +69,7 @@ namespace OrderedWork.UI
             float learnRate = PassionSource.LearnRateOf(info.Passion);
             if (learnRate > 0f)
             {
-                string rateLine = OrderedWork.Localization.OrderedWorkText.T("OrderedWork.PassionWeights.LearnRate", "Learn rate: x") + learnRate.ToString("0.##");
+                string rateLine = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.PassionWeights.LearnRate", "Learn rate: x") + learnRate.ToString("0.##");
                 description = string.IsNullOrEmpty(description)
                     ? rateLine
                     : description + "\n\n" + rateLine;

@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -49,12 +49,12 @@ namespace OrderedWork
 
             if (candidates.Count == 0)
             {
-                list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OrderNone",
+                list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OrderNone",
                     "No WorkTypes with out-of-order Givers."));
                 return;
             }
 
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OrderCandidates",
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OrderCandidates",
                 "WorkTypes with out-of-order Givers"));
             DrawScrollableList(list, candidates.Count, ref orderListScroll, "order-list", delegate(Rect row, int i)
             {
@@ -66,10 +66,10 @@ namespace OrderedWork
                 WorkTypeDef? liveDef = DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key);
                 string label = WorkTypeLanguageRules.ResolveDisplayLabel(
                         current?.Vanilla ?? true, current?.Label, liveDef?.labelShort, pair.Key)
-                    + " · " + currentOrder.Count + " " + OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.GiversSuffix", "Givers");
+                    + " · " + currentOrder.Count + " " + AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.GiversSuffix", "Givers");
                 Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Select", "Select")))
+                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Select", "Select")))
                 {
                     SelectedGiverType = pair.Key;
                     host.ResetGiverOrderDraft();
@@ -78,8 +78,8 @@ namespace OrderedWork
                 bool confirming = orderPendingRevert == pair.Key;
                 if (Widgets.ButtonText(new Rect(row.xMax - 88f, row.y, 84f, 22f),
                     confirming
-                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ConfirmRevert", "Confirm")
-                        : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Revert", "Revert")))
+                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert", "Confirm")
+                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Revert", "Revert")))
                 {
                     if (!confirming)
                     {
@@ -127,12 +127,12 @@ namespace OrderedWork
 
             if (candidates.Count == 0)
             {
-                list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeNone",
+                list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeNone",
                     "No WorkTypes with giver differences."));
                 return;
             }
 
-            list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeCandidates",
+            list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeCandidates",
                 "Giver reconciliation against the vanilla reference"));
             DrawScrollableList(list, candidates.Count, ref mergeListScroll, "merge-list", delegate(Rect row, int i)
             {
@@ -151,11 +151,11 @@ namespace OrderedWork
                 WorkTypeDef? liveDef = DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key);
                 string label = WorkTypeLanguageRules.ResolveDisplayLabel(
                         current?.Vanilla ?? true, current?.Label, liveDef?.labelShort, pair.Key)
-                    + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeMissing", "missing: {0}"), missing)
-                    + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeExtra", "extra: {0}"), extra);
+                    + " · " + string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeMissing", "missing: {0}"), missing)
+                    + " · " + string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeExtra", "extra: {0}"), extra);
                 Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Select", "Select")))
+                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Select", "Select")))
                 {
                     MergeOrigin = pair.Key;
                     MergeDraft.Clear();
@@ -171,8 +171,8 @@ namespace OrderedWork
                 bool confirming = mergePendingRevert == pair.Key;
                 if (Widgets.ButtonText(new Rect(row.xMax - 88f, row.y, 84f, 22f),
                     confirming
-                        ? OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.ConfirmRevert", "Confirm")
-                        : OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Revert", "Revert")))
+                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.ConfirmRevert", "Confirm")
+                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Revert", "Revert")))
                 {
                     if (!confirming)
                     {

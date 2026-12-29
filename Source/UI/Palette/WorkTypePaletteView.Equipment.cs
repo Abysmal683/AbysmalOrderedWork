@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkTypePaletteView
     {
@@ -34,22 +34,22 @@ namespace OrderedWork.UI
                 return;
             }
 
-            OrderedWorkMod? host = LoadedModManager.GetMod<OrderedWorkMod>();
+            AbysmalOrderedWorkMod? host = LoadedModManager.GetMod<AbysmalOrderedWorkMod>();
             if (host == null)
             {
                 return;
             }
 
             EquipmentSet? assigned = GetWorkTypeSet(type);
-            string assign = OrderedWork.Localization.OrderedWorkText.T(
+            string assign = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
                 assigned != null
-                    ? "OrderedWork.Palette.EquipmentReassign"
-                    : "OrderedWork.Palette.EquipmentAssign",
+                    ? "AbysmalOrderedWork.Palette.EquipmentReassign"
+                    : "AbysmalOrderedWork.Palette.EquipmentAssign",
                 assigned != null ? "Reassign equipment set..." : "Assign equipment set...");
-            string create = OrderedWork.Localization.OrderedWorkText.T(
-                "OrderedWork.Palette.EquipmentCreate", "Create equipment set...");
-            string open = OrderedWork.Localization.OrderedWorkText.T(
-                "OrderedWork.Palette.EquipmentOpen", "Open editor");
+            string create = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Palette.EquipmentCreate", "Create equipment set...");
+            string open = AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Palette.EquipmentOpen", "Open editor");
 
             List<FloatMenuOption> options = new List<FloatMenuOption>
             {
@@ -59,13 +59,13 @@ namespace OrderedWork.UI
             if (assigned != null)
             {
                 options.Add(new FloatMenuOption(
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.Palette.EquipmentUnassign", "Unassign equipment set"),
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Palette.EquipmentUnassign", "Unassign equipment set"),
                     delegate
                     {
                         host.AssignWorkTypeEquipmentSet(type, "");
                         Messages.Message(
-                            OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.EquipmentUnassigned", "Equipment set unassigned."),
+                            AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.EquipmentUnassigned", "Equipment set unassigned."),
                             MessageTypeDefOf.TaskCompletion,
                             false);
                     }));
@@ -77,7 +77,7 @@ namespace OrderedWork.UI
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
-        private static void OpenAssignMenu(OrderedWorkMod host, WorkTypeDef type, bool reassign)
+        private static void OpenAssignMenu(AbysmalOrderedWorkMod host, WorkTypeDef type, bool reassign)
         {
             EquipmentSet? assigned = GetWorkTypeSet(type);
             List<EquipmentSet> candidates = EquipmentSetStore.LoadCached()
@@ -95,7 +95,7 @@ namespace OrderedWork.UI
                 {
                     host.AssignWorkTypeEquipmentSet(type, captured.Id);
                     Messages.Message(
-                        OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Palette.EquipmentAssigned", "Equipment set assigned."),
+                        AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Palette.EquipmentAssigned", "Equipment set assigned."),
                         MessageTypeDefOf.TaskCompletion,
                         false);
                 }));
@@ -104,8 +104,8 @@ namespace OrderedWork.UI
             if (options.Count == 0)
             {
                 options.Add(new FloatMenuOption(
-                    OrderedWork.Localization.OrderedWorkText.T(
-                        "OrderedWork.Palette.EquipmentNone",
+                    AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                        "AbysmalOrderedWork.Palette.EquipmentNone",
                         reassign ? "No other WorkType equipment sets." : "No WorkType equipment sets."),
                     null));
             }
@@ -125,7 +125,7 @@ namespace OrderedWork.UI
                 .FirstOrDefault(set => string.Equals(set.Id, setId, StringComparison.Ordinal));
         }
 
-        private static void OpenEditor(OrderedWorkMod host, EquipmentSet? assigned)
+        private static void OpenEditor(AbysmalOrderedWorkMod host, EquipmentSet? assigned)
         {
             if (assigned != null
                 && EquipmentSetStore.LoadCached().Any(set => string.Equals(set.Id, assigned.Id, StringComparison.Ordinal)))

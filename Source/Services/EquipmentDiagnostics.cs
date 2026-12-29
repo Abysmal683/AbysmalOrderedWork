@@ -1,4 +1,4 @@
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Equipment logging scopes: Summary (actionable lifecycle events, default),
@@ -7,45 +7,45 @@ namespace OrderedWork.Services
     /// </summary>
     internal static class EquipmentDiagnostics
     {
-        private const OrderedWorkLogCategory SummaryCategory =
-            OrderedWorkLogCategory.Equipment;
-        private const OrderedWorkLogCategory SearchCategory =
-            OrderedWorkLogCategory.EquipmentSearch;
-        private const OrderedWorkLogCategory VerboseCategory =
-            OrderedWorkLogCategory.EquipmentVerbose;
+        private const AbysmalOrderedWorkLogCategory SummaryCategory =
+            AbysmalOrderedWorkLogCategory.Equipment;
+        private const AbysmalOrderedWorkLogCategory SearchCategory =
+            AbysmalOrderedWorkLogCategory.EquipmentSearch;
+        private const AbysmalOrderedWorkLogCategory VerboseCategory =
+            AbysmalOrderedWorkLogCategory.EquipmentVerbose;
 
         internal static bool SummaryEnabled =>
-            OrderedWorkMod.IsLogEnabled(SummaryCategory);
+            AbysmalOrderedWorkMod.IsLogEnabled(SummaryCategory);
 
         internal static bool SearchEnabled =>
-            OrderedWorkMod.IsLogEnabled(SearchCategory);
+            AbysmalOrderedWorkMod.IsLogEnabled(SearchCategory);
 
         internal static bool VerboseEnabled =>
-            OrderedWorkMod.IsLogEnabled(VerboseCategory);
+            AbysmalOrderedWorkMod.IsLogEnabled(VerboseCategory);
 
         internal static void Summary(string message)
         {
-            OrderedWorkMod.DebugLog(message, SummaryCategory);
+            AbysmalOrderedWorkMod.DebugLog(message, SummaryCategory);
         }
 
         internal static void Search(string message)
         {
-            OrderedWorkMod.DebugLog(message, SearchCategory);
+            AbysmalOrderedWorkMod.DebugLog(message, SearchCategory);
         }
 
         internal static void Verbose(string message)
         {
-            OrderedWorkMod.DebugLog(message, VerboseCategory);
+            AbysmalOrderedWorkMod.DebugLog(message, VerboseCategory);
         }
 
         /// <summary>
         /// Compatibility entry point for legacy call sites. New call sites use
         /// Summary/Search/Verbose explicitly so the scope is never ambiguous.
-        /// Legacy trace tags route to verbose inside OrderedWorkMod.DebugLog.
+        /// Legacy trace tags route to verbose inside AbysmalOrderedWorkMod.DebugLog.
         /// </summary>
         internal static void Log(string message)
         {
-            OrderedWorkMod.DebugLog(message, SummaryCategory);
+            AbysmalOrderedWorkMod.DebugLog(message, SummaryCategory);
         }
     }
 }

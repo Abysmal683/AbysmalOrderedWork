@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 using UnityEngine;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     internal sealed class EquipmentPreviewMapComponent : MapComponent
     {
@@ -32,9 +32,9 @@ namespace OrderedWork.Harmony
             {
                 return;
             }
-            if (OrderedWorkMod.Settings?.equipmentDebugSearchAreas == true)
+            if (AbysmalOrderedWorkMod.Settings?.equipmentDebugSearchAreas == true)
             {
-                OrderedWorkGameComponent? component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent? component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 if (component?.entries != null)
                 {
                     Color workColor = new Color(0.2f, 1f, 0.35f, 0.75f);

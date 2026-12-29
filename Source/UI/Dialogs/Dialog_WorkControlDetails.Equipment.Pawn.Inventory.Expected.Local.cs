@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -27,7 +27,7 @@ namespace OrderedWork.UI
             if (selected == null)
             {
                 Widgets.LabelEllipses(UiSpacing.CompactEmptyState(area),
-                    T("OrderedWork.Equipment.RequiredPanel.NoGroupSelected",
+                    T("AbysmalOrderedWork.Equipment.RequiredPanel.NoGroupSelected",
                         "Select a required group card."));
                 return;
             }
@@ -70,11 +70,11 @@ namespace OrderedWork.UI
                         UiRows rows = new UiRows(new Rect(view.x, view.y, width, view.height),
                             UiSpacing.CompactRowHeight, gap);
                         Widgets.LabelEllipses(rows.Next(headerHeight),
-                            T("OrderedWork.Equipment.RequiredPanel.DraftGroup",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.DraftGroup",
                                 "New group — pick items in Addable"));
                         Text.Font = GameFont.Tiny;
                         Widgets.LabelEllipses(rows.Next(22f),
-                            T("OrderedWork.Equipment.RequiredPanel.DraftOpenTip",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.DraftOpenTip",
                                 "New group open: pick its items in Addable."));
                         Text.Font = GameFont.Small;
                     }, true, 0f);
@@ -135,7 +135,7 @@ namespace OrderedWork.UI
                     bool canChange = entry != null;
                     bool canMinus = canChange && (!isGhost || selected.Target > 0);
                     if (UiButtonBar.Button(minus, "−", canMinus,
-                        T("OrderedWork.Equipment.InventoryDecrease",
+                        T("AbysmalOrderedWork.Equipment.InventoryDecrease",
                             "Decrease the pawn override. Shift x10, Ctrl x100, both x1000."))
                         && canMinus)
                     {
@@ -146,7 +146,7 @@ namespace OrderedWork.UI
                     Widgets.Label(value, CompactCount(selected.Target));
                     Text.Anchor = TextAnchor.UpperLeft;
                     if (UiButtonBar.Button(plus, "+", canChange,
-                        T("OrderedWork.Equipment.InventoryIncrease",
+                        T("AbysmalOrderedWork.Equipment.InventoryIncrease",
                             "Increase the pawn override. Shift x10, Ctrl x100, both x1000."))
                         && canChange)
                     {
@@ -168,8 +168,8 @@ namespace OrderedWork.UI
                     {
                         Widgets.LabelEllipses(new Rect(view.x, y, width, UiSpacing.CompactRowHeight),
                             term.Length > 0
-                                ? T("OrderedWork.Equipment.NoAddableDefs", "No items match.")
-                                : T("OrderedWork.Equipment.RequiredPanel.NoAlternatives",
+                                ? T("AbysmalOrderedWork.Equipment.NoAddableDefs", "No items match.")
+                                : T("AbysmalOrderedWork.Equipment.RequiredPanel.NoAlternatives",
                                     "No alternatives yet."));
                         return;
                     }
@@ -410,13 +410,13 @@ namespace OrderedWork.UI
             {
                 case InventoryLocalRowState.Deactivated:
                     return alternative.Removed
-                        ? T("OrderedWork.Equipment.RequiredPanel.StateRemoved",
+                        ? T("AbysmalOrderedWork.Equipment.RequiredPanel.StateRemoved",
                             "removed from list")
-                        : T("OrderedWork.Equipment.GroupState.Disabled", "disabled");
+                        : T("AbysmalOrderedWork.Equipment.GroupState.Disabled", "disabled");
                 case InventoryLocalRowState.Active:
-                    return T("OrderedWork.Equipment.RequiredPanel.StateActive", "active");
+                    return T("AbysmalOrderedWork.Equipment.RequiredPanel.StateActive", "active");
                 case InventoryLocalRowState.AddedExtra:
-                    return T("OrderedWork.Equipment.RequiredPanel.StateAdded",
+                    return T("AbysmalOrderedWork.Equipment.RequiredPanel.StateAdded",
                         "added extra");
                 default:
                     return "";
@@ -433,21 +433,21 @@ namespace OrderedWork.UI
             List<string> lines = new List<string>
             {
                 origin,
-                T("OrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
+                T("AbysmalOrderedWork.Equipment.RequiredPanel.Expected", "Expected") + ": "
                     + selected.Target,
-                T("OrderedWork.Equipment.InventoryActual", "Actual") + ": " + selected.Actual
+                T("AbysmalOrderedWork.Equipment.InventoryActual", "Actual") + ": " + selected.Actual
             };
             if (selected.EquipInHand)
             {
-                lines.Add(T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group"));
+                lines.Add(T("AbysmalOrderedWork.Equipment.Editor.GroupHandLabel", "Hand group"));
             }
             if (selected.Deactivated)
             {
-                lines.Add(T("OrderedWork.Equipment.GroupState.Disabled", "disabled"));
+                lines.Add(T("AbysmalOrderedWork.Equipment.GroupState.Disabled", "disabled"));
             }
             else if (selected.Extra)
             {
-                lines.Add(T("OrderedWork.Equipment.GroupState.Extra", "extra"));
+                lines.Add(T("AbysmalOrderedWork.Equipment.GroupState.Extra", "extra"));
             }
             return lines;
         }
@@ -469,16 +469,16 @@ namespace OrderedWork.UI
         {
             if (customGroup != null)
             {
-                return T("OrderedWork.Equipment.RequiredPanel.OriginPawn", "pawn group");
+                return T("AbysmalOrderedWork.Equipment.RequiredPanel.OriginPawn", "pawn group");
             }
             if (setGroup != null)
             {
                 string names = SetNamesLabel(selected.SourceSetIds);
                 return string.Format(
-                    T("OrderedWork.Equipment.RequiredPanel.OriginSet", "set: {0}"),
+                    T("AbysmalOrderedWork.Equipment.RequiredPanel.OriginSet", "set: {0}"),
                     string.IsNullOrEmpty(names) ? "—" : names);
             }
-            return T("OrderedWork.Equipment.RequiredPanel.OriginEquipped",
+            return T("AbysmalOrderedWork.Equipment.RequiredPanel.OriginEquipped",
                 "equipped primary");
         }
 
@@ -513,15 +513,15 @@ namespace OrderedWork.UI
             string stateLabel = LocalAlternativeStateLabel(alternative, cleanRequired);
             string tooltip = alternative.Label
                 + (stateLabel.Length > 0 ? "\n" + stateLabel : "")
-                + "\n" + T("OrderedWork.Equipment.InventoryActual", "Actual") + ": "
+                + "\n" + T("AbysmalOrderedWork.Equipment.InventoryActual", "Actual") + ": "
                 + alternative.Available
-                + "\n" + T("OrderedWork.Equipment.InventoryTarget", "Target") + ": "
+                + "\n" + T("AbysmalOrderedWork.Equipment.InventoryTarget", "Target") + ": "
                 + alternative.Expected
-                + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.RowActions",
                     "Click to focus. Double-click or right-click to remove.");
             if (canDrag)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.RequiredPanel.DragPriorityTip",
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.DragPriorityTip",
                     "Drag to reorder priority.");
             }
             TooltipHandler.TipRegion(row, tooltip);

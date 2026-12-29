@@ -1,16 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Scrollable, searchable zone picker (R33 S25): Unrestricted plus every
@@ -98,7 +98,7 @@ namespace OrderedWork.UI
             Rect searchRow = rows.Next();
             string previousSearch = search;
             search = UiSearchField.Draw(searchRow, search,
-                OrderedWorkText.T("OrderedWork.Zone.Picker.SearchTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Picker.SearchTip",
                     "Search zones by name."));
             bool filterChanged = !string.Equals(previousSearch, search, StringComparison.Ordinal);
             if (filterChanged)
@@ -122,7 +122,7 @@ namespace OrderedWork.UI
             {
                 previewArea = null;
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.Common.NoMatches", "No matches"));
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.NoMatches", "No matches"));
                 return;
             }
 
@@ -172,7 +172,7 @@ namespace OrderedWork.UI
             items.Add(new PickerItem
             {
                 Area = null,
-                Label = OrderedWorkText.T("OrderedWork.Common.Unrestricted",
+                Label = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Unrestricted",
                     "Unrestricted"),
                 ColorHex = "",
                 ZoneKey = ""
@@ -232,7 +232,7 @@ namespace OrderedWork.UI
             if (hovered)
             {
                 TooltipHandler.TipRegion(row, string.Format(
-                    OrderedWorkText.T("OrderedWork.Zone.Picker.RowTip",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Zone.Picker.RowTip",
                         "{0} — click, double-click or press Enter to assign."),
                     item.Label));
             }

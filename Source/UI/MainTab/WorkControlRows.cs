@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal static partial class WorkControlRows
     {
@@ -61,7 +61,7 @@ namespace OrderedWork.UI
         {
             ConditionalWeakTable<Pawn, LaneCache>? laneCache = LaneCacheFor(Current.Game);
 
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             PawnWorkOrder? entry = component != null ? component.GetEntry(pawn) : null;
             int version = entry != null ? entry.orderVersion : -1;
             int tick = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
@@ -69,7 +69,7 @@ namespace OrderedWork.UI
             if (entry != null && laneCache != null && laneCache.TryGetValue(pawn, out cached)
                 && cached.Version == version && cached.Data != null
                 && UiRefreshRules.IsFresh(cached.Tick, tick,
-                    OrderedWorkSettings.UiRefreshIntervalTicks))
+                    AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 return cached.Data;
             }
@@ -111,7 +111,7 @@ namespace OrderedWork.UI
             {
                 return null;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             PawnZoneBinding? binding = null;
             if (entry?.zones != null)
             {

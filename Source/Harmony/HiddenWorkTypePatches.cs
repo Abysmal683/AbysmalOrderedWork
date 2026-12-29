@@ -1,10 +1,10 @@
 using System.Linq;
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     [HarmonyPatch(typeof(Pawn_WorkSettings), nameof(Pawn_WorkSettings.GetPriority))]
     internal static class Patch_WorkSettings_GetPriority_Hidden

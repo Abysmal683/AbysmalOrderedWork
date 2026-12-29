@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>Per-pawn stat tooltip cache using RimWorld's live explanation.</summary>
     public sealed class StatTooltipService
@@ -23,7 +23,7 @@ namespace OrderedWork.Services
         {
             int ticks = Find.TickManager != null ? Find.TickManager.TicksGame : 0;
             if (!UiRefreshRules.IsFresh(cacheTick, ticks,
-                OrderedWorkSettings.UiRefreshIntervalTicks))
+                AbysmalOrderedWorkSettings.UiRefreshIntervalTicks))
             {
                 cache.Clear();
                 cacheTick = ticks;

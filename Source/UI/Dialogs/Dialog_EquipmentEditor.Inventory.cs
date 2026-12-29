@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -70,7 +70,7 @@ namespace OrderedWork.UI
         {
             PollEditorDragReleased();
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                T("OrderedWork.Equipment.Editor.InventoryTitle", "Inventory"));
+                T("AbysmalOrderedWork.Equipment.Editor.InventoryTitle", "Inventory"));
             if (set == null)
             {
                 return;

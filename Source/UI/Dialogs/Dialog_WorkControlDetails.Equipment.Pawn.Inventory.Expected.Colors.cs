@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -110,29 +110,29 @@ namespace OrderedWork.UI
                 switch (reason)
                 {
                     case InventoryOverrideReason.CountOverride:
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCount",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCount",
                             "count override"));
                         break;
                     case InventoryOverrideReason.CustomPawnGroup:
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverrideCustomGroup",
                             "custom pawn group"));
                         break;
                     case InventoryOverrideReason.SetOverride:
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverrideSetGroup",
                             "set override"));
                         break;
                     case InventoryOverrideReason.ListOverride:
                         // N20: a non-pure tag group (list differs from the tag/set
                         // list) is an override too, not only count overrides.
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideList",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverrideList",
                             "list override"));
                         break;
                     case InventoryOverrideReason.PrimaryLock:
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverridePrimaryLock",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverridePrimaryLock",
                             "primary lock"));
                         break;
                     case InventoryOverrideReason.ForcedApparel:
-                        reasons.Add(T("OrderedWork.Equipment.RequiredPanel.OverrideForcedApparel",
+                        reasons.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.OverrideForcedApparel",
                             "forced apparel"));
                         break;
                 }

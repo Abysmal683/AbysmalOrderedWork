@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -35,7 +35,7 @@ namespace OrderedWork.UI
         /// </summary>
         private void EraseFocusPriority(int index)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> focus = GetFocus(detailFocusHour);
             List<string> next = HourFocusStack.ErasePriority(focus, index, columns);
             if (next.SequenceEqual(focus, StringComparer.Ordinal))
@@ -47,7 +47,7 @@ namespace OrderedWork.UI
 
         private void MoveFocusPriority(int from, int to)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> focus = GetFocus(detailFocusHour);
             List<string> next = HourFocusStack.MovePriority(focus, from, to, columns);
             if (next.SequenceEqual(focus, StringComparer.Ordinal))
@@ -59,7 +59,7 @@ namespace OrderedWork.UI
 
         private void AddFocusPriority(string defName)
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             List<string> focus = GetFocus(detailFocusHour);
             List<string> next = HourFocusStack.AddPriority(focus, defName, columns);
             if (next.SequenceEqual(focus, StringComparer.Ordinal))
@@ -68,7 +68,7 @@ namespace OrderedWork.UI
                     .Count(id => !string.IsNullOrEmpty(id));
                 if (used >= columns)
                 {
-                    Messages.Message(T("OrderedWork.ScheduleFocus.PriorityFull",
+                    Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.PriorityFull",
                         "All priority slots are full. Remove one or raise the priority column count in Settings."),
                         MessageTypeDefOf.RejectInput, false);
                 }
@@ -79,7 +79,7 @@ namespace OrderedWork.UI
 
         private void ShowFocusWorkTypePicker()
         {
-            int columns = OrderedWorkSettings.FocusPriorityColumns;
+            int columns = AbysmalOrderedWorkSettings.FocusPriorityColumns;
             HashSet<string> applied = new HashSet<string>(StringComparer.Ordinal);
             foreach (string id in HourFocusStack.PriorityColumns(GetFocus(detailFocusHour), columns))
             {
@@ -95,14 +95,14 @@ namespace OrderedWork.UI
             {
                 string message = HourFocusStack.PriorityColumns(GetFocus(detailFocusHour), columns)
                     .Count(id => !string.IsNullOrEmpty(id)) >= columns
-                    ? T("OrderedWork.ScheduleFocus.PriorityFull",
+                    ? T("AbysmalOrderedWork.ScheduleFocus.PriorityFull",
                         "All priority slots are full. Remove one or raise the priority column count in Settings.")
-                    : T("OrderedWork.ScheduleFocus.NoCandidates", "No eligible WorkTypes in this pawn's work list.");
+                    : T("AbysmalOrderedWork.ScheduleFocus.NoCandidates", "No eligible WorkTypes in this pawn's work list.");
                 Messages.Message(message, MessageTypeDefOf.RejectInput, false);
                 return;
             }
             Find.WindowStack.Add(new WorkPanelAddTypeWindow(
-                T("OrderedWork.ScheduleFocus.PickWorkType", "Add priority WorkType"),
+                T("AbysmalOrderedWork.ScheduleFocus.PickWorkType", "Add priority WorkType"),
                 candidates,
                 FocusAddRowLabel,
                 FocusAddRowPassion,
@@ -145,7 +145,7 @@ namespace OrderedWork.UI
             List<string> focus = GetFocus(hour);
             if (focus.Count == 0)
             {
-                Messages.Message(T("OrderedWork.ScheduleFocus.NothingToClear",
+                Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.NothingToClear",
                     "Nothing to clear in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -155,7 +155,7 @@ namespace OrderedWork.UI
                 return type != null ? WorkTypePaletteView.DisplayName(type) : id;
             }).ToList();
             SetFocus(hour, new List<string>());
-            Messages.Message(T("OrderedWork.ScheduleFocus.ClearedHour", "Hour cleared: ")
+            Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.ClearedHour", "Hour cleared: ")
                 + hour.ToString("00") + ":00 · " + names.Count + " · " + string.Join(", ", names),
                 MessageTypeDefOf.TaskCompletion, false);
         }
@@ -165,7 +165,7 @@ namespace OrderedWork.UI
             PawnWorkOrder? entry = DetailEntry();
             if (entry == null || entry.hourFocusOverrides.Count == 0)
             {
-                Messages.Message(T("OrderedWork.ScheduleFocus.NothingToClear",
+                Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.NothingToClear",
                     "Nothing to clear in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -173,8 +173,8 @@ namespace OrderedWork.UI
             int entries = entry.hourFocusOverrides.Sum(v => v.workTypeDefNames != null ? v.workTypeDefNames.Count : 0);
             entry.hourFocusOverrides.Clear();
             detailFocusClearAllArmed = false;
-            Messages.Message(T("OrderedWork.ScheduleFocus.ClearedAll", "All focus cleared: ")
-                + string.Format(T("OrderedWork.ScheduleFocus.ClearedAllFormat", "{0} hours, {1} entries"), hours, entries),
+            Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.ClearedAll", "All focus cleared: ")
+                + string.Format(T("AbysmalOrderedWork.ScheduleFocus.ClearedAllFormat", "{0} hours, {1} entries"), hours, entries),
                 MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -188,12 +188,12 @@ namespace OrderedWork.UI
             List<string> current = GetFocus(detailFocusHour);
             if (current.Count == 0)
             {
-                Messages.Message(T("OrderedWork.ScheduleFocus.CopyEmpty",
+                Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.CopyEmpty",
                     "No focus to copy in this hour."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             detailFocusClipboard = new List<string>(current);
-            Messages.Message(T("OrderedWork.ScheduleFocus.Copied", "Hour copied: ")
+            Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.Copied", "Hour copied: ")
                 + detailFocusHour.ToString("00") + ":00", MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -201,7 +201,7 @@ namespace OrderedWork.UI
         {
             if (detailFocusClipboard == null || detailFocusClipboard.Count == 0)
             {
-                Messages.Message(T("OrderedWork.ScheduleFocus.ClipboardEmpty",
+                Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.ClipboardEmpty",
                     "No copied hour focus."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -223,17 +223,17 @@ namespace OrderedWork.UI
 
             if (valid.Count == 0)
             {
-                Messages.Message(T("OrderedWork.ScheduleFocus.PasteCancelled",
+                Messages.Message(T("AbysmalOrderedWork.ScheduleFocus.PasteCancelled",
                     "Nothing replaced: no copied WorkType is valid for this pawn."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
 
             SetFocus(detailFocusHour, valid);
-            string message = T("OrderedWork.ScheduleFocus.Pasted", "Hour replaced: ")
+            string message = T("AbysmalOrderedWork.ScheduleFocus.Pasted", "Hour replaced: ")
                 + detailFocusHour.ToString("00") + ":00";
             if (omitted > 0)
             {
-                message += " · " + T("OrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
+                message += " · " + T("AbysmalOrderedWork.ScheduleFocus.Omitted", "omitted: ") + omitted;
             }
             Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
         }
@@ -280,7 +280,7 @@ namespace OrderedWork.UI
         {
             if (detailFocusEntry == null || detailFocusEntry.pawn != pawn)
             {
-                OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+                AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
                 detailFocusEntry = component != null ? component.GetOrCreateEntry(pawn) : null;
             }
             return detailFocusEntry;

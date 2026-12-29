@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -40,9 +40,9 @@ namespace OrderedWork.UI
             float y = area.y;
             Rect header = new Rect(area.x, y, area.width, SafeZoneHeaderHeight);
             WorkPanel.DrawBoldRowText(header,
-                T("OrderedWork.Zone.SafeZones.Title", "Safe zones"));
+                T("AbysmalOrderedWork.Zone.SafeZones.Title", "Safe zones"));
             TooltipHandler.TipRegion(header,
-                T("OrderedWork.Zone.SafeZones.TitleTip",
+                T("AbysmalOrderedWork.Zone.SafeZones.TitleTip",
                     "Automatic safe zones for this pawn on the selected map. Without an override this pawn inherits the map's effective safe-zone list and enabled state. The Own override switch creates this pawn's per-map override; when it is on, the Safe zones switch enables or disables safe zones for this map. Reset overrides in the Zone column resets every override of this pawn."));
             y += SafeZoneHeaderHeight + SafeZoneGap;
             // R48 S79: the safe-zone inheritance toggle is a switch instead of a
@@ -52,14 +52,14 @@ namespace OrderedWork.UI
             Rect scopeRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
             bool canToggleOwn = entry != null && safeZoneMapId >= 0 && pawn != null;
             string ownSwitchLabel = SafeZoneRules.FormatSwitchLabel(
-                T("OrderedWork.Zone.SafeZones.OwnSwitch", "Own override: {0}"),
+                T("AbysmalOrderedWork.Zone.SafeZones.OwnSwitch", "Own override: {0}"),
                 isOwn,
-                T("OrderedWork.Zone.Manager.SafeZonesSwitchOn", "On"),
-                T("OrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off"));
+                T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOn", "On"),
+                T("AbysmalOrderedWork.Zone.Manager.SafeZonesSwitchOff", "Off"));
             string ownSwitchTip = isOwn
-                ? T("OrderedWork.Zone.SafeZones.OwnSwitchOnTip",
+                ? T("AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOnTip",
                     "Own override active for this map: this pawn uses its own safe-zone list and enabled state. Click to inherit the map's config again.")
-                : T("OrderedWork.Zone.SafeZones.OwnSwitchOffTip",
+                : T("AbysmalOrderedWork.Zone.SafeZones.OwnSwitchOffTip",
                     "Inheriting the map's safe-zone config. Click to copy it into this pawn's own override for this map.");
             Rect ownRect = scopeRow;
             Rect? enableRect = null;
@@ -82,16 +82,16 @@ namespace OrderedWork.UI
             if (enableRect.HasValue)
             {
                 bool enabled = SafeZoneStore.CopyEffectivePawnEnabled(
-                    OrderedWorkGameComponent.GetOrCreate(), entry, safeZoneMapId);
+                    AbysmalOrderedWorkGameComponent.GetOrCreate(), entry, safeZoneMapId);
                 string onOff = enabled
-                    ? T("OrderedWork.Zone.SafeZones.Enabled", "On")
-                    : T("OrderedWork.Zone.SafeZones.Disabled", "Off");
+                    ? T("AbysmalOrderedWork.Zone.SafeZones.Enabled", "On")
+                    : T("AbysmalOrderedWork.Zone.SafeZones.Disabled", "Off");
                 string switchLabel = string.Format(T(
-                    "OrderedWork.Zone.SafeZones.EnabledSwitch", "Safe zones: {0}"),
+                    "AbysmalOrderedWork.Zone.SafeZones.EnabledSwitch", "Safe zones: {0}"),
                     onOff);
                 if (UiButtonBar.ButtonEllipsis(enableRect.Value, switchLabel,
                     entry != null,
-                    T("OrderedWork.Zone.SafeZones.EnabledSwitchTip",
+                    T("AbysmalOrderedWork.Zone.SafeZones.EnabledSwitchTip",
                         "Own safe-zone enabled state for this pawn on this map. Off pauses evaluations, triggers and restores without deleting the list."),
                     enabled ? UiColors.SelectionGreen : (Color?)null))
                 {
@@ -109,13 +109,13 @@ namespace OrderedWork.UI
                     && ownKeys.Count < SafeZoneRules.MaxZones
                     && candidates.Count > 0;
                 string addTip = ownKeys.Count >= SafeZoneRules.MaxZones
-                    ? T("OrderedWork.Zone.SafeZones.Max", "Maximum 5 safe zones.")
+                    ? T("AbysmalOrderedWork.Zone.SafeZones.Max", "Maximum 5 safe zones.")
                     : candidates.Count == 0
-                        ? T("OrderedWork.Zone.SafeZones.AllAdded",
+                        ? T("AbysmalOrderedWork.Zone.SafeZones.AllAdded",
                             "Every zone from all maps is already in this pawn's list.")
-                        : T("OrderedWork.Zone.SafeZones.AddTip",
+                        : T("AbysmalOrderedWork.Zone.SafeZones.AddTip",
                             "Add a zone from any map to this pawn's own safe-zone list.");
-                string addLabel = T("OrderedWork.Zone.SafeZones.Add", "Add") + " ("
+                string addLabel = T("AbysmalOrderedWork.Zone.SafeZones.Add", "Add") + " ("
                     + ownKeys.Count + "/" + SafeZoneRules.MaxZones + ")";
                 Rect addRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
                 if (UiButtonBar.ButtonEllipsis(addRow, addLabel, canAdd, addTip))
@@ -132,7 +132,7 @@ namespace OrderedWork.UI
                 {
                     Rect emptyRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
                     WorkPanel.DrawRowText(emptyRow,
-                        T("OrderedWork.Zone.SafeZones.Empty", "No safe zones."));
+                        T("AbysmalOrderedWork.Zone.SafeZones.Empty", "No safe zones."));
                 }
                 else
                 {
@@ -150,7 +150,7 @@ namespace OrderedWork.UI
                 {
                     Rect emptyRow = new Rect(area.x, y, area.width, SafeZoneRowHeight);
                     WorkPanel.DrawRowText(emptyRow,
-                        T("OrderedWork.Zone.SafeZones.Empty", "No safe zones."));
+                        T("AbysmalOrderedWork.Zone.SafeZones.Empty", "No safe zones."));
                 }
                 else
                 {
@@ -318,7 +318,7 @@ namespace OrderedWork.UI
             {
                 return null;
             }
-            return OrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
+            return AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetOrCreateEntry(pawn);
         }
 
         private void SetPawnSafeZoneEnabledOverride(SafeZoneEnabledOverride value,

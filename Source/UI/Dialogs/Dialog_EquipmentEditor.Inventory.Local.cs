@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -167,7 +167,7 @@ namespace OrderedWork.UI
             InventoryGroup? group = ResolveSelectedInventoryGroup();
             if (group == null)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.Editor.NoInventory", "No inventory items."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.Editor.NoInventory", "No inventory items."));
                 return;
             }
 
@@ -195,7 +195,7 @@ namespace OrderedWork.UI
                 .ToList();
             if (localRows.Count == 0)
             {
-                Widgets.Label(content, T("OrderedWork.Equipment.Editor.NoAdded",
+                Widgets.Label(content, T("AbysmalOrderedWork.Equipment.Editor.NoAdded",
                     "No alternatives for this cell."));
                 return;
             }

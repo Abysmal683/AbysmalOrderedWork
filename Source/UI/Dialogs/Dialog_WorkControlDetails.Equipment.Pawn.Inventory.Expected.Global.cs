@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -33,7 +33,7 @@ namespace OrderedWork.UI
             Rect searchRect = new Rect(body.x, body.y,
                 Mathf.Max(0f, body.width - switchWidth - UiSpacing.Pad), UiSpacing.ControlHeight);
             equipmentOverrideSearch = UiSearchField.Draw(searchRect, equipmentOverrideSearch,
-                T("OrderedWork.Equipment.Overrides.SearchTip",
+                T("AbysmalOrderedWork.Equipment.Overrides.SearchTip",
                     "Search overrides or alternatives."));
             bool hasSelection = !string.IsNullOrWhiteSpace(selectedRequiredGroupId);
             if (!hasSelection)
@@ -45,10 +45,10 @@ namespace OrderedWork.UI
             bool local = inventoryOverrideListMode == InventoryOverrideListMode.Local;
             if (UiButtonBar.ButtonEllipsis(switchRect,
                 local
-                    ? T("OrderedWork.Equipment.Overrides.Local", "Local")
-                    : T("OrderedWork.Equipment.Overrides.Global", "Global"),
+                    ? T("AbysmalOrderedWork.Equipment.Overrides.Local", "Local")
+                    : T("AbysmalOrderedWork.Equipment.Overrides.Global", "Global"),
                 local || hasSelection,
-                T("OrderedWork.Equipment.Overrides.SwitchTip",
+                T("AbysmalOrderedWork.Equipment.Overrides.SwitchTip",
                     "Switch between the selected required group's local list and every override."),
                 local ? UiColors.CompareBlue : (Color?)null))
             {
@@ -91,7 +91,7 @@ namespace OrderedWork.UI
             if (rows.Count == 0)
             {
                 Widgets.LabelEllipses(UiSpacing.CompactEmptyState(area),
-                    T("OrderedWork.Equipment.NoAddableDefs", "No items match."));
+                    T("AbysmalOrderedWork.Equipment.NoAddableDefs", "No items match."));
                 return;
             }
             const float gap = 4f;
@@ -147,19 +147,19 @@ namespace OrderedWork.UI
                 {
                     Kind = RequiredOverrideRowKind.PrimaryLock,
                     Label = string.Format(
-                        T("OrderedWork.Equipment.RequiredPanel.PrimaryLock", "Primary: {0}"),
+                        T("AbysmalOrderedWork.Equipment.RequiredPanel.PrimaryLock", "Primary: {0}"),
                         DefLabelOf(primaryLock!)),
-                    Detail = T("OrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail",
+                    Detail = T("AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail",
                         "User primary lock"),
-                    Value = T("OrderedWork.Equipment.Forced", "Forced / locked"),
+                    Value = T("AbysmalOrderedWork.Equipment.Forced", "Forced / locked"),
                     Tooltip = string.Format(
-                        T("OrderedWork.Equipment.RequiredPanel.PrimaryLock", "Primary: {0}"),
+                        T("AbysmalOrderedWork.Equipment.RequiredPanel.PrimaryLock", "Primary: {0}"),
                         DefLabelOf(primaryLock!))
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockDetail",
                             "User primary lock")
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.CasePrimaryLockConsequence",
                             "The plan keeps this weapon as primary and will not switch to set alternatives.")
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.RowActions",
                             "Click to focus. Double-click or right-click to remove."),
                     TextColor = UiColors.Forced,
                     IconDefName = primaryLock,
@@ -178,15 +178,15 @@ namespace OrderedWork.UI
                 {
                     Kind = RequiredOverrideRowKind.ForcedApparel,
                     Label = apparel.LabelCap.ToString(),
-                    Detail = T("OrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail",
+                    Detail = T("AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail",
                         "Forced apparel"),
-                    Value = T("OrderedWork.Equipment.Forced", "Forced / locked"),
+                    Value = T("AbysmalOrderedWork.Equipment.Forced", "Forced / locked"),
                     Tooltip = apparel.LabelCap.ToString()
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelDetail",
                             "Forced apparel")
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.CaseForcedApparelConsequence",
                             "This garment stays locked on the pawn and is not replaced by the outfit.")
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.RowActions",
                             "Click to focus. Double-click or right-click to remove."),
                     TextColor = UiColors.Forced,
                     Apparel = apparel,
@@ -200,7 +200,7 @@ namespace OrderedWork.UI
                 rows.Add(new RequiredOverrideRow
                 {
                     Kind = RequiredOverrideRowKind.Section,
-                    Label = T("OrderedWork.Equipment.RequiredPanel.Locks", "Locks")
+                    Label = T("AbysmalOrderedWork.Equipment.RequiredPanel.Locks", "Locks")
                 });
                 rows.AddRange(locks);
             }
@@ -222,15 +222,15 @@ namespace OrderedWork.UI
                         .Select(value => value.defName)
                         .FirstOrDefault() ?? "";
                     string customLabel = string.Format(
-                        T("OrderedWork.Equipment.RequiredPanel.CustomGroup",
+                        T("AbysmalOrderedWork.Equipment.RequiredPanel.CustomGroup",
                             "Custom group: {0}"), PawnGroupLabel(group));
                     string customDetail = string.Format(
-                        T("OrderedWork.Equipment.RequiredPanel.CaseCustomDetail",
+                        T("AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomDetail",
                             "Pawn-owned group · count {0}"), group.count);
                     string customTooltip = customLabel + "\n" + customDetail;
                     if (group.alternatives != null && group.alternatives.Count > 0)
                     {
-                        customTooltip += "\n" + T("OrderedWork.Equipment.Editor.Alternatives",
+                        customTooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.Alternatives",
                             "Alternatives") + ":\n  " + string.Join("\n  ",
                             group.alternatives
                                 .Where(value => value != null
@@ -239,9 +239,9 @@ namespace OrderedWork.UI
                                 .Select(value => DefLabelOf(value.defName)));
                     }
                     customTooltip += "\n" + T(
-                        "OrderedWork.Equipment.RequiredPanel.CaseCustomConsequence",
+                        "AbysmalOrderedWork.Equipment.RequiredPanel.CaseCustomConsequence",
                         "Adds demand outside saved sets. + / - change this pawn's count only; removing deletes the whole group for this pawn.")
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.RowActions",
                             "Click to focus. Double-click or right-click to remove.");
                     overrides.Add(new RequiredOverrideRow
                     {
@@ -292,26 +292,26 @@ namespace OrderedWork.UI
                     if (count != 0)
                     {
                         detailParts.Add(string.Format(
-                            T("OrderedWork.Equipment.RequiredPanel.DetailCount",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.DetailCount",
                                 "Count {0}{1}"), count > 0 ? "+" : "", count));
                     }
                     if (removedDefs.Count > 0)
                     {
                         detailParts.Add(string.Format(
-                            T("OrderedWork.Equipment.RequiredPanel.DetailRemoved",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.DetailRemoved",
                                 "Removed: {0}"),
                             string.Join(", ", removedDefs.Select(DefLabelOf))));
                     }
                     if (addedDefs.Count > 0)
                     {
                         detailParts.Add(string.Format(
-                            T("OrderedWork.Equipment.RequiredPanel.DetailAdded",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.DetailAdded",
                                 "Added: {0}"),
                             string.Join(", ", addedDefs.Select(DefLabelOf))));
                     }
                     if (orderDefs.Count > 0)
                     {
-                        detailParts.Add(T("OrderedWork.Equipment.RequiredPanel.DetailReordered",
+                        detailParts.Add(T("AbysmalOrderedWork.Equipment.RequiredPanel.DetailReordered",
                             "Reordered"));
                     }
                     string detail = string.Join(" · ", detailParts);
@@ -321,7 +321,7 @@ namespace OrderedWork.UI
                         ? planEntry.Label
                         : GroupIdLabel(groupId);
                     string label = string.Format(
-                        T("OrderedWork.Equipment.RequiredPanel.GroupOverride",
+                        T("AbysmalOrderedWork.Equipment.RequiredPanel.GroupOverride",
                             "Group override: {0}"), groupLabel);
                     string? iconDef = planEntry?.Def?.defName;
                     if (string.IsNullOrWhiteSpace(iconDef))
@@ -334,10 +334,10 @@ namespace OrderedWork.UI
                     string tooltip = label
                         + (detail.Length > 0 ? "\n" + detail : "")
                         + "\n" + string.Format(
-                            T("OrderedWork.Equipment.RequiredPanel.CaseGroupConsequence",
+                            T("AbysmalOrderedWork.Equipment.RequiredPanel.CaseGroupConsequence",
                                 "Applies only to this pawn; the saved set is unchanged. Set contribution {0}, resulting target {1}."),
                             fromSets, target)
-                        + "\n" + T("OrderedWork.Equipment.RequiredPanel.RowActions",
+                        + "\n" + T("AbysmalOrderedWork.Equipment.RequiredPanel.RowActions",
                             "Click to focus. Double-click or right-click to remove.");
                     overrides.Add(new RequiredOverrideRow
                     {
@@ -358,7 +358,7 @@ namespace OrderedWork.UI
                 rows.Add(new RequiredOverrideRow
                 {
                     Kind = RequiredOverrideRowKind.Section,
-                    Label = T("OrderedWork.Equipment.RequiredPanel.Overrides",
+                    Label = T("AbysmalOrderedWork.Equipment.RequiredPanel.Overrides",
                         "Pawn overrides")
                 });
                 rows.AddRange(overrides);
@@ -368,7 +368,7 @@ namespace OrderedWork.UI
                 rows.Add(new RequiredOverrideRow
                 {
                     Kind = RequiredOverrideRowKind.Clean,
-                    Label = T("OrderedWork.Equipment.RequiredPanel.NoOverrides",
+                    Label = T("AbysmalOrderedWork.Equipment.RequiredPanel.NoOverrides",
                         "No pawn overrides."),
                     TextColor = UiColors.DisabledText
                 });
@@ -439,13 +439,13 @@ namespace OrderedWork.UI
             {
                 int step = UiQuantityStep.Current();
                 if (UiButtonBar.Button(minus, "−", true,
-                    T("OrderedWork.Equipment.InventoryDecrease",
+                    T("AbysmalOrderedWork.Equipment.InventoryDecrease",
                         "Decrease the pawn override. Shift x10, Ctrl x100, both x1000.")))
                 {
                     AdjustInventoryGroup(entry!, data.GroupId, -step);
                 }
                 if (UiButtonBar.Button(plus, "+", true,
-                    T("OrderedWork.Equipment.InventoryIncrease",
+                    T("AbysmalOrderedWork.Equipment.InventoryIncrease",
                         "Increase the pawn override. Shift x10, Ctrl x100, both x1000.")))
                 {
                     AdjustInventoryGroup(entry!, data.GroupId, step);

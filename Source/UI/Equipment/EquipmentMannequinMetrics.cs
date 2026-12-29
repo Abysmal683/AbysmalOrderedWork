@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Tuning values for the static mannequin preview. Kept out of the renderer so

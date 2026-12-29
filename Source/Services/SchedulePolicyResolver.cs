@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Resolves a pawn's effective 24-slot timetable from a linked schedule preset
@@ -25,7 +25,7 @@ namespace OrderedWork.Services
                 : null;
             if (entry != null && !string.IsNullOrEmpty(entry.schedulePresetId) && preset == null)
             {
-                OrderedWorkMod.DebugLog("Schedule preset not found: " + entry.schedulePresetId, OrderedWorkLogCategory.Schedule);
+                AbysmalOrderedWorkMod.DebugLog("Schedule preset not found: " + entry.schedulePresetId, AbysmalOrderedWorkLogCategory.Schedule);
             }
 
             for (int hour = 0; hour < Hours; hour++)

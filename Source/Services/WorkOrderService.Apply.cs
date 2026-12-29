@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public static partial class WorkOrderService
     {        public static bool TrySetPriorityDirect(Pawn_WorkSettings settings, WorkTypeDef workType, int priority)
@@ -112,7 +112,7 @@ namespace OrderedWork.Services
                 {
                     if (log)
                     {
-                        Log.Warning("[Ordered Work] " + pawn.LabelShort + " has no work settings; skipping apply.");
+                        Log.Warning("[Abysmal Ordered Work] " + pawn.LabelShort + " has no work settings; skipping apply.");
                     }
                     return;
                 }
@@ -160,7 +160,7 @@ namespace OrderedWork.Services
 
                     if (log)
                     {
-                        Log.Message("[Ordered Work] Applied order for " + pawn.LabelShort + ": " +
+                        Log.Message("[Abysmal Ordered Work] Applied order for " + pawn.LabelShort + ": " +
                             string.Join(", ", capableOrder.Select((id, index) => id + "=" + (index + 1))));
                     }
                 }
@@ -171,7 +171,7 @@ namespace OrderedWork.Services
             }
             catch (Exception ex)
             {
-                Log.Error("[Ordered Work] Failed to apply the order for " +
+                Log.Error("[Abysmal Ordered Work] Failed to apply the order for " +
                     (pawn?.LabelShort ?? "null") + ": " + ex);
             }
         }

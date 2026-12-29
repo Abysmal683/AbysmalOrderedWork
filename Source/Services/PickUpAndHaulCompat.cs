@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Optional bridge to Pick Up and Haul Continued. It marks inventory items as

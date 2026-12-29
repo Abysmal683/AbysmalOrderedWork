@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -88,7 +88,7 @@ namespace OrderedWork
                 origin.Visible = false;
             }
             host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeSaved", "Merge saved for {0} (restart to apply)."), MergeTarget), MessageTypeDefOf.TaskCompletion, false);
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeSaved", "Merge saved for {0} (restart to apply)."), MergeTarget), MessageTypeDefOf.TaskCompletion, false);
             MergeDraft.Clear();
             host.ResetGiverOrderDraft();
             MergeTargetScroll = 0f;
@@ -104,7 +104,7 @@ namespace OrderedWork
             Rect selectorRect = list.GetRect(UiSpacing.RowHeight);
             float selectorHalf = (selectorRect.width - UiSpacing.Small) * 0.5f;
             DrawWorkTypeSelector(new Rect(selectorRect.x, selectorRect.y, selectorHalf, UiSpacing.RowHeight),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Origin", "Origin: "), MergeOrigin, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Origin", "Origin: "), MergeOrigin, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SelectOrigin", "Select origin work type"), delegate(string defName)
                 {
                     MergeOrigin = defName;
                     MergeDraft.Clear();
@@ -116,7 +116,7 @@ namespace OrderedWork
                     }
                 });
             DrawWorkTypeSelector(new Rect(selectorRect.x + selectorHalf + UiSpacing.Small, selectorRect.y, selectorHalf, UiSpacing.RowHeight),
-                OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Target", "Target: "), MergeTarget, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.SelectTarget", "Select merge target"), delegate(string defName)
+                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Target", "Target: "), MergeTarget, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.SelectTarget", "Select merge target"), delegate(string defName)
                 {
                     MergeTarget = defName;
                     MergeDropIndex = -1;
@@ -132,9 +132,9 @@ namespace OrderedWork
             Rect headerRect = list.GetRect(UiSpacing.CompactRowHeight);
             float columnWidth = (headerRect.width - UiSpacing.MediumLarge) * 0.5f;
             Widgets.Label(new Rect(headerRect.x, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
-                string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
+                string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OriginGivers", "Origin givers ({0})"), originNames.Count));
             Widgets.Label(new Rect(headerRect.x + columnWidth + UiSpacing.MediumLarge, headerRect.y, columnWidth, UiSpacing.CompactRowHeight),
-                string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeDest", "Destination ({0} fixed + {1} incoming)"), existingTarget.Count, MergeDraft.Count));
+                string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeDest", "Destination ({0} fixed + {1} incoming)"), existingTarget.Count, MergeDraft.Count));
 
             Rect columnsRect = list.GetRect(SplitMergeColumnHeight);
             Rect left = new Rect(columnsRect.x, columnsRect.y, columnWidth, SplitMergeColumnHeight);
@@ -145,12 +145,12 @@ namespace OrderedWork
             DestArea = right;
             MergeDropIndex = -1;
 
-            DrawGiverColumn(left, originNames, draftSet, true, true, ref MergeOriginScroll, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.InMerge", "(in merge)"), 1);
+            DrawGiverColumn(left, originNames, draftSet, true, true, ref MergeOriginScroll, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.InMerge", "(in merge)"), 1);
             DrawMergeDestinationColumn(right, existingTarget, MergeDraft, ref MergeTargetScroll);
 
             if (DragSide == 2 && DragMergeMode && DragMoved && MergeDropIndex >= 0)
             {
-                list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.Drop", "Drop \"{0}\" at destination position {1}."), DragGiver, existingTarget.Count + MergeDropIndex + 1));
+                list.Label(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.Drop", "Drop \"{0}\" at destination position {1}."), DragGiver, existingTarget.Count + MergeDropIndex + 1));
             }
 
             Rect actionsRect = list.GetRect(30f);
@@ -161,15 +161,15 @@ namespace OrderedWork
 
             string? selectedWarning = MergeValidationWarning(false);
             string? allWarning = MergeValidationWarning(true);
-            if (UiButtonBar.Button(selectedRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeSelected", "Merge selected"), string.IsNullOrEmpty(selectedWarning), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeSelectedTip", "Move the selected origin Givers into the target.")))
+            if (UiButtonBar.Button(selectedRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeSelected", "Merge selected"), string.IsNullOrEmpty(selectedWarning), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeSelectedTip", "Move the selected origin Givers into the target.")))
             {
                 SafeSplitMergeAction(delegate { SaveMerge(MergeDraft); });
             }
-            if (UiButtonBar.Button(allRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeAll", "Merge all"), string.IsNullOrEmpty(allWarning), OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeAllTip", "Move every origin Giver into the target.")))
+            if (UiButtonBar.Button(allRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeAll", "Merge all"), string.IsNullOrEmpty(allWarning), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeAllTip", "Move every origin Giver into the target.")))
             {
                 SafeSplitMergeAction(delegate { SaveMerge(originNames); });
             }
-            if (UiButtonBar.Button(cancelRect, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), MergeDirty, OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
+            if (UiButtonBar.Button(cancelRect, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.CancelDraft", "Cancel draft"), MergeDirty, AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.CancelDraftTip", "Clear the unsaved draft only.")))
             {
                 MergeDraft.Clear();
                 MergeTargetScroll = 0f;
@@ -177,11 +177,11 @@ namespace OrderedWork
             }
             if (!string.IsNullOrEmpty(selectedWarning))
             {
-                DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningSelected", "Merge selected: {0}"), selectedWarning));
+                DrawInlineWarning(list, string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarningSelected", "Merge selected: {0}"), selectedWarning));
             }
             if (!string.IsNullOrEmpty(allWarning))
             {
-                DrawInlineWarning(list, string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarningAll", "Merge all: {0}"), allWarning));
+                DrawInlineWarning(list, string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarningAll", "Merge all: {0}"), allWarning));
             }
 
             HandleSplitMergeDrag();
@@ -194,42 +194,42 @@ namespace OrderedWork
         {
             if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(MergeOrigin) == null)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnSelectOrigin", "Select a valid origin work type.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnSelectOrigin", "Select a valid origin work type.");
             }
             if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(MergeTarget) == null)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnDifferentTarget", "Select a different target work type.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnDifferentTarget", "Select a different target work type.");
             }
             if (MergeTarget == MergeOrigin)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnTargetDifferent", "Target must be a different work type.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnTargetDifferent", "Target must be a different work type.");
             }
             List<WorkGiverDef> originGivers = GiversForWorkType(MergeOrigin);
             if (all)
             {
                 if (originGivers.Count == 0)
                 {
-                    return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnNoGivers", "Origin work type has no givers to move.");
+                    return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnNoGivers", "Origin work type has no givers to move.");
                 }
-                if (!OrderedWorkMod.Settings.allowEmptyOrigin)
+                if (!AbysmalOrderedWorkMod.Settings.allowEmptyOrigin)
                 {
-                    return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnMergeAllEmpty", "Merge all would leave the origin empty. Enable 'Allow empty origin' to confirm.");
+                    return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnMergeAllEmpty", "Merge all would leave the origin empty. Enable 'Allow empty origin' to confirm.");
                 }
                 return null;
             }
             if (MergeDraft.Count == 0)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnDragMerge", "Drag at least one origin giver into Merge destination.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnDragMerge", "Drag at least one origin giver into Merge destination.");
             }
-            if (!OrderedWorkMod.Settings.allowEmptyOrigin && MergeDraft.Count >= originGivers.Count)
+            if (!AbysmalOrderedWorkMod.Settings.allowEmptyOrigin && MergeDraft.Count >= originGivers.Count)
             {
-                return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty", "Merge selected would leave the origin empty. Enable 'Allow empty origin' to confirm.");
+                return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnMergeSelectedEmpty", "Merge selected would leave the origin empty. Enable 'Allow empty origin' to confirm.");
             }
             foreach (string giver in MergeDraft)
             {
                 if (!GiverBelongsTo(giver, MergeOrigin))
                 {
-                    return OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.WarnMergeGiversBelong", "Every merge giver must belong to the selected origin.");
+                    return AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.WarnMergeGiversBelong", "Every merge giver must belong to the selected origin.");
                 }
             }
             return null;

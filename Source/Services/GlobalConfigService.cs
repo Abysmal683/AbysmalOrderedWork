@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// RimWorld adapter for the full global config perfect copy (T11). Export
@@ -188,7 +188,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not read profile-defined WorkTypes "
+                Log.Warning("[Abysmal Ordered Work] Could not read profile-defined WorkTypes "
                     + "for global config validation: " + exception.Message);
             }
             return names;
@@ -215,8 +215,8 @@ namespace OrderedWork.Services
                         + VersionControl.CurrentMinor,
                     ActiveMods = ActiveModPackageIds()
                 },
-                Settings = CaptureSettings(OrderedWorkMod.Settings
-                    ?? new OrderedWorkSettings()),
+                Settings = CaptureSettings(AbysmalOrderedWorkMod.Settings
+                    ?? new AbysmalOrderedWorkSettings()),
                 Profiles = CaptureProfiles(),
                 EquipmentSets = EquipmentSetStore.LoadLibraryAll()
                     .Where(set => set != null)
@@ -245,7 +245,7 @@ namespace OrderedWork.Services
         {
             try
             {
-                OrderedWorkMod? mod = LoadedModManager.GetMod<OrderedWorkMod>();
+                AbysmalOrderedWorkMod? mod = LoadedModManager.GetMod<AbysmalOrderedWorkMod>();
                 if (mod != null && mod.Content != null
                     && mod.Content.ModMetaData != null)
                 {
@@ -254,7 +254,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not read the mod version for the "
+                Log.Warning("[Abysmal Ordered Work] Could not read the mod version for the "
                     + "global config export: " + exception.Message);
             }
             return "";
@@ -275,13 +275,13 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not list active mods for the "
+                Log.Warning("[Abysmal Ordered Work] Could not list active mods for the "
                     + "global config export: " + exception.Message);
             }
             return result;
         }
 
-        private static GlobalConfigSettingsData CaptureSettings(OrderedWorkSettings settings)
+        private static GlobalConfigSettingsData CaptureSettings(AbysmalOrderedWorkSettings settings)
         {
             GlobalConfigSettingsData data = new GlobalConfigSettingsData
             {
@@ -423,7 +423,7 @@ namespace OrderedWork.Services
 
         private static bool ApplySettingsSection(GlobalConfigSettingsData data)
         {
-            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings? settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null || data == null)
             {
                 return false;
@@ -577,12 +577,12 @@ namespace OrderedWork.Services
                 HourFocusService.OnFocusPlanningDisabled();
             }
             ScheduleTabMetrics.SetZoneSystemVisible(
-                OrderedWorkSettings.ZoneSystemEnabled);
+                AbysmalOrderedWorkSettings.ZoneSystemEnabled);
             if (previousZone != settings.zoneSystemEnabled
                 || previousSafeZone != settings.safeZoneModuleEnabled)
             {
                 SafeZoneService.ReconcileFeatureState();
-                if (OrderedWorkSettings.SafeZoneFeatureEnabled)
+                if (AbysmalOrderedWorkSettings.SafeZoneFeatureEnabled)
                 {
                     SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null);
                 }
@@ -617,7 +617,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not list profiles for the global "
+                Log.Warning("[Abysmal Ordered Work] Could not list profiles for the global "
                     + "config export: " + exception.Message);
             }
             if (names.Count == 0 || !names.Contains(data.ActiveProfile))
@@ -840,7 +840,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not apply the imported global "
+                Log.Warning("[Abysmal Ordered Work] Could not apply the imported global "
                     + "profiles: " + exception.Message);
                 return false;
             }
@@ -892,7 +892,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not apply the imported global "
+                Log.Warning("[Abysmal Ordered Work] Could not apply the imported global "
                     + "equipment sets: " + exception.Message);
                 return false;
             }
@@ -939,7 +939,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not apply the imported global "
+                Log.Warning("[Abysmal Ordered Work] Could not apply the imported global "
                     + "schedule presets: " + exception.Message);
                 return false;
             }
@@ -986,7 +986,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not apply the imported global "
+                Log.Warning("[Abysmal Ordered Work] Could not apply the imported global "
                     + "focus presets: " + exception.Message);
                 return false;
             }
@@ -1032,7 +1032,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.Warning("[Ordered Work] Could not apply the imported global "
+                Log.Warning("[Abysmal Ordered Work] Could not apply the imported global "
                     + "work presets: " + exception.Message);
                 return false;
             }
@@ -1108,14 +1108,14 @@ namespace OrderedWork.Services
             WorkTypeColorRegistry.Invalidate();
             WorkTypeTintRegistry.Invalidate();
             QualityColorRegistry.Invalidate();
-            LoadedModManager.GetMod<OrderedWorkMod>()?.NotifyGlobalConfigImported();
+            LoadedModManager.GetMod<AbysmalOrderedWorkMod>()?.NotifyGlobalConfigImported();
         }
 
         private static void LogFailure(string operation, string? errorCode,
             string? message)
         {
             string code = errorCode ?? "";
-            string text = "[Ordered Work] Global config " + operation
+            string text = "[Abysmal Ordered Work] Global config " + operation
                 + " failed (" + code + "): " + (message ?? "");
             if (code == GlobalConfigCode.MissingFile
                 || code == GlobalConfigCode.Unreadable

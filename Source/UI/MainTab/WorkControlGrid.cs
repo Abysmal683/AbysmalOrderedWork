@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using RimWorld;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Owns the matrix viewport, external bars and row loop. Row rendering and

@@ -1,29 +1,29 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {        private void DrawPawnSummary(Rect area)
         {
             WorkPanel.DrawBoldRowText(new Rect(area.x, area.y, area.width, 22f),
-                T("OrderedWork.Equipment.CurrentSummary", "Current summary"));
+                T("AbysmalOrderedWork.Equipment.CurrentSummary", "Current summary"));
             Rect list = new Rect(area.x, area.y + UiSpacing.RowHeight, area.width, Mathf.Max(0f, area.height - UiSpacing.RowHeight));
             List<EquipmentSummaryRow> summary = EquipmentSummaryBuilder.BuildActual(pawn);
             if (summary.Count == 0)
             {
-                Widgets.Label(list, T("OrderedWork.Equipment.NoSummary", "No passive benefits from current gear."));
+                Widgets.Label(list, T("AbysmalOrderedWork.Equipment.NoSummary", "No passive benefits from current gear."));
                 return;
             }
 

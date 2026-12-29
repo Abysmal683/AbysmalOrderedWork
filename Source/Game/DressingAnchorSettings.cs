@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Verse;
 
-namespace OrderedWork.Data
+namespace AbysmalOrderedWork.Data
 {
     public sealed class DressingAnchorSettings : IExposable
     {

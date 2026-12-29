@@ -1,7 +1,7 @@
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Pure layout rule for an add-worktype row (R19 S2, R24 S14): the worktype +

@@ -2,10 +2,10 @@ using System;
 using RimWorld;
 using UnityEngine;
 using Verse;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.UI.Layout;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Skill ordering filters on the shared picker standard (round 37 S44):
@@ -72,10 +72,10 @@ namespace OrderedWork.UI
         {
             return new[]
             {
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Level", "Level"),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Passion", "Passion"),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Mods", "Include mods"),
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Expertise", "Expertise (VSE)")
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Filter.Level", "Level"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Filter.Passion", "Passion"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Filter.Mods", "Include mods"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Filter.Expertise", "Expertise (VSE)")
             };
         }
 
@@ -84,7 +84,7 @@ namespace OrderedWork.UI
             windowDragPriority.Begin();
             Text.Font = GameFont.Small;
             UiPresetDialog.DrawFrame(inRect,
-                OrderedWork.Localization.OrderedWorkText.T("OrderedWork.Filter.Title", "Skill filters"),
+                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.Filter.Title", "Skill filters"),
                 null, out Rect content);
 
             bool oldLevel = level;
@@ -127,8 +127,8 @@ namespace OrderedWork.UI
                         if (!expertiseAvailable && i == 3)
                         {
                             TooltipHandler.TipRegion(row,
-                                OrderedWork.Localization.OrderedWorkText.T(
-                                    "OrderedWork.SkillFilter.ExpertiseUnavailable",
+                                AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.SkillFilter.ExpertiseUnavailable",
                                     "Expertise will be enabled when the VSE adapter is active."));
                         }
                     }

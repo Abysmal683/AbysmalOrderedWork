@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Localization;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Builds the equipment detail sections from stat categories. It reads defs and
@@ -70,29 +70,29 @@ namespace OrderedWork.UI
                 verb?.defaultProjectile?.projectile != null);
             if (ranged != null)
             {
-                lines.Add(T("OrderedWork.Equipment.Editor.WeaponRanged", "Ranged"));
+                lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponRanged", "Ranged"));
                 float rangeMultiplier = def.GetStatValueAbstract(
                     StatDefOf.RangedWeapon_RangeMultiplier);
-                lines.Add(T("OrderedWork.Equipment.Editor.WeaponRange", "Range ")
+                lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponRange", "Range ")
                     + (ranged.range * rangeMultiplier).ToString("0.#")
-                    + " · " + T("OrderedWork.Equipment.Editor.WeaponWarmup", "Warmup ")
+                    + " · " + T("AbysmalOrderedWork.Equipment.Editor.WeaponWarmup", "Warmup ")
                     + (ranged.warmupTime * def.GetStatValueAbstract(
                         StatDefOf.RangedWeapon_WarmupMultiplier)).ToString("0.00") + "s · "
-                    + T("OrderedWork.Equipment.Editor.WeaponCooldown", "Cooldown ")
+                    + T("AbysmalOrderedWork.Equipment.Editor.WeaponCooldown", "Cooldown ")
                     + def.GetStatValueAbstract(StatDefOf.RangedWeapon_Cooldown)
                         .ToString("0.00") + "s");
-                lines.Add(T("OrderedWork.Equipment.Editor.WeaponBurst", "Burst ") + ranged.burstShotCount
+                lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponBurst", "Burst ") + ranged.burstShotCount
                     + " / " + (ranged.ticksBetweenBurstShots / 60f).ToString("0.00") + "s");
                 ProjectileProperties? projectile = ranged.defaultProjectile?.projectile;
                 if (projectile != null && projectile.damageDef != null)
                 {
-                    lines.Add(T("OrderedWork.Equipment.Editor.WeaponDamage", "Damage ")
+                    lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponDamage", "Damage ")
                         + projectile.GetDamageAmount(null, null) + " ("
                         + (projectile.damageDef?.LabelCap.ToString() ?? "—") + ") · "
-                        + T("OrderedWork.Equipment.WeaponRangedArmorPen", "Blindaje") + " "
+                        + T("AbysmalOrderedWork.Equipment.WeaponRangedArmorPen", "Blindaje") + " "
                         + PreviewPenetration(projectile).ToStringPercent());
                 }
-                lines.Add(T("OrderedWork.Equipment.Editor.WeaponAccuracy", "Accuracy T ")
+                lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponAccuracy", "Accuracy T ")
                     + def.GetStatValueAbstract(StatDefOf.AccuracyTouch).ToStringPercent()
                     + " · S " + def.GetStatValueAbstract(StatDefOf.AccuracyShort).ToStringPercent()
                     + " · M " + def.GetStatValueAbstract(StatDefOf.AccuracyMedium).ToStringPercent()
@@ -105,13 +105,13 @@ namespace OrderedWork.UI
                 {
                     string capacities = string.Join("/", tool.capacities
                         .Select(capacity => capacity.LabelCap.ToString()));
-                    lines.Add(T("OrderedWork.Equipment.Editor.WeaponMelee", "Melee ")
+                    lines.Add(T("AbysmalOrderedWork.Equipment.Editor.WeaponMelee", "Melee ")
                         + tool.LabelCap + " (" + capacities + ")"
-                        + " · " + T("OrderedWork.Equipment.Editor.WeaponDamage", "Damage ")
+                        + " · " + T("AbysmalOrderedWork.Equipment.Editor.WeaponDamage", "Damage ")
                         + tool.power.ToString("0.#")
-                        + " · " + T("OrderedWork.Equipment.WeaponCaCArmorPen", "Pen. CaC") + " "
+                        + " · " + T("AbysmalOrderedWork.Equipment.WeaponCaCArmorPen", "Pen. CaC") + " "
                         + WeaponComparer.MeleeToolPenetration(tool).ToStringPercent() + " · "
-                        + T("OrderedWork.Equipment.Editor.WeaponCooldown", "Cooldown ")
+                        + T("AbysmalOrderedWork.Equipment.Editor.WeaponCooldown", "Cooldown ")
                         + tool.cooldownTime.ToString("0.00") + "s");
                 }
             }
@@ -233,22 +233,22 @@ namespace OrderedWork.UI
             if (def.HasComp(typeof(CompQuality)))
             {
                 Add(map, StatCategoryDefOf.BasicsImportant,
-                    T("OrderedWork.Equipment.Metadata.Quality", "Quality"),
+                    T("AbysmalOrderedWork.Equipment.Metadata.Quality", "Quality"),
                     quality.GetLabel().CapitalizeFirst(), 99999, quality);
             }
             if (def.MadeFromStuff)
             {
                 Add(map, StatCategoryDefOf.BasicsImportant,
-                    T("OrderedWork.Equipment.Metadata.Material", "Material"),
-                    stuff?.LabelCap.ToString() ?? T("OrderedWork.Equipment.Metadata.NoMaterial", "none"), 99998);
+                    T("AbysmalOrderedWork.Equipment.Metadata.Material", "Material"),
+                    stuff?.LabelCap.ToString() ?? T("AbysmalOrderedWork.Equipment.Metadata.NoMaterial", "none"), 99998);
             }
             if (def.IsApparel && def.apparel != null)
             {
                 Add(map, StatCategoryDefOf.Apparel,
-                    T("OrderedWork.Equipment.Metadata.Layers", "Layers"),
+                    T("AbysmalOrderedWork.Equipment.Metadata.Layers", "Layers"),
                     string.Join(", ", def.apparel.layers.Select(layer => layer.LabelCap.ToString())), 99999);
                 Add(map, StatCategoryDefOf.Apparel,
-                    T("OrderedWork.Equipment.Metadata.BodyParts", "Body parts"),
+                    T("AbysmalOrderedWork.Equipment.Metadata.BodyParts", "Body parts"),
                     string.Join(", ", def.apparel.bodyPartGroups.Select(group => group.LabelCap.ToString())), 99998);
             }
         }
@@ -281,7 +281,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

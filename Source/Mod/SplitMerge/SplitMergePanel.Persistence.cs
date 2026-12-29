@@ -1,8 +1,8 @@
-using OrderedWork.Config;
+using AbysmalOrderedWork.Config;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     internal sealed partial class SplitMergePanel
     {
@@ -15,7 +15,7 @@ namespace OrderedWork
                 return;
             }
             host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeReverted",
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.MergeReverted",
                 "Merge reverted for {0}."), defName), MessageTypeDefOf.TaskCompletion, false);
             mergePendingRevert = "";
         }
@@ -29,7 +29,7 @@ namespace OrderedWork
                 return;
             }
             host.CommitProfile(profile);
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.OrderReverted",
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.SplitMerge.OrderReverted",
                 "Giver order restored for {0}."), defName), MessageTypeDefOf.TaskCompletion, false);
             orderPendingRevert = "";
         }

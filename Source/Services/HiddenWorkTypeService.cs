@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using OrderedWork.Config;
+using AbysmalOrderedWork.Config;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Hidden WorkTypes are a fixed priority layer above the normal work order.
@@ -54,7 +54,7 @@ namespace OrderedWork.Services
             }
             catch (Exception exception)
             {
-                Log.WarningOnce("[Ordered Work] Hidden WorkType cache refresh failed: " + exception.Message, 817232);
+                Log.WarningOnce("[Abysmal Ordered Work] Hidden WorkType cache refresh failed: " + exception.Message, 817232);
             }
         }
 

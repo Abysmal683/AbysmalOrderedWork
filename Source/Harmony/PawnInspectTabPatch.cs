@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using OrderedWork.UI;
+using AbysmalOrderedWork.UI;
 using Verse;
 
-namespace OrderedWork.Patches
+namespace AbysmalOrderedWork.Patches
 {
     /// <summary>
     /// Adds the Perfil tab to the pawn inspect pane. Only a postfix appends the

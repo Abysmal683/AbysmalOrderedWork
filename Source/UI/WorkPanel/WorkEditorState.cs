@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Mutable per-pawn Work editor state, separate from layout and widgets.

@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -18,18 +18,18 @@ namespace OrderedWork.UI
             string tooltip = def == null
                 ? defName
                 : def.LabelCap + "\n\n" + def.description;
-            tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity") + ": " + group.Count;
-            return tooltip + "\n\n" + T("OrderedWork.Equipment.Editor.AddedActions",
+            tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Quantity", "Quantity") + ": " + group.Count;
+            return tooltip + "\n\n" + T("AbysmalOrderedWork.Equipment.Editor.AddedActions",
                 "Left-click pin; drag ≡ to reorder; right-click or double-click remove.");
         }
 
         private void DrawInventoryCandidates(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                T("OrderedWork.Equipment.Editor.InventoryCandidates", "Choose inventory item"));
+                T("AbysmalOrderedWork.Equipment.Editor.InventoryCandidates", "Choose inventory item"));
             Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             inventorySearch = UiSearchField.Draw(searchRect, inventorySearch,
-                T("OrderedWork.Equipment.Editor.InventorySearchTip", "Search inventory items."));
+                T("AbysmalOrderedWork.Equipment.Editor.InventorySearchTip", "Search inventory items."));
             float filterTop = area.y + 50f;
             InventoryGroup? targetGroup = ResolveSelectedInventoryGroup();
             bool handGroup = targetGroup?.EquipInHand == true;
@@ -104,13 +104,13 @@ namespace OrderedWork.UI
                 : def.LabelCap + "\n\n" + def.description;
             if (group != null)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity")
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Quantity", "Quantity")
                     + ": " + group.Count;
                 if (group.EquipInHand)
                 {
-                    tooltip += "\n" + T("OrderedWork.Equipment.Editor.GroupHandLabel", "Hand group");
+                    tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.GroupHandLabel", "Hand group");
                 }
-                tooltip += "\n" + T("OrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":";
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Editor.Alternatives", "Alternatives") + ":";
                 foreach (InventoryAlternative alternative in group.Alternatives
                     .Where(value => value != null)
                     .OrderBy(value => value.Priority))
@@ -126,16 +126,16 @@ namespace OrderedWork.UI
                         string.Equals(alternative.DefName, defName, StringComparison.Ordinal)));
                 if (found != null)
                 {
-                    tooltip += "\n" + T("OrderedWork.Equipment.Quantity", "Quantity")
+                    tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Quantity", "Quantity")
                         + ": " + found.Count;
                 }
             }
             return tooltip + "\n\n" + (group != null
-                ? T("OrderedWork.Equipment.Editor.OpenGroupTip",
+                ? T("AbysmalOrderedWork.Equipment.Editor.OpenGroupTip",
                     "Click to open the group and edit its alternatives.")
-                    + "\n" + T("OrderedWork.Equipment.Editor.GroupCellActions",
+                    + "\n" + T("AbysmalOrderedWork.Equipment.Editor.GroupCellActions",
                         "Double-click toggles primary; right-click opens actions.")
-                : T("OrderedWork.Equipment.Editor.InventoryTooltip",
+                : T("AbysmalOrderedWork.Equipment.Editor.InventoryTooltip",
                     "Left-click select; double-click or right-click add."));
         }
 
@@ -151,11 +151,11 @@ namespace OrderedWork.UI
                 string.Equals(value.DefName, defName, StringComparison.Ordinal));
             if (row == null || (!row.Disabled && !row.Extra))
             {
-                return T("OrderedWork.Equipment.GroupState.Default", "default");
+                return T("AbysmalOrderedWork.Equipment.GroupState.Default", "default");
             }
             return row.Disabled
-                ? T("OrderedWork.Equipment.GroupState.Disabled", "disabled")
-                : T("OrderedWork.Equipment.GroupState.Extra", "extra");
+                ? T("AbysmalOrderedWork.Equipment.GroupState.Disabled", "disabled")
+                : T("AbysmalOrderedWork.Equipment.GroupState.Extra", "extra");
         }
 
         /// <summary>

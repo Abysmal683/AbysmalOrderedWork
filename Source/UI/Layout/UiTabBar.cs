@@ -1,9 +1,9 @@
 using System;
-using OrderedWork.UI;
+using AbysmalOrderedWork.UI;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Tab strip whose body starts at the same Y as the native TabDrawer base.

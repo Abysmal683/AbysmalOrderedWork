@@ -1,12 +1,12 @@
 using System;
 using System.Reflection;
 using HarmonyLib;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     /// <summary>
     /// Optional compatibility guard: while the player has an explicit manual
@@ -46,18 +46,18 @@ namespace OrderedWork.Harmony
             if (SimpleSidearmsCompat.ShouldYieldPrimaryToSidearms(pawn))
             {
                 // Sidearms owns the hand while compatibility is enabled, even
-                // when Ordered Work still displays a primary requirement.
+                // when Abysmal Ordered Work still displays a primary requirement.
                 return true;
             }
-            PawnWorkOrder? entry = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+            PawnWorkOrder? entry = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
             string? locked = PrimaryEquipmentPolicy.LockedDefName(entry);
             if (locked == null)
             {
                 return true;
             }
-            OrderedWorkMod.DebugLog("[OrderedWork][SidearmLock] skip auto switch pawn="
+            AbysmalOrderedWorkMod.DebugLog("[AbysmalOrderedWork][SidearmLock] skip auto switch pawn="
                 + pawn.LabelShort + " current=" + (pawn.equipment?.Primary?.def?.defName ?? "-")
-                + " locked=" + locked, OrderedWorkLogCategory.Equipment);
+                + " locked=" + locked, AbysmalOrderedWorkLogCategory.Equipment);
             return false;
         }
     }

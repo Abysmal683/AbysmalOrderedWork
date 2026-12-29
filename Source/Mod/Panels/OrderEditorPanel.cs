@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Config;
-using OrderedWork.UI;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.UI;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork
+namespace AbysmalOrderedWork
 {
     /// <summary>
     /// Giver-order draft and diff. The host owns profile selection and shared status.
@@ -32,7 +32,7 @@ namespace OrderedWork
             scroll = 0f;
         }
 
-        internal void Draw(Listing_Standard list, OrderedWorkMod host, string activeProfile,
+        internal void Draw(Listing_Standard list, AbysmalOrderedWorkMod host, string activeProfile,
             Func<string> getSelected, Action<string> setSelected, Action<string> setStatus)
         {
             string selected = getSelected();
@@ -45,13 +45,13 @@ namespace OrderedWork
             WorkConfigProfile? reference = WorkConfigStore.LoadReference();
             if (active == null || active.Profile == null || string.IsNullOrEmpty(selected))
             {
-                list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.SelectPrompt", "Choose a WorkType below to compare its giver order."));
+                list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.SelectPrompt", "Choose a WorkType below to compare its giver order."));
                 return;
             }
             WorkTypeConfig? current;
             if (!active.Profile.WorkTypes.TryGetValue(selected, out current) || current == null)
             {
-                list.Label(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.NotInProfile", "Selected WorkType is not in the active profile."));
+                list.Label(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.NotInProfile", "Selected WorkType is not in the active profile."));
                 return;
             }
             if (!initialized || draftType != selected)
@@ -65,7 +65,7 @@ namespace OrderedWork
 
             List<string> referenceGivers = initial.Count > 0 ? new List<string>(initial) : draft.ToList();
             string workLabel = DefDatabase<WorkTypeDef>.GetNamedSilentFail(selected)?.labelShort ?? selected;
-            list.Label(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Header",
+            list.Label(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Header",
                 "Giver order — {0}: origin = reference, destination = draft."), workLabel));
 
             host.BeginReorderDragFrame();
@@ -92,8 +92,8 @@ namespace OrderedWork
                         viewport.height);
                     Widgets.DrawBoxSolid(left, UiColors.ColumnBackground);
                     Widgets.DrawBoxSolid(right, UiColors.ColumnBackground);
-                    Widgets.Label(new Rect(left.x, columns.y, left.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Origin", "Origin (last applied)"));
-                    Widgets.Label(new Rect(right.x, columns.y, right.width, 22f), OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Destination", "Destination (current)"));
+                    Widgets.Label(new Rect(left.x, columns.y, left.width, 22f), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Origin", "Origin (last applied)"));
+                    Widgets.Label(new Rect(right.x, columns.y, right.width, 22f), AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Destination", "Destination (current)"));
 
                     float viewTop = scrollVector.y;
                     float viewBottom = scrollVector.y + viewport.height;
@@ -139,7 +139,7 @@ namespace OrderedWork
                                 Rect row = new Rect(rightX, y, columnWidth, 22f);
                                 UiZebra.Draw(row, i);
                                 bool dragging = host.IsReorderDragging(5);
-                                OrderedWorkMod.DrawReorderRowSurface(row, RowLabel(i),
+                                AbysmalOrderedWorkMod.DrawReorderRowSurface(row, RowLabel(i),
                                     !dragging && Mouse.IsOver(row), false);
                                 host.HandleReorderRowInput(5, i, draft[i], row);
                                 if (!bodyMode && host.IsReorderDragging(5) && host.ReorderTargetIndex(5) == i)
@@ -174,7 +174,7 @@ namespace OrderedWork
                             new Vector2(0f, UiSpacing.ControlHeight),
                             delegate(Rect card)
                             {
-                                OrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
+                                AbysmalOrderedWorkMod.DrawReorderRowSurface(card, previewLabel, false, true);
                             });
                     }
                 });
@@ -185,10 +185,10 @@ namespace OrderedWork
             int action = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Apply", "Apply giver order"),
+                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Apply", "Apply giver order"),
                     null, changed, null, 138f),
                 UiPresetDialog.Button(
-                    OrderedWorkMod.ConfigText("OrderedWork.Config.Order.Cancel", "Cancel giver order"),
+                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Order.Cancel", "Cancel giver order"),
                     null, changed, null, 138f)
             });
             if (action == 0)
@@ -222,7 +222,7 @@ namespace OrderedWork
             draft.Insert(to, value);
         }
 
-        private void Apply(OrderedWorkMod host, WorkConfigProfile profile, string selected, Action<string> setStatus)
+        private void Apply(AbysmalOrderedWorkMod host, WorkConfigProfile profile, string selected, Action<string> setStatus)
         {
             if (profile == null || string.IsNullOrEmpty(selected)
                 || !profile.WorkTypes.TryGetValue(selected, out WorkTypeConfig? current)
@@ -241,9 +241,9 @@ namespace OrderedWork
             }
             current.Givers = current.Givers.OrderBy(g => g.Order).ToList();
             host.CommitProfile(profile);
-            setStatus(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.GiverOrder.Applied",
+            setStatus(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.GiverOrder.Applied",
                 "Giver order for {0} applied."), selected));
-            Messages.Message(string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.GiverOrder.Saved",
+            Messages.Message(string.Format(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.GiverOrder.Saved",
                 "Giver order saved for {0}."), selected), MessageTypeDefOf.TaskCompletion, false);
             initialized = false;
         }

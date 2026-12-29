@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Session-only clipboard for a pawn's complete 24-hour vanilla timetable.

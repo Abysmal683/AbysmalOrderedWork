@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Jobs;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Jobs;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Releases inventory rows that the current equipment plan does not require.
@@ -23,7 +23,7 @@ namespace OrderedWork.Services
         private sealed class Throttle
         {
             public int NextAttemptTick;
-            public OrderedWorkLogThrottle SummaryLog = new OrderedWorkLogThrottle();
+            public AbysmalOrderedWorkLogThrottle SummaryLog = new AbysmalOrderedWorkLogThrottle();
         }
 
         private static readonly ConditionalWeakTable<Pawn, Throttle> throttles =
@@ -177,12 +177,12 @@ namespace OrderedWork.Services
             int workTypeItems = items.Count(item =>
                 item?.def != null && workTypeDefs.Contains(item.def.defName));
             string release = stationDrop ? "anchor" : "pawn";
-            string summaryKey = "OrderedWork|" + items.Count + "|" + workTypeItems
+            string summaryKey = "AbysmalOrderedWork|" + items.Count + "|" + workTypeItems
                 + "|" + release
                 + (stationDrop ? "|" + dropCell.x + "," + dropCell.z : "");
             LogSummary(pawn, summaryKey,
                 "[InventoryCleanup] pawn=" + pawn.LabelShort
-                + " mode=OrderedWork items=" + items.Count
+                + " mode=AbysmalOrderedWork items=" + items.Count
                 + " workTypeItems=" + workTypeItems
                 + " release=" + release
                 + (stationDrop

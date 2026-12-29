@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>
     /// Drops the selected surplus inventory stacks locally, either at the

@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using OrderedWork.Core;
-using OrderedWork.Data;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Services;
 using Verse;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     /// <summary>
     /// Equipment-set storage facade. During a loaded game all normal operations
-    /// read/write the save-local container in OrderedWorkGameComponent; without a
+    /// read/write the save-local container in AbysmalOrderedWorkGameComponent; without a
     /// loaded game (menu/tests) they preserve the original global library behavior.
     /// The global library folder/files stay available only through the explicit
     /// *Library methods (migration, export/import backend).
@@ -199,7 +199,7 @@ namespace OrderedWork.Config
 
         public static bool Delete(string id)
         {
-            OrderedWorkGameComponent? component = LoadedComponent();
+            AbysmalOrderedWorkGameComponent? component = LoadedComponent();
             if (component != null)
             {
                 bool deleted = component.DeleteLocalEquipmentSet(id);
@@ -276,7 +276,7 @@ namespace OrderedWork.Config
 
         private static bool TryGetLocalConfig(out SaveEquipmentConfig config)
         {
-            OrderedWorkGameComponent? component = LoadedComponent();
+            AbysmalOrderedWorkGameComponent? component = LoadedComponent();
             if (component == null)
             {
                 config = null!;
@@ -286,17 +286,17 @@ namespace OrderedWork.Config
             return true;
         }
 
-        private static OrderedWorkGameComponent? LoadedComponent()
+        private static AbysmalOrderedWorkGameComponent? LoadedComponent()
         {
             if (Current.Game == null)
             {
                 return null;
             }
-            OrderedWorkGameComponent? component =
-                Current.Game.GetComponent<OrderedWorkGameComponent>();
+            AbysmalOrderedWorkGameComponent? component =
+                Current.Game.GetComponent<AbysmalOrderedWorkGameComponent>();
             if (component == null)
             {
-                component = OrderedWorkGameComponent.GetOrCreate();
+                component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             }
             return component;
         }

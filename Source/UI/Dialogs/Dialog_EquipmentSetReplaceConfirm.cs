@@ -1,11 +1,11 @@
 using System;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Destructive modal confirmation for Import & Replace: names the local
@@ -89,15 +89,15 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(
                     updateGlobal
-                        ? OrderedWorkText.T(
-                            "OrderedWork.Equipment.Export.UpdateGlobalConfirmButton",
+                        ? AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmButton",
                             "Update global")
-                        : OrderedWorkText.T(
-                            "OrderedWork.Equipment.Import.ReplaceConfirmButton",
+                        : AbysmalOrderedWorkText.T(
+                            "AbysmalOrderedWork.Equipment.Import.ReplaceConfirmButton",
                             "Replace content"),
                     null, true, UiColors.ConfirmDanger, 128f)
             });
@@ -121,11 +121,11 @@ namespace OrderedWork.UI
         private string Title()
         {
             return updateGlobal
-                ? OrderedWorkText.T(
-                    "OrderedWork.Equipment.Export.UpdateGlobalConfirmTitle",
+                ? AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmTitle",
                     "Update global tag")
-                : OrderedWorkText.T(
-                    "OrderedWork.Equipment.Import.ReplaceConfirmTitle",
+                : AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Import.ReplaceConfirmTitle",
                     "Replace local tag content");
         }
 
@@ -133,13 +133,13 @@ namespace OrderedWork.UI
         {
             if (updateGlobal)
             {
-                return string.Format(OrderedWorkText.T(
-                    "OrderedWork.Equipment.Export.UpdateGlobalConfirmMessage",
+                return string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.Equipment.Export.UpdateGlobalConfirmMessage",
                     "Replace the content of global tag \"{0}\" with the current equipment set? The global tag keeps its name and id, and the current save is not changed."),
                     targetName);
             }
-            return string.Format(OrderedWorkText.T(
-                "OrderedWork.Equipment.Import.ReplaceConfirmMessage",
+            return string.Format(AbysmalOrderedWorkText.T(
+                "AbysmalOrderedWork.Equipment.Import.ReplaceConfirmMessage",
                 "Replace the content of local tag \"{0}\" with the content of global tag \"{1}\"? The local tag keeps its name and id. Pawns and WorkTypes linked to it will resolve the imported content immediately."),
                 targetName, sourceName);
         }

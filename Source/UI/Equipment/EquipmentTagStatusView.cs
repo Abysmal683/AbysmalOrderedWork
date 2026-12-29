@@ -1,11 +1,11 @@
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>Presentation-only mapping for the tag status used by set rows.</summary>
     public static class EquipmentTagStatusView
@@ -31,15 +31,15 @@ namespace OrderedWork.UI
             switch (Aggregate(state))
             {
                 case EquipmentTagStatus.Complete:
-                    return " · " + OrderedWorkText.T("OrderedWork.Equipment.TagStatus.Complete", "Complete");
+                    return " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TagStatus.Complete", "Complete");
                 case EquipmentTagStatus.Contributing:
-                    return " · " + OrderedWorkText.T("OrderedWork.Equipment.TagStatus.Contributing", "Contributing");
+                    return " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TagStatus.Contributing", "Contributing");
                 case EquipmentTagStatus.Pending:
-                    return " · " + OrderedWorkText.T("OrderedWork.Equipment.TagStatus.Pending", "Pending");
+                    return " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TagStatus.Pending", "Pending");
                 case EquipmentTagStatus.Paused:
-                    return " · " + OrderedWorkText.T("OrderedWork.Equipment.TagStatus.Paused", "Paused");
+                    return " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TagStatus.Paused", "Paused");
                 default:
-                    return " · " + OrderedWorkText.T("OrderedWork.Equipment.TagStatus.Inactive", "Inactive");
+                    return " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.TagStatus.Inactive", "Inactive");
             }
         }
 
@@ -75,9 +75,9 @@ namespace OrderedWork.UI
             float x = row.xMax - (size * UiSpacing.Micro + gap + UiSpacing.Pad);
             float y = row.y + (row.height - size) * 0.5f;
             DrawLamp(new Rect(x, y, size, size), apparel,
-                T("OrderedWork.Equipment.Lamp.ApparelShort", "A"));
+                T("AbysmalOrderedWork.Equipment.Lamp.ApparelShort", "A"));
             DrawLamp(new Rect(x + size + gap, y, size, size), supplies,
-                T("OrderedWork.Equipment.Lamp.PrimaryInventoryShort", "P"));
+                T("AbysmalOrderedWork.Equipment.Lamp.PrimaryInventoryShort", "P"));
 
             TooltipHandler.TipRegion(row, BuildTooltip(state, apparel, supplies));
         }
@@ -85,30 +85,30 @@ namespace OrderedWork.UI
         private static string BuildTooltip(EquipmentTagState state,
             EquipmentTagStatus apparel, EquipmentTagStatus supplies)
         {
-            string result = T("OrderedWork.Equipment.TagTooltip.Overall", "Overall") + ": "
+            string result = T("AbysmalOrderedWork.Equipment.TagTooltip.Overall", "Overall") + ": "
                 + StatusText(Aggregate(state));
-            result += "\n" + T("OrderedWork.Equipment.Lamp.Apparel", "Apparel") + ": "
+            result += "\n" + T("AbysmalOrderedWork.Equipment.Lamp.Apparel", "Apparel") + ": "
                 + StatusText(apparel);
             if (state.DesiredCells > 0)
             {
-                result += " (" + T("OrderedWork.Equipment.TagTooltip.Cells", "cells") + " "
+                result += " (" + T("AbysmalOrderedWork.Equipment.TagTooltip.Cells", "cells") + " "
                     + (state.WornCells + state.ForcedCells) + "/" + state.DesiredCells + ")";
             }
-            result += "\n" + T("OrderedWork.Equipment.Lamp.PrimaryInventory",
+            result += "\n" + T("AbysmalOrderedWork.Equipment.Lamp.PrimaryInventory",
                 "Primary + inventory") + ": " + StatusText(supplies);
             if (state.ForcedCells > 0)
             {
-                result += "\n" + T("OrderedWork.Equipment.TagTooltip.Forced",
+                result += "\n" + T("AbysmalOrderedWork.Equipment.TagTooltip.Forced",
                     "Forced cells") + ": " + state.ForcedCells;
             }
             if (state.PendingCells > 0)
             {
-                result += "\n" + T("OrderedWork.Equipment.TagTooltip.Pending",
+                result += "\n" + T("AbysmalOrderedWork.Equipment.TagTooltip.Pending",
                     "Pending cells") + ": " + state.PendingCells;
             }
             if (state.BlockedCells > 0)
             {
-                result += "\n" + T("OrderedWork.Equipment.TagTooltip.Blocked",
+                result += "\n" + T("AbysmalOrderedWork.Equipment.TagTooltip.Blocked",
                     "Blocked cells") + ": " + state.BlockedCells;
             }
             return result;
@@ -142,7 +142,7 @@ namespace OrderedWork.UI
 
         private static string StatusText(EquipmentTagStatus status)
         {
-            return T("OrderedWork.Equipment.TagStatus." + status, status.ToString());
+            return T("AbysmalOrderedWork.Equipment.TagStatus." + status, status.ToString());
         }
 
         private static EquipmentTagStatus LampStatus(EquipmentTagCoverage coverage,
@@ -182,7 +182,7 @@ namespace OrderedWork.UI
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

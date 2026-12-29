@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 using Verse.AI;
 
-namespace OrderedWork.Jobs
+namespace AbysmalOrderedWork.Jobs
 {
     /// <summary>
     /// Deferred equipment plan. Shift-click queues this intent, so the concrete
@@ -38,7 +38,7 @@ namespace OrderedWork.Jobs
             {
                 pawn.jobs.jobQueue.EnqueueFirst(jobs[i], JobTag.Misc);
             }
-            EquipmentDiagnostics.Log("[OrderedWork][EquipIntent] " + pawn.LabelShort
+            EquipmentDiagnostics.Log("[AbysmalOrderedWork][EquipIntent] " + pawn.LabelShort
                 + " replanned " + jobs.Count + " job(s) at execution.");
             EndJobWith(JobCondition.Succeeded);
         }

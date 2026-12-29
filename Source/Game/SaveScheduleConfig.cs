@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using Verse;
 
-namespace OrderedWork.Data
+namespace AbysmalOrderedWork.Data
 {
     /// <summary>
     /// Scribe adapter for the additive per-save scheduler configuration block

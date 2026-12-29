@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Practical editor for one global scheduler preset: exact validated name plus
@@ -56,7 +56,7 @@ namespace OrderedWork.UI
                 : new SchedulePresetData
                 {
                     Name = SchedulePresetNaming.UniqueName(
-                        OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.NewDefaultName",
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.NewDefaultName",
                             "New schedule"), existingNames)
                 };
             name = data.Name ?? "";
@@ -137,11 +137,11 @@ namespace OrderedWork.UI
 
             Text.Font = GameFont.Small;
             string title = isNew
-                ? OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.NewTitle",
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.NewTitle",
                     "New global schedule preset")
-                : OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Title",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.Title",
                     "Edit global schedule preset");
-            string hint = OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Hint",
+            string hint = AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.Hint",
                 "Choose an assignment brush, then click or drag over hours to paint. Right click resets an hour to Anything.");
             UiPresetDialog.DrawFrame(inRect, title, hint, out Rect content);
 
@@ -149,7 +149,7 @@ namespace OrderedWork.UI
                 PresetDialogMetrics.SaveRowHeight);
             string previousName = name;
             UiPresetDialog.DrawNameField(nameRow, ref name,
-                OrderedWorkText.T("OrderedWork.Schedule.NameLabel", "Name"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.NameLabel", "Name"),
                 PresetDialogMetrics.LabelColumnWidth, hint,
                 invalid: !state.IsValid);
             if (!string.Equals(previousName, name, StringComparison.Ordinal))
@@ -160,7 +160,7 @@ namespace OrderedWork.UI
             if (!state.IsValid)
             {
                 error = UiNameField.ErrorMessage(state,
-                    OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.NameConflict",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Transfer.Error.NameConflict",
                         "A global schedule preset with that name already exists."));
             }
 
@@ -191,12 +191,12 @@ namespace OrderedWork.UI
                 PresetDialogMetrics.ActionRowHeight);
 
             float saveWidth = UiPresetDialog.MeasureActionButtonWidth(
-                OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                 PresetDialogMetrics.FooterButtonWidth, 160f);
             int clicked = UiPresetDialog.DrawActionRow(actionRow, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Save", "Save"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Save", "Save"),
                     null, state.IsValid, null, saveWidth)
             });
             if (clicked == 0)
@@ -210,10 +210,10 @@ namespace OrderedWork.UI
             TimeAssignmentDef? selected = brush.Selected;
             string selectedLabel = selected != null
                 ? selected.LabelCap.ToString()
-                : OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickEmpty",
+                : AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.PickEmpty",
                     "No time assignment defs.");
-            string brushLabel = string.Format(OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Editor.Brush", "Brush: {0}"),
+            string brushLabel = string.Format(AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Editor.Brush", "Brush: {0}"),
                 selectedLabel);
             float swatch = UiSpacing.IconSmall;
             Rect swatchRect = new Rect(area.x, area.y + (area.height - swatch) * 0.5f,
@@ -226,7 +226,7 @@ namespace OrderedWork.UI
             Rect buttonRect = new Rect(area.x + swatch + UiSpacing.Pad, area.y,
                 Mathf.Max(0f, buttonWidth - swatch - UiSpacing.Pad), area.height);
             if (UiButtonBar.ButtonEllipsis(buttonRect, brushLabel, selected != null,
-                OrderedWorkText.T("OrderedWork.Schedule.BrushTip",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.BrushTip",
                     "Active schedule brush. Click or drag over a cell to paint this assignment.")))
             {
                 OpenBrushPicker();
@@ -277,14 +277,14 @@ namespace OrderedWork.UI
                             string shown = def != null
                                 ? def.LabelCap.ToString()
                                 : (raw.Length > 0 ? raw : "—");
-                            string tooltip = string.Format(OrderedWorkText.T(
-                                    "OrderedWork.GlobalSchedule.Editor.RowTip",
+                            string tooltip = string.Format(AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.GlobalSchedule.Editor.RowTip",
                                     "Hour {0}: {1}. Left click paints the brush; right click resets to the default assignment."),
                                 hour.ToString("00") + ":00", shown);
                             if (raw.Length > 0 && def == null)
                             {
-                                tooltip += "\n" + string.Format(OrderedWorkText.T(
-                                    "OrderedWork.GlobalSchedule.Editor.MissingDef",
+                                tooltip += "\n" + string.Format(AbysmalOrderedWorkText.T(
+                                    "AbysmalOrderedWork.GlobalSchedule.Editor.MissingDef",
                                     "Missing TimeAssignmentDef kept as text: {0}"), raw);
                             }
                             TooltipHandler.TipRegion(cell, tooltip);
@@ -306,7 +306,7 @@ namespace OrderedWork.UI
         private void OpenBrushPicker()
         {
             Find.WindowStack.Add(new Dialog_GlobalScheduleAssignmentPicker(
-                OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickTitle",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.PickTitle",
                     "Choose time assignment"),
                 brush.Selected != null ? brush.Selected.defName : "",
                 delegate(string defName)
@@ -336,7 +336,7 @@ namespace OrderedWork.UI
         {
             RefreshValidation();
             string message = UiNameField.ErrorMessage(state,
-                OrderedWorkText.T("OrderedWork.Schedule.Transfer.Error.NameConflict",
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Schedule.Transfer.Error.NameConflict",
                     "A global schedule preset with that name already exists."));
             error = message;
             UiNameField.ShowTemporaryNameError(message);
@@ -369,9 +369,9 @@ namespace OrderedWork.UI
                 Messages.Message(warning, MessageTypeDefOf.TaskCompletion, false);
             }
             Messages.Message(string.Format(isNew
-                    ? OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Created",
+                    ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.Created",
                         "Saved global schedule preset \"{0}\".")
-                    : OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.Saved",
+                    : AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.Saved",
                         "Saved global schedule preset \"{0}\"."),
                     result.GlobalName), MessageTypeDefOf.TaskCompletion, false);
             Close();
@@ -479,13 +479,13 @@ namespace OrderedWork.UI
             if (options.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    OrderedWorkText.T("OrderedWork.GlobalSchedule.Editor.PickEmpty",
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.GlobalSchedule.Editor.PickEmpty",
                         "No time assignment defs."));
             }
             else
             {
-                string hint = OrderedWorkText.T(
-                    "OrderedWork.GlobalSchedule.Editor.PickHint",
+                string hint = AbysmalOrderedWorkText.T(
+                    "AbysmalOrderedWork.GlobalSchedule.Editor.PickHint",
                     "Click a row to choose the brush.");
                 UiScrollPane.Draw(listRect, ref scroll,
                     Mathf.Max(listRect.height,

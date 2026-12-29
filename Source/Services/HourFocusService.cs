@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Data;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Data;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     /// <summary>
     /// Applies the temporary per-hour focus overlay at hour boundaries only. The
@@ -41,7 +41,7 @@ namespace OrderedWork.Services
 
         public static void OnHourBoundary()
         {
-            if (!OrderedWorkSettings.FocusPlanningEnabled)
+            if (!AbysmalOrderedWorkSettings.FocusPlanningEnabled)
             {
                 RestoreActiveFocus();
                 return;
@@ -51,7 +51,7 @@ namespace OrderedWork.Services
                 return;
             }
 
-            OrderedWorkGameComponent component = OrderedWorkGameComponent.GetOrCreate();
+            AbysmalOrderedWorkGameComponent component = AbysmalOrderedWorkGameComponent.GetOrCreate();
             if (component == null)
             {
                 return;
@@ -74,7 +74,7 @@ namespace OrderedWork.Services
             }
         }
 
-        private static void ApplyPawn(OrderedWorkGameComponent component, Pawn pawn, Map map)
+        private static void ApplyPawn(AbysmalOrderedWorkGameComponent component, Pawn pawn, Map map)
         {
             int hour = GenLocalDate.HourOfDay(map);
             FocusState? state;
@@ -120,8 +120,8 @@ namespace OrderedWork.Services
 
             WorkOrderService.Apply(pawn, effective, false);
             states[pawn] = new FocusState { Hour = hour, Signature = signature, HasFocus = hasFocus };
-            OrderedWorkMod.DebugLog("Hour focus " + hour.ToString("00") + " for " + pawn.LabelShort
-                + ": " + (hasFocus ? string.Join(", ", focus) : "base order"), OrderedWorkLogCategory.Schedule);
+            AbysmalOrderedWorkMod.DebugLog("Hour focus " + hour.ToString("00") + " for " + pawn.LabelShort
+                + ": " + (hasFocus ? string.Join(", ", focus) : "base order"), AbysmalOrderedWorkLogCategory.Schedule);
         }
 
         private static void RestoreActiveFocus()
@@ -170,7 +170,7 @@ namespace OrderedWork.Services
             // Applied focus honors the configured priority columns: entries stored
             // beyond N stay in the save but are ignored until N grows again.
             return value != null
-                ? HourFocusStack.NormalizeFocus(value.workTypeDefNames, OrderedWorkSettings.FocusPriorityColumns)
+                ? HourFocusStack.NormalizeFocus(value.workTypeDefNames, AbysmalOrderedWorkSettings.FocusPriorityColumns)
                 : new List<string>();
         }
     }

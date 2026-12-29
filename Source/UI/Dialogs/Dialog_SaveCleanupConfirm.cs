@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Blocking destructive review/confirmation for the approved inside-save
@@ -121,7 +121,7 @@ namespace OrderedWork.UI
             int clicked = UiPresetDialog.DrawActionRow(buttons, new[]
             {
                 UiPresetDialog.Button(
-                    OrderedWorkText.T("OrderedWork.Common.Cancel", "Cancel"),
+                    AbysmalOrderedWorkText.T("AbysmalOrderedWork.Common.Cancel", "Cancel"),
                     null, true, null, PresetDialogMetrics.FooterButtonWidth),
                 UiPresetDialog.Button(confirmLabel, null, true, UiColors.ConfirmDanger,
                     168f)
@@ -140,52 +140,52 @@ namespace OrderedWork.UI
         {
             List<string> lines = new List<string>();
             string saveName = string.IsNullOrEmpty(plan.SaveName)
-                ? OrderedWorkText.T("OrderedWork.Config.SaveCleanup.Unnamed", "(unnamed colony)")
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.SaveCleanup.Unnamed", "(unnamed colony)")
                 : plan.SaveName;
             string colonyName = string.IsNullOrEmpty(plan.ColonyName)
-                ? OrderedWorkText.T("OrderedWork.Config.SaveCleanup.Unnamed", "(unnamed colony)")
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.SaveCleanup.Unnamed", "(unnamed colony)")
                 : plan.ColonyName;
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewSaveKey,
                     "Save: {0} ; colony: {1}."),
                 saveName, colonyName));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewEntriesKey,
                     "Pawn entries/orders/overrides/equipment/inventory/pending restore to clear: {0}; remembered safe-zone restore records: {1}."),
                 plan.EntryCount, plan.RestoreMemoryCount));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewAnchorsKey,
                     "Dressing anchors to clear: {0}."),
                 plan.AnchorCount));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewSafeZoneKey,
                     "Safe-zone config to clear: {0} name(s), shared default flag, {1} per-map override(s)."),
                 plan.SafeZoneNameCount, plan.SafeZoneMapOverrideCount));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewLocalConfigsKey,
                     "Save-local config blocks to reset with initialized markers: equipment {0} set(s)/{1} assignment(s)/{2} fallback(s); schedule {3} preset(s); focus {4} preset(s)."),
                 plan.EquipmentSetCount, plan.EquipmentAssignmentCount,
                 plan.EquipmentFallbackCount, plan.SchedulePresetCount,
                 plan.FocusPresetCount));
-            lines.Add(OrderedWorkText.T(ConfigTextCleanup.SaveReviewRestrictionsKey,
+            lines.Add(AbysmalOrderedWorkText.T(ConfigTextCleanup.SaveReviewRestrictionsKey,
                 "Release mod-managed pawn restrictions: restore the valid remembered vanilla area, otherwise clear the managed restriction to unrestricted; vanilla Area_Allowed/Home zones are never deleted or edited."));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewProfileKey,
-                    "Revert active structural profile ({0}) to the vanilla reference with no OrderedWork splits/custom givers/order/visibility and clear pending structural edits; applies globally on next restart. Named structural profiles, full config profiles and global libraries are preserved."),
+                    "Revert active structural profile ({0}) to the vanilla reference with no AbysmalOrderedWork splits/custom givers/order/visibility and clear pending structural edits; applies globally on next restart. Named structural profiles, full config profiles and global libraries are preserved."),
                 string.IsNullOrEmpty(plan.SelectedProfileName)
-                    ? OrderedWorkText.T("OrderedWork.Config.SaveCleanup.ActiveProfile",
+                    ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Config.SaveCleanup.ActiveProfile",
                         "active")
                     : plan.SelectedProfileName));
-            lines.Add(string.Format(OrderedWorkText.T(
+            lines.Add(string.Format(AbysmalOrderedWorkText.T(
                     ConfigTextCleanup.SaveReviewBackupKey,
-                    "Backup first: {0} under fixed Config/OrderedWork/backups with collision-free timestamp/counter naming; copies the current save file when its path is exposed and always writes a JSON context snapshot. Backup failure aborts with zero changes."),
+                    "Backup first: {0} under fixed Config/AbysmalOrderedWork/backups with collision-free timestamp/counter naming; copies the current save file when its path is exposed and always writes a JSON context snapshot. Backup failure aborts with zero changes."),
                 plan.BackupPolicyPattern));
-            lines.Add(OrderedWorkText.T(ConfigTextCleanup.SaveReviewUnchangedKey,
-                "Never deleted or overwritten: the save file, maps, vanilla zones/areas, vanilla timetable and work priorities, items and other mods. Recommend saving a copy and restarting RimWorld so runtime OrderedWork_* WorkTypes disappear."));
+            lines.Add(AbysmalOrderedWorkText.T(ConfigTextCleanup.SaveReviewUnchangedKey,
+                "Never deleted or overwritten: the save file, maps, vanilla zones/areas, vanilla timetable and work priorities, items and other mods. Recommend saving a copy and restarting RimWorld so runtime AbysmalOrderedWork_* WorkTypes disappear."));
             if (!plan.HasWork)
             {
-                lines.Add(OrderedWorkText.T(ConfigTextCleanup.SaveReviewNoOpKey,
-                    "No Ordered Work save data or non-vanilla active structural profile was found; confirming is a harmless no-op and writes no backup."));
+                lines.Add(AbysmalOrderedWorkText.T(ConfigTextCleanup.SaveReviewNoOpKey,
+                    "No Abysmal Ordered Work save data or non-vanilla active structural profile was found; confirming is a harmless no-op and writes no backup."));
             }
             return lines;
         }

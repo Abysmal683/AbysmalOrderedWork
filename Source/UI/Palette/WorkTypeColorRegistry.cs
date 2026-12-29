@@ -3,7 +3,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Deterministic, distinct colour per WorkType from its defName hash with optional
@@ -108,7 +108,7 @@ namespace OrderedWork.UI
                 return;
             }
             loaded = true;
-            OrderedWorkSettings settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null || settings.workTypeColors == null)
             {
                 return;
@@ -124,7 +124,7 @@ namespace OrderedWork.UI
 
         private static void SaveToSettings()
         {
-            OrderedWorkSettings settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null)
             {
                 return;

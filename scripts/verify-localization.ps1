@@ -106,7 +106,7 @@ else {
             foreach ($file in $sourceFiles) {
                 $lines = Get-Content -LiteralPath $file.FullName
                 $text = $lines -join "`n"
-                foreach ($match in [regex]::Matches($text, 'OrderedWorkText\.T\(\s*"([^"]+)"')) {
+                foreach ($match in [regex]::Matches($text, 'AbysmalOrderedWorkText\.T\(\s*"([^"]+)"')) {
                     $key = $match.Groups[1].Value
                     if (-not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
                 }
@@ -116,17 +116,17 @@ else {
                 }
                 foreach ($match in [regex]::Matches($text, '(?<![A-Za-z0-9_])ConfigText\s*\(\s*"([^"]+)"\s*[,)]')) {
                     $key = $match.Groups[1].Value
-                    if ($key.StartsWith("OrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                    if ($key.StartsWith("AbysmalOrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
                 }
                 foreach ($match in [regex]::Matches($text, '(?<![A-Za-z0-9_.])T\s*\(\s*"([^"]+)"\s*[,)]')) {
                     $key = $match.Groups[1].Value
-                    if ($key.StartsWith("OrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                    if ($key.StartsWith("AbysmalOrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
                 }
 
                 for ($i = 0; $i -lt $lines.Count; $i++) {
                     $line = $lines[$i]
                     if ($line -match '(Widgets\.Label|Widgets\.ButtonText|Widgets\.CheckboxLabeled|TooltipHandler\.TipRegion|Messages\.Message|new FloatMenuOption)\([^;]*"[^"]{3,}"' -and
-                        $line -notmatch 'OrderedWorkText\.T|ConfigText\(|\bT\(|\.Translate\(') {
+                        $line -notmatch 'AbysmalOrderedWorkText\.T|ConfigText\(|\bT\(|\.Translate\(') {
                         Add-Warning "Possible hardcoded UI string at $($file.FullName):$($i + 1)"
                     }
                 }

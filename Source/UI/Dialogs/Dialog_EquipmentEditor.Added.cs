@@ -2,27 +2,27 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {        private void DrawAdded(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, Mathf.Max(0f, area.width - 164f), UiSpacing.CompactRowHeight),
-                T("OrderedWork.Equipment.Editor.Added", "Added"));
+                T("AbysmalOrderedWork.Equipment.Editor.Added", "Added"));
             Rect toggle = new Rect(area.xMax - 78f, area.y, 78f, UiSpacing.CompactRowHeight);
             if (UiButtonBar.Button(toggle, addedGlobal
-                    ? T("OrderedWork.Equipment.Editor.Global", "Global")
-                    : T("OrderedWork.Equipment.Editor.Local", "Local")))
+                    ? T("AbysmalOrderedWork.Equipment.Editor.Global", "Global")
+                    : T("AbysmalOrderedWork.Equipment.Editor.Local", "Local")))
             {
                 ClearInventoryDragState();
                 context.SetAddedGlobal(!context.AddedGlobal);
@@ -31,8 +31,8 @@ namespace OrderedWork.UI
             {
                 Rect groupButton = new Rect(area.xMax - 156f, area.y, 74f, UiSpacing.CompactRowHeight);
                 bool grouped = EquipmentSetEditing.IsGroupedByPrimary(set);
-                if (UiButtonBar.Button(groupButton, T("OrderedWork.Equipment.Editor.Group", "Group"), !grouped,
-                    grouped ? T("OrderedWork.Equipment.Editor.GroupDone", "Already grouped by primary apparel.") : null))
+                if (UiButtonBar.Button(groupButton, T("AbysmalOrderedWork.Equipment.Editor.Group", "Group"), !grouped,
+                    grouped ? T("AbysmalOrderedWork.Equipment.Editor.GroupDone", "Already grouped by primary apparel.") : null))
                 {
                     if (EquipmentSetEditing.GroupByPrimary(set))
                     {
@@ -44,7 +44,7 @@ namespace OrderedWork.UI
 
             Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
             addedSearch = UiSearchField.Draw(searchRect, addedSearch,
-                T("OrderedWork.Equipment.Editor.SearchAdded", "Search added apparel."));
+                T("AbysmalOrderedWork.Equipment.Editor.SearchAdded", "Search added apparel."));
             Rect list = new Rect(area.x, area.y + 50f, area.width, Mathf.Max(0f, area.height - 50f));
             if (addedGlobal)
             {

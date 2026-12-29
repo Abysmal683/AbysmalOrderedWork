@@ -1,14 +1,14 @@
 using System.Collections.Generic;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using Verse;
 using Verse.AI;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {
@@ -17,7 +17,7 @@ namespace OrderedWork.UI
             if (!IsAddableThingAvailable(copy))
             {
                 equipmentAddCandidates = null;
-                Messages.Message(T("OrderedWork.Equipment.CopyUnavailable",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.CopyUnavailable",
                     "That copy is no longer available."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
@@ -36,7 +36,7 @@ namespace OrderedWork.UI
             {
                 Find.WindowStack.Add(new Dialog_Slider(
                     amount => string.Format(
-                        T("OrderedWork.Equipment.TakeXTitle", "Take {0} x {1}"),
+                        T("AbysmalOrderedWork.Equipment.TakeXTitle", "Take {0} x {1}"),
                         amount, copy.LabelCap),
                     1, copy.stackCount,
                     amount => CompleteInventoryTake(copy, candidate, amount),
@@ -72,12 +72,12 @@ namespace OrderedWork.UI
         {
             if (!queued)
             {
-                Messages.Message(T("OrderedWork.Equipment.EquipDirectFailed",
+                Messages.Message(T("AbysmalOrderedWork.Equipment.EquipDirectFailed",
                     "Could not queue the equipment job."), MessageTypeDefOf.RejectInput, false);
                 return;
             }
             equipmentAddCandidates = null;
-            Messages.Message(string.Format(T("OrderedWork.Equipment.EquipDirectQueued",
+            Messages.Message(string.Format(T("AbysmalOrderedWork.Equipment.EquipDirectQueued",
                 "Queued {0}."), candidate.Label), MessageTypeDefOf.TaskCompletion, false);
         }
 
@@ -93,7 +93,7 @@ namespace OrderedWork.UI
             if (goTarget.Spawned)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.SearchItem", "Search item"),
+                    T("AbysmalOrderedWork.Equipment.SearchItem", "Search item"),
                     delegate
                     {
                         Find.CameraDriver?.JumpToCurrentMapLoc(goTarget.PositionHeld);
@@ -102,16 +102,16 @@ namespace OrderedWork.UI
                     }));
             }
             options.Add(new FloatMenuOption(
-                T("OrderedWork.Equipment.InfoCard", "Info card"),
+                T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                 delegate { Find.WindowStack.Add(new Dialog_InfoCard(copy, null)); }));
             CompUsable? usable = copy.TryGetComp<CompUsable>();
             if (usable != null)
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.Use", "Use"), delegate
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.Use", "Use"), delegate
                 {
                     if (!usable.CanBeUsedBy(pawn, true, true).Accepted)
                     {
-                        Messages.Message(T("OrderedWork.Equipment.UseFailed",
+                        Messages.Message(T("AbysmalOrderedWork.Equipment.UseFailed",
                             "Could not use that item."), MessageTypeDefOf.RejectInput, false);
                         return;
                     }
@@ -120,7 +120,7 @@ namespace OrderedWork.UI
             }
             else if (copy.def.IsIngestible)
             {
-                options.Add(new FloatMenuOption(T("OrderedWork.Equipment.Consume", "Consume"), delegate
+                options.Add(new FloatMenuOption(T("AbysmalOrderedWork.Equipment.Consume", "Consume"), delegate
                 {
                     Job job = JobMaker.MakeJob(JobDefOf.Ingest, copy);
                     pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc);

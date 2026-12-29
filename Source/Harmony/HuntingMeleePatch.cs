@@ -1,9 +1,9 @@
 using HarmonyLib;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Harmony
+namespace AbysmalOrderedWork.Harmony
 {
     /// <summary>
     /// Compatibility patch for the hunting 3-state policy. In Vanilla mode it

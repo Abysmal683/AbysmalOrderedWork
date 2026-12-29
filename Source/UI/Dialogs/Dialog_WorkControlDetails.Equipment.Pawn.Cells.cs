@@ -1,27 +1,27 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Jobs;
-using OrderedWork.Data;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Jobs;
+using AbysmalOrderedWork.Data;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Verse.AI;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public partial class Dialog_WorkControlDetails
     {        private void DrawPawnCells(Rect area, EquipmentCatalogSnapshot catalog)
         {
             Rect header = new Rect(area.x, area.y, area.width, 22f);
-            string cellsTip = T("OrderedWork.Equipment.CellsLegendWorn",
+            string cellsTip = T("AbysmalOrderedWork.Equipment.CellsLegendWorn",
                 "Quality color: covered by worn equipment. Yellow: reserved/blocked by a worn footprint. Gray/default: empty. L: vanilla forced. Click selects; Shift/Ctrl toggles; right-click acts on the worn item.");
-            string wornTip = T("OrderedWork.Equipment.WornLegend",
+            string wornTip = T("AbysmalOrderedWork.Equipment.WornLegend",
                 "Simple list of equipped apparel. Click a row to filter Addable by the cells it occupies; right-click for actions.");
             string modeTip = (showWornView ? wornTip : cellsTip)
                 + "\n" + SelectedCellsLabel();
@@ -39,8 +39,8 @@ namespace OrderedWork.UI
             Rect modeHeader = new Rect(header.x, header.y, modeWidth, header.height);
             if (UiButtonBar.ButtonEllipsis(modeHeader,
                 showWornView
-                    ? T("OrderedWork.Equipment.Worn", "Worn")
-                    : T("OrderedWork.Equipment.Cells", "Cells"), true, modeTip))
+                    ? T("AbysmalOrderedWork.Equipment.Worn", "Worn")
+                    : T("AbysmalOrderedWork.Equipment.Cells", "Cells"), true, modeTip))
             {
                 showWornView = !showWornView;
             }
@@ -56,7 +56,7 @@ namespace OrderedWork.UI
             if (layout.Tabs.Count == 0)
             {
                 Widgets.Label(new Rect(area.x, area.y + UiSpacing.RowHeight, area.width, UiSpacing.ControlHeight),
-                    T("OrderedWork.Equipment.NoCells", "No apparel cells."));
+                    T("AbysmalOrderedWork.Equipment.NoCells", "No apparel cells."));
                 return;
             }
 
@@ -67,7 +67,7 @@ namespace OrderedWork.UI
                 - (moreWidth > 0f ? moreWidth + gap : 0f));
             Rect combo = new Rect(comboX, area.y, comboWidth, 22f);
             if (comboWidth >= 44f && UiButtonBar.ButtonEllipsis(combo, TabLabel(selectedTab.Id), true,
-                T("OrderedWork.Equipment.ChooseLayer", "Choose the layer group.")))
+                T("AbysmalOrderedWork.Equipment.ChooseLayer", "Choose the layer group.")))
             {
                 List<FloatMenuOption> options = new List<FloatMenuOption>();
                 for (int i = 0; i < layout.Tabs.Count; i++)
@@ -84,14 +84,14 @@ namespace OrderedWork.UI
                 ? new Rect(area.xMax - moreWidth, area.y, moreWidth, 22f)
                 : new Rect(0f, 0f, 0f, 0f);
             if (moreWidth > 0f && UiButtonBar.ButtonEllipsis(cellActions,
-                T("OrderedWork.Equipment.More", "More"),
+                T("AbysmalOrderedWork.Equipment.More", "More"),
                 pawn.apparel != null,
-                T("OrderedWork.Equipment.EquipmentActions", "Equipped item actions.")))
+                T("AbysmalOrderedWork.Equipment.EquipmentActions", "Equipped item actions.")))
             {
                 List<Apparel> worn = pawn.apparel?.WornApparel ?? new List<Apparel>();
                 bool hasWorn = worn.Count > 0;
                 bool allLocked = hasWorn && worn.All(IsVanillaForced);
-                PawnWorkOrder? order = OrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
+                PawnWorkOrder? order = AbysmalOrderedWorkGameComponent.GetOrCreate()?.GetEntry(pawn);
                 Action? lockAll = hasWorn
                     ? (Action)delegate
                     {
@@ -111,7 +111,7 @@ namespace OrderedWork.UI
                 Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
                 {
                     new FloatMenuOption(
-                        T("OrderedWork.Equipment.WearPlannedApparel", "Wear planned apparel"),
+                        T("AbysmalOrderedWork.Equipment.WearPlannedApparel", "Wear planned apparel"),
                         order != null
                             ? delegate
                             {
@@ -122,14 +122,14 @@ namespace OrderedWork.UI
                             : null),
                     new FloatMenuOption(
                         allLocked
-                            ? T("OrderedWork.Equipment.UnlockAllWorn", "Unlock all equipped")
-                            : T("OrderedWork.Equipment.LockAllWorn", "Lock all equipped"),
+                            ? T("AbysmalOrderedWork.Equipment.UnlockAllWorn", "Unlock all equipped")
+                            : T("AbysmalOrderedWork.Equipment.LockAllWorn", "Lock all equipped"),
                         lockAll),
                     new FloatMenuOption(
-                        T("OrderedWork.Equipment.DropAllWorn", "Drop all equipped"),
+                        T("AbysmalOrderedWork.Equipment.DropAllWorn", "Drop all equipped"),
                         dropAll),
                     new FloatMenuOption(
-                        T("OrderedWork.Equipment.StoreAllWorn", "Remove and store all"),
+                        T("AbysmalOrderedWork.Equipment.StoreAllWorn", "Remove and store all"),
                         storeAll)
                 }));
             }
@@ -245,14 +245,14 @@ namespace OrderedWork.UI
             forcedPieces.TryGetValue(cell, out Apparel? forcedPiece);
             bool forced = forcedPiece != null || IsVanillaForced(wornPiece);
             string target = (wornPiece ?? forcedPiece)?.LabelCap.ToString()
-                ?? T("OrderedWork.Equipment.Equipment", "equipment");
+                ?? T("AbysmalOrderedWork.Equipment.Equipment", "equipment");
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             if (wornPiece != null || forcedPiece != null)
             {
                 options.Add(new FloatMenuOption(
                     forced
-                        ? string.Format(T("OrderedWork.Equipment.UnlockEquipment", "Unlock {0}"), target)
-                        : string.Format(T("OrderedWork.Equipment.LockEquipment", "Lock {0}"), target),
+                        ? string.Format(T("AbysmalOrderedWork.Equipment.UnlockEquipment", "Unlock {0}"), target)
+                        : string.Format(T("AbysmalOrderedWork.Equipment.LockEquipment", "Lock {0}"), target),
                     delegate
                     {
                         if (forced)
@@ -267,15 +267,15 @@ namespace OrderedWork.UI
                     }));
             }
             options.Add(new FloatMenuOption(
-                T("OrderedWork.Equipment.MoveWornToInventory", "Move to inventory"),
+                T("AbysmalOrderedWork.Equipment.MoveWornToInventory", "Move to inventory"),
                 wornPiece != null ? (Action)delegate { RemoveWorn(wornPiece, true); } : null));
             options.Add(new FloatMenuOption(
-                T("OrderedWork.Equipment.DropWorn", "Drop on the ground"),
+                T("AbysmalOrderedWork.Equipment.DropWorn", "Drop on the ground"),
                 wornPiece != null ? (Action)delegate { RemoveWorn(wornPiece, false); } : null));
             if (wornPiece != null || forcedPiece != null)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.InfoCard", "Info card"),
+                    T("AbysmalOrderedWork.Equipment.InfoCard", "Info card"),
                     delegate
                     {
                         Find.WindowStack.Add(new Dialog_InfoCard(wornPiece ?? forcedPiece, null));
@@ -284,7 +284,7 @@ namespace OrderedWork.UI
             if (options.Count == 0)
             {
                 options.Add(new FloatMenuOption(
-                    T("OrderedWork.Equipment.NoCellActions", "No cell actions."), null));
+                    T("AbysmalOrderedWork.Equipment.NoCellActions", "No cell actions."), null));
             }
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -328,7 +328,7 @@ namespace OrderedWork.UI
             if (!EquipmentExecutionService.RemoveWornApparel(pawn, apparel, toInventory, prioritize))
             {
                 Messages.Message(
-                    T("OrderedWork.Equipment.RemoveWornFailed", "Could not remove the worn item."),
+                    T("AbysmalOrderedWork.Equipment.RemoveWornFailed", "Could not remove the worn item."),
                     MessageTypeDefOf.RejectInput, false);
             }
             InventoriesChanged();
@@ -402,17 +402,17 @@ namespace OrderedWork.UI
             string tooltip = CellName(cell);
             if (pieces != null && pieces.Count > 0)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.Worn", "Worn") + ": "
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Worn", "Worn") + ": "
                     + string.Join(", ", pieces.Select(value => value.LabelCap.ToString()));
             }
             else if (reserved)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.ReservedByWorn",
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.ReservedByWorn",
                     "Reserved by a worn footprint.");
             }
             if (forced)
             {
-                tooltip += "\n" + T("OrderedWork.Equipment.Forced", "Forced / locked");
+                tooltip += "\n" + T("AbysmalOrderedWork.Equipment.Forced", "Forced / locked");
             }
             TooltipHandler.TipRegion(rect, tooltip);
 

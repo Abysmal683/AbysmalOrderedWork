@@ -1,26 +1,26 @@
 using System.Collections.Generic;
 using System.Text;
-using OrderedWork.Localization;
+using AbysmalOrderedWork.Localization;
 using RimWorld;
 using Verse;
 
-namespace OrderedWork.Services
+namespace AbysmalOrderedWork.Services
 {
     public class Alert_DressingAnchorOverlap : Alert
     {
-        private const string LabelKey = "OrderedWork.Alert.DressingAnchorOverlap.Label";
-        private const string ExplanationKey = "OrderedWork.Alert.DressingAnchorOverlap.Explanation";
-        private const string LineKey = "OrderedWork.Alert.DressingAnchorOverlap.Line";
+        private const string LabelKey = "AbysmalOrderedWork.Alert.DressingAnchorOverlap.Label";
+        private const string ExplanationKey = "AbysmalOrderedWork.Alert.DressingAnchorOverlap.Explanation";
+        private const string LineKey = "AbysmalOrderedWork.Alert.DressingAnchorOverlap.Line";
 
         public override string GetLabel()
         {
-            return OrderedWorkText.T(LabelKey, "Overlapping dressing anchors");
+            return AbysmalOrderedWorkText.T(LabelKey, "Overlapping dressing anchors");
         }
 
         public override AlertReport GetReport()
         {
-            if (OrderedWorkMod.Settings?.equipmentEnabled != true
-                || !OrderedWorkMod.Settings.equipmentAnchorOverlapWarning)
+            if (AbysmalOrderedWorkMod.Settings?.equipmentEnabled != true
+                || !AbysmalOrderedWorkMod.Settings.equipmentAnchorOverlapWarning)
             {
                 return AlertReport.Inactive;
             }
@@ -53,14 +53,14 @@ namespace OrderedWork.Services
                     lines.AppendLine();
                 }
                 lines.Append(string.Format(
-                    OrderedWorkText.T(LineKey, "{0} at {1} — {2}"),
+                    AbysmalOrderedWorkText.T(LineKey, "{0} at {1} — {2}"),
                     anchor.LabelCap,
                     anchor.Position.x + ", " + anchor.Position.z,
                     WorkTypeSummary(anchor)));
             }
 
             return new TaggedString(string.Format(
-                OrderedWorkText.T(ExplanationKey,
+                AbysmalOrderedWorkText.T(ExplanationKey,
                     "These anchors share a WorkType and are close enough to compete:\n{0}\n\nOnly one anchor is used for a search. Move one, remove it, or change its WorkTypes."),
                 lines));
         }

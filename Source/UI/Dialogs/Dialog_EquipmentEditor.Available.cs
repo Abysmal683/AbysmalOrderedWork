@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using OrderedWork.Config;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Config;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     public sealed partial class Dialog_EquipmentEditor
     {
@@ -33,9 +33,9 @@ namespace OrderedWork.UI
                 return;
             }
 
-            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight), T("OrderedWork.Equipment.Editor.Available", "Available"));
+            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight), T("AbysmalOrderedWork.Equipment.Editor.Available", "Available"));
             Rect searchRect = new Rect(area.x, area.y + UiSpacing.SectionBodyOffset, area.width, UiSpacing.ControlHeight);
-            search = UiSearchField.Draw(searchRect, search, T("OrderedWork.Equipment.Editor.SearchTip", "Search apparel."));
+            search = UiSearchField.Draw(searchRect, search, T("AbysmalOrderedWork.Equipment.Editor.SearchTip", "Search apparel."));
             float filterTop = area.y + 50f;
             addableCategory = EquipmentAddableFilterBar.Draw(
                 new Rect(area.x, filterTop, area.width, EquipmentAddableFilterBar.Height),
@@ -236,16 +236,16 @@ namespace OrderedWork.UI
             {
                 case EquipmentAddableCategory.Primary:
                     return compact
-                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.PrimaryShort", "P")
-                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Primary", "Primary");
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.PrimaryShort", "P")
+                        : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.Primary", "Primary");
                 case EquipmentAddableCategory.Apparel:
                     return compact
-                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.ApparelShort", "C")
-                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Apparel", "Clothes/Equipment");
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.ApparelShort", "C")
+                        : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.Apparel", "Clothes/Equipment");
                 default:
                     return compact
-                        ? OrderedWorkText.T("OrderedWork.Equipment.Addable.OtherShort", "O")
-                        : OrderedWorkText.T("OrderedWork.Equipment.Addable.Other", "Others");
+                        ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.OtherShort", "O")
+                        : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.Other", "Others");
             }
         }
 
@@ -254,13 +254,13 @@ namespace OrderedWork.UI
             switch (category)
             {
                 case EquipmentAddableCategory.Primary:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.PrimaryTip",
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.PrimaryTip",
                         "Weapons and primary-equippable items.");
                 case EquipmentAddableCategory.Apparel:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.ApparelTip",
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.ApparelTip",
                         "Apparel: clothes, armor and wearable equipment.");
                 default:
-                    return OrderedWorkText.T("OrderedWork.Equipment.Addable.OtherTip",
+                    return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Addable.OtherTip",
                         "Everything else: food, medicine, drugs and materials.");
             }
         }

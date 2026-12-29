@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace OrderedWork.Config
+namespace AbysmalOrderedWork.Config
 {
     public sealed class WorkConfigCleanupPlan
     {
@@ -149,7 +149,7 @@ namespace OrderedWork.Config
         private static bool IsRemovedProfileWorkType(string key)
         {
             return !string.IsNullOrEmpty(key)
-                && key.StartsWith("OrderedWork_", StringComparison.Ordinal);
+                && key.StartsWith("AbysmalOrderedWork_", StringComparison.Ordinal);
         }
 
         private static bool GiversMatch(List<GiverConfig>? actual,

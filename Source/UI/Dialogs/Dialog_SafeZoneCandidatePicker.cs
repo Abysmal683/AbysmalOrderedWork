@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// R41 S52: safe-zone candidate picker on the shared picker standard (search
@@ -93,7 +93,7 @@ namespace OrderedWork.UI
             Rect searchRow = rows.Next();
             string previousSearch = search;
             search = UiSearchField.Draw(searchRow, search,
-                T("OrderedWork.Zone.SafeZoneCandidateSearchTip",
+                T("AbysmalOrderedWork.Zone.SafeZoneCandidateSearchTip",
                     "Search safe zones by name or map."));
             if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
             {
@@ -113,7 +113,7 @@ namespace OrderedWork.UI
             if (matches.Count == 0)
             {
                 UiPresetDialog.DrawEmptyState(listRect,
-                    T("OrderedWork.Common.NoMatches", "No matches"));
+                    T("AbysmalOrderedWork.Common.NoMatches", "No matches"));
                 return;
             }
 
@@ -168,7 +168,7 @@ namespace OrderedWork.UI
 
         private static string Title()
         {
-            return T("OrderedWork.Zone.SafeZoneCandidatePickerTitle", "Add safe zone");
+            return T("AbysmalOrderedWork.Zone.SafeZoneCandidatePickerTitle", "Add safe zone");
         }
 
         private static string RowLabel(ZoneAssignmentService.SafeZoneCandidate candidate)
@@ -184,13 +184,13 @@ namespace OrderedWork.UI
         private static string RowTooltip(ZoneAssignmentService.SafeZoneCandidate candidate)
         {
             return SafeZoneRules.CandidateTooltip(candidate.Label, candidate.Name,
-                T("OrderedWork.Zone.SafeZoneCandidateMapsTip", "Maps with this zone:"),
+                T("AbysmalOrderedWork.Zone.SafeZoneCandidateMapsTip", "Maps with this zone:"),
                 candidate.MapLabels, TooltipMapsPerRow);
         }
 
         private static string T(string key, string fallback)
         {
-            return OrderedWorkText.T(key, fallback);
+            return AbysmalOrderedWorkText.T(key, fallback);
         }
     }
 }

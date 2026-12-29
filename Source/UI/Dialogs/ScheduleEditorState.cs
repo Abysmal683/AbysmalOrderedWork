@@ -1,8 +1,8 @@
 using System;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Live Schedule editor state. The pawn timetable is the source of truth; state

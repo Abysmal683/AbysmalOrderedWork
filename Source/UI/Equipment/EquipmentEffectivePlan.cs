@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Services;
 using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     /// <summary>
     /// Editor-facing adapter over the single Core planner. The same resolver that
@@ -175,7 +175,7 @@ namespace OrderedWork.UI
             }
             catch (Exception ex)
             {
-                Log.WarningOnce("[Ordered Work] Mannequin apparel graphic failed for " + item.DefName + ": "
+                Log.WarningOnce("[Abysmal Ordered Work] Mannequin apparel graphic failed for " + item.DefName + ": "
                     + ex.Message, item.Def.shortHash + 77231);
             }
 

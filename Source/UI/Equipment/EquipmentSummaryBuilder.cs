@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OrderedWork.Core;
-using OrderedWork.Localization;
-using OrderedWork.Services;
-using OrderedWork.UI.Layout;
+using AbysmalOrderedWork.Core;
+using AbysmalOrderedWork.Localization;
+using AbysmalOrderedWork.Services;
+using AbysmalOrderedWork.UI.Layout;
 using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
 
-namespace OrderedWork.UI
+namespace AbysmalOrderedWork.UI
 {
     internal sealed class EquipmentSummaryRow
     {
@@ -176,12 +176,12 @@ namespace OrderedWork.UI
             rows.Add(new EquipmentSummaryRow
             {
                 Section = "General",
-                Label = OrderedWorkText.T("OrderedWork.Equipment.Metadata.Weight", "Expected weight") + "  " + weightText,
+                Label = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Weight", "Expected weight") + "  " + weightText,
                 SubLabel = "",
                 Tooltip = pawn != null
-                    ? OrderedWorkText.T("OrderedWork.Equipment.Metadata.WeightTip",
+                    ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.WeightTip",
                         "Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds the pawn's carrying capacity.")
-                    : OrderedWorkText.T("OrderedWork.Equipment.Metadata.WeightTipReference",
+                    : AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.WeightTipReference",
                         "Approximate gear weight (apparel, weapon and inventory). It never blocks equipment; yellow means it exceeds a baseline colono's carrying capacity."),
                 TextColor = over ? UiColors.WarningText : (Color?)null,
                 SingleLine = true
@@ -197,12 +197,12 @@ namespace OrderedWork.UI
                     Section = "General",
                     Label = InventoryGroupLabel(group),
                     SubLabel = string.Format(
-                        OrderedWorkText.T("OrderedWork.Equipment.Metadata.GroupWeightValue",
+                        AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.GroupWeightValue",
                             "{0}–{1} kg · avg {2} kg"),
                         groupWeight.Min.ToString("0.#"),
                         groupWeight.Max.ToString("0.#"),
                         groupWeight.Average.ToString("0.#")),
-                    Tooltip = OrderedWorkText.T("OrderedWork.Equipment.Metadata.GroupWeightTip",
+                    Tooltip = AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.GroupWeightTip",
                         "Approximate weight of this inventory group: count times the lightest, heaviest and mean alternative. Informational only; it never blocks equipment."),
                     IconDefName = group?.PrimaryDefName
                 });
@@ -214,7 +214,7 @@ namespace OrderedWork.UI
             string defName = group?.PrimaryDefName ?? "";
             if (string.IsNullOrWhiteSpace(defName))
             {
-                return OrderedWorkText.T("OrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
+                return AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Editor.InventoryLabel", "Inventory");
             }
             ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             return def == null ? defName : def.LabelCap.ToString();
@@ -304,12 +304,12 @@ namespace OrderedWork.UI
                         else if (comp is CompProperties_ApparelVerbOwnerCharged charged)
                         {
                             string label = string.IsNullOrWhiteSpace(charged.chargeNoun)
-                                ? OrderedWorkText.T("OrderedWork.Equipment.Metadata.Charges", "Charges")
+                                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Charges", "Charges")
                                 : charged.chargeNoun.CapitalizeFirst();
                             string value = charged.maxCharges.ToString();
                             if (charged.destroyOnEmpty)
                             {
-                                value += " · " + OrderedWorkText.T("OrderedWork.Equipment.Metadata.DestroyOnEmpty", "destroy on empty");
+                                value += " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.DestroyOnEmpty", "destroy on empty");
                             }
                             lines.Add(label + " " + value);
                         }
@@ -343,7 +343,7 @@ namespace OrderedWork.UI
             ThingDef? ammoDef, int ammoCountToRefill, int ammoCountPerCharge)
         {
             string label = string.IsNullOrWhiteSpace(chargeNoun)
-                ? OrderedWorkText.T("OrderedWork.Equipment.Metadata.Charges", "Charges")
+                ? AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Charges", "Charges")
                 : chargeNoun.CapitalizeFirst();
             string value = maxCharges.ToString();
             if (ammoDef != null)
@@ -353,7 +353,7 @@ namespace OrderedWork.UI
             }
             if (destroyOnEmpty)
             {
-                value += " · " + OrderedWorkText.T("OrderedWork.Equipment.Metadata.DestroyOnEmpty", "destroy on empty");
+                value += " · " + AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.DestroyOnEmpty", "destroy on empty");
             }
             return label + " " + value;
         }
@@ -497,7 +497,7 @@ namespace OrderedWork.UI
             List<string> lines = new List<string>
             {
                 GroupLabel(key),
-                OrderedWorkText.T("OrderedWork.Equipment.Metadata.Layers", "Layers") + ": " + pieces.Count
+                AbysmalOrderedWorkText.T("AbysmalOrderedWork.Equipment.Metadata.Layers", "Layers") + ": " + pieces.Count
             };
             foreach (ArmorPiece piece in pieces)
             {

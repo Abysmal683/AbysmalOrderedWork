@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using OrderedWork.Core;
+using AbysmalOrderedWork.Core;
 using UnityEngine;
 
-namespace OrderedWork.UI.Layout
+namespace AbysmalOrderedWork.UI.Layout
 {
     /// <summary>
     /// Resolves skill capacity tint colors from optional Mod Settings
@@ -99,7 +99,7 @@ namespace OrderedWork.UI.Layout
             }
             loaded = true;
             overrides.Clear();
-            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings? settings = AbysmalOrderedWorkMod.Settings;
             if (settings != null && settings.skillTintColors != null)
             {
                 foreach (SkillTintColorEntry entry in settings.skillTintColors)
@@ -130,7 +130,7 @@ namespace OrderedWork.UI.Layout
 
         private static void SaveToSettings()
         {
-            OrderedWorkSettings? settings = OrderedWorkMod.Settings;
+            AbysmalOrderedWorkSettings? settings = AbysmalOrderedWorkMod.Settings;
             if (settings == null)
             {
                 return;
