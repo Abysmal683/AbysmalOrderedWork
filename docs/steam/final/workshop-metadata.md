@@ -1,17 +1,21 @@
 # Steam Workshop publication metadata
 
-English publish checklist for the Ordered Work Workshop item. The paste-ready page body is
+English publish checklist for the Abysmal Ordered Work Workshop item. The paste-ready page body is
 `workshop-description.bbcode`; this file holds everything Steam asks for around it.
 
 ## Item
 
-- Title: `Ordered Work`
+- Title: `Abysmal Ordered Work`
+- Version: 0.3.0 stable (annotated Git tag v0.3.0 at release commit 0d7167d2; About.xml, README.md and STATUS.md all report 0.3.0, no alpha suffix).
+- Suite public names: Abysmal Framework, Abysmal Ordered Work, Abysmal Security, Abysmal Equipment, Abysmal Medicine.
+- Technical identifiers: packageId `Abysmal683.AbysmalOrderedWork`; assemblies `AbysmalOrderedWork.dll` and `AbysmalOrderedWork.Core.dll`; install folder `RimWorld/Mods/AbysmalOrderedWork`; config folder `Config/AbysmalOrderedWork`; localization key prefix `AbysmalOrderedWork.*`; workspace folder `AbysmalOrderedWork`. The GitHub repository URL stays https://github.com/Abysmal683/OrderedWork (repository rename pending owner).
+- Breaking for pre-rename test installs: the old OrderedWork packageId, config folder, DLLs and localization keys are no longer read; the annotated tag v0.3.0 (commit 0d7167d2) preserves the previous baseline.
 - Item type: Mod
 - Game: RimWorld 1.7
 
 ## Required items
 
-- Abysmal Framework - Workshop item 3865877972 (https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972)
+- Abysmal Framework 0.2.0 or newer - Workshop item 3865877972 (https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972)
 
 Set this under Required items after the first upload, so the dependency order is correct.
 
@@ -30,7 +34,7 @@ uploaded gallery image, and no token stays in the published page.
 | `__05_ZONES_MANAGER_URL__` | `inline/05-zones-manager.png` | Zones and safe zones |
 | `__06_EQUIPMENT_TAB_URL__` | `inline/06-equipment-tab.png` | Equipment sets |
 
-Description budget: 5,844 UTF-8 bytes of the 8,000-byte Steam limit, before the 6 URLs are
+Description budget: 5,872 UTF-8 bytes of the 8,000-byte Steam limit, before the 6 URLs are
 substituted.
 
 ## Gallery
@@ -78,7 +82,7 @@ not from the gallery; it is the same image as `Preview.png` here.
 ## Visibility
 
 1. Upload with the item Private (the default on first upload).
-2. Set Required items to Abysmal Framework - 3865877972.
+2. Set Required items to Abysmal Framework 0.2.0+ - 3865877972.
 3. Paste the description with the six tokens replaced.
 4. Check that every inline image renders in the description body.
 5. Make the item Public.
@@ -89,6 +93,4 @@ Paste `workshop-changenotes.txt` into the change notes field.
 
 ## Version note
 
-Version strings in the page copy stay patch-free (`0.3.0-alpha`). `About.xml` says
-`0.3.0-alpha.339` while `README.md` and `STATUS.md` say `0.3.0-alpha.340`; the owner decides which
-number to show, and nothing in the page copy depends on it.
+Version: 0.3.0 stable (annotated Git tag v0.3.0 at release commit 0d7167d2; About.xml, README.md and STATUS.md all report 0.3.0, no alpha suffix).

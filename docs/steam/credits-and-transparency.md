@@ -4,7 +4,7 @@
 
 ## Page order
 
-1. `[h2]Ordered Work[/h2]` plus the one-line pitch.
+1. `[h2]Abysmal Ordered Work[/h2]` plus the one-line pitch.
 2. Banner image.
 3. Three bullets.
 4. `[h2]How it works[/h2]` plus the diagram image.
@@ -44,7 +44,7 @@ The Workshop item preview thumbnail is a separate `About/Preview.png` at 512x512
 ## Opening copy (mod-first)
 
 ```text
-[h2]Ordered Work[/h2]
+[h2]Abysmal Ordered Work[/h2]
 Who does what, when, and in the right gear: order your colony's work, give each colonist their own rules, and dress them for the job.
 
 [list][*]Choose the exact order of your colony's work — split, merge and reorder jobs from a window instead of editing files.
@@ -105,7 +105,7 @@ Work mods load first; passion-icon mods are detected softly; equipment sets keep
 
 ```text
 [h2]Before you install[/h2]
-Requires RimWorld 1.7, Harmony and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]Abysmal Framework[/url]. Back up your save and try a throwaway colony first: this is an alpha, and a restart is when the work order you configure takes effect. The mod keeps its settings per save and writes nothing into the game's own work definitions. Removing the mod is safe: disable it and the work tab returns to its vanilla order; Config Mod -> Advanced -> Uninstall cleanup removes the mod's own files after a backup.
+Requires RimWorld 1.7, Harmony and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]Abysmal Framework[/url]. Back up your save and try a throwaway colony first: version 0.3.0, and a restart is when the work order you configure takes effect. The mod keeps its settings per save and writes nothing into the game's own work definitions. Removing the mod is safe: disable it and the work tab returns to its vanilla order; Config Mod -> Advanced -> Uninstall cleanup removes the mod's own files after a backup.
 ```
 
 Guidance (not for the page): the removal sentence is published after the completed check recorded in `## Removal verification (completed)`.
@@ -122,7 +122,7 @@ Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]
 
 ### Credits and inspiration
 
-The following mods and projects were consulted as design or interaction references only. No third-party code, DLLs or assets are bundled in Ordered Work.
+The following mods and projects were consulted as design or interaction references only. No third-party code, DLLs or assets are bundled in Abysmal Ordered Work.
 
 | Mod / project | Role | Extent of intervention |
 |---|---|---|
@@ -136,7 +136,7 @@ The following mods and projects were consulted as design or interaction referenc
 
 If you are an author of one of these mods and want a different attribution or arrangement, please open an issue on the repository and we will adjust it.
 
-Abysmal Framework is a separate companion mod by the same author: a library-only shared dependency with the UI kit and generic helpers, no gameplay rules, no bundled third-party code, MIT licence and no telemetry or network; AI assistance is disclosed on its own page. It is a required dependency and its DLL is not bundled in Ordered Work. Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972 - source and releases: https://github.com/Abysmal683/AbysmalFramework (v0.2.0).
+Abysmal Framework is a separate companion mod by the same author: a library-only shared dependency with the UI kit and generic helpers, no gameplay rules, no bundled third-party code, MIT licence and no telemetry or network; AI assistance is disclosed on its own page. It is a required dependency and its DLL is not bundled in Abysmal Ordered Work. Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972 - source and releases: https://github.com/Abysmal683/AbysmalFramework (v0.2.0).
 
 The full reference list, including RimWorld 1.7, the decompiled reference (`josh-m/RW-Decompile`), Vanilla Skills Expanded, Alpha Skills, Passion On Level Up Plus and Harmony, is in `docs/reference/credits.md` in the repository.
 
@@ -147,7 +147,7 @@ The full reference list, including RimWorld 1.7, the decompiled reference (`josh
 [list][*]Source code, issues and full history: https://github.com/Abysmal683/OrderedWork
 [*]Built by Abysmal683 with AI assistance (el Gentleman, Organic Driven Development: specification-first tasks, test-first changes and a verification suite); every decision and review is the maintainer's.
 [*]MIT licence for code and assets.
-[*]No telemetry, no network access, no runtime downloads. Settings live in your own Config/OrderedWork folder, and per-save configuration travels with your save as JSON.
+[*]No telemetry, no network access, no runtime downloads. Settings live in your own Config/AbysmalOrderedWork folder, and per-save configuration travels with your save as JSON.
 [*]It does not delete or rewrite vanilla work types or their jobs.
 [*]It does not bundle the Abysmal Framework DLL: Abysmal Framework is a separate required mod (https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972).
 [*]Verify it yourself: read the history and run pwsh scripts/verify.ps1. The test count is the one in README.md at publication time.

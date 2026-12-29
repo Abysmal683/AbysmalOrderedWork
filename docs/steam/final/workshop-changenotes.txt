@@ -1,4 +1,4 @@
-First public release - Ordered Work 0.3.0-alpha.
+First public release - Abysmal Ordered Work 0.3.0.
 
 Highlights
 - Work type and job ordering with a Split / Merge / Order editor, Action word metadata and two-step Revert/Delete.
@@ -8,6 +8,6 @@ Highlights
 - Per-save configuration plus global libraries, with export/import, backups and restore points.
 - Uninstall cleanup for the mod's own files.
 - Languages: English, Spanish, Spanish (Latin America).
-- Requires Harmony and Abysmal Framework.
+- Requires Harmony and Abysmal Framework 0.2.0+.
 
 Full change history: CHANGELOG.md in the source repository.

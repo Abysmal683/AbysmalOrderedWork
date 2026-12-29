@@ -38,7 +38,7 @@ Start every capture session with this baseline, so all images look consistent on
 - `07-set-editor.png` - Equipment set editor with 5-6 items, assigned and unassigned states, gap cells.
 - `09-config-equipment.png` - Config Mod Equipment tab: Equipment system master toggle and child controls, Quality colors swatches, Tags auto-import section, Global tag library section.
 - `11-config-scheduler.png` - Config Mod Scheduler tab: Enable focus planning and Focus priority columns, Scheduler auto-import and Focus auto-import with the selected names list visible, and both global preset manager sections.
-- `13-config-advanced.png` - Config Mod Advanced tab: Diagnostics log-category checkboxes, Config profiles section with its manager button, and Uninstall cleanup (`Clean up global files`, `Remove Ordered Work data from this save`).
+- `13-config-advanced.png` - Config Mod Advanced tab: Diagnostics log-category checkboxes, Config profiles section with its manager button, and Uninstall cleanup (`Clean up global files`, `Remove Abysmal Ordered Work data from this save`).
 
 ## Optional shots (14)
 
@@ -124,4 +124,4 @@ inline images are limited to six (banner, how-it-works diagram, 02, 04, 05, 06) 
 
 - Never include this folder in the Steam Workshop upload: exclude `docs/`, `Source/`, `Tests/`,
   `scripts/` and `odd/` from the uploaded package.
-- Do not include saves, `Config/OrderedWork` files or personal data in captures.
+- Do not include saves, `Config/AbysmalOrderedWork` files or personal data in captures.

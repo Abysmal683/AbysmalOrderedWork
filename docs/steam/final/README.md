@@ -41,10 +41,13 @@ The six tokens are placeholders: replace each one with the URL Steam gives the u
   `<RimWorld config folder>` in three lines. Everything else in the gallery is a byte-identical
   copy of its raw source.
 - Captures keep the author's Spanish work-type and set names.
-- The banner carries an ordered priority-list motif: numbers, decreasing coloured bars and drag
-  handles, kept clear of the subtitle.
+- The banner shows the public name Abysmal Ordered Work and 0.3.0: kicker ABYSMAL + ORDERED WORK,
+  meta line 0.3.0 - requires Abysmal Framework, plus an ordered priority-list motif (numbers,
+  decreasing coloured bars and drag handles) kept clear of the subtitle.
 - The how-it-works diagram is laid out in rows: You shape / It is saved / It applies, with a
-  family-friendly footer.
+  family-friendly footer naming Abysmal Ordered Work.
+- `Preview.png` shows the public name Abysmal Ordered Work and 0.3.0 (ABYSMAL / ORDERED WORK /
+  RimWorld 1.7 - Abysmal Framework - 0.3.0).
 - Inline images carry a one-line English caption composed into the image.
 - Sizes: inline images are 640 px wide, the preview is 512x512.
 
@@ -52,13 +55,13 @@ The six tokens are placeholders: replace each one with the URL Steam gives the u
 
 | File | KB |
 |---|---:|
-| `inline/banner.png` | 10.4 |
-| `inline/how-it-works.png` | 30.7 |
+| `inline/banner.png` | 12.0 |
+| `inline/how-it-works.png` | 31.2 |
 | `inline/02-split-merge.png` | 82.1 |
 | `inline/04-work-control.png` | 86.5 |
 | `inline/05-zones-manager.png` | 38.3 |
 | `inline/06-equipment-tab.png` | 122.2 |
-| `Preview.png` | 94.7 |
+| `Preview.png` | 96.5 |
 | `gallery/13-config-advanced.png` | 1571.0 |
 
-`About/Preview.png` is the same 512x512 file as `Preview.png` (94.7 KB).
+`About/Preview.png` is the same 512x512 file as `Preview.png` (96.5 KB once synced from it).
