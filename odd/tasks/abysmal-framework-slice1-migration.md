@@ -1,6 +1,6 @@
-# Abysmal Framework slice 1 migration (review and plan only)
+# Abysmal Framework slice 1 migration (T1 implemented; T2-T5 not started)
 
-Status: **planning only — no Ordered Work code changed.** Review of the shared framework slice 1 finished (2026-12-25); the owner chose "solo revisar y planificar" before any migration write. The migration itself is a large task that adds a required mod dependency, so it waits for the owner's go-ahead.
+Status: **T1 implemented (2026-12-25); T2-T5 not started.** The owner selected T1 only (Abysmal Framework dependency and build wiring). Review of the shared framework slice 1 finished (2026-12-25); the owner chose "solo revisar y planificar" before any migration write, and the framework-session handoff for T1 wiring was recorded in L3. T1 was then authorized and implemented in L4; namespace migration, duplicate deletion, localization move, test updates and runtime validation (T2-T5) remain unstarted.
 
 ## Specs
 
@@ -23,9 +23,9 @@ Solo revisar y planificar — Reviso el andamiaje del framework, verifico parida
 - Build wiring (`API.md` §4): Ordered Work `Source/OrderedWork.csproj` gets `<Reference Include="Abysmal.Framework">` with `<HintPath>..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll</HintPath>` and `<Private>false</Private>` (never bundle a duplicate DLL); the test project `Tests/OrderedWork.Tests/OrderedWork.Tests.csproj` references the same DLL with `<Private>true</Private>` (three levels up) or a `ProjectReference` to the Framework project; `scripts/verify.ps1` builds Ordered Work, runs the tests and `verify-localization.ps1` (`dotnet build Source\OrderedWork.csproj`, `dotnet run --project Tests\OrderedWork.Tests\OrderedWork.Tests.csproj`, localization check) and needs a Framework build step first.
 - `About/About.xml` today: `packageId` `Abysmal683.OrderedWork`, `modVersion` 0.3.0-alpha.339, `supportedVersions` 1.7, `loadAfter` Harmony, RimWorld, Biotech, JobSplitter, Some More Jobs, Compact Work Tab; no `modDependencies`. `Assemblies/` holds `OrderedWork.dll`, `OrderedWork.Core.dll` and their PDBs.
 
-## Tasks (planned, not started)
+## Tasks
 
-- T1 | Build and mod wiring: Framework build step in `scripts/verify.ps1`, `<Reference>` entries in both csproj files per `API.md` §4, `modDependencies` plus `loadAfter` entry for `Abysmal683.AbysmalFramework` in `About/About.xml`, and confirm no `Abysmal.Framework.dll` lands in `Assemblies/`.
+- T1 | **Implemented (2026-12-25, see L4)** | Build and mod wiring: Framework build step in `scripts/verify.ps1`, `<Reference>` entries in both csproj files per `API.md` §4, `modDependencies` plus `loadAfter` entry for `Abysmal683.AbysmalFramework` in `About/About.xml`, and confirm no `Abysmal.Framework.dll` lands in `Assemblies/`.
 - T2 | Namespace migration: replace `OrderedWork.Core`/`OrderedWork.UI.Layout` usings with `Abysmal.Framework.Core`/`Abysmal.Framework.UI.Layout` across the reference surface (about 250 files touch `UiSpacing`/`UiColors`/`UiBorder`), then delete the 10 duplicate files; keep the remaining domain types in `OrderedWork.Core`/`OrderedWork/UI`.
 - T3 | Localization move: drop the five `OrderedWork.Name.Error.*` keys from the three language files, adapt the four source files that build or read those keys, and keep EN/ES/ESLat parity green in `verify-localization.ps1`.
 - T4 | Tests: point the test project at the framework DLL, update assertions that expect the old error keys, and keep the Ordered Work suite green (510 tests at the last record).
@@ -33,21 +33,22 @@ Solo revisar y planificar — Reviso el andamiaje del framework, verifico parida
 
 ## Risk
 
-- item 5 (dependency and delivery): Ordered Work gains a required mod dependency (`Abysmal683.AbysmalFramework`) and a build-time reference to a DLL outside the repo. A missing or misplaced framework DLL breaks the build or, worse, ships a duplicate assembly. Mitigation: `Private=false` plus a verify.ps1 framework build step and a runtime check with the Framework mod installed.
+- item 5 (dependency and delivery): Ordered Work gains a required mod dependency (`Abysmal683.AbysmalFramework`) and a build-time reference to a DLL outside the repo. A missing or misplaced framework DLL breaks the build or, worse, ships a duplicate assembly. Mitigation: `Private=false` plus a verify.ps1 framework build step and a runtime check with the Framework mod installed. T1 applies the `Private=false` reference and the verify.ps1 framework build step; the runtime check remains part of T5.
 
 ## Decisions pending
 
-- Owner go-ahead to start the migration (T1-T5).
-- Whether Ordered Work's test project references the framework DLL by `HintPath` or by `ProjectReference` to the Framework csproj.
-- Whether the `HintPath` stays relative (`..\..\AbysmalFramework\...`) or is driven by a property like `FrameworkDir` alongside `RimWorldDir`/`HarmonyDir`.
+- Owner go-ahead to start T2-T5 (T1 was authorized and implemented in L4).
 
 ## Resolved
 
+- T1 wiring applied (2026-12-25, L4): the test project uses a relative `HintPath` with `Private=true` (not a `ProjectReference`); the Source `HintPath` stays relative `..\..\AbysmalFramework\...` (no `FrameworkDir` property); `verify.ps1` resolves the sibling framework from the repo root's parent.
 - Framework location confirmed permanent: `D:/RimWorld_ModProjects/AbysmalFramework` (folders renamed from `ColonySuite/Framework`; the user creates/opens that workspace).
 - Wiring contract confirmed by the framework session from `API.md` §4: Source `HintPath` `..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false`; Tests `HintPath` `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=true` (the test project does copy it locally); runtime install of the Framework mod (`Abysmal683.AbysmalFramework`) with `modDependencies`/`loadAfter`; `verify.ps1` builds/checks the framework assembly before Ordered Work.
 - Framework state: build 0/0, pure tests 8/8, keys 5/5/5 parity; paused after slice 1, no slice 2 yet; Ordered Work untouched.
 
 ## Log
 
+L4. T1 implemented (2026-12-25): owner selected T1 only; T2-T5 not started. `About/About.xml` gained `<modDependencies>` (`Abysmal683.AbysmalFramework` / `Abysmal Framework`) and `<li>Abysmal683.AbysmalFramework</li>` first in `<loadAfter>` with all existing entries kept and the name `Ordered Work (Core)` unchanged. `Source/OrderedWork.csproj` references `..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false`; `Tests/OrderedWork.Tests/OrderedWork.Tests.csproj` references `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=true`. `scripts/verify.ps1` builds `AbysmalFramework\Source\Abysmal.Framework.csproj` first (forwarding `RimWorldDir` when supplied), fails clearly if the project or its output DLL is missing, then builds Ordered Work, runs tests and checks localization. Docs updated: `docs/how-to/install.md`, `docs/how-to/develop.md`, `docs/reference/verification.md`, `README.md`. Evidence: `pwsh scripts/verify.ps1` exit 0; framework build 0 warnings/0 errors; OrderedWork build 0 warnings/0 errors; tests 519/519 PASS; localization 0 errors/0 warnings; `AbysmalFramework/Assemblies/Abysmal.Framework.dll` produced; `OrderedWork/Assemblies/` contains only `OrderedWork.dll`/pdb and `OrderedWork.Core.dll`/pdb (no `Abysmal.Framework.dll`); test output bin contains `Abysmal.Framework.dll` (Private=true). No source/test code changed; no namespace/localization/duplicate cleanup done.
+L3. Framework session coordination handoff (2026-12-25): relayed owner instruction to generate the dependency XML and update the mod name to match Ordered Work, noting the framework core is installed at `D:\SteamLibrary\steamapps\common\RimWorld\Mods\AbysmalFramework`. Concrete T1 wiring captured: `About/About.xml` adds `modDependencies` with packageId `Abysmal683.AbysmalFramework` and displayName `Abysmal Framework`, plus `<li>Abysmal683.AbysmalFramework</li>` in `loadAfter`; `Source/OrderedWork.csproj` references `..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false`; `Tests/OrderedWork.Tests/OrderedWork.Tests.csproj` references `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=true`; `scripts/verify.ps1` builds/checks the framework first; never bundle a duplicate framework DLL. No OrderedWork files were changed yet: this handoff creates no authority by itself and direct owner confirmation is pending in this session. T1 remains first; T2-T5 namespaces/localization/tests/runtime remain not started.
 L2. Framework session confirmed the new permanent path `D:/RimWorld_ModProjects/AbysmalFramework`, the §3 parity note and the §4 wiring contract; framework paused after slice 1 per the owner, no slice 2. Receipt acknowledged from this session; migration remains not started (owner go-ahead pending).
 L1. Review-only decision recorded in S1 (2026-12-25). Framework slice 1 scaffold confirmed present and `API.md` frozen; Ordered Work untouched.

@@ -9,11 +9,22 @@ status: stale
 
 # How to build and test
 
-Last reviewed: **2026-11-24**.
+Last reviewed: **2026-12-25**.
 
+## Prerequisites
+
+- The sibling `AbysmalFramework` repository next to this repo (`../AbysmalFramework`), with `Source/Abysmal.Framework.csproj`.
+- `Source/OrderedWork.csproj` references `..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false` so Ordered Work never bundles a duplicate framework DLL.
+- `Tests/OrderedWork.Tests/OrderedWork.Tests.csproj` references `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=true`, so the DLL is copied only to the test output.
 
 ## Build and test
-```
+
+`pwsh scripts/verify.ps1` builds Abysmal Framework first (passing `RimWorldDir` when supplied), fails clearly if the framework project or its output DLL is missing, then builds Ordered Work, runs the tests and checks localization.
+
+Manual equivalent, in order:
+
+```powershell
+dotnet build ../AbysmalFramework/Source/Abysmal.Framework.csproj -c Release
 dotnet build Source/OrderedWork.Core/OrderedWork.Core.csproj -c Release
 dotnet build Source/OrderedWork.csproj -c Release
 dotnet run --project Tests/OrderedWork.Tests/OrderedWork.Tests.csproj -c Release

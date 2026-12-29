@@ -17,6 +17,29 @@ if (-not [string]::IsNullOrWhiteSpace($HarmonyDir)) {
     $props += "-p:HarmonyDir=$HarmonyDir"
 }
 
+$repoParent = Split-Path -Parent $root
+$frameworkProject = Join-Path $repoParent "AbysmalFramework\Source\Abysmal.Framework.csproj"
+$frameworkAssembly = Join-Path $repoParent "AbysmalFramework\Assemblies\Abysmal.Framework.dll"
+
+if (-not (Test-Path -LiteralPath $frameworkProject)) {
+    Write-Host "ERROR: Abysmal Framework project not found: $frameworkProject" -ForegroundColor Red
+    exit 1
+}
+
+$frameworkProps = @()
+if (-not [string]::IsNullOrWhiteSpace($RimWorldDir)) {
+    $frameworkProps += "-p:RimWorldDir=$RimWorldDir"
+}
+
+Write-Host "Building Abysmal Framework ($Configuration)..."
+dotnet build $frameworkProject -c $Configuration @frameworkProps
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if (-not (Test-Path -LiteralPath $frameworkAssembly)) {
+    Write-Host "ERROR: Abysmal Framework output DLL not found after build: $frameworkAssembly" -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "Building OrderedWork ($Configuration)..."
 dotnet build "Source\OrderedWork.csproj" -c $Configuration @props
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

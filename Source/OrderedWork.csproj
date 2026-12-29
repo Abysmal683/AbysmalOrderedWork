@@ -19,6 +19,10 @@
     <Compile Remove="OrderedWork.Core\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="Abysmal.Framework">
+      <HintPath>..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="0Harmony">
       <HintPath>$(HarmonyDir)\0Harmony.dll</HintPath>
       <Private>false</Private>

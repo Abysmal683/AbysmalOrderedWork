@@ -11,4 +11,10 @@
     <ProjectReference Include="..\..\Source\OrderedWork.Core\OrderedWork.Core.csproj" />
     <ProjectReference Include="..\..\Source\OrderedWork.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Abysmal.Framework">
+      <HintPath>..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
 </Project>
