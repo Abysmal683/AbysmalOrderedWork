@@ -410,6 +410,7 @@
   <OrderedWork.Equipment.UnforcePrimary>Unforce primary</OrderedWork.Equipment.UnforcePrimary>
   <OrderedWork.Equipment.PrimaryForced>Forced primary</OrderedWork.Equipment.PrimaryForced>
   <OrderedWork.Equipment.MovePrimaryToInventory>Move to inventory</OrderedWork.Equipment.MovePrimaryToInventory>
+  <OrderedWork.Equipment.MoveCarriedToInventory>Move to inventory</OrderedWork.Equipment.MoveCarriedToInventory>
   <OrderedWork.Equipment.DropPrimary>Drop on the ground</OrderedWork.Equipment.DropPrimary>
   <OrderedWork.Equipment.PrimaryActionFailed>Could not move the primary weapon.</OrderedWork.Equipment.PrimaryActionFailed>
   <OrderedWork.Equipment.InventoryEquipFailed>Could not equip that inventory weapon.</OrderedWork.Equipment.InventoryEquipFailed>

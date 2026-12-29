@@ -176,6 +176,7 @@
   <OrderedWork.Config.SplitMerge.OrderNone>No WorkTypes with out-of-order Givers.</OrderedWork.Config.SplitMerge.OrderNone>
   <OrderedWork.Config.SplitMerge.OrderCandidates>WorkTypes with out-of-order Givers</OrderedWork.Config.SplitMerge.OrderCandidates>
   <OrderedWork.Config.Common.Delete>Delete</OrderedWork.Config.Common.Delete>
+  <OrderedWork.Config.Common.Cancel>Cancel</OrderedWork.Config.Common.Cancel>
   <OrderedWork.Config.Order.NoSelectionWarning>Select a WorkType with out-of-order Givers.</OrderedWork.Config.Order.NoSelectionWarning>
   <OrderedWork.Config.Order.ReorderWarning>Apply reorders only the Givers already present.</OrderedWork.Config.Order.ReorderWarning>
   <OrderedWork.Config.Rules.AllowEmptyBlocked>Cannot disable empty-origin support: {0} WorkTypes have no Givers. Restore them first.</OrderedWork.Config.Rules.AllowEmptyBlocked>

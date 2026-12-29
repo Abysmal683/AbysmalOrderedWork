@@ -3,11 +3,11 @@
   <name>Ordered Work</name>
   <author>Abysmal683</author>
   <packageId>Abysmal683.OrderedWork</packageId>
-  <modVersion>0.3.0-alpha.339</modVersion>
+  <modVersion>0.3.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Ordered Work: order your colony's work, give each colonist their own rules, and dress them for the job. Split, merge and reorder work types, per-pawn Work Control with schedule presets, hourly focus and zones, and equipment sets per work type. Requires RimWorld 1.7, Harmony and Abysmal Framework. Alpha: back up your save and try a throwaway colony first.</description>
+  <description>Ordered Work: order your colony's work, give each colonist their own rules, and dress them for the job. Split, merge and reorder work types, per-pawn Work Control with schedule presets, hourly focus and zones, and equipment sets per work type. Requires RimWorld 1.7, Harmony and Abysmal Framework. Back up your save and try a throwaway colony first.</description>
   <modDependencies>
     <li>
       <packageId>Abysmal683.AbysmalFramework</packageId>

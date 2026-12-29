@@ -176,6 +176,7 @@
   <OrderedWork.Config.SplitMerge.OrderNone>No hay tipos de trabajo con WorkGivers desordenados.</OrderedWork.Config.SplitMerge.OrderNone>
   <OrderedWork.Config.SplitMerge.OrderCandidates>Tipos de trabajo con WorkGivers desordenados</OrderedWork.Config.SplitMerge.OrderCandidates>
   <OrderedWork.Config.Common.Delete>Eliminar</OrderedWork.Config.Common.Delete>
+  <OrderedWork.Config.Common.Cancel>Cancelar</OrderedWork.Config.Common.Cancel>
   <OrderedWork.Config.Order.NoSelectionWarning>Selecciona un tipo de trabajo con WorkGivers desordenados.</OrderedWork.Config.Order.NoSelectionWarning>
   <OrderedWork.Config.Order.ReorderWarning>Aplicar solo reordena los WorkGivers existentes.</OrderedWork.Config.Order.ReorderWarning>
   <OrderedWork.Config.Rules.AllowEmptyBlocked>No se puede desactivar el origen vacío: {0} tipos de trabajo no tienen WorkGivers. Restáuralos primero.</OrderedWork.Config.Rules.AllowEmptyBlocked>

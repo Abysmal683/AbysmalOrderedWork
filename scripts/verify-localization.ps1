@@ -105,15 +105,26 @@ else {
             $sourceFiles = Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter "*.cs"
             foreach ($file in $sourceFiles) {
                 $lines = Get-Content -LiteralPath $file.FullName
+                $text = $lines -join "`n"
+                foreach ($match in [regex]::Matches($text, 'OrderedWorkText\.T\(\s*"([^"]+)"')) {
+                    $key = $match.Groups[1].Value
+                    if (-not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                }
+                foreach ($match in [regex]::Matches($text, '"([^"]+)"\s*\.Translate\(')) {
+                    $key = $match.Groups[1].Value
+                    if (-not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                }
+                foreach ($match in [regex]::Matches($text, '(?<![A-Za-z0-9_])ConfigText\s*\(\s*"([^"]+)"\s*[,)]')) {
+                    $key = $match.Groups[1].Value
+                    if ($key.StartsWith("OrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                }
+                foreach ($match in [regex]::Matches($text, '(?<![A-Za-z0-9_.])T\s*\(\s*"([^"]+)"\s*[,)]')) {
+                    $key = $match.Groups[1].Value
+                    if ($key.StartsWith("OrderedWork.") -and -not $codeKeys.ContainsKey($key)) { $codeKeys[$key] = $file.FullName }
+                }
+
                 for ($i = 0; $i -lt $lines.Count; $i++) {
                     $line = $lines[$i]
-                    foreach ($match in [regex]::Matches($line, 'OrderedWorkText\.T\(\s*"([^"]+)"')) {
-                        $codeKeys[$match.Groups[1].Value] = $true
-                    }
-                    foreach ($match in [regex]::Matches($line, '"([^"]+)"\s*\.Translate\(')) {
-                        $codeKeys[$match.Groups[1].Value] = $true
-                    }
-
                     if ($line -match '(Widgets\.Label|Widgets\.ButtonText|Widgets\.CheckboxLabeled|TooltipHandler\.TipRegion|Messages\.Message|new FloatMenuOption)\([^;]*"[^"]{3,}"' -and
                         $line -notmatch 'OrderedWorkText\.T|ConfigText\(|\bT\(|\.Translate\(') {
                         Add-Warning "Possible hardcoded UI string at $($file.FullName):$($i + 1)"
@@ -124,7 +135,7 @@ else {
 
         foreach ($key in $codeKeys.Keys) {
             if (-not $english.ContainsKey($key)) {
-                Add-Error "Code key '$key' is missing from English keyed files"
+                Add-Error "Code key '$key' is missing from English keyed files (referenced in $($codeKeys[$key]))"
             }
         }
     }

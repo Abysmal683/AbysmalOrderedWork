@@ -1,6 +1,6 @@
 # WorkType display-language fix
 
-Status: **Implemented (2026-12-28; suite 520→521, build 0 warnings/0 errors, localization 0 errors/0 warnings).** In-game runtime confirmation remains pending.
+Status: **Complete/closed** (implemented 2026-12-28; suite 520→521, build 0 warnings/0 errors, localization 0 errors/0 warnings; runtime validation owner-confirmed working in-game 2026-12-29).
 
 ## Specs
 
@@ -31,3 +31,4 @@ Profile files captured the localized WorkType text at creation time (Spanish in 
 
 - L1. User request (2026-12-28): "WorkTypes in Work Control show Spanish even when the game is English." Investigation confirmed profile-stored localized `Label`/`ActionWord`/`Description` captured in Spanish and `OrderedWorkStartup` overwriting live `WorkTypeDef` text for every profile entry including vanilla/live WorkTypes; requested fix now.
 - L2. Resolution (2026-12-28): implemented `WorkTypeLanguageRules` plus ApplyProfile guard, ReconcileWithLive vanilla metadata refresh and Split/Merge candidate resolver, and added focused `TestWorkTypeLanguageRulesAndSourceGuards` (pure rule cases for both directions/fallbacks; source guards for ApplyProfile gating, ReconcileWithLive refresh and Candidates resolver). TDD: added the test first and observed RED (`dotnet run --project Tests/OrderedWork.Tests/OrderedWork.Tests.csproj -c Release` exit 1, `CS0103` missing `WorkTypeLanguageRules`), then implemented and observed GREEN (same command exit 0, all tests pass; suite 520→521). Docs updated: `docs/explanation/worktype-visibility.md`, `docs/reference/save-and-config.md`, current-state counts/entries in `README.md`, `STATUS.md`, `CHANGELOG.md`, `CHECKLIST.md`, `docs/README.md`, `docs/reference/features.md`, `docs/reference/verification.md`. Evidence: `pwsh scripts/verify.ps1` build 0 warnings/0 errors, tests 521/521, localization 0 errors/0 warnings. No profile JSON files, framework repo, `docs/steam/*` or `odd/tasks/steam-workshop-assets.md` touched; no commit or RimWorld sync.
+- L3. Closeout (2026-12-29): owner-confirmed working in-game — the owner explicitly confirmed the WorkType display-language fix working in-game on 2026-12-29. Current docs reconciled to release version 0.3.0 and the missing `OrderedWork.Config.Common.Cancel` localization fix; task closed as Complete.

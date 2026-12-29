@@ -410,6 +410,7 @@
   <OrderedWork.Equipment.UnforcePrimary>Quitar forzado de primaria</OrderedWork.Equipment.UnforcePrimary>
   <OrderedWork.Equipment.PrimaryForced>Primaria forzada</OrderedWork.Equipment.PrimaryForced>
   <OrderedWork.Equipment.MovePrimaryToInventory>Mover al inventario</OrderedWork.Equipment.MovePrimaryToInventory>
+  <OrderedWork.Equipment.MoveCarriedToInventory>Mover al inventario</OrderedWork.Equipment.MoveCarriedToInventory>
   <OrderedWork.Equipment.DropPrimary>Soltar en el suelo</OrderedWork.Equipment.DropPrimary>
   <OrderedWork.Equipment.PrimaryActionFailed>No se pudo mover el arma principal.</OrderedWork.Equipment.PrimaryActionFailed>
   <OrderedWork.Equipment.InventoryEquipFailed>No se pudo equipar esa arma del inventario.</OrderedWork.Equipment.InventoryEquipFailed>

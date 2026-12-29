@@ -1,6 +1,6 @@
 # Emergency equipment intent API (draft clothing without draft)
 
-Status: implemented (pending in-game runtime validation). Owner requested a way to activate the Emergency ("draft") equipment sets without vanilla draft so pawns dress themselves, with a public API other mods (notably the future Security mod) can call to signal emergency intent.
+Status: implemented / owner-confirmed latest DLL validation generally (2026-12-29). External-caller auto-dress remains to verify when the future Security mod consumes the API (a future Security-integration scenario, not an invented itemized test and not marked done). Owner requested a way to activate the Emergency ("draft") equipment sets without vanilla draft so pawns dress themselves, with a public API other mods (notably the future Security mod) can call to signal emergency intent.
 
 ## Specs
 
@@ -42,7 +42,9 @@ API pública + auto-vestido, sin UI
 - GREEN: `pwsh scripts/verify.ps1` — build 0 warnings/0 errors (OrderedWork and OrderedWork.Core; Tests has pre-existing CS8632 warnings), all 524 tests passed, localization 0 errors/0 warnings.
 - Wiring source guards pin: public API method/event/args signatures, weak-keyed reference-counted service markers and event isolation, effective Emergency in plan builder/tag analysis, `e|` token in `EquipmentStateHash`, lifecycle/save-cleanup `ResetAll`, no PawnWorkOrder/Scribe/UI/localization additions, Emergency ids counted by `HasAssignedSet`, and existing 180-tick autonomy path.
 
-## Runtime validation pending
+## Runtime validation
+
+Owner confirmation (2026-12-29): latest DLL runtime validation is owner-confirmed generally, covering Emergency equipment intent API build compatibility in the latest DLL (not itemized per scenario). External-caller auto-dress remains to verify when Security consumes the API. The itemized checklist below was not individually tested by the owner and is retained for that future Security integration.
 
 - [ ] Assign an Emergency set to an undrafted colonist in a throwaway colony; hold a request via `EquipmentEmergencyApi.RequestEmergencyIntent(pawn, "Security")` (or `SetEmergencyIntent`) and verify the pawn dresses the Emergency set on the existing 180-tick autonomy path or next work start through vanilla jobs.
 - [ ] Clear intent (`Dispose`/`ClearEmergencyIntent`/`ClearAllEmergencyIntents`) and verify the plan-cycle cache replans back to normal and Emergency returns to Paused.
@@ -50,6 +52,10 @@ API pública + auto-vestido, sin UI
 - [ ] Verify `EmergencyChanged` fires only on external-intent false↔true flips with correct `ExternalIntentActive`/`EmergencyActive`, handler exceptions do not break state, and vanilla draft behavior remains unchanged with no intent.
 - [ ] Reload a save and verify intent state is not persisted (mods must reapply).
 
+## Log
+
+- L1. Owner confirmation (2026-12-29): latest DLL runtime validation owner-confirmed generally (Emergency equipment intent API build compatibility in the latest DLL); external-caller auto-dress behavior remains to verify when the future Security mod consumes the API and is not marked done. Release version 0.3.0 and the missing `OrderedWork.Config.Common.Cancel` localization fix recorded in current docs.
+
 ## Risk
 
-Risk: none (scoped additive public intent API; draft behavior preserved when no intent is set; pure rules/source guards added; runtime verification pending owner).
+Risk: none (scoped additive public intent API; draft behavior preserved when no intent is set; pure rules/source guards added; latest DLL validation owner-confirmed generally 2026-12-29; external-caller auto-dress remains to verify when Security consumes the API).
