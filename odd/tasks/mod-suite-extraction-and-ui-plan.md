@@ -94,14 +94,28 @@ Status: Compatibility note only — no code action; runtime testing needed befor
 - Modular per-tab opt-out exists in settings.
 - Not declared incompatible; runtime compatibility testing is needed before recommending or patching.
 
-## 6. Ordered decision list
+## 6. Pending work in this workspace
 
-Status: Awaiting owner decisions.
+Status: Owner's 10 answers are recorded in `../AbysmalSecurity/odd/tasks/scope-discussion.md` § Owner decisions (commits `a66cdfb`, `3405e6c`); those decisions are owned by the Security workspace, not tracked here.
 
-1. Final Security identity/name/`packageId`/folder.
-2. Start security scaffold (done / ordered).
-3. Safe-zone extraction go-ahead + save migration choice (clean break vs bridge).
-4. UI shell choice (Framework registry vs Work host vs separate).
-5. Clothes extraction: evaluate/decide later (after Security migration).
-6. LFS compatibility test/caveat if desired.
-7. Abysmal Ordered Work not yet uploaded/published.
+- Security identity/`packageId`/folder decided.
+- Security owns safe zones, threat detection/logic/API and the defend-zone assigner, with a clean-break save migration and no bridge.
+- Own Security panel first; unify panels later without forced dependencies.
+- APIs only after a module is approved; no experimental legacy API.
+- Minimum first, then expand/refactor; no legacy maintenance until after publishing.
+- Autonomy deferred to the owner, with an explicit control and off switch.
+- Credits with clean-room implementation (never copy code).
+- Performance first, with safe reading methods.
+
+### Pending in this workspace (Abysmal Ordered Work)
+
+- **(a)** `odd/tasks/hide-work-schedule-tabs.md`: implemented (2026-12-30; suite 524→526, build 0 warnings/0 errors, localization 0 errors/0 warnings). Optional persisted `Hide Work` / `Hide Schedule` main-tab switches (default OFF) in Config Mod → WorkType and Scheduler tabs, pure `MainTabVisibilityRules`, presentation-only Harmony patches on `MainButtonWorker.Visible` getter and `InterfaceTryActivate` (per-tab silent hotkey suppression, open hidden tab closed, Work Control `View: Numeric` gated) plus EN/ES/ES-LatAm keys and docs. Single remaining human action: the in-game runtime check listed in the task doc and the unchecked `CHECKLIST.md` line.
+- **(b)** Core extraction evaluation closed — owner accepted it (2026-12-29); no `AbysmalOrderedWork.Core` extraction (`odd/tasks/core-extraction-evaluation.md`). Next pending: a new task in a new workspace not opened yet to extract the Equipment module so Abysmal Ordered Work and the equipment mod become two independent complementary mods (candidate empty folder `../AbysmalEquipment`, not a git repository yet); no task document for it exists in this workspace yet.
+- **(c)** Optional API/complement (mutual) work only, triggered when the Security workspace notifies that it starts the safe-zone cut: an optional integration surface without hard dependencies, and verifying the external-caller auto-dress through `AbysmalOrderedWork.Services.EquipmentEmergencyApi` (`odd/tasks/emergency-equipment-intent-api.md`).
+- **(d)** `CHECKLIST.md` is the manual in-game runtime checklist; the owner does not edit it and only confirms it matches what is expected, so its unchecked legacy `- [ ]` boxes are not pending work items. The only runtime check still awaited in this workspace is the external-caller auto-dress in item (c).
+
+### Owned by other workspaces (not tracked here)
+
+- Security scope assessment, safe-zone extraction/cut, threat detection API and defend-zone assigner: `../AbysmalSecurity/odd/tasks/scope-discussion.md` (owner handles with the Security agent).
+- Medical/Sanity: `../AbysmalMedicine`.
+- Steam publication and `docs/steam/**`: Steam session.

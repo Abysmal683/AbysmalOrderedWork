@@ -1,6 +1,6 @@
 # `OrderedWork.Core` extraction and sharing evaluation
 
-Status: Evaluation complete — recommendation pending user decision; no extraction implemented.
+Status: Evaluation complete — accepted by the owner (2026-12-29); no `AbysmalOrderedWork.Core` extraction. Next step: Equipment module extraction into a separate independent complementary mod in a new workspace not opened yet (candidate empty folder `../AbysmalEquipment`).
 Date: 2026-12-24
 Related: `odd/tasks/mod-suite-roadmap.md` (suite boundaries, publication order and decisions), `docs/how-to/change-safety.md` (pure rules in Core, extract only for a real second consumer), `odd/tasks/defend-zone-assigner.md`
 
@@ -86,3 +86,14 @@ sobre el core y su creacion. no se exactamente que contiene. segun yo los modulo
 ```
 
 - Decision recorded in `odd/tasks/mod-suite-roadmap.md`: normal zones stay in Work & Clothes (covers vanilla Schedule zone function and WorkTypes integration, not a work-job-limit rationale); Core extraction evaluation complete, recommendation pending user decision. No code changes.
+
+- L2: Owner message (verbatim, 2026-12-29):
+
+```
+el sheduler tab que se enfocaba? en teoria ya se implemento las acciones para ocultar.
+sobre el core extraction ya fue hecho, ahora seria el nuevo task junto otor workspace aun no abierto, para extraer el equipment modul para que sean 2 mods idependientes que se complementan.
+el security ya se te avisa por medio de un agente.
+los cheklist no los toco yo, solo confirmo que coincida con lo esperado.
+```
+
+  Accepted: the Core extraction evaluation is closed with no `AbysmalOrderedWork.Core` extraction. The Equipment module extraction is a new task for a new workspace not opened yet (candidate empty folder `../AbysmalEquipment`); this workspace tracks it as pending in `odd/tasks/mod-suite-extraction-and-ui-plan.md` § 6.

@@ -1,6 +1,6 @@
 # Mod suite roadmap and core extraction
 
-Status: Planning — decisions recorded; Security implementation next, Medical last; no code yet. Documentation-only planning task.
+Status: Planning only — suite boundaries and owner decisions recorded. Security work is owned by the `../AbysmalSecurity` workspace and Medical by `../AbysmalMedicine`, so this workspace keeps only its own tasks plus optional API/complement integration; pending list in `odd/tasks/mod-suite-extraction-and-ui-plan.md` § 6. `odd/tasks/core-extraction-evaluation.md` is closed (owner accepted, 2026-12-29); next pending is Equipment module extraction into a new independent complementary mod in a new workspace not opened yet (candidate empty folder `../AbysmalEquipment`, not created as a repository). No code yet; documentation-only planning task.
 Related: `odd/tasks/core-extraction-evaluation.md` (full Core extraction evaluation and module ownership table), `odd/tasks/hide-work-schedule-tabs.md` (new hide-vanilla-tabs task), `odd/tasks/defend-zone-assigner.md` (moved to future Security mod), `odd/tasks/safe-zone-assigner.md`, `odd/tasks/module-master-switches.md`, `docs/how-to/change-safety.md`
 Related plan: `odd/tasks/mod-suite-extraction-and-ui-plan.md` (SecuritySuite identity/scope, safe-zone extraction, UI tab hosting, Clothes evaluation, LFS compatibility, open decisions)
 
@@ -29,8 +29,8 @@ Full evaluation, file breakdown, feasibility classification and module ownership
 - T1: Record suite boundaries, publication order, core extraction evaluation and module ownership (this document). Done — planning only, no code.
 - T2: Create `odd/tasks/hide-work-schedule-tabs.md` for the user's new optional hide-vanilla-tabs task. Done — planning only, no code.
 - T3: Update `odd/tasks/defend-zone-assigner.md` to record the move to future Security while preserving original idea/specs as historical. Done — documentation only.
-- T4: Evaluate `Source/AbysmalOrderedWork.Core` extraction/sharing feasibility and module ownership; record normal-zone decision. Done — documentation only, recommendation pending user decision (`odd/tasks/core-extraction-evaluation.md`).
-- Next (future, not started here): Security mod core and implementation, with Abysmal Ordered Work optional integration only; then Medical/Sanity last.
+- T4: Evaluate `Source/AbysmalOrderedWork.Core` extraction/sharing feasibility and module ownership; record normal-zone decision. Done — documentation only, recommendation accepted by the owner (2026-12-29); closed (`odd/tasks/core-extraction-evaluation.md`).
+- Next: Equipment module extraction into a new independent complementary mod in a new workspace not opened yet (candidate empty folder `../AbysmalEquipment`, not created as a repository; no task document yet). Security mod core/implementation and its scope assessment are tracked in the AbysmalSecurity workspace (`../AbysmalSecurity/odd/tasks/scope-discussion.md`, owner-run); Medical is last and tracked in `../AbysmalMedicine`. Abysmal Ordered Work contributes only optional API/complement integration when Security notifies that it starts the safe-zone cut. This workspace's own pending list is `odd/tasks/mod-suite-extraction-and-ui-plan.md` § 6.
 
 ## Log
 
@@ -46,3 +46,23 @@ con esto dicho entonces seria ver que sera el core a extraer aprovechable y en o
 - L2: Decisions recorded: Work & Clothes (current Abysmal Ordered Work standalone; hunting stays in Work), Security next (safe zones/threat/triggers/response + defend-zone assigner moved here; normal zone ownership proposal marked open), Medical/Sanity last (Medical Hub focus, sanity separate/later). Not published yet; clean boundaries allowed before Steam, stable packageId/defNames/save-facing types after publication; order Work & Clothes → Security → Medical, standalone-first, no duplicate DLLs. Core: keep `AbysmalOrderedWork.Core` internal, copy/keep reusable infrastructure per mod for v1, only create tiny pure `Suite.Contracts`/Core before Security publication if shared contracts become necessary; Security and Medical cores own only their domain rules with optional adapters and no hard dependencies. Hide vanilla Work/Schedule task captured in `odd/tasks/hide-work-schedule-tabs.md`.
 
 - L3: User message (verbatim, 2026-12-24) recorded in `odd/tasks/core-extraction-evaluation.md` `## Log`: normal zones stay in Work & Clothes to cover the vanilla Schedule zone function, integrated into WorkTypes in two places plus improved cross-map control (not because zones are work-job limits). Core extraction evaluation completed: `AbysmalOrderedWork.Core` is domain logic not automatically shareable; recommendation pending user decision (`odd/tasks/core-extraction-evaluation.md`). No code changes.
+
+- L4: Owner message (verbatim, 2026-12-29):
+
+```
+rectifica, algunas acciones ya fueron completadas y otras no son de esta harea almenos que sea neceario api y complementacion o trabajo mutuo.
+actuliza lo pendiente de aqui, ya me encargo de security con el agente responsable.
+```
+
+  Reconciled: the two suite planning docs now state only this workspace's pending list (hide Work/Schedule tabs, pending core extraction recommendation, optional API/complement work including external-caller auto-dress verification, open `CHECKLIST.md` runtime validations) plus the owner's 10 recorded Security decisions. Security scope assessment, safe-zone cut, threat API and defend-zone assigner moved to `../AbysmalSecurity/odd/tasks/scope-discussion.md`; Medical/Sanity to `../AbysmalMedicine`; Steam publication to the Steam session. Docs only, no code/tests/localization changes.
+
+- L5: Owner message (verbatim, 2026-12-29):
+
+```
+el sheduler tab que se enfocaba? en teoria ya se implemento las acciones para ocultar.
+sobre el core extraction ya fue hecho, ahora seria el nuevo task junto otor workspace aun no abierto, para extraer el equipment modul para que sean 2 mods idependientes que se complementan.
+el security ya se te avisa por medio de un agente.
+los cheklist no los toco yo, solo confirmo que coincida con lo esperado.
+```
+
+  Reconciled: Core extraction evaluation closed/accepted with no `AbysmalOrderedWork.Core` extraction; next pending is Equipment module extraction into a new independent complementary mod in a new workspace not opened yet (`../AbysmalEquipment`, empty folder, not yet a git repository). Checklist ownership: the owner does not edit checklists (`CHECKLIST.md`) and only confirms they match what is expected, so unchecked legacy `- [ ]` boxes are not pending work. Security notifications arrive through an agent (`../AbysmalSecurity`), so Security work stays outside this workspace. Hide-vanilla-tabs: no `MainButtonDef`/`buttonVisible` toggle found in `Source/` or the framework; only the module master switches exist, so the task stays planned/not started pending owner confirmation.
