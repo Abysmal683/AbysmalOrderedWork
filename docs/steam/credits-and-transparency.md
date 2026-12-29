@@ -11,7 +11,7 @@
 5. Feature sections, each with one inline image: Order your work; Rules per colonist; Zones and safe zones; Equipment sets; Turn off what you don't need.
 6. Performance.
 7. Runs alongside your mods.
-8. Before you install (RimWorld 1.7, Harmony, backup, throwaway colony, restart boundary).
+8. Before you install (RimWorld 1.7, Harmony, Abysmal Framework, backup, throwaway colony, restart boundary).
 9. Links (changelog, repository).
 10. Credits and inspiration; Transparency.
 
@@ -25,17 +25,21 @@ Steam shows images in two places: the item gallery (the interchangeable media ca
 |---|---|---|
 | `01-worktab-editor.png` | yes (hero, first gallery image) | - |
 | `02-split-merge.png` | yes | Order your work |
-| `03-order-action-word.png` | yes | Order your work (optional second) |
+| `03-order-action-word.png` | yes | - (gallery only) |
 | `04-work-control.png` | yes | Rules per colonist |
-| `05-zones.png` | yes | Zones and safe zones |
+| `05-zones-manager.png` | yes | Zones and safe zones |
 | `06-equipment-tab.png` | yes | Equipment sets |
-| `07-set-editor.png` | yes | Equipment sets (optional second) |
-| `08-mod-settings.png` | yes | Turn off what you don't need |
-| how-it-works diagram (produced separately, not a capture) | - | How it works |
+| `07-set-editor.png` | yes | - (gallery only) |
+| `09-config-equipment.png` | yes | - |
+| `11-config-scheduler.png` | yes | - |
+| `13-config-advanced.png` | yes | - |
+| how-it-works diagram (produced separately) | yes | How it works |
 | banner (produced separately) | - | top of the page |
 | `opt-*.png` optional shots | optional gallery | where relevant |
 
-The Workshop item preview thumbnail is a separate `About/Preview.png` at 512x512, not a gallery image.
+inline images are limited to six (banner, how-it-works diagram, 02, 04, 05, 06) - about one image per 75 words of visible text - to avoid overwhelming the page; everything else lives in the gallery.
+
+The Workshop item preview thumbnail is a separate `About/Preview.png` at 512x512, not a gallery image. `About/Preview.png` is the Workshop item preview, composed from the hero capture. Composed final assets live in `docs/steam/final/` (`gallery/`, `inline/`, `Preview.png`), and `About/Preview.png` is the Workshop item preview.
 
 ## Opening copy (mod-first)
 
@@ -52,7 +56,7 @@ Who does what, when, and in the right gear: order your colony's work, give each 
 
 ```text
 [h2]How it works[/h2]
-Your order is written to a readable profile file; a restart refreshes the work definitions the game uses.
+Your edits are saved per colony, with a global library to share presets between saves. A restart refreshes the work definitions the game uses.
 [img]URL[/img]
 ```
 
@@ -80,10 +84,11 @@ Build a set of gear for a job, keep it with your colony, and let colonists carry
 [img]URL[/img]
 ```
 
+Guidance (not for the page): this section is text-only on the page because the settings tabs live in the gallery, so no inline image goes here.
+
 ```text
 [h2]Turn off what you don't need[/h2]
 Every system has its own switch in Mod Settings — Equipment, Focus planning, Zones and Safe zones. Turn one off and its window disappears and stops acting, while your saved settings stay.
-[img]URL[/img]
 ```
 
 ## Trust blocks
@@ -95,15 +100,15 @@ Work rules run on ticks and events, never per frame. The window refresh interval
 
 ```text
 [h2]Runs alongside your mods[/h2]
-Work mods load first; passion-icon mods are detected softly; equipment sets keep unknown item names as text, so removing another mod doesn't break your saved sets.
+Work mods load first; passion-icon mods are detected softly; equipment sets keep unknown item names as text, so removing another mod doesn't break your saved sets. Adds no items, buildings or creatures, and works with mods that add work types or gear.
 ```
 
 ```text
 [h2]Before you install[/h2]
-Requires RimWorld 1.7 and Harmony. Back up your save and try a throwaway colony first: this is an alpha, and a restart is when the work order you configure takes effect. The mod keeps its settings per save and writes nothing into the game's own work definitions.
+Requires RimWorld 1.7, Harmony and Abysmal Framework. Back up your save and try a throwaway colony first: this is an alpha, and a restart is when the work order you configure takes effect. The mod keeps its settings per save and writes nothing into the game's own work definitions. Removing the mod is safe: disable it and the work tab returns to its vanilla order; Config Mod -> Advanced -> Uninstall cleanup removes the mod's own files after a backup.
 ```
 
-Guidance (not for the page): no removal or safe-to-remove sentence is published until the check in `## Pending runtime verification before publishing removal wording` passes.
+Guidance (not for the page): the removal sentence is published after the completed check recorded in `## Removal verification (completed)`.
 
 ## Links
 
@@ -130,6 +135,8 @@ The following mods and projects were consulted as design or interaction referenc
 
 If you are an author of one of these mods and want a different attribution or arrangement, please open an issue on the repository and we will adjust it.
 
+Abysmal Framework is a separate companion mod by the same author (shared UI kit and generic helpers). It is a required dependency, and its DLL is not bundled in Ordered Work.
+
 The full reference list, including RimWorld 1.7, the decompiled reference (`josh-m/RW-Decompile`), Vanilla Skills Expanded, Alpha Skills, Passion On Level Up Plus and Harmony, is in `docs/reference/credits.md` in the repository.
 
 ### Transparency
@@ -141,6 +148,7 @@ The full reference list, including RimWorld 1.7, the decompiled reference (`josh
 [*]MIT licence for code and assets.
 [*]No telemetry, no network access, no runtime downloads. Settings live in your own Config/OrderedWork folder, and per-save configuration travels with your save as JSON.
 [*]It does not delete or rewrite vanilla work types or their jobs.
+[*]It does not bundle the Abysmal Framework DLL: Abysmal Framework is a separate required mod.
 [*]Verify it yourself: read the history and run pwsh scripts/verify.ps1. The test count is the one in README.md at publication time.
 [*]Issues and pull requests are welcome under CONTRIBUTING.md.[/list]
 ```
@@ -150,7 +158,7 @@ The full reference list, including RimWorld 1.7, the decompiled reference (`josh
 | Block | Estimated bytes |
 |---|---:|
 | Title and pitch | 200 |
-| 6 `[img]URL[/img]` | 850 |
+| 6 inline images (banner + five section images) | 850 |
 | Three bullets | 330 |
 | 5 feature sections | 1,050 |
 | Turn off, Performance, Runs alongside, Before you install | 750 |
@@ -160,12 +168,9 @@ The full reference list, including RimWorld 1.7, the decompiled reference (`josh
 
 The visible text should stay around 450 words because the images carry the explanation.
 
-## Pending runtime verification before publishing removal wording
+## Removal verification (completed)
 
-1. With the mod active, save and quit.
-2. Disable the mod and load the save.
-3. Check the log is clean, the mod's tab is gone, and the work tab is back to its vanilla order.
-4. Record the result here and only then add a removal line to "Before you install".
+Owner-reported removal check completed in a throwaway colony (2026-12-28). The removal sentence is now published in "Before you install".
 
 ## BBCode conversion note
 

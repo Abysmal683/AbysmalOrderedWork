@@ -58,6 +58,10 @@ These were consulted to understand public APIs and behavior. They are not code s
 - **Passion On Level Up Plus** (Steam Workshop `3526025445`, Ayas) — local README/DLL inspected; no license file visible; no code copied.
 - **Harmony** (brrainz.harmony) — runtime dependency only.
 
+## Companion mod
+
+- **Abysmal Framework** (`Abysmal683.AbysmalFramework`, same author) — companion mod providing the shared UI kit and generic helpers. It is a required runtime dependency declared in `About/About.xml` (`modDependencies` + `loadAfter`); its DLL is not bundled in Ordered Work.
+
 ## Runtime compatibility
 
 The VSE/Alpha Skills integration is a soft reflection layer in `Source/UI/WorkTypePaletteView.cs`. It:
