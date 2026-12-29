@@ -1,0 +1,13 @@
+First public release - Ordered Work 0.3.0-alpha.
+
+Highlights
+- Work type and job ordering with a Split / Merge / Order editor, Action word metadata and two-step Revert/Delete.
+- Per-colonist Work Control: schedule presets, hourly focus, and normal and safe zones.
+- Equipment sets per work type, with quality colours and a global tag library.
+- Six-tab Config Mod: General, Equipment, WorkType, Scheduler, Zones and Advanced.
+- Per-save configuration plus global libraries, with export/import, backups and restore points.
+- Uninstall cleanup for the mod's own files.
+- Languages: English, Spanish, Spanish (Latin America).
+- Requires Harmony and Abysmal Framework.
+
+Full change history: CHANGELOG.md in the source repository.

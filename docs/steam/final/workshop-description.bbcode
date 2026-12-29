@@ -1,0 +1,69 @@
+[h2]Ordered Work[/h2]
+Who does what, when, and in the right gear: order your colony's work, give each colonist their own rules, and dress them for the job.
+
+[list][*]Choose the exact order of your colony's work — split, merge and reorder jobs from a window instead of editing files.
+[*]Give each colonist their own rules: which work is on, their daily schedule, hourly focus and safe zones.
+[*]Dress colonists by work type: a set of gear per pawn, applied automatically.[/list]
+
+[img]__BANNER_URL__[/img]
+
+[h2]How it works[/h2]
+Your edits are saved per colony, with a global library to share presets between saves. A restart refreshes the work definitions the game uses.
+[img]__HOW_IT_WORKS_URL__[/img]
+
+[h2]Order your work[/h2]
+Choose the order of the colony's work types and the jobs inside them: split, merge or reorder from one window.
+[img]__02_SPLIT_MERGE_URL__[/img]
+
+[h2]Rules per colonist[/h2]
+Work Control per pawn: turn work types on or off for that colonist, pick a schedule preset, and set hourly focus and zones.
+[img]__04_WORK_CONTROL_URL__[/img]
+
+[h2]Zones and safe zones[/h2]
+Give a colonist a normal zone and up to five safe zones; when an area stops being safe, the pawn moves to the next safe option.
+[img]__05_ZONES_MANAGER_URL__[/img]
+
+[h2]Equipment sets[/h2]
+Build a set of gear for a job, keep it with your colony, and let colonists carry and wear it for the work type you assigned.
+[img]__06_EQUIPMENT_TAB_URL__[/img]
+
+[h2]Turn off what you don't need[/h2]
+Every system has its own switch in Mod Settings — Equipment, Focus planning, Zones and Safe zones. Turn one off and its window disappears and stops acting, while your saved settings stay.
+
+[h2]Performance[/h2]
+Work rules run on ticks and events, never per frame. The window refresh interval is yours to tune, and caches and logs stay bounded.
+
+[h2]Runs alongside your mods[/h2]
+Work mods load first; passion-icon mods are detected softly; equipment sets keep unknown item names as text, so removing another mod doesn't break your saved sets. Adds no items, buildings or creatures, and works with mods that add work types or gear.
+
+[h2]Before you install[/h2]
+Requires RimWorld 1.7, Harmony and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]Abysmal Framework[/url]. Back up your save and try a throwaway colony first: this is an alpha, and a restart is when the work order you configure takes effect. The mod keeps its settings per save and writes nothing into the game's own work definitions. Removing the mod is safe: disable it and the work tab returns to its vanilla order; Config Mod -> Advanced -> Uninstall cleanup removes the mod's own files after a backup.
+
+[h2]Links[/h2]
+[url=https://github.com/Abysmal683/OrderedWork]Source code, issues and full history[/url] · [url=https://github.com/Abysmal683/OrderedWork/blob/main/CHANGELOG.md]Changelog[/url]
+Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972]Abysmal Framework[/url] on the Steam Workshop - [url=https://github.com/Abysmal683/AbysmalFramework]source and releases[/url]
+
+[h2]Credits and inspiration[/h2]
+The following mods and projects were consulted as design or interaction references only. No third-party code, DLLs or assets are bundled in Ordered Work.
+
+[list][*]Work Tab (MIT code, CC BY-SA 4.0 original content) - Concepts and data-model comparison only; no code or assets copied
+[*]Automatic Work Assignment (MIT) - Concepts only; no code or assets copied
+[*]Work Manager (CC-BY-NC-SA) - Automation concepts only; no code or assets copied
+[*]PriorityMaster (no visible license) - Priority-range behavior reference only; no code or assets copied
+[*]WorkRoles (AGPL-3.0) - Profile/preset schema, ordered jobs and per-colonist panel concepts; no code, no library linking, no assets copied
+[*]AAAA / Allowed Area Automatic Adapter (license unknown or closed) - Independent design; no code or assets copied
+[*]Clothing and work interaction survey: Outfit Manager (CC-BY-NC-SA), Automatic Outfit Manager, Dress Code [NS], Outfitted 1.6, Compositable Loadouts, Better Pawn Control (MIT), Numbers (license not confirmed) and other surveyed clothing/loadout mods - Interaction concepts only; no code or assets copied[/list]
+
+If you are an author of one of these mods and want a different attribution or arrangement, please open an issue on the repository and we will adjust it.
+
+Abysmal Framework is a separate companion mod by the same author: a library-only shared dependency with the UI kit and generic helpers, no gameplay rules, no bundled third-party code, MIT licence and no telemetry or network; AI assistance is disclosed on its own page. It is a required dependency and its DLL is not bundled in Ordered Work. Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972 - source and releases: https://github.com/Abysmal683/AbysmalFramework (v0.2.0).
+
+[h2]Transparency[/h2]
+[list][*]Source code, issues and full history: https://github.com/Abysmal683/OrderedWork
+[*]Built by Abysmal683 with AI assistance (el Gentleman, Organic Driven Development: specification-first tasks, test-first changes and a verification suite); every decision and review is the maintainer's.
+[*]MIT licence for code and assets.
+[*]No telemetry, no network access, no runtime downloads. Settings live in your own Config/OrderedWork folder, and per-save configuration travels with your save as JSON.
+[*]It does not delete or rewrite vanilla work types or their jobs.
+[*]It does not bundle the Abysmal Framework DLL: Abysmal Framework is a separate required mod (https://steamcommunity.com/sharedfiles/filedetails/?id=3865877972).
+[*]Verify it yourself: read the history and run pwsh scripts/verify.ps1. The test count is the one in README.md at publication time.
+[*]Issues and pull requests are welcome under CONTRIBUTING.md.[/list]

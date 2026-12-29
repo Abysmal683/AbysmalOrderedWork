@@ -12,6 +12,18 @@ captures stay untracked and are never edited.
 | `inline/` | 6 images at 640 px wide, one per description section (banner plus five section images); each carries a one-line English caption. |
 | `Preview.png` | 512x512 item preview, also copied to `About/Preview.png` as the Workshop item preview. |
 
+## Publication package
+
+| File | Contents |
+|---|---|
+| `workshop-description.bbcode` | Paste-ready Workshop description page, assembled from the verified copy blocks in `../credits-and-transparency.md`. |
+| `workshop-metadata.md` | Publish checklist: item facts, required items, description tokens, gallery order, preview, tags, languages, visibility and change notes. |
+| `workshop-changenotes.txt` | First-publication change notes, plain text for the Steam change notes field. |
+
+Token -> asset map: `__BANNER_URL__` -> `inline/banner.png`; `__HOW_IT_WORKS_URL__` -> `inline/how-it-works.png`; `__02_SPLIT_MERGE_URL__` -> `inline/02-split-merge.png`; `__04_WORK_CONTROL_URL__` -> `inline/04-work-control.png`; `__05_ZONES_MANAGER_URL__` -> `inline/05-zones-manager.png`; `__06_EQUIPMENT_TAB_URL__` -> `inline/06-equipment-tab.png`.
+
+The six tokens are placeholders: replace each one with the URL Steam gives the uploaded image before pasting the page into the Workshop description. No token stays in the published page.
+
 ## Inline mapping
 
 | Inline file | Size | Description section |
