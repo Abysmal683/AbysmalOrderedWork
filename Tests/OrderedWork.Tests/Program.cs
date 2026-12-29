@@ -89,6 +89,8 @@ namespace OrderedWork.Tests
             Run("Equipment tag status reports pending until the piece is worn", TestEquipmentTagPending);
             Run("Equipment tag status ignores foreign plan selections", TestEquipmentTagForeignSelection);
             Run("Equipment emergency pending is paused outside draft", TestEquipmentTagEmergencyPaused);
+            Run("Equipment emergency rules combine draft and external intent", TestEquipmentEmergencyRules);
+            Run("Equipment emergency API and wiring source guards", TestEquipmentEmergencyApiAndWiringSourceGuards);
             Run("Equipment inventory plan reports demand and missing stock", TestEquipmentInventoryPlanMath);
             Run("Equipment inventory plan treats an equipped copy as available", TestEquipmentInventoryPlanEquipped);
             Run("Equipment candidate evaluation previews available pieces", TestEquipmentCandidateEvaluation);
@@ -7087,6 +7089,242 @@ namespace OrderedWork.Tests
             Assert(states[1].Status == EquipmentTagStatus.Inactive,
                 "paused must not claim cells blocked by a higher function");
         }
+
+        private static void TestEquipmentEmergencyRules()
+        {
+            Assert(!EquipmentEmergencyRules.IsEmergencyActive(false, false),
+                "no draft and no external intent is inactive");
+            Assert(EquipmentEmergencyRules.IsEmergencyActive(true, false),
+                "vanilla draft activates Emergency");
+            Assert(EquipmentEmergencyRules.IsEmergencyActive(false, true),
+                "external intent activates Emergency without draft");
+            Assert(EquipmentEmergencyRules.IsEmergencyActive(true, true),
+                "draft and external intent stay active");
+            Assert(EquipmentEmergencyRules.NormalizeSource(null) == null,
+                "null source is invalid");
+            Assert(EquipmentEmergencyRules.NormalizeSource("") == null,
+                "empty source is invalid");
+            Assert(EquipmentEmergencyRules.NormalizeSource("   ") == null,
+                "whitespace source is invalid");
+            Assert(EquipmentEmergencyRules.NormalizeSource("  Security  ")
+                    == "Security",
+                "source token is trimmed");
+            Assert(EquipmentEmergencyRules.NormalizeSource("\tMod A\n")
+                    == "Mod A",
+                "source token trims tabs and newlines");
+        }
+
+        private static void TestEquipmentEmergencyApiAndWiringSourceGuards()
+        {
+            // The test project intentionally does not reference RimWorld assemblies,
+            // so RimWorld-facing public API contracts are pinned from source below.
+            string root = FindRepoRoot();
+            string rulesPath = Path.Combine(root, "Source", "OrderedWork.Core",
+                "EquipmentEmergencyRules.cs");
+            string servicePath = Path.Combine(root, "Source", "Services",
+                "EquipmentEmergencyService.cs");
+            string apiPath = Path.Combine(root, "Source", "Services",
+                "EquipmentEmergencyApi.cs");
+            string planBuilderPath = Path.Combine(root, "Source", "Services",
+                "EquipmentPlanBuilder.cs");
+            string dressTrackerPath = Path.Combine(root, "Source", "Services",
+                "EquipmentDressTracker.cs");
+            string availabilityPath = Path.Combine(root, "Source", "Services",
+                "EquipmentActionAvailability.cs");
+            string autonomyPath = Path.Combine(root, "Source", "Services",
+                "EquipmentAutonomyService.cs");
+            string componentPath = Path.Combine(root, "Source", "Game",
+                "OrderedWorkGameComponent.cs");
+            string saveCleanupPath = Path.Combine(root, "Source", "Services",
+                "SaveCleanupService.cs");
+            string pawnWorkOrderPath = Path.Combine(root, "Source", "Game",
+                "PawnWorkOrder.cs");
+            foreach (string path in new[]
+            {
+                rulesPath, servicePath, apiPath, planBuilderPath, dressTrackerPath,
+                availabilityPath, autonomyPath, componentPath, saveCleanupPath,
+                pawnWorkOrderPath
+            })
+            {
+                Assert(File.Exists(path), "emergency source exists: " + path);
+            }
+
+            string rules = File.ReadAllText(rulesPath);
+            Assert(rules.IndexOf("namespace OrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using UnityEngine", StringComparison.Ordinal) < 0,
+                "emergency rules stay pure Core");
+            Assert(rules.IndexOf("drafted || hasExternalIntent", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("NormalizeSource", StringComparison.Ordinal) >= 0,
+                "emergency rules own OR semantics and source normalization");
+
+            string service = File.ReadAllText(servicePath);
+            foreach (string marker in new[]
+            {
+                "ConditionalWeakTable<Pawn, State>",
+                "Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)",
+                "EquipmentEmergencyRules.NormalizeSource",
+                "EquipmentEmergencyRules.IsEmergencyActive",
+                "internal static bool HasIntent",
+                "internal static bool IsEmergencyActive",
+                "internal static bool Set",
+                "internal static IDisposable Request",
+                "internal static bool Release",
+                "internal static bool Clear",
+                "internal static bool ClearAll",
+                "internal static void ResetAll",
+                "WeakReference<Pawn>",
+                "Interlocked.Exchange(ref disposed, 1)",
+                "Release(pawn, source);",
+                "pawnRef.TryGetTarget",
+                "return NoOpSubscription.Instance;",
+                "if (pawn == null || normalized == null",
+                "state.Sources[normalized] = count + 1;",
+                "if (after != before)",
+                "GetInvocationList()",
+                "Log.ErrorOnce",
+                "catch (Exception",
+                "ExternalIntentActive",
+                "EmergencyActive"
+            })
+            {
+                Assert(service.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "emergency service marker exists: " + marker);
+            }
+            Assert(service.IndexOf("static Pawn", StringComparison.Ordinal) < 0,
+                "emergency service keeps no static Pawn retention");
+            Assert(service.IndexOf("void Tick", StringComparison.Ordinal) < 0,
+                "emergency intent adds no per-frame tick loop");
+
+            string api = File.ReadAllText(apiPath);
+            Assert(api.IndexOf("namespace OrderedWork.Services", StringComparison.Ordinal) >= 0
+                    && api.IndexOf("public static class EquipmentEmergencyApi",
+                        StringComparison.Ordinal) >= 0
+                    && api.IndexOf("public sealed class EquipmentEmergencyChangedEventArgs",
+                        StringComparison.Ordinal) >= 0,
+                "public API types live in OrderedWork.Services");
+            foreach (string marker in new[]
+            {
+                "public static bool IsEmergencyActive(Pawn? pawn)",
+                "public static bool HasEmergencyIntent(Pawn? pawn)",
+                "public static bool SetEmergencyIntent(Pawn? pawn, string? source, bool active)",
+                "public static IDisposable RequestEmergencyIntent(Pawn? pawn, string? source)",
+                "public static bool ClearEmergencyIntent(Pawn? pawn, string? source)",
+                "public static bool ClearAllEmergencyIntents(Pawn? pawn)",
+                "public static event Action<EquipmentEmergencyChangedEventArgs>? EmergencyChanged",
+                "add => EquipmentEmergencyService.EmergencyChanged += value;",
+                "remove => EquipmentEmergencyService.EmergencyChanged -= value;",
+                "public Pawn? Pawn { get; internal set; }",
+                "public bool ExternalIntentActive { get; internal set; }",
+                "public bool EmergencyActive { get; internal set; }",
+                "/// <summary>"
+            })
+            {
+                Assert(api.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "emergency API marker exists: " + marker);
+            }
+            Assert(api.IndexOf("OrderedWorkText", StringComparison.Ordinal) < 0
+                    && api.IndexOf("Scribe", StringComparison.Ordinal) < 0
+                    && api.IndexOf("OrderedWork.Equipment.", StringComparison.Ordinal) < 0,
+                "emergency API has no localization or persistence additions");
+
+            string planBuilder = File.ReadAllText(planBuilderPath);
+            const string emergencyCall =
+                "EquipmentEmergencyService.IsEmergencyActive(pawn)";
+            Assert(planBuilder.IndexOf(emergencyCall, StringComparison.Ordinal) >= 0,
+                "plan builder computes effective Emergency active state");
+            string contextBlock = Between(planBuilder,
+                "EquipmentResolutionContext context = new EquipmentResolutionContext(",
+                "EquipmentResolver.Resolve(context)");
+            string tagBlock = Between(planBuilder,
+                "EquipmentTagAnalysis.Analyze(active, plan,",
+                "pawn.equipment?.Primary?.def?.defName));");
+            Assert(contextBlock.IndexOf("emergencyActive", StringComparison.Ordinal) >= 0
+                    && tagBlock.IndexOf("emergencyActive", StringComparison.Ordinal) >= 0,
+                "plan builder uses effective Emergency for context and tag analysis");
+            Assert(planBuilder.IndexOf("pawn.Drafted", StringComparison.Ordinal) < 0,
+                "plan builder no longer passes raw draft state to Emergency");
+
+            string dressTracker = File.ReadAllText(dressTrackerPath);
+            string hashBlock = Between(dressTracker,
+                "internal static string EquipmentStateHash(Pawn? pawn)",
+                "private static string QualityToken(Thing thing)");
+            Assert(hashBlock.IndexOf(emergencyCall, StringComparison.Ordinal) >= 0
+                    && hashBlock.IndexOf("\"e|\"", StringComparison.Ordinal) >= 0,
+                "state hash includes the emergency-active token");
+
+            string component = File.ReadAllText(componentPath);
+            foreach (string block in new[]
+            {
+                Between(component, "public OrderedWorkGameComponent(Game game)",
+                    "public override void LoadedGame()"),
+                Between(component, "public override void LoadedGame()",
+                    "public override void StartedNewGame()"),
+                Between(component, "public override void StartedNewGame()",
+                    "private static void RevalidateHiddenLayer()"),
+                Between(component, "public void Cleanup()",
+                    "public static OrderedWorkGameComponent GetOrCreate()")
+            })
+            {
+                Assert(block.IndexOf("EquipmentEmergencyService.ResetAll()",
+                        StringComparison.Ordinal) >= 0,
+                    "game lifecycle resets emergency runtime state");
+            }
+            string exposeData = Between(component, "public override void ExposeData()",
+                "public void ClearSaveDataForCleanup()");
+            Assert(exposeData.IndexOf("Emergency", StringComparison.Ordinal) < 0,
+                "emergency intent is not persisted through Scribe");
+            string saveCleanup = File.ReadAllText(saveCleanupPath);
+            string invalidateBlock = Between(saveCleanup,
+                "private static void InvalidateAfterSaveCleanup()",
+                "private static SaveCleanupResult Failure(");
+            Assert(invalidateBlock.IndexOf("EquipmentEmergencyService.ResetAll()",
+                    StringComparison.Ordinal) >= 0,
+                "save cleanup resets emergency runtime state");
+
+            string pawnWorkOrder = File.ReadAllText(pawnWorkOrderPath);
+            Assert(pawnWorkOrder.IndexOf("EquipmentEmergency", StringComparison.Ordinal) < 0
+                    && pawnWorkOrder.IndexOf("EmergencyIntent", StringComparison.Ordinal) < 0,
+                "PawnWorkOrder has no persisted emergency intent field");
+
+            foreach (string directory in new[]
+            {
+                Path.Combine(root, "Source", "UI"),
+                Path.Combine(root, "Source", "Mod")
+            })
+            {
+                foreach (string file in Directory.GetFiles(directory, "*.cs",
+                    SearchOption.AllDirectories))
+                {
+                    string text = File.ReadAllText(file);
+                    Assert(text.IndexOf("EquipmentEmergency", StringComparison.Ordinal) < 0
+                            && text.IndexOf("EmergencyIntent", StringComparison.Ordinal) < 0,
+                        "no emergency intent UI or mod surface: " + file);
+                }
+            }
+            string languagesPath = Path.Combine(root, "Languages");
+            foreach (string file in Directory.GetFiles(languagesPath, "*.xml",
+                SearchOption.AllDirectories))
+            {
+                string text = File.ReadAllText(file);
+                Assert(text.IndexOf("EmergencyIntent", StringComparison.Ordinal) < 0
+                        && text.IndexOf("EquipmentEmergency", StringComparison.Ordinal) < 0,
+                    "no emergency intent localization keys: " + file);
+            }
+
+            string availability = File.ReadAllText(availabilityPath);
+            Assert(availability.IndexOf("HasAssignedSet", StringComparison.Ordinal) >= 0
+                    && availability.IndexOf("entry.emergencyEquipmentSetIds",
+                        StringComparison.Ordinal) >= 0,
+                "emergency sets keep auto-dress eligible as assigned sets");
+            string autonomy = File.ReadAllText(autonomyPath);
+            Assert(autonomy.IndexOf("TickInterval = 180", StringComparison.Ordinal) >= 0
+                    && autonomy.IndexOf("IsHashIntervalTick(TickInterval)",
+                        StringComparison.Ordinal) >= 0,
+                "auto-dress stays on the existing 180-tick autonomy path");
+        }
+
         private static void TestEquipmentTagPending()
         {
             ApparelSlotKey torso = new ApparelSlotKey("Human", "Torso", "Shell");

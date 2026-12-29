@@ -498,6 +498,7 @@ namespace OrderedWork.Services
         private static void InvalidateAfterSaveCleanup()
         {
             EquipmentDressTracker.ResetAll();
+            EquipmentEmergencyService.ResetAll();
             EquipmentTransferTracker.Clear();
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();

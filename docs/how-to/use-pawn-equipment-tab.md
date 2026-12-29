@@ -9,7 +9,7 @@ status: stale
 
 # How to use the pawn Equipment tab
 
-Last reviewed: **2026-12-25** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367; the user approved the equipment cell color result (“aprobado se ve muy lindo”); measures-aesthetics T4 clamps Equipment Editor and picker/material dialogs to screen bounds with shared row caps; suite 370; clipboard-scheduler-equipment T2 adds the session-only `Clipboard` button beside the `Sets` title with `Copy sets`/`Replace sets`; suite 518).
+Last reviewed: **2026-12-29** (measures-aesthetics T5/T6: quality color backgrounds in clothing/equipment views, configurable palette; suite 363; quality cell background refinement tints covered Equipment cells by worn quality with reserved yellow, empty default and updated `CellsLegendWorn` copy; suite 367; the user approved the equipment cell color result (“aprobado se ve muy lindo”); measures-aesthetics T4 clamps Equipment Editor and picker/material dialogs to screen bounds with shared row caps; suite 370; clipboard-scheduler-equipment T2 adds the session-only `Clipboard` button beside the `Sets` title with `Copy sets`/`Replace sets`; suite 518; emergency equipment intent API activates Emergency sets while drafted OR with external runtime intent via `EquipmentEmergencyApi`, no UI or persistence; suite 524).
 
 ## Open it
 
@@ -113,6 +113,17 @@ while the pawn is drafted.
 
 `Equip now` resolves every assigned role, not the selected set. It skips items
 already worn/equipped and does not cancel a pawn's current work.
+
+## Emergency sets without draft
+
+Emergency sets remain active while the pawn is drafted, and other mods can also
+activate them on an undrafted pawn through the public runtime/session-only
+`EquipmentEmergencyApi` in `OrderedWork.Services` (for example the Security
+mod). Effective Emergency is vanilla draft OR external intent; automatic
+dressing uses the existing 180-tick autonomy pass and pre-work hook, and
+clearing intent returns to normal planning. There is no UI toggle and intent is
+not saved; mods must reapply it after load. See
+[equipment-intent-api.md](../reference/equipment-intent-api.md).
 
 ## Debugging
 

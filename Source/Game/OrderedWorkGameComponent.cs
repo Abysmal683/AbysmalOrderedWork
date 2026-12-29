@@ -157,6 +157,7 @@ namespace OrderedWork.Data
             UiScrollPane.ResetScrollState();
             HourFocusService.Reset();
             ActiveWorkService.Reset();
+            EquipmentEmergencyService.ResetAll();
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();
@@ -168,6 +169,7 @@ namespace OrderedWork.Data
         {
             base.LoadedGame();
             UiScrollPane.ResetScrollState();
+            EquipmentEmergencyService.ResetAll();
             EquipmentCatalogBuilder.Invalidate();
             EnsureEquipmentConfigInitialized();
             EnsureScheduleConfigInitialized();
@@ -187,6 +189,7 @@ namespace OrderedWork.Data
         {
             base.StartedNewGame();
             UiScrollPane.ResetScrollState();
+            EquipmentEmergencyService.ResetAll();
             EquipmentCatalogBuilder.Invalidate();
             seedNewGameEquipmentConfig = true;
             seedNewGameScheduleConfig = true;
@@ -712,6 +715,7 @@ namespace OrderedWork.Data
         {
             HourFocusService.Reset();
             ActiveWorkService.Reset();
+            EquipmentEmergencyService.ResetAll();
             EquipmentCatalogBuilder.Invalidate();
             EquipmentSetStore.NotifyGameContextChanged();
             SchedulePresetStore.NotifyGameContextChanged();

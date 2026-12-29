@@ -75,12 +75,13 @@ namespace OrderedWork.Services
                 .Where(group => group != null)
                 .Select(group => group.ToCore())
                 .ToList();
+            bool emergencyActive = EquipmentEmergencyService.IsEmergencyActive(pawn);
             EquipmentResolutionContext context = new EquipmentResolutionContext(
                 catalog.Footprints,
                 catalog.AllowedApparel,
                 active,
                 workTypeDefName,
-                pawn.Drafted,
+                emergencyActive,
                 overrides,
                 isApparelAvailable,
                 (left, right) => CanWearTogether(left, right, catalog.Body),
@@ -115,7 +116,7 @@ namespace OrderedWork.Services
             };
             result.ActiveSets.AddRange(active);
             result.TagStates.AddRange(EquipmentTagAnalysis.Analyze(active, plan,
-                BuildWornMap(pawn, catalog), pawn.Drafted,
+                BuildWornMap(pawn, catalog), emergencyActive,
                 pawn.equipment?.Primary?.def?.defName));
             return result;
         }

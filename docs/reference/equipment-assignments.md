@@ -9,7 +9,7 @@ status: current
 
 # Equipment assignments — reference
 
-Last reviewed: **2026-12-25** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322; B3 Zones button relocation (Work Control top bar and Equipment details action removed; Schedule Zone module switch row hosts the horizontal Zones button with `ZoneManagerMetrics.DetailsZoneRowWidths` and top-bar `TopBarZoneToggleLayout`); B4 anchors success audit/refinements (route-corridor search union, worn/pending no-downgrade comparison fix, recorded objective anchor release, direct next-WorkType cycle tests); suite 327; measures-aesthetics quality colors add quality-tinted covered cells in the pawn Equipment workspace (reserved yellow, empty default, no green) with updated `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b makes unknown defNames survive normalization/load/save round-trip including the hand-group mark, keeps unresolved defs out of Addable/Available while text rows stay reorderable, and skips them in planning/execution until resolved; suite 380; per-save equipment T5 makes in-game equipment sets and the WorkType→set assignment map authoritative from the save container while keeping the global library behind explicit library methods; suite 405; T6 backend adds tag export/import/replace between the save-local container and the fixed global library with shared name validation, strict validation, conflict/global replace semantics, pre-import backups and local cache/revision invalidation (no UI yet; suite 419); clipboard-scheduler-equipment T2 adds session-only Equipment sets clipboard beside the `Sets` title with pure capture/filter/replace rules and replacement of only Mandatory/Emergency/Principal role lists; suite 518).
+Last reviewed: **2026-12-25** (Round 52: post-work restore and session-end inventory trim implemented; policy schema 10; suite 289; Round 53: clothing lifecycle simplification T1–T5 — local replace/drop cleanup, vanilla-drop post-work restore, generic container extraction; suite 299; equipment workflow refinement L1–L6 — split log scopes, one plan per tick cycle with pending-as-worn, `WorkDestination` reference, anchors as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take and container-cell route for vanilla Wear; L1 follow-up log quiet cure (lifecycle actionable only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; B2 hunting 3-state policy (`huntingWeaponMode`, special-weapon exclusion/range selection, pre-work cancel/backoff/fallback, forced hunts); suite 322; B3 Zones button relocation (Work Control top bar and Equipment details action removed; Schedule Zone module switch row hosts the horizontal Zones button with `ZoneManagerMetrics.DetailsZoneRowWidths` and top-bar `TopBarZoneToggleLayout`); B4 anchors success audit/refinements (route-corridor search union, worn/pending no-downgrade comparison fix, recorded objective anchor release, direct next-WorkType cycle tests); suite 327; measures-aesthetics quality colors add quality-tinted covered cells in the pawn Equipment workspace (reserved yellow, empty default, no green) with updated `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b makes unknown defNames survive normalization/load/save round-trip including the hand-group mark, keeps unresolved defs out of Addable/Available while text rows stay reorderable, and skips them in planning/execution until resolved; suite 380; per-save equipment T5 makes in-game equipment sets and the WorkType→set assignment map authoritative from the save container while keeping the global library behind explicit library methods; suite 405; T6 backend adds tag export/import/replace between the save-local container and the fixed global library with shared name validation, strict validation, conflict/global replace semantics, pre-import backups and local cache/revision invalidation (no UI yet; suite 419); clipboard-scheduler-equipment T2 adds session-only Equipment sets clipboard beside the `Sets` title with pure capture/filter/replace rules and replacement of only Mandatory/Emergency/Principal role lists; suite 518; emergency equipment intent API adds effective Emergency = draft OR external per-source intent, plan/tag/hash/lifecycle wiring and suite 524).
 
 
 Persistence split:
@@ -59,8 +59,13 @@ loaded game the existing global profile/library behavior remains for menu/tests.
 - Pawn assignment does not edit the saved set.
 - The **assignment role is authoritative** when the plan is built. A set saved
   as Default but assigned to Mandatory resolves as Mandatory; a set assigned to
-  Emergency resolves as Emergency while the pawn is drafted. WorkType already
-  used this rule.
+  Emergency resolves as Emergency while the pawn is drafted OR has external
+  Emergency intent through `EquipmentEmergencyApi` (effective Emergency =
+  draft OR intent; otherwise the Emergency tag is Paused). WorkType already
+  used this rule. External intent is runtime/session-only per-source reference
+  state (not scribed, reset on lifecycle/cleanup) and is combined with vanilla
+  draft so behavior is unchanged when no intent is set. See
+  [equipment-intent-api.md](equipment-intent-api.md).
 - The UI label for the stored `Principal` role is **Default**. The persisted
   role value and save schema are unchanged.
 
@@ -128,8 +133,9 @@ The pawn set list shows a read-only status next to each assigned tag:
 - **Pending** — the piece is planned/expected, but the pawn has not put it on
   yet. The row is blue while pending.
 - **Paused** — the function is not currently active (for example an Emergency
-  tag outside draft). The row is blue but labeled Paused, not Pending. A foreign
-  plan selection from another tag does not create Pending.
+  tag outside draft and without external Emergency intent). The row is blue but
+  labeled Paused, not Pending. A foreign plan selection from another tag does
+  not create Pending.
 - **Inactive** — no desired cell is worn and no matching piece is pending.
 
 A tag is measured per desired direct apparel cell. A cell is satisfied only

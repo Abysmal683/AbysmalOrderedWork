@@ -203,6 +203,7 @@ namespace OrderedWork.Services
                         + "|" + thing.stackCount + "|" + QualityToken(thing));
                 }
             }
+            tokens.Add("e|" + (EquipmentEmergencyService.IsEmergencyActive(pawn) ? "1" : "0"));
             return EquipmentCycleRules.HashState(tokens);
         }
 

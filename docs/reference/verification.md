@@ -9,7 +9,7 @@ status: stale
 
 # Build verification
 
-Last reviewed: **2026-12-29**. Current suite: **522/522**.
+Last reviewed: **2026-12-29**. Current suite: **524/524** (Emergency equipment intent API added 2 focused tests, 522→524).
 
 ## `scripts/verify.ps1`
 
