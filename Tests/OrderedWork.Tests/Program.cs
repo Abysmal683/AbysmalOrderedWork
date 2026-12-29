@@ -18374,11 +18374,6 @@ namespace OrderedWork.Tests
 
             string[] keys =
             {
-                "OrderedWork.Name.Error.Empty",
-                "OrderedWork.Name.Error.ControlCharacter",
-                "OrderedWork.Name.Error.InvalidCharacter",
-                "OrderedWork.Name.Error.ReservedDeviceName",
-                "OrderedWork.Name.Error.TrailingDotOrSpace",
                 "OrderedWork.Equipment.Export.Action",
                 "OrderedWork.Equipment.Export.SaveAndExport",
                 "OrderedWork.Equipment.Export.Success",
@@ -18416,6 +18411,24 @@ namespace OrderedWork.Tests
                 "OrderedWork.Equipment.Import.ReplaceConfirmMessage",
                 "OrderedWork.Equipment.Import.ReplaceConfirmButton"
             };
+            string[] movedKeys =
+            {
+                "OrderedWork.Name.Error.Empty",
+                "OrderedWork.Name.Error.ControlCharacter",
+                "OrderedWork.Name.Error.InvalidCharacter",
+                "OrderedWork.Name.Error.ReservedDeviceName",
+                "OrderedWork.Name.Error.TrailingDotOrSpace"
+            };
+            string[] frameworkKeys =
+            {
+                "Abysmal.Framework.Name.Error.Empty",
+                "Abysmal.Framework.Name.Error.ControlCharacter",
+                "Abysmal.Framework.Name.Error.InvalidCharacter",
+                "Abysmal.Framework.Name.Error.ReservedDeviceName",
+                "Abysmal.Framework.Name.Error.TrailingDotOrSpace"
+            };
+            string frameworkLanguages = Path.Combine(Path.GetDirectoryName(root),
+                "AbysmalFramework", "Languages");
             foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
             {
                 string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
@@ -18424,6 +18437,18 @@ namespace OrderedWork.Tests
                 {
                     Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
                         "localization " + language + " defines " + key);
+                }
+                foreach (string key in movedKeys)
+                {
+                    Assert(loc.IndexOf("<" + key + ">", StringComparison.Ordinal) < 0,
+                        "localization " + language + " drops moved key " + key);
+                }
+                string frameworkLoc = File.ReadAllText(Path.Combine(frameworkLanguages,
+                    language, "Keyed", "Abysmal.Framework.xml"));
+                foreach (string key in frameworkKeys)
+                {
+                    Assert(frameworkLoc.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        "framework localization " + language + " defines " + key);
                 }
             }
         }

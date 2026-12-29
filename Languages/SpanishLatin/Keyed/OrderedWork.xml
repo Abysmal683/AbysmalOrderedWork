@@ -879,11 +879,6 @@
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Asignada {0} a {1} colono(s) en {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No se actualizó ningún colono.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>No hay nada que restablecer.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
-  <OrderedWork.Name.Error.Empty>Escribe un nombre.</OrderedWork.Name.Error.Empty>
-  <OrderedWork.Name.Error.ControlCharacter>El nombre no puede contener caracteres de control.</OrderedWork.Name.Error.ControlCharacter>
-  <OrderedWork.Name.Error.InvalidCharacter>El nombre contiene símbolos que no se pueden guardar en un nombre de archivo.</OrderedWork.Name.Error.InvalidCharacter>
-  <OrderedWork.Name.Error.ReservedDeviceName>Ese nombre está reservado por el sistema.</OrderedWork.Name.Error.ReservedDeviceName>
-  <OrderedWork.Name.Error.TrailingDotOrSpace>El nombre no puede terminar en punto o espacio.</OrderedWork.Name.Error.TrailingDotOrSpace>
   <OrderedWork.Equipment.Export.Action>Exportar</OrderedWork.Equipment.Export.Action>
   <OrderedWork.Equipment.Export.SaveAndExport>Guardar y exportar</OrderedWork.Equipment.Export.SaveAndExport>
   <OrderedWork.Equipment.Export.Success>Se exportó "{0}".</OrderedWork.Equipment.Export.Success>

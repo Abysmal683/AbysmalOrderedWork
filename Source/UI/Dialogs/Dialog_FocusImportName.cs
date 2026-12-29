@@ -3,6 +3,7 @@ using OrderedWork.Localization;
 using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
+using Abysmal.Framework.Localization;
 using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI
@@ -46,8 +47,8 @@ namespace OrderedWork.UI
                 {
                     initialSizeComputed = true;
                     string title = Title();
-                    string message = OrderedWorkText.T("OrderedWork.Name.Error.Empty",
-                        "Enter a name.");
+                    string message = AbysmalFrameworkText.T(
+                        "Abysmal.Framework.Name.Error.Empty", "Enter a name.");
                     float maxText = Math.Max(
                         UiPresetDialog.MeasureTextWidth(title, GameFont.Medium),
                         UiPresetDialog.MeasureTextWidth(message));

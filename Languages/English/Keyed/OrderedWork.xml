@@ -879,11 +879,6 @@
   <OrderedWork.Zone.Manager.ApplyAllNormalDone>Assigned {0} to {1} pawn(s) on {2}.</OrderedWork.Zone.Manager.ApplyAllNormalDone>
   <OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>No pawns were updated.</OrderedWork.Zone.Manager.ApplyAllNormalNoPawns>
   <OrderedWork.Zone.Manager.ScopeResetDisabledTip>There is nothing to reset.</OrderedWork.Zone.Manager.ScopeResetDisabledTip>
-  <OrderedWork.Name.Error.Empty>Enter a name.</OrderedWork.Name.Error.Empty>
-  <OrderedWork.Name.Error.ControlCharacter>Name cannot contain control characters.</OrderedWork.Name.Error.ControlCharacter>
-  <OrderedWork.Name.Error.InvalidCharacter>Name contains symbols that cannot be saved in a file name.</OrderedWork.Name.Error.InvalidCharacter>
-  <OrderedWork.Name.Error.ReservedDeviceName>That name is reserved by the system.</OrderedWork.Name.Error.ReservedDeviceName>
-  <OrderedWork.Name.Error.TrailingDotOrSpace>Name cannot end with a dot or a space.</OrderedWork.Name.Error.TrailingDotOrSpace>
   <OrderedWork.Equipment.Export.Action>Export</OrderedWork.Equipment.Export.Action>
   <OrderedWork.Equipment.Export.SaveAndExport>Save &amp; Export</OrderedWork.Equipment.Export.SaveAndExport>
   <OrderedWork.Equipment.Export.Success>Exported "{0}".</OrderedWork.Equipment.Export.Success>
