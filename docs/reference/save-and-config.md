@@ -370,7 +370,7 @@ Immutable-ish snapshot of the original vanilla/modded state used by reset and di
 Rules:
 
 - `workTypes` is a map keyed by `defName`; no split/merge history lists.
-- `actionWord` maps to the WorkType `gerundLabel`; a blank value falls back to the display name. `label` and `description` are also UI metadata.
+- `actionWord` maps to the WorkType `gerundLabel`; a blank value falls back to the display name. `label` and `description` are also UI metadata. For vanilla/live WorkTypes (`vanilla: true`), stored `label`/`actionWord`/`description` are refreshed from the live defs on each reconcile and are never written back to live defs at startup, so live labels/descriptions follow the active game language; stored text is applied only to custom/split entries (`vanilla: false`).
 - `hidden` keeps the WorkType active under the fixed hidden layer while removing it from Work tab and Work Control. It remains in the config order and in Split/Merge/Order.
 - A giver appears exactly once in the whole profile.
 - `order` is the final display order; gaps are normalized on load.
@@ -392,7 +392,7 @@ Order:
 7. Vanilla WorkType with no givers: `visible=false`.
 8. Missing mods: report; do not rewrite the file automatically.
 9. New givers from loaded mods: append at end with `order = max+1`; report a popup/list.
-10. New visible WorkTypes and missing Givers are appended to the profile at load; hidden WorkTypes are not added. An existing vanilla WorkType hidden by another mod is kept hidden instead of being forced visible.
+10. New visible WorkTypes and missing Givers are appended to the profile at load; hidden WorkTypes are not added. An existing vanilla WorkType hidden by another mod is kept hidden instead of being forced visible. Existing vanilla/live entries (`vanilla: true`) refresh their stored `label`, `actionWord` and `description` from the current live defs on every reconcile so stored metadata follows the active game language; custom/split entries (`vanilla: false`) keep their stored text.
 11. Normalize order.
 12. Apply to defs and rebuild caches.
 

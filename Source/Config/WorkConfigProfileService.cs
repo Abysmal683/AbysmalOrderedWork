@@ -142,6 +142,12 @@ namespace OrderedWork.Config
                 }
                 else
                 {
+                    if (config.Vanilla)
+                    {
+                        config.Label = workType.labelShort;
+                        config.ActionWord = workType.gerundLabel;
+                        config.Description = workType.description;
+                    }
                     if (string.IsNullOrWhiteSpace(config.ActionWord))
                     {
                         config.ActionWord = workType.gerundLabel;

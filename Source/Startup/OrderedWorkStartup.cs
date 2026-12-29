@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using HarmonyLib;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.Startup;
 using RimWorld;
 using Verse;
@@ -82,15 +83,18 @@ namespace OrderedWork
                     continue;
                 }
                 WorkTypeConfig wt = entry.Value;
-                string label = string.IsNullOrWhiteSpace(wt.Label) ? def.defName : wt.Label;
-                def.labelShort = label;
-                def.pawnLabel = label;
-                def.gerundLabel = string.IsNullOrWhiteSpace(wt.ActionWord)
-                    ? (string.IsNullOrWhiteSpace(def.gerundLabel) ? label : def.gerundLabel)
-                    : wt.ActionWord;
-                if (!string.IsNullOrWhiteSpace(wt.Description))
+                if (WorkTypeLanguageRules.ShouldApplyStoredText(wt.Vanilla))
                 {
-                    def.description = wt.Description;
+                    string label = string.IsNullOrWhiteSpace(wt.Label) ? def.defName : wt.Label;
+                    def.labelShort = label;
+                    def.pawnLabel = label;
+                    def.gerundLabel = string.IsNullOrWhiteSpace(wt.ActionWord)
+                        ? (string.IsNullOrWhiteSpace(def.gerundLabel) ? label : def.gerundLabel)
+                        : wt.ActionWord;
+                    if (!string.IsNullOrWhiteSpace(wt.Description))
+                    {
+                        def.description = wt.Description;
+                    }
                 }
                 def.visible = wt.Visible && !wt.Hidden;
                 if (wt.Hidden)

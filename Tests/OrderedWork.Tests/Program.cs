@@ -675,6 +675,8 @@ namespace OrderedWork.Tests
                 TestCleanupPathRules);
             Run("Cleanup name helpers preserve timestamp counter formatting and validation",
                 TestCleanupNameRules);
+            Run("WorkType label language rules keep live vanilla text and custom split labels",
+                TestWorkTypeLanguageRulesAndSourceGuards);
             Run("Abysmal Framework slice 1 migration contract is pinned",
                 TestAbysmalFrameworkMigrationContract);
 
@@ -26300,6 +26302,113 @@ namespace OrderedWork.Tests
             Assert(!CleanupNameRules.AllDigits("12a") && !CleanupNameRules.AllDigits("")
                     && !CleanupNameRules.AllDigits(null),
                 "non-digits empty and null rejected");
+        }
+
+        private static void TestWorkTypeLanguageRulesAndSourceGuards()
+        {
+            Assert(WorkTypeLanguageRules.ShouldApplyStoredText(false),
+                "custom split entries apply stored text");
+            Assert(!WorkTypeLanguageRules.ShouldApplyStoredText(true),
+                "vanilla live entries do not apply stored text");
+
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, "Paciente", "Patient", "Patient"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, "", "Patient", "Patient"));
+            AssertEqual("Paciente",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, "Paciente", "", "Patient"));
+            AssertEqual("Paciente",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, "Paciente", null, "Patient"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, null, null, "Patient"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(true, "  ", "  ", "Patient"));
+
+            AssertEqual("Emergencias",
+                WorkTypeLanguageRules.ResolveDisplayLabel(false, "Emergencias", "Patient", "OrderedWork_Patient_1"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(false, "", "Patient", "OrderedWork_Patient_1"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(false, null, "Patient", "OrderedWork_Patient_1"));
+            AssertEqual("OrderedWork_Patient_1",
+                WorkTypeLanguageRules.ResolveDisplayLabel(false, null, null, "OrderedWork_Patient_1"));
+            AssertEqual("Patient",
+                WorkTypeLanguageRules.ResolveDisplayLabel(false, "  ", "  ", "Patient"));
+
+            string root = FindRepoRoot();
+            string startup = File.ReadAllText(Path.Combine(root, "Source", "Startup",
+                "OrderedWorkStartup.cs"));
+            string applyProfile = Between(startup, "private static void ApplyProfile(",
+                "internal static void ApplyWorkTypeNaturalPriority(");
+            int guard = applyProfile.IndexOf(
+                "WorkTypeLanguageRules.ShouldApplyStoredText(wt.Vanilla)",
+                StringComparison.Ordinal);
+            int visible = applyProfile.IndexOf("def.visible =", StringComparison.Ordinal);
+            Assert(guard >= 0,
+                "ApplyProfile gates stored WorkType text on ShouldApplyStoredText");
+            foreach (string assignment in new[]
+            {
+                "def.labelShort =",
+                "def.pawnLabel =",
+                "def.gerundLabel =",
+                "def.description ="
+            })
+            {
+                int index = applyProfile.IndexOf(assignment, StringComparison.Ordinal);
+                Assert(index > guard && index < visible,
+                    "ApplyProfile assigns " + assignment + " only inside the stored-text guard");
+                Assert(applyProfile.IndexOf(assignment, index + assignment.Length,
+                            StringComparison.Ordinal) < 0,
+                    "ApplyProfile assigns " + assignment + " once");
+            }
+
+            string service = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "WorkConfigProfileService.cs"));
+            string reconcile = Between(service, "public static void ReconcileWithLive(",
+                "public static void Normalize(");
+            int vanillaRefresh = reconcile.IndexOf("if (config.Vanilla)",
+                StringComparison.Ordinal);
+            int giversStart = reconcile.IndexOf("config.Givers = config.Givers ??",
+                StringComparison.Ordinal);
+            Assert(vanillaRefresh >= 0 && giversStart > vanillaRefresh,
+                "ReconcileWithLive refreshes vanilla metadata before givers");
+            string refreshBlock = reconcile.Substring(vanillaRefresh, giversStart - vanillaRefresh);
+            foreach (string refresh in new[]
+            {
+                "config.Label = workType.labelShort",
+                "config.ActionWord = workType.gerundLabel",
+                "config.Description = workType.description"
+            })
+            {
+                Assert(refreshBlock.IndexOf(refresh, StringComparison.Ordinal) >= 0,
+                    "ReconcileWithLive refreshes vanilla metadata: " + refresh);
+            }
+
+            string candidates = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "SplitMerge", "SplitMergePanel.Candidates.cs"));
+            Assert(candidates.IndexOf("current.Label ?? DefDatabase", StringComparison.Ordinal) < 0,
+                "Candidates no longer prefer stored profile labels over live defs");
+            string resolver = "WorkTypeLanguageRules.ResolveDisplayLabel(";
+            int resolverCount = 0;
+            int position = 0;
+            while ((position = candidates.IndexOf(resolver, position,
+                       StringComparison.Ordinal)) >= 0)
+            {
+                resolverCount++;
+                position += resolver.Length;
+            }
+            AssertEqual(2, resolverCount);
+            string liveFirstArguments =
+                "current?.Vanilla ?? true, current?.Label,";
+            int liveFirstCount = 0;
+            position = 0;
+            while ((position = candidates.IndexOf(liveFirstArguments, position,
+                       StringComparison.Ordinal)) >= 0)
+            {
+                liveFirstCount++;
+                position += liveFirstArguments.Length;
+            }
+            AssertEqual(2, liveFirstCount);
         }
 
         private static void TestAbysmalFrameworkMigrationContract()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OrderedWork.Config;
+using OrderedWork.Core;
 using OrderedWork.UI;
 using OrderedWork.UI.Layout;
 using RimWorld;
@@ -62,7 +63,9 @@ namespace OrderedWork
                 List<string> currentOrder = current.Givers
                     .Where(g => g != null).OrderBy(g => g.Order).Select(g => g.DefName).ToList();
                 UiZebra.Draw(row, i);
-                string label = (current.Label ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key)?.labelShort ?? pair.Key)
+                WorkTypeDef? liveDef = DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key);
+                string label = WorkTypeLanguageRules.ResolveDisplayLabel(
+                        current?.Vanilla ?? true, current?.Label, liveDef?.labelShort, pair.Key)
                     + " · " + currentOrder.Count + " " + OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.GiversSuffix", "Givers");
                 Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);
                 if (Widgets.ButtonText(new Rect(row.xMax - 174f, row.y, 80f, 22f),
@@ -145,7 +148,9 @@ namespace OrderedWork
                 int missing = referenceNames.Count(name => !currentNames.Contains(name));
                 int extra = currentNames.Count(name => !referenceNames.Contains(name));
                 UiZebra.Draw(row, i);
-                string label = (current.Label ?? DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key)?.labelShort ?? pair.Key)
+                WorkTypeDef? liveDef = DefDatabase<WorkTypeDef>.GetNamedSilentFail(pair.Key);
+                string label = WorkTypeLanguageRules.ResolveDisplayLabel(
+                        current?.Vanilla ?? true, current?.Label, liveDef?.labelShort, pair.Key)
                     + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeMissing", "missing: {0}"), missing)
                     + " · " + string.Format(OrderedWorkMod.ConfigText("OrderedWork.Config.SplitMerge.MergeExtra", "extra: {0}"), extra);
                 Widgets.LabelEllipses(new Rect(row.x + UiSpacing.Pad, row.y, row.width - 184f, 22f), label);

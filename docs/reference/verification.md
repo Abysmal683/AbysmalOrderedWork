@@ -9,7 +9,7 @@ status: stale
 
 # Build verification
 
-Last reviewed: **2026-12-28**. Current suite: **520/520**.
+Last reviewed: **2026-12-28**. Current suite: **521/521**.
 
 ## `scripts/verify.ps1`
 
