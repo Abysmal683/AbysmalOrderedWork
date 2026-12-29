@@ -9,7 +9,7 @@ status: stale
 
 # Build verification
 
-Last reviewed: **2026-12-25**. Current suite: **519/519**.
+Last reviewed: **2026-12-28**. Current suite: **520/520**.
 
 ## `scripts/verify.ps1`
 
@@ -26,7 +26,7 @@ It performs:
 3. `dotnet run --project Tests/OrderedWork.Tests/OrderedWork.Tests.csproj -c Release`
 4. EN/ES/ES-LatAm key parity and duplicate-key checks for all keyed files
 
-The main project references `Abysmal.Framework.dll` with `Private=false`, so `Assemblies/` never contains a framework DLL; the test project references the same DLL with `Private=true`, so it is copied only into the test output. It does **not** install the mod and it is **not** a CI workflow.
+The main project (`Source/OrderedWork.csproj`) references `Abysmal.Framework.dll` with `Private=false`, and `Source/OrderedWork.Core/OrderedWork.Core.csproj` references `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false`, so `Assemblies/` never contains a framework DLL; the test project references the same DLL with `Private=true`, so it is copied only into the test output. The final migration guard test `TestAbysmalFrameworkMigrationContract` pins the `About/About.xml` dependency/loadAfter entries, all three csproj references, the framework-first verify step, absence of the 10 duplicate framework source files and bundled DLL, and no old `OrderedWork.Name.Error` keys or extracted namespaces in `Source/`. It does **not** install the mod and it is **not** a CI workflow.
 
 ## Build path overrides
 

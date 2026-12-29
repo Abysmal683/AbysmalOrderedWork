@@ -675,6 +675,8 @@ namespace OrderedWork.Tests
                 TestCleanupPathRules);
             Run("Cleanup name helpers preserve timestamp counter formatting and validation",
                 TestCleanupNameRules);
+            Run("Abysmal Framework slice 1 migration contract is pinned",
+                TestAbysmalFrameworkMigrationContract);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -26298,6 +26300,119 @@ namespace OrderedWork.Tests
             Assert(!CleanupNameRules.AllDigits("12a") && !CleanupNameRules.AllDigits("")
                     && !CleanupNameRules.AllDigits(null),
                 "non-digits empty and null rejected");
+        }
+
+        private static void TestAbysmalFrameworkMigrationContract()
+        {
+            string root = FindRepoRoot();
+            string about = File.ReadAllText(Path.Combine(root, "About", "About.xml"));
+            string modDependencies = Between(about, "<modDependencies>", "</modDependencies>");
+            Assert(modDependencies.IndexOf(
+                    "<packageId>Abysmal683.AbysmalFramework</packageId>",
+                    StringComparison.Ordinal) >= 0,
+                "About.xml modDependencies declares packageId Abysmal683.AbysmalFramework");
+            Assert(modDependencies.IndexOf(
+                    "<displayName>Abysmal Framework</displayName>",
+                    StringComparison.Ordinal) >= 0,
+                "About.xml modDependencies declares displayName Abysmal Framework");
+            string loadAfter = Between(about, "<loadAfter>", "</loadAfter>");
+            Assert(loadAfter.IndexOf("<li>Abysmal683.AbysmalFramework</li>",
+                    StringComparison.Ordinal) >= 0,
+                "About.xml loadAfter contains Abysmal683.AbysmalFramework");
+
+            AssertFrameworkReference(
+                Path.Combine(root, "Source", "OrderedWork.csproj"),
+                "..\\..\\AbysmalFramework\\Assemblies\\Abysmal.Framework.dll", "false");
+            AssertFrameworkReference(
+                Path.Combine(root, "Source", "OrderedWork.Core", "OrderedWork.Core.csproj"),
+                "..\\..\\..\\AbysmalFramework\\Assemblies\\Abysmal.Framework.dll", "false");
+            AssertFrameworkReference(
+                Path.Combine(root, "Tests", "OrderedWork.Tests", "OrderedWork.Tests.csproj"),
+                "..\\..\\..\\AbysmalFramework\\Assemblies\\Abysmal.Framework.dll", "true");
+
+            string verify = File.ReadAllText(Path.Combine(root, "scripts", "verify.ps1"));
+            Assert(verify.IndexOf("AbysmalFramework\\Source\\Abysmal.Framework.csproj",
+                    StringComparison.Ordinal) >= 0,
+                "verify.ps1 resolves the sibling AbysmalFramework project");
+            int frameworkBuild = verify.IndexOf("dotnet build $frameworkProject",
+                StringComparison.Ordinal);
+            int orderedWorkBuild = verify.IndexOf("dotnet build \"Source\\OrderedWork.csproj\"",
+                StringComparison.Ordinal);
+            Assert(frameworkBuild >= 0,
+                "verify.ps1 builds the sibling AbysmalFramework project");
+            Assert(orderedWorkBuild >= 0,
+                "verify.ps1 builds Ordered Work after the framework");
+            Assert(frameworkBuild < orderedWorkBuild,
+                "verify.ps1 builds AbysmalFramework before Ordered Work");
+
+            Assert(!File.Exists(Path.Combine(root, "Assemblies", "Abysmal.Framework.dll")),
+                "Ordered Work Assemblies does not bundle Abysmal.Framework.dll");
+
+            string[] duplicateFiles =
+            {
+                Path.Combine(root, "Source", "OrderedWork.Core", "AtomicJsonRecordStore.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "CleanupPathRules.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "CleanupNameRules.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "LibraryRowRules.cs"),
+                Path.Combine(root, "Source", "OrderedWork.Core", "SaveNameRules.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiSpacing.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiColors.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiBorder.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiValidation.cs"),
+                Path.Combine(root, "Source", "UI", "Layout", "UiNameField.cs")
+            };
+            foreach (string duplicate in duplicateFiles)
+            {
+                Assert(!File.Exists(duplicate),
+                    "duplicate framework source is absent: " + duplicate.Substring(root.Length));
+            }
+
+            string[] forbidden =
+            {
+                "OrderedWork.Name.Error",
+                "OrderedWork.Core.AtomicJsonRecordStore",
+                "OrderedWork.Core.CleanupPathRules",
+                "OrderedWork.Core.CleanupNameRules",
+                "OrderedWork.Core.LibraryRowRules",
+                "OrderedWork.Core.SaveNameRules",
+                "OrderedWork.UI.Layout.UiSpacing",
+                "OrderedWork.UI.Layout.UiColors",
+                "OrderedWork.UI.Layout.UiBorder",
+                "OrderedWork.UI.Layout.UiValidation",
+                "OrderedWork.UI.Layout.UiNameField"
+            };
+            string objSegment = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
+            string binSegment = Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar;
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Source"),
+                "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.IndexOf(objSegment, StringComparison.Ordinal) >= 0
+                        || file.IndexOf(binSegment, StringComparison.Ordinal) >= 0)
+                {
+                    continue;
+                }
+                string source = File.ReadAllText(file);
+                foreach (string token in forbidden)
+                {
+                    Assert(source.IndexOf(token, StringComparison.Ordinal) < 0,
+                        "Source has no old framework reference " + token + " in "
+                            + file.Substring(root.Length));
+                }
+            }
+        }
+
+        private static void AssertFrameworkReference(string projectPath, string hintPath,
+            string isPrivate)
+        {
+            string project = File.ReadAllText(projectPath);
+            string reference = Between(project, "<Reference Include=\"Abysmal.Framework\">",
+                "</Reference>");
+            Assert(reference.IndexOf("<HintPath>" + hintPath + "</HintPath>",
+                    StringComparison.Ordinal) >= 0,
+                projectPath + " references Abysmal.Framework at " + hintPath);
+            Assert(reference.IndexOf("<Private>" + isPrivate + "</Private>",
+                    StringComparison.Ordinal) >= 0,
+                projectPath + " sets Private=" + isPrivate);
         }
 
         private static string Between(string text, string startMarker, string endMarker)
