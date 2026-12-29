@@ -9,6 +9,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.UI.Layout;
+using Abysmal.Framework.Core;
 
 namespace OrderedWork
 {

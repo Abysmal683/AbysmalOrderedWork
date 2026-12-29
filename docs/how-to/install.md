@@ -9,11 +9,11 @@ status: stale
 
 # How to install
 
-Last reviewed: **2026-12-25**.
+Last reviewed: **2026-12-29**.
 
 ## Requirements
 
-- **Abysmal Framework** (`packageId` `Abysmal683.AbysmalFramework`) is a required dependency. Install it as its own mod folder at `RimWorld/Mods/AbysmalFramework`, including its own `Assemblies/Abysmal.Framework.dll`; do not copy that DLL into Ordered Work's `Assemblies` folder.
+- **Abysmal Framework 0.2.0 or later** (`packageId` `Abysmal683.AbysmalFramework`) is a required dependency for Slice 2 (layout/drag/scroll types and startup hooks). Install it as its own mod folder at `RimWorld/Mods/AbysmalFramework`, including its own `Assemblies/Abysmal.Framework.dll`; do not copy that DLL into Ordered Work's `Assemblies` folder.
 - Ordered Work declares the dependency in `About/About.xml` (`modDependencies` plus `loadAfter`), so RimWorld requires and loads Abysmal Framework before Ordered Work.
 
 ## Install

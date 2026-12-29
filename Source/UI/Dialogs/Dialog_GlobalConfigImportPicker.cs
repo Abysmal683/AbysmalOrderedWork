@@ -6,6 +6,7 @@ using OrderedWork.UI.Layout;
 using UnityEngine;
 using Verse;
 using Abysmal.Framework.Core;
+using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI
 {

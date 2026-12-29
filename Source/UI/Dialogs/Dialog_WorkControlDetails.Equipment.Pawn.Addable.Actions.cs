@@ -6,6 +6,7 @@ using OrderedWork.UI.Layout;
 using RimWorld;
 using Verse;
 using Verse.AI;
+using Abysmal.Framework.UI.Layout;
 
 namespace OrderedWork.UI
 {

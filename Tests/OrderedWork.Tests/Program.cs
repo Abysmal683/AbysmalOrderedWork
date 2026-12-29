@@ -679,6 +679,8 @@ namespace OrderedWork.Tests
                 TestWorkTypeLanguageRulesAndSourceGuards);
             Run("Abysmal Framework slice 1 migration contract is pinned",
                 TestAbysmalFrameworkMigrationContract);
+            Run("Abysmal Framework slice 2 migration contract is pinned",
+                TestAbysmalFrameworkSlice2MigrationContract);
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -14028,9 +14030,9 @@ namespace OrderedWork.Tests
                 Path.Combine(root, "Source", "Config", "OrderedWorkSettings.cs"),
                 Path.Combine(root, "Source", "OrderedWorkMod.cs"),
                 Path.Combine(root, "Source", "Mod", "OrderedWorkMod.GeneralTab.cs"),
-                Path.Combine(root, "Source", "OrderedWork.Core", "UiScrollRules.cs"),
-                Path.Combine(root, "Source", "UI", "Layout", "UiScrollPane.cs"),
-                Path.Combine(root, "Source", "UI", "WorkPanel", "WorkGridScrollView.cs"),
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "Core", "UiScrollRules.cs"),
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "UI", "Layout", "UiScrollPane.cs"),
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "UI", "Layout", "WorkGridScrollView.cs"),
                 Path.Combine(root, "Source", "UI", "MainTab", "MainTabWindow_WorkControl.cs"),
                 Path.Combine(root, "Source", "UI", "MainTab", "WorkControlGrid.cs"),
                 Path.Combine(root, "Source", "UI", "Palette", "WorkTypePaletteView.cs"),
@@ -14087,9 +14089,9 @@ namespace OrderedWork.Tests
             string[] forbidden = { "Increment10x", "Increment100x", "ModifierIncrement_10x", "ModifierIncrement_100x" };
             string[] files =
             {
-                Path.Combine(root, "Source", "OrderedWork.Core", "UiScrollRules.cs"),
-                Path.Combine(root, "Source", "UI", "WorkPanel", "WorkGridScrollView.cs"),
-                Path.Combine(root, "Source", "UI", "Layout", "UiScrollPane.cs")
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "Core", "UiScrollRules.cs"),
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "UI", "Layout", "WorkGridScrollView.cs"),
+                Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "UI", "Layout", "UiScrollPane.cs")
             };
             foreach (string file in files)
             {
@@ -14531,8 +14533,7 @@ namespace OrderedWork.Tests
                 && details.IndexOf("KeyCode.Period", StringComparison.Ordinal) < 0,
                 "details navigation does not hardcode the vanilla keys");
 
-            string bindings = File.ReadAllText(Path.Combine(root, "Source", "UI", "Layout",
-                "UiKeyBindings.cs"));
+            string bindings = File.ReadAllText(Path.Combine(Path.GetDirectoryName(root), "AbysmalFramework", "Source", "UI", "Layout", "UiKeyBindings.cs"));
             Assert(bindings.IndexOf("BoundKeyLabel(KeyBindingDef? def)", StringComparison.Ordinal) >= 0
                 && bindings.IndexOf("def.MainKeyLabel", StringComparison.Ordinal) >= 0
                 && bindings.IndexOf("KeyPrefs.KeyPrefsData", StringComparison.Ordinal) >= 0
@@ -14604,7 +14605,7 @@ namespace OrderedWork.Tests
             Assert(read("Source/UI/Layout/UiCard.cs")
                     .IndexOf("UiInset.All(rect, UiSpacing.RowPadding)", StringComparison.Ordinal) >= 0,
                 "UiCard inset uses UiSpacing.RowPadding");
-            Assert(read("Source/UI/Layout/UiDragGhost.cs")
+            Assert(read("../AbysmalFramework/Source/UI/Layout/UiDragGhost.cs")
                     .IndexOf("UiInset.All(rect, UiSpacing.RowPadding)", StringComparison.Ordinal) >= 0,
                 "UiCardPreview inset uses UiSpacing.RowPadding");
 
@@ -26510,6 +26511,186 @@ namespace OrderedWork.Tests
             }
         }
 
+        private static void TestAbysmalFrameworkSlice2MigrationContract()
+        {
+            string root = FindRepoRoot();
+            string[] duplicateFiles =
+            {
+                "Source/OrderedWork.Core/UiScrollRules.cs",
+                "Source/UI/Layout/UiInset.cs",
+                "Source/UI/Layout/UiKeyBindings.cs",
+                "Source/UI/Layout/UiDragGhost.cs",
+                "Source/UI/Layout/UiDragPriority.cs",
+                "Source/UI/Layout/UiDragToggle.cs",
+                "Source/UI/Layout/UiDragState.cs",
+                "Source/UI/Layout/UiDragList.cs",
+                "Source/UI/Layout/UiScrollPane.cs",
+                "Source/UI/WorkPanel/WorkGridScrollView.cs"
+            };
+            foreach (string relative in duplicateFiles)
+            {
+                string path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+                Assert(!File.Exists(path), "slice 2 duplicate is absent: " + relative);
+            }
+
+            foreach (Type type in new[]
+            {
+                typeof(UiScrollRules), typeof(ScrollAxis), typeof(ScrollRegion),
+                typeof(ScrollWheelTarget), typeof(ScrollViewportLayout), typeof(ScrollOverflow)
+            })
+            {
+                AssertEqual("Abysmal.Framework", type.Assembly.GetName().Name);
+            }
+
+            string frameworkUi = Path.Combine(Path.GetDirectoryName(root),
+                "AbysmalFramework", "Source", "UI", "Layout");
+            foreach (string typeName in new[]
+            {
+                "UiInset", "UiKeyBindings", "UiDragGhost", "UiDragPriority",
+                "UiDragToggle", "UiDragState", "UiDragList", "UiScrollPane",
+                "WorkGridScrollView"
+            })
+            {
+                string frameworkSource = File.ReadAllText(
+                    Path.Combine(frameworkUi, typeName + ".cs"));
+                Assert(frameworkSource.IndexOf("namespace Abysmal.Framework.UI.Layout",
+                        StringComparison.Ordinal) >= 0
+                        && frameworkSource.IndexOf(typeName, StringComparison.Ordinal) >= 0,
+                    "framework provides slice 2 UI type " + typeName);
+            }
+
+            string[] uiTypes =
+            {
+                "UiInset", "UiKeyBindings", "UiDragGhost", "UiDragPriority",
+                "UiDragToggle", "UiDragState", "UiDragList", "UiScrollPane",
+                "WorkGridScrollView", "UiDragAxis", "UiDragMidpoint", "UiDragGap",
+                "UiDragCardLayout", "UiDragLane", "UiDragCardGesture",
+                "UiDragPaintGesture", "UiCardPreview", "UiDragTarget",
+                "UiDragResult", "UiDragRelease"
+            };
+            string[] coreTypes =
+            {
+                "UiScrollRules", "ScrollAxis", "ScrollRegion", "ScrollWheelTarget",
+                "ScrollViewportLayout", "ScrollOverflow"
+            };
+            string objSegment = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
+            string binSegment = Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar;
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Source"),
+                "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.IndexOf(objSegment, StringComparison.Ordinal) >= 0
+                        || file.IndexOf(binSegment, StringComparison.Ordinal) >= 0)
+                {
+                    continue;
+                }
+                string source = File.ReadAllText(file);
+                if (uiTypes.Any(token => source.IndexOf(token, StringComparison.Ordinal) >= 0))
+                {
+                    Assert(source.IndexOf("using Abysmal.Framework.UI.Layout;",
+                            StringComparison.Ordinal) >= 0,
+                        "Source file with slice 2 UI types imports Abysmal.Framework.UI.Layout: "
+                            + file.Substring(root.Length));
+                }
+                if (coreTypes.Any(token => source.IndexOf(token, StringComparison.Ordinal) >= 0))
+                {
+                    Assert(source.IndexOf("using Abysmal.Framework.Core;",
+                            StringComparison.Ordinal) >= 0,
+                        "Source file with slice 2 Core types imports Abysmal.Framework.Core: "
+                            + file.Substring(root.Length));
+                }
+            }
+
+            string[] forbidden =
+            {
+                "OrderedWork.Core.UiScrollRules",
+                "OrderedWork.UI.Layout.UiInset",
+                "OrderedWork.UI.Layout.UiKeyBindings",
+                "OrderedWork.UI.Layout.UiDragGhost",
+                "OrderedWork.UI.Layout.UiDragPriority",
+                "OrderedWork.UI.Layout.UiDragToggle",
+                "OrderedWork.UI.Layout.UiDragState",
+                "OrderedWork.UI.Layout.UiDragList",
+                "OrderedWork.UI.Layout.UiScrollPane",
+                "OrderedWork.UI.Layout.UiCardPreview",
+                "OrderedWork.UI.WorkGridScrollView"
+            };
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Source"),
+                "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.IndexOf(objSegment, StringComparison.Ordinal) >= 0
+                        || file.IndexOf(binSegment, StringComparison.Ordinal) >= 0)
+                {
+                    continue;
+                }
+                string source = File.ReadAllText(file);
+                foreach (string token in forbidden)
+                {
+                    Assert(source.IndexOf(token, StringComparison.Ordinal) < 0,
+                        "Source has no old slice 2 namespace reference " + token + " in "
+                            + file.Substring(root.Length));
+                }
+            }
+
+            string startup = File.ReadAllText(Path.Combine(root, "Source", "Startup",
+                "OrderedWorkStartup.cs"));
+            Assert(startup.IndexOf("using Abysmal.Framework.UI.Layout;",
+                    StringComparison.Ordinal) >= 0,
+                "OrderedWorkStartup imports the framework layout hooks");
+            int ctorStart = startup.IndexOf("static OrderedWorkStartup()", StringComparison.Ordinal);
+            int hookCall = startup.IndexOf("ConfigureFrameworkHooks();", StringComparison.Ordinal);
+            int tryStart = startup.IndexOf("try", ctorStart, StringComparison.Ordinal);
+            Assert(ctorStart >= 0 && hookCall > ctorStart && tryStart > hookCall,
+                "startup assigns framework hooks before the try/settings early-return");
+            string hooks = Between(startup, "private static void ConfigureFrameworkHooks()",
+                "\n        }");
+            foreach (string assignment in new[]
+            {
+                "UiDragGhost.DestinationBodyProvider = () => OrderedWorkMod.Settings?.equipmentApparelDragGap;",
+                "UiDragGhost.WorkControlDestinationBodyProvider = () => OrderedWorkMod.Settings?.workControlDragSlotBody;",
+                "UiDragState.Log = (category, message) =>",
+                "\"[OrderedWork]\" + message",
+                "category == \"WorkControl\" ? OrderedWorkLogCategory.WorkControl : OrderedWorkLogCategory.Config",
+                "UiDragList.MoveTargetIndex = EquipmentInventoryViewRules.MoveTargetIndex;"
+            })
+            {
+                Assert(hooks.IndexOf(assignment, StringComparison.Ordinal) >= 0,
+                    "startup configures framework hook: " + assignment);
+            }
+
+            string tests = File.ReadAllText(Path.Combine(root, "Tests", "OrderedWork.Tests",
+                "Program.cs"));
+            foreach (string frameworkPath in new[]
+            {
+                "\"AbysmalFramework\", \"Source\", \"Core\", \"UiScrollRules.cs\"",
+                "\"AbysmalFramework\", \"Source\", \"UI\", \"Layout\", \"WorkGridScrollView.cs\"",
+                "\"AbysmalFramework\", \"Source\", \"UI\", \"Layout\", \"UiScrollPane.cs\"",
+                "\"AbysmalFramework\", \"Source\", \"UI\", \"Layout\", \"UiKeyBindings.cs\""
+            })
+            {
+                Assert(tests.IndexOf(frameworkPath, StringComparison.Ordinal) >= 0,
+                    "tests read the framework source: " + frameworkPath);
+            }
+            string[] oldLocalReads =
+            {
+                "root, \"Source\", \"OrderedWork.Core\", \"UiScrollRules.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiInset.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiKeyBindings.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiDragGhost.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiDragPriority.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiDragToggle.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiDragState.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiDragList.cs\"",
+                "root, \"Source\", \"UI\", \"Layout\", \"UiScrollPane.cs\"",
+                "root, \"Source\", \"UI\", \"WorkPanel\", \"WorkGridScrollView.cs\"",
+                "read(\"Source/UI/Layout/UiDragGhost.cs\")"
+            };
+            foreach (string pattern in oldLocalReads)
+            {
+                Assert(tests.IndexOf(pattern, StringComparison.Ordinal) < 0,
+                    "tests have no old local moved-file read: " + pattern);
+            }
+        }
+
         private static void AssertFrameworkReference(string projectPath, string hintPath,
             string isPrivate)
         {
@@ -26537,7 +26718,7 @@ namespace OrderedWork.Tests
             string directory = AppContext.BaseDirectory;
             while (!string.IsNullOrEmpty(directory))
             {
-                if (File.Exists(Path.Combine(directory, "Source", "OrderedWork.Core", "UiScrollRules.cs")))
+                if (File.Exists(Path.Combine(directory, "Source", "OrderedWork.csproj")))
                 {
                     return directory;
                 }

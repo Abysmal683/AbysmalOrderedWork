@@ -4,6 +4,7 @@ using System.Linq;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
+using Abysmal.Framework.UI.Layout;
 using OrderedWork.Config;
 using OrderedWork.Core;
 using OrderedWork.Startup;
@@ -17,6 +18,7 @@ namespace OrderedWork
     {
         static OrderedWorkStartup()
         {
+            ConfigureFrameworkHooks();
             try
             {
                 OrderedWorkMod? mod = LoadedModManager.GetMod<OrderedWorkMod>();
@@ -41,6 +43,16 @@ namespace OrderedWork
             {
                 Log.Error("[Ordered Work] Failed to apply work changes: " + exception);
             }
+        }
+
+        private static void ConfigureFrameworkHooks()
+        {
+            UiDragGhost.DestinationBodyProvider = () => OrderedWorkMod.Settings?.equipmentApparelDragGap;
+            UiDragGhost.WorkControlDestinationBodyProvider = () => OrderedWorkMod.Settings?.workControlDragSlotBody;
+            UiDragState.Log = (category, message) => OrderedWorkMod.DebugLog(
+                "[OrderedWork]" + message,
+                category == "WorkControl" ? OrderedWorkLogCategory.WorkControl : OrderedWorkLogCategory.Config);
+            UiDragList.MoveTargetIndex = EquipmentInventoryViewRules.MoveTargetIndex;
         }
 
         /// <summary>

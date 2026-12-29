@@ -9,10 +9,11 @@ status: stale
 
 # How to build and test
 
-Last reviewed: **2026-12-28**.
+Last reviewed: **2026-12-29**.
 
 ## Prerequisites
 
+- **Abysmal Framework 0.2.0 or later** is required: Slice 2 consumes its `Abysmal.Framework.Core.UiScrollRules` types, `Abysmal.Framework.UI.Layout` layout/drag/scroll types (`UiInset`, `UiKeyBindings`, `UiDrag*`, `UiScrollPane`, `WorkGridScrollView`) and the startup hooks assigned once by `OrderedWorkStartup.ConfigureFrameworkHooks()`.
 - The sibling `AbysmalFramework` repository next to this repo (`../AbysmalFramework`), with `Source/Abysmal.Framework.csproj`.
 - `Source/OrderedWork.csproj` references `..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false` so Ordered Work never bundles a duplicate framework DLL.
 - `Source/OrderedWork.Core/OrderedWork.Core.csproj` also references `..\..\..\AbysmalFramework\Assemblies\Abysmal.Framework.dll` with `Private=false` so Core resolves the shared framework types without copying the DLL.

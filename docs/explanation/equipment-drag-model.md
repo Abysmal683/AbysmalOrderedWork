@@ -191,7 +191,7 @@ the reorder drag. The top hint and the lane tooltip say `right-click remove`.
 `MouseUp` is only delivered inside the panel/list that owns the drag, so a drag
 released outside it never receives the event and used to keep its floating ghost
 alive. `UiDragRelease.ShouldCancel(dragActive, buttonHeld, repaintPass)`
-(`Source/UI/Layout/UiDragState.cs`) is the single rule, and
+(`../AbysmalFramework/Source/UI/Layout/UiDragState.cs`, `Abysmal.Framework.UI.Layout`) is the single rule, and
 `UiDragState.CancelIfReleased()` / `CancelIfReleased(int button)` poll
 `Input.GetMouseButton(button)` on the Repaint pass: an inside release still
 completes normally in the same frame, while a release outside cancels the drag
@@ -314,10 +314,10 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 
 | Concern | Files |
 |---|---|
-| Drag state | `Source/UI/Layout/UiDragState.cs` |
-| Visual primitives | `Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `UiCardPreview`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
+| Drag state | `../AbysmalFramework/Source/UI/Layout/UiDragState.cs` |
+| Visual primitives | `../AbysmalFramework/Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `UiCardPreview`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
 | WorkType tint and fill | `Source/OrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` (`CardStyle` border, `CardFill` translucent fill) |
-| Scroll modifier | `Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `Source/UI/WorkPanel/WorkGridScrollView.cs` |
+| Scroll modifier | `../AbysmalFramework/Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `../AbysmalFramework/Source/UI/Layout/WorkGridScrollView.cs` |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
@@ -325,7 +325,7 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 | Settings reorder coordinator | `Source/Mod/OrderedWorkMod.Helpers.cs` |
 | Split/Merge drag | `Source/Mod/SplitMerge/SplitMergePanel.cs`, `Source/Mod/SplitMerge/SplitMergePanel.Columns.cs`, `Source/Mod/SplitMerge/OrderedWorkMod.SplitMerge.Drag.cs` |
 | Scheduler brush | `Source/UI/Dialogs/ScheduleEditorView.cs`, `Source/UI/Dialogs/ScheduleBrush.cs` |
-| Scroll | `Source/UI/Layout/UiScrollPane.cs` |
+| Scroll | `../AbysmalFramework/Source/UI/Layout/UiScrollPane.cs` |
 | Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/MainTab/WorkControlRows.Render.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
 | Tests | `Tests/OrderedWork.Tests/Program.cs` |
 
